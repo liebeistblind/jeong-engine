@@ -10,7 +10,11 @@ function node(tag, text, cls){
 }
 function card(key,p){
  const h=node('article',null,'pillar-card '+key);
- h.append(node('h3',key,'title'),node('p',p?.pillar||'Unknown','roman'));
+ const title=node('h3',null,'title'), position=node('a',key);
+ position.href='reading.html#position-'+key;
+ position.setAttribute('aria-label','About the '+key+' position');
+ title.append(position);
+ h.append(title,node('p',p?.pillar||'Unknown','roman'));
  if(p){
   const refs=node('p',null,'pillar-refs');
   for(const [type, label] of [['stem',p.stem],['branch',p.branch]]){
