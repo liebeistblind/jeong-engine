@@ -1,4 +1,5 @@
 import { chart } from './index.mjs';
+import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
 function node(tag, text, cls){
@@ -26,8 +27,10 @@ function update(){
  pills.replaceChildren();distribution.hidden=true;
  try{
   const input=Object.fromEntries(new FormData(form));
-  for(const key of ['birthDate','birthTime'])input[key]=input[key].trim();
+  Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
   const result=chart(input);
+  get('birth-date').value=input.birthDate;
+  get('birth-time').value=input.birthTime;
   status.textContent=result.note;
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
