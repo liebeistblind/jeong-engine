@@ -1,0 +1,69 @@
+# Engine design and update policy
+
+**Status: proposed contract.** This is a design for future implementation, not an API that ships with the founding brief.
+
+## Layer boundaries
+
+| Layer | Takes in | Returns | Changes independently when |
+|---|---|---|---|
+| Calendar kernel | Civil time, birthplace/time zone, optional birth hour, convention | A normalized timestamp or uncertainty range; natal pillars and boundary trace | Time-zone data, solar-term references, or the conversion procedure changes |
+| Traditional rule packs | An immutable chart plus a named school profile | Structured observations with supporting and excluding facts | A text, edition, commentary, exception or convention is clarified |
+| Timing | Natal chart plus chosen date or date range | Decade/year/month/day overlays, start boundaries and changes from a prior state | A timing convention or versioned calculation changes |
+| Applications | Traces from natal/timing modules, user-selected context | Relationship, date-selection, or reflection views | An interpretation changes; these updates do not silently recalculate a birth chart |
+| Editorial vocabulary | Stable IDs plus locale or glossary level | Human-facing text, source glosses, and explanatory prompts | Wording changes; language is not allowed to change rule results |
+
+A rule observes a relationship before it interprets it. Detection, applicability, and interpretation are distinct outcomes. For example, a branch combination can be detected but fail a transformation rule. Missing facts produce an explicit unknown or contested result, not a fabricated condition or an artificial zero.
+
+## Versioning and replay
+
+- Version the **core API**, **rule packs**, **school profiles**, **source data**, and **editorial text** separately. Every output carries these version identifiers. A published profile is an immutable pin to specific versions, not a live pointer to whatever happens to be latest.
+- Give each source passage and rule a stable ID. Keep revision, source edition or passage, prerequisites, exclusions, jurisdiction or school, and terminology metadata separate from the decision function. Declare dependency order and conflicts explicitly; renaming or reordering a rule must not silently change priority.
+- Changing a result for the same inputs is a **behavior change**, including when it is a warranted bug fix. Record expected differences, affected date or rule ranges, the reason, and which version first included the fix. Keep the previous profile available for replay. An alternate school is not a corrective patch to an existing school.
+- Save run metadata for a user's locally exported chart only. Public CI fixtures use synthetic examples and published calendar references, not a user's birth data or relationship notes. If time is unknown, output the supported alternatives instead of defaulting to noon.
+- Use release tags and published profiles. Do not rewrite old tags after a release. Deprecate an output field by publishing an explicit compatibility window and migration note.
+
+Example result envelope (illustrative):
+
+```json
+{
+  "engineVersion": "0.2.0-example",
+  "profile": "kr-saju-demo@0.1.0",
+  "calendarData": { "tzdb": "version-pinned", "ephemeris": "reference-pinned" },
+  "packs": { "natal": "0.2.0-example", "timing": "0.1.0-example" },
+  "interpretationPolicy": "reflection-only",
+  "trace": [
+    {
+      "ruleId": "example.combination.transformation",
+      "ruleRevision": 2,
+      "status": "not-applicable",
+      "supports": ["combination-detected"],
+      "excludes": ["seasonal-precondition-not-met"],
+      "claimType": "traditional-rule"
+    }
+  ]
+}
+```
+
+## Updating a rule or fixing a calculation
+
+1. **Describe the change.** Cite the passage or reference value, pin the affected profile, and classify the change as correction, alternate school, editorial revision, or research hypothesis.
+2. **Create a reproducible case.** Supply one affected fixture, one unaffected case, and an opposing or ambiguous case where relevant. Compare old and proposed outputs. For a calendar fix, include published reference timestamps and boundary cases; do not use the same implementation to generate and verify expected values.
+3. **Review the rule separately from its interpretation.** Check stable IDs, version changes, precedence, the reason trace, and source rights. Do not add unsupported personality or outcome claims as if they were deterministic calculations.
+4. **Ship with an impact note.** Update the changelog, publish the version, list changed cases, and document how to re-run the old profile. For a regression, repoint the recommended profile to the last verified release without erasing the historical record.
+
+### Verification gates for the first implementation
+
+- Conversion tests: exact solar-term transitions, time-zone offsets, DST gaps and folds, leap-day dates, 23:00 versus midnight, and unknown birth hours.
+- Traditional rule tests: independent small fixtures per module; Cartesian invariants where appropriate; explain why competing conditions lose rather than relying on a hidden order.
+- Timing tests: edges where decade and yearly overlays change close together; compare an intact natal trace before and after each overlay.
+- Editorial checks: explanations refer to observed facts in the trace and identify hypotheses; no rule assigns an attachment style, inner motive, diagnosis or guarantee.
+- Research checks: a preregistered question, baseline model, separate validation data, uncertainty, and disclosure of negative results. Treat this as an optional future track, not evidence supplied by the engine.
+
+## Planned repository layout
+
+- `docs/` — public site, written for a general English-speaking audience
+- `spec/` — source catalog, glossary, rule notes, profile contracts
+- `packages/calendar/`, `packages/rules/`, `packages/timing/` — versioned implementations
+- `fixtures/` — synthetic and reference cases with provenance; no private user data
+
+Only the public documentation and roadmap exist at this stage. The paths under `packages/` and `fixtures/` describe the target structure.
