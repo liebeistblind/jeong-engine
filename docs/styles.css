@@ -10,3 +10,4 @@
 .plate b{font-size:clamp(15px,2.9vw,37px);overflow-wrap:normal}.hero h1{font-size:clamp(46px,6.05vw,88px)}@media(max-width:470px){.hero h1{font-size:clamp(41px,10vw,54px)}}
 
 .bibliography{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.bibliography-entry,.quotation{background:#fbf8ee;border:1px solid var(--rule);padding:20px;margin:0}.bibliography-entry .kicker{margin-bottom:7px}.bibliography-entry h3{font:1.5rem/1.1 var(--display)}.bibliography-entry h4{margin:8px 0 4px;font-size:.96rem}.bibliography-entry p,.quotation figcaption{font-size:.91rem}.bibliography-entry .alias{color:var(--muted)}.quotation blockquote{margin:0 0 8px;font:1.55rem var(--display)}@media(max-width:630px){.bibliography{grid-template-columns:1fr}}
+#why-now .theory-example{background:#fbf8ee;border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:5px;padding:15px 18px;margin:18px 0}#why-now .theory-example p{margin:6px 0 0}
