@@ -1,6 +1,8 @@
 import {SearchSunLongitude} from 'astronomy-engine';
 import {HIDDEN_STEM_PROFILE,HIDDEN_STEM_ROWS,HIDDEN_STEM_SLOTS} from './hidden-stems.mjs';
 export {HIDDEN_STEM_PROFILE};
+import {classifyTenGod,TEN_GODS_PROFILE} from './ten-gods.mjs';
+export {TEN_GODS_PROFILE};
 const DAY=86400000, MIN=60000;
 const mod=(a,n)=>(a%n+n)%n;
 const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],['Jeong','丁','Fire'],['Mu','戊','Earth'],['Gi','己','Earth'],['Gyeong','庚','Metal'],['Sin','辛','Metal'],['Im','壬','Water'],['Gye','癸','Water']];
@@ -90,6 +92,23 @@ function hiddenLayer(pillars){
  const branches=Object.fromEntries(Object.entries(pillars).map(([k,p])=>[k,p?.branch??null]));
  return {profile:HIDDEN_STEM_PROFILE,branches,byPillar:Object.fromEntries(Object.entries(branches).map(([k,b])=>[k,b?hiddenStemsFor(b):null]))};
 }
+function stemDetails(name){
+ const i=STEMS.findIndex(s=>s[0]===name);
+ if(i<0)fail('Unknown stem: '+name);
+ const [stem,character,element]=STEMS[i];
+ return {stem,character,element,polarity:i%2===0?'Yang':'Yin'};
+}
+export function tenGodFor(dayStem,targetStem){
+ return classifyTenGod(stemDetails(dayStem),stemDetails(targetStem));
+}
+function tenGodLayer(pillars,hiddenStems){
+ const anchor=stemDetails(pillars.day.stem);
+ const byPillar=Object.fromEntries(Object.entries(pillars).map(([key,p])=>[key,p?{
+  visible:key==='day'?null:classifyTenGod(anchor,stemDetails(p.stem)),
+  hidden:hiddenStems.byPillar[key].map(({stem,role:slot})=>({...classifyTenGod(anchor,stemDetails(stem)),slot})),
+ }:null]));
+ return {profile:TEN_GODS_PROFILE,anchor,byPillar};
+}
 function summarize(pillars){
   const list=Object.values(pillars).filter(Boolean);
   const phases=Object.fromEntries(['Wood','Fire','Earth','Metal','Water'].map(x=>[x,0]));
@@ -103,10 +122,11 @@ export function chart(input){
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.2.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
-  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,note:'Birth time is unknown and more than one chart is possible.'};
+  const base={version:'0.3.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
-  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems:hiddenLayer(selection.pillars),
+  const hiddenStems=hiddenLayer(selection.pillars);
+  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }

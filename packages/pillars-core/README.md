@@ -1,6 +1,8 @@
-# Pillars Core 0.2.0
+# Pillars Core 0.3.0
 
-`hiddenStemsFor(branch)` returns stem identities and named roster roles. The optional chart layer `hiddenStems` includes the profile, branch by position, and stems by position; unknown positions stay null and ambiguous charts have no selected layer. This does not modify `summary` or calculate Ten Gods.
+`tenGodFor(dayStem,targetStem)` returns a classification with two stems, relationship direction and polarity agreement. `chart(...).tenGods` records the named profile, day-stem anchor, visible targets and each hidden slot separately. The visible day stem is the reference, not counted again as a target. A missing position or an ambiguous chart is not guessed.
+
+`hiddenStemsFor(branch)` returns stem identities and named roster roles. The optional chart layer `hiddenStems` includes the profile, branch by position, and stems by position; unknown positions stay null and ambiguous charts have no selected layer. This does not modify `summary`; the separate Ten Gods layer reads these identities without weighing them.
 
 The first public Jeong Engine module returns four calendrical pillars, visible phases, and Yin–Yang tally. It provides no reading, fortune score, symbolic marker pack, or timing cycle. English names appear first; the canonical Chinese characters identify the same signs.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — Ten Gods
+
+- Classify visible stems and each hidden slot against the day stem, with a phase-direction and polarity trace.
+- Add the independent English theory chapter, worked chart and exercises. No scores, chart-strength verdicts or personal predictions are emitted.
+- Verify all 100 stem pairs and missing/ambiguous birth-time behavior.
+
 ## 0.2.0 — Hidden Stems
 
 - Added a separate, versioned Korean Hidden Stems roster for the twelve branches.

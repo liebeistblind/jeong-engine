@@ -58,11 +58,42 @@ function renderHidden(info){
  get('hidden-layer').hidden=false;
 }
 
+const relationText = {
+ 'same-phase':(d,t)=>d+' and '+t+' share a phase',
+ 'day-generates-target':(d,t)=>d+' (day) generates '+t+' (target)',
+ 'day-restrains-target':(d,t)=>d+' (day) restrains '+t+' (target)',
+ 'target-restrains-day':(d,t)=>t+' (target) restrains '+d+' (day)',
+ 'target-generates-day':(d,t)=>t+' (target) generates '+d+' (day)',
+};
+function renderTenGods(info){
+ const grid=get('ten-gods-pillars');
+ get('ten-gods-anchor').textContent='Day stem: '+info.anchor.stem+' · '+info.anchor.polarity+' '+info.anchor.element;
+ for(const [key,p] of Object.entries(info.byPillar)){
+  const card=node('article',null,'hidden-card '+key);
+  card.append(node('h3',key));
+  if(!p){card.append(node('p','Birth hour unknown.'));grid.append(card);continue;}
+  if(!p.visible)card.append(node('p','The day stem is the reference, not a separate visible target.','tg-anchor-note'));
+  const rows=node('div',null,'tg-rows');
+  for(const row of [p.visible,...p.hidden].filter(Boolean)){
+   const disclosure=node('details',null,'tg-trace');
+   const caption=node('summary');
+   caption.append(node('span',(row.slot??'visible')+' · '+row.target.stem,'tg-key'),node('b',row.label));
+   const link=node('a','Read about '+row.label,'theory-link');
+   link.href='ten-gods.html#'+row.id;
+   const line=relationText[row.relation](row.day.element,row.target.element)+'; '+(row.samePolarity?'same':'opposite')+' polarity ('+row.day.polarity+' and '+row.target.polarity+').';
+   disclosure.append(caption,node('p',line),link);rows.append(disclosure);
+  }
+  card.append(rows);grid.append(card);
+ }
+ get('ten-gods-layer').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
  pills.replaceChildren();distribution.hidden=true;
  get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();
+ get('ten-gods-layer').hidden=true;get('ten-gods-pillars').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -87,6 +118,7 @@ function update(){
   counts('phases',summary.phases);counts('polarity',summary.polarity);
   distribution.hidden=false;
   renderHidden(result.hiddenStems);
+  renderTenGods(result.tenGods);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});
