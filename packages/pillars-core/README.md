@@ -1,6 +1,6 @@
-# Pillars Core 0.6.0
+# Pillars Core 0.6.1
 
-`chart(...).natalInteractions` reports matches, participant positions, adjacency and missing positions under `kr-natal-interactions@1`. `natalInteractionRulesFor(kind, ...signs)` looks up a pair or trio. Matches do not imply transformation or carry scores.
+`chart(...).natalInteractions` reports matches, participant positions, adjacency and missing positions under `kr-natal-interactions@2`. `natalInteractionRulesFor(kind, ...signs)` looks up a pair or trio. Wonjin and Gwimun are reported as symbolic markers alongside, but distinct from, structural matches. Matches do not imply transformation or carry scores.
 
 `twelveStageFor(stem, branch, profile)` gives the start, direction, offset and stage. `chart(...).twelveStages` compares both Earth conventions using the day stem; other layers and unknown positions are unchanged.
 

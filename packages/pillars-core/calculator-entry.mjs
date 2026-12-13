@@ -140,8 +140,9 @@ function renderInteractions(info){
  const counts=get('interaction-count'), area=get('interaction-results');
  counts.textContent=info.events.length+' matches in known positions.'+(info.unknownPositions.length?' Birth hour unknown; no hour relations were evaluated.':'');
  for(const [title,predicate] of [
-  ['Visible stem pairs',e=>e.kind==='stem'],['Branch pairs',e=>e.kind==='branch'&&e.participants.length===2],
+  ['Visible stem pairs',e=>e.kind==='stem'],['Branch pairs',e=>e.kind==='branch'&&e.participants.length===2&&e.category!=='symbolic-marker'],
   ['Complete branch groups',e=>e.participants.length===3],
+  ['Korean pair markers',e=>e.category==='symbolic-marker'],
  ]){
   const section=node('article',null,'hidden-card');
   section.append(node('h3',title));

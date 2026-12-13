@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 — Korean branch-pair markers
+
+- Added six Wonjin and six Gwimun pairs, preserving overlaps with each other and with structural matches.
+- Verified both lookups over all 144 ordered branch pairs. Added an inspectable chart example without personality, health, occupation, or timing judgments.
+
+
 ## 0.6.0 — Natal Interactions
 
 - Detect stem combinations and clashes, plus branch harmony, clash, punishment, harm and break. Includes full trines, central-branch half combinations, and seasonal meetings.

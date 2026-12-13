@@ -1,4 +1,4 @@
-export const NATAL_INTERACTION_PROFILE='kr-natal-interactions@1';
+export const NATAL_INTERACTION_PROFILE='kr-natal-interactions@2';
 
 const RULES = [
  ["stem-combination","stem","Stem combination","天干五合",[["Gap Gi","Earth"],["Eul Gyeong","Metal"],["Byeong Sin","Water"],["Jeong Im","Wood"],["Mu Gye","Fire"]]],
@@ -13,6 +13,8 @@ const RULES = [
  ["half-combination","branch","Half combination","半合",[["Sin Ja","Water"],["Ja Jin","Water"],["Hae Myo","Wood"],["Myo Mi","Wood"],["In O","Fire"],["O Sul","Fire"],["Sa Yu","Metal"],["Yu Chuk","Metal"]]],
  ["three-harmony","branch","Three harmony","三合",[["Sin Ja Jin","Water"],["Hae Myo Mi","Wood"],["In O Sul","Fire"],["Sa Yu Chuk","Metal"]]],
  ["seasonal-meeting","branch","Seasonal meeting","方合",[["In Myo Jin","Wood"],["Sa O Mi","Fire"],["Sin Yu Sul","Metal"],["Hae Ja Chuk","Water"]]],
+["wonjin","branch","Wonjin","怨嗔",["Ja Mi","Chuk O","In Yu","Myo Sin","Jin Hae","Sa Sul"]],
+ ["gwimun","branch","Gwimun","鬼門關殺",["Ja Yu","Chuk O","In Mi","Myo Sin","Jin Hae","Sa Sul"]],
  ["punishment-trio","branch","Complete punishment trio","三刑",["In Sa Sin","Chuk Sul Mi"]]
 ];
 const byKey=new Map();
@@ -20,7 +22,7 @@ const catalog=[];
 for(const [id,kind,label,characters,patterns] of RULES)for(const raw of patterns){
  const [pattern,associatedPhase]=Array.isArray(raw)?raw:[raw,null];
  const signs=pattern.split(' ');
- const rule=Object.freeze({id,kind,label,characters,signs:Object.freeze(signs),associatedPhase});
+ const rule=Object.freeze({id,kind,label,characters,category:['wonjin','gwimun'].includes(id)?'symbolic-marker':'structural-relation',signs:Object.freeze(signs),associatedPhase});
  catalog.push(rule);
  const key=kind+':'+[...signs].sort().join(' ');
  byKey.set(key,[...(byKey.get(key)??[]),rule]);

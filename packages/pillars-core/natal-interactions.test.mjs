@@ -36,7 +36,7 @@ test('all ordered branch triples distinguish full groups, partial groups and rep
  assert.deepEqual(ids('branch','In','Hae'),['six-break','six-harmony']);
  assert.deepEqual(ids('branch','In','Sul'),[]);
  assert.deepEqual(ids('branch','Ja','Myo'),['mutual-punishment']);
- assert.equal(NATAL_INTERACTION_RULES.length,62);
+ assert.equal(NATAL_INTERACTION_RULES.length,74);
 });
 test('natal detector retains positions and adjacency, does not infer effects, withholds missing data',()=>{
  const p=(stem,branch)=>({stem,branch});
@@ -52,4 +52,18 @@ test('natal detector retains positions and adjacency, does not infer effects, wi
  assert.ok(known.natalInteractions.events.some(e=>e.id==='six-harmony'));
  assert.deepEqual(unknown.natalInteractions.unknownPositions,['hour']);
  assert.equal(chart({...input,birthDate:'2024-02-04',birthTime:''}).natalInteractions,null);
+});
+
+test('Wonjin and Gwimun keep their six separate pairs and coexist with Six Harm',()=>{
+ const w=['Ja Mi','Chuk O','In Yu','Myo Sin','Jin Hae','Sa Sul'];
+ const g=['Ja Yu','Chuk O','In Mi','Myo Sin','Jin Hae','Sa Sul'];
+ const match=(a,b,list)=>list.includes(a+' '+b)||list.includes(b+' '+a);
+ for(const a of branches)for(const b of branches){
+  const row=lookup('branch',a,b);
+  assert.equal(row.some(r=>r.id==='wonjin'),match(a,b,w));
+  assert.equal(row.some(r=>r.id==='gwimun'),match(a,b,g));
+  assert.ok(row.filter(r=>['wonjin','gwimun'].includes(r.id)).every(r=>r.category==='symbolic-marker'));
+ }
+ assert.equal(w.filter(p=>g.includes(p)).length,4);
+ assert.deepEqual(ids('branch','Chuk','O'),['gwimun','six-harm','wonjin']);
 });
