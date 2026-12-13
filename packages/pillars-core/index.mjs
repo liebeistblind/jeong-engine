@@ -1,0 +1,96 @@
+import {SearchSunLongitude} from 'astronomy-engine';
+const DAY=86400000, MIN=60000;
+const mod=(a,n)=>(a%n+n)%n;
+const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],['Jeong','丁','Fire'],['Mu','戊','Earth'],['Gi','己','Earth'],['Gyeong','庚','Metal'],['Sin','辛','Metal'],['Im','壬','Water'],['Gye','癸','Water']];
+const BRANCHES=[['Ja','子','Water'],['Chuk','丑','Earth'],['In','寅','Wood'],['Myo','卯','Wood'],['Jin','辰','Earth'],['Sa','巳','Fire'],['O','午','Fire'],['Mi','未','Earth'],['Sin','申','Metal'],['Yu','酉','Metal'],['Sul','戌','Earth'],['Hae','亥','Water']];
+const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Bright','Start of Summer','Grain in Ear','Minor Heat','Start of Autumn','White Dew','Cold Dew','Start of Winter','Major Snow'];
+export const ZONES=['Asia/Seoul','Asia/Tokyo','Asia/Shanghai','Europe/London','America/New_York','America/Los_Angeles','UTC'];
+const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})]));
+const termCache=new Map();
+export class ChartInputError extends Error {}
+const fail=m=>{throw new ChartInputError(m);};
+export function readCivil(date,time='00:00'){
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<'1901-01-01'||date>'2099-12-31') fail('Use a Gregorian date from 1901 through 2099.');
+  if(typeof time!=='string'||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) fail('Use 24-hour time (HH:MM), or leave the birth time blank.');
+  const ms=Date.parse(date+'T'+time+':00Z');
+  if(!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==date) fail('This date does not exist.');
+  return ms;
+}
+function parts(ms,zone){
+  const x=Object.fromEntries(TZ.get(zone).formatToParts(ms).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
+  return Date.UTC(x.year,x.month-1,x.day,x.hour,x.minute);
+}
+export function utcOptions(date,time,zone){
+  if(!TZ.has(zone)) fail('Select a supported time zone.');
+  const target=readCivil(date,time), offsets=new Set();
+  for(let i=-2;i<=2;i++){const t=target+i*DAY; offsets.add(parts(t,zone)-t);}
+  return [...offsets].map(o=>target-o).filter(t=>parts(t,zone)===target).sort((a,b)=>a-b);
+}
+function instant(date,time,zone,fold=''){
+  const options=utcOptions(date,time,zone);
+  if(!options.length) fail('This local clock time did not occur because of a time-zone transition.');
+  if(options.length>1&&!['earlier','later'].includes(fold)) fail('This local time occurred twice. Choose an earlier or later offset.');
+  return fold==='later'?options.at(-1):options[0];
+}
+export function solarTerms(year){
+  if(!termCache.has(year)) termCache.set(year,TERMS.map((name,i)=>{
+    const value=SearchSunLongitude(mod(285+i*30,360),new Date(Date.UTC(year,i,1)-3*DAY),15);
+    if(!value) throw new Error('A solar term could not be resolved.');
+    return {name,id:i,cycleYear:i===0?year-1:year,index:mod(i-1,12),at:value.date.getTime()};
+  }));
+  return termCache.get(year);
+}
+function around(utc){
+  const y=new Date(utc).getUTCFullYear();
+  const all=[...solarTerms(y-1),...solarTerms(y),...solarTerms(y+1)];
+  return {prev:all.findLast(t=>t.at<=utc),next:all.find(t=>t.at>utc)};
+}
+const anchor=Date.UTC(2000,0,7); // Jia-Zi (cycle index zero); stated convention.
+const dayIndex=(wall,dayRule)=>mod(Math.floor((wall-anchor)/DAY)+(dayRule==='late-rat'&&new Date(wall).getUTCHours()===23?1:0),60);
+function pair(stem,branch){
+  const [s,sh,p]=STEMS[stem], [b,bh,q]=BRANCHES[branch];
+  const polarity=i=>i%2===0?'Yang':'Yin';
+  return {pillar:s+' '+b,characters:sh+bh,stem:s,branch:b,stemElement:p,branchElement:q,stemPolarity:polarity(stem),branchPolarity:polarity(branch)};
+}
+function pillarsAt(utc,zone,dayRule,includeHour=true,wallOverride){
+  const wall=wallOverride??parts(utc,zone), {prev}=around(utc), di=dayIndex(wall,dayRule), ds=di%10;
+  const ys=mod(prev.cycleYear-4,10), yb=mod(prev.cycleYear-4,12), mi=prev.index, h=mod(Math.floor((new Date(wall).getUTCHours()+1)/2),12);
+  return {year:pair(ys,yb),month:pair(mod((ys%5)*2+2+mi,10),mod(2+mi,12)),day:pair(ds,di%12),hour:includeHour?pair(mod((ds%5)*2+h,10),h):null};
+}
+function noTime(date,zone,dayRule){
+  const start=instant(date,'00:00',zone,'earlier'), end=instant(date,'23:59',zone,'later')+MIN-1;
+  const wall=readCivil(date);
+  const samples=[{utc:start,wall},{utc:end,wall:wall+DAY-MIN}];
+  const boundary=around(start).next;
+  if(boundary.at<=end) samples.push({utc:boundary.at,wall:parts(boundary.at,zone)});
+  if(dayRule==='late-rat'){
+    for(const iso of utcOptions(date,'23:00',zone)) samples.push({utc:iso,wall:wall+23*60*MIN});
+  }
+  const choices=new Map();
+  for(const s of samples.sort((a,b)=>a.utc-b.utc)){
+    const p=pillarsAt(s.utc,zone,dayRule,false,s.wall);
+    choices.set([p.year.pillar,p.month.pillar,p.day.pillar].join('|'),p);
+  }
+  const values=[...choices.values()];
+  return {pillars:values.length===1?values[0]:null,alternatives:values.length===1?[]:values.map(p=>({year:p.year.pillar,month:p.month.pillar,day:p.day.pillar}))};
+}
+function summarize(pillars){
+  const list=Object.values(pillars).filter(Boolean);
+  const phases=Object.fromEntries(['Wood','Fire','Earth','Metal','Water'].map(x=>[x,0]));
+  const polarity={Yin:0,Yang:0};
+  for(const p of list){phases[p.stemElement]++;phases[p.branchElement]++;polarity[p.stemPolarity]++;polarity[p.branchPolarity]++;}
+  return {visibleSigns:list.length*2,phases,polarity};
+}
+export function chart(input){
+  const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold=''}=input??{};
+  readCivil(birthDate,birthTime||'00:00');
+  if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
+  const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
+  const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
+  const base={version:'0.1.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  if(!selection.pillars) return {...base,pillars:null,summary:null,note:'Birth time is unknown and more than one chart is possible.'};
+  const c=birthUtc!==null?around(birthUtc):null;
+  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),
+    solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
+    note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
+}
