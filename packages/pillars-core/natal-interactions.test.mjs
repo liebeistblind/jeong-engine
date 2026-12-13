@@ -36,7 +36,7 @@ test('all ordered branch triples distinguish full groups, partial groups and rep
  assert.deepEqual(ids('branch','In','Hae'),['six-break','six-harmony']);
  assert.deepEqual(ids('branch','In','Sul'),[]);
  assert.deepEqual(ids('branch','Ja','Myo'),['mutual-punishment']);
- assert.equal(NATAL_INTERACTION_RULES.length,74);
+ assert.equal(NATAL_INTERACTION_RULES.length,84);
 });
 test('natal detector retains positions and adjacency, does not infer effects, withholds missing data',()=>{
  const p=(stem,branch)=>({stem,branch});
@@ -66,4 +66,35 @@ test('Wonjin and Gwimun keep their six separate pairs and coexist with Six Harm'
  }
  assert.equal(w.filter(p=>g.includes(p)).length,4);
  assert.deepEqual(ids('branch','Chuk','O'),['gwimun','six-harm','wonjin']);
+});
+
+test('named hidden combinations derive evidence from the current hidden-stem roster',()=>{
+ const x=scan({year:{stem:'Gap',branch:'In'},month:{stem:'Jeong',branch:'Chuk'},day:{stem:'Gye',branch:'Myo'},hour:null});
+ const candidate=x.events.find(e=>e.id==='hidden-combination');
+ assert.deepEqual(candidate.hiddenEvidence.map(r=>r.participants.map(p=>p.sign).join(' ')).sort(),['Byeong Sin','Gap Gi','Mu Gye']);
+ assert.ok(candidate.hiddenEvidence.every(r=>r.participants.map(p=>p.position).join(' ')==='year month'));
+ const pairs=['In Chuk','Ja Sul','O Hae','Myo Sin','In Mi'];
+ for(const a of branches)for(const b of branches){
+  assert.equal(ids('branch',a,b).includes('hidden-combination'),pairs.includes(a+' '+b)||pairs.includes(b+' '+a));
+ }
+});
+
+test('nets are exact pair lookups; Three Wonders uses distinct stems and does not require order',()=>{
+ for(const a of branches)for(const b of branches){
+  const row=ids('branch',a,b),pair=[a,b].sort().join(' ');
+  assert.equal(row.includes('heavenly-net'),pair==='Hae Sul');
+  assert.equal(row.includes('earthly-net'),pair==='Jin Sa');
+ }
+ const expected={'Gap Gyeong Mu':'three-wonders-heaven','Gye Im Sin':'three-wonders-human','Byeong Eul Jeong':'three-wonders-earth'};
+ for(const a of stems)for(const b of stems)for(const c of stems){
+  const key=[a,b,c].sort().join(' ');
+  assert.deepEqual(ids('stem',a,b,c),Object.hasOwn(expected,key)?[expected[key]]:[]);
+ }
+ const x=scan({year:{stem:'Gyeong',branch:'Jin'},month:{stem:'Mu',branch:'Sa'},day:{stem:'Gap',branch:'Jin'},hour:null});
+ const ev=x.events.find(e=>e.id==='three-wonders-heaven');
+ assert.deepEqual(ev.participants.map(p=>p.position),['year','month','day']);
+ assert.deepEqual(ev.signs,['Gap','Mu','Gyeong']);
+ assert.equal(ev.status,'detected-only');
+ assert.ok(x.events.some(e=>e.id==='earthly-net'));
+ assert.equal(scan({year:{stem:'Gyeong',branch:'Jin'},month:{stem:'Mu',branch:'Sa'},day:null,hour:null}).events.some(e=>e.id==='three-wonders-heaven'),false);
 });

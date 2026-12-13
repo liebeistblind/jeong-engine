@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — Hidden Combinations, Nets and Three Wonders
+
+- Add five named branch hidden combinations and display the supporting Hidden Stems with slots and positions.
+- Keep Heavenly and Earthly Nets and the three visible-stem Three Wonders patterns separate from structural matches. Do not infer fortune, skill, or transformation.
+- Verify all ordered branch pairs for the new rules, all visible stem trios, and missing-position behavior.
+
+
 ## 0.7.0 — Void Branches
 
 - Derive the two unpaired branches of each ten-pair cycle block, with separate year and day traces and actual natal matches.

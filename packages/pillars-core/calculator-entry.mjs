@@ -140,9 +140,9 @@ function renderInteractions(info){
  const counts=get('interaction-count'), area=get('interaction-results');
  counts.textContent=info.events.length+' matches in known positions.'+(info.unknownPositions.length?' Birth hour unknown; no hour relations were evaluated.':'');
  for(const [title,predicate] of [
-  ['Visible stem pairs',e=>e.kind==='stem'],['Branch pairs',e=>e.kind==='branch'&&e.participants.length===2&&e.category!=='symbolic-marker'],
-  ['Complete branch groups',e=>e.participants.length===3],
-  ['Korean pair markers',e=>e.category==='symbolic-marker'],
+  ['Visible stem pairs',e=>e.kind==='stem'&&e.participants.length===2],['Branch pairs',e=>e.kind==='branch'&&e.participants.length===2&&e.category!=='symbolic-marker'],
+  ['Complete branch groups',e=>e.kind==='branch'&&e.participants.length===3],
+  ['Korean symbolic markers',e=>e.category==='symbolic-marker'],
  ]){
   const section=node('article',null,'hidden-card');
   section.append(node('h3',title));
@@ -154,7 +154,16 @@ function renderInteractions(info){
    summary.append(node('span',event.participants.map(p=>p.sign).join(' · '),'tg-key'),node('b',event.label));
    const trace=event.participants.map(p=>p.position+' '+p.sign).join(' / ')+'. '+(event.adjacent?'Adjacent chart positions.':'Non-adjacent chart positions.');
    const link=node('a','Read the rule','theory-link');link.href='natal-interactions.html#'+event.id;
-   detail.append(summary,node('p',trace),link);
+   detail.append(summary,node('p',trace));
+   if(event.hiddenEvidence?.length){
+    const evidence=node('ul');
+    for(const pair of event.hiddenEvidence){
+     const text=pair.participants.map(p=>p.sign+' ('+p.position+' '+p.slot+')').join(' + ');
+     evidence.append(node('li',text+(pair.associatedPhase?' · linked to '+pair.associatedPhase:'')));
+    }
+    detail.append(evidence);
+   }
+   detail.append(link);
    section.append(detail);
   }
   area.append(section);
