@@ -9,4 +9,14 @@ test('published Gap study keeps the visible counts equal across two different se
   assert.deepEqual(labels(spring), ['Eul Hae', 'Mu In', 'Gap Sin', 'Gi Sa']);
   assert.deepEqual(autumn.summary.phases, {Wood:3, Fire:1, Earth:2, Metal:1, Water:1});
   assert.deepEqual(spring.summary.phases, autumn.summary.phases);
+  assert.equal(autumn.hiddenStems.byPillar.day.at(-1).stem,'Gap');
+  assert.equal(autumn.hiddenStems.byPillar.year.find(x=>x.stem==='Jeong').role,'intermediate');
+  assert.ok(!Object.values(autumn.pillars).some(p=>p.stem==='Jeong'));
+  assert.equal(spring.hiddenStems.byPillar.month.at(-1).stem,'Gap');
+  assert.equal(spring.hiddenStems.byPillar.year.find(x=>x.stem==='Gap').role,'intermediate');
+  assert.equal(spring.hiddenStems.byPillar.day.at(-1).stem,'Gyeong');
+  const exposed=Object.values(spring.pillars).map(p=>p.stem);
+  const contained=Object.values(spring.hiddenStems.byPillar).flat().map(x=>x.stem);
+  assert.ok(!exposed.includes('Byeong') && contained.includes('Byeong'));
+  assert.ok(!exposed.includes('Gye') && !contained.includes('Gye'));
 });
