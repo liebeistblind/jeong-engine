@@ -40,4 +40,6 @@ function update(){
   distribution.hidden=false;
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
-form.addEventListener('submit',event=>{event.preventDefault();update();});update();
+form.addEventListener('submit',event=>{event.preventDefault();update();});
+form.querySelector('button[type="submit"]').disabled=false;
+update();
