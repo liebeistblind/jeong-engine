@@ -24,6 +24,7 @@ function counts(id,values){
 }
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
+ const trace=get("calendar-trace"); trace.hidden=true;
  pills.replaceChildren();distribution.hidden=true;
  try{
   const input=Object.fromEntries(new FormData(form));
@@ -38,6 +39,13 @@ function update(){
    pills.append(list);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
+  const {solarBoundary}=result;
+  if(solarBoundary){
+   const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:result.zone,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+   const show=utc=>fmt.format(new Date(utc));
+   get("trace-detail").textContent=solarBoundary.previous+" ("+show(solarBoundary.previousUtc)+") to "+solarBoundary.next+" ("+show(solarBoundary.nextUtc)+"), local time in "+result.zone+".";
+   trace.hidden=false;
+  }
   const summary=result.summary;
   counts('phases',summary.phases);counts('polarity',summary.polarity);
   distribution.hidden=false;

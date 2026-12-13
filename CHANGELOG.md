@@ -1,5 +1,10 @@
 # Changelog
 
+## Site update: Chart reading guide
+
+- Linked the calculator to an English guide for clock conventions, the four pillars, visible phase counts, and Relational Time.
+- Show the enclosing solar terms in the selected time zone when birth time is known. The calendar engine and interpretation scope are unchanged.
+
 ## 0.1.0 — Public Pillars Core
 
 - Added an independent English Four Pillars module and a browser calculator.
