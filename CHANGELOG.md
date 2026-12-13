@@ -1,5 +1,10 @@
 # Changelog
 
+## Site update: Theory navigation
+
+- Added a theory index and independent chapters. Calculator cards still open the matching stem or branch directly.
+- Kept legacy reading and foundation deep links working on static hosting.
+
 ## Site update: Saju foundations
 
 - Added an English reference for Yin and Yang, the Five Phases, all ten stems and all twelve branches.

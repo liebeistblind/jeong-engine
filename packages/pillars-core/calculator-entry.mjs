@@ -14,7 +14,7 @@ function card(key,p){
  if(p){
   const refs=node('p',null,'pillar-refs');
   for(const [type, label] of [['stem',p.stem],['branch',p.branch]]){
-   const a=node('a',type==='stem'?'Stem':'Branch'); a.href='foundations.html#'+type+'-'+label.toLowerCase();
+   const a=node('a',type==='stem'?'Stem':'Branch'); a.href=(type==='stem'?'stems.html#':'branches.html#')+type+'-'+label.toLowerCase();
    a.setAttribute('aria-label','Read about '+label+' (the '+key+' '+type+')');
    refs.append(a);
   }
