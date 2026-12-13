@@ -11,6 +11,8 @@ import {natalInteractionsForChart} from './natal-interactions.mjs';
 export {natalInteractionRulesFor,NATAL_INTERACTION_PROFILE,NATAL_INTERACTION_RULES} from './natal-interactions.mjs';
 import {voidBranchesForChart} from './void-branches.mjs';
 export {voidBranchesFor,VOID_BRANCHES_PROFILE} from './void-branches.mjs';
+import {dayStemMarkersForChart} from './day-stem-markers.mjs';
+export {cheoneulFor,CHEONEUL_PROFILE} from './day-stem-markers.mjs';
 const DAY=86400000, MIN=60000;
 const mod=(a,n)=>(a%n+n)%n;
 const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],['Jeong','丁','Fire'],['Mu','戊','Earth'],['Gi','己','Earth'],['Gyeong','庚','Metal'],['Sin','辛','Metal'],['Im','壬','Water'],['Gye','癸','Water']];
@@ -130,11 +132,11 @@ export function chart(input){
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.8.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
-  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,note:'Birth time is unknown and more than one chart is possible.'};
+  const base={version:'0.9.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
-  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),
+  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }

@@ -194,6 +194,25 @@ function renderVoids(info){
  get('void-layer').hidden=false;
 }
 
+function renderDayStemMarkers(markers){
+ const result=get('day-stem-marker-results');
+ for(const marker of markers){
+  const card=node('article',null,'hidden-card');
+  const link=node('a','Cheoneul · Heavenly Helper','theory-link');
+  link.href='cheoneul.html';
+  const h=node('small',' 天乙貴人');h.lang='ko-Hani';link.append(h);
+  const title=node('h3');title.append(link);
+  card.append(title,node('p','Day stem: '+marker.anchor.stem+' · Targets: '+marker.branches.join(' / '),'marker-lens'));
+  const rows=node('dl',null,'hidden-roles');
+  for(const [position,target] of Object.entries(marker.byPillar)){
+   rows.append(node('dt',position),node('dd',target?target.branch+(target.match?' · Match':' · No match'):'Unknown'));
+  }
+  card.append(rows);
+  result.append(card);
+ }
+ get('day-stem-markers').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -204,6 +223,7 @@ function update(){
  activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
  get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
  get('void-layer').hidden=true;get('void-results').replaceChildren();
+ get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -233,6 +253,7 @@ function update(){
   activeStages=result.twelveStages;renderStages();
   renderInteractions(result.natalInteractions);
   renderVoids(result.voidBranches);
+  renderDayStemMarkers(result.dayStemMarkers);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});

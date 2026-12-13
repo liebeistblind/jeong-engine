@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — Cheoneul
+
+- Add one day-stem marker, Cheoneul (Heavenly Helper), with a named Korean table and per-position matches.
+- Verify every day stem against every branch. Keep unknown hours and known non-matches distinct.
+- Add a standalone English chapter and worked chart; no promise of support or timing judgment.
+
+
 ## 0.8.0 — Hidden Combinations, Nets and Three Wonders
 
 - Add five named branch hidden combinations and display the supporting Hidden Stems with slots and positions.
