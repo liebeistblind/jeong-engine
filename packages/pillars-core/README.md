@@ -1,6 +1,6 @@
-# Pillars Core 0.9.0
+# Pillars Core 0.10.0
 
-`cheoneulFor(stem)` returns two branch targets under the named Korean day-stem profile. `chart(...).dayStemMarkers` includes that rule and matches by known position without scoring them.
+`cheoneulFor(stem)` returns two branch targets under the named Korean day-stem profile. `chart(...).dayStemMarkers` contains independent matches by known position for Cheoneul and Munchang. `munchangFor(stem)` returns the single target for Munchang under its separate Korean profile. Neither marker is scored.
 
 `voidBranchesFor(stem, branch)` derives the two unpaired branches in a sexagenary block. `chart(...).voidBranches` returns year and day views plus per-position matches; unknown positions remain null.
 

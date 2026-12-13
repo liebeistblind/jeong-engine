@@ -198,9 +198,10 @@ function renderDayStemMarkers(markers){
  const result=get('day-stem-marker-results');
  for(const marker of markers){
   const card=node('article',null,'hidden-card');
-  const link=node('a','Cheoneul · Heavenly Helper','theory-link');
-  link.href='cheoneul.html';
-  const h=node('small',' 天乙貴人');h.lang='ko-Hani';link.append(h);
+  const [label,href,characters]=marker.id==='munchang'?['Munchang · Literary Marker','munchang.html','文昌貴人']:['Cheoneul · Heavenly Helper','cheoneul.html','天乙貴人'];
+  const link=node('a',label,'theory-link');
+  link.href=href;
+  const h=node('small',' '+characters);h.lang='ko-Hani';link.append(h);
   const title=node('h3');title.append(link);
   card.append(title,node('p','Day stem: '+marker.anchor.stem+' · Targets: '+marker.branches.join(' / '),'marker-lens'));
   const rows=node('dl',null,'hidden-roles');

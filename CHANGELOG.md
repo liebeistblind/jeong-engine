@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 — Munchang
+
+- Add one day-stem marker, Munchang (Literary Marker), with a Korean lookup profile and per-position trace separate from Cheoneul.
+- Verify all 120 ordered stem-to-branch comparisons, and distinguish unknown positions from known non-matches.
+- Add an English chapter that contrasts both markers on the same chart without inferring talent or outcomes.
+
+
 ## 0.9.0 — Cheoneul
 
 - Add one day-stem marker, Cheoneul (Heavenly Helper), with a named Korean table and per-position matches.
