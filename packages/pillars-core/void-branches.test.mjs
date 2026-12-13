@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chart,voidBranchesFor,VOID_BRANCHES_PROFILE} from './index.mjs';
+const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
+const branches='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
+const pairRows=['Sul Hae','Sin Yu','O Mi','Jin Sa','In Myo','Ja Chuk'];
+const blockStarts=['Ja','Sul','Sin','O','Jin','In'];
+
+test('each of the 60 legal pairs derives its own block and two absent branches',()=>{
+ for(let index=0;index<60;index++){
+  const branch=branches[index%12],stem=stems[index%10],block=Math.floor(index/10);
+  const result=voidBranchesFor(stem,branch);
+  assert.equal(result.profile,VOID_BRANCHES_PROFILE);
+  assert.equal(result.blockStart.branch,blockStarts[block]);
+  assert.equal(result.step,index%10);
+  assert.equal(result.branches.map(p=>p.branch).join(' '),pairRows[block]);
+  assert.ok(result.branches.every(p=>p.branch!==branch));
+ }
+ for(let s=0;s<10;s++)for(let b=0;b<12;b++)if(s%2!==b%2){
+  assert.throws(()=>voidBranchesFor(stems[s],branches[b]),/valid sexagenary/);
+ }
+ assert.throws(()=>voidBranchesFor('constructor','Ja'),/valid sexagenary/);
+});
+
+test('year and day traces are independent; missing time and unresolved charts are explicit',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const {year,day}=chart(input).voidBranches.views;
+ assert.equal(year.branches.map(x=>x.branch).join(' '),'Sin Yu');
+ assert.equal(day.branches.map(x=>x.branch).join(' '),'Jin Sa');
+ assert.deepEqual(day.byPillar.hour,{branch:'Sa',match:true});
+ assert.deepEqual(year.byPillar.hour,{branch:'Sa',match:false});
+ assert.equal(year.byPillar.year.match,false);
+ assert.equal(day.byPillar.day.match,false);
+ const unset=chart({...input,birthTime:''}).voidBranches.views;
+ assert.equal(unset.day.byPillar.hour,null);
+ assert.equal(unset.year.byPillar.hour,null);
+ assert.equal(chart({...input,birthDate:'2024-02-04',birthTime:''}).voidBranches,null);
+});
+
+test('identical void lists stay under their two named references',()=>{
+ const {year,day}=chart({birthDate:'1994-02-17',birthTime:'16:10',zone:'Asia/Seoul'}).voidBranches.views;
+ assert.deepEqual(year.branches,day.branches);
+ assert.equal(year.position,'year');
+ assert.equal(day.position,'day');
+});

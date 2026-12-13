@@ -1,4 +1,6 @@
-# Pillars Core 0.6.1
+# Pillars Core 0.7.0
+
+`voidBranchesFor(stem, branch)` derives the two unpaired branches in a sexagenary block. `chart(...).voidBranches` returns year and day views plus per-position matches; unknown positions remain null.
 
 `chart(...).natalInteractions` reports matches, participant positions, adjacency and missing positions under `kr-natal-interactions@2`. `natalInteractionRulesFor(kind, ...signs)` looks up a pair or trio. Wonjin and Gwimun are reported as symbolic markers alongside, but distinct from, structural matches. Matches do not imply transformation or carry scores.
 

@@ -162,6 +162,29 @@ function renderInteractions(info){
  get('interactions-layer').hidden=false;
 }
 
+function renderVoids(info){
+ const grid=get('void-results');
+ for(const [position,title] of [['year','Year anchor'],['day','Day anchor']]){
+  const view=info.views[position],card=node('article',null,'hidden-card '+position);
+  card.append(node('h3',title),node('p',view.anchor.stem+' '+view.anchor.branch+' · block starts at Gap '+view.blockStart.branch,'marker-lens'));
+  const list=node('p',null,'marker-lens');
+  list.append(document.createTextNode('Void pair: '));
+  view.branches.forEach(({branch,character},i)=>{
+   if(i)list.append(document.createTextNode(' · '));
+   const glyph=node('small',character);glyph.lang='ko-Hani';
+   list.append(document.createTextNode(branch+' '),glyph);
+  });
+  card.append(list);
+  const slots=node('dl',null,'hidden-roles');
+  for(const [key,slot] of Object.entries(view.byPillar)){
+   slots.append(node('dt',key),node('dd',!slot?'Unknown':slot.branch+(slot.match?' · Match':' · No match')));
+  }
+  card.append(slots);
+  grid.append(card);
+ }
+ get('void-layer').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -171,6 +194,7 @@ function update(){
  activeSpirits=null;get('spirits-layer').hidden=true;get('spirits-pillars').replaceChildren();
  activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
  get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
+ get('void-layer').hidden=true;get('void-results').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -199,6 +223,7 @@ function update(){
   activeSpirits=result.twelveSpirits;renderSpirits();
   activeStages=result.twelveStages;renderStages();
   renderInteractions(result.natalInteractions);
+  renderVoids(result.voidBranches);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});

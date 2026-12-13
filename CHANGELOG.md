@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 — Void Branches
+
+- Derive the two unpaired branches of each ten-pair cycle block, with separate year and day traces and actual natal matches.
+- Verify all 60 valid anchor pairs, reject the other 60 parity combinations, and withhold unknown positions.
+- Add an English chapter with contrasting examples; no void cancellation, timing interpretation or score.
+
+
 ## 0.6.1 — Korean branch-pair markers
 
 - Added six Wonjin and six Gwimun pairs, preserving overlaps with each other and with structural matches.
