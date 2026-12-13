@@ -1,3 +1,6 @@
+import {twelveStageFor,TWELVE_STAGES_PROFILES} from './twelve-stages.mjs';
+const branchRing='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
+
 export const CHEONEUL_PROFILE='kr-nobleman-day-stem@1';
 export const MUNCHANG_PROFILE='kr-literary-day-stem@1';
 
@@ -21,8 +24,14 @@ export function munchangFor(stem){
  if(!branch)throw Error('Unknown day stem: '+stem);
  return {id:'munchang',profile:MUNCHANG_PROFILE,anchor:{position:'day',stem},branches:[branch]};
 }
+export const HAKDANG_PROFILE='kr-study-hall-day-stem@1';
+export function hakdangFor(stem){
+ const branch=branchRing.find(b=>twelveStageFor(stem,b,TWELVE_STAGES_PROFILES.fireEarth).id==='growth');
+ return {id:'hakdang',profile:HAKDANG_PROFILE,anchor:{position:'day',stem},branches:[branch]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));

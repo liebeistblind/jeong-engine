@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 — Hakdang
+
+- Add Hakdang (Study Hall) with a per-position trace and compare related markers on one chart.
+- Verify all 120 stem–branch comparisons and withhold unknown positions.
+
+
 ## 0.10.0 — Munchang
 
 - Add one day-stem marker, Munchang (Literary Marker), with a Korean lookup profile and per-position trace separate from Cheoneul.

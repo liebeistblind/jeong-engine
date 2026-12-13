@@ -1,4 +1,6 @@
-# Pillars Core 0.10.0
+# Pillars Core 0.11.0
+
+`hakdangFor(stem)` derives Hakdang from the pinned Fire–Earth Twelve Stages profile.
 
 `cheoneulFor(stem)` returns two branch targets under the named Korean day-stem profile. `chart(...).dayStemMarkers` contains independent matches by known position for Cheoneul and Munchang. `munchangFor(stem)` returns the single target for Munchang under its separate Korean profile. Neither marker is scored.
 

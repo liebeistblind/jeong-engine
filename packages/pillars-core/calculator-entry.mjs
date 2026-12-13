@@ -198,7 +198,11 @@ function renderDayStemMarkers(markers){
  const result=get('day-stem-marker-results');
  for(const marker of markers){
   const card=node('article',null,'hidden-card');
-  const [label,href,characters]=marker.id==='munchang'?['Munchang · Literary Marker','munchang.html','文昌貴人']:['Cheoneul · Heavenly Helper','cheoneul.html','天乙貴人'];
+  const [label,href,characters]={
+   cheoneul:['Cheoneul · Heavenly Helper','cheoneul.html','天乙貴人'],
+   munchang:['Munchang · Literary Marker','munchang.html','文昌貴人'],
+   hakdang:['Hakdang · Study Hall','hakdang.html','學堂貴人'],
+  }[marker.id];
   const link=node('a',label,'theory-link');
   link.href=href;
   const h=node('small',' '+characters);h.lang='ko-Hani';link.append(h);
