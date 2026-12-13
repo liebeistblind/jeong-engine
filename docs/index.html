@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An open research project making East Asian Four Pillars traditions readable, reproducible, and open to challenge.">
+<title>Four Pillars Lab | A Tradition You Can Inspect</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site wrap">
+  <a class="brand" href="#main"><span class="seal" lang="zh-Hant">命</span> Four Pillars Lab</a>
+  <nav aria-label="Main"><a href="#history">History</a><a href="#method">Engine</a><a href="#library">Library</a><a href="https://github.com/liebeistblind/four-pillars-lab">GitHub ↗</a></nav>
+</header>
+<main id="main">
+<section class="hero wrap" aria-labelledby="headline">
+  <div><p class="kicker"><span></span> OPEN RESEARCH PROJECT · FOUNDING EDITION</p>
+  <h1 id="headline">A tradition<br>you can <em>inspect.</em></h1>
+  <p class="lead">Four Pillars Lab rethinks East Asian birth-chart traditions for a modern, English-speaking audience. Read the original texts, see how a chart is constructed, and follow an interpretation back to the rules that produced it.</p>
+  <div class="links"><a class="primary" href="#demo">Explore a rule example <span aria-hidden="true">↘</span></a><a href="#method">Read the engine plan</a></div></div>
+  <figure class="plate">
+    <div class="plate-top"><span>FIG. 01 / THE FOUR PILLARS</span><span lang="zh-Hant">四柱八字</span></div>
+    <ol aria-label="Illustrative stem and branch pairs"><li><small>YEAR</small><b lang="zh-Hant">甲<br>子</b></li><li><small>MONTH</small><b lang="zh-Hant">丙<br>寅</b></li><li><small>DAY</small><b lang="zh-Hant">戊<br>辰</b></li><li><small>HOUR</small><b lang="zh-Hant">壬<br>子</b></li></ol>
+    <figcaption>Four columns, eight characters. Illustrative pairs, not a calculated chart.</figcaption>
+  </figure>
+</section>
+<section class="band" aria-label="Project commitments"><div class="wrap trio"><span>01 <b>Sources you can read</b></span><span>02 <b>Rules you can reproduce</b></span><span>03 <b>Claims you can test</b></span></div></section>
+<div class="wrap reading">
+<section class="split" id="history">
+<div><p class="kicker">01 / A SHORT HISTORY</p><h2>From the calendar<br>to the chart.</h2></div>
+<div><p class="intro">Mingli <span lang="zh-Hant">命理</span> is a family of East Asian methods for interpreting a birth chart. A Four Pillars chart assigns a pair of cyclical signs to the year, month, day, and hour. The resulting eight characters give Chinese <em>Bāzì</em> its name. Related traditions include Korean <em>Saju Palja</em> and Japanese <em>Shichū Suimei</em>. These names do not imply that all schools apply identical rules.</p>
+<ol class="timeline">
+<li><b>Before Four Pillars</b><p>The stem–branch cycle and seasonal markers provided a language for organizing time. The <em>Wǔxíng Dàyì</em> preserves an early synthesis of the Five Phases. It supplies conceptual background, not a complete Four Pillars manual.</p></li>
+<li><b>Medieval lineages</b><p>Later accounts associate earlier birth-time methods with Lǐ Xūzhōng and the day-centered Zǐpíng tradition with Xú Zǐpíng. These are traditional attributions: the dating and transmission of the surviving texts are not the same as a securely documented invention date.</p></li>
+<li><b>Compilation and commentary</b><p>Works such as <em>Sānmìng Tōnghuì</em> bring multiple approaches into view. Later commentaries disagree about how to prioritize seasonal conditions, the configuration of a chart, and favorable influences.</p></li>
+<li><b>Digital practice</b><p>Modern software can make disagreements visible instead of hiding them in a default. We treat each supported convention as a versioned choice and retain the regional names attached to it.</p></li></ol>
+<p class="ref"><a href="https://www.routledge.com/Chinese-Mathematical-Astrology-Reaching-Out-to-the-Stars/Yoke/p/book/9780415863100">Historical context: Ho Peng Yoke, <em>Chinese Mathematical Astrology</em></a></p>
+</div></section>
+<section class="split" id="comparison"><div><p class="kicker">02 / COMPARATIVE ASTROLOGY</p><h2>Different maps<br>of a birth moment.</h2></div>
+<div><p class="intro">Both traditions turn birth time into a symbolic framework. They do not draw the same map. The comparison here is with common forms of Western natal astrology, not every Western school.</p>
+<div class="comparison">
+<article><h3>Four Pillars</h3><p>Converts calendrical time into stems and branches. The day stem anchors relationships such as the Ten Gods; seasonal context modifies how those relationships are read. Timing systems can overlay decade, year, month, and day cycles.</p></article>
+<article><h3>Western natal astrology</h3><p>Typically starts from celestial positions at the birth moment and uses zodiac signs, aspects and, in many systems, houses. Techniques such as transits compare later planetary positions with that chart.</p></article></div>
+<p>There is no one-to-one translation between a Ten God and a planet, or between a Five Phase and a Western element. The bridge is a shared question about how to interpret change, not a claim that the systems are equivalent.</p>
+<p class="ref"><a href="https://academic.oup.com/edited-volume/62111/chapter/549096059">Historical context: Astrology in Ancient Greek and Roman Culture</a></p>
+</div></section>
+<section class="split" id="method"><div><p class="kicker">03 / ENGINE BLUEPRINT</p><h2>Make the reasoning<br>traceable.</h2></div>
+<div><p class="intro">A chart can be calculated consistently without proving that it predicts a life. We separate the things that can be checked against an astronomical reference from traditional rules and new interpretations.</p>
+<div class="method">
+<article><span>01</span><div><h3>Calendar kernel</h3><p>Normalize local birth time with historical time zones; verify solar-term instants against published references. Name the day-change convention, handle ambiguous clock times, and keep an unknown birth hour unknown. Derive the four pillars independently of interpretation.</p></div></article>
+<article><span>02</span><div><h3>Independent rule modules</h3><p>Hidden Stems, Ten Gods, stem and branch interactions, Twelve Stages, the Korean Twelve Spirits cycle, other symbolic stars, and day-pillar studies. Each rule records its source, version, prerequisites, exceptions, and result. A detected combination does not automatically imply transformation.</p></div></article>
+<article><span>03</span><div><h3>Timing and application</h3><p>Overlay decade, year, month and day cycles on the natal chart. Compare charts for relationships or screen dates for a stated ceremonial purpose. Return supporting and conflicting factors, not a compatibility percentage or a guarantee. Mark auspicious and inauspicious readings as traditional or experimental interpretations, not event probabilities.</p></div></article>
+<article><span>04</span><div><h3>Evidence and evaluation</h3><p>Regression-test calendrical boundaries and rule conflicts separately. If a claim concerns behavior or outcomes, predefine the hypothesis, compare with simple baselines such as birth season or cohort, evaluate on held-out data, and report uncertainty and null results. No predictive validity is claimed.</p></div></article>
+</div>
+<p class="ref"><a href="https://www.hko.gov.hk/en/gts/time/24solarterms.htm">Hong Kong Observatory: 24 solar terms</a> · <a href="https://ssd.jpl.nasa.gov/doc/de440_de441.html">JPL DE440/441</a> · <a href="https://www.iana.org/time-zones">IANA Time Zone Database</a></p>
+</div></section>
+<section class="demo" id="demo">
+<p class="kicker">04 / INTERACTIVE EXAMPLE · SYNTHETIC, NOT A LIVE READING</p>
+<h2>Same label. Different conditions.</h2>
+<p>The classical term <em>Qīshā</em> (<span lang="zh-Hant">七殺</span>, “Seven Killings”) can be read here as structured pressure. That is a modern reading, not a literal translation or a diagnosis. Compare two hypothetical rule traces.</p>
+<div class="cases">
+<details open><summary>Case A <strong>Pressure is regulated</strong></summary><p><b>Detected:</b> Qīshā and an Output relationship associated with <span lang="zh-Hant">食神制殺</span>.</p><p><b>Condition:</b> In this synthetic example, Output has enough support and is not suppressed. The rule is eligible. A Resource-mediated route is not established.</p><p><b>Modern reading:</b> A useful question is whether practiced skills provide a workable way to respond to demands.</p></details>
+<details><summary>Case B <strong>Evidence is insufficient</strong></summary><p><b>Detected:</b> The same labels are present.</p><p><b>Condition:</b> The Output support is weak or contested, and there is no supported Resource route. The system withholds the first case’s interpretation.</p><p><b>Modern reading:</b> Keep the opposing evidence visible. Do not turn uncertainty into a negative personality label.</p></details>
+</div>
+</section>
+<section class="split" id="philosophy"><div><p class="kicker">05 / HUMAN JUDGMENT</p><h2>Agency in an<br>automated world.</h2></div>
+<div><p class="intro">The point is not to replace a human oracle with an algorithm. It is to make any suggestion easy to question. In a world where automated systems increasingly sort people into categories, a chart can be an exercise in examining how categories are made and where they fail.</p><p>Think of the tool as a prompt for practical judgment, not a substitute for it. Compare interpretations, recognize the historical social assumptions behind them, and decide what is useful without treating a pattern as an instruction. If generative AI later helps explain a result, it should cite the rule trace, separate commentary from computation, and never fill unknown inputs or invent certainty.</p><p>Experience can be meaningful without becoming evidence for a predictive claim. Those are two different questions. The project makes room for both without letting one stand in for the other.</p><p class="ref"><a href="https://plato.stanford.edu/archives/sum2024/entries/episteme-techne/">Further reading on practical wisdom and craft</a></p></div></section>
+<section id="library">
+<p class="kicker">06 / THE READING ROOM</p><h2>Read the source. Then read our interpretation.</h2>
+<p class="intro narrow">English titles below are working translations or descriptive glosses, not claims that complete English editions exist. The quotations are short, attributed excerpts; the English renderings are ours.</p>
+<div class="quotes">
+<figure><blockquote lang="zh-Hant">八字用神，專求月令。</blockquote><figcaption><a href="https://www.donglishuzhai.net/chapter/3721.html"><cite>Zǐpíng Zhēnquán</cite>, “On the Governing Factor”</a><p>“In the Eight Characters, look to the month command for the governing factor.”</p><p><b>Design consequence:</b> Make seasonal context explicit before interpreting individual signs. This is a school-specific reading of <em>yòngshén</em>, not the only meaning the term has acquired.</p></figcaption></figure>
+<figure><blockquote lang="zh-Hant">何知其人貴，官星有理會。</blockquote><figcaption><a href="https://zh.wikisource.org/wiki/滴天髓/41"><cite>Dītiānsuǐ</cite>, “On Recognizing Patterns”</a><p>“How does one recognize high standing? The Officer star is coherently related.”</p><p><b>Design consequence:</b> Test the relationships that support a label, not the label in isolation. Do not carry the text’s social hierarchy into a modern judgment of a person’s worth.</p></figcaption></figure>
+</div>
+<div class="books">
+<article><h3>Foundations and early lineages</h3><ul>
+<li><a href="https://www.shidianguji.com/zh/book/CADAL01025957/chapter/1l3dfs1687gom"><span lang="zh-Hant">五行大義</span> · <em>Wǔxíng Dàyì</em></a> — <em>The Great Meaning of the Five Phases</em>. Start with the relational vocabulary.</li>
+<li><span lang="zh-Hant">李虛中命書 · 玉照定真經</span> — <em>Lǐ Xūzhōng’s Book of Destiny</em> and <em>Jade Mirror Classic</em>. Compare assumptions in earlier textual lineages.</li>
+<li><span lang="zh-Hant">五行精紀</span> · <em>Wǔxíng Jīngjì</em> — <em>Collected Essentials of the Five Phases</em>. Trace recurring classifications and citations.</li>
+</ul></article>
+<article><h3>Rule traditions and commentary</h3><ul>
+<li><span lang="zh-Hant">淵海子平 · 繼善篇</span> — <em>The Deep Sea of Zǐpíng</em> and the <em>Jìshàn chapter</em>. Compare rule clusters rather than isolated maxims.</li>
+<li><a href="https://zh.wikisource.org/zh-hant/三命通會_(四庫全書本)"><span lang="zh-Hant">三命通會</span> · <em>Sānmìng Tōnghuì</em></a> — <em>Complete Compendium of the Three Destinies</em>. A comparison source for competing conventions.</li>
+<li><span lang="zh-Hant">神峰通考 · 命理約言</span> — <em>Shénfēng’s Comprehensive Study</em> and <em>Concise Words on Mingli</em>. Read for how principles are applied and disputed.</li>
+<li><span lang="zh-Hant">滴天髓 · 子平真詮 · 窮通寶鑑</span> — <em>Essence of Heavenly Principles</em>, <em>The True Exposition of Zǐpíng</em>, and <em>Precious Mirror of Adversity and Attainment</em>. Contrast relational reasoning, configuration, and seasonal balancing.</li>
+</ul></article>
+<article><h3>Modern research and context</h3><ul>
+<li><a href="https://www.routledge.com/Chinese-Mathematical-Astrology-Reaching-Out-to-the-Stars/Yoke/p/book/9780415863100">Ho Peng Yoke, <em>Chinese Mathematical Astrology</em></a> — context for the variety of East Asian computational traditions.</li>
+<li><a href="https://doi.org/10.3349/ymj.2015.56.3.698">Jung and Yang (2015), <em>Relations between Eastern Four Pillars Theory and Western Measures of Personality Traits</em></a> — an exploratory comparison in 148 adults, useful for designing stronger tests, not establishing prediction.</li>
+</ul></article>
+</div>
+</section>
+<section class="split" id="roadmap"><div><p class="kicker">07 / DEVELOPMENT ROADMAP</p><h2>Start small.<br>Show the work.</h2></div>
+<div><ol class="timeline"><li><b>Now: the public brief and reading guide</b><p>Publish the historical scope, source policy, and illustrative rule trace. No birth data is requested or collected by this site.</p></li><li><b>Next: reproducible chart core</b><p>Ship a separate library and a small browser-based chart demo. Publish fixtures for solar terms, midnight and time-zone boundaries.</p></li><li><b>Then: rule packs and a timing explorer</b><p>Show when a school’s rules change the result. Publish example traces and known disagreements, and add opt-in research only under a separate protocol.</p></li></ol></div>
+</section></div>
+</main>
+<footer><div class="wrap footer"><b>Four Pillars Lab <span lang="zh-Hant">四柱</span></b><p>For cultural study and reflection. Not a scientific prediction or personal advice.</p><a href="https://github.com/liebeistblind/four-pillars-lab">Source on GitHub ↗</a></div></footer>
+</body></html>
