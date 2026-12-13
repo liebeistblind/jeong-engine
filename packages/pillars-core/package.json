@@ -6,9 +6,13 @@
   "license": "MIT",
   "exports": "./index.mjs",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node build.mjs"
   },
   "dependencies": {
     "astronomy-engine": "2.1.19"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3"
   }
 }

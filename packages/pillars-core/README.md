@@ -18,3 +18,5 @@ Supported inputs: Gregorian civil date, 1901–2099; seven named time zones; opt
 Solar terms are computed with [Astronomy Engine](https://github.com/cosinekitty/astronomy) and the tested 2024 Spring Commences reference comes from the [Hong Kong Observatory almanac](https://www.hko.gov.hk/en/gts/astron2024/files/2024cal02.pdf). Time-zone conversion uses the runtime's IANA-backed Intl data. The day-cycle anchor and day boundary are declared conventions; different conventions may disagree. The source is limited to the independently implemented public core; it does not load any earlier private engine or table.
 
 Package is kept private in npm metadata only to prevent accidental registry publication; the code is publicly available in this repository under MIT. Use Node 22 or newer.
+
+Run `npm run build` here to regenerate the GitHub Pages calculator bundle. Astronomy Engine's license notice is retained in the bundle.

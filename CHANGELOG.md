@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0 — Public Pillars Core
+
+- Added an independent English Four Pillars module and a browser calculator.
+- Added Yin–Yang and Five Phase tallies for known visible positions only.
+- Tested a reference chart, day-boundary conventions, solar-term uncertainty, and DST gaps and folds.
+- Timing cycles, Hidden Stems, Ten Gods, Twelve Stages, and interpretation rules are outside this first release.
+
 ## Founding documentation
 
 - Published the English project site and GitHub README for Jeong Engine.
