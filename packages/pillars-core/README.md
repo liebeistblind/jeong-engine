@@ -1,4 +1,6 @@
-# Pillars Core 0.3.0
+# Pillars Core 0.4.0
+
+`twelveSpiritFor(anchorBranch,targetBranch)` returns a Korean cycle marker, the anchor group, its opening branch and the zero-based distance from it. The chart exposes `twelveSpirits.views.day` and `twelveSpirits.views.year` without combining them. The day anchor is the display default; no event predictions or Twelve Stages follow from this lookup.
 
 `tenGodFor(dayStem,targetStem)` returns a classification with two stems, relationship direction and polarity agreement. `chart(...).tenGods` records the named profile, day-stem anchor, visible targets and each hidden slot separately. The visible day stem is the reference, not counted again as a target. A missing position or an ambiguous chart is not guessed.
 

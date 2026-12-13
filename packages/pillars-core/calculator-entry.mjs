@@ -88,12 +88,37 @@ function renderTenGods(info){
  get('ten-gods-layer').hidden=false;
 }
 
+const spiritAnchor=get('spirits-anchor');
+let activeSpirits=null;
+function renderSpirits(){
+ const info=activeSpirits;
+ if(!info)return;
+ const view=info.views[spiritAnchor.value]??info.views[info.defaultAnchor];
+ const list=get('spirits-pillars');list.replaceChildren();
+ const anchorRow=view.byPillar[view.position];
+ get('spirits-context').textContent=(view.position==='day'?'Day':'Year')+' branch: '+view.anchor+' · group '+anchorRow.group.join(' / ')+' · starts at '+anchorRow.start;
+ for(const [position,marker] of Object.entries(view.byPillar)){
+  const block=node('article',null,'hidden-card '+position);
+  block.append(node('h3',position));
+  if(!marker){block.append(node('p','Birth hour unknown.'));list.append(block);continue;}
+  const a=node('a',marker.name,'theory-link');
+  a.href='twelve-spirits.html#'+marker.id;
+  const symbol=node('small',marker.characters);symbol.lang='ko-Hani';
+  a.append(document.createTextNode(' '),symbol);
+  block.append(node('p','Target: '+marker.target+' · cycle position '+(marker.step+1)),a,node('p',marker.lens,'marker-lens'));
+  list.append(block);
+ }
+ get('spirits-layer').hidden=false;
+}
+spiritAnchor.addEventListener('change',renderSpirits);
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
  pills.replaceChildren();distribution.hidden=true;
  get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();
  get('ten-gods-layer').hidden=true;get('ten-gods-pillars').replaceChildren();
+ activeSpirits=null;get('spirits-layer').hidden=true;get('spirits-pillars').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -119,6 +144,7 @@ function update(){
   distribution.hidden=false;
   renderHidden(result.hiddenStems);
   renderTenGods(result.tenGods);
+  activeSpirits=result.twelveSpirits;renderSpirits();
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});

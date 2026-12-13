@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — Twelve Branch Markers
+
+- Added the Korean twelve-marker cycle with a named profile and separate day-branch and year-branch views.
+- Display the selected anchor, group, start and marker for each known chart position. No timing overlays or Twelve Stages are supplied.
+- Added a theory chapter and verified all 144 anchor–target branch pairs.
+
 ## 0.3.0 — Ten Gods
 
 - Classify visible stems and each hidden slot against the day stem, with a phase-direction and polarity trace.
