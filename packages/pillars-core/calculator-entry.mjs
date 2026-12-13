@@ -136,6 +136,31 @@ function renderStages(){
 }
 stageProfile.addEventListener('change',renderStages);
 
+function renderInteractions(info){
+ const counts=get('interaction-count'), area=get('interaction-results');
+ counts.textContent=info.events.length+' matches in known positions.'+(info.unknownPositions.length?' Birth hour unknown; no hour relations were evaluated.':'');
+ for(const [title,predicate] of [
+  ['Visible stem pairs',e=>e.kind==='stem'],['Branch pairs',e=>e.kind==='branch'&&e.participants.length===2],
+  ['Complete branch groups',e=>e.participants.length===3],
+ ]){
+  const section=node('article',null,'hidden-card');
+  section.append(node('h3',title));
+  const found=info.events.filter(predicate);
+  if(!found.length)section.append(node('p','No matches in the known positions.','marker-lens'));
+  else for(const event of found){
+   const detail=node('details',null,'tg-trace');
+   const summary=node('summary');
+   summary.append(node('span',event.participants.map(p=>p.sign).join(' · '),'tg-key'),node('b',event.label));
+   const trace=event.participants.map(p=>p.position+' '+p.sign).join(' / ')+'. '+(event.adjacent?'Adjacent chart positions.':'Non-adjacent chart positions.');
+   const link=node('a','Read the rule','theory-link');link.href='natal-interactions.html#'+event.id;
+   detail.append(summary,node('p',trace),link);
+   section.append(detail);
+  }
+  area.append(section);
+ }
+ get('interactions-layer').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -144,6 +169,7 @@ function update(){
  get('ten-gods-layer').hidden=true;get('ten-gods-pillars').replaceChildren();
  activeSpirits=null;get('spirits-layer').hidden=true;get('spirits-pillars').replaceChildren();
  activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
+ get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -171,6 +197,7 @@ function update(){
   renderTenGods(result.tenGods);
   activeSpirits=result.twelveSpirits;renderSpirits();
   activeStages=result.twelveStages;renderStages();
+  renderInteractions(result.natalInteractions);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});

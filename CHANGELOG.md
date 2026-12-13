@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — Natal Interactions
+
+- Detect stem combinations and clashes, plus branch harmony, clash, punishment, harm and break. Includes full trines, central-branch half combinations, and seasonal meetings.
+- Preserve positions, pair and full-group distinctions, unresolved hours and overlapping matches. Never infer a transformation or score from detection.
+- Add a worked chart and complete membership table, with exhaustive ordered stem/branch pair and branch trio checks.
+
+
 ## 0.5.0 — Twelve Stages
 
 - Added a day-stem-to-branch stage trace, separate from Twelve Branch Markers.
