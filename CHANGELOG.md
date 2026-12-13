@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Twelve Stages
+
+- Added a day-stem-to-branch stage trace, separate from Twelve Branch Markers.
+- Compare Fire–Earth and Water–Earth conventions without changing the chart. Verify both 120-pair grids and unresolved birth inputs.
+- Added a full English chapter with worked comparisons and modern examples. Stages are not strength scores or forecasts.
+
+
 ## 0.4.0 — Twelve Branch Markers
 
 - Added the Korean twelve-marker cycle with a named profile and separate day-branch and year-branch views.

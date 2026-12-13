@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chart,twelveStageFor,TWELVE_STAGES_PROFILES as profiles} from './index.mjs';
+const branches='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
+// Literal stage grid (Ja to Hae), checked against the signed-direction convention table.
+const table={
+ Gap:'1 2 3 4 5 6 7 8 9 10 11 0', Eul:'6 5 4 3 2 1 0 11 10 9 8 7',
+ Byeong:'10 11 0 1 2 3 4 5 6 7 8 9', Jeong:'9 8 7 6 5 4 3 2 1 0 11 10',
+ Mu:'10 11 0 1 2 3 4 5 6 7 8 9', Gi:'9 8 7 6 5 4 3 2 1 0 11 10',
+ Gyeong:'7 8 9 10 11 0 1 2 3 4 5 6', Sin:'0 11 10 9 8 7 6 5 4 3 2 1',
+ Im:'4 5 6 7 8 9 10 11 0 1 2 3', Gye:'3 2 1 0 11 10 9 8 7 6 5 4'
+};
+const ids='growth exposure assuming-a-role establishment peak easing strain closure storage discontinuity formation nurture'.split(' ');
+test('both profiles match independent reference rows for all 120 pairs each',()=>{
+ for(const [stem,row] of Object.entries(table)){
+  const got=branches.map(b=>twelveStageFor(stem,b).id);
+  assert.deepEqual(got,row.split(' ').map(n=>ids[Number(n)]));
+  assert.equal(new Set(got).size,12);
+  const alt=table[stem==='Mu'?'Im':stem==='Gi'?'Gye':stem];
+  const water=branches.map(b=>twelveStageFor(stem,b,profiles.waterEarth).id);
+  assert.deepEqual(water,alt.split(' ').map(n=>ids[Number(n)]));
+  assert.equal(water.every((x,i)=>x===got[i]),!['Mu','Gi'].includes(stem));
+ }
+ assert.throws(()=>twelveStageFor('constructor','In'),/Unknown stem/);
+ assert.throws(()=>twelveStageFor('Gi','constructor'),/Unknown branch/);
+ assert.throws(()=>twelveStageFor('Gi','In','invalid'),/Unknown Twelve Stages profile/);
+});
+test('day-stem anchor, known targets, and unresolved chart positions are explicit',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const got=chart(input).twelveStages;
+ assert.equal(got.anchor,'Gye');
+ assert.equal(got.views.fireEarth.byPillar.day.id,'growth');
+ assert.equal(got.views.fireEarth.byPillar.hour.id,'formation');
+ assert.equal(got.views.waterEarth.byPillar.hour.id,'formation');
+ assert.equal(chart({...input,birthTime:''}).twelveStages.views.fireEarth.byPillar.hour,null);
+ assert.equal(chart({...input,birthDate:'2024-02-04',birthTime:''}).twelveStages,null);
+});

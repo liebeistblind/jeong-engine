@@ -5,6 +5,8 @@ import {classifyTenGod,TEN_GODS_PROFILE} from './ten-gods.mjs';
 export {TEN_GODS_PROFILE};
 import {twelveSpiritsForChart} from './twelve-spirits.mjs';
 export {twelveSpiritFor,TWELVE_SPIRITS_PROFILE} from './twelve-spirits.mjs';
+import {twelveStagesForChart} from './twelve-stages.mjs';
+export {twelveStageFor,TWELVE_STAGES_PROFILES,TWELVE_STAGE_TERMS} from './twelve-stages.mjs';
 const DAY=86400000, MIN=60000;
 const mod=(a,n)=>(a%n+n)%n;
 const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],['Jeong','丁','Fire'],['Mu','戊','Earth'],['Gi','己','Earth'],['Gyeong','庚','Metal'],['Sin','辛','Metal'],['Im','壬','Water'],['Gye','癸','Water']];
@@ -124,11 +126,11 @@ export function chart(input){
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.4.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
-  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,note:'Birth time is unknown and more than one chart is possible.'};
+  const base={version:'0.5.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
-  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),
+  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }

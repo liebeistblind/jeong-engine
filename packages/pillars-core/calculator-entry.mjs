@@ -112,6 +112,30 @@ function renderSpirits(){
 }
 spiritAnchor.addEventListener('change',renderSpirits);
 
+const stageProfile=get('stages-profile');
+let activeStages=null;
+function renderStages(){
+ if(!activeStages)return;
+ const view=activeStages.views[stageProfile.value]??activeStages.views[activeStages.defaultView];
+ const list=get('stages-pillars');
+ list.replaceChildren();
+ const {start,direction}=view.byPillar.day;
+ get('stages-context').textContent='Day stem: '+activeStages.anchor+' · starts at '+start+' · '+direction;
+ for(const [position,stage] of Object.entries(view.byPillar)){
+  const card=node('article',null,'hidden-card '+position);
+  card.append(node('h3',position));
+  if(!stage){card.append(node('p','Birth hour unknown.'));list.append(card);continue;}
+  const link=node('a',stage.label,'theory-link');
+  link.href='twelve-stages.html#'+stage.id;
+  const han=node('small',stage.characters);han.lang='ko-Hani';
+  link.append(document.createTextNode(' '),han);
+  card.append(link,node('p','Target: '+stage.branch+' · '+stage.step+' steps from '+stage.start,'marker-lens'));
+  list.append(card);
+ }
+ get('stages-layer').hidden=false;
+}
+stageProfile.addEventListener('change',renderStages);
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -119,6 +143,7 @@ function update(){
  get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();
  get('ten-gods-layer').hidden=true;get('ten-gods-pillars').replaceChildren();
  activeSpirits=null;get('spirits-layer').hidden=true;get('spirits-pillars').replaceChildren();
+ activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -145,6 +170,7 @@ function update(){
   renderHidden(result.hiddenStems);
   renderTenGods(result.tenGods);
   activeSpirits=result.twelveSpirits;renderSpirits();
+  activeStages=result.twelveStages;renderStages();
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});

@@ -1,4 +1,6 @@
-# Pillars Core 0.4.0
+# Pillars Core 0.5.0
+
+`twelveStageFor(stem, branch, profile)` gives the start, direction, offset and stage. `chart(...).twelveStages` compares both Earth conventions using the day stem; other layers and unknown positions are unchanged.
 
 `twelveSpiritFor(anchorBranch,targetBranch)` returns a Korean cycle marker, the anchor group, its opening branch and the zero-based distance from it. The chart exposes `twelveSpirits.views.day` and `twelveSpirits.views.year` without combining them. The day anchor is the display default; no event predictions or Twelve Stages follow from this lookup.
 
@@ -6,7 +8,7 @@
 
 `hiddenStemsFor(branch)` returns stem identities and named roster roles. The optional chart layer `hiddenStems` includes the profile, branch by position, and stems by position; unknown positions stay null and ambiguous charts have no selected layer. This does not modify `summary`; the separate Ten Gods layer reads these identities without weighing them.
 
-The first public Jeong Engine module returns four calendrical pillars, visible phases, and Yin–Yang tally. It provides no reading, fortune score, symbolic marker pack, or timing cycle. English names appear first; the canonical Chinese characters identify the same signs.
+The base calendar returns four pillars, visible phases, and the Yin–Yang tally. Rule layers are reported separately. No person-level score or timing cycle is provided. English names appear first; the canonical Chinese characters identify the same signs.
 
 ```sh
 npm ci
