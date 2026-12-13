@@ -32,10 +32,37 @@ function counts(id,values){
    const d=node('div');d.append(node('dt',k),node('dd',v));return d;
  }));
 }
+function renderHidden(info){
+ const list=get('hidden-pillars');
+ for (const [position,stems] of Object.entries(info.byPillar)){
+  const block=node('article',null,'hidden-card '+position);
+  const title=node('h3',position);
+  if(!stems){block.append(title,node('p','Birth hour unknown.'));list.append(block);continue;}
+  const branch=info.branches[position];
+  const heading=node('a',branch);
+  heading.href='hidden-stems.html#hidden-'+branch.toLowerCase();
+  title.append(document.createTextNode(' · '),heading);
+  const roles=node('dl',null,'hidden-roles');
+  for(const s of stems){
+   const label=node('dt',s.role), value=node('dd');
+   const a=node('a',s.stem);
+   a.href='stems.html#stem-'+s.stem.toLowerCase();
+   const char=node('small',s.character);
+   char.lang='ko-Hani';
+   a.append(document.createTextNode(' '),char);
+   value.append(a,node('span',s.polarity+' '+s.element,'hidden-phase'));
+   roles.append(label,value);
+  }
+  block.append(title,roles);list.append(block);
+ }
+ get('hidden-layer').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
  pills.replaceChildren();distribution.hidden=true;
+ get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -59,6 +86,7 @@ function update(){
   const summary=result.summary;
   counts('phases',summary.phases);counts('polarity',summary.polarity);
   distribution.hidden=false;
+  renderHidden(result.hiddenStems);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});

@@ -1,4 +1,6 @@
-# Pillars Core 0.1.0
+# Pillars Core 0.2.0
+
+`hiddenStemsFor(branch)` returns stem identities and named roster roles. The optional chart layer `hiddenStems` includes the profile, branch by position, and stems by position; unknown positions stay null and ambiguous charts have no selected layer. This does not modify `summary` or calculate Ten Gods.
 
 The first public Jeong Engine module returns four calendrical pillars, visible phases, and Yin–Yang tally. It provides no reading, fortune score, symbolic marker pack, or timing cycle. English names appear first; the canonical Chinese characters identify the same signs.
 

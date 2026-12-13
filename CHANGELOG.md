@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — Hidden Stems
+
+- Added a separate, versioned Korean Hidden Stems roster for the twelve branches.
+- Linked each chart position to the new reference. Visible phase counts are unchanged.
+- Kept ambiguous and unknown birth hours unresolved. No weighting, active month-stem selection, or Ten Gods was added.
+
 ## Site update: Theory navigation
 
 - Added a theory index and independent chapters. Calculator cards still open the matching stem or branch directly.

@@ -1,4 +1,6 @@
 import {SearchSunLongitude} from 'astronomy-engine';
+import {HIDDEN_STEM_PROFILE,HIDDEN_STEM_ROWS,HIDDEN_STEM_SLOTS} from './hidden-stems.mjs';
+export {HIDDEN_STEM_PROFILE};
 const DAY=86400000, MIN=60000;
 const mod=(a,n)=>(a%n+n)%n;
 const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],['Jeong','丁','Fire'],['Mu','戊','Earth'],['Gi','己','Earth'],['Gyeong','庚','Metal'],['Sin','辛','Metal'],['Im','壬','Water'],['Gye','癸','Water']];
@@ -74,6 +76,20 @@ function noTime(date,zone,dayRule){
   const values=[...choices.values()];
   return {pillars:values.length===1?values[0]:null,alternatives:values.length===1?[]:values.map(p=>({year:p.year.pillar,month:p.month.pillar,day:p.day.pillar}))};
 }
+export const BRANCH_LABELS=Object.freeze(Object.fromEntries(BRANCHES.map(([name,character])=>[name,character])));
+export function hiddenStemsFor(branch){
+ if(!Object.hasOwn(HIDDEN_STEM_ROWS,branch))throw new ChartInputError('Unknown branch: '+branch);
+ return HIDDEN_STEM_ROWS[branch].flatMap((name,i)=>{
+  if(name===null)return [];
+  const j=STEMS.findIndex(row=>row[0]===name);
+  const [stem,character,element]=STEMS[j];
+  return [{stem,character,element,polarity:j%2===0?'Yang':'Yin',role:HIDDEN_STEM_SLOTS[i]}];
+ });
+}
+function hiddenLayer(pillars){
+ const branches=Object.fromEntries(Object.entries(pillars).map(([k,p])=>[k,p?.branch??null]));
+ return {profile:HIDDEN_STEM_PROFILE,branches,byPillar:Object.fromEntries(Object.entries(branches).map(([k,b])=>[k,b?hiddenStemsFor(b):null]))};
+}
 function summarize(pillars){
   const list=Object.values(pillars).filter(Boolean);
   const phases=Object.fromEntries(['Wood','Fire','Earth','Metal','Water'].map(x=>[x,0]));
@@ -87,10 +103,10 @@ export function chart(input){
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.1.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
-  if(!selection.pillars) return {...base,pillars:null,summary:null,note:'Birth time is unknown and more than one chart is possible.'};
+  const base={version:'0.2.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
-  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),
+  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems:hiddenLayer(selection.pillars),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }
