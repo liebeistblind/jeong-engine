@@ -1,4 +1,6 @@
-# Pillars Core 0.11.0
+# Pillars Core 0.12.0
+
+`mungokFor(stem)` derives Mungok from the pinned Fire–Earth Twelve Stages profile.
 
 `hakdangFor(stem)` derives Hakdang from the pinned Fire–Earth Twelve Stages profile.
 

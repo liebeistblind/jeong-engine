@@ -30,8 +30,15 @@ export function hakdangFor(stem){
  return {id:'hakdang',profile:HAKDANG_PROFILE,anchor:{position:'day',stem},branches:[branch]};
 }
 
+export const MUNGOK_PROFILE='kr-literary-expression-day-stem@1';
+export function mungokFor(stem){
+ const want=['Gap','Byeong','Mu','Gyeong','Im'].includes(stem)?'growth':'strain';
+ const branch=branchRing.find(b=>twelveStageFor(stem,b,TWELVE_STAGES_PROFILES.fireEarth).id===want);
+ return {id:'mungok',profile:MUNGOK_PROFILE,anchor:{position:'day',stem},branches:[branch]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));

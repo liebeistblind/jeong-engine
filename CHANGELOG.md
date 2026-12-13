@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 — Mungok
+
+- Add Mungok (Literary Expression) with a per-position trace and compare related markers on one chart.
+- Verify all 120 stem–branch comparisons and withhold unknown positions.
+
+
 ## 0.11.0 — Hakdang
 
 - Add Hakdang (Study Hall) with a per-position trace and compare related markers on one chart.
