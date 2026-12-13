@@ -1,5 +1,11 @@
 # Changelog
 
+## Site update: Saju foundations
+
+- Added an English reference for Yin and Yang, the Five Phases, all ten stems and all twelve branches.
+- Linked each calculated stem and branch to a separate reference entry and added a sourced Gap counterexample with matching visible counts.
+- Kept interpretive prompts separate from classical sources and the calendar engine unchanged.
+
 ## Site update: Chart reading guide
 
 - Linked the calculator to an English guide for clock conventions, the four pillars, visible phase counts, and Relational Time.

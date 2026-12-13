@@ -1,0 +1,6 @@
+.foundations .sign-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
+.sign-card{background:#fbf8ee;border:1px solid var(--rule);border-radius:7px;padding:clamp(17px,2vw,25px);min-width:0}
+.sign-card .kicker{margin-bottom:8px}.sign-card h3{font:1.55rem/1.15 var(--display);color:var(--moss);margin:0 0 10px}.sign-card h3 small{font:65% var(--body);color:var(--muted);margin-left:5px}.sign-card p:last-child{margin:0}
+.sign-card .prompt,.sign-card .calendar-meta{padding:9px 0 0;border-top:1px solid var(--rule);color:var(--muted);font-size:.9rem}
+.foundations .fixture p:last-child{margin-top:16px}.foundations :target{scroll-margin-top:12px}.foundations .sign-card:target{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:660px){.foundations .sign-grid{grid-template-columns:1fr}}

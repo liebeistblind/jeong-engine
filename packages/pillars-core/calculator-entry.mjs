@@ -12,8 +12,14 @@ function card(key,p){
  const h=node('article',null,'pillar-card '+key);
  h.append(node('h3',key,'title'),node('p',p?.pillar||'Unknown','roman'));
  if(p){
+  const refs=node('p',null,'pillar-refs');
+  for(const [type, label] of [['stem',p.stem],['branch',p.branch]]){
+   const a=node('a',type==='stem'?'Stem':'Branch'); a.href='foundations.html#'+type+'-'+label.toLowerCase();
+   a.setAttribute('aria-label','Read about '+label+' (the '+key+' '+type+')');
+   refs.append(a);
+  }
   const g=node('p',p.characters,'ideographs');g.lang='zh-Hant';
-  h.append(g,node('p',p.stemPolarity+' '+p.stemElement+' · '+p.branchPolarity+' '+p.branchElement,'detail'));
+  h.append(g,node('p',p.stemPolarity+' '+p.stemElement+' · '+p.branchPolarity+' '+p.branchElement,'detail'),refs);
  }
  return h;
 }
