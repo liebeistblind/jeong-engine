@@ -302,3 +302,30 @@ test('A period completes one harmony while preserving both natal placements of a
    [{position:'day',sign:'Myo'},{position:'hour',sign:'Hae'}]],
  }]);
 });
+
+test('The solar boundary adds or removes a period contribution without creating or erasing an existing birth group',()=>{
+ const b={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const run=(date,clock='10:00',record=b)=>analyzeTimingLayers(record,{date,time:clock});
+ const april=run('2024-04-04');
+ const toApril=april.nextSolarTransitions.wolun;
+ assert.ok(toApril.atUtc.startsWith('2024-04-04T07:02:'));
+ assert.deepEqual(toApril.branchGroupTransition.onlyBefore,[]);
+ const meeting=toApril.branchGroupTransition.onlyAfter[0];
+ assert.equal(meeting.id,'seasonal-meeting');
+ assert.equal(meeting.observed,'Jin');
+ assert.equal(meeting.status,'period-provides-branch');
+ assert.deepEqual(meeting.natalPairs,[[{position:'year',sign:'In'},{position:'month',sign:'Myo'}]]);
+ const after=run('2024-04-04','18:00');
+ assert.deepEqual(after.longFlow.branchGroups.byHorizon.wolun.groups,[meeting]);
+ assert.deepEqual(after.nextSolarTransitions.wolun.branchGroupTransition.onlyBefore,[meeting]);
+ assert.deepEqual(after.nextSolarTransitions.wolun.branchGroupTransition.onlyAfter,[]);
+ assert.deepEqual(april.layers.ilun,after.layers.ilun);
+ const natal=run('2024-04-04','10:00',{...b,birthTime:'08:10'}).nextSolarTransitions.wolun.branchGroupTransition;
+ assert.deepEqual(natal.onlyBefore,[]);
+ assert.deepEqual(natal.onlyAfter,[]);
+ assert.deepEqual(natal.alreadyNatal.map(x=>x.id),['seasonal-meeting']);
+ const uncertain=run('2024-04-04','10:00',{...b,birthTime:''}).nextSolarTransitions.wolun.branchGroupTransition;
+ assert.deepEqual(uncertain.unsettled,[{position:'hour',status:'unknown'}]);
+ assert.equal(uncertain.onlyAfter[0].status,'natal-completeness-unknown');
+ assert.deepEqual(uncertain.alreadyNatal,[]);
+});

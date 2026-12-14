@@ -77,28 +77,57 @@ function longerRolePatterns(layers){
  return {sameRole,sameRelation,available,withheld};
 }
 
-/** Inspect each longer period plus two confirmed birth branches, never two periods together. */
-function longerBranchGroups(layers){
- const rows=positions.map(position=>({position,branch:layers.seun.positions[position].branch}));
- const known=rows.flatMap(({position,branch})=>branch.natal?[{position,sign:branch.natal}]:[]);
- const unsettled=rows.filter(({branch})=>!branch.natal).map(({position,branch})=>({position,status:branch.status}));
+function timingBranchAnchors(reading){
+ const known=[],unsettled=[];
+ for(const position of positions){
+  const candidate=reading.candidateAgreement?.signs?.[position]?.branch;
+  const sign=reading.pillars?.[position]?.branch??candidate?.value??null;
+  if(sign)known.push({position,sign});
+  else unsettled.push({position,status:candidate?.status==='ambiguous'?'ambiguous':'unknown'});
+ }
+ return {known,unsettled};
+}
+const branchGroupKey=group=>group.id+':'+group.signs.join(' ');
+
+/** Inspect one period plus two confirmed birth branches, never two periods together. */
+function branchGroupsFor({known,unsettled},observed){
+ const groups=new Map();
+ for(let i=0;i<known.length;i++)for(let j=i+1;j<known.length;j++){
+  const pair=[known[i],known[j]];
+  for(const rule of natalInteractionRulesFor('branch',pair[0].sign,pair[1].sign,observed)){
+   if(rule.category!=='structural-relation')continue;
+   const key=branchGroupKey(rule);
+   const status=known.some(x=>x.sign===observed)?'already-natal':unsettled.length?'natal-completeness-unknown':'period-provides-branch';
+   const entry=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,observed,status,natalPairs:[]};
+   entry.natalPairs.push(pair);groups.set(key,entry);
+  }
+ }
+ return [...groups.values()];
+}
+
+function longerBranchGroups(layers,anchors){
  const byHorizon=Object.fromEntries(Object.keys(horizonFocus).map(level=>{
   const layer=layers[level];
   if(!layer.pillar)return [level,{status:layer.status,groups:[]}];
-  const observed=layer.pillar.branch,groups=new Map();
-  for(let i=0;i<known.length;i++)for(let j=i+1;j<known.length;j++){
-   const pair=[known[i],known[j]];
-   for(const rule of natalInteractionRulesFor('branch',pair[0].sign,pair[1].sign,observed)){
-    if(rule.category!=='structural-relation')continue;
-    const key=rule.id+':'+rule.signs.join(' ');
-    const status=known.some(x=>x.sign===observed)?'already-natal':unsettled.length?'natal-completeness-unknown':'period-provides-branch';
-    const entry=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,observed,status,natalPairs:[]};
-    entry.natalPairs.push(pair);groups.set(key,entry);
-   }
-  }
-  return [level,{status:'checked',groups:[...groups.values()]}];
+  return [level,{status:'checked',groups:branchGroupsFor(anchors,layer.pillar.branch)}];
  }));
- return {byHorizon,unsettled};
+ return {byHorizon,unsettled:anchors.unsettled};
+}
+
+/** Track a period's contribution, leaving any group already in the birth chart intact. */
+function branchGroupTransition(anchors,before,after){
+ const a=branchGroupsFor(anchors,before.branch),b=branchGroupsFor(anchors,after.branch);
+ const existing=new Map();
+ for(const g of [...a,...b])if(g.status==='already-natal'){
+  existing.set(branchGroupKey(g),{id:g.id,label:g.label,signs:g.signs});
+ }
+ const eligible=group=>group.status!=='already-natal';
+ const left=a.filter(eligible),right=b.filter(eligible);
+ const evidenceKey=group=>branchGroupKey(group)+':'+group.observed;
+ const leftKeys=new Set(left.map(evidenceKey)),rightKeys=new Set(right.map(evidenceKey));
+ return {onlyBefore:left.filter(g=>!rightKeys.has(evidenceKey(g))),
+  onlyAfter:right.filter(g=>!leftKeys.has(evidenceKey(g))),
+  alreadyNatal:[...existing.values()],unsettled:anchors.unsettled};
 }
 
 function daeunReferenceBounds(daeun,period){
@@ -208,7 +237,7 @@ function solarRoleTransition(reading,before,after){
  }))};
 }
 /** Keep the natal chart fixed and switch one solar period at a named boundary. */
-function nextSolarTransitions(input,reading,current){
+function nextSolarTransitions(input,reading,current,branchAnchors){
  const year=current.seun.year+1;
  const atLast=current.wolun.ordinal===12;
  const monthYear=current.wolun.cycleYear+(atLast?1:0);
@@ -226,7 +255,7 @@ function nextSolarTransitions(input,reading,current){
   const annualContext=level==='wolun'?(stamp===current.seun.endExclusiveUtc?
    {status:next.seun?'changes-together':'outside-supported-range',before:current.seun.pillar,after:next.seun?.pillar??null}:
    {status:'unchanged',before:current.seun.pillar,after:current.seun.pillar}):null;
-  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes,annualContext,roleTransition:solarRoleTransition(reading,a.pillar,b.pillar)}];
+  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes,annualContext,roleTransition:solarRoleTransition(reading,a.pillar,b.pillar),branchGroupTransition:branchGroupTransition(branchAnchors,a.pillar,b.pillar)}];
  }));
 }
 
@@ -240,6 +269,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth??{};
  const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
  const reading=chart({...input,daeunDirection:direction});
+ const branchAnchors=timingBranchAnchors(reading);
  const timing=alignedNatalPeriods({...input,ilunDate:observation.date,ilunTime:observation.time??'',ilunFold:observation.fold??''});
  const chosen=reading.daeun?.periods.find(r=>r.order===order);
  const chosenBounds=daeunReferenceBounds(reading.daeun,chosen);
@@ -264,5 +294,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers)},nextSolarTransitions:nextSolarTransitions(input,reading,timing)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors)},nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
 }
