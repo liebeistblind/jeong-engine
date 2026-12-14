@@ -13,7 +13,7 @@ import {voidBranchesForChart} from './void-branches.mjs';
 export {voidBranchesFor,VOID_BRANCHES_PROFILE} from './void-branches.mjs';
 import {dayStemMarkersForChart} from './day-stem-markers.mjs';
 import {monthBranchMarkersForChart} from './month-branch-markers.mjs';
-export {cheondeokFor,CHEONDEOK_PROFILE} from './month-branch-markers.mjs';
+export {cheondeokFor,CHEONDEOK_PROFILE,woldeokFor,WOLDEOK_PROFILE} from './month-branch-markers.mjs';
 export {cheoneulFor,CHEONEUL_PROFILE,munchangFor,MUNCHANG_PROFILE,hakdangFor,HAKDANG_PROFILE,mungokFor,MUNGOK_PROFILE,taegukFor,TAEGUK_PROFILE,geollokFor,GEOLLOK_PROFILE,geumyeoFor,GEUMYEO_PROFILE,hongyeomFor,HONGYEOM_PROFILE} from './day-stem-markers.mjs';
 const DAY=86400000, MIN=60000;
 const mod=(a,n)=>(a%n+n)%n;

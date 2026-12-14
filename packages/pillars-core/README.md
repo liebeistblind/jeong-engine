@@ -1,5 +1,7 @@
 # Pillars Core 0.12.0
 
+`woldeokFor(monthBranch)` maps the solar month group to a visible Yang stem target.
+
 `cheondeokFor(monthBranch)` computes a typed Cheondeok target from the solar month.
 
 `hongyeomFor(stem)` traces the fixed Korean single-target table without merging expanded variants.

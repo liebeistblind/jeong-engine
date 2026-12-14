@@ -227,9 +227,13 @@ function renderMonthBranchMarkers(markers){
  const result=get('month-branch-marker-results');
  for(const marker of markers){
   const card=node('article',null,'hidden-card');
-  const title=node('h3'),link=node('a','Cheondeok · Heavenly Virtue','theory-link');
-  link.href='cheondeok.html';
-  const h=node('small',' 天德貴人');h.lang='ko-Hani';link.append(h);title.append(link);
+  const [name,href,characters]={
+   cheondeok:['Cheondeok · Heavenly Virtue','cheondeok.html','天德貴人'],
+   woldeok:['Woldeok · Monthly Virtue','woldeok.html','月德貴人'],
+  }[marker.id];
+  const title=node('h3'),link=node('a',name,'theory-link');
+  link.href=href;
+  const h=node('small',' '+characters);h.lang='ko-Hani';link.append(h);title.append(link);
   const kind=marker.target.kind==='stem'?'Stem':'Branch';
   card.append(title,node('p','Month branch: '+marker.anchor.branch+' · Target: '+kind+' '+marker.target.sign,'marker-lens'));
   const rows=node('dl',null,'hidden-roles');

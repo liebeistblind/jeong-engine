@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0 — Woldeok
+
+- Add the solar-month-group Woldeok rule and trace it independently from Cheondeok.
+
 ## 0.17.0 — Cheondeok
 
 - Add month-branch marker traces and distinguish stem targets from branch targets.

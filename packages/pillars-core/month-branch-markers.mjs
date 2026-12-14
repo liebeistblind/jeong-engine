@@ -13,8 +13,22 @@ export function cheondeokFor(monthBranch){
  return {id:'cheondeok',profile:CHEONDEOK_PROFILE,anchor:{position:'month',branch:monthBranch},target:{kind,sign}};
 }
 
+export const WOLDEOK_PROFILE='kr-woldeok-month-group-yang-stem@1';
+const woldeokGroups=[
+ ['Hae Myo Mi','Gap'], ['In O Sul','Byeong'],
+ ['Sa Yu Chuk','Gyeong'], ['Sin Ja Jin','Im'],
+];
+const woldeokTargets=new Map(woldeokGroups.flatMap(([branches,stem])=>
+ branches.split(' ').map(branch=>[branch,stem])));
+
+export function woldeokFor(monthBranch){
+ const sign=woldeokTargets.get(monthBranch);
+ if(!sign)throw Error('Unknown month branch: '+monthBranch);
+ return {id:'woldeok',profile:WOLDEOK_PROFILE,anchor:{position:'month',branch:monthBranch},target:{kind:'stem',sign}};
+}
+
 export function monthBranchMarkersForChart(pillars){
- return [cheondeokFor(pillars.month.branch)].map(marker=>({
+ return [cheondeokFor(pillars.month.branch),woldeokFor(pillars.month.branch)].map(marker=>({
   ...marker,
   byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>{
    if(!p)return [position,null];
