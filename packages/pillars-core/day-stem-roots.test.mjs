@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hiddenStemsFor } from './index.mjs';
+import { chart, hiddenStemsFor } from './index.mjs';
 import { dayStemRootEvidence } from './day-stem-roots.mjs';
 
 const gap={stem:'Gap',element:'Wood',polarity:'Yang'};
@@ -33,4 +33,30 @@ test('A missing or disputed branch is not the same as a confirmed no-match',()=>
  assert.equal(unresolved.byPillar.day.branch,'In');
  assert.equal(unresolved.byPillar.day.status,'anchor-unresolved');
  assert.equal(unresolved.byPillar.day.matches,null);
+});
+
+test('A real Month cutover keeps an agreed Day Stem but withholds the disputed branch',()=>{
+ const result=chart({birthDate:'2024-03-05',zone:'Asia/Seoul'}).dayStemRoots;
+ assert.equal(result.status,'partial');
+ assert.equal(result.anchor.stem,'Mu');
+ assert.equal(result.byPillar.year.matches[0].relation,'same-stem');
+ assert.equal(result.byPillar.month.status,'ambiguous');
+ assert.equal(result.byPillar.hour.status,'unknown');
+ assert.equal(result.monthContext,null);
+});
+
+test('A late Rat day disagreement withholds all comparisons even with a confirmed Month',()=>{
+ const result=chart({birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'}).dayStemRoots;
+ assert.equal(result.status,'anchor-unresolved');
+ assert.equal(result.monthContext.branch,'Myo');
+ assert.equal(result.monthContext.principal.stem,'Eul');
+ assert.ok(Object.values(result.byPillar).every(p=>p.matches===null));
+});
+
+test('A known birth keeps evidence distinct from the visible counts',()=>{
+ const result=chart({birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'});
+ assert.equal(result.dayStemRoots.status,'complete');
+ assert.equal(result.dayStemRoots.anchor.stem,'Gye');
+ assert.equal(result.summary.visibleSigns,8);
+ assert.deepEqual(result.dayStemRoots.byPillar.month.matches,[]);
 });
