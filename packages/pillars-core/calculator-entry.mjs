@@ -2265,6 +2265,9 @@ function showRelationshipPositionRoles(positions){
  const box=node('details',null,'tg-trace');box.id='relationship-position-roles';
  box.append(node('summary','Trace Ten Gods across all four positions'),
   node('p','Hold one chart’s Day Stem fixed. Compare it with the other chart’s visible stem and principal hidden stem at each position. Switching direction changes the reference, not the relationship temperature.','marker-lens'));
+ const lessonLine=node('p');
+ const lesson=node('a','Work through the four target positions','theory-link');
+ lesson.href='relationship-temperature.html#position-role-sources';lessonLine.append(lesson);box.append(lessonLine);
  const columns=node('div',null,'hidden-pillars');
  for(const [direction,source,target] of [['aFromB','A','B'],['bFromA','B','A']]){
   const byPosition=positions[direction],card=node('section',null,'hidden-card');
@@ -2518,7 +2521,7 @@ relationshipForm.addEventListener('submit',event=>{
    fold:raw.fold,birthLongitude:raw.birthLongitude};
   if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
   const r=analyzeRelationship(a,b,raw.lens);
-  relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Only confirmed visible signs are compared.';
+  relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Unconfirmed signs are withheld.';
   relationshipResults.append(showRelationshipTemperature(r.temperature),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
    node('p','These traditional labels describe calculated stem roles, not personality or likely events.','marker-lens'));
   const roleLesson=node('a','Compare the two role sources in a worked example','theory-link');
