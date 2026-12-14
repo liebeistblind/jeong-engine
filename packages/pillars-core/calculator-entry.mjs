@@ -2270,6 +2270,8 @@ function showRelationshipHiddenSlots(result){
  const help=node('p','A named hidden branch pattern is a different check from a stem combination inside two branches. Neither is added to relationship temperature. ','marker-lens');
  const rule=node('a','Hidden combination rule','theory-link');rule.href='natal-interactions.html#hidden-combination';
  help.append(rule);details.append(help);
+ const example=node('a','Try a worked hidden stem comparison','theory-link');example.href='relationship-temperature.html#cross-chart-hidden-slots';
+ const exampleLine=node('p');exampleLine.append(example);details.append(exampleLine);
  const {checked,total,unchecked}=result.coverage;
  const coverage=node('p','Checked '+checked+' of '+total+' branch position pairs'+(unchecked?'; '+unchecked+' could not be checked.':'.'),'marker-lens');
  coverage.dataset.hiddenSlotsCoverage=checked+'/'+total;details.append(coverage);
