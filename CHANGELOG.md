@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.51.0 — Historical civil offset seconds
+
+- Keep offset seconds during local-to-UTC conversion while retaining minute-resolution input.
+- Verify Kolkata and Kathmandu historical offsets and the Kathmandu 1986 quarter-hour civil gap.
+
 ## 0.50.0 — Fractional-offset time zones
 
 - Add Kolkata, Kathmandu and Adelaide with tests for half-hour and quarter-hour offsets and the Adelaide daylight-saving gap and fold.

@@ -84,3 +84,8 @@ The converter accepts related lunar years 1901–2050. It is checked against ind
 The time-zone choices use IANA identifiers, as implemented by the browser or Node runtime. Kolkata and Kathmandu exercise half-hour and quarter-hour offsets. The Adelaide tests cover both UTC instants of a repeated autumn clock time and reject the nonexistent spring time. Calendar tests check the same Ipchun instant on both sides of each local fractional-offset minute. These are known civil-clock cases, not a guarantee of second-level fidelity for every historic local time.
 
 Reference: [IANA Asia time-zone rules](https://github.com/eggert/tz/blob/main/asia) and the [South Australia daylight-saving rule](https://governmentgazette.sa.gov.au/2024/July/2024_053.pdf#page=9).
+
+
+### Historical civil offsets
+
+The time entry remains minute-resolution, but the engine keeps the runtime's offset seconds when that minute is mapped to UTC. In the [historical IANA Asia records](https://data.iana.org/time-zones/tzdb/asia), 12:00 local in Kolkata in 1901 maps to 06:38:50 UTC; in Kathmandu in 1910 it maps to 06:18:44 UTC. Modern zones with integral-minute offsets are unaffected. The input field does not assert that a historical record supplied seconds.
