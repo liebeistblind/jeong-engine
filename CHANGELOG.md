@@ -5,6 +5,23 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.87.0 - Read Seun and Wolun in sequence
+
+- Inspect Ten Gods, Hidden Stems, Twelve Stages and the two Branch Marker anchors on annual and monthly pillars. A settled Year branch remains usable even when the Day anchor is unsettled.
+- Open any of the twelve consecutive solar months from Seun without changing birth or optional observation inputs.
+
+## 0.86.0 - Open a calendar day in Ilun
+
+- Open the day at its stated local noon and inspect its pillar fields without changing manual observation inputs.
+
+## 0.85.0 - Browse the daily pillar calendar
+
+- Compare Gregorian and Korean lunar dates, daily pillars and all 24 seasonal terms in the selected time zone. Only month-setting terms open a new solar month.
+
+## 0.84.0 - Inspect the birth date and recorded clock
+
+- Show Gregorian and Korean lunar dates alongside the time-zone conversion and Day boundary. No longitude correction is applied.
+
 ## 0.78.0 · Inspect the birth-chart evidence of a chosen Daeun order
 
 - Open any month-confirmed row to compare its natal evidence under Forward and Reverse, without assigning a preferred direction. Conditional sequences with a disputed natal month still withhold natal matches.

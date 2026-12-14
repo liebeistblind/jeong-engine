@@ -1,5 +1,9 @@
 # Pillars Core
 
+`solarMonthSequenceFor(cycleYear)` returns the twelve contiguous Ipchun-to-Ipchun intervals. `chartAtSolarMonth(input, annual, ordinal)` opens a validated monthly overlay for a Seun result without mutating the original input.
+
+`periodPillarFields` describes a period pillar against the known natal anchors. The annual, monthly and daily overlays expose it as `fields`; the hidden roster does not depend on a resolved natal Day pillar. Ten Gods and Twelve Stages require a confirmed Day stem, and the two Branch Markers require their own branch anchors.
+
 `cheonjuFor(stem)` follows the day stem's same-polarity output to its fixed Geollok branch. Its trace also names the intermediate output stem.
 
 `cheonuiFor(monthBranch)` selects the preceding solar-month branch, including the Ja-to-Hae wrap.
