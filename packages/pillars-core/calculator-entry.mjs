@@ -578,6 +578,11 @@ function renderDaeunDirectionStudy(input,zone,open){
     if(row.status==='active'){
      card.append(node('p','Period '+row.order+' · '+row.pillar.pillar));
      card.append(node('p','Starts at about '+format(row.startAgeYears)+'; next boundary about '+format(row.endAgeYearsExclusive)+'.'));
+     const chosen=group[key].periods[row.order-1];
+     const detail=node('details',null,'daeun-age-evidence');
+     detail.append(node('summary','Natal evidence for '+title+' Period '+row.order));
+     renderPeriodRows({byPillar:chosen.byPillar},detail,'period','periodSign','div');
+     card.append(detail);
     }else if(row.status==='before-first'){
      card.append(node('p','Before the first period (starts at about '+format(row.startAgeYears)+').'));
     }else{
