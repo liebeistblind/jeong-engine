@@ -1821,6 +1821,37 @@ function renderLongRolePatterns(view){
  return details;
 }
 
+function renderConcurrentSolarGroups(view){
+ const details=node('details',null,'tg-trace');details.id='concurrent-solar-trios';
+ details.append(node('summary','Compare year and month contributions together'));
+ const {seun,wolun}=view.observed;
+ details.append(node('p','At the observation: Seun '+seun+' and Wolun '+wolun+'. Each check uses these signs and one confirmed birth branch.','marker-lens'));
+ const {checked,total}=view.coverage;
+ const coverage=node('p','Checked '+checked+' of '+total+' birth positions.','marker-lens');
+ coverage.dataset.concurrentSolarCoverage=checked+'/'+total;details.append(coverage);
+ if(seun===wolun)details.append(node('p','One repeated sign cannot fill two different places in a three-branch group.','marker-lens'));
+ else if(!view.groups.length)details.append(node('p','No supported group from the confirmed positions.','marker-lens'));
+ const states={'already-natal':'All three branches are already present at birth.',
+  'one-solar-layer-suffices':'Only one of these solar periods supplies an additional sign.',
+  'both-solar-layers-needed':'Both solar periods supply a sign missing from the birth chart.',
+  'natal-completeness-unknown':'An unsettled birth position may change how much the solar periods contribute.'};
+ const list=node('ul');
+ for(const group of view.groups){
+  const item=node('li');item.dataset.concurrentSolarStatus=group.status;
+  const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
+  item.append(link,': '+group.signs.join(' / ')+'. '+states[group.status]);
+  item.append(node('p','Confirmed '+group.anchors.map(x=>positionName(x.position)+' '+x.sign).join('; ')+
+   '; Seun '+seun+'; Wolun '+wolun+'.','marker-lens'));
+  if(group.addedBy.length&&group.status!=='natal-completeness-unknown'){
+   item.append(node('p','Additional: '+group.addedBy.map(level=>timingLabels[level]+' '+view.observed[level]).join(' and ')+'.','marker-lens'));
+  }
+  list.append(item);
+ }
+ if(view.groups.length)details.append(list);
+ details.append(node('p','This is a separate comparison. It does not use a Daeun reference, infer transformation, or change the daily score.','marker-lens'));
+ return details;
+}
+
 function renderLongBranchGroups(view){
  const details=node('details',null,'tg-trace');details.id='longer-branch-groups';
  details.append(node('summary','Three-branch groups across longer periods'));
@@ -1875,7 +1906,7 @@ function renderLongFlow(view){
   details.append(list);
  }
  details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
- block.append(details,renderLongBranchGroups(view.branchGroups),renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
+ block.append(details,renderLongBranchGroups(view.branchGroups),renderConcurrentSolarGroups(view.concurrentSolarGroups),renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 function renderSolarRoleTransition(view){
  const section=node('div');section.dataset.solarRoleTransition=view.status;
