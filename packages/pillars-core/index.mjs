@@ -327,6 +327,16 @@ export function timingAt({date,time='',zone='Asia/Seoul',dayRule='midnight',fold
   seun:{year,pillar,startUtc,endExclusiveUtc},wolun:wolunFor(prev.cycleYear,prev.index+1),ilun};
 }
 
+/** Compare the annual and solar-month periods that contain the selected Ilun clock. */
+export function alignedNatalPeriods(input){
+ if(!input?.ilunDate)return null;
+ const {ilunDate:date,ilunTime:time,zone,dayRule,ilunFold:fold}=input;
+ const when=timingAt({date,time,zone,dayRule,fold});
+ const {seun,wolun}=chart({...input,daeunDirection:'',seunYear:when.seun.year,
+  wolunYear:when.wolun.cycleYear,wolunOrdinal:when.wolun.ordinal});
+ return {observationUtc:when.observationUtc,timeMode:when.timeMode,seun,wolun};
+}
+
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){
  if(!date){
   if(time||fold)fail('Enter an Ilun observation date before setting the time or clock occurrence.');
