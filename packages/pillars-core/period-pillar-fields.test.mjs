@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chart,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {compareDaeunDirections,chart,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -142,4 +142,32 @@ test('A chosen counted Daeun year opens Seun without changing the birth or manua
  assert.throws(()=>chartAtDaeunYear(input,d,2,2100),/supported Seun year/);
  const unknown={...input,birthTime:''};
  assert.throws(()=>chartAtDaeunYear(unknown,chart(unknown).daeun,2,selected),/shown for the selected/);
+});
+
+
+test('Optional mean-solar birth clock applies longitude to day/hour only',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'23:15',zone:'Asia/Seoul',dayRule:'late-rat',daeunDirection:'forward'};
+ const civil=chart(input);
+ const solar=chart({...input,birthLongitude:'127'});
+ assert.equal(civil.birthClock.dayPillarDate,'1994-03-19');
+ assert.equal(solar.birthClock.dayPillarDate,'1994-03-18');
+ assert.equal(solar.birthClock.pillarReferenceTime,'1994-03-18T22:43:00');
+ assert.equal(solar.birthClock.longitudeCorrectionSeconds,-1920);
+ assert.equal(solar.birthClock.clockBasis,'mean-solar');
+ assert.equal(solar.birthClock.utc,civil.birthClock.utc);
+ assert.equal(solar.birthClock.utcOffsetSeconds,civil.birthClock.utcOffsetSeconds);
+ for(const pos of ['year','month'])assert.deepEqual(solar.pillars[pos],civil.pillars[pos]);
+ assert.notDeepEqual(solar.pillars.hour,civil.pillars.hour);
+ assert.deepEqual(solar.daeun.boundary,civil.daeun.boundary);
+ assert.deepEqual(compareDaeunDirections({...input,birthLongitude:127}).forward.periods,solar.daeun.periods);
+
+ const west=chart({...input,birthTime:'10:10',zone:'America/New_York',birthLongitude:-74});
+ assert.equal(west.birthClock.pillarReferenceTime,'1994-03-18T10:14:00');
+ assert.equal(west.birthClock.longitudeCorrectionSeconds,240);
+ const unknown=chart({...input,birthTime:'',birthLongitude:127});
+ assert.equal(unknown.birthClock.clockBasis,'unknown-clock');
+ assert.equal(unknown.birthClock.longitudeCorrectionSeconds,null);
+ assert.equal(unknown.pillars?.hour??null,null);
+ assert.throws(()=>chart({...input,birthLongitude:'181'}),/between -180 and 180/);
+ assert.throws(()=>chart({...input,birthLongitude:false}),/decimal degrees/);
 });

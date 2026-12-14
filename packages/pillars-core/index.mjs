@@ -304,7 +304,7 @@ export function chartAtDaeunYear(input,daeun,order,year){
 /** Show Forward and Reverse around the same natal month, without choosing either direction. */
 export function compareDaeunDirections(birth){
  const allowed={birthDate:birth?.birthDate,birthTime:birth?.birthTime,zone:birth?.zone,
-  dayRule:birth?.dayRule,fold:birth?.fold};
+  dayRule:birth?.dayRule,fold:birth?.fold,birthLongitude:birth?.birthLongitude};
  const forward=chart({...allowed,daeunDirection:'forward'}).daeun;
  const reverse=chart({...allowed,daeunDirection:'reverse'}).daeun;
  const periodRow=(layer,period)=>{
@@ -658,21 +658,35 @@ export function hyosinPrincipalFor(stem,branch,includeDirect=true){
  return {stem:principal.stem,role:role.label,match:role.id==='indirect-resource'||(includeDirect&&role.id==='direct-resource')};
 }
 
-function birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc){
+function parseBirthLongitude(value){
+ if(value===undefined||value===null||value==='')return null;
+ if(!['number','string'].includes(typeof value)||
+  (typeof value==='string'&&!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim())))fail('Enter longitude in decimal degrees, east positive and west negative.');
+ const longitude=Number(value);
+ if(!Number.isFinite(longitude)||longitude<-180||longitude>180)fail('Longitude must be between -180 and 180 degrees.');
+ return longitude;
+}
+
+/** A longitude shifts only the birth day/hour reference clock, never its astronomical instant. */
+function birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc,longitude){
  const thresholdLocal=dayRule==='late-rat'?'23:00':'00:00';
- const common={civilDate:birthDate,zone,thresholdLocal,longitudeCorrectionSeconds:null};
+  const common={civilDate:birthDate,zone,thresholdLocal,birthLongitude:longitude,
+  clockBasis:longitude===null?'civil':birthUtc===null?'unknown-clock':'mean-solar'};
  if(birthUtc===null)return {...common,status:'unknown-time',civilTime:null,utc:null,utcOffsetSeconds:null,
-  selectedOccurrence:null,dayPillarDate:null};
+  selectedOccurrence:null,dayPillarDate:null,pillarWall:null,pillarReferenceTime:null,longitudeCorrectionSeconds:null};
  const wall=parts(birthUtc,zone);
- const rollover=dayRule==='late-rat'&&birthTime>='23:00';
+  const pillarWall=longitude===null?wall:birthUtc+Math.round(longitude*240)*1000;
+ const rollover=dayRule==='late-rat'&&new Date(pillarWall).getUTCHours()===23;
  return {...common,status:'resolved',civilTime:birthTime,utc:new Date(birthUtc).toISOString(),
   utcOffsetSeconds:(wall-birthUtc)/1000,
   selectedOccurrence:fold&&utcOptions(birthDate,birthTime,zone).length>1?fold:null,
-  dayPillarDate:new Date(wall+(rollover?DAY:0)).toISOString().slice(0,10)};
+    pillarWall,pillarReferenceTime:new Date(pillarWall).toISOString().slice(0,19),
+  longitudeCorrectionSeconds:longitude===null?null:(pillarWall-wall)/1000,
+  dayPillarDate:new Date(pillarWall+(rollover?DAY:0)).toISOString().slice(0,10)};
 }
 
 export function chart(input){
-  const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection='',seunYear='',wolunYear='',wolunOrdinal='',ilunDate='',ilunTime='',ilunFold=''}=input??{};
+  const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection='',seunYear='',wolunYear='',wolunOrdinal='',ilunDate='',ilunTime='',ilunFold='',birthLongitude}=input??{};
   readCivil(birthDate,birthTime||'00:00');
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   if(!['','forward','reverse'].includes(daeunDirection))fail('Choose forward or reverse for Daeun.');
@@ -682,8 +696,9 @@ export function chart(input){
   if(wolunYear!==''&&(!/^\d{4}$/.test(String(wolunYear))||!/^([1-9]|1[0-2])$/.test(String(wolunOrdinal))))fail('Choose a four-digit Wolun cycle year and a solar month from 1 to 12.');
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
-  const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:CORE_VERSION,calendar:'Gregorian',zone,dayRule,birthClock:birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc),alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
+    const birthClock=birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc,parseBirthLongitude(birthLongitude));
+  const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule,true,birthClock.pillarWall),alternatives:[]}:noTime(birthDate,zone,dayRule);
+  const base={version:CORE_VERSION,calendar:'Gregorian',zone,dayRule,birthClock,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
   if(!selection.pillars){
     const candidateAgreement=commonNatalPositions(selection.candidates);
     function partialOverlay(overlay,signKey){
