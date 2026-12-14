@@ -1,4 +1,5 @@
 import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeRelationship} from './relationship-analysis.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
@@ -1684,7 +1685,94 @@ relationshipForm.addEventListener('submit',event=>{
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 
+const dateReviewPanel=get('date-review-panel');
+const dateReviewForm=get('date-review-form');
+const dateReviewStatus=get('date-review-status');
+const dateReviewResults=get('date-review-results');
+dateReviewForm.elements.zone.replaceChildren(...[...form.elements.zone.options].map(o=>o.cloneNode(true)));
+let dateReviewZoneInitialized=false;
+const dateReviewReasons={
+ availability:'Outside your chosen days of the week.',
+ 'clock-gap':'This local clock time did not occur. Choose another time.',
+ 'clock-ambiguous':'This local time occurred twice. Choose earlier or later.',
+ 'solar-cycle-range':'Annual and monthly overlays are outside the supported range.',
+};
+const weekdayName=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function clearDateReview(){
+ dateReviewStatus.textContent='';
+ dateReviewResults.replaceChildren();
+}
+dateReviewForm.addEventListener('input',()=>{
+ const stale=!!(dateReviewResults.childElementCount||dateReviewStatus.textContent);
+ if(stale){
+  clearDateReview();
+  dateReviewStatus.textContent='Inputs changed. Review the dates again.';
+ }
+});
+
+function candidateSignTrace(kind,row){
+ const group=node('div',null,'date-review-axis');
+ const title=positionName(kind)+': birth '+(row.natal??row.status)+' / period '+row.observed;
+ group.append(node('p',title,'marker-lens'));
+ if(row.status!=='matched'){
+  group.append(node('p',analysisLabels[row.status],'marker-lens'));
+  return group;
+ }
+ const matches=node('ul');
+ for(const {id,label,category} of row.matches){
+  const link=node('a',label,'theory-link');link.href='natal-interactions.html#'+id;
+  const li=node('li');li.append(link,category==='symbolic-marker'?' (Korean symbolic pair)':'');
+  matches.append(li);
+ }
+ group.append(matches);
+ return group;
+}
+
+dateReviewForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ clearDateReview();
+ const a=dailyCalendarContext?.chartInput;
+ if(!a)return;
+ try{
+  const opts=Object.fromEntries(new FormData(dateReviewForm));
+  const r=reviewCandidateDates(a,opts);
+  const clock=r.clock;
+  const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
+  dateReviewStatus.textContent=reviewed+' of '+r.rows.length+' dates checked at '+clock.reference+
+   (clock.timeMode==='local-noon'?' (local noon)':'')+' in '+clock.zone+
+   '. Day boundary: '+(clock.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.';
+  const prompt=node('aside',null,'hidden-card');
+  prompt.append(node('h3',r.purpose.label),node('p',r.purpose.question));
+  dateReviewResults.append(prompt);
+  let first=true;
+  for(const row of r.rows){
+   const detail=node('details',null,'tg-trace date-review-day');
+   detail.dataset.dateReview=row.date;
+   const suffix=row.status==='reviewed'?'':row.status==='excluded'?' · Excluded':' · Clock or calendar unavailable';
+   detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
+   if(row.status!=='reviewed')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
+   else{
+    detail.open=first;first=false;
+    detail.append(node('p','Reference: '+row.utc.replace('T',' ').replace('.000Z',' UTC')+
+     '. Birth '+positionName(r.position)+' position; not an all-day reading.','marker-lens'));
+    const list=node('div',null,'hidden-pillars date-review-periods');
+    for(const [level,data] of Object.entries(row.layers)){
+     const card=node('article',null,'hidden-card');
+     card.dataset.level=level;
+     card.append(node('h4',timingLabels[level]+' · '+data.pillar.pillar),
+      candidateSignTrace('stem',data.evidence.stem),candidateSignTrace('branch',data.evidence.branch));
+     list.append(card);
+    }
+    detail.append(list);
+   }
+   dateReviewResults.append(detail);
+  }
+ }catch(error){dateReviewStatus.textContent=error.message;}
+});
+
 function update(){
+ dateReviewPanel.hidden=true;clearDateReview();
  relationshipPanel.hidden=true;resetRelationship();
  analysisPanel.hidden=true;resetTimingAnalysis();
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
@@ -1739,6 +1827,8 @@ function update(){
   analysisPanel.hidden=false;
   get('relationship-chart-a').textContent='Chart A: '+chartInput.birthDate+' in '+result.zone+' (last calculated).';
   relationshipPanel.hidden=false;
+  if(!dateReviewZoneInitialized){dateReviewForm.elements.zone.value=result.zone;dateReviewZoneInitialized=true;}
+  dateReviewPanel.hidden=false;
   if(dailyBirthDate!==chartInput.birthDate||!dailyMonth.value){dailyBirthDate=chartInput.birthDate;dailyMonth.value=chartInput.birthDate.slice(0,7);dailySelectedDate=null;}
   showDailyCalendar();get('daily-calendar-layer').hidden=false;
   get('birth-date').value=input.birthDate;
