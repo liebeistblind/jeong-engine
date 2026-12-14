@@ -10,12 +10,18 @@ test('Ipchun moves two timing layers within one window without penalizing practi
  assert.equal(r.fit.status,'preferred-fit');
  assert.equal(r.window.status,'different-at-endpoints');
  assert.deepEqual(r.window.changed.map(x=>x.level),['seun','wolun']);
+ assert.deepEqual(r.window.changed.map(x=>x.boundary?.name),['Start of Spring','Start of Spring']);
+ const boundary=r.window.changed[0].boundary;
+ assert.deepEqual(boundary,r.window.changed[1].boundary);
+ assert.equal(boundary.kind,'solar-term');
+ assert.ok(Date.parse(boundary.utc)>Date.parse(r.utc)&&Date.parse(boundary.utc)<=Date.parse(r.window.utc));
  assert.equal(r.window.elapsedMinutes,2);
  assert.equal(r.layers.ilun.pillar.pillar,'Mu Sul');
 });
 test('The declared Late Rat boundary can change Ilun within the same civil date',()=>{
  const r=when('2024-03-05',{time:'22:59',windowEnd:'23:01',dayRule:'late-rat'});
  assert.deepEqual(r.window.changed.map(x=>x.level),['ilun']);
+ assert.deepEqual(r.window.changed[0].boundary,{kind:'civil',name:'Late Rat',utc:'2024-03-05T14:00:00.000Z'});
  const same=when('2024-03-05',{time:'22:59',windowEnd:'23:01'});
  assert.equal(same.window.status,'same-at-endpoints');
  assert.deepEqual(same.window.changed,[]);
@@ -41,4 +47,14 @@ test('Clock ambiguity at the end can be resolved explicitly; reversed same-date 
  const later=when(date,{time:'00:45',windowEnd:'01:30',zone:'America/New_York',fold:'later'});
  assert.equal(later.window.elapsedMinutes-earlier.window.elapsedMinutes,60);
  assert.throws(()=>when(date,{time:'14:00',windowEnd:'13:00'}),/same date after/);
+});
+
+test('An ordinary solar month cutover reports one shared instant across local clocks',()=>{
+ const seoul=when('2024-04-04',{time:'16:01',windowEnd:'16:03'});
+ const utc=when('2024-04-04',{time:'07:01',windowEnd:'07:03',zone:'UTC'});
+ assert.deepEqual(seoul.window.changed,utc.window.changed);
+ assert.deepEqual(seoul.window.changed.map(x=>x.level),['wolun']);
+ assert.equal(seoul.window.changed[0].boundary?.kind,'solar-term');
+ assert.ok(Date.parse(seoul.window.changed[0].boundary.utc)>Date.parse(seoul.utc));
+ assert.equal(seoul.fit.status,'possible');
 });

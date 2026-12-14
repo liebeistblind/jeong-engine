@@ -16,6 +16,17 @@ export function dateWindowEnd(date,{time,windowEnd,zone,dayRule,fold},startUtc){
   elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(date,windowEnd)-readCivil(date,time))/60000};
 }
 
+function checkedBoundary(level,date,clock,start,finish){
+ const within=ms=>ms>Date.parse(start.observationUtc)&&ms<=Date.parse(finish.observationUtc);
+ if(level==='ilun'){
+  if(clock.dayRule!=='late-rat')return null;
+  const matches=utcOptions(date,'23:00',clock.zone);
+  return matches.length===1&&within(matches[0])?{kind:'civil',name:'Late Rat',utc:new Date(matches[0]).toISOString()}:null;
+ }
+ const {startUtc,startTerm}=finish[level];
+ return within(Date.parse(startUtc))?{kind:'solar-term',name:startTerm??'Start of Spring',utc:startUtc}:null;
+}
+
 /** Show agreement or disagreement at two timestamps, not an assumption about the whole day. */
 export function compareDateWindow(date,clock,start,end){
  if(!end||end.status!=='checked')return end;
@@ -28,7 +39,7 @@ export function compareDateWindow(date,clock,start,end){
  if(!start)return {...end,status:'timing-unavailable'};
  const changed=levels.flatMap(level=>{
   const before=start[level].pillar.pillar,after=finish[level].pillar.pillar;
-  return before===after?[]:[{level,before,after}];
+  return before===after?[]:[{level,before,after,boundary:checkedBoundary(level,date,clock,start,finish)}];
  });
  return {...end,status:changed.length?'different-at-endpoints':'same-at-endpoints',changed};
 }
