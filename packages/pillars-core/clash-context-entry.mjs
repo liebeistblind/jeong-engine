@@ -176,11 +176,15 @@ function render(){
  }
 }
 const pairLab=document.querySelector('#shared-position-lab');
-function revealSharedPositions(){
- if(location.hash==='#shared-position-lab')pairLab.open=true;
+function revealLinkedComparison(){
+ const panel={
+  '#shared-position-lab':pairLab,
+  '#parallel-position-lab':parallelLab,
+ }[location.hash];
+ for(let detail=panel;detail;detail=detail.parentElement.closest('details'))detail.open=true;
 }
-window.addEventListener('hashchange',revealSharedPositions);
-revealSharedPositions();
+window.addEventListener('hashchange',revealLinkedComparison);
+revealLinkedComparison();
 workedLink.addEventListener('click',event=>{
  if(updateWorkedLink())return;
  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
