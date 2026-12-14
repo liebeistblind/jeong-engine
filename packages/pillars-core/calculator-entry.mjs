@@ -1850,6 +1850,31 @@ function renderSolarRoleTransition(view){
  section.append(list);
  return section;
 }
+function renderSolarTrioChanges(view){
+ const section=node('details',null,'tg-trace');section.dataset.solarTrioChanges='true';
+ section.append(node('summary','Three-branch groups at this boundary'),
+  node('p','Compare the contribution of this one period before and after the term. A group already present at birth is not created or removed by this change.','marker-lens'));
+ for(const [lane,label] of [['onlyBefore','Period contribution only before'],['onlyAfter','Period contribution only after'],['alreadyNatal','Already present at birth']]){
+  const group=node('div');group.dataset.solarTrioLane=lane;group.append(node('h4',label));
+  if(!view[lane].length){group.append(node('p','None in the confirmed evidence.','marker-lens'));section.append(group);continue;}
+  const list=node('ul');
+  for(const item of view[lane]){
+   const row=node('li');row.dataset.solarTrioRule=item.id;
+   const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;
+   row.append(link,': '+item.signs.join(' / ')+'.');
+   if(item.observed){
+    const note=item.status==='natal-completeness-unknown'?' An unsettled birth branch could already complete it.':'';
+    row.append(' The period supplies '+item.observed+'.'+note);
+    for(const pair of item.natalPairs)row.append(node('p','Birth: '+pair.map(x=>positionName(x.position)+' '+x.sign).join(' + ')+'.','marker-lens'));
+   }
+   list.append(row);
+  }
+  group.append(list);section.append(group);
+ }
+ if(view.unsettled.length)section.append(node('p','Unsettled birth branches not used: '+view.unsettled.map(x=>positionName(x.position)).join(', ')+'.','marker-lens'));
+ return section;
+}
+
 function renderNextSolarTransitions(transitions,zone){
  const group=node('section',null,'hidden-card'); group.id='next-solar-transitions';
  const title=node('h3','What changes at the next solar term?');title.id='next-solar-transitions-title';
@@ -1878,7 +1903,7 @@ function renderNextSolarTransitions(transitions,zone){
      'The next annual pillar is outside the supported range.';
    details.append(node('p',text,'marker-lens'));
   }
-  details.append(renderSolarRoleTransition(result.roleTransition));
+  details.append(renderSolarRoleTransition(result.roleTransition),renderSolarTrioChanges(result.branchGroupTransition));
   const lanes={retained:[],onlyBefore:[],onlyAfter:[]},unknown=[];
   for(const [position,axes] of Object.entries(result.positions))for(const [axis,row] of Object.entries(axes)){
    if(row.status!=='checked'){unknown.push(positionName(position)+' '+axis);continue;}
