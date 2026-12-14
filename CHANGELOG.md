@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.90.0 - Read a shared observation and inspect its period markers
+
+- Jump to the calendar date in the selected time zone, or open Seun, Wolun and Ilun together at local noon from any selected date with a unique noon. Birth and optional timing inputs remain intact.
+- Read the timing pillar's symbolic matches under their original scopes. Fixed pairs and branches remain separate from natal Day or Month evidence, Hyosin uses the natal day stem, and movement markers list their supporting checks without merging them.
+
 ## 0.89.0 - Read the natal fields and move through all four time layers
 
 - Compare four birth positions in one table: polarity and phase, Ten Gods, Hidden Stems, Twelve Stages, the two Branch Marker anchors and Void Branch matches. Follow a symbolic match to its own detail without turning unknown signs into negatives.

@@ -30,3 +30,17 @@ test('A late day boundary never replaces the entered birth date or guesses a bla
  assert.equal(missing.status,'unknown-time');
  for(const key of ['utc','utcOffsetSeconds','selectedOccurrence','dayPillarDate','civilTime'])assert.equal(missing[key],null);
 });
+
+
+test('Known Korean civil offset periods preserve the selected late-Rat pillars under a matching mean-solar meridian',()=>{
+ const expected=[
+  ['1958-01-08',0,['丁酉','癸丑','乙酉','辛巳']],
+  ['1960-07-01',-3600,['庚子','壬午','庚寅','辛巳']],
+  ['1988-06-01',-5400,['戊辰','丁巳','丁亥','甲辰']],
+ ];
+ for(const [birthDate,shift,characters] of expected){
+  const r=chart({birthDate,birthTime:'10:10',zone:'Asia/Seoul',dayRule:'late-rat',birthLongitude:127.5});
+  assert.equal(r.birthClock.longitudeCorrectionSeconds,shift);
+  assert.deepEqual(['year','month','day','hour'].map(p=>r.pillars[p].characters),characters);
+ }
+});
