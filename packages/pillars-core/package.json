@@ -1,10 +1,15 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.90.0",
+  "version": "0.91.0",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "exports": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./timing-analysis": "./timing-analysis.mjs",
+    "./relationship-analysis": "./relationship-analysis.mjs",
+    "./date-review": "./date-review.mjs"
+  },
   "scripts": {
     "test": "node --test",
     "build": "node build.mjs"

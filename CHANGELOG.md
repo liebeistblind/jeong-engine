@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.91.0 - Follow the evidence across time, relationships and candidate dates
+
+- Compare one selected Daeun reference with Seun, Wolun and Ilun at the same observation clock. Repeated exact pairs are distinct from different pairs that happen to match the same rule. Confirmed birth signs remain usable when another sign is unknown.
+- Compare two charts under independent birth settings. See how the two Day Stems classify in each direction, then inspect visible structural connections and Korean symbolic pairs across all 16 position pairings. The selected relationship context changes the reflection question, never the rule checks.
+- Review up to 14 candidate dates in calendar order with stated availability and a local reference clock. The calendar explains excluded dates, repeated or skipped times, and missing birth signs. It does not rank dates or assign compatibility or luck scores.
+
 ## 0.90.0 - Read a shared observation and inspect its period markers
 
 - Jump to the calendar date in the selected time zone, or open Seun, Wolun and Ilun together at local noon from any selected date with a unique noon. Birth and optional timing inputs remain intact.
