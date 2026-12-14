@@ -105,3 +105,7 @@ When several natal charts remain possible, candidateAgreement marks positions as
 ### Shared-position study
 
 The experimental compareSharedPositions helper accepts two calculated chart records and one named position from each. It lists matches supported by those signs, keeping symbolic markers separate. A confirmed candidate position can be compared, but choosing an ambiguous or absent position yields withheld rather than a nonmatch. There is no compatibility score, no assumed roles, and no judgement about the two people.
+
+### Read the Gongmang block explicitly
+
+Each Gongmang view includes blockPairs, the ten stem–branch pairings in order, alongside the anchor's zero-based step and the two branches not used by that block. The year and day remain separate references, even when they point to the same block. A match does not remove a branch or change the chart.

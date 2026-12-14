@@ -12,6 +12,7 @@ export function voidBranchesFor(stem,branch){
  const start=(12+b-s)%12;
  return {profile:VOID_BRANCHES_PROFILE,anchor:{stem,...branchAt(b)},
   blockStart:{stem:'Gap',...branchAt(start)},step:s,
+  blockPairs:stems.map((stem,i)=>({stem,...branchAt((start+i)%12)})),
   branches:[branchAt((start+10)%12),branchAt((start+11)%12)]};
 }
 

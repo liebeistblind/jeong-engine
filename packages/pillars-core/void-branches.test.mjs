@@ -15,6 +15,10 @@ test('each of the 60 legal pairs derives its own block and two absent branches',
   assert.equal(result.step,index%10);
   assert.equal(result.branches.map(p=>p.branch).join(' '),pairRows[block]);
   assert.ok(result.branches.every(p=>p.branch!==branch));
+  const expectedPairs=Array.from({length:10},(_,offset)=>[stems[offset],branches[(block*10+offset)%12]]);
+  assert.deepEqual(result.blockPairs.map(p=>[p.stem,p.branch]),expectedPairs);
+  assert.deepEqual([result.blockPairs[result.step].stem,result.blockPairs[result.step].branch],[stem,branch]);
+  assert.equal(new Set([...result.blockPairs,...result.branches].map(p=>p.branch)).size,12);
  }
  for(let s=0;s<10;s++)for(let b=0;b<12;b++)if(s%2!==b%2){
   assert.throws(()=>voidBranchesFor(stems[s],branches[b]),/valid sexagenary/);
