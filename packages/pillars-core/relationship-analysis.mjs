@@ -30,7 +30,7 @@ function visiblePart(a,b,kind){
   structural,symbolic};
 }
 
-function dayRoles(a,b){
+function rolesFromDayTo(a,b){
  const from=a.stem?.stem??null,target=b.stem?.stem??null;
  const role=from&&target?tenGodFor(from,target):null;
  const branch=b.branch?.branch??null;
@@ -41,6 +41,9 @@ function dayRoles(a,b){
   principal:{status:hiddenRole?'derived':'withheld',branch,branchStatus:b.branchStatus,stem,role:hiddenRole}};
 }
 
+function directionalRoles(anchor,targets){
+ return Object.fromEntries(targets.map(target=>[target.position,rolesFromDayTo(anchor,target)]));
+}
 function positions(record){
  const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=record??{};
  return natalBasicsFor(chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude}));
@@ -97,10 +100,11 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
  const a=positions(birthA),b=positions(birthB);
  const dayA=a.find(p=>p.position==='day'),dayB=b.find(p=>p.position==='day');
+ const rolePositions={aFromB:directionalRoles(dayA,b),bFromA:directionalRoles(dayB,a)};
  const pairs=a.flatMap(first=>b.map(second=>({
   aPosition:first.position,bPosition:second.position,
   stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
  })));
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:dayRoles(dayA,dayB),bFromA:dayRoles(dayB,dayA)},temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
 }

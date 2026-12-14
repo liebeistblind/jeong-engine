@@ -147,3 +147,39 @@ test('A hidden-slot match does not imply a catalogued hidden branch pattern or a
  assert.ok(incomplete.unsettled.every(row=>row.aPosition==='hour'&&row.leftStatus==='unknown'));
  assert.deepEqual(at(incomplete,'year','day'),both);
 });
+
+test('Directional roles keep one Day anchor and identify all four target positions',()=>{
+ const known=analyzeRelationship(a,b),reverse=analyzeRelationship(b,a);
+ const forward=known.rolePositions.aFromB,back=known.rolePositions.bFromA;
+ assert.deepEqual(Object.keys(forward),['year','month','day','hour']);
+ assert.deepEqual(Object.keys(back),Object.keys(forward));
+ assert.equal(forward.day,known.roles.aFromB);
+ assert.equal(back.day,known.roles.bFromA);
+ assert.deepEqual(reverse.rolePositions.aFromB,back);
+ assert.deepEqual(reverse.rolePositions.bFromA,forward);
+ for(const entry of Object.values(forward)){
+  assert.equal(entry.anchor,forward.day.anchor);
+  assert.equal(entry.status,'derived');
+  assert.equal(entry.role.target.stem,entry.target);
+  assert.equal(entry.principal.role.target.stem,entry.principal.stem);
+ }
+ assert.ok(new Set(Object.values(forward).map(row=>row.role.id)).size>1);
+ assert.deepEqual(analyzeRelationship(a,b,'family').rolePositions,known.rolePositions);
+});
+
+test('The known direction retains confirmed targets when the other Day anchor is unsettled',()=>{
+ const partial=analyzeRelationship(birth('1994-03-18','','late-rat'),b).rolePositions;
+ for(const entry of Object.values(partial.aFromB)){
+  assert.equal(entry.anchorStatus,'ambiguous');
+  assert.equal(entry.status,'withheld');
+  assert.equal(entry.principal.status,'withheld');
+  assert.equal(entry.role,null);
+ }
+ const readable=partial.bFromA;
+ assert.ok(readable.year.role&&readable.month.principal.role);
+ assert.equal(readable.day.targetStatus,'ambiguous');
+ assert.equal(readable.day.role,null);
+ assert.equal(readable.hour.targetStatus,'unknown');
+ assert.equal(readable.hour.principal.branchStatus,'unknown');
+ assert.equal(readable.hour.principal.role,null);
+});
