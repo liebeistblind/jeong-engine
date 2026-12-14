@@ -1,12 +1,6 @@
 import {chart,ZONES} from './index.mjs';
 import {studyClashContext} from './clash-context.mjs';
-const inputs=[
- {name:'24 March 1994 · 18:10',birthDate:'1994-03-24',birthTime:'18:10'},
- {name:'12 March 1994 · 06:10',birthDate:'1994-03-12',birthTime:'06:10'},
- {name:'24 March 1994 · 12:10',birthDate:'1994-03-24',birthTime:'12:10'},
- {name:'24 March 1994 · unknown time',birthDate:'1994-03-24',birthTime:''},
- {name:'10 March 1992 · 06:10',birthDate:'1992-03-10',birthTime:'06:10'},
-];
+import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 const names={
  'repeat-and-connection-share-an-endpoint':'Repeat and connection meet at one position',
  'repeat-and-connection-sit-on-separate-endpoints':'Repeat and connection meet different positions',
@@ -49,13 +43,30 @@ const panel=(item,num)=>{
  return a;
 };
 const first=document.querySelector('#first'),second=document.querySelector('#second');
-for(const sel of [first,second])inputs.forEach((item,i)=>{const option=el('option',item.name);option.value=i;sel.append(option);});
-second.value='1';
+for(const sel of [first,second])for(const [id,item] of Object.entries(CLASH_PRESETS)){
+ const option=el('option',item.name);option.value=id;sel.append(option);
+}
+const shared=readClashPresetSearch(location.search), focus=document.querySelector('#focus');
+first.value=shared.a;second.value=shared.b;focus.value=shared.focus;
+const shareLink=document.querySelector('#study-share'), shareNote=document.querySelector('#study-share-note');
 let customInput=null;
 const customForm=document.querySelector('#custom-chart');
 const zones=document.querySelector('#zones');
 for(const zone of ZONES){const option=el('option',zone);option.value=zone;zones.append(option);}
-function render(){document.querySelector('#result').replaceChildren(panel(inputs[first.value],'A'),panel(customInput||inputs[second.value],'B'));}
+function render(){
+ document.querySelector('#result').replaceChildren(panel(CLASH_PRESETS[first.value],'A'),panel(customInput||CLASH_PRESETS[second.value],'B'));
+ if(customInput){
+  shareLink.hidden=true;shareLink.removeAttribute('href');
+  shareNote.textContent='Sharing is available for the example charts only. Custom birth input is not included in any link.';
+ }else{
+  const query=encodeClashPresetSearch(first.value,second.value,focus.value);
+  if(query){
+   shareLink.href=location.pathname+'?'+query+'#lab';
+   shareLink.hidden=false;
+  }
+  shareNote.textContent='';
+ }
+}
 first.addEventListener('change',render);
 second.addEventListener('change',()=>{customInput=null;render();});
 document.querySelector('#focus').addEventListener('change',render);
