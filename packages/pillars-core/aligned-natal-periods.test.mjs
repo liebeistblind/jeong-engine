@@ -62,6 +62,9 @@ test('Endpoint comparisons separate retained evidence from evidence at only one 
  const a={date,time:'17:26'},b={date,time:'17:28'};
  const change=compareTimingEndpoints(birth,a,b);
  assert.equal(change.layers.ilun.samePillar,true);
+ assert.deepEqual(change.layers.ilun.positions.month.retained.map(r=>[r.id,r.natalSign,r.periodSign]),[['six-harmony','Myo','Sul']]);
+ assert.deepEqual(change.layers.ilun.positions.month.onlyA,[]);
+ assert.deepEqual(change.layers.ilun.positions.month.onlyB,[]);
  assert.equal(change.layers.seun.samePillar,false);
  assert.equal(change.layers.wolun.samePillar,false);
  const year=change.layers.seun.positions.year;
