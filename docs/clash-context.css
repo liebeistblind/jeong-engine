@@ -25,3 +25,4 @@
 #shared-observation-lab .comparison-filter{display:flex;align-items:center;gap:.6rem;min-block-size:40px;cursor:pointer}
 #shared-observation-lab .comparison-filter input{inline-size:1rem;block-size:1rem;min-block-size:0;padding:0;margin:0;flex:none;accent-color:var(--moss)}
 .observation-evidence-comparison article[hidden]{display:none}
+#birth-fold-control[hidden]{display:none}

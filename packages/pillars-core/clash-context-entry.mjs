@@ -102,6 +102,19 @@ const shareLink=document.querySelector('#study-share'), shareNote=document.query
 const customCharts={A:null,B:null},customDrafts={A:null,B:null};
 const customForm=document.querySelector('#custom-chart');
 const customTarget=customForm.elements.namedItem('target');
+const birthFold=customForm.elements.fold;
+const birthFoldControl=document.querySelector('#birth-fold-control');
+let birthClockKey=null;
+function updateBirthFold(restoring=false){
+ const {birthDate,birthTime,zone}=Object.fromEntries(new FormData(customForm));
+ const key=[birthDate,birthTime,zone].join('|');
+ if(!restoring&&key!==birthClockKey)birthFold.value='';
+ birthClockKey=key;
+ const repeated=renderFoldOptions(birthDate,birthTime,zone,birthFold);
+ birthFoldControl.hidden=!repeated;
+ birthFold.disabled=!repeated;
+ if(!repeated)birthFold.value='';
+}
 const workedLink=document.querySelector('#load-two-chart-example'),workedNote=document.querySelector('#example-open-note');
 function updateWorkedLink(){
  const protect=Boolean(customCharts.A||customCharts.B||customDrafts.A||customDrafts.B);
@@ -133,6 +146,7 @@ function syncCustomForm(){
  const side=customTarget.value, saved=customDrafts[side]??customCharts[side];
  const defaults={birthDate:'',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',fold:''};
  for(const [key,value] of Object.entries(defaults))customForm.elements.namedItem(key).value=saved?.[key]??value;
+ updateBirthFold(true);
  customSubmit.textContent='Compare as Chart '+side;
  updateWorkedLink();
  syncCustomStatus();
@@ -421,17 +435,20 @@ function syncObservationOccurrences(){
  const key=[date,time,zone].join('|');
  if(key!==observationClockKey)observationFold.value='';
  observationClockKey=key;
- let instants=[];
- if(date&&time)try{instants=utcOptions(date,time,zone);}catch{}
- const repeated=instants.length>1;
+ const repeated=renderFoldOptions(date,time,zone,observationFold);
  foldControl.hidden=!repeated;
  observationFold.disabled=!repeated;
- if(!repeated)return;
+}
+function renderFoldOptions(date,time,zone,fold){
+ let instants=[];
+ if(date&&time)try{instants=utcOptions(date,time,zone);}catch{}
+ if(instants.length<2)return false;
  const formatter=new Intl.DateTimeFormat('en',{timeZone:zone,timeZoneName:'shortOffset'});
  for(const [value,title,instant] of [['earlier','Earlier occurrence',instants[0]],['later','Later occurrence',instants.at(-1)]]){
   const offset=formatter.formatToParts(instant).find(part=>part.type==='timeZoneName')?.value;
-  observationFold.querySelector('[value="'+value+'"]').textContent=title+' ('+offset+')';
+  fold.querySelector('[value="'+value+'"]').textContent=title+' ('+offset+')';
  }
+ return true;
 }
 observationForm.addEventListener('input',()=>{
  syncObservationOccurrences();
@@ -535,6 +552,7 @@ customTarget.addEventListener('change',()=>{lastChangedChart=null;observationRet
 customForm.addEventListener('input',event=>{
  clearCustomError();
  if(event.target!==customTarget){
+  updateBirthFold();
   const {target,...draft}=Object.fromEntries(new FormData(customForm));
   customDrafts[target]=draft;
   updateWorkedLink();
