@@ -73,3 +73,26 @@ test('Equal visible phase tallies can have different Month rooting evidence',()=
  assert.deepEqual(may.dayStemRoots.byPillar.month.matches,[]);
  assert.equal(may.dayStemRoots.byPillar.day.matches[0].role,'principal');
 });
+
+test('The solar Month principal relation does not stand in for Month rooting',()=>{
+ const study=birthDate=>chart({birthDate,birthTime:'10:10',zone:'Asia/Seoul'});
+ const feb=study('1994-02-17'),may=study('1994-05-28');
+ assert.deepEqual(feb.summary.phases,may.summary.phases);
+ assert.equal(feb.dayStemRoots.monthContext.rosterStatus,'same-stem');
+ assert.equal(feb.dayStemRoots.monthContext.principalRole.id,'peer');
+ assert.equal(may.dayStemRoots.monthContext.rosterStatus,'no-same-phase');
+ assert.equal(may.dayStemRoots.monthContext.principalRole.relation,'day-generates-target');
+ assert.equal(may.dayStemRoots.monthContext.principalRole.id,'eating-god');
+ assert.ok(may.dayStemRoots.byPillar.day.matches.length>0);
+ const mixed=dayStemRootEvidence(gap,hidden({month:'Jin'})).monthContext;
+ assert.equal(mixed.rosterStatus,'same-phase-only');
+ assert.equal(mixed.principalRole.relation,'day-restrains-target');
+ const mixedPrincipal=dayStemRootEvidence(gap,hidden({month:'Myo'})).monthContext;
+ assert.equal(mixedPrincipal.rosterStatus,'same-stem');
+ assert.equal(mixedPrincipal.principalRole.id,'rival');
+ const unknownMonth=chart({birthDate:'2024-03-05',zone:'Asia/Seoul'}).dayStemRoots;
+ assert.equal(unknownMonth.monthContext,null);
+ const unknownAnchor=chart({birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'}).dayStemRoots;
+ assert.equal(unknownAnchor.monthContext.rosterStatus,'withheld');
+ assert.equal(unknownAnchor.monthContext.principalRole,null);
+});
