@@ -2133,6 +2133,8 @@ function showRelationshipTemperature(value){
 function showCrossChartBranchGroups(groups){
  const details=node('details',null,'tg-trace');details.id='cross-chart-branch-groups';
  details.append(node('summary','How three-branch groups appear across the two charts'));
+ const lesson=node('a','Read a worked cross-chart group example','theory-link');lesson.href='relationship-temperature.html#cross-chart-groups';
+ const lessonLine=node('p');lessonLine.append(lesson);details.append(lessonLine);
  details.append(node('p','Check two birth branches in one chart and a third branch in the other. The two directions are separate views of the inputs; they are not added to the temperature or treated as evidence of an outcome.','marker-lens'));
  const state={
   'already-in-base':'All three branches are already present in the base chart.',
