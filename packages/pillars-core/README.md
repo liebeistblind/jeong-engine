@@ -37,7 +37,13 @@ console.log(example.pillars.day.pillar, example.pillars.day.characters);
 
 Supported inputs: Gregorian civil date, 1901–2099; seven named time zones; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld; if a boundary changes the possible chart, the engine returns alternatives rather than guessing. No lunar conversion or apparent solar time correction is applied. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
 
-Solar terms are computed with [Astronomy Engine](https://github.com/cosinekitty/astronomy) and the tested 2024 Spring Commences reference comes from the [Hong Kong Observatory almanac](https://www.hko.gov.hk/en/gts/astron2024/files/2024cal02.pdf). Time-zone conversion uses the runtime's IANA-backed Intl data. The day-cycle anchor and day boundary are declared conventions; different conventions may disagree. The source is limited to the independently implemented public core; it does not load any earlier private engine or table.
+### Calendar sources and checks
+
+**Chart convention.** The Korean Saju chart changes year at Ipchun (Start of Spring) and month at one of twelve designated solar terms. The civil day boundary defaults to midnight, with a separate 23:00 Late Rat option.
+
+**Implementation.** Astronomy Engine computes solar-longitude crossings; Jeong Engine chooses which crossings set pillar boundaries. The runtime’s `Intl` data converts the selected civil time zone, which defaults to Asia/Seoul. Neither tool supplies the Saju rules.
+
+**Verification.** The Korea Astronomy and Space Science Institute’s [2024 almanac](https://astro.kasi.re.kr/file/astro_almanac_pdf/20231023135218580.pdf#page=8) lists Ipchun on February 4 at 17:27 Korea Standard Time (08:27 UTC). The regression test checks the result against that published minute. The almanac is a check, not a runtime data source.
 
 Package is kept private in npm metadata only to prevent accidental registry publication; the code is publicly available in this repository under MIT. Use Node 22 or newer.
 

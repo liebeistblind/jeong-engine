@@ -20,7 +20,8 @@ test('unknown hour and unknown side of a solar term stay uncertain',()=>{
  assert.equal(c.pillars.hour,null);assert.equal(c.summary.visibleSigns,6);
  const a=chart({...base,birthDate:'2024-02-04',birthTime:''});
  assert.equal(a.pillars,null);assert.equal(a.alternatives.length,2);
- assert.ok(Math.abs(solarTerms(2024)[1].at-Date.parse('2024-02-04T08:27:00Z'))<120000);
+ // KASI's 2024 almanac lists Ipchun on February 4 at 17:27 Korea Standard Time.
+ assert.ok(Math.abs(solarTerms(2024)[1].at-Date.parse('2024-02-04T17:27:00+09:00'))<120000);
 });
 test('DST gaps and repeated local times are not guessed',()=>{
  assert.equal(utcOptions('2024-03-10','02:30','America/New_York').length,0);
