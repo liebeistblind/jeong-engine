@@ -162,6 +162,14 @@ function renderSelectedPair(){
  const pair=compareSharedPositions(savedA.value,pairA.value,savedB.value,pairB.value);
  renderPairEvidence(pair,pairResult);
 }
+function ruleReference(rule){
+ const link=el('a',rule.label);
+ link.href='natal-interactions.html#'+rule.id;
+ link.target='_blank';
+ link.rel='noopener noreferrer';
+ link.setAttribute('aria-label',rule.label+' rule table (opens in a new tab)');
+ return link;
+}
 function renderPairEvidence(pair,container){
  const rec=p=>{
   if(p.status==='confirmed-across-candidates')return p.pillar.pillar+' (same in every candidate)';
@@ -181,12 +189,7 @@ function renderPairEvidence(pair,container){
    if(!items.length)ruleList.textContent='None';
    for(const [index,rule] of items.entries()){
     if(index)ruleList.append('; ');
-    const link=el('a',rule.label);
-    link.href='natal-interactions.html#'+rule.id;
-    link.target='_blank';
-    link.rel='noopener noreferrer';
-    link.setAttribute('aria-label',rule.label+' rule table (opens in a new tab)');
-    ruleList.append(link,' ('+rule.leftSign+' / '+rule.rightSign+')');
+    ruleList.append(ruleReference(rule),' ('+rule.leftSign+' / '+rule.rightSign+')');
    }
    rows.append(el('dt',title),ruleList);
   }
@@ -306,10 +309,15 @@ function renderSharedObservation(){
    const rows=el('dl');
    for(const [position,row] of Object.entries(result[side].layers[name])){
     const title=el('dt',position[0].toUpperCase()+position.slice(1)+(row.natalPillar?' · '+row.natalPillar.pillar:''));
-    const note=row.status==='withheld'?'Withheld: candidates disagree':row.status==='unknown'?'Unknown position'
-     :row.status==='no-supported-match'?'No supported match':row.relations.map(rule=>
-      rule.label+' ('+rule.natalSign+' / '+rule.periodSign+')').join('; ');
-    rows.append(title,el('dd',note));
+    const note=el('dd');
+    if(row.status==='matched'){
+     for(const [index,rule] of row.relations.entries()){
+      if(index)note.append('; ');
+      note.append(ruleReference(rule),' ('+rule.natalSign+' / '+rule.periodSign+')');
+     }
+    }else note.textContent=row.status==='withheld'?'Withheld: candidates disagree':
+     row.status==='unknown'?'Unknown position':'No supported match';
+    rows.append(title,note);
    }
    card.append(rows);grid.append(card);
   }
