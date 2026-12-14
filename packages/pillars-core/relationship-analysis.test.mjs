@@ -87,3 +87,20 @@ test('A cross-chart trio keeps the two birth anchors and the other chart contrib
  assert.ok(existing[0].evidence.some(x=>x.other.position==='month'&&x.other.sign==='Myo'));
  assert.equal(analyzeRelationship(a,{...b,birthDate:'1994-05-10',birthTime:'10:10'}).branchGroups.aWithB.groups[0].id,'punishment-trio');
 });
+
+test('Cross-chart trio coverage reports directional skipped placements without treating them as absent',()=>{
+ const a={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const b={...a,birthDate:'1994-03-18',birthTime:'08:10'};
+ const full=analyzeRelationship(a,b).branchGroups;
+ assert.deepEqual(full.aWithB.coverage,{status:'fully-checked',total:24,checked:24,unchecked:0});
+ const missing=analyzeRelationship(a,{...b,birthTime:''}).branchGroups;
+ assert.deepEqual(missing.aWithB.coverage,{status:'partially-checked',total:24,checked:18,unchecked:6});
+ assert.deepEqual(missing.bWithA.coverage,{status:'partially-checked',total:24,checked:12,unchecked:12});
+ assert.deepEqual(missing.aWithB.groups,[]);
+ const reversed=analyzeRelationship({...b,birthTime:''},a).branchGroups;
+ assert.deepEqual(reversed.aWithB.coverage,missing.bWithA.coverage);
+ assert.deepEqual(reversed.bWithA.coverage,missing.aWithB.coverage);
+ const checkedNoMatch=analyzeRelationship(b,{...b,birthDate:'1994-03-19'}).branchGroups;
+ assert.equal(checkedNoMatch.aWithB.coverage.status,'fully-checked');
+ assert.deepEqual(checkedNoMatch.aWithB.groups,[]);
+});

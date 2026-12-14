@@ -59,7 +59,13 @@ function crossChartBranchGroups(base,other){
    group.evidence.push({base:pair,other:contributes});groups.set(key,group);
   }
  }
- return {groups:[...groups.values()],unsettled};
+ // Coverage counts potential position triples, not the distinct groups that match.
+ const chooseTwo=n=>n*(n-1)/2;
+ const total=chooseTwo(base.length)*other.length;
+ const checked=chooseTwo(natal.length)*visiting.length;
+ const unchecked=total-checked;
+ const status=checked===0?'unchecked':unchecked?'partially-checked':'fully-checked';
+ return {groups:[...groups.values()],unsettled,coverage:{status,total,checked,unchecked}};
 }
 
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
