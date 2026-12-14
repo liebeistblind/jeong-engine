@@ -1618,6 +1618,28 @@ function appendTimingRoles(pillars,layer){
  }
  pillars.append(details);
 }
+function renderLongFlow(view){
+ const block=node('section',null,'hidden-card');block.id='timing-long-flow';
+ const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
+ block.setAttribute('aria-labelledby',title.id);
+ block.append(title);
+ if(view.withheld.includes('daeun'))block.append(node('p','No Daeun reference is included in this comparison.','marker-lens'));
+ block.append(node('p',view.recurring.length?'Some of the same birth-sign patterns repeat across the longer periods.':'No exact repeating structural pair among the available longer periods.'));
+ const details=node('details',null,'tg-trace');details.append(node('summary','See the longer-flow patterns'));
+ for(const [key,label] of [['recurring','Same pair, more than one horizon'],['differentPairs','Same rule, different signs'],['singleHorizon','One horizon only']]){
+  details.append(node('h4',label));
+  if(!view[key].length){details.append(node('p','None among the confirmed checks.'));continue;}
+  const list=node('ul');
+  for(const item of view[key]){
+   const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;
+   const row=node('li');row.append(positionName(item.position)+' '+item.axis+': ',link,'; '+
+    item.evidence.map(x=>item.natal+' with '+x.observed+' ('+x.levels.map(l=>timingLabels[l]).join(', ')+')').join('; '));list.append(row);
+  }
+  details.append(list);
+ }
+ details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
+ block.append(details);return block;
+}
 const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function resetTimingAnalysis(){
@@ -1656,7 +1678,7 @@ analysisForm.addEventListener('submit',event=>{
    appendTimingBounds(value,layer.bounds,zone);
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(pillars);
+  analysisResults.append(pillars,renderLongFlow(reading.longFlow));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));
