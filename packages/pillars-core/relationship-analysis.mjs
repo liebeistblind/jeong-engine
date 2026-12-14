@@ -95,6 +95,18 @@ function hiddenSlotsAcrossCharts(pairs){
   coverage:{checked,total,unchecked:total-checked},findings,unsettled};
 }
 
+/** Account for each position pair once, separately from temperature and rule counts. */
+function pairCoverage(pairs){
+ const categories={'checked-match':[],'checked-no-match':[],partial:[],unchecked:[]};
+ for(const {aPosition:a,bPosition:b,stem,branch} of pairs){
+  const axes={stem:stem.status,branch:branch.status};
+  const states=Object.values(axes),known=states.filter(state=>state!=='withheld').length;
+  const lane=known===0?'unchecked':known===1?'partial':
+   states.includes('matched')?'checked-match':'checked-no-match';
+  categories[lane].push({a,b,axes});
+ }
+ return {total:pairs.length,categories};
+}
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
@@ -106,5 +118,5 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
  })));
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
 }

@@ -211,3 +211,22 @@ test('Deleting only the target Hour withholds two targets, not the target Day or
  assert.equal(partial.aFromB.hour.role,null);
  assert.equal(partial.aFromB.hour.principal.role,null);
 });
+
+test('Pair coverage distinguishes a negative check from an unresolved chart position',()=>{
+ const partial=analyzeRelationship(a,{...b,birthTime:''});
+ const {coverage}=partial;
+ const c=coverage.categories;
+ assert.equal(coverage.total,16);
+ assert.equal(c['checked-match'].length+c['checked-no-match'].length,12);
+ assert.equal(c.partial.length,0);
+ assert.deepEqual(c.unchecked.map(x=>[x.a,x.b]),[['year','hour'],['month','hour'],['day','hour'],['hour','hour']]);
+ assert.ok(c['checked-no-match'].every(x=>x.axes.stem==='no-supported-match'&&x.axes.branch==='no-supported-match'));
+ assert.ok(c['checked-match'].some(x=>[x.axes.stem,x.axes.branch].includes('matched')));
+ assert.ok(c.unchecked.every(x=>x.axes.stem==='withheld'&&x.axes.branch==='withheld'));
+ const entries=Object.values(c).flat();
+ assert.equal(new Set(entries.map(x=>x.a+':'+x.b)).size,16);
+ assert.equal(entries.flatMap(x=>Object.values(x.axes)).filter(x=>x!=='withheld').length,partial.temperature.known);
+ const reversed=analyzeRelationship({...b,birthTime:''},a).coverage.categories;
+ assert.deepEqual(reversed.unchecked.map(x=>[x.b,x.a]),c.unchecked.map(x=>[x.a,x.b]));
+ assert.deepEqual(analyzeRelationship(a,{...b,birthTime:''},'friends').coverage,coverage);
+});
