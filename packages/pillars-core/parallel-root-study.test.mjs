@@ -1,3 +1,4 @@
+import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {chart} from './index.mjs';
@@ -36,4 +37,15 @@ test('A record shared at the same position retains the hidden role and anchor re
   ['Gap','carryover','same-stem'],['Eul','principal','same-phase'],
  ]);
  assert.deepEqual(same.rows.month.onlyB,[]);
+});
+
+test('The two synthetic roots presets can be shared, but custom inputs are not preset IDs',()=>{
+ const args=readClashPresetSearch('?a=gap-in-month&b=gap-sa-month');
+ assert.equal(args.a,'gap-in-month');
+ assert.equal(args.b,'gap-sa-month');
+ const [a,b]=[args.a,args.b].map(p=>chart({...CLASH_PRESETS[p],zone:'Asia/Seoul'}));
+ assert.equal(compareParallelRoots(a,b).counts.status,'equal');
+ assert.equal(encodeClashPresetSearch(args.a,args.b,args.focus),'a=gap-in-month&b=gap-sa-month&focus=month%3Aday');
+ assert.equal(encodeClashPresetSearch('2002-01-01',args.b,args.focus),null);
+ assert.equal(readClashPresetSearch('?a=2002-01-01').a,'same-endpoint');
 });
