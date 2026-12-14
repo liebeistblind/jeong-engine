@@ -224,6 +224,7 @@ function renderDayStemMarkers(markers){
    amrok:['Amrok · Hidden Provision','amrok.html','暗祿'],
    hyeoprok:['Hyeoprok · Geollok Neighbors','hyeoprok.html','夾祿'],
    bin:['Bin · Opposite Branch','bin.html','飛刃'],
+   gugin:['Gugin · State Seal','gugin.html','國印貴人'],
    geollok:['Geollok · Established Role','geollok.html','建祿'],
    taeguk:['Taeguk · Great Pivot','taeguk.html','太極貴人'],
    mungok:['Mungok · Literary Expression','mungok.html','文曲貴人'],
@@ -242,6 +243,7 @@ function renderDayStemMarkers(markers){
    }
   }
   if(marker.id==='bin')card.append(node('p','Reference: '+marker.referenceBranch+' · '+(marker.referenceScope==='yang-marker'?'Yangin Peak':'Yin Capping comparison'),'marker-lens'));
+  if(marker.id==='gugin')card.append(node('p','Geollok: '+marker.geollokBranch+' · Four branches back','marker-lens'));
   if(marker.id==='amrok')card.append(node('p','Geollok: '+marker.geollokBranch+' · Checks its Six Harmony partner','marker-lens'));
   if(marker.id==='cheonju')card.append(node('p','Eating God stem: '+marker.outputStem+' · Uses that stem’s fixed Geollok','marker-lens'));
   if(marker.scope==='yin-comparison')card.append(node('p','Supplementary Yin comparison, not a five-Yang Yangin match.','marker-lens'));

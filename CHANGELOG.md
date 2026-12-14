@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.0 — Gugin
+
+- Trace the State Seal roster as four branch steps back from fixed Geollok, separate from Ten Gods.
+
 ## 0.32.0 — Bin
 
 - Report the opposite branch from the named Yangin Peak or Yin Capping reference, with their evidence labeled separately.
