@@ -267,6 +267,13 @@ const observationLabels={seun:'Seun · solar year',wolun:'Wolun · solar month',
 const observationComparisonOpen=new Set();
 const observationDifferencesOnly=new Set();
 const observationReasons={unknown:'position unknown',withheld:'candidates disagree'};
+function observedCandidateBoundary(mark){
+ const civil=new Intl.DateTimeFormat('en-GB',{timeZone:mark.zone,dateStyle:'medium',timeStyle:'medium'}).format(new Date(mark.atUtc));
+ const node=el('small');node.className='birth-candidate-boundary';
+ const value=el('time',civil);value.dateTime=mark.atUtc;
+ node.append('Birth-zone boundary: '+mark.label+' · ',value,' ('+mark.zone+')');
+ return node;
+}
 function observationComparison(period,rows,individual){
  const panel=el('details');panel.className='study-outside observation-evidence-comparison';
  panel.open=observationComparisonOpen.has(period);
@@ -302,6 +309,7 @@ function observationComparison(period,rows,individual){
    for(const side of ['a','b']){
     const labels=individual[side][position].candidates;
     if(labels.length)card.append(el('p','Chart '+side.toUpperCase()+' possible pillars: '+labels.join(' or ')));
+    for(const mark of individual[side][position].candidateBoundaries)card.append(observedCandidateBoundary(mark));
    }
   }else if(!row.common.length&&!row.onlyA.length&&!row.onlyB.length){
    card.append(el('p','No supported match in either chart at this position.'));
@@ -377,6 +385,7 @@ function renderSharedObservation(){
     }else note.append(el('span',row.status==='withheld'?'Withheld: candidates disagree':
      row.status==='unknown'?'Unknown position':'No supported match'));
     if(row.candidates.length)note.append(el('small','Possible pillars: '+row.candidates.join(' or ')));
+    for(const mark of row.candidateBoundaries)note.append(observedCandidateBoundary(mark));
     rows.append(title,note);
    }
    card.append(rows);grid.append(card);
