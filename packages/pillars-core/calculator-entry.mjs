@@ -2379,9 +2379,15 @@ function datePlanSummary(r){
  const outside=r.rows.filter(row=>row.fit.status==='outside-plan').length;
  const countText=[preferred.length+' match your preferences',available.length+' other workable',clock+' need a time check',outside+' outside your plan'];
  wrap.append(node('p',countText.join(' · '),'marker-lens'));
- if(preferred.length||available.length){
-  const picks=preferred.length?preferred:available;
+ const mixed=preferred.length>0&&available.length>0;
+ for(const [heading,picks,isPreferred] of [
+  ['Matches your preferences',preferred,true],
+  ['Other workable dates',available,false],
+ ]){
+  if(!picks.length)continue;
+  if(mixed)wrap.append(node('h4',heading));
   const list=node('ul',null,'date-plan-picks');
+  list.setAttribute('aria-label',heading);
   for(const row of picks){
    const item=node('li');
    const link=node('a',row.date,'theory-link');link.href='#date-plan-'+row.date;
@@ -2393,12 +2399,13 @@ function datePlanSummary(r){
     target.querySelector('summary').focus({preventScroll:true});
     target.scrollIntoView({block:'start'});
    });
-   const why=preferred.length?row.fit.reasons.find(r=>r.id==='preferred-weekday')?.text:null;
+   const why=isPreferred?row.fit.reasons.find(r=>r.id==='preferred-weekday')?.text:null;
    item.append(link,why?' · '+why:' · '+weekdayName[row.weekday]);
    list.append(item);
   }
   wrap.append(list);
- }else wrap.append(node('p','No workable date under the current settings. Consider another range or check an unresolved clock.','marker-lens'));
+ }
+ if(!preferred.length&&!available.length)wrap.append(node('p','No workable date under the current settings. Consider another range or check an unresolved clock.','marker-lens'));
  wrap.append(node('p','This shortlist uses your schedule constraints and preferences. It does not measure the chance of an outcome.','marker-lens'));
  return wrap;
 }
