@@ -153,6 +153,8 @@ console.log(timing.observationUtc, chartA.layers.seun.year, chartB.layers.seun.y
 
 The clock has its own zone and boundary, independent of either birth. A repeated local clock requires an explicit earlier or later occurrence; a skipped clock is rejected. Leaving just the observation time blank uses local noon, not an assumed birth hour. The same timing data drives both sets of evidence. A withheld position (candidates disagree), an unknown position, and a known position with no supported match are never merged. No joint score or prediction follows from either set.
 
+The comparisons member groups same-position evidence within each shared observation period. Each row keeps aStatus and bStatus. Known endpoints get common, onlyA and onlyB arrays. A rule is common only when the kind, rule identifier, natal sign and period sign all match. If either position is unresolved, all three groups are null; the individual chart reports still retain their own evidence. Two empty compared rows are never treated as agreement about the people.
+
 ### Read the Gongmang block explicitly
 
 Each Gongmang view includes blockPairs, the ten stem–branch pairings in order, alongside the anchor's zero-based step and the two branches not used by that block. The year and day remain separate references, even when they point to the same block. A match does not remove a branch or change the chart.
