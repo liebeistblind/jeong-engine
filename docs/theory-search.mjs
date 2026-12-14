@@ -36,6 +36,19 @@ const aliases=Object.freeze({
  dohwa:'도화살 桃花',
  cheonbok:'천복 天福',
 });
+const markerNames=Object.freeze({
+ cheoneul:'천을귀인 天乙貴人', munchang:'문창귀인 文昌貴人', hakdang:'학당귀인 學堂貴人',
+ mungok:'문곡귀인 文曲貴人', taeguk:'태극귀인 太極貴人', geollok:'건록 建祿',
+ geumyeo:'금여 金輿', hongyeom:'홍염 紅艶', cheondeok:'천덕귀인 天德貴人',
+ woldeok:'월덕귀인 月德貴人', yangin:'양인 羊刃', baekho:'백호 白虎',
+ gwaegang:'괴강 魁罡', hyeonchim:'현침 懸針', cheonui:'천의 天醫',
+ cheonju:'천주귀인 天廚貴人', amrok:'암록 暗祿', hyeoprok:'협록 夾祿',
+ bin:'비인 飛刃', gugin:'국인귀인 國印貴人', dohwa:'도화 桃花', yeokma:'역마 驛馬',
+ hyosin:'효신 梟神', 'yangcha-eumchak':'양차 음착 陽差 陰錯', goran:'고란 孤鸞',
+ cheonmun:'천문성 天門星', myeongye:'명예살 名譽殺', bokseong:'복성귀인 福星貴人',
+ cheongwan:'천관귀인 天官貴人', 'gwan-gwi-hakgwan':'관귀학관 官貴學館',
+ nakjeonggwan:'낙정관 落井關', gochosal:'고초살 枯焦殺', cheonbok:'천복귀인 天福貴人',
+});
 const slugOf=href=>String(href).split(/[?#]/)[0].split('/').at(-1).replace(/\.html$/i,'');
 const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
  .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -43,7 +56,7 @@ const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'')
 export function describeChapter(href, title, description=''){
  const slug=slugOf(href);
  const topic=topicFor.get(slug)??'';
- return {slug,topic,searchText:normalize([slug,title,description,topicLabels[topic],aliases[slug]].join(' '))};
+ return {slug,topic,searchText:normalize([slug,title,description,topicLabels[topic],aliases[slug],markerNames[slug]].join(' '))};
 }
 
 export function matchesChapter(chapter,{topic='',query=''}={}){

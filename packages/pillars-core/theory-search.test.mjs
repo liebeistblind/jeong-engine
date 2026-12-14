@@ -43,3 +43,17 @@ test('The introductory reading guide points to all five valid index subjects',as
  assert.deepEqual(found,Object.keys(topicLabels).filter(Boolean));
  assert.ok(found.every(topic=>search('',topic).length>0));
 });
+
+test('Named markers can be found by the characters printed in their own chapter',async()=>{
+ const named=rows.filter(chapter=>chapter.topic==='markers'||chapter.slug==='cheonbok');
+ assert.ok(named.length>=33);
+ for(const {slug,topic} of named){
+  const h=await readFile(new URL('../../docs/'+slug+'.html',import.meta.url),'utf8');
+  const characters=h.match(/<(?:small|span) lang="ko-Hani">([^<]+)<\/(?:small|span)>/)?.[1];
+  assert.ok(characters,slug+' has no printed Hanja');
+  assert.ok(search(characters,topic).includes(slug),characters+' did not find '+slug);
+ }
+ assert.deepEqual(search('문창귀인','markers'),['munchang']);
+ assert.deepEqual(search('관귀학관','markers'),['gwan-gwi-hakgwan']);
+ assert.deepEqual(search('천복귀인','timing'),['cheonbok']);
+});
