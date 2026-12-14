@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 — Geollok
+
+- Add a fixed day-stem Geollok marker and distinguish it from the Twelve Stages view and month-structure condition.
+
 ## 0.13.0 — Taeguk
 
 - Add the paired-Earth Taeguk lookup, including a worked Gi–Jin comparison and independently checked branch targets.

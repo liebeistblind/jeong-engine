@@ -54,8 +54,19 @@ export function taegukFor(stem){
  return {id:'taeguk',profile:TAEGUK_PROFILE,anchor:{position:'day',stem},branches:[...branches]};
 }
 
+export const GEOLLOK_PROFILE='kr-geollok-fixed-day-stem@1';
+const geollokTargets=new Map([
+ ['Gap','In'], ['Eul','Myo'], ['Byeong','Sa'], ['Jeong','O'], ['Mu','Sa'],
+ ['Gi','O'], ['Gyeong','Sin'], ['Sin','Yu'], ['Im','Hae'], ['Gye','Ja'],
+]);
+export function geollokFor(stem){
+ const branch=geollokTargets.get(stem);
+ if(!branch)throw Error('Unknown day stem: '+stem);
+ return {id:'geollok',profile:GEOLLOK_PROFILE,anchor:{position:'day',stem},branches:[branch]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));
