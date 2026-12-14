@@ -1,0 +1,10 @@
+.theory-filter{margin:0 0 18px;padding:14px 16px;background:var(--sheet);border:1px solid var(--rule);border-radius:7px}
+.theory-filter-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+.theory-field{display:grid;min-width:0;gap:5px}.theory-filter label{font-size:.84rem;font-weight:650;color:var(--moss)}
+.theory-filter input,.theory-filter select,.theory-filter button{font:inherit;min-height:42px;min-width:0;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:7px 10px}
+.theory-filter button{font-size:.86rem;font-weight:650;cursor:pointer}
+.theory-filter button:hover{background:#fbf8ee;color:var(--accent)}
+.theory-result-count{color:var(--muted);font-size:.87rem;margin:8px 0 0}
+.theory-empty{margin:0 0 20px;color:var(--muted)}
+#theory-filter[hidden],#chapter-empty[hidden],#chapter-list [hidden]{display:none}
+@media(max-width:630px){.theory-filter-fields{grid-template-columns:minmax(0,1fr)}.theory-filter button{justify-self:start}}
