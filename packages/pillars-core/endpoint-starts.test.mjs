@@ -32,3 +32,29 @@ test('A repeated cycle label does not mean the same period interval',()=>{
  assert.deepEqual(civil,[{atUtc:'2024-04-29T15:00:00.000Z',name:'Local midnight',kind:'civil',levels:['ilun']}]);
  assert.ok(sameLabel.periodStarts.starts.length<=3);
 });
+
+test('A skipped or repeated civil threshold has no inferred timestamp',()=>{
+ const input={...birth,zone:'America/Sao_Paulo'};
+ const gap=compareTimingEndpoints(input,{date:'2018-11-03',time:'23:59'},{date:'2018-11-04',time:'01:00'});
+ assert.equal(gap.layers.ilun.samePillar,false);
+ assert.deepEqual(gap.periodStarts,{later:'B',starts:[],unresolved:[
+  {level:'ilun',clock:{date:'2018-11-04',time:'00:00',name:'Local midnight'},reason:'clock-gap'},
+ ]});
+ const late=compareTimingEndpoints({...input,dayRule:'late-rat'},
+  {date:'2018-02-17',time:'22:59'},{date:'2018-02-17',time:'23:30',fold:'later'});
+ assert.equal(late.layers.ilun.samePillar,false);
+ assert.deepEqual(late.periodStarts,{later:'B',starts:[],unresolved:[
+  {level:'ilun',clock:{date:'2018-02-17',time:'23:00',name:'Late Rat'},reason:'clock-ambiguous'},
+ ]});
+});
+
+test('A long gap reports only each later endpoint period start, not intervening dates and terms',()=>{
+ const r=compareTimingEndpoints(birth,{date:'2024-02-04',time:'17:28'},{date:'2025-08-18',time:'12:00'});
+ assert.equal(r.periodStarts.later,'B');
+ const rows=r.periodStarts.starts;
+ assert.equal(rows.length,3);
+ assert.deepEqual(rows.map(row=>row.levels),[['seun'],['wolun'],['ilun']]);
+ assert.equal(rows[0].name,'Start of Spring');
+ assert.equal(rows[1].name,'Start of Autumn');
+ assert.equal(rows[2].atUtc,'2025-08-17T15:00:00.000Z');
+});
