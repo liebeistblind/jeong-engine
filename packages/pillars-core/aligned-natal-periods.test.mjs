@@ -39,3 +39,19 @@ test('The aligned comparison respects unresolved births, local noon, and repeate
  assert.notEqual(early.wolun.ordinal,late.wolun.ordinal);
  assert.equal(Date.parse(late.observationUtc)-Date.parse(early.observationUtc),3600000);
 });
+
+test('The worked Ipchun case changes annual and monthly relations without changing Ilun',()=>{
+ const opts={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',ilunDate:'2024-02-04'};
+ const earlier=alignedNatalPeriods({...opts,ilunTime:'17:26'});
+ const later=alignedNatalPeriods({...opts,ilunTime:'17:28'});
+ const noon=alignedNatalPeriods(opts);
+ const ids=layer=>layer.byPillar.year.relations.map(r=>r.id);
+ assert.deepEqual(ids(earlier.seun),['six-harmony']);
+ assert.deepEqual(ids(earlier.wolun),['punishment-pair']);
+ assert.deepEqual(ids(later.seun),['six-clash']);
+ assert.deepEqual(ids(later.wolun),[]);
+ assert.deepEqual(noon.seun,earlier.seun);
+ assert.deepEqual(noon.wolun,earlier.wolun);
+ assert.equal(chart({...opts,ilunTime:'17:26'}).ilun.pillar.pillar,'Mu Sul');
+ assert.equal(chart({...opts,ilunTime:'17:28'}).ilun.pillar.pillar,'Mu Sul');
+});
