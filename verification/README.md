@@ -80,3 +80,11 @@ Two labels appearing together is a property of the rules, not evidence of cancel
     node verification/check-twelve-stages.mjs
 
 The parity script checks the anchor branch, direction and stage index for every stem/branch pair in both named profiles (240 rows). It checks the encoded roster, not which convention to prefer or what any stage means for a person.
+
+## Twelve Branch Markers: one row per harmony group
+
+[BranchMarkers.lean](BranchMarkers.lean) describes the Korean branch-to-branch profile. Anchors in the same three-harmony group have identical marker rows. Exactly the opening, middle and closing branches of that group occupy steps 0, 4 and 8. The twelve target branches use each index once.
+
+    node verification/check-branch-markers.mjs
+
+The script compares the opening branch and marker index for every ordered anchor/target pair (144 rows). This is distinct from the stem-to-branch Twelve Stages rule. It does not attach a prediction to any marker.
