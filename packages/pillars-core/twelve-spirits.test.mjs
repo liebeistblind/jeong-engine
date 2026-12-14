@@ -33,3 +33,18 @@ test('publish two anchor views without guessing an uncertain hour or birth chart
  assert.equal(chart({...input,birthTime:''}).twelveSpirits.views.day.byPillar.hour,null);
  assert.equal(chart({...input,birthDate:'2024-02-04',birthTime:''}).twelveSpirits,null);
 });
+
+test('The same-group worked guide changes the branch anchor without changing the reference group',()=>{
+ for(const anchor of ['Myo','Hae','Mi']){
+  const row=twelveSpiritFor(anchor,'Sa');
+  assert.equal(row.start,'Hae');
+  assert.equal(row.id,'yeokmasal');
+ }
+ const shifted=twelveSpiritFor('Sul','Sa');
+ assert.equal(shifted.start,'In');
+ assert.equal(shifted.id,'mangshinsal');
+ const sample=chart({birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'});
+ assert.equal(sample.twelveSpirits.views.day.byPillar.hour.id,'yeokmasal');
+ assert.equal(sample.twelveSpirits.views.year.byPillar.hour.id,'mangshinsal');
+ assert.equal(sample.twelveStages.views.fireEarth.byPillar.hour.id,'formation');
+});
