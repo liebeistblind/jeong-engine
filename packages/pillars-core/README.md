@@ -117,3 +117,5 @@ Partial Hidden Stems use a separate confirmedHiddenStems result for unresolved c
 When a chart is unresolved, confirmedTwelveStages returns an optional partial view only if the day stem is agreed across all candidates. Each target branch must also be agreed to receive a stage. If the day stem changes, no stage view is inferred. The original full twelveStages result remains null until the chart is resolved.
 
 Partial Ten Gods need a confirmed day stem. The engine compares a visible target stem only if that stem is shared by every candidate, and compares its hidden targets only if the branch is shared. The separate confirmedTenGods result keeps the original full view unset and does not supply family counts.
+
+The optional confirmedBranchMarkers layer uses a day or year branch only when all candidates share it. Targets also need an agreed branch. A known year view remains available even if the day branch varies; it is not substituted for the missing day view.

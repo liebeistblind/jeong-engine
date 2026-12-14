@@ -24,10 +24,23 @@ export function twelveSpiritFor(anchor,target){
  const start=group[0],step=(t-BRANCHES.indexOf(start)+12)%12;
  return {...MARKERS[step],anchor,target,group:[...group],start,step};
 }
+function markerView(position,anchor,targetBranches){
+ return {position,anchor,byPillar:Object.fromEntries(Object.entries(targetBranches).map(([key,branch])=>
+  [key,branch?twelveSpiritFor(anchor,branch):null]))};
+}
+
 export function twelveSpiritsForChart(pillars){
- const view=position=>{
-  const anchor=pillars[position].branch;
-  return {position,anchor,byPillar:Object.fromEntries(Object.entries(pillars).map(([key,p])=>[key,p?twelveSpiritFor(anchor,p.branch):null]))};
- };
- return {profile:TWELVE_SPIRITS_PROFILE,defaultAnchor:'day',views:{day:view('day'),year:view('year')}};
+ const branches=Object.fromEntries(Object.entries(pillars).map(([p,v])=>[p,v?.branch??null]));
+ const day=markerView('day',branches.day,branches), year=markerView('year',branches.year,branches);
+ return {profile:TWELVE_SPIRITS_PROFILE,defaultAnchor:'day',views:{day,year}};
+}
+
+export function confirmedBranchMarkersFor(agreement){
+ if(!agreement)return null;
+ const branches=Object.fromEntries(Object.entries(agreement.signs).map(([key,row])=>[key,row.branch.value]));
+ const views=Object.fromEntries(['day','year'].flatMap(position=>
+  branches[position]?[[position,markerView(position,branches[position],branches)]]:[]));
+ if(!views.day&&!views.year)return null;
+ const positionStatus=Object.fromEntries(Object.entries(agreement.signs).map(([key,row])=>[key,row.branch.status]));
+ return {profile:TWELVE_SPIRITS_PROFILE,defaultAnchor:views.day?'day':'year',views,positionStatus};
 }
