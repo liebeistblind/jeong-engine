@@ -1824,6 +1824,8 @@ function renderLongRolePatterns(view){
 function renderConcurrentSolarGroups(view){
  const details=node('details',null,'tg-trace');details.id='concurrent-solar-trios';
  details.append(node('summary','Compare year and month contributions together'));
+ const example=node('a','See how the same year combines with two months','theory-link');example.href='natal-interactions.html#concurrent-solar-trios';
+ const exampleLine=node('p');exampleLine.append(example);details.append(exampleLine);
  const {seun,wolun}=view.observed;
  details.append(node('p','At the observation: Seun '+seun+' and Wolun '+wolun+'. Each check uses these signs and one confirmed birth branch.','marker-lens'));
  const {checked,total}=view.coverage;
