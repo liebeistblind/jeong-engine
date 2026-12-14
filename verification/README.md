@@ -39,3 +39,12 @@ Run it from the repository root with the same pinned Lean toolchain:
     node verification/check-calendar-cycle.mjs
 
 If the two implementations disagree, the script fails on the named chart date or time. The calculator does not embed the Lean runtime.
+
+
+## Six Clash: opposite branches
+
+[BranchClash.lean](BranchClash.lean) defines the opposite branch independently as walking six places forward on the twelve-branch ring. Lean checks that each branch has exactly one opposite, that going twice returns to the starting branch, that no branch clashes with itself, and that the relation is symmetric. Counting each pair only once produces six matches. The JavaScript parity check tests all 144 ordered branch pairs against the calculator's structural match.
+
+    node verification/check-branch-clash.mjs
+
+This only checks the fixed relation. It does not count duplicated appearances in a chart as stronger, prove that two coexisting rules cancel out, attach advice, or validate the Lab's reflective prompts. Sign relationships and position-level context remain different layers.
