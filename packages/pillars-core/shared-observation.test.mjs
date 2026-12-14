@@ -18,6 +18,8 @@ test('Two natal records are kept separate against one annual, monthly and daily 
  for(const layer of ['seun','wolun','ilun']){
   assert.deepEqual(result.a.layers[layer].day.natalPillar,chart(a).pillars.day);
   assert.equal(result.b.layers[layer].month.status,'withheld');
+  assert.deepEqual(result.b.layers[layer].month.candidates,['Byeong In','Jeong Myo']);
+  assert.deepEqual(result.b.layers[layer].hour.candidates,[]);
   assert.equal(result.b.layers[layer].hour.status,'unknown');
   assert.deepEqual(result.b.layers[layer].month.relations,[]);
  }

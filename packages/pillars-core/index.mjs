@@ -381,7 +381,9 @@ export function compareChartsAtObservation(birthA,birthB,observation){
     const match=observations[position];
     const status=match?(match.relations.length?'matched':'no-supported-match'):
      (reading.candidateAgreement?.statuses?.[position]==='ambiguous'?'withheld':'unknown');
-    return [position,{status,natalPillar:natal[position]??null,relations:match?.relations??[]}];
+    const candidates=status==='withheld'?[...new Set((reading.alternatives??[])
+     .map(row=>row[position]).filter(Boolean))]:[];
+    return [position,{status,natalPillar:natal[position]??null,relations:match?.relations??[],candidates}];
    }))];
   }));
   return {layers};
