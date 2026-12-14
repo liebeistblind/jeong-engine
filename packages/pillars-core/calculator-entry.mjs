@@ -2673,6 +2673,10 @@ const dateFitLabels={
 function datePlanSummary(r){
  const wrap=node('section',null,'date-plan-summary');
  wrap.append(node('h3','Dates that fit your plan'));
+ if(r.plan.minimumMinutes!==null){
+  const threshold=node('p','Minimum for this plan: '+r.plan.minimumMinutes+' elapsed minutes.','marker-lens');
+  threshold.dataset.dateMinimumDuration=String(r.plan.minimumMinutes);wrap.append(threshold);
+ }
  const preferred=r.rows.filter(row=>row.fit.status==='preferred-fit');
  const available=r.rows.filter(row=>row.fit.status==='possible');
  const clock=r.rows.filter(row=>row.fit.status==='confirm-clock').length;
