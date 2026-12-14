@@ -44,3 +44,23 @@ test('A disputed Day Stem does not block other exact visible matches',()=>{
  assert.equal(result.hiddenStemVisibility.visibleByPillar.day.status,'ambiguous');
  assert.equal(result.hiddenStemVisibility.byPillar.day.rows,null);
 });
+
+test('Exact identity and missing-evidence states hold across all 120 branch and stem pairs',()=>{
+ const branches=['Ja','Chuk','In','Myo','Jin','Sa','O','Mi','Sin','Yu','Sul','Hae'];
+ const stems=['Gap','Eul','Byeong','Jeong','Mu','Gi','Gyeong','Sin','Im','Gye'];
+ for(const branch of branches){
+  const roster=hiddenStemsFor(branch);
+  const hidden={branches:{month:branch},byPillar:{month:roster}};
+  for(const tip of stems){
+   const visible=Object.fromEntries(['year','month','day','hour'].map(k=>[k,{value:tip}]));
+   const known=hiddenStemVisibility(hidden,visible).byPillar.month.rows;
+   const partial=hiddenStemVisibility(hidden,{...visible,hour:{status:'unknown'}}).byPillar.month.rows;
+   for(const [index,row] of roster.entries()){
+    const exact=row.stem===tip;
+    assert.equal(known[index].status,exact?'visible':'not-visible');
+    assert.equal(partial[index].status,exact?'visible':'undetermined');
+    assert.deepEqual(partial[index].visiblePositions,exact?['year','month','day']:[]);
+   }
+  }
+ }
+});
