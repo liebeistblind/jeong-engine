@@ -1,4 +1,4 @@
-import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeRelationship} from './relationship-analysis.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
@@ -1409,6 +1409,18 @@ function timingEndpointComparison(input){
  fold.name='comparisonFold';
  field('Observation B date ',date);field('Observation B time (optional) ',time);field('Observation B clock occurrence ',fold);
  const button=node('button','Compare observations');button.type='submit';controls.append(button);
+ const shortcuts=node('div',null,'endpoint-controls');
+ const reference=readCivil(input.ilunDate);
+ for(const [label,offset] of [['Compare the previous day',-1],['Compare the next day',1]]){
+  const shortcut=node('button',label);shortcut.type='button';
+  const target=new Date(reference+offset*86400000).toISOString().slice(0,10);
+  if(target<date.min||target>date.max)continue;
+  shortcut.addEventListener('click',()=>{
+   date.value=target;time.value=input.ilunTime||'';fold.value='';
+   controls.requestSubmit();
+  });
+  shortcuts.append(shortcut);
+ }
  const status=node('p');status.setAttribute('role','status');
  const results=node('div',null,'endpoint-results');
  const filter=node('label','Show changed rule evidence only','endpoint-filter');
@@ -1417,7 +1429,10 @@ function timingEndpointComparison(input){
  changes.addEventListener('change',()=>{
   if(compared)renderTimingEndpointRows(compared,input.zone,results,changes.checked);
  });
- detail.append(controls,status,filter,results);
+ detail.append(controls);
+ if(shortcuts.children.length)detail.append(
+  node('p','Day shortcuts keep the same local time as A. If that time occurs twice on B, choose its occurrence separately.','marker-lens'),shortcuts);
+ detail.append(status,filter,results);
  const invalidate=()=>{
   if(!status.textContent)return;
   compared=null;filter.hidden=true;results.replaceChildren();
