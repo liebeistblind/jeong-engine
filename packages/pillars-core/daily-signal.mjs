@@ -62,17 +62,64 @@ export function compareDailySignals(a,b){
  return {a:summary(a),b:summary(b),delta,shared,positions,changedAtBoth};
 }
 
-/** Pair both observations with the same candidate chart, never independent extrema. */
-export function dailyDifferenceAcrossClocks(coverage,a,b){
+function evaluateClockPairs(coverage,a,b,visit){
  if(!coverage?.charts?.length||!a?.stem||!a?.branch||!b?.stem||!b?.branch)return null;
  const values=new Set();
  for(const natal of coverage.charts){
-  const before=dailySignalFor(natal,a).score,after=dailySignalFor(natal,b).score;
-  if(before===null||after===null)return null;
-  values.add(after-before);
+  const before=dailySignalFor(natal,a),after=dailySignalFor(natal,b);
+  if(before.score===null||after.score===null)return null;
+  values.add(after.score-before.score);
+  visit?.(before.checks,after.checks);
  }
  return {profile:'jeong-ilun-clock-sensitivity@1',
   possibleDifferences:[...values].sort((x,y)=>x-y),
   distinctCharts:coverage.charts.length,clockBasis:coverage.clockBasis,
   validClockLabels:coverage.validLabels,clockOccurrences:coverage.occurrences};
+}
+
+/** Pair both observations with the same candidate chart, never independent extrema. */
+export function dailyDifferenceAcrossClocks(coverage,a,b){
+ return evaluateClockPairs(coverage,a,b);
+}
+
+const dailyLocationKey=({position,axis})=>position+':'+axis;
+const outcomeNames=['neither','only-a','only-b','at-both'];
+
+/** Keep conditional outcomes separate from the confirmed checks and aggregate difference. */
+export function dailyDetailsAcrossClocks(coverage,a,b,checksA,checksB){
+ const aggregate=()=>({clockSensitivity:evaluateClockPairs(coverage,a,b),withheldLocationOutcomes:null});
+ if(coverage?.clockBasis!=='civil'||!checksA?.length||!checksB?.length)return aggregate();
+ const right=new Map(checksB.map(row=>[dailyLocationKey(row),row]));
+ const anchors=new Map(),pending=[];
+ for(const row of [...checksA,...checksB]){
+  if(!row.natal)continue;
+  const key=dailyLocationKey(row);
+  if(anchors.has(key)&&anchors.get(key)!==row.natal)return aggregate();
+  anchors.set(key,row.natal);
+ }
+ for(const row of checksA){
+  const key=dailyLocationKey(row),other=right.get(key);
+  if(!anchors.has(key)&&row.status==='withheld'&&other?.status==='withheld'){
+   pending.push({key,position:row.position,axis:row.axis,values:new Set()});
+  }
+ }
+ if(!anchors.size||!pending.length)return aggregate();
+ let compatible=true;
+ const clockSensitivity=evaluateClockPairs(coverage,a,b,(before,after)=>{
+  if(!compatible)return;
+  const leftRows=new Map(before.map(row=>[dailyLocationKey(row),row]));
+  const rightRows=new Map(after.map(row=>[dailyLocationKey(row),row]));
+  for(const [key,sign] of anchors){
+   if(leftRows.get(key)?.natal!==sign||rightRows.get(key)?.natal!==sign){compatible=false;return;}
+  }
+  for(const {key,values} of pending){
+   const one=leftRows.get(key),two=rightRows.get(key);
+   if(!one||!two||one.natal!==two.natal||one.status==='withheld'||two.status==='withheld'){compatible=false;return;}
+   values.add(outcomeNames[(one.status==='active'?1:0)+(two.status==='active'?2:0)]);
+  }
+ });
+ const withheldLocationOutcomes=clockSensitivity&&compatible?pending.map(({position,axis,values})=>({
+  position,axis,possible:outcomeNames.filter(state=>values.has(state)),
+ })):null;
+ return {clockSensitivity,withheldLocationOutcomes};
 }
