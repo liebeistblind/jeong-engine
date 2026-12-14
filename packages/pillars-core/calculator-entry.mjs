@@ -690,7 +690,15 @@ function renderPeriodRows(info,slot,periodLabel,signKey='periodSign',rowTag='art
    card.append(node('p','No supported pair match.'));
   }else{
    const list=node('dl',null,'hidden-roles');
-   for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' · '+periodLabel+' '+e[signKey]));
+   for(const e of row.relations){
+    const term=node('dt');
+    const link=node('a',e.label);
+    link.href='natal-interactions.html#'+e.id;
+    link.target='_blank';link.rel='noopener noreferrer';
+    link.setAttribute('aria-label',e.label+' rule table (opens in a new tab)');
+    term.append(link);
+    list.append(term,node('dd',e.natalSign+' · '+periodLabel+' '+e[signKey]));
+   }
    card.append(list);
   }
   slot.append(card);
