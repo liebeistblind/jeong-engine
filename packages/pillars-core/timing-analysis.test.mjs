@@ -85,3 +85,23 @@ test('An unsettled Day Stem withholds the timing role, not the observed stems',(
  assert.equal(known.layers.seun.roleTrace.status,'confirmed-day-stem');
  assert.equal(known.layers.seun.roleTrace.visible.id,'peer');
 });
+
+test('The timing bounds distinguish estimated decades from observed solar and civil cycles',()=>{
+ const input={date,time:'17:26'};
+ const r=analyzeTimingLayers(birth,input,{direction:'forward',order:3});
+ const {daeun,seun,wolun,ilun}=r.layers;
+ assert.equal(daeun.bounds.kind,'modeled-age');
+ assert.equal(daeun.bounds.endAgeYearsExclusive,daeun.bounds.startAgeYears+10);
+ assert.equal(seun.bounds.kind,'solar-term-interval');
+ assert.equal(seun.bounds.endExclusiveUtc,wolun.bounds.endExclusiveUtc);
+ for(const annualOrMonthly of [seun,wolun]){
+  assert.ok(annualOrMonthly.bounds.startUtc<=r.observation.utc);
+  assert.ok(r.observation.utc<annualOrMonthly.bounds.endExclusiveUtc);
+ }
+ assert.deepEqual(ilun.bounds,{kind:'civil-day-rule',date,rule:'midnight',zone:'Asia/Seoul'});
+ const untimed=analyzeTimingLayers({...birth,birthTime:''},input,{direction:'forward',order:3});
+ assert.equal(untimed.layers.daeun.bounds.kind,'modeled-age-range');
+ const a=untimed.layers.daeun.bounds.startAgeYears,b=untimed.layers.daeun.bounds.endAgeYearsExclusive;
+ assert.ok(a.min<daeun.bounds.startAgeYears&&a.max>daeun.bounds.startAgeYears);
+ assert.deepEqual(b,{min:a.min+10,max:a.max+10});
+});

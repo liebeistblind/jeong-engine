@@ -15,6 +15,17 @@ function timingRoleTrace(reading,period){
   principal:principal?tenGodFor(dayStem,principal.stem):null};
 }
 
+function daeunReferenceBounds(daeun,period){
+ if(!period)return null;
+ const start=period.startsAtAgeYears;
+ if(Number.isFinite(start))return {kind:'modeled-age',startAgeYears:start,endAgeYearsExclusive:start+10};
+ const range=daeun.firstAgeRange;
+ if(!range)return {kind:'sequence-only'};
+ const offset=(period.order-1)*10;
+ return {kind:'modeled-age-range',startAgeYears:{min:range.minYears+offset,max:range.maxYears+offset},
+  endAgeYearsExclusive:{min:range.minYears+offset+10,max:range.maxYears+offset+10}};
+}
+
 function compareAxis(reading,position,axis,period){
  const pillar=reading.pillars?.[position];
  const candidate=reading.candidateAgreement?.signs?.[position]?.[axis];
@@ -65,12 +76,14 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const layers={
   daeun:{
    status:!selected?'not-selected':chosen?'selected-reference':'withheld',
-   direction:direction||null,order,pillar:chosen?.pillar??null,
+   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:daeunReferenceBounds(reading.daeun,chosen),
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{
    const period=timing[level];
-   return [level,{status:'at-observation',pillar:period.pillar,
+   const bounds=level==='ilun'?{kind:'civil-day-rule',date:period.date,rule:period.dayRule,zone:period.zone}:
+    {kind:'solar-term-interval',startUtc:period.startUtc,endExclusiveUtc:period.endExclusiveUtc};
+   return [level,{status:'at-observation',pillar:period.pillar,bounds,
     positions:timingPeriodEvidenceFor(reading,period.pillar),roleTrace:timingRoleTrace(reading,period.pillar)}];
   })),
  };
