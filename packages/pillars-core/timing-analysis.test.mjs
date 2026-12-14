@@ -205,3 +205,25 @@ test('Monthly boundary retains the annual context unless they share the same ins
  assert.deepEqual(march.wolun.annualContext.before,march.wolun.annualContext.after);
  assert.equal(march.seun.annualContext,null);
 });
+
+test('Solar role transitions keep visible and principal slots independent and withhold an ambiguous Day Stem',()=>{
+ const observation={date:'2024-03-05',time:'10:00'};
+ const r=analyzeTimingLayers(birth,observation);
+ const later=analyzeTimingLayers(birth,{...observation,time:'15:00'});
+ const month=r.nextSolarTransitions.wolun.roleTransition;
+ assert.equal(month.status,'compared');
+ assert.equal(month.dayStem,r.layers.wolun.roleTrace.dayStem);
+ assert.equal(month.slots.visible.status,'same-relation-new-role');
+ assert.equal(month.slots.visible.before.id,r.layers.wolun.roleTrace.visible.id);
+ assert.equal(month.slots.visible.after.id,later.layers.wolun.roleTrace.visible.id);
+ assert.notEqual(month.slots.visible.before.id,month.slots.visible.after.id);
+ assert.equal(month.slots.principal.before.id,r.layers.wolun.roleTrace.principal.id);
+ assert.equal(month.slots.principal.after.id,later.layers.wolun.roleTrace.principal.id);
+ assert.equal(month.slots.principal.status,'same-relation-new-role');
+ const next=analyzeTimingLayers(birth,{date:'2024-04-06',time:'10:00'}).nextSolarTransitions.wolun.roleTransition;
+ assert.equal(next.slots.visible.status,'same-relation-new-role');
+ assert.equal(next.slots.principal.status,'new-relation');
+ const ambiguous=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},observation);
+ assert.deepEqual(ambiguous.nextSolarTransitions.wolun.roleTransition,
+  {status:'ambiguous-day-stem',dayStem:null,slots:null});
+});

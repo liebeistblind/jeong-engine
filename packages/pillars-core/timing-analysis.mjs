@@ -140,6 +140,18 @@ function structuralChange(before,after){
   onlyBefore:a.filter(x=>!atB.has(key(x))),onlyAfter:b.filter(x=>!atA.has(key(x)))};
 }
 
+/** Compare like-for-like role slots against the same confirmed natal Day Stem. */
+function solarRoleTransition(reading,before,after){
+ const a=timingRoleTrace(reading,before),b=timingRoleTrace(reading,after);
+ if(!a.dayStem)return {status:a.status,dayStem:null,slots:null};
+ return {status:'compared',dayStem:a.dayStem,slots:Object.fromEntries(['visible','principal'].map(slot=>{
+  const first=a[slot],second=b[slot];
+  if(!first||!second)return [slot,{status:'unavailable',before:null,after:null}];
+  const item=role=>({id:role.id,label:role.label,stem:role.target.stem,relation:role.relation});
+  return [slot,{status:first.id===second.id?'same-role':first.relation===second.relation?'same-relation-new-role':'new-relation',
+   before:item(first),after:item(second)}];
+ }))};
+}
 /** Keep the natal chart fixed and switch one solar period at a named boundary. */
 function nextSolarTransitions(input,reading,current){
  const year=current.seun.year+1;
@@ -159,7 +171,7 @@ function nextSolarTransitions(input,reading,current){
   const annualContext=level==='wolun'?(stamp===current.seun.endExclusiveUtc?
    {status:next.seun?'changes-together':'outside-supported-range',before:current.seun.pillar,after:next.seun?.pillar??null}:
    {status:'unchanged',before:current.seun.pillar,after:current.seun.pillar}):null;
-  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes,annualContext}];
+  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes,annualContext,roleTransition:solarRoleTransition(reading,a.pillar,b.pillar)}];
  }));
 }
 
