@@ -8,6 +8,7 @@
 ## 0.69.0 · Compare two independent birth records in the context lab
 
 - Either chart may use its own custom birth record. Choosing an example replaces only that chart, and custom details are never added to share links.
+- Compare the same four positions, read each matched rule, and see the candidate labels for a disputed position. The worked examples and CLI keep a missing hour separate from disagreement.
 
 ## 0.68.0 · Compare two named Ilun observations
 

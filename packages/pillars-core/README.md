@@ -118,6 +118,14 @@ When several natal charts remain possible, candidateAgreement marks whole positi
 
 The experimental compareSharedPositions helper accepts two calculated chart records and one named position from each. It lists matches supported by those signs, keeping symbolic markers separate. A confirmed candidate position can be compared, but choosing an ambiguous or absent position yields withheld rather than a nonmatch. There is no compatibility score, no assumed roles, and no judgement about the two people.
 
+For the four equivalent positions rather than one chosen pair, call compareParallelPositions(a, b). Each row is independent. An ambiguous position can list the distinct candidate labels without choosing one or evaluating either as settled; an unknown hour is not assigned a label.
+
+~~~sh
+node examples/compare-chart-positions.mjs
+~~~
+
+The local example keeps a Jin/Sul year clash and a Jin/Yu day harmony side by side, without adding them up. It withholds the disputed month and missing hour. The date values are illustrative; the example does not read or send any personal data.
+
 ### Read the Gongmang block explicitly
 
 Each Gongmang view includes blockPairs, the ten stem–branch pairings in order, alongside the anchor's zero-based step and the two branches not used by that block. The year and day remain separate references, even when they point to the same block. A match does not remove a branch or change the chart.
