@@ -183,3 +183,31 @@ test('The known direction retains confirmed targets when the other Day anchor is
  assert.equal(readable.hour.principal.branchStatus,'unknown');
  assert.equal(readable.hour.principal.role,null);
 });
+
+test('The same month stems yield different roles without changing the positional facts',()=>{
+ const {aFromB,bFromA}=analyzeRelationship(a,b).rolePositions;
+ const left=aFromB.month,right=bFromA.month;
+ assert.equal(left.target,'Jeong');
+ assert.equal(right.target,'Jeong');
+ assert.equal(left.principal.stem,'Eul');
+ assert.equal(right.principal.stem,'Eul');
+ assert.equal(left.role.id,'hurting-officer');
+ assert.equal(left.principal.role.id,'rival');
+ assert.equal(right.role.id,'direct-officer');
+ assert.equal(right.principal.role.id,'direct-wealth');
+});
+
+test('Deleting only the target Hour withholds two targets, not the target Day or reference Day',()=>{
+ const {rolePositions:known}=analyzeRelationship(a,b);
+ const {rolePositions:partial}=analyzeRelationship(a,{...b,birthTime:''});
+ for(const target of ['year','month','day']){
+  assert.deepEqual(partial.aFromB[target],known.aFromB[target]);
+  assert.deepEqual(partial.bFromA[target],known.bFromA[target]);
+ }
+ assert.deepEqual(partial.bFromA.hour,known.bFromA.hour);
+ assert.equal(partial.aFromB.hour.anchor,known.aFromB.hour.anchor);
+ assert.equal(partial.aFromB.hour.targetStatus,'unknown');
+ assert.equal(partial.aFromB.hour.principal.branchStatus,'unknown');
+ assert.equal(partial.aFromB.hour.role,null);
+ assert.equal(partial.aFromB.hour.principal.role,null);
+});
