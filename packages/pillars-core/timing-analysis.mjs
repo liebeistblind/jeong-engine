@@ -46,6 +46,37 @@ function longerQuestions(layers){
  }));
 }
 
+/** Match longer-horizon role evidence only within the same placement. */
+function longerRolePatterns(layers){
+ const horizons=Object.keys(horizonFocus);
+ const available=horizons.filter(level=>layers[level].roleTrace?.dayStem);
+ const withheld=horizons.filter(level=>!available.includes(level)).map(level=>({
+  level,status:layers[level].roleTrace?.status??layers[level].status,
+ }));
+ const sameRole=[],sameRelation=[];
+ for(const slot of ['visible','principal']){
+  const byRelation=new Map();
+  for(const level of available){
+   const trace=layers[level].roleTrace,role=trace[slot];
+   if(!role)continue;
+   const rows=byRelation.get(role.relation)??[];
+   rows.push({level,natalStem:trace.dayStem,observedStem:role.target.stem,roleId:role.id,label:role.label});
+   byRelation.set(role.relation,rows);
+  }
+  for(const [relation,rows] of byRelation){
+   if(rows.length<2)continue;
+   const roles=new Map();
+   for(const row of rows){
+    const group=roles.get(row.roleId)??[];
+    group.push(row);roles.set(row.roleId,group);
+   }
+   for(const group of roles.values())if(group.length>1)sameRole.push({slot,relation,evidence:group});
+   if(roles.size>1)sameRelation.push({slot,relation,evidence:rows});
+  }
+ }
+ return {sameRole,sameRelation,available,withheld};
+}
+
 function daeunReferenceBounds(daeun,period){
  if(!period)return null;
  const start=period.startsAtAgeYears;
@@ -209,5 +240,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers)},nextSolarTransitions:nextSolarTransitions(input,reading,timing)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers)},nextSolarTransitions:nextSolarTransitions(input,reading,timing)};
 }

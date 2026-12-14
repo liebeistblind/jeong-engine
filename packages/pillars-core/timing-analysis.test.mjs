@@ -243,3 +243,25 @@ test('The modeled decade containing the observation does not replace the selecte
  assert.equal(run('2024-02-04','12:00',{...birth,birthTime:''}).observationPeriod,null);
  assert.equal(analyzeTimingLayers(birth,{date:'2024-02-04'}).layers.daeun.observationPeriod,null);
 });
+
+test('Longer timing roles repeat only at the same placement and distinguish an exact role from its Five-Phase relation',()=>{
+ const options={direction:'forward',order:2};
+ const run=(date,b=birth)=>analyzeTimingLayers(b,{date,time:'10:00'},options).longFlow.rolePatterns;
+ const april=run('2024-04-14');
+ assert.deepEqual(april.available,['daeun','seun','wolun']);
+ assert.deepEqual(april.sameRole.map(x=>[x.slot,x.evidence.map(e=>[e.level,e.roleId])]),
+  [['principal',[['seun','direct-officer'],['wolun','direct-officer']]]]);
+ assert.deepEqual(april.sameRelation.map(x=>[x.slot,x.relation,x.evidence.map(e=>[e.level,e.roleId])]),[
+  ['visible','target-restrains-day',[['daeun','seven-killings'],['wolun','direct-officer']]],
+ ]);
+ const march=run('2024-03-05');
+ assert.deepEqual(march.sameRole,[]);
+ assert.deepEqual(march.sameRelation,[]);
+ const ambiguous=run('2024-04-14',{...birth,birthTime:'',dayRule:'late-rat'});
+ assert.deepEqual(ambiguous.available,[]);
+ assert.deepEqual(ambiguous.sameRole,[]);
+ assert.deepEqual(ambiguous.withheld.map(x=>x.status),Array(3).fill('ambiguous-day-stem'));
+ const noSelection=analyzeTimingLayers(birth,{date:'2024-04-14'}).longFlow.rolePatterns;
+ assert.deepEqual(noSelection.withheld,[{level:'daeun',status:'not-selected'}]);
+ assert.deepEqual(noSelection.sameRelation,[]);
+});
