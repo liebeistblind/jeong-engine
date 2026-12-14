@@ -136,3 +136,19 @@ test('Disputed endpoints expose distinct labels without choosing or comparing ei
  assert.deepEqual(pair.symbolic,[]);
  assert.ok(!Object.hasOwn(compareSharedPositions(crossing,'hour',b,'day').left,'alternatives'));
 });
+
+test('Alternative calendar policies can change the selected Day evidence without a changed civil clock',()=>{
+ const a={birthDate:'1994-03-18',birthTime:'23:15',zone:'Asia/Seoul'};
+ const b=chart({birthDate:'1994-03-12',birthTime:'10:10',zone:'Asia/Seoul'});
+ const midnight=compareParallelPositions(chart({...a,dayRule:'midnight'}),b);
+ const late=compareParallelPositions(chart({...a,dayRule:'late-rat'}),b);
+ assert.equal(midnight.day.left.pillar.pillar,'Gye Myo');
+ assert.equal(late.day.left.pillar.pillar,'Gap Jin');
+ assert.deepEqual(midnight.day.structural.map(rule=>rule.id),['stem-clash','six-clash']);
+ assert.deepEqual(late.day.structural.map(rule=>rule.id),['six-harmony']);
+ assert.deepEqual(midnight.year,late.year);
+ assert.deepEqual(midnight.month,late.month);
+ assert.notEqual(midnight.hour.left.pillar.pillar,late.hour.left.pillar.pillar);
+ assert.equal(midnight.hour.status,'no-supported-match');
+ assert.equal(late.hour.status,'no-supported-match');
+});
