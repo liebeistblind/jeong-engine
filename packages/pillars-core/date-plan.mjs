@@ -8,7 +8,15 @@ const CHECKLIST=Object.freeze({
  project:Object.freeze(['Confirm the first task has what it needs to begin.', 'Leave time for one dependency to slip.', 'Keep the first step reversible if a prerequisite changes.']),
 });
 
-export function datePlanFor({availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[]}={}){
+function checkedMinimum(value){
+ if(value==='')return null;
+ if(!['number','string'].includes(typeof value)||!/^\d+$/.test(String(value))||Number(value)<1||Number(value)>1440){
+  throw RangeError('Enter a minimum duration from 1 to 1440 whole minutes.');
+ }
+ return Number(value);
+}
+
+export function datePlanFor({availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],minimumMinutes=''}={}){
  if(!['any','weekdays','weekend'].includes(availability))throw RangeError('Choose a supported availability constraint.');
  if(readyFrom!=='')readCivil(readyFrom);
  if(!Array.isArray(preferredWeekdays)||preferredWeekdays.some(v=>!Number.isInteger(v)||v<0||v>6)){
@@ -19,7 +27,7 @@ export function datePlanFor({availability='any',readyFrom='',preferredWeekdays=[
  }
  unavailableDates.forEach(date=>readCivil(date));
  return {profile:DATE_PLAN_PROFILE,availability,readyFrom:readyFrom||null,preferredWeekdays:[...new Set(preferredWeekdays)],
-  unavailableDates:[...new Set(unavailableDates)].sort()};
+  unavailableDates:[...new Set(unavailableDates)].sort(),minimumMinutes:checkedMinimum(minimumMinutes)};
 }
 
 export function checklistForDatePurpose(purpose){
@@ -60,4 +68,15 @@ export function dateFitAtClock(fit,clockStatus){
    'clock-order':'The resolved end instant is not after the start. Check the selected times.',
   })[clockStatus]},
  ]};
+}
+
+
+/** Duration is a practical condition, based on resolved instants only. */
+export function dateFitForDuration(fit,required,elapsed){
+ if(required===null||!Number.isFinite(elapsed)||fit.status==='outside-plan'||fit.status==='confirm-clock')return fit;
+ if(elapsed<required){
+  return {...fit,status:'outside-plan',needs:[...fit.needs,{id:'duration-short',
+   text:'Only '+elapsed+' elapsed minutes are available; you need at least '+required+'.'}]};
+ }
+ return {...fit,reasons:[...fit.reasons,{id:'duration-fit',text:'Meets your minimum of '+required+' elapsed minutes.'}]};
 }

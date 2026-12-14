@@ -1,7 +1,7 @@
 import {chart,readCivil,timingAt,utcOptions} from './index.mjs';
 import {timingPeriodEvidenceFor} from './timing-analysis.mjs';
 
-import {datePlanFor,assessDateFit,dateFitAtClock,checklistForDatePurpose} from './date-plan.mjs';
+import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,checklistForDatePurpose} from './date-plan.mjs';
 
 import {dateWindowEnd,compareDateWindow} from './date-window.mjs';
 
@@ -25,15 +25,16 @@ function candidateDates(start,end,reference){
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
-  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold}=options;
+  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes=''}=options;
  const reference=time||'12:00';
+ if(!Object.hasOwn(purposes,purpose))throw RangeError('Choose a supported purpose.');
+ if(!['year','month','day','hour'].includes(position))throw RangeError('Choose a supported birth position.');
+ const plan=datePlanFor({availability,readyFrom,preferredWeekdays,unavailableDates,minimumMinutes});
+ if(plan.minimumMinutes!==null&&(!time||!windowEnd))throw RangeError('Enter a start and end time to check the minimum duration.');
  if(windowEnd!==''){
   const startMs=readCivil(start,reference),endMs=readCivil(start,windowEnd);
   if(endMs<=startMs&&!(fold==='earlier'&&endFold==='later'))throw RangeError('Choose an end time on the same date after the start time.');
  }
- if(!Object.hasOwn(purposes,purpose))throw RangeError('Choose a supported purpose.');
- if(!['year','month','day','hour'].includes(position))throw RangeError('Choose a supported birth position.');
- const plan=datePlanFor({availability,readyFrom,preferredWeekdays,unavailableDates});
  if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)||!['','earlier','later'].includes(endFold))throw RangeError('Choose a supported date-review clock setting.');
  const dates=candidateDates(start,end,reference);
  utcOptions('2000-01-01','12:00',zone);
@@ -50,7 +51,7 @@ export function reviewCandidateDates(birth,options={}){
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   const clock={time:reference,windowEnd,zone,dayRule,endFold};
   const window=dateWindowEnd(date,clock,utc);
-  const dated={...base,utc,selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):fit};
+  const dated={...base,utc,selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(fit,plan.minimumMinutes,window?.elapsedMinutes)};
   let timing;
   try{timing=timingAt({date,time,zone,dayRule,fold});}
   catch(error){

@@ -45,3 +45,30 @@ test('An explicitly unavailable date cannot be recommended by a weekday preferen
  assert.throws(()=>reviewCandidateDates(birth,{...opts,unavailableDates:['2024-02-30']}),/date does not exist/);
  assert.throws(()=>reviewCandidateDates(birth,{...opts,unavailableDates:'2024-03-01'}),/unavailable dates/);
 });
+
+test('A minimum duration uses actual elapsed time without changing traditional layers',()=>{
+ const settings={start:'2024-03-09',end:'2024-03-11',time:'01:30',windowEnd:'03:30',zone:'America/New_York',
+  preferredWeekdays:[0],minimumMinutes:'90'};
+ const r=reviewCandidateDates(birth,settings);
+ assert.equal(r.plan.minimumMinutes,90);
+ assert.deepEqual(r.rows.map(x=>[x.fit.status,x.window.elapsedMinutes]),[['possible',120],['outside-plan',60],['possible',120]]);
+ const daylight=r.rows[1];
+ assert.equal(daylight.fit.needs[0].id,'duration-short');
+ assert.ok(daylight.fit.reasons.some(x=>x.id==='preferred-weekday'));
+ assert.ok(r.rows[0].fit.reasons.some(x=>x.id==='duration-fit'));
+ assert.deepEqual(r.rows.map(x=>x.layers),reviewCandidateDates(birth,{...settings,minimumMinutes:''}).rows.map(x=>x.layers));
+ assert.equal(reviewCandidateDates(birth,{...settings,minimumMinutes:60}).rows[1].fit.status,'preferred-fit');
+});
+
+test('Duration never guesses a gap or missing endpoint and does not replace known exclusions',()=>{
+ const opts={start:'2024-03-10',end:'2024-03-10',time:'01:30',windowEnd:'02:30',
+  zone:'America/New_York',minimumMinutes:90};
+ const pending=reviewCandidateDates(birth,opts).rows[0];
+ assert.equal(pending.fit.status,'confirm-clock');
+ assert.deepEqual(pending.fit.needs.map(x=>x.id),['end-clock-gap']);
+ const closed=reviewCandidateDates(birth,{...opts,unavailableDates:['2024-03-10']}).rows[0];
+ assert.deepEqual(closed.fit.needs.map(x=>x.id),['unavailable-date']);
+ assert.equal(closed.window,null);
+ for(const field of ['time','windowEnd'])assert.throws(()=>reviewCandidateDates(birth,{...opts,[field]:''}),/Enter a start and end/);
+ for(const v of ['0','4.5','-1','1e3',1441,null,true])assert.throws(()=>reviewCandidateDates(birth,{...opts,minimumMinutes:v}),/whole minutes/);
+});
