@@ -144,17 +144,40 @@ function summarize(pillars){
   for(const p of list){phases[p.stemElement]++;phases[p.branchElement]++;polarity[p.stemPolarity]++;polarity[p.branchPolarity]++;}
   return {visibleSigns:list.length*2,phases,polarity};
 }
+export const DAEUN_PROFILE='kr-daeun-directed-term-distance@1';
+function daeunLayer(pillars,direction,birthUtc,boundaries){
+  if(!direction)return null;
+  const step=direction==='forward'?1:-1;
+  if(!pillars)return {profile:DAEUN_PROFILE,direction,status:'chart-unresolved',periods:[]};
+  const month=pillars.month;
+  const stem=STEMS.findIndex(([name])=>name===month.stem),branch=BRANCHES.findIndex(([name])=>name===month.branch);
+  const target=boundaries?(step===1?boundaries.next:boundaries.prev):null;
+  const distanceDays=target?Math.abs(target.at-birthUtc)/DAY:null;
+  const firstAgeYears=distanceDays===null?null:distanceDays/3;
+  const periods=Array.from({length:10},(_,i)=>({
+    order:i+1,
+    pillar:pair(mod(stem+step*(i+1),10),mod(branch+step*(i+1),12)),
+    startsAtAgeYears:firstAgeYears===null?null:firstAgeYears+10*i,
+  }));
+  return {profile:DAEUN_PROFILE,direction,status:target?'estimated':'sequence-only',
+    monthPillar:month.pillar,
+    boundary:target?{name:target.name,utc:new Date(target.at).toISOString(),distanceDays}:null,
+    firstAgeYears,periods};
+}
+
 export function chart(input){
-  const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold=''}=input??{};
+  const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection=''}=input??{};
   readCivil(birthDate,birthTime||'00:00');
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
+  if(!['','forward','reverse'].includes(daeunDirection))fail('Choose forward or reverse for Daeun.');
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.21.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
-  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,monthBranchMarkers:null,note:'Birth time is unknown and more than one chart is possible.'};
+  const base={version:'0.22.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,monthBranchMarkers:null,daeun:daeunLayer(null,daeunDirection,null,null),note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
   return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),
+    daeun:daeunLayer(selection.pillars,daeunDirection,birthUtc,c),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }

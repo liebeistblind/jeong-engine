@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0 — Daeun sequence
+
+- Add explicit forward and reverse sequences with a solar-term-distance start-age estimate. Without a resolved birth hour, do not guess an age.
+
 ## 0.21.0 — Korean lunar input
 
 - Accept Korean lunar dates with an explicit leap-month control and show the Gregorian conversion before applying the pillar rules.

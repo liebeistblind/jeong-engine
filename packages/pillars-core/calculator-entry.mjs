@@ -258,6 +258,23 @@ function renderMonthBranchMarkers(markers){
  get('month-branch-markers').hidden=false;
 }
 
+function renderDaeun(info,zone){
+ if(!info)return;
+ const slot=get('daeun-periods');
+ const intro=get('daeun-context');
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ intro.textContent=(info.direction==='forward'?'Forward':'Reverse')+' from '+info.monthPillar+'. '+(info.boundary
+  ?'Boundary: '+info.boundary.name+' ('+fmt.format(new Date(info.boundary.utc))+'), '+info.boundary.distanceDays.toFixed(2)+' days from birth. Three days correspond to one estimated year.'
+  :'Birth hour unknown; the sequence is shown without a start age.');
+ for(const p of info.periods){
+  const card=node('article',null,'hidden-card');
+  card.append(node('h3','Period '+p.order),node('p',p.pillar.pillar),
+   node('p',p.startsAtAgeYears===null?'Start age unavailable':'Estimated start age: '+p.startsAtAgeYears.toFixed(1),'marker-lens'));
+  slot.append(card);
+ }
+ get('daeun-layer').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -271,6 +288,7 @@ function update(){
  get('void-layer').hidden=true;get('void-results').replaceChildren();
  get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
+ get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -308,6 +326,7 @@ function update(){
   renderVoids(result.voidBranches);
   renderDayStemMarkers(result.dayStemMarkers);
   renderMonthBranchMarkers(result.monthBranchMarkers);
+  renderDaeun(result.daeun,result.zone);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 function syncCalendarInput(){
