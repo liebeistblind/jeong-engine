@@ -1,4 +1,5 @@
 import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import {analyzeRelationship} from './relationship-analysis.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
@@ -1586,7 +1587,105 @@ analysisForm.addEventListener('submit',event=>{
  }catch(error){analysisStatus.textContent=error.message;}
 });
 
+const relationshipPanel=get('relationship-panel');
+const relationshipForm=get('relationship-form');
+const relationshipStatus=get('relationship-status');
+const relationshipResults=get('relationship-results');
+const relationFields=relationshipForm.elements;
+relationFields.zone.replaceChildren(...[...form.elements.zone.options].map(o=>o.cloneNode(true)));
+
+function resetRelationship(){
+ relationshipStatus.textContent='';
+ relationshipResults.replaceChildren();
+}
+relationshipForm.addEventListener('input',()=>{
+ const lunar=relationFields.calendar.value==='korean-lunar';
+ get('relationship-lunar-options').hidden=!lunar;
+ relationFields.leap.disabled=!lunar;
+ if(!lunar)relationFields.leap.checked=false;
+ if(relationshipResults.childElementCount||relationshipStatus.textContent){
+  resetRelationship();
+  relationshipStatus.textContent='Inputs changed. Compare again to see the new result.';
+ }
+});
+
+function displayRelationshipRoles(roles){
+ const block=node('div',null,'hidden-pillars');
+ for(const [key,title] of [['aFromB','B viewed from A'],['bFromA','A viewed from B']]){
+  const row=roles[key];
+  const card=node('article',null,'hidden-card');
+  card.dataset.direction=key;
+  card.append(node('h3',title));
+  if(row.role){
+   const link=node('a',row.role.label,'theory-link');link.href='ten-gods.html';
+   card.append(link,node('p',row.role.day.polarity+' '+row.role.day.element+' '+row.anchor+
+    ' is the reference for '+row.role.target.polarity+' '+row.role.target.element+' '+row.target+'.','marker-lens'));
+  }else{
+   const reason=(sign,state)=>sign??(state==='ambiguous'?'ambiguous':'unknown');
+   card.append(node('p','Withheld: reference '+reason(row.anchor,row.anchorStatus)+
+    '; target '+reason(row.target,row.targetStatus)+'.','marker-lens'));
+  }
+  block.append(card);
+ }
+ return block;
+}
+
+function displayRelationshipPair(pair){
+ const box=node('details',null,'tg-trace');
+ const sameDay=pair.aPosition==='day'&&pair.bPosition==='day';
+ box.dataset.pair=pair.aPosition+'-'+pair.bPosition;
+ box.open=sameDay;
+ box.append(node('summary','A '+positionName(pair.aPosition)+' with B '+positionName(pair.bPosition)));
+ for(const kind of ['stem','branch']){
+  const row=pair[kind];
+  const sign=(v,s)=>v??(s==='ambiguous'?'ambiguous':'unknown');
+  const heading=positionName(kind)+': A '+sign(row.left,row.leftStatus)+' · B '+sign(row.right,row.rightStatus);
+  box.append(node('h4',heading));
+  if(row.status!=='matched'){
+   box.append(node('p',row.status==='withheld'?'Withheld: at least one birth sign is unsettled.':'No supported match for these signs.','marker-lens'));
+   continue;
+  }
+  for(const [key,label] of [['structural','Structural relations'],['symbolic','Korean symbolic pairs']]){
+   if(!row[key].length)continue;
+   const line=node('p',label+': ','marker-lens');
+   for(const [i,match] of row[key].entries()){
+    if(i)line.append(' · ');
+    const link=node('a',match.label,'theory-link');link.href='natal-interactions.html#'+match.id;
+    line.append(link);
+   }
+   box.append(line);
+  }
+ }
+ return box;
+}
+
+relationshipForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ resetRelationship();
+ const a=dailyCalendarContext?.chartInput;
+ if(!a)return;
+ try{
+  const raw=Object.fromEntries(new FormData(relationshipForm));
+  const b={...normalizeBirthFields(raw.date,raw.time),zone:raw.zone,dayRule:raw.dayRule,
+   fold:raw.fold,birthLongitude:raw.birthLongitude};
+  if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
+  const r=analyzeRelationship(a,b,raw.lens);
+  relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Only confirmed visible signs are compared.';
+  relationshipResults.append(node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
+   node('p','These traditional labels describe calculated stem roles, not personality or likely events.','marker-lens'));
+  const roles=r.pairs.find(p=>p.aPosition==='day'&&p.bPosition==='day');
+  relationshipResults.append(displayRelationshipPair(roles));
+  const more=node('details',null,'tg-trace');
+  more.append(node('summary','Explore the other 15 position pairs'));
+  for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
+  const reflection=node('aside',null,'hidden-card');
+  reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
+  relationshipResults.append(more,reflection);
+ }catch(error){relationshipStatus.textContent=error.message;}
+});
+
 function update(){
+ relationshipPanel.hidden=true;resetRelationship();
  analysisPanel.hidden=true;resetTimingAnalysis();
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -1638,6 +1737,8 @@ function update(){
   const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
   dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput};
   analysisPanel.hidden=false;
+  get('relationship-chart-a').textContent='Chart A: '+chartInput.birthDate+' in '+result.zone+' (last calculated).';
+  relationshipPanel.hidden=false;
   if(dailyBirthDate!==chartInput.birthDate||!dailyMonth.value){dailyBirthDate=chartInput.birthDate;dailyMonth.value=chartInput.birthDate.slice(0,7);dailySelectedDate=null;}
   showDailyCalendar();get('daily-calendar-layer').hidden=false;
   get('birth-date').value=input.birthDate;

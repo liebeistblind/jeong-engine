@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="An open English Four Pillars calculator: year, month, day, hour, Yin–Yang and Five Phases."><title>Pillars Calculator | Jeong Engine</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="calculator.css?v=32d46cf313a3"><link rel="icon" href="mark.svg" type="image/svg+xml"><script src="calculator.bundle.js?v=8298261d6b9d" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="An open English Four Pillars calculator: year, month, day, hour, Yin–Yang and Five Phases."><title>Pillars Calculator | Jeong Engine</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="calculator.css?v=c48c18782bc8"><link rel="icon" href="mark.svg" type="image/svg+xml"><script src="calculator.bundle.js?v=27c9d4f87c3a" defer></script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site wrap"><a class="brand" href="./"><span class="seal" aria-hidden="true">J</span> Jeong Engine</a><nav aria-label="Main"><a href="calculator.html" aria-current="page">Calculator</a><a href="theory.html">Theory</a><a href="library.html">Library</a></nav></header>
 <main id="main" class="wrap studio">
 <section class="calc-intro"><p class="kicker"><span id="core-version">CORE 0.90.0</span> / CALENDAR &amp; RULE TRACES</p><h1>Four Pillars <em>Calculator.</em></h1><p>Convert a Gregorian or Korean lunar birth date into four calendrical pillars, then see the Yin–Yang and Five Phase distribution of the visible signs. Hidden Stems appear in a separate layer below the visible counts. It does not interpret a person or predict events.</p></section>
@@ -33,5 +33,23 @@
 </form>
 <p id="layered-timing-status" role="status" aria-live="polite"></p>
 <div id="layered-timing-results" class="hidden-pillars"></div>
+</details><details id="relationship-panel" class="calendar-trace" hidden>
+<summary>Explore a relationship between two charts</summary>
+<p>Compare your last calculated chart (A) with a second chart (B). This shows traditional rules and a question to consider, not a compatibility score.</p>
+<p id="relationship-chart-a" class="marker-lens"></p>
+<form id="relationship-form" class="endpoint-controls analysis-controls">
+<label>Chart B calendar <select name="calendar"><option value="gregorian">Gregorian</option><option value="korean-lunar">Korean lunar</option></select></label>
+<label>Chart B birth date <input name="date" type="text" required inputmode="numeric" placeholder="YYYY-MM-DD"></label>
+<label id="relationship-lunar-options" hidden><span><input type="checkbox" name="leap" disabled> Leap lunar month</span></label>
+<label>Chart B birth time <input name="time" type="text" inputmode="numeric" placeholder="HH:MM, optional"></label>
+<label>Chart B time zone <select name="zone" required></select></label>
+<label>Chart B day boundary <select name="dayRule"><option value="midnight">00:00 Midnight</option><option value="late-rat">23:00 Late Rat</option></select></label>
+<label>Chart B clock occurrence <select name="fold"><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label>
+<label>Chart B longitude (optional) <input name="birthLongitude" type="text" inputmode="decimal" placeholder="e.g. 126.98"><small>East positive, west negative.</small></label>
+<label class="analysis-context">Context <select name="lens"><option value="communication">Communication</option><option value="collaboration">Working together</option><option value="care">Care and boundaries</option></select></label>
+<button type="submit">Compare two charts</button>
+</form>
+<p id="relationship-status" role="status" aria-live="polite"></p>
+<div id="relationship-results"></div>
 </details><section id="daily-calendar-layer" class="hidden-layer" hidden aria-labelledby="daily-calendar-title"><h2 id="daily-calendar-title">Daily pillar calendar</h2><p>Browse Gregorian dates with the matching Korean lunar date and daily stem–branch. Cells use local noon; they do not assume a birth time.</p><div class="daily-calendar-controls"><label>Gregorian month <input id="daily-calendar-month" type="month" min="1901-01" max="2099-12"></label><button type="button" id="daily-calendar-prev" aria-label="Previous month">‹</button><button type="button" id="daily-calendar-next" aria-label="Next month">›</button><button type="button" id="daily-calendar-today">Today in this zone</button></div><p id="daily-calendar-status" role="status"></p><div id="daily-calendar-grid"></div><div id="daily-calendar-detail" class="calendar-trace" aria-live="polite"></div></section><p class="reading-next"><a class="theory-link" href="reading.html#reflection">From chart to reflection</a></p><p class="constraints">Gregorian dates 1901–2099 · Korean lunar input 1901–2050 · Civil clock by default · Optional longitude-only birth correction · Unknown hours are not guessed</p></div></div></main>
 <footer><div class="wrap footer"><b>Jeong Engine</b><p>Calendrical calculation, not advice.</p><a href="./">Project home ↗</a></div></footer></body></html>
