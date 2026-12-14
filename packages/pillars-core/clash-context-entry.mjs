@@ -20,7 +20,20 @@ const readChart=item=>{
 };
 const panel=(item,num,{value:c,error})=>{
  const a=el('article');a.className='study-card';
- a.append(el('h2',num+' · '+item.name));
+ const header=el('div');header.className='study-card-head';
+ const heading=el('h2',num+' · '+item.name);
+ const edit=el('button',(customCharts[num]?'Edit Chart ':'Enter Chart ')+num);
+ edit.type='button';edit.className='study-chart-edit';
+ edit.setAttribute('aria-controls','custom-chart-panel');
+ edit.addEventListener('click',()=>{
+  customTarget.value=num;
+  syncCustomForm();
+  const editor=document.querySelector('#custom-chart-panel');
+  editor.open=true;
+  customForm.elements.birthDate.focus({preventScroll:true});
+  editor.scrollIntoView({block:'start'});
+ });
+ header.append(heading,edit);a.append(header);
  if(error){
   const status=el('p',error.message||'Check the birth date and time.');status.setAttribute('role','alert');
   a.append(el('h3','Birth input needs attention'),status);
