@@ -261,6 +261,21 @@ function renderParallelRoots(){
     side.status==='ambiguous'?'candidates disagree on the branch':'not enough birth information'):describe(side.matches);
    card.append(el('p',prefix+' · '+branch+': '+line+'.'));
   }
+  if(position==='month'){
+   for(const [side,view] of [['A',result.monthContexts.a],['B',result.monthContexts.b]]){
+    const line=el('p',side+' Month principal: ');line.dataset.monthPrincipalSide=side;
+    if(!view?.principal)line.append('withheld because the Month branch is not settled.');
+    else {
+     line.append(view.principal.stem+' in '+view.branch+'. ');
+     if(view.principalRole){
+      const link=el('a',view.principalRole.label);
+      link.href='ten-gods.html#'+view.principalRole.id;line.append(link);
+     }else line.append('The Day Stem is not settled, so no role is assigned.');
+    }
+    card.append(line);
+   }
+   card.append(el('p','Principal roles compare each Month stem with its own Day Stem. Root matches are shown separately above.'));
+  }
   if(row.status==='withheld'){
    card.append(el('p','Comparison withheld. The known side remains visible.'));
   }else{

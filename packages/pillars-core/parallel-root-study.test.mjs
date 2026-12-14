@@ -11,6 +11,9 @@ test('Two complete charts can have identical visible counts but different monthl
  assert.equal(pair.counts.status,'equal');
  assert.equal(pair.anchors.a.stem,'Gap');
  assert.equal(pair.anchors.b.stem,'Gap');
+ assert.equal(pair.monthContexts.a.principalRole.id,'peer');
+ assert.equal(pair.monthContexts.b.principalRole.id,'eating-god');
+ assert.equal(pair.monthContexts.b.rosterStatus,'no-same-phase');
  assert.deepEqual(pair.rows.month.onlyA.map(r=>[r.stem,r.role,r.relation]),[['Gap','principal','same-stem']]);
  assert.deepEqual(pair.rows.month.shared,[]);
  assert.deepEqual(pair.rows.month.onlyB,[]);
@@ -22,6 +25,7 @@ test('Withheld is neither counted nor confused with a confirmed no-match',()=>{
  assert.deepEqual(pair.counts,{status:'withheld',a:null,b:null});
  assert.equal(pair.rows.month.status,'withheld');
  assert.equal(pair.rows.month.right.status,'ambiguous');
+ assert.equal(pair.monthContexts.b,null);
  assert.equal(pair.rows.month.left.matches[0].stem,'Gap');
  assert.equal(pair.rows.month.onlyA,null);
  assert.equal(pair.rows.hour.right.status,'unknown');

@@ -19,5 +19,5 @@ export function compareParallelRoots(a,b){
   return [position,{status:'compared',left,right,shared:left.matches.filter(row=>bk.has(identity(row))),
    onlyA:left.matches.filter(row=>!bk.has(identity(row))),onlyB:right.matches.filter(row=>!ak.has(identity(row)))}];
  }));
- return {profile:PARALLEL_ROOT_PROFILE,counts,anchors:{a:a?.dayStemRoots?.anchor??null,b:b?.dayStemRoots?.anchor??null},rows};
+ return {profile:PARALLEL_ROOT_PROFILE,counts,anchors:{a:a?.dayStemRoots?.anchor??null,b:b?.dayStemRoots?.anchor??null},monthContexts:{a:a?.dayStemRoots?.monthContext??null,b:b?.dayStemRoots?.monthContext??null},rows};
 }
