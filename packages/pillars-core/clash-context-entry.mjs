@@ -116,6 +116,9 @@ const customClear=document.querySelector('#custom-clear'),customState=document.q
 const customActions=document.querySelector('#chart-comparison-actions');
 const reviewPositions=document.querySelector('#review-chart-positions');
 let lastChangedChart=null;
+let observationReturn=null;
+const observationReturnActions=document.querySelector('#observation-return-actions');
+const observationReturnButton=document.querySelector('#return-to-observation');
 function syncCustomStatus(){
  const side=customTarget.value;
  customClear.hidden=!customCharts[side];
@@ -123,6 +126,7 @@ function syncCustomStatus(){
  const summary=['A','B'].map(letter=>'Chart '+letter+': '+(customCharts[letter]?'custom input':'example')).join(' · ');
  customState.textContent=lastChangedChart?'Chart '+lastChangedChart+' updated. '+summary:summary;
  customActions.hidden=!customCharts.A&&!customCharts.B;
+ observationReturnActions.hidden=observationReturn?.side!==side;
 }
 function syncCustomForm(){
  clearCustomError();
@@ -133,7 +137,8 @@ function syncCustomForm(){
  updateWorkedLink();
  syncCustomStatus();
 }
-function openChartEditor(side,field){
+function openChartEditor(side,field,period=null){
+ observationReturn=period?{side,period}:null;
  lastChangedChart=null;
  customTarget.value=side;
  syncCustomForm();
@@ -312,7 +317,7 @@ function observationComparison(period,rows,individual){
     const change=el('button','Edit Chart '+side+' birth time');
     change.type='button';change.className='study-chart-edit';
     change.setAttribute('aria-controls','custom-chart-panel');
-    change.addEventListener('click',()=>openChartEditor(side,'birthTime'));
+    change.addEventListener('click',()=>openChartEditor(side,'birthTime',period));
     card.append(change);
    }
    for(const side of ['a','b']){
@@ -495,6 +500,18 @@ reviewPositions.addEventListener('click',event=>{
  parallelLab.querySelector(':scope > summary').focus({preventScroll:true});
  parallelLab.scrollIntoView({block:'start'});
 });
+observationReturnButton.addEventListener('click',()=>{
+ if(!observationReturn)return;
+ const {period}=observationReturn;
+ observationLab.open=true;
+ renderSharedObservation();
+ const summary=observationResult.querySelector('#shared-observation-'+period+' .observation-evidence-comparison > summary')
+  ??observationLab.querySelector(':scope > summary');
+ summary.focus({preventScroll:true});
+ summary.scrollIntoView({block:'center'});
+ observationReturn=null;
+ syncCustomStatus();
+});
 window.addEventListener('hashchange',revealLinkedComparison);
 revealLinkedComparison();
 workedLink.addEventListener('click',event=>{
@@ -514,7 +531,7 @@ first.addEventListener('change',()=>{lastChangedChart=null;customCharts.A=null;i
 second.addEventListener('change',()=>{lastChangedChart=null;customCharts.B=null;if(customTarget.value==='B')syncCustomForm();render();});
 focus.addEventListener('change',render);
 lens.addEventListener('change',render);
-customTarget.addEventListener('change',()=>{lastChangedChart=null;syncCustomForm();});
+customTarget.addEventListener('change',()=>{lastChangedChart=null;observationReturn=null;syncCustomForm();});
 customForm.addEventListener('input',event=>{
  clearCustomError();
  if(event.target!==customTarget){
