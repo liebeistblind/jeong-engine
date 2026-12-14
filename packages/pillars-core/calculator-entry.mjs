@@ -1901,7 +1901,9 @@ function renderNamedPeriodNeeds(named){
   const text=!labels.length?'None (already in the birth chart)':labels.length===1?labels[0]+' only':labels.join(' and ');
   list.append(node('li',text));
  }
- trace.append(list);
+ const example=node('a','See why the required period can change','theory-link');
+ example.href='natal-interactions.html#named-timing-needs';
+ const exampleLine=node('p');exampleLine.append(example);trace.append(list,exampleLine);
  return trace;
 }
 
