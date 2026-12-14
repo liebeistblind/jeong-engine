@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.76.0 · Revise a birth clock without restarting the observation
+
+- Open the matching birth-time field from a withheld comparison. Return to the same observation after checking the current inputs; the observation itself never overwrites either birth record.
+- A repeated birth clock requires a separate offset choice for its chart, date, time and time zone. Changing the clock clears an old occurrence instead of silently applying it to a new one.
+- The editor marks unsubmitted changes. A draft does not replace the observation results until the change is submitted and validated.
+
 ## 0.75.0 · Explain why a natal position is withheld at a shared observation
 
 - Display possible natal pillars and the calendrical boundary that divides their candidates. Boundaries remain in the birth zone, not the observation zone.
