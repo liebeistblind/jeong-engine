@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.64.0 · Keep confirmed day-stem marker checks
+
+- With an agreed natal day stem, keep the branch checks that can be compared directly. Show a withheld result for disputed branches and preserve each teaching roster separately.
+
 ## 0.63.0 · Keep confirmed branch-marker references
 
 - An uncertain birth hour may leave the year or day branch confirmed. The calculator offers only supported references and shows which targets are disputed or unknown.

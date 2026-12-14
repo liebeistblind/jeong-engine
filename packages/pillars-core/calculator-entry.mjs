@@ -309,8 +309,11 @@ function renderCheonmun(view){
  get('cheonmun-layer').hidden=false;
 }
 
-function renderDayStemMarkers(markers){
- const result=get('day-stem-marker-results');
+function renderDayStemMarkers(markers,positionStatus=null){
+ const result=get('day-stem-marker-results'), coverage=get('day-stem-marker-coverage');
+ coverage.hidden=!positionStatus;
+ const targetText=(position,target)=>target?target.branch+(target.match?' · Match':' · No match'):
+  positionStatus?.[position]==='ambiguous'?'Candidates disagree. Comparison withheld.':'Unknown';
  for(const marker of markers){
   const card=node('article',null,'hidden-card');
   const [label,href,characters]={
@@ -355,7 +358,7 @@ function renderDayStemMarkers(markers){
   if(marker.scope==='yin-comparison')card.append(node('p','Supplementary Yin comparison, not a five-Yang Yangin match.','marker-lens'));
   const rows=node('dl',null,'hidden-roles');
   for(const [position,target] of Object.entries(marker.byPillar)){
-   rows.append(node('dt',position),node('dd',target?target.branch+(target.match?' · Match':' · No match'):'Unknown'));
+   rows.append(node('dt',position),node('dd',targetText(position,target)));
   }
   card.append(rows);
   if(marker.comparisons){
@@ -367,7 +370,7 @@ function renderDayStemMarkers(markers){
     box.append(node('p','Target: '+view.branches[0],'marker-lens'));
     const list=node('dl',null,'hidden-roles');
     for(const [position,target] of Object.entries(view.byPillar)){
-     list.append(node('dt',position),node('dd',target?target.branch+(target.match?' · Match':' · No match'):'Unknown'));
+     list.append(node('dt',position),node('dd',targetText(position,target)));
     }
     box.append(list);comparison.append(box);
    }
@@ -640,7 +643,7 @@ function update(){
  get('cheonmun-layer').hidden=true;get('cheonmun-results').replaceChildren();
  get('yeokma-layer').hidden=true;get('yeokma-results').replaceChildren();
  get('dohwa-layer').hidden=true;get('dohwa-results').replaceChildren();
- get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();
+ get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();get('day-stem-marker-coverage').hidden=true;
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();
@@ -661,7 +664,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
