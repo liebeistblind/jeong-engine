@@ -33,10 +33,11 @@ For background, see the [Ten Gods derivation and worked chart](https://liebeistb
 | --- | --- |
 | Legal stem–branch pairs | The sixty cycle indices cover each same-polarity stem–branch pair exactly once; opposite-polarity pairs never occur. |
 | Month and double-hour choices | For a fixed anchor stem, each generated pair has legal polarity. The twelve choices are distinct. |
+| Daeun sequence | For any month pillar, the ten forward or reverse steps are distinct and exclude the month anchor. Retracing any step in the opposite direction returns to the same anchor. |
 | Structural product | 60 year pairs × 12 months of a fixed year × 60 day pairs × 12 double hours of a fixed day = 518,400 structural candidates before imposing any chronological constraints. |
-| JavaScript parity | Public Pillars Core results agree with Lean on 60 year pairs, 60 day pairs, all 120 year-stem/month-index mappings, and all 120 day-stem/double-hour mappings. |
+| JavaScript parity | Public Pillars Core results agree with Lean on 60 year pairs, 60 day pairs, all 120 year-stem/month-index mappings, and all 120 day-stem/double-hour mappings. The same script uses all sixty month anchors to compare ten Daeun pillars in each direction (1,200 comparisons). |
 
-The parity script locates ordinary sample instants inside real calendar months and compares the engine's actual public chart result to the independent finite reference. It does not verify astronomical solar-term accuracy, every civil timestamp, the number of distinct charts historically realized, or any interpretation about a person. Two Daeun directions are optional views over the same structure, not additional birth charts.
+The parity script locates ordinary sample instants inside real calendar months and compares the engine's actual public chart result to the independent finite reference. It does not verify astronomical solar-term accuracy, every civil timestamp, the number of distinct charts historically realized, or any interpretation about a person. Daeun checks the order of the sequence, not the starting-age convention or luck. Two Daeun directions are optional views over the same structure, not additional birth charts.
 
 Run it from the repository root with the same pinned Lean toolchain:
 

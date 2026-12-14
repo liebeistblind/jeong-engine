@@ -16,7 +16,7 @@ for(const line of proof.stdout.trim().split(/\r?\n/)){
  assert.ok(stem>=0&&stem<10&&branch>=0&&branch<12&&stem%2===branch%2,key);
  ref.set(key,[stem,branch]);
 }
-assert.equal(ref.size,300);
+assert.equal(ref.size,1500);
 
 const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
 const branches='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
@@ -35,6 +35,7 @@ for(let i=0;i<60;i++){
  assert.deepEqual(pair(y),ref.get('cycle:'+i),'Year '+year);
 }
 
+const daeunAnchors = new Set();
 for(let stem=0;stem<10;stem++){
  const year=1984+stem;
  const starts=[...solarTerms(year),...solarTerms(year+1)].filter(t=>t.cycleYear===year);
@@ -44,6 +45,20 @@ for(let stem=0;stem<10;stem++){
   const p=chart({birthDate,birthTime:'12:00',zone:'UTC'}).pillars;
   assert.equal(stems.indexOf(p.year.stem),stem);
   assert.deepEqual(pair(p.month),ref.get('month:'+stem+':'+s.index),'Month '+birthDate);
+  const [monthStem,monthBranch]=pair(p.month);
+  const monthIndex=Array.from({length:60},(_,i)=>i).find(i=>i%10===monthStem&&i%12===monthBranch);
+  assert.notEqual(monthIndex,undefined);
+  if(!daeunAnchors.has(monthIndex)){
+   daeunAnchors.add(monthIndex);
+   for(const daeunDirection of ['forward','reverse']){
+    const d=chart({birthDate,birthTime:'12:00',zone:'UTC',daeunDirection}).daeun;
+    assert.equal(d.periods.length,10);
+    for(const [i,period] of d.periods.entries()){
+     const key=['daeun',monthIndex,String(daeunDirection==='forward'),i].join(':');
+     assert.deepEqual(pair(period.pillar),ref.get(key),key+' at '+birthDate);
+    }
+   }
+  }
  }
  const birthDate=isoDay(anchor+stem*DAY);
  for(let b=0;b<12;b++){
@@ -53,5 +68,7 @@ for(let stem=0;stem<10;stem++){
   assert.deepEqual(pair(p.hour),ref.get('hour:'+stem+':'+b),'Hour '+b+' on '+birthDate);
  }
 }
+assert.equal(daeunAnchors.size,60);
+console.log('Daeun agrees on ten periods in each direction for all sixty month anchors (1,200 comparisons).');
 console.log('Lean and Pillars Core agree on 60 year pairs, 60 day pairs, 120 solar-month mappings and 120 double-hour mappings.');
 console.log('518,400 is the product of legal structural choices, not a tested count of civil birth instants.');
