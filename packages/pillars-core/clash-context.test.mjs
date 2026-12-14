@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chart} from './index.mjs';
-import {studyClashContext} from './clash-context.mjs';
+import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 const base={birthDate:'1994-03-24',zone:'Asia/Seoul'};
 const at=birthTime=>studyClashContext(chart({...base,birthTime}).pillars,'month','day');
 
@@ -43,7 +43,7 @@ test('The evidence includes seasonal meetings but excludes hidden matches and sy
 
 test('Repeated clashes and a connecting rule may act on the same endpoint; no evidence cancels automatically',()=>{
  const a=at('18:10');
- assert.equal(a.profile,'jeong-clash-context-study@3');
+ assert.equal(a.profile,'jeong-clash-context-study@4');
  const [month,day]=a.evidence.byEndpoint;
  assert.equal(month.position,'month');
  assert.equal(month.status,'repeat-and-connection');
@@ -105,4 +105,31 @@ test('Selecting adjacent or non-adjacent positions for the same two signs change
  assert.equal(one.ruleId,two.ruleId);
  assert.equal(one.adjacent,true);
  assert.equal(two.adjacent,false);
+});
+
+
+test('Unknown-hour sensitivity covers all twelve hypothetical branches without changing the observed withholding status',()=>{
+ const p=chart({...base,birthTime:''}).pillars;
+ const before=structuredClone(p), observed=studyClashContext(p,'month','day');
+ const x=compareUnknownHourBranches(p,'month','day');
+ assert.equal(observed.status,'withheld');
+ assert.equal(observed.question,null);
+ assert.equal(x.status,'hypothetical-only');
+ assert.equal(x.knownStatus,'withheld');
+ const branches=x.groups.flatMap(g=>g.branches);
+ assert.equal(branches.length,12);
+ assert.equal(new Set(branches).size,12);
+ assert.deepEqual(x.groups.find(g=>g.reason==='repeat-and-connection-share-an-endpoint').branches,['Yu']);
+ assert.deepEqual(x.groups.find(g=>g.reason==='repeat-and-connection-sit-on-separate-endpoints').branches,['Myo']);
+ assert.ok(x.groups.every(g=>!Object.hasOwn(g,'question')));
+ assert.deepEqual(p,before);
+});
+
+test('Do not generate hour alternatives without a resolved known focus clash or when time is known',()=>{
+ const noHour=chart({...base,birthTime:''}).pillars;
+ const timed=chart({...base,birthTime:'18:10'}).pillars;
+ assert.equal(compareUnknownHourBranches(noHour,'year','month'),null);
+ assert.equal(compareUnknownHourBranches(noHour,'month','hour'),null);
+ assert.equal(compareUnknownHourBranches(timed,'month','day'),null);
+ assert.equal(compareUnknownHourBranches(null,'month','day'),null);
 });

@@ -1,6 +1,6 @@
 import {natalInteractionsForChart} from './natal-interactions.mjs';
 
-export const CLASH_CONTEXT_PROFILE='jeong-clash-context-study@3';
+export const CLASH_CONTEXT_PROFILE='jeong-clash-context-study@4';
 const positions=['year','month','day','hour'];
 const allConnective=new Set(['six-harmony','three-harmony','half-combination','seasonal-meeting']);
 const key=participants=>participants.map(x=>x.position).join(':');
@@ -67,4 +67,22 @@ export function studyClashContext(pillars,first,second){
   'Where do disagreement and cooperation coexist, and what agreed practice makes cooperation possible?');
  return output(pair,'localized','no-repeat-or-connection-detected-in-this-profile',evidence,
   'What is specific to this setting, and what would show that the disagreement does not generalize?');
+}
+
+
+const hourBranches=Object.freeze('Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' '));
+
+/** Hypothetical structural hour-branch substitutions, never a reconstruction of a birth time. */
+export function compareUnknownHourBranches(pillars,first,second){
+ const known=studyClashContext(pillars,first,second);
+ if(known.reason!=='unknown-position-can-change-context'||
+    known.evidence.unknownPositions.length!==1||known.evidence.unknownPositions[0]!=='hour')return null;
+ const byReason=new Map();
+ for(const branch of hourBranches){
+  const hypothetical={...pillars,hour:{branch}};
+  const result=studyClashContext(hypothetical,first,second);
+  if(!byReason.has(result.reason))byReason.set(result.reason,{reason:result.reason,branches:[]});
+  byReason.get(result.reason).branches.push(branch);
+ }
+ return {status:'hypothetical-only',profile:CLASH_CONTEXT_PROFILE,knownStatus:known.status,groups:[...byReason.values()]};
 }

@@ -1,5 +1,5 @@
 import {chart,ZONES} from './index.mjs';
-import {studyClashContext} from './clash-context.mjs';
+import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 const names={
  'repeat-and-connection-share-an-endpoint':'Repeat and connection meet at one position',
@@ -23,7 +23,8 @@ const panel=(item,num)=>{
   a.append(el('h3','Birth input needs attention'),status);
   return a;
  }
- const result=studyClashContext(c.pillars,...document.querySelector('#focus').value.split(':'));
+ const selected=document.querySelector('#focus').value.split(':');
+ const result=studyClashContext(c.pillars,...selected);
  if(c.pillars)a.append(el('p',c.zone+' · '+Object.entries(c.pillars).map(([pos,p])=>pos+': '+(p?.branch??'unknown')).join(' / ')));
  else a.append(el('p',c.zone+' · More than one set of natal pillars is possible.'));
  const focus=result.evidence.fixedClash[0];
@@ -46,6 +47,19 @@ const panel=(item,num)=>{
  }
  if(result.question)a.append(el('h4','Question to explore'),el('p',result.question));
  else if(result.status==='withheld')a.append(el('p','Known structure remains visible where available. Missing information can change the interpretation, so no reflection question is selected.'));
+ if(result.reason==='unknown-position-can-change-context'){
+  const alternatives=compareUnknownHourBranches(c.pillars,...selected);
+  if(alternatives){
+   const possibilities=el('details');possibilities.className='study-outside';
+   possibilities.append(el('summary','What a missing hour could change'),
+    el('p','The twelve hour branches below are hypothetical choices with the known pillars held fixed. They are not estimated times, odds, or a basis for selecting a question.'));
+   const rows=el('dl');
+   for(const group of alternatives.groups){
+    rows.append(el('dt',names[group.reason]??group.reason),el('dd',group.branches.join(' / ')));
+   }
+   possibilities.append(rows);a.append(possibilities);
+  }
+ }
  a.append(el('small','Rule profile: '+result.profile));
  return a;
 };
