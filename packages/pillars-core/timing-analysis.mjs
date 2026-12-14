@@ -1,5 +1,6 @@
-import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,tenGodFor,wolunFor} from './index.mjs';
+import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
+import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
 const positions=['year','month','day','hour'];
@@ -115,7 +116,7 @@ function longerBranchGroups(layers,anchors){
 }
 
 /** Inspect two distinct period signs and one confirmed birth branch at a named observation. */
-function branchGroupsAcrossPeriods(observed,{known,unsettled},mode){
+function branchGroupsAcrossPeriods(observed,{known,unsettled},mode,getCandidates){
  const [first,second]=Object.values(observed);
  const natal=new Set(known.map(x=>x.sign));
  const groups=new Map();
@@ -130,21 +131,28 @@ function branchGroupsAcrossPeriods(observed,{known,unsettled},mode){
    // Each unchecked birth position could account for at most one distinct missing branch.
    // These are bounds only; they do not assert all birth-clock completions are possible.
    const neededPeriodSigns={minimum:Math.max(0,addedBy.length-unsettled.length),maximum:addedBy.length};
-   const item=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,status,addedBy,neededPeriodSigns,anchors:[]};
+   let item=groups.get(key);
+   if(!item){
+    item={id:rule.id,label:rule.label,signs:rule.signs,status,addedBy,neededPeriodSigns,anchors:[]};
+    if(getCandidates&&status==='natal-completeness-unknown'){
+     const named=namedNeedsForClockCandidates(getCandidates(),known,observed,rule.signs);
+     if(named)item.namedPeriodNeeds=named;
+    }
+   }
    item.anchors.push(anchor);groups.set(key,item);
   }
  }
  return {observed,groups:[...groups.values()],unsettled,coverage:{checked:known.length,total:positions.length}};
 }
 
-function concurrentSolarBranchGroups(layers,anchors){
- return branchGroupsAcrossPeriods({seun:layers.seun.pillar.branch,wolun:layers.wolun.pillar.branch},anchors,'solar');
+function concurrentSolarBranchGroups(layers,anchors,getCandidates){
+ return branchGroupsAcrossPeriods({seun:layers.seun.pillar.branch,wolun:layers.wolun.pillar.branch},anchors,'solar',getCandidates);
 }
 
 /** Compare Ilun with one observed solar layer at a time; never add to the daily score. */
-function dailySolarBranchGroups(layers,anchors){
+function dailySolarBranchGroups(layers,anchors,getCandidates){
  return Object.fromEntries(['seun','wolun'].map(level=>[level,
-  branchGroupsAcrossPeriods({[level]:layers[level].pillar.branch,ilun:layers.ilun.pillar.branch},anchors,'daily-context')]));
+  branchGroupsAcrossPeriods({[level]:layers[level].pillar.branch,ilun:layers.ilun.pillar.branch},anchors,'daily-context',getCandidates)]));
 }
 function observedDaeunBranchGroups(layers,anchors){
  const {direction,order,observationPeriod}=layers.daeun;
@@ -350,6 +358,14 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
  const reading=chart({...input,daeunDirection:direction});
  const branchAnchors=timingBranchAnchors(reading);
+ // Lazy and shared by the current-observation comparisons only. The untimed chart
+ // does not apply longitude correction, so do not mix it with corrected candidates.
+ let civilCandidates;
+ const getCandidates=()=>{
+  if(civilCandidates!==undefined)return civilCandidates;
+  if(birthTime||birthLongitude!=null&&birthLongitude!=='')return civilCandidates=null;
+  return civilCandidates=natalClockCoverageFor(input).charts;
+ };
  const timing=alignedNatalPeriods({...input,ilunDate:observation.date,ilunTime:observation.time??'',ilunFold:observation.fold??''});
  const chosen=reading.daeun?.periods.find(r=>r.order===order);
  const chosenBounds=daeunReferenceBounds(reading.daeun,chosen);
@@ -374,5 +390,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
 }
