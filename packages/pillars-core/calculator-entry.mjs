@@ -2690,6 +2690,9 @@ const dateReviewForm=get('date-review-form');
 const dateReviewStatus=get('date-review-status');
 const dateReviewResults=get('date-review-results');
 dateReviewForm.elements.zone.replaceChildren(...[...form.elements.zone.children].map(o=>o.cloneNode(true)));
+dateReviewForm.elements.viewerZone.append(...[...dateReviewForm.elements.zone.children].map(o=>o.cloneNode(true)));
+for(const option of dateReviewForm.elements.viewerZone.querySelectorAll('[selected]'))option.removeAttribute('selected');
+dateReviewForm.elements.viewerZone.value='';
 let dateReviewZoneIsSeparate=false;
 dateReviewForm.elements.zone.addEventListener('change',()=>{dateReviewZoneIsSeparate=true;});
 const dateReviewReasons={
@@ -2861,6 +2864,22 @@ function dateFitTrace(row){
  return section;
 }
 
+function showViewerDateClock(clock,row){
+ const section=node('section',null,'marker-lens');
+ section.dataset.dateViewerClock=clock.viewerZone;
+ const title=node('h4','Same instants in '+clock.viewerZone);
+ const endpoint=({date,time,offsetSeconds})=>{
+  const two=n=>String(n).padStart(2,'0');
+  const sign=offsetSeconds<0?'-':'+',offset=Math.abs(offsetSeconds);
+  const hours=two(Math.floor(offset/3600)),minutes=two(Math.floor(offset/60)%60),seconds=offset%60;
+  return date+' '+(time.endsWith(':00')?time.slice(0,5):time)+' (UTC'+sign+hours+':'+minutes+(seconds?':'+two(seconds):'')+')';
+ };
+ section.append(title,node('p','Start: '+endpoint(row.viewerClock.start)));
+ if(clock.windowEnd)section.append(node('p',row.viewerClock.end?'End: '+endpoint(row.viewerClock.end):'End: not yet confirmed.'));
+ section.append(node('p','For coordination only. Date rules and availability still use '+clock.zone+'.'));
+ return section;
+}
+
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
  clearDateReview();
@@ -2889,6 +2908,7 @@ dateReviewForm.addEventListener('submit',event=>{
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
    detail.append(dateFitTrace(row));
    if(row.window)detail.append(endOfDateTrace(clock,row));
+   if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
    if(row.status==='reviewed'){
     detail.open=first;first=false;
