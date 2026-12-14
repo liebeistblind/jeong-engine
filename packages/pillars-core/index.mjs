@@ -362,7 +362,7 @@ export function compareTimingEndpoints(birth,observationA,observationB){
   return [name,{a:first.pillar,b:second.pillar,samePillar:first.pillar.pillar===second.pillar.pillar,
    positions:timingEvidenceDifference(first,second,key)}];
  }));
- return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},layers};
+ return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},sameInstant:a.observationUtc===b.observationUtc,layers};
 }
 
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){

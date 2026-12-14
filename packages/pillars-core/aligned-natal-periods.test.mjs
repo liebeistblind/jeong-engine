@@ -75,3 +75,24 @@ test('Endpoint comparisons separate retained evidence from evidence at only one 
  assert.deepEqual(unresolved.hour,{status:'unknown'});
  assert.equal(unresolved.year.status,'compared');
 });
+
+test('Endpoint identity follows UTC instants, not repeated clock labels',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Australia/Adelaide'};
+ const a={date:'2009-04-05',time:'02:04',fold:'earlier'};
+ const b={...a,fold:'later'};
+ const distinct=compareTimingEndpoints(birth,a,b);
+ assert.equal(distinct.sameInstant,false);
+ assert.equal(distinct.layers.wolun.samePillar,false);
+ assert.equal(distinct.layers.ilun.samePillar,true);
+ assert.equal(Date.parse(distinct.b.utc)-Date.parse(distinct.a.utc),3600000);
+ assert.throws(()=>compareTimingEndpoints(birth,a,{...b,fold:''}),/occurred twice/);
+ const exact=compareTimingEndpoints(birth,a,a);
+ assert.equal(exact.sameInstant,true);
+ assert.ok(Object.values(exact.layers).every(layer=>layer.samePillar&&
+  Object.values(layer.positions).every(row=>row.onlyA.length===0&&row.onlyB.length===0)));
+ const noon={date:a.date};
+ const explicit={...noon,time:'12:00'};
+ const sameNoon=compareTimingEndpoints(birth,noon,explicit);
+ assert.equal(sameNoon.sameInstant,true);
+ assert.notEqual(sameNoon.a.timeMode,sameNoon.b.timeMode);
+});

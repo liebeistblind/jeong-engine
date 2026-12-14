@@ -648,13 +648,15 @@ function alignedNatalComparison(input){
 }
 
 function renderTimingEndpointRows(result,zone,output){
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23'});
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  const clock=x=>fmt.format(new Date(x.utc))+(x.timeMode==='local-noon'?' (local noon reference)':'');
  const when=node('dl',null,'aligned-time-rows');
  for(const [key,endpoint] of [['A',result.a],['B',result.b]]){
   const row=node('div');row.append(node('dt','Observation '+key),node('dd',clock(endpoint)+' · '+zone));when.append(row);
  }
  output.append(when);
+ if(result.sameInstant)output.append(node('p','A and B refer to the same instant. There is no timing difference between these observations.','marker-lens'));
  for(const [kind,label,signKey] of [['seun','Seun · Year','annualSign'],['wolun','Wolun · Solar month','periodSign'],['ilun','Ilun · Day','periodSign']]){
   const layer=result.layers[kind], section=node('section',null,'endpoint-layer');
   const title=node('h3',label);
@@ -698,6 +700,13 @@ function timingEndpointComparison(input){
  const status=node('p');status.setAttribute('role','status');
  const results=node('div',null,'endpoint-results');
  detail.append(controls,status,results);
+ const invalidate=()=>{
+  if(!status.textContent)return;
+  results.replaceChildren();
+  status.textContent='Observation B changed. Compare observations to refresh.';
+ };
+ controls.addEventListener('input',invalidate);
+ controls.addEventListener('change',invalidate);
  controls.addEventListener('submit',event=>{
   event.preventDefault();results.replaceChildren();status.textContent='';
   try{
