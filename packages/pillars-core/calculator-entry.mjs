@@ -2333,13 +2333,30 @@ function endOfDateTrace(clock,window){
  return p;
 }
 
-function dateEndpointEvidence(window){
+function dateEndpointEvidence(window,zone){
  const view=node('div',null,'date-endpoint-evidence');
  if(window.status==='different-at-endpoints'){
   view.append(node('p','Different pillars at the two checked times; interpret them separately.','marker-lens'));
   const list=node('ul');
   for(const r of window.changed)list.append(node('li',timingLabels[r.level]+': '+r.before+' → '+r.after));
   view.append(list);
+  const cutovers=new Map();
+  for(const {boundary,level} of window.changed){
+   if(!boundary)continue;
+   const entry=cutovers.get(boundary.utc)??{...boundary,levels:[]};
+   entry.levels.push(timingLabels[level]);cutovers.set(boundary.utc,entry);
+  }
+  if(cutovers.size){
+   const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',
+    second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+   const times=node('ul',null,'date-window-boundaries');
+   for(const boundary of [...cutovers.values()].sort((a,b)=>a.utc.localeCompare(b.utc))){
+    const item=node('li',boundary.name+' ('+boundary.levels.join(' and ')+'): ');
+    const stamp=node('time',fmt.format(new Date(boundary.utc)));
+    stamp.dateTime=boundary.utc;item.append(stamp);times.append(item);
+   }
+   view.append(times);
+  }
  }else if(window.status==='same-at-endpoints'){
   view.append(node('p','The Seun, Wolun and Ilun pillars agree at the two checked times. This does not establish an all-day result.','marker-lens'));
  }else if(window.status==='unresolved'){
@@ -2466,7 +2483,7 @@ dateReviewForm.addEventListener('submit',event=>{
       candidateSignTrace('stem',data.evidence.stem),candidateSignTrace('branch',data.evidence.branch));
      list.append(card);
     }
-    if(row.window)tradition.append(dateEndpointEvidence(row.window));
+    if(row.window)tradition.append(dateEndpointEvidence(row.window,clock.zone));
     tradition.append(list);detail.append(tradition);
    }
    dateReviewResults.append(detail);
