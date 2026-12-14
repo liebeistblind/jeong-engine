@@ -481,6 +481,19 @@ export function hyosinPrincipalFor(stem,branch,includeDirect=true){
  return {stem:principal.stem,role:role.label,match:role.id==='indirect-resource'||(includeDirect&&role.id==='direct-resource')};
 }
 
+function birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc){
+ const thresholdLocal=dayRule==='late-rat'?'23:00':'00:00';
+ const common={civilDate:birthDate,zone,thresholdLocal,longitudeCorrectionSeconds:null};
+ if(birthUtc===null)return {...common,status:'unknown-time',civilTime:null,utc:null,utcOffsetSeconds:null,
+  selectedOccurrence:null,dayPillarDate:null};
+ const wall=parts(birthUtc,zone);
+ const rollover=dayRule==='late-rat'&&birthTime>='23:00';
+ return {...common,status:'resolved',civilTime:birthTime,utc:new Date(birthUtc).toISOString(),
+  utcOffsetSeconds:(wall-birthUtc)/1000,
+  selectedOccurrence:fold&&utcOptions(birthDate,birthTime,zone).length>1?fold:null,
+  dayPillarDate:new Date(wall+(rollover?DAY:0)).toISOString().slice(0,10)};
+}
+
 export function chart(input){
   const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection='',seunYear='',wolunYear='',wolunOrdinal='',ilunDate='',ilunTime='',ilunFold=''}=input??{};
   readCivil(birthDate,birthTime||'00:00');
@@ -493,7 +506,7 @@ export function chart(input){
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:CORE_VERSION,calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
+  const base={version:CORE_VERSION,calendar:'Gregorian',zone,dayRule,birthClock:birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc),alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
   if(!selection.pillars){
     const candidateAgreement=commonNatalPositions(selection.candidates);
     function partialOverlay(overlay,signKey){
