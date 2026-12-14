@@ -202,3 +202,7 @@ For each single solar-term bracket, Forward measures to the next term and Revers
 ### Daily pillar calendar
 
 `dailyCalendarFor({year,month,zone,dayRule,natalDayStem})` creates the ordered Gregorian civil days of a month. Each row contains a weekday, any available Korean lunar label (including the leap flag) and the day pillar at a unique local noon. A missing or repeated noon is disclosed rather than resolved by guessing. Solar terms are placed by their actual local dates and marked as a solar-month boundary or middle term; displaying the middle terms has no effect on natal month calculation. If a confirmed natal stem is provided, the day stem and the branch principal hidden stem can each be compared with it for separate Ten Gods labels.
+
+`chartAtCalendarDay(chartInput,calendar,day)` takes a selected day from that calendar result and reproduces its unique local-noon Ilun in the same zone and day-boundary convention. It rejects a stale zone, a day not from that calendar, or an unavailable noon.
+
+The Ilun result's `fields` adds the period branch's hidden stems, named natal anchors, visible and hidden Ten Gods, both Twelve Stages conventions, and Day- and Year-anchored Twelve Branch Markers. An unsettled natal Day Stem withholds the Ten Gods and Twelve Stages. Missing Day or Year branch separately withholds its marker. These are named comparison fields, not a composite interpretation.
