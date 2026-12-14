@@ -1896,6 +1896,47 @@ function renderLongBranchGroups(view){
  return details;
 }
 
+function renderObservedDaeunGroups(view){
+ const details=node('details',null,'tg-trace');details.id='observed-daeun-trios';
+ details.dataset.observedDaeunState=view.status;
+ details.append(node('summary','Check the decade that contains the observation'));
+ if(view.status!=='compared'){
+  const state={'before-birth':'The observation is before this birth.',
+   'before-first':'The observation is before the first modeled decade in this sequence.',
+   'after-coverage':'The observation is beyond the modeled decades in this sequence.',
+   'birth-time-required':'No decade can be located in this sequence without a resolved birth time.'};
+  details.append(node('p',state[view.status]??'No modeled decade was located for this observation.','marker-lens'));
+  return details;
+ }
+ const p=node('p','In the selected '+view.direction+' sequence, modeled decade '+view.period.order+' supplies '+view.period.branch+'.','marker-lens');
+ p.dataset.observedDaeunPeriod=view.period.order;details.append(p);
+ details.append(node('p',view.period.order!==view.referenceOrder?
+  'The chosen reference remains decade '+view.referenceOrder+' and is not used here.':
+  'The chosen reference is the same decade. These are observed-period comparisons.','marker-lens'));
+ const states={'already-natal':'Already present at birth.',
+  'one-modeled-layer-suffices':'One of the two periods supplies the missing branch.',
+  'both-modeled-layers-needed':'Both periods supply different branches missing at birth.',
+  'natal-completeness-unknown':'An unsettled birth position can change the exact contribution.'};
+ for(const [level,result] of Object.entries(view.comparisons)){
+  const section=node('section');section.dataset.observedDaeunComparison=level;
+  section.append(node('h4','Modeled Daeun with '+timingLabels[level]));
+  section.append(node('p','Daeun '+result.observed.daeun+'; '+timingLabels[level]+' '+result.observed[level]+
+   '. Checked '+result.coverage.checked+' of '+result.coverage.total+' birth positions.','marker-lens'));
+  if(!result.groups.length){section.append(node('p','No supported group among the confirmed positions.','marker-lens'));details.append(section);continue;}
+  const list=node('ul');
+  for(const row of result.groups){
+   const line=node('li');line.dataset.observedDaeunGroup=row.status;
+   const link=node('a',row.label,'theory-link');link.href='natal-interactions.html#'+row.id;
+   line.append(link,': '+row.signs.join(' / ')+'. '+states[row.status]);
+   line.append(node('p','Birth: '+row.anchors.map(a=>positionName(a.position)+' '+a.sign).join('; ')+'.','marker-lens'));
+   list.append(line);
+  }
+  section.append(list);details.append(section);
+ }
+ details.append(node('p','This uses an explicit sequence convention, not a prediction. It does not combine these pairs with the daily score.','marker-lens'));
+ return details;
+}
+
 function renderLongFlow(view){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
@@ -1916,7 +1957,9 @@ function renderLongFlow(view){
   details.append(list);
  }
  details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
- block.append(details,renderLongBranchGroups(view.branchGroups),renderConcurrentSolarGroups(view.concurrentSolarGroups),renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
+ block.append(details,renderLongBranchGroups(view.branchGroups),renderConcurrentSolarGroups(view.concurrentSolarGroups));
+ if(view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
+ block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 function renderSolarRoleTransition(view){
  const section=node('div');section.dataset.solarRoleTransition=view.status;
