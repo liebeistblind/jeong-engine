@@ -1,4 +1,4 @@
-import {chart,ZONES,compareSharedPositions,compareParallelPositions,compareDayBoundaryPolicies,compareChartsAtObservation} from './index.mjs';
+import {chart,ZONES,compareSharedPositions,compareParallelPositions,compareDayBoundaryPolicies,compareChartsAtObservation,utcOptions} from './index.mjs';
 import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 import {CLASH_LENS_LABELS,readClashLens,reflectionForClash} from './clash-context-lenses.mjs';
@@ -268,12 +268,34 @@ observationForm.addEventListener('submit',event=>{
  currentObservation=Object.fromEntries(new FormData(observationForm));
  renderSharedObservation();
 });
+const observationFold=observationForm.elements.fold;
+const foldControl=document.querySelector('#observation-fold-control');
+let observationClockKey=null;
+function syncObservationOccurrences(){
+ const {date,time,zone}=Object.fromEntries(new FormData(observationForm));
+ const key=[date,time,zone].join('|');
+ if(key!==observationClockKey)observationFold.value='';
+ observationClockKey=key;
+ let instants=[];
+ if(date&&time)try{instants=utcOptions(date,time,zone);}catch{}
+ const repeated=instants.length>1;
+ foldControl.hidden=!repeated;
+ observationFold.disabled=!repeated;
+ if(!repeated)return;
+ const formatter=new Intl.DateTimeFormat('en',{timeZone:zone,timeZoneName:'shortOffset'});
+ for(const [value,title,instant] of [['earlier','Earlier occurrence',instants[0]],['later','Later occurrence',instants.at(-1)]]){
+  const offset=formatter.formatToParts(instant).find(part=>part.type==='timeZoneName')?.value;
+  observationFold.querySelector('[value="'+value+'"]').textContent=title+' ('+offset+')';
+ }
+}
 observationForm.addEventListener('input',()=>{
+ syncObservationOccurrences();
  if(!currentObservation)return;
  currentObservation=null;
  renderSharedObservation();
  observationContext.textContent='Observation edited. Compare again to see the new evidence.';
 });
+syncObservationOccurrences();
 observationLab.addEventListener('toggle',renderSharedObservation);
 boundaryLab.addEventListener('toggle',renderDayBoundary);
 boundaryTarget.addEventListener('change',renderDayBoundary);

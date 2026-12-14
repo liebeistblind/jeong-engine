@@ -14,3 +14,4 @@
 .study-timing-layer h3{font-size:1.15rem;margin:.3rem 0 .65rem;color:var(--moss)}
 .study-timing-layer .study-card h4{border:0;margin:0 0 .6rem;padding:0}
 #shared-observation-context{overflow-wrap:anywhere}.study #shared-observation-error{color:var(--accent)}
+#observation-fold-control[hidden]{display:none}
