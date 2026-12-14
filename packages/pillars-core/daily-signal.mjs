@@ -25,7 +25,7 @@ export function dailySignalFor(natal,period){
 
 /** A change in confirmed matched locations; not a change in the odds of a good outcome. */
 export function compareDailySignals(a,b){
- const summary=({score,activated,confirmed,possible})=>({score,activated,confirmed,possible});
+ const summary=({score,activated,confirmed,possible,possibleScoreRange})=>({score,activated,confirmed,possible,possibleScoreRange});
  const right=new Map(b.checks.map(row=>[row.position+':'+row.axis,row]));
  const changedAtBoth=[];
  const positions=a.checks.map(row=>{

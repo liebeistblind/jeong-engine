@@ -75,3 +75,17 @@ test('Different branches can use the same rule at the same known location even w
   b:{natal:'Ja',observed:'Jin',rules:[{id:'half-combination',label:'Half combination'}]},
  }]);
 });
+
+test('Daily observations keep bounds for known partial counts without inventing a score or delta',()=>{
+ const natal={day:{branch:'Sin'}};
+ const a=dailySignalFor(natal,{stem:'Gap',branch:'Myo'});
+ const b=dailySignalFor(natal,{stem:'Gap',branch:'In'});
+ const r=compareDailySignals(a,b);
+ assert.equal(r.delta,null);
+ assert.deepEqual(r.a.possibleScoreRange,{min:0,max:7});
+ assert.deepEqual(r.b.possibleScoreRange,{min:1,max:8});
+ assert.equal(r.a.confirmed,1);assert.equal(r.b.confirmed,1);
+ const noData=dailySignalFor({}, {stem:'Gap',branch:'In'});
+ assert.equal(compareDailySignals(noData,b).a.possibleScoreRange,null);
+ assert.equal(compareDailySignals(noData,b).a.confirmed,0);
+});

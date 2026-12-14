@@ -1354,10 +1354,16 @@ function dailySignalChange(view){
  const block=node('section',null,'hidden-card');block.id='ilun-activation-change';
  const title=node('h4','Daily activation at A and B');title.id='ilun-activation-change-title';
  block.setAttribute('aria-labelledby',title.id);
- const points=data=>data.score===null?data.activated+' active in '+data.confirmed+' checked':data.score+' / '+data.possible;
+ const points=data=>data.score!==null?data.score+' / '+data.possible:
+  data.confirmed?data.activated+' active in '+data.confirmed+' checked':'No confirmed checks';
  const scores=node('dl',null,'birth-date-pair');
  scores.append(node('dt','Observation A'),node('dd',points(view.a)),node('dt','Observation B'),node('dd',points(view.b)));
  block.append(title,scores);
+ for(const [label,data] of [['A',view.a],['B',view.b]]){
+  const range=data.possibleScoreRange;
+  if(range)block.append(node('p','Observation '+label+': bounds '+range.min+' to '+range.max+' of '+data.possible+' possible matched locations.','marker-lens'));
+ }
+ if(view.a.possibleScoreRange||view.b.possibleScoreRange)block.append(node('p','The bounds leave birth signs unchecked. They are not a score or a list of all attainable totals.','marker-lens'));
  const {delta}=view;
  const direction=delta>0?'more':'fewer';
  const changed=view.positions.filter(x=>x.status==='only-a'||x.status==='only-b');
@@ -1582,7 +1588,11 @@ function renderDailySignal(signal,slot){
   signal.status==='partial'?signal.activated+' active, '+signal.confirmed+' of '+signal.possible+' checked':
    'Not enough confirmed birth signs';
  card.append(node('p',headline),node('p','This counts where the day touches the birth chart. A higher score means more matched locations, not a better or worse day.','marker-lens'));
- if(signal.status==='partial')card.append(node('p','Overall score withheld; some birth signs are unresolved.','marker-lens'));
+ if(signal.status==='partial'){
+  const {min,max}=signal.possibleScoreRange;
+  card.append(node('p','Overall score withheld; some birth signs are unresolved.','marker-lens'),
+   node('p','Bounds: '+min+' to '+max+' of '+signal.possible+' possible matched locations. No missing signs were filled in.','marker-lens'));
+ }
  const lesson=node('a','See how two days can have the same score','theory-link');
  lesson.href='ilun.html#activation-score';
  card.append(lesson);
