@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {reviewCandidateDates} from './date-review.mjs';
 import {resolvePlannerReadyClock,dateFitForClockReadiness} from './date-ready-clock.mjs';
 
 const d={date:'2024-11-03',time:'01:20',zone:'America/New_York'};
@@ -22,8 +23,6 @@ test('Earlier ready date and candidate date labels do not override a real overni
 });
 
 
-import {reviewCandidateDates} from './date-review.mjs';
-
 const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const repeated={start:'2024-11-03',end:'2024-11-03',zone:'America/New_York',
  time:'01:10',fold:'later',readyFrom:'2024-11-03',readyTime:'01:20'};
@@ -38,6 +37,9 @@ test('Candidate review resolves readiness independently, without using the viewe
  assert.equal(rejected.rows[0].status,'excluded');
  assert.equal(rejected.rows[0].reason,'readiness-before-time');
  assert.equal(rejected.rows[0].layers,null);
+ assert.equal(rejected.rows[0].excludedStartClock.offsetSeconds,-18000);
+ assert.equal(rejected.rows[0].excludedStartClock.time,'01:10:00');
+ assert.equal(rejected.rows[0].viewerClock,null);
  assert.deepEqual(accepted.rows[0].viewerClock,plain.rows[0].viewerClock);
  assert.deepEqual(accepted.rows[0].layers,plain.rows[0].layers);
  assert.equal(plain.plan.readyClock,undefined);

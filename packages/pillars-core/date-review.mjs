@@ -59,7 +59,8 @@ export function reviewCandidateDates(birth,options={}){
   if(clockIssue)return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue)};
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   fit=dateFitForClockReadiness(fit,ready,utc);
-  if(fit.status==='outside-plan')return {...base,utc,status:'excluded',reason:fit.needs[0].id,fit};
+  if(fit.status==='outside-plan')return {...base,utc,status:'excluded',reason:fit.needs[0].id,fit,
+   excludedStartClock:civilClockAt(Date.parse(utc),zone)};
   const clock={time:reference,windowEnd,zone,dayRule,endFold,endDayOffset};
   const window=dateWindowEnd(date,clock,utc);
   // Project only resolved UTC endpoints; the second clock does not change review evidence.

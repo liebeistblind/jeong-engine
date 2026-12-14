@@ -2935,6 +2935,9 @@ function dateFitTrace(row){
   section.append(node('p','No additional scheduling preference was specified.','marker-lens'));
   return section;
  }
+ if(row.excludedStartClock){
+  section.append(node('p','Candidate start: '+dateClockLabel(row.excludedStartClock)+'.','marker-lens'));
+ }
  const list=node('ul');
  for(const fact of [...row.fit.needs,...row.fit.reasons])list.append(node('li',fact.text));
  section.append(list);
