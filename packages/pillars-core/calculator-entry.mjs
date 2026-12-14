@@ -1970,12 +1970,45 @@ function renderSolarTrioChanges(view){
  return section;
 }
 
+function renderConcurrentSolarTransition(view){
+ const details=node('details',null,'tg-trace');details.dataset.concurrentSolarTransition='true';
+ details.append(node('summary','Year and month contributions at this boundary'));
+ const line=node('p','Immediately before: Seun '+view.before.seun+', Wolun '+view.before.wolun+
+  '. At the cutover: Seun '+view.after.seun+', Wolun '+view.after.wolun+'.','marker-lens');
+ line.dataset.concurrentSolarClocks='true';details.append(line);
+ const coverage=node('p','Checked '+view.coverage.checked+' of '+view.coverage.total+' birth positions. This compares rule evidence, not a change in the birth chart.','marker-lens');
+ details.append(coverage);
+ const statusNote={'already-natal':'Already present at birth.',
+  'one-solar-layer-suffices':'One of the two solar periods supplies an additional sign.',
+  'both-solar-layers-needed':'Both solar periods supply an additional sign.',
+  'natal-completeness-unknown':'Unsettled birth positions can change the exact contribution.'};
+ for(const [lane,label] of [['onlyBefore','Joint match only before'],['onlyAfter','Joint match only after'],['retained','Joint match on both sides']]){
+  const segment=node('section');segment.dataset.concurrentSolarLane=lane;segment.append(node('h4',label));
+  if(!view[lane].length){segment.append(node('p','None among the confirmed positions.','marker-lens'));details.append(segment);continue;}
+  const list=node('ul');
+  for(const row of view[lane]){
+   const item=lane==='retained'?row.after:row;
+   const line=node('li');
+   const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;
+   line.append(link,': '+item.signs.join(' / ')+'. ');
+   line.append(lane==='retained'?'Before: '+statusNote[row.before.status]+' After: '+statusNote[row.after.status]:statusNote[item.status]);
+   if(item.status==='natal-completeness-unknown'&&item.neededSolarSigns.minimum>0){
+    line.append(' At least '+item.neededSolarSigns.minimum+' solar '+(item.neededSolarSigns.minimum===1?'sign is':'signs are')+' still needed.');
+   }
+   list.append(line);
+  }
+  segment.append(list);details.append(segment);
+ }
+ return details;
+}
+
 function renderNextSolarTransitions(transitions,zone){
  const group=node('section',null,'hidden-card'); group.id='next-solar-transitions';
  const title=node('h3','What changes at the next solar term?');title.id='next-solar-transitions-title';
  group.setAttribute('aria-labelledby',title.id);
  group.append(title,node('p','Compare structural matches on either side of the defined calendar boundary. The birth chart and daily score stay separate.','marker-lens'));
- if(transitions.seun.status==='compared'&&transitions.wolun.status==='compared'&&transitions.seun.atUtc===transitions.wolun.atUtc){
+ const sharedBoundary=transitions.seun.status==='compared'&&transitions.wolun.status==='compared'&&transitions.seun.atUtc===transitions.wolun.atUtc;
+ if(sharedBoundary){
   group.append(node('p','Seun and Wolun share this boundary. Their rule traces are still separate.','marker-lens'));
  }
  const example=node('a','See a month that changes without a new year','theory-link');example.href='wolun.html#next-boundary';
@@ -1999,6 +2032,8 @@ function renderNextSolarTransitions(transitions,zone){
    details.append(node('p',text,'marker-lens'));
   }
   details.append(renderSolarRoleTransition(result.roleTransition),renderSolarTrioChanges(result.branchGroupTransition));
+  if(!sharedBoundary||level==='wolun')details.append(renderConcurrentSolarTransition(result.concurrentSolarTransition));
+  else details.append(node('p','The joint year and month comparison is shown once under the Wolun boundary.','marker-lens'));
   const lanes={retained:[],onlyBefore:[],onlyAfter:[]},unknown=[];
   for(const [position,axes] of Object.entries(result.positions))for(const [axis,row] of Object.entries(axes)){
    if(row.status!=='checked'){unknown.push(positionName(position)+' '+axis);continue;}
