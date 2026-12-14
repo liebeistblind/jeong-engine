@@ -82,3 +82,33 @@ test('Hidden Stems retain confirmed branch rosters, not a guessed role or a full
  const resolved=chart({birthDate:'1994-03-18',birthTime:'10:10'});
  assert.equal(resolved.confirmedHiddenStems,undefined);
 });
+
+test('Partial Ten Gods require a confirmed day stem and compare each separately confirmed sign',()=>{
+ for(const [birthDate,dayRule,expected,clocks] of cases){
+  const input={birthDate,dayRule,zone:'Asia/Seoul'};
+  const r=chart(input);
+  assert.equal(r.tenGods,null);
+  assert.equal(r.summary,null);
+  const known=r.confirmedTenGods;
+  if(expected.day==='ambiguous'){
+   assert.equal(known,null);
+   continue;
+  }
+  assert.equal(known.scope,'confirmed-signs-only');
+  assert.equal(known.familyCounts,null);
+  assert.equal(known.anchor.stem,'Mu');
+  for(const time of clocks){
+   const full=chart({...input,birthTime:time}).tenGods;
+   for(const [p,signs] of Object.entries(r.candidateAgreement.signs)){
+    const k=known.byPillar[p],reference=full.byPillar[p];
+    assert.deepEqual(k.targetStatus,{stem:signs.stem.status,branch:signs.branch.status});
+    assert.deepEqual(k.visible,signs.stem.value?reference.visible:null);
+    assert.deepEqual(k.hidden,signs.branch.value?reference.hidden:[]);
+    assert.deepEqual(k.principal,signs.branch.value?reference.principal:null);
+   }
+  }
+ }
+ const resolved=chart({birthDate:'1994-03-18',birthTime:'10:10'});
+ assert.equal(resolved.confirmedTenGods,undefined);
+ assert.ok(resolved.tenGods.familyCounts);
+});

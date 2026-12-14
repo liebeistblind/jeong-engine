@@ -115,3 +115,5 @@ For an unresolved chart, confirmedVoidBranches keeps the old full voidBranches r
 Partial Hidden Stems use a separate confirmedHiddenStems result for unresolved charts. A roster requires only the visible branch, so the engine supplies it when all chart candidates agree on that branch. It does not infer the stem, whole-chart phase counts, or Ten Gods for an ambiguous chart.
 
 When a chart is unresolved, confirmedTwelveStages returns an optional partial view only if the day stem is agreed across all candidates. Each target branch must also be agreed to receive a stage. If the day stem changes, no stage view is inferred. The original full twelveStages result remains null until the chart is resolved.
+
+Partial Ten Gods need a confirmed day stem. The engine compares a visible target stem only if that stem is shared by every candidate, and compares its hidden targets only if the branch is shared. The separate confirmedTenGods result keeps the original full view unset and does not supply family counts.
