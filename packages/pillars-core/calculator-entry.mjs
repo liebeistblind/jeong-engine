@@ -1729,13 +1729,64 @@ function candidateSignTrace(kind,row){
  return group;
 }
 
+const dateFitLabels={
+ 'preferred-fit':'Matches your preferences',possible:'Fits required conditions',
+ 'outside-plan':'Outside your plan','confirm-clock':'Confirm a time',
+};
+function datePlanSummary(r){
+ const wrap=node('section',null,'date-plan-summary');
+ wrap.append(node('h3','Dates that fit your plan'));
+ const preferred=r.rows.filter(row=>row.fit.status==='preferred-fit');
+ const available=r.rows.filter(row=>row.fit.status==='possible');
+ const clock=r.rows.filter(row=>row.fit.status==='confirm-clock').length;
+ const outside=r.rows.filter(row=>row.fit.status==='outside-plan').length;
+ const countText=[preferred.length+' match your preferences',available.length+' other workable',clock+' need a time check',outside+' outside your plan'];
+ wrap.append(node('p',countText.join(' · '),'marker-lens'));
+ if(preferred.length||available.length){
+  const picks=preferred.length?preferred:available;
+  const list=node('ul',null,'date-plan-picks');
+  for(const row of picks){
+   const item=node('li');
+   const link=node('a',row.date,'theory-link');link.href='#date-plan-'+row.date;
+   link.addEventListener('click',event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    const target=get('date-plan-'+row.date);
+    target.open=true;
+    target.querySelector('summary').focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+   });
+   const why=preferred.length?row.fit.reasons.find(r=>r.id==='preferred-weekday')?.text:null;
+   item.append(link,why?' · '+why:' · '+weekdayName[row.weekday]);
+   list.append(item);
+  }
+  wrap.append(list);
+ }else wrap.append(node('p','No workable date under the current settings. Consider another range or check an unresolved clock.','marker-lens'));
+ wrap.append(node('p','This shortlist uses your availability, readiness and preferences. It does not measure the chance of an outcome.','marker-lens'));
+ return wrap;
+}
+
+function dateFitTrace(row){
+ const section=node('section',null,'date-fit-trace');
+ section.append(node('h4',dateFitLabels[row.fit.status]));
+ if(!row.fit.reasons.length&&!row.fit.needs.length){
+  section.append(node('p','No additional scheduling preference was specified.','marker-lens'));
+  return section;
+ }
+ const list=node('ul');
+ for(const fact of [...row.fit.needs,...row.fit.reasons])list.append(node('li',fact.text));
+ section.append(list);
+ return section;
+}
+
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
  clearDateReview();
  const a=dailyCalendarContext?.chartInput;
  if(!a)return;
  try{
-  const opts=Object.fromEntries(new FormData(dateReviewForm));
+  const fields=new FormData(dateReviewForm);
+  const opts={...Object.fromEntries(fields),preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
   const r=reviewCandidateDates(a,opts);
   const clock=r.clock;
   const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
@@ -1744,18 +1795,22 @@ dateReviewForm.addEventListener('submit',event=>{
    '. Day boundary: '+(clock.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.';
   const prompt=node('aside',null,'hidden-card');
   prompt.append(node('h3',r.purpose.label),node('p',r.purpose.question));
-  dateReviewResults.append(prompt);
+  const checks=node('ul');for(const item of r.purpose.checklist)checks.append(node('li',item));
+  prompt.append(checks);dateReviewResults.append(datePlanSummary(r),prompt);
   let first=true;
   for(const row of r.rows){
    const detail=node('details',null,'tg-trace date-review-day');
-   detail.dataset.dateReview=row.date;
-   const suffix=row.status==='reviewed'?'':row.status==='excluded'?' · Excluded':' · Clock or calendar unavailable';
+   detail.dataset.dateReview=row.date;detail.id='date-plan-'+row.date;
+   const suffix=' · '+dateFitLabels[row.fit.status];
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
-   if(row.status!=='reviewed')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
-   else{
+   detail.append(dateFitTrace(row));
+   if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
+   if(row.status==='reviewed'){
     detail.open=first;first=false;
-    detail.append(node('p','Reference: '+row.utc.replace('T',' ').replace('.000Z',' UTC')+
-     '. Birth '+positionName(r.position)+' position; not an all-day reading.','marker-lens'));
+    const tradition=node('details',null,'tg-trace');
+    tradition.append(node('summary','Traditional timing evidence'),
+     node('p','Reference: '+row.utc.replace('T',' ').replace('.000Z',' UTC')+
+      '. Birth '+positionName(r.position)+' position. These rule checks are not an all-day reading or a measure of risk.','marker-lens'));
     const list=node('div',null,'hidden-pillars date-review-periods');
     for(const [level,data] of Object.entries(row.layers)){
      const card=node('article',null,'hidden-card');
@@ -1764,7 +1819,7 @@ dateReviewForm.addEventListener('submit',event=>{
       candidateSignTrace('stem',data.evidence.stem),candidateSignTrace('branch',data.evidence.branch));
      list.append(card);
     }
-    detail.append(list);
+    tradition.append(list);detail.append(tradition);
    }
    dateReviewResults.append(detail);
   }
