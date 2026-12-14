@@ -15,6 +15,9 @@ const hyeonchimPairs=new Set([
 ]);
 const hyeonchimStems=new Set(['Gap','Sin']);
 const hyeonchimBranches=new Set(['Myo','O','Mi','Sin']);
+export const HYOSIN_PROFILE='kr-hyosin-twelve-fixed-pairs@1';
+export const HYOSIN_RESOURCE_COMPARISON='kr-hyosin-own-stem-principal-resource@1';
+const hyosinPairs=new Set(['Gap Hae','Eul Ja','Byeong In','Jeong Myo','Mu Sa','Gi O','Gyeong Jin','Gyeong Sul','Sin Mi','Sin Chuk','Im Sin','Gye Yu']);
 const positions=['year','month','day','hour'];
 
 function matchPair(pillar,roster){
@@ -41,7 +44,7 @@ function compareWrittenSigns(pillars){
  return {profile:HYEONCHIM_SIGN_COMPARISON,occurrences,unknownPositions,minimum,match};
 }
 
-export function pillarPairMarkersForChart(pillars){
+export function pillarPairMarkersForChart(pillars,readPrincipal=null){
  if(!pillars)return null;
  const compared=matchPair(pillars.day,gwaegangSix);
  return [
@@ -49,5 +52,9 @@ export function pillarPairMarkersForChart(pillars){
   {...marker('gwaegang',GWAEGANG_PROFILE,pillars,gwaegangPairs),
    dayComparison:compared&&{profile:GWAEGANG_DAY_COMPARISON,...compared}},
   {...marker('hyeonchim',HYEONCHIM_PROFILE,pillars,hyeonchimPairs),signComparison:compareWrittenSigns(pillars)},
+  {...marker('hyosin',HYOSIN_PROFILE,pillars,hyosinPairs),principalComparison:readPrincipal?{
+   profile:HYOSIN_RESOURCE_COMPARISON,
+   byPillar:Object.fromEntries(positions.map(p=>[p,pillars[p]?readPrincipal(pillars[p].stem,pillars[p].branch):null])),
+  }:null},
  ];
 }

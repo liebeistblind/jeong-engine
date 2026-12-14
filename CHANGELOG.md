@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.0 — Hyosin
+
+- Compare the fixed twelve-pair roster with a separate pillar-local principal Resource view.
+
 ## 0.35.0 — Yeokma evidence
 
 - Show separate Traveling Horse traces for day and year groups, the auxiliary stem roster, and fixed opening branches.

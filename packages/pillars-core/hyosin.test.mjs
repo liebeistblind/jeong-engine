@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {chart,hyosinPrincipalFor,HYOSIN_PROFILE} from './index.mjs';
+import {pillarPairMarkersForChart} from './pillar-pair-markers.mjs';
+
+const row=list=>list.find(m=>m.id==='hyosin');
+test('Eight fixed Hyosin entries are reachable in the valid sixty-pair cycle',()=>{
+ const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
+ const branches='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
+ const hit=[],disagreement=[];
+ for(let i=0;i<60;i++){
+  const stem=stems[i%10],branch=branches[i%12],pair=stem+' '+branch;
+  const fixed=row(pillarPairMarkersForChart({day:{stem,branch}})).byPillar.day.match;
+  if(fixed)hit.push(pair);
+  if(fixed!==hyosinPrincipalFor(stem,branch).match)disagreement.push(pair);
+ }
+ assert.equal(row(pillarPairMarkersForChart({})).profile,HYOSIN_PROFILE);
+ assert.deepEqual(hit.sort(),['Byeong In','Jeong Myo','Gyeong Jin','Gyeong Sul','Sin Mi','Sin Chuk','Im Sin','Gye Yu'].sort());
+ assert.deepEqual(disagreement.sort(),['Gap Ja','Eul Hae','Mu O','Gi Sa'].sort());
+});
+test('Pillar-local Resource comparison retains evidence independently of the fixed roster',()=>{
+ const read=birthTime=>row(chart({birthDate:'1998-03-18',birthTime,zone:'Asia/Seoul'}).pillarPairMarkers);
+ const a=read('10:10'),b=read('14:10');
+ assert.equal(a.byPillar.hour.match,false);
+ assert.deepEqual(a.principalComparison.byPillar.hour,{stem:'Byeong',role:'Direct Resource',match:true});
+ assert.equal(b.byPillar.hour.match,true);
+ assert.deepEqual(b.principalComparison.byPillar.hour,{stem:'Gi',role:'Indirect Resource',match:true});
+ assert.equal(read('').byPillar.hour,null);
+ assert.equal(read('').principalComparison.byPillar.hour,null);
+});

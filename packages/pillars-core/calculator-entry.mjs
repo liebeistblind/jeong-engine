@@ -278,7 +278,7 @@ function renderDayStemMarkers(markers){
 function renderPillarPairMarkers(markers){
  const result=get('pillar-pair-marker-results');
  for(const marker of markers){
-  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針']}[marker.id];
+  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針'],hyosin:['Hyosin · Fixed Pairs','hyosin.html','梟神']}[marker.id];
   if(!label)continue;
   const [name,href,characters]=label;
   const card=node('article',null,'hidden-card');
@@ -295,6 +295,16 @@ function renderPillarPairMarkers(markers){
   if(marker.dayComparison){
    const comparison=marker.dayComparison;
    card.append(node('p','Six-pair day comparison: '+comparison.stem+' '+comparison.branch+' · '+(comparison.match?'Match':'No match'),'marker-lens'));
+  }
+  if(marker.principalComparison){
+   const view=node('details');
+   view.append(node('summary','Principal Resource comparison'));
+   const rows=node('ul');
+   for(const [position,entry] of Object.entries(marker.principalComparison.byPillar)){
+    const trace=entry?entry.stem+' · '+entry.role+' · '+(entry.match?'Match':'No match'):'Birth hour unknown';
+    rows.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+trace));
+   }
+   view.append(rows);card.append(view);
   }
   if(marker.signComparison){
    const {occurrences,minimum,match,unknownPositions}=marker.signComparison;
