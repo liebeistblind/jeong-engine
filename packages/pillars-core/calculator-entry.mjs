@@ -436,8 +436,9 @@ function renderPillarPairMarkers(markers){
  get('pillar-pair-markers').hidden=false;
 }
 
-function renderMonthBranchMarkers(markers){
+function renderMonthBranchMarkers(markers,positionStatus=null){
  const result=get('month-branch-marker-results');
+ if(positionStatus)result.append(node('p','All candidates share the month branch. A check needs agreement only on the type of sign it compares.','period-coverage-note'));
  for(const marker of markers){
   const card=node('article',null,'hidden-card');
   const [name,href,characters]={
@@ -453,7 +454,7 @@ function renderMonthBranchMarkers(markers){
   card.append(title,node('p','Month branch: '+marker.anchor.branch+' · Target: '+kind+' '+marker.target.sign,'marker-lens'));
   const rows=node('dl',null,'hidden-roles');
   for(const [position,target] of Object.entries(marker.byPillar)){
-   rows.append(node('dt',position),node('dd',target?target.sign+(target.match?' · Match':' · No match'):'Unknown'));
+   rows.append(node('dt',position),node('dd',target?target.sign+(target.match?' · Match':' · No match'):positionStatus?.[position][marker.target.kind]==='ambiguous'?'Candidates disagree. Comparison withheld.':'Unknown'));
   }
   card.append(rows);result.append(card);
  }
@@ -665,7 +666,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;

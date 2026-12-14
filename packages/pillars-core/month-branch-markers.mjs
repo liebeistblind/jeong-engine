@@ -49,13 +49,27 @@ export function gochosalFor(monthBranch){
  return {id:'gochosal',profile:GOCHOSAL_PROFILE,anchor:{position:'month',branch:monthBranch},target:{kind:'branch',sign}};
 }
 
-export function monthBranchMarkersForChart(pillars){
- return [cheondeokFor,woldeokFor,cheonuiFor,gochosalFor].map(resolve=>resolve(pillars.month.branch)).map(marker=>({
+function monthMarkersFor(monthBranch,targets){
+ return [cheondeokFor,woldeokFor,cheonuiFor,gochosalFor].map(resolve=>resolve(monthBranch)).map(marker=>({
   ...marker,
-  byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>{
-   if(!p)return [position,null];
+  byPillar:Object.fromEntries(Object.entries(targets).map(([position,p])=>{
+   if(!p?.[marker.target.kind])return [position,null];
    const sign=p[marker.target.kind];
    return [position,{sign,match:sign===marker.target.sign}];
   })),
  }));
+}
+
+export function monthBranchMarkersForChart(pillars){
+ return monthMarkersFor(pillars.month.branch,pillars);
+}
+
+export function confirmedMonthBranchMarkersFor(agreement){
+ const monthBranch=agreement?.signs.month.branch.value;
+ if(!monthBranch)return null;
+ const positions=Object.entries(agreement.signs);
+ const map=(rows,key)=>Object.fromEntries(Object.entries(rows).map(([kind,sign])=>[kind,sign[key]]));
+ const targets=Object.fromEntries(positions.map(([position,rows])=>[position,map(rows,'value')]));
+ const positionStatus=Object.fromEntries(positions.map(([position,rows])=>[position,map(rows,'status')]));
+ return {markers:monthMarkersFor(monthBranch,targets),positionStatus};
 }

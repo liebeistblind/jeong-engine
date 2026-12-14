@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chart,hiddenStemsFor} from './index.mjs';
 import {commonNatalPositions} from './natal-confirmation.mjs';
+import {confirmedMonthBranchMarkersFor} from './month-branch-markers.mjs';
 
 const common={zone:'Asia/Seoul',seunYear:2024,wolunYear:2024,wolunOrdinal:3,ilunDate:'2024-04-14',ilunTime:'12:00'};
 const cases=[
@@ -178,4 +179,26 @@ test('Day-stem marker rosters retain confirmed targets and independent interpret
   }
  }
  assert.equal(chart({...input,dayRule:'late-rat'}).confirmedDayStemMarkers,null);
+});
+
+test('Month-branch markers compare the confirmed sign of the required type',()=>{
+ const input={birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const partial=chart(input);
+ assert.equal(partial.monthBranchMarkers,null);
+ const {markers,positionStatus}=partial.confirmedMonthBranchMarkers;
+ const full=chart({...input,birthTime:'10:10'}).monthBranchMarkers;
+ assert.deepEqual(markers.map(({id,target})=>[id,target.kind]),[
+  ['cheondeok','branch'],['woldeok','stem'],['cheonui','branch'],['gochosal','branch']]);
+ for(const [i,m] of markers.entries()){
+  for(const [p,states] of Object.entries(positionStatus)){
+   assert.deepEqual(m.byPillar[p],states[m.target.kind]==='confirmed'?full[i].byPillar[p]:null);
+  }
+ }
+ assert.equal(chart({birthDate:'2024-03-05',zone:'Asia/Seoul'}).confirmedMonthBranchMarkers,null);
+ const pair=(stem,branch)=>({stem,branch,pillar:stem+' '+branch});
+ const month=pair('Eul','Myo');
+ const sameBranch=commonNatalPositions([{month,day:pair('Gap','Sin')},{month,day:pair('Mu','Sin')}]);
+ const x=confirmedMonthBranchMarkersFor(sameBranch);
+ assert.deepEqual(x.markers.find(m=>m.id==='cheondeok').byPillar.day,{sign:'Sin',match:true});
+ assert.equal(x.markers.find(m=>m.id==='woldeok').byPillar.day,null);
 });
