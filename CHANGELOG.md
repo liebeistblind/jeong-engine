@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0 — Yangcha and Eumchak
+
+- Keep the day-and-hour Yangcha lookup separate from the all-pillar Eumchak lookup, including explicit out-of-scope positions.
+
 ## 0.36.0 — Hyosin
 
 - Compare the fixed twelve-pair roster with a separate pillar-local principal Resource view.

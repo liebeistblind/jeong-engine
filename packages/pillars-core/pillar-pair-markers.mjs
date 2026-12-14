@@ -18,6 +18,11 @@ const hyeonchimBranches=new Set(['Myo','O','Mi','Sin']);
 export const HYOSIN_PROFILE='kr-hyosin-twelve-fixed-pairs@1';
 export const HYOSIN_RESOURCE_COMPARISON='kr-hyosin-own-stem-principal-resource@1';
 const hyosinPairs=new Set(['Gap Hae','Eul Ja','Byeong In','Jeong Myo','Mu Sa','Gi O','Gyeong Jin','Gyeong Sul','Sin Mi','Sin Chuk','Im Sin','Gye Yu']);
+export const YANGCHA_PROFILE='kr-yangcha-day-hour-pairs@1';
+export const EUMCHAK_PROFILE='kr-eumchak-all-pillar-pairs@1';
+const yangchaPairs=new Set(['Byeong Ja','Byeong O','Im Jin','Im Sul','Mu In','Mu Sin']);
+const eumchakPairs=new Set(['Jeong Chuk','Jeong Mi','Sin Myo','Sin Yu','Gye Sa','Gye Hae']);
+const dayHourScope=new Set(['day','hour']);
 const positions=['year','month','day','hour'];
 
 function matchPair(pillar,roster){
@@ -26,8 +31,8 @@ function matchPair(pillar,roster){
  return {stem,branch,match:roster.has(stem+' '+branch)};
 }
 
-function marker(id,profile,pillars,roster){
- return {id,profile,byPillar:Object.fromEntries(positions.map(p=>[p,matchPair(pillars[p],roster)]))};
+function marker(id,profile,pillars,roster,scope=null){
+ return {id,profile,byPillar:Object.fromEntries(positions.map(p=>[p,scope&&!scope.has(p)?{status:'out-of-scope'}:matchPair(pillars[p],roster)]))};
 }
 
 function compareWrittenSigns(pillars){
@@ -49,6 +54,8 @@ export function pillarPairMarkersForChart(pillars,readPrincipal=null){
  const compared=matchPair(pillars.day,gwaegangSix);
  return [
   marker('baekho',BAEKHO_PROFILE,pillars,baekhoPairs),
+  marker('yangcha',YANGCHA_PROFILE,pillars,yangchaPairs,dayHourScope),
+  marker('eumchak',EUMCHAK_PROFILE,pillars,eumchakPairs),
   {...marker('gwaegang',GWAEGANG_PROFILE,pillars,gwaegangPairs),
    dayComparison:compared&&{profile:GWAEGANG_DAY_COMPARISON,...compared}},
   {...marker('hyeonchim',HYEONCHIM_PROFILE,pillars,hyeonchimPairs),signComparison:compareWrittenSigns(pillars)},

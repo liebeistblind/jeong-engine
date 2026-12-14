@@ -278,7 +278,7 @@ function renderDayStemMarkers(markers){
 function renderPillarPairMarkers(markers){
  const result=get('pillar-pair-marker-results');
  for(const marker of markers){
-  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針'],hyosin:['Hyosin · Fixed Pairs','hyosin.html','梟神']}[marker.id];
+  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針'],hyosin:['Hyosin · Fixed Pairs','hyosin.html','梟神'],yangcha:['Yangcha · Day and Hour','yangcha-eumchak.html','陽差'],eumchak:['Eumchak · All Pillars','yangcha-eumchak.html','陰錯']}[marker.id];
   if(!label)continue;
   const [name,href,characters]=label;
   const card=node('article',null,'hidden-card');
@@ -288,7 +288,7 @@ function renderPillarPairMarkers(markers){
   title.append(link,' ',symbol);
   const list=node('ul');
   for(const [position,target] of Object.entries(marker.byPillar)){
-   const description=target?target.stem+' '+target.branch+' · '+(target.match?'Match':'No match'):'Birth hour unknown';
+   const description=target?.status==='out-of-scope'?'Outside this rule’s scope':target?target.stem+' '+target.branch+' · '+(target.match?'Match':'No match'):'Birth hour unknown';
    list.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+description));
   }
   card.append(title,list);
