@@ -83,11 +83,19 @@ const customCharts={A:null,B:null};
 const customForm=document.querySelector('#custom-chart');
 const customTarget=customForm.elements.namedItem('target');
 const customSubmit=customForm.querySelector('button[type="submit"]');
+const customClear=document.querySelector('#custom-clear'),customState=document.querySelector('#custom-chart-state');
+function syncCustomStatus(){
+ const side=customTarget.value;
+ customClear.hidden=!customCharts[side];
+ customClear.textContent='Use selected Chart '+side+' example';
+ customState.textContent=['A','B'].map(letter=>'Chart '+letter+': '+(customCharts[letter]?'custom input':'example')).join(' · ');
+}
 function syncCustomForm(){
  const side=customTarget.value, saved=customCharts[side];
  const defaults={birthDate:'',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',fold:''};
  for(const [key,value] of Object.entries(defaults))customForm.elements.namedItem(key).value=saved?.[key]??value;
  customSubmit.textContent='Compare as Chart '+side;
+ syncCustomStatus();
 }
 const zones=document.querySelector('#zones');
 for(const zone of ZONES){const option=el('option',zone);option.value=zone;zones.append(option);}
@@ -122,6 +130,7 @@ function render(){
  savedA=readChart(a);savedB=readChart(b);
  document.querySelector('#result').replaceChildren(panel(a,'A',savedA),panel(b,'B',savedB));
  renderSelectedPair();
+ syncCustomStatus();
  if(customCharts.A||customCharts.B){
   shareLink.hidden=true;shareLink.removeAttribute('href');
   shareNote.textContent='Sharing is available for the example charts only. Custom birth input is not included in any link.';
@@ -157,6 +166,12 @@ second.addEventListener('change',()=>{customCharts.B=null;if(customTarget.value=
 focus.addEventListener('change',render);
 lens.addEventListener('change',render);
 customTarget.addEventListener('change',syncCustomForm);
+customClear.addEventListener('click',()=>{
+ customCharts[customTarget.value]=null;
+ syncCustomForm();
+ render();
+ customTarget.focus();
+});
 customForm.addEventListener('submit',event=>{
  event.preventDefault();
  const {target,...date}=Object.fromEntries(new FormData(customForm));
