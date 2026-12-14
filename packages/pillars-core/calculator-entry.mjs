@@ -1394,6 +1394,19 @@ function dailySignalChange(view){
    'There are no confirmed birth signs in common to compare.';
   block.append(node('p',line,'marker-lens'));
  }
+ const sensitivity=view.clockSensitivity;
+ if(sensitivity){
+  const scenario=node('div',null,'marker-lens');
+  scenario.dataset.ilunClockSensitivity='true';
+  const formatted=sensitivity.possibleDifferences.map(n=>n>0?'+'+n:String(n)).join(', ');
+  scenario.append(node('p','Possible differences in matched locations (B minus A): '+formatted+'.'));
+  const clock=sensitivity.clockBasis==='mean-solar'?'birth longitude and time-zone settings':'birth time zone and day-boundary settings';
+  scenario.append(node('p','Each comparison uses the same possible birth time for A and B, with your '+clock+'.'));
+  const count=sensitivity.distinctCharts;
+  scenario.append(node('p',count+' distinct '+(count===1?'chart':'charts')+' across '+sensitivity.clockOccurrences.toLocaleString('en-US')+
+   ' clock-minute occurrences. These are possibilities, not probabilities or a confirmed result.'));
+  block.append(scenario);
+ }
  const direction=delta>0?'more':'fewer';
  const changed=view.positions.filter(x=>x.status==='only-a'||x.status==='only-b');
  block.append(node('p',delta===null?'No overall change shown because some birth signs are unresolved.':
