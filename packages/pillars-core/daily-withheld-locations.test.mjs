@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {compareTimingEndpoints,chart,natalClockCoverageFor} from './index.mjs';
+import {compareTimingEndpoints,chart,natalClockCoverageFor,utcOptions} from './index.mjs';
+import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {dailyDetailsAcrossClocks,dailyDifferenceAcrossClocks,dailySignalFor} from './daily-signal.mjs';
 
 const birth={birthDate:'1996-03-20',zone:'Asia/Seoul',dayRule:'late-rat'};
@@ -69,3 +70,39 @@ test('Usual unknown Hour compares only the two withheld Hour locations',()=>{
  assert.equal(r.shared.checked,6);
  assert.ok(r.positions.filter(row=>row.position==='hour').every(row=>row.status==='withheld'));
 });
+
+const ordinaryLocationMatch=(position,axis,pillars,period)=>natalInteractionRulesFor(axis,pillars[position][axis],period[axis])
+ .some(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination');
+
+for(const fixture of [
+ {name:'spring gap',birth:{birthDate:'2024-03-10',zone:'America/New_York'},a:'2024-03-15',b:'2024-03-19',minutes:1380,positions:['hour']},
+ {name:'fall repeat',birth:{birthDate:'2024-11-03',zone:'America/New_York'},a:'2024-11-12',b:'2024-11-13',minutes:1500,positions:['hour']},
+ {name:'solar term and Late Rat',birth:{birthDate:'1996-03-05',zone:'Asia/Seoul',dayRule:'late-rat'},a:'2024-02-01',b:'2024-02-04',minutes:1440,positions:['month','day','hour']},
+]){
+ test('Withheld positions match every accepted timed chart through '+fixture.name,()=>{
+  const result=compareTimingEndpoints(fixture.birth,{date:fixture.a},{date:fixture.b});
+  const {a,b}=result.layers.ilun;
+  const locations=result.dailySignal.withheldLocationOutcomes;
+  assert.deepEqual(locations.map(r=>r.position+':'+r.axis),fixture.positions.flatMap(p=>[p+':stem',p+':branch']));
+  const choices=locations.map(()=>new Set());
+  let count=0;
+  for(let minute=0;minute<1440;minute++){
+   const birthTime=[Math.floor(minute/60),minute%60].map(x=>String(x).padStart(2,'0')).join(':');
+   const valid=utcOptions(fixture.birth.birthDate,birthTime,fixture.birth.zone);
+   for(const fold of valid.length===2?['earlier','later']:valid.length?['']:[]){
+    const recorded=chart({...fixture.birth,birthTime,fold}).pillars;
+    for(const [i,{position,axis}] of locations.entries()){
+     const hasA=ordinaryLocationMatch(position,axis,recorded,a);
+     const hasB=ordinaryLocationMatch(position,axis,recorded,b);
+     choices[i].add(hasA?(hasB?'at-both':'only-a'):(hasB?'only-b':'neither'));
+    }
+    count++;
+   }
+  }
+  assert.equal(count,fixture.minutes);
+  assert.equal(result.dailySignal.clockSensitivity.clockOccurrences,count);
+  assert.deepEqual(locations.map(x=>new Set(x.possible)),choices);
+  assert.ok(locations.every(item=>result.dailySignal.positions.some(row=>
+   row.position===item.position&&row.axis===item.axis&&row.status==='withheld')));
+ });
+}
