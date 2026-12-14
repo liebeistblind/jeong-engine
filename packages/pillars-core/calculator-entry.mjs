@@ -487,14 +487,23 @@ function renderDaeun(info,zone){
   return;
  }
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const range=info.firstAgeRange;
+ const possibleAge=order=>{
+  const offset=(order-1)*10;
+  const low=(Math.floor((range.minYears+offset)*100)/100).toFixed(2);
+  const high=(Math.ceil((range.maxYears+offset)*100)/100).toFixed(2);
+  return 'Possible start age: '+low+'–'+high+' years';
+ };
  intro.textContent=(info.direction==='forward'?'Forward':'Reverse')+' from '+info.monthPillar+'. '+(info.boundary
   ?'Boundary: '+info.boundary.name+' ('+fmt.format(new Date(info.boundary.utc))+'), '+info.boundary.distanceDays.toFixed(2)+' days from birth. Three days correspond to one estimated year.'
-    :'Birth hour unknown; the sequence is shown without a start age.')+
+    :range?'Birth hour unknown. All eligible clock times use '+range.boundary.name+' ('+
+     fmt.format(new Date(range.boundary.utc))+'). Start ages are shown as ranges, not exact ages.':
+     'Birth hour unknown; the sequence is shown without a start age.')+
   (info.dayStemUnavailable?' All candidates share this month pillar, but their day stems differ. Day-stem markers are withheld.':'');
  for(const p of info.periods){
   const card=node('article',null,'hidden-card');
   card.append(node('h3','Period '+p.order),node('p',p.pillar.pillar),
-   node('p',p.startsAtAgeYears===null?'Start age unavailable':'Estimated start age: '+p.startsAtAgeYears.toFixed(1),'marker-lens'));
+   node('p',p.startsAtAgeYears===null?(range?possibleAge(p.order):'Start age unavailable'):'Estimated start age: '+p.startsAtAgeYears.toFixed(1),'marker-lens'));
   if(p.cheonbok)card.append(renderCheonbok(p.cheonbok));
   slot.append(card);
  }
@@ -532,7 +541,7 @@ function renderDaeun(info,zone){
   render();
   slot.append(controls,view);
  }else{
-  slot.append(node('p','The birth chart is unresolved. Only the common period sequence is shown.','daeun-period-detail'));
+  slot.append(node('p','The birth chart is unresolved. Full comparisons with individual birth pillars are withheld.','daeun-period-detail'));
  }
  get('daeun-layer').hidden=false;
 }

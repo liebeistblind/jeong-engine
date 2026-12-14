@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.66.0 · Show possible Daeun starting ages without guessing the clock
+
+- On-date, minute-resolution bounds are shown when all candidate clocks share the relevant solar term. An exact age stays unavailable; disputed month anchors do not produce a single sequence.
+
 ## 0.65.0 · Separate Gongmang block certainty from birth-pillar certainty
 
 - Show a shared ten-pair block and supported target checks even if the exact anchor is disputed. If candidate anchors cross blocks, wait for the missing time instead of showing a negative.
