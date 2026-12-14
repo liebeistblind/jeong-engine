@@ -136,3 +136,22 @@ test('Repeated midnight blocks only the window that actually occupied the unavai
  assert.deepEqual(cross.fit.needs.map(r=>r.id),['unavailable-end-date']);
  assert.equal(pending.fit.needs[0].id,'end-clock-ambiguous');
 });
+
+test('A rollback can visit an unavailable previous date even when the endpoint dates match',()=>{
+ const opts={start:'2010-11-07',end:'2010-11-07',zone:'America/St_Johns',time:'00:00',windowEnd:'00:00',
+  fold:'earlier',endFold:'later',unavailableDates:['2010-11-06']};
+ const crossing=reviewCandidateDates(birth,opts).rows[0];
+ assert.equal(crossing.window.elapsedMinutes,60);
+ assert.equal(crossing.window.rollbackDate,'2010-11-06');
+ assert.deepEqual(crossing.fit.needs.map(r=>r.id),['unavailable-rollback-date']);
+ assert.equal(crossing.fit.status,'outside-plan');
+ const unblocked=reviewCandidateDates(birth,{...opts,unavailableDates:[]}).rows[0];
+ const later=reviewCandidateDates(birth,{...opts,fold:'later',windowEnd:'00:30'}).rows[0];
+ const unresolved=reviewCandidateDates(birth,{...opts,fold:'',windowEnd:'00:30'}).rows[0];
+ assert.equal(unblocked.fit.status,'possible');
+ assert.deepEqual(unblocked.layers,crossing.layers);
+ assert.equal(later.window.rollbackDate,null);
+ assert.equal(later.fit.status,'possible');
+ assert.equal(unresolved.window,null);
+ assert.equal(unresolved.fit.status,'confirm-clock');
+});

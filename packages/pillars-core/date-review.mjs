@@ -1,7 +1,7 @@
 import {chart,readCivil,timingAt,utcOptions} from './index.mjs';
 import {timingPeriodEvidenceFor} from './timing-analysis.mjs';
 
-import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForEndDate,checklistForDatePurpose} from './date-plan.mjs';
+import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWindowDates,checklistForDatePurpose} from './date-plan.mjs';
 
 import {dateWindowEnd,compareDateWindow} from './date-window.mjs';
 
@@ -53,7 +53,7 @@ export function reviewCandidateDates(birth,options={}){
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   const clock={time:reference,windowEnd,zone,dayRule,endFold,endDayOffset};
   const window=dateWindowEnd(date,clock,utc);
-  const dated={...base,utc,selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForEndDate(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
+  const dated={...base,utc,selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   let timing;
   try{timing=timingAt({date,time,zone,dayRule,fold});}
   catch(error){

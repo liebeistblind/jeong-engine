@@ -73,10 +73,16 @@ export function dateFitAtClock(fit,clockStatus){
 
 
 /** A blackout covers time spent on that date, not an end exactly when it begins. */
-export function dateFitForEndDate(fit,plan,date,window){
- if(window?.status!=='checked'||window.date===date||!plan.unavailableDates.includes(window.date)||!window.occupiesEndDate)return fit;
- return {...fit,status:'outside-plan',needs:[...fit.needs,{id:'unavailable-end-date',
-  text:'This window continues into '+window.date+', which is marked unavailable.'}]};
+export function dateFitForWindowDates(fit,plan,date,window){
+ if(window?.status!=='checked')return fit;
+ const needs=[];
+ if(window.rollbackDate&&plan.unavailableDates.includes(window.rollbackDate)){
+  needs.push({id:'unavailable-rollback-date',text:'The clock moves back into '+window.rollbackDate+', which is marked unavailable.'});
+ }
+ if(window.date!==date&&window.occupiesEndDate&&plan.unavailableDates.includes(window.date)){
+  needs.push({id:'unavailable-end-date',text:'This window continues into '+window.date+', which is marked unavailable.'});
+ }
+ return needs.length?{...fit,status:'outside-plan',needs:[...fit.needs,...needs]}:fit;
 }
 /** Duration is a practical condition, based on resolved instants only. */
 export function dateFitForDuration(fit,required,elapsed){

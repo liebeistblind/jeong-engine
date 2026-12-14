@@ -7,7 +7,7 @@ const unavailableRange='Year and month overlays are unavailable outside solar-cy
 export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},startUtc){
  if(!windowEnd)return null;
  const endDate=new Date(readCivil(date)+endDayOffset*DAY).toISOString().slice(0,10);
- const base={date:endDate,time:windowEnd,utc:null,elapsedMinutes:null,wallMinutes:null,selectedOccurrence:null,occupiesEndDate:null,clockIssue:null,status:'unresolved',changed:[]};
+ const base={date:endDate,time:windowEnd,utc:null,elapsedMinutes:null,wallMinutes:null,selectedOccurrence:null,occupiesEndDate:null,rollbackDate:null,clockIssue:null,status:'unresolved',changed:[]};
  if(endDate>'2099-12-31')return {...base,clockIssue:'end-date-range'};
  const candidates=utcOptions(endDate,windowEnd,zone);
  if(!candidates.length)return {...base,clockIssue:'end-clock-gap'};
@@ -19,7 +19,13 @@ export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},
  // An earlier repeat inside that interval also counts if the clock left and re-entered the end date.
  const occupiesEndDate=endDate===date||civilDateAt(end-1,zone)===endDate||
   candidates.some(candidate=>candidate>=start&&candidate<end);
- return {...base,status:'checked',utc:new Date(end).toISOString(),selectedOccurrence:candidates.length>1?endFold:null,occupiesEndDate,
+ // A repeated midnight may re-enter the start date after a return to the day before it.
+ // Check the instant just before the later midnight, but only inside the booked interval.
+ const midnightClocks=utcOptions(date,'00:00',zone);
+ const reentry=midnightClocks.length>1?midnightClocks.at(-1):null;
+ const previousAtReentry=reentry!==null&&start<reentry&&reentry<=end?civilDateAt(reentry-1,zone):null;
+ const rollbackDate=previousAtReentry&&previousAtReentry<date?previousAtReentry:null;
+ return {...base,status:'checked',utc:new Date(end).toISOString(),selectedOccurrence:candidates.length>1?endFold:null,occupiesEndDate,rollbackDate,
   elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(endDate,windowEnd)-readCivil(date,time))/60000};
 }
 
