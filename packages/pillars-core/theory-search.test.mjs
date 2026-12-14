@@ -1,0 +1,28 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {describeChapter,matchesChapter,topicLabels} from '../../docs/theory-search.mjs';
+
+const html=await readFile(new URL('../../docs/theory.html',import.meta.url),'utf8');
+const rows=[...html.matchAll(/<li class="chapter-tile"><p class="kicker">[^<]+<\/p><h3><a href="([^"]+)">([^<]+)<\/a><\/h3><p>([^<]*)<\/p><\/li>/g)]
+ .map(([,href,title,description])=>describeChapter(href,title,description));
+const search=(query='',topic='')=>rows.filter(chapter=>matchesChapter(chapter,{query,topic})).map(x=>x.slug);
+
+test('Each existing theory chapter has one topic without changing its published route or order',()=>{
+ assert.ok(rows.length>=51);
+ assert.equal(new Set(rows.map(x=>x.slug)).size,rows.length);
+ assert.ok(rows.every(r=>r.topic&&Object.hasOwn(topicLabels,r.topic)));
+ assert.equal(search().length,rows.length);
+ assert.deepEqual(search('','timing'),['daeun','seun','cheonbok','wolun','ilun']);
+ assert.equal(describeChapter('polarity-phases.html#five-phases','Five Phases').topic,'foundations');
+});
+
+test('Romanized, English and Korean aliases compose with topic and ignore case and punctuation',()=>{
+ assert.deepEqual(search('Ｇｏｎｇｍａｎｇ','relationships'),['void-branches']);
+ assert.deepEqual(search('공망','timing'),[]);
+ assert.deepEqual(search('12운성'),['twelve-stages']);
+ assert.deepEqual(search('일운'),['ilun']);
+ assert.deepEqual(search('hyosin · resource','markers'),['hyosin']);
+ assert.deepEqual(search('nonsense foobar'),[]);
+ assert.equal(search('','constructor').length,rows.length);
+});
