@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {chart} from './index.mjs';
 import {analyzeRelationship} from './relationship-analysis.mjs';
 
 const birth=(birthDate,birthTime)=>({birthDate,birthTime,zone:'Asia/Seoul'});
@@ -49,4 +50,32 @@ test('A fully checked missing reverse path is distinct from a skipped reverse pa
  // That rules out a natal trio but does not fill the other chart's directional witness.
  assert.equal(partial.directions.bWithA,'unresolved');
  assert.equal(origins(b,birth('1994-03-19','08:10')).length,0);
+});
+
+test('Known natal group remains present with an unrelated open Hour',()=>{
+ const [result]=origins(birth('1998-03-10',''),b);
+ assert.deepEqual(result.a,{
+  status:'already-present',knownSigns:['In','Myo','Jin'],missingSigns:[],unsettledPositions:['hour']
+ });
+ assert.equal(result.b.status,'not-in-chart');
+});
+
+test('Multiple simultaneous groups remain distinct and match the standalone natal checks',()=>{
+ const first=birth('1998-03-10','00:10'),second=birth('1994-05-10','04:10');
+ const rows=origins(first,second),reverse=origins(second,first);
+ assert.deepEqual(rows.map(x=>x.id),['punishment-trio','seasonal-meeting','three-harmony']);
+ assert.deepEqual(rows.map(x=>[x.a.status,x.b.status]),[
+  ['not-in-chart','already-present'],['already-present','not-in-chart'],['not-in-chart','not-in-chart']
+ ]);
+ const standalone=[chart(first),chart(second)].map(n=>n.natalInteractions.events);
+ for(const [i,row] of rows.entries()){
+  const flip=reverse[i];
+  assert.deepEqual([flip.id,flip.signs,flip.a,flip.b],[row.id,row.signs,row.b,row.a]);
+  assert.deepEqual(flip.directions,{aWithB:row.directions.bWithA,bWithA:row.directions.aWithB});
+  const signs=[...row.signs].sort().join('/');
+  for(const [j,key] of ['a','b'].entries()){
+   const present=standalone[j].some(e=>e.id===row.id&&e.participants.map(p=>p.sign).sort().join('/')===signs);
+   assert.equal(row[key].status==='already-present',present);
+  }
+ }
 });
