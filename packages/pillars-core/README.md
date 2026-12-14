@@ -188,3 +188,7 @@ For each single solar-term bracket, Forward measures to the next term and Revers
 ### Visible counterparts of Hidden Stems
 
 `chart(input).hiddenStemVisibility` lists confirmed visible positions for each exact stem in a known branch's hidden roster. With at least one known match it returns `visible`, even if other positions are unresolved. Without a match it returns `not-visible` only when all four visible stem identities are known; otherwise it returns `undetermined`. A disputed branch withholds its entire roster. All positions come from the same chart; an Hour left blank or disputed Day Stem is not replaced with a default. This is an identity observation for studying tuchul, not a universal activation rule.
+
+### Compare two charts' day-stem rooting evidence
+
+`compareParallelRoots(a,b)` takes two calculated chart results. The four rows compare like positions. A shared entry means the same stem, hidden slot and relation to its chart's own Day Stem; it does not mean that the charts are alike overall. If either row is unresolved, the three difference arrays are null while any known side remains available. The separate phase tally returns equal or different only if both charts have all eight visible signs. This study does not require stored birth data or calculate compatibility.

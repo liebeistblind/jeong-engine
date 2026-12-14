@@ -265,7 +265,7 @@ function renderParallelRoots(){
    card.append(el('p','Comparison withheld. The known side remains visible.'));
   }else{
    const findings=el('dl');
-   findings.append(el('dt','Shared exact evidence'),el('dd',describe(row.shared)),
+   findings.append(el('dt','Same stem, slot and relation'),el('dd',describe(row.shared)),
     el('dt','Only in A'),el('dd',describe(row.onlyA)),el('dt','Only in B'),el('dd',describe(row.onlyB)));
    card.append(findings);
   }
