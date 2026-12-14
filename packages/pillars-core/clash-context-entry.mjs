@@ -1,4 +1,4 @@
-import {chart,ZONES,compareSharedPositions,compareParallelPositions} from './index.mjs';
+import {chart,ZONES,compareSharedPositions,compareParallelPositions,compareDayBoundaryPolicies} from './index.mjs';
 import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 import {CLASH_LENS_LABELS,readClashLens,reflectionForClash} from './clash-context-lenses.mjs';
@@ -114,6 +114,9 @@ const pairA=document.querySelector('#shared-position-a'),pairB=document.querySel
 const pairResult=document.querySelector('#shared-position-result');
 const parallelLab=document.querySelector('#parallel-position-lab');
 const parallelResult=document.querySelector('#parallel-position-result');
+const boundaryLab=document.querySelector('#boundary-policy-lab');
+const boundaryTarget=document.querySelector('#boundary-target');
+const boundaryResult=document.querySelector('#boundary-policy-result');
 let savedA,savedB;
 function renderSelectedPair(){
  pairResult.replaceChildren();
@@ -168,6 +171,44 @@ function renderParallel(){
   renderPairEvidence(pair,card);parallelResult.append(card);
  }
 }
+function renderDayBoundary(){
+ if(!boundaryLab.open)return;
+ boundaryResult.replaceChildren();
+ if(!savedA?.value||!savedB?.value){
+  boundaryResult.append(el('p','Resolve the chart input before comparing day boundaries.'));
+  return;
+ }
+ const records=[customCharts.A??CLASH_PRESETS[first.value],customCharts.B??CLASH_PRESETS[second.value]];
+ const {rows}=compareDayBoundaryPolicies(...records,boundaryTarget.value);
+ const boundaryReport={midnight:'Midnight',lateRat:'23:00'};
+ const show=p=>p.pillar?.pillar??(p.alternatives?.join(' or ')||'Unknown');
+ const evidence=items=>items.map(r=>r.label+' ('+r.leftSign+' / '+r.rightSign+')').join('; ')||'None';
+ for(const [position,row] of Object.entries(rows)){
+  const card=el('article');card.className='study-card '+position;
+  card.append(el('h3',position[0].toUpperCase()+position.slice(1)+' under both boundaries'));
+  for(const [key,label] of Object.entries(boundaryReport)){
+   const pair=row[key];
+   card.append(el('p',label+' · A '+show(pair.left)+' / B '+show(pair.right)));
+  }
+  if(row.status==='withheld')card.append(el('p','Evidence change withheld: at least one boundary does not give two settled positions.'));
+  else if(row.status==='unchanged')card.append(el('p','No change to this pair.'));
+  else if(!row.midnightOnly.length&&!row.lateRatOnly.length)card.append(el('p','Signs changed, but the supported matches did not.'));
+  else {
+   const groups=el('dl');
+   for(const [label,items] of [['At both boundaries',row.retained],['Midnight only',row.midnightOnly],['23:00 only',row.lateRatOnly]]){
+    groups.append(el('dt',label));
+    const content=el('dd');
+    content.append(el('p','Structural: '+evidence(items.filter(r=>row.midnight.structural.includes(r)||row.lateRat.structural.includes(r)))),
+     el('p','Symbolic: '+evidence(items.filter(r=>row.midnight.symbolic.includes(r)||row.lateRat.symbolic.includes(r)))));
+    groups.append(content);
+   }
+   card.append(groups);
+  }
+  boundaryResult.append(card);
+ }
+}
+boundaryLab.addEventListener('toggle',renderDayBoundary);
+boundaryTarget.addEventListener('change',renderDayBoundary);
 parallelLab.addEventListener('toggle',renderParallel);
 pairA.addEventListener('change',renderSelectedPair);
 pairB.addEventListener('change',renderSelectedPair);
@@ -177,6 +218,7 @@ function render(){
  document.querySelector('#result').replaceChildren(panel(a,'A',savedA),panel(b,'B',savedB));
  renderSelectedPair();
  renderParallel();
+ renderDayBoundary();
  updateWorkedLink();
  syncCustomStatus();
  if(customCharts.A||customCharts.B){
@@ -196,6 +238,7 @@ function revealLinkedComparison(){
  const panel={
   '#shared-position-lab':pairLab,
   '#parallel-position-lab':parallelLab,
+  '#boundary-policy-lab':boundaryLab,
  }[location.hash];
  for(let detail=panel;detail;detail=detail.parentElement.closest('details'))detail.open=true;
 }
