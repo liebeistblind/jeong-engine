@@ -67,6 +67,11 @@ const relationText = {
 };
 function renderTenGods(info){
  const grid=get('ten-gods-pillars');
+ const {visible,principal,unknownPositions}=info.familyCounts;
+ counts('ten-gods-visible-counts',visible);
+ counts('ten-gods-principal-counts',principal);
+ get('ten-gods-count-note').textContent='Counts are separate. The day stem is the reference and is not counted.'+
+  (unknownPositions.length?' Birth hour unknown; neither hour slot was counted.':'');
  get('ten-gods-anchor').textContent='Day stem: '+info.anchor.stem+' · '+info.anchor.polarity+' '+info.anchor.element;
  for(const [key,p] of Object.entries(info.byPillar)){
   const card=node('article',null,'hidden-card '+key);

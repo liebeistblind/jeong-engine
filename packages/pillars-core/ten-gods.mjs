@@ -17,3 +17,18 @@ export function classifyTenGod(day,target){
  const relation=RELATIONS[index];
  return { ...TABLE[index][same?0:1], relation, samePolarity:same, day, target };
 }
+
+
+// Keep visible and principal counts separate. A principal entry is already
+// in the hidden evidence and must never be counted a second time in it.
+const familyByRelation=new Map(RELATIONS.map((relation,i)=>[relation,['Peer','Output','Wealth','Authority','Resource'][i]]));
+export function countTenGodFamilies(byPillar){
+ const column=()=>({Peer:0,Output:0,Wealth:0,Authority:0,Resource:0});
+ const visible=column(),principal=column(),unknownPositions=[];
+ for(const [position,pillar] of Object.entries(byPillar)){
+  if(!pillar){unknownPositions.push(position);continue;}
+  if(position!=='day'&&pillar.visible)visible[familyByRelation.get(pillar.visible.relation)]++;
+  if(pillar.principal?.role)principal[familyByRelation.get(pillar.principal.role.relation)]++;
+ }
+ return {visible,principal,unknownPositions};
+}

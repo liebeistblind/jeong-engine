@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0 — Ten Gods family counts
+
+- Compare visible and principal branch evidence in separate family counts. Missing positions and the day anchor are not counted.
+
 ## 0.19.1 — Unknown time on clock-change dates
 
 - Resolve a blank birth time against the real bounds of the civil date, without accepting an explicitly skipped local time.

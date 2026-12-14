@@ -1,7 +1,7 @@
 import {SearchSunLongitude} from 'astronomy-engine';
 import {HIDDEN_STEM_PROFILE,HIDDEN_STEM_ROWS,HIDDEN_STEM_SLOTS} from './hidden-stems.mjs';
 export {HIDDEN_STEM_PROFILE};
-import {classifyTenGod,TEN_GODS_PROFILE} from './ten-gods.mjs';
+import {classifyTenGod,TEN_GODS_PROFILE,countTenGodFamilies} from './ten-gods.mjs';
 export {TEN_GODS_PROFILE};
 import {twelveSpiritsForChart} from './twelve-spirits.mjs';
 export {twelveSpiritFor,TWELVE_SPIRITS_PROFILE} from './twelve-spirits.mjs';
@@ -134,7 +134,7 @@ function tenGodLayer(pillars,hiddenStems){
    principal:principalRole?{branch:p.branch,role:principalRole}:null,
   }];
  }));
- return {profile:TEN_GODS_PROFILE,anchor,byPillar};
+ return {profile:TEN_GODS_PROFILE,anchor,byPillar,familyCounts:countTenGodFamilies(byPillar)};
 }
 function summarize(pillars){
   const list=Object.values(pillars).filter(Boolean);
@@ -149,7 +149,7 @@ export function chart(input){
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.19.1',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  const base={version:'0.20.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
   if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,monthBranchMarkers:null,note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
