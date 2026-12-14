@@ -1900,6 +1900,8 @@ function renderObservedDaeunGroups(view){
  const details=node('details',null,'tg-trace');details.id='observed-daeun-trios';
  details.dataset.observedDaeunState=view.status;
  details.append(node('summary','Check the decade that contains the observation'));
+ const example=node('a','See a worked observation-decade comparison','theory-link');example.href='daeun.html#observed-decade-groups';
+ const exampleLine=node('p');exampleLine.append(example);details.append(exampleLine);
  if(view.status!=='compared'){
   const state={'before-birth':'The observation is before this birth.',
    'before-first':'The observation is before the first modeled decade in this sequence.',
