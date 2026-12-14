@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.93.0 - Three ways to read timing and relationships
+
+- Read decade, yearly and monthly patterns separately. Distinguish an exact pairing that recurs from different signs that match the same rule. Inspect timing boundaries and visible or principal Ten Gods without treating a chosen decade as automatically active.
+- The Ilun activation score counts up to eight confirmed structural checks. Multiple rules in one location do not add points. The overall score is withheld when birth signs are unresolved. It is not a luck rating.
+- Relationship temperature presents warmth and adjustment cues separately, including when both arise from the same pair. The original evidence remains visible, and incomplete comparison is shown explicitly.
+
 ## 0.92.0 - Taegil as choosing a date that fits a plan
 
 - Put practical conditions first. Enter when preparation can be complete, which days are available, and any preferred weekdays. Highlight dates that match those preferences, retain workable alternatives, and explain the specific requirements that rule out other dates.
