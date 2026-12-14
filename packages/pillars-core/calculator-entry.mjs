@@ -2514,6 +2514,9 @@ function showMixedRelationshipLocations(mixed,crossPairAnchors){
    }
    evidence.append(list);
   }
+  const sharedExample=node('a','Compare shared and separate positions','theory-link');
+  sharedExample.href='relationship-temperature.html#shared-pillar-across-pairs';
+  const exampleLine=node('p');exampleLine.append(sharedExample);evidence.append(exampleLine);
   detail.append(evidence);
   return detail;
  }
