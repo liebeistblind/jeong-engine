@@ -477,23 +477,47 @@ function renderCheonbok(marker){
  return line;
 }
 
+function daeunPossibleAge(range,order){
+ const offset=(order-1)*10;
+ const low=(Math.floor((range.minYears+offset)*100)/100).toFixed(2);
+ const high=(Math.ceil((range.maxYears+offset)*100)/100).toFixed(2);
+ return 'Possible start age: '+low+'–'+high+' years';
+}
+
+function renderDaeunAlternatives(info,zone,slot){
+ if(!info.conditionalSequences?.length)return;
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const show=utc=>fmt.format(new Date(utc));
+ const intro=node('p',info.cutover.name+' at '+show(info.cutover.utc)+
+  ' splits the possibilities below. A condition is not an assumed birth time.','period-coverage-note');
+ slot.append(intro);
+ for(const alternative of info.conditionalSequences){
+  const group=node('details',null,'hidden-card daeun-alternative');
+  const when=alternative.condition==='before'?'Before the solar term':'At or after the solar term';
+  group.append(node('summary',when+' · '+alternative.monthPillar));
+  group.append(node('p','Selectable clocks: '+show(alternative.firstClockUtc)+' to '+show(alternative.lastClockUtc)+'.','marker-lens'));
+  group.append(node('p','Age boundary: '+alternative.firstAgeRange.boundary.name+
+   ' ('+show(alternative.firstAgeRange.boundary.utc)+').','marker-lens'));
+  const list=node('ol');
+  for(const period of alternative.periods)list.append(node('li',period.pillar.pillar+' · '+daeunPossibleAge(alternative.firstAgeRange,period.order)));
+  group.append(list);slot.append(group);
+ }
+}
+
 function renderDaeun(info,zone){
  if(!info)return;
  const slot=get('daeun-periods');
  const intro=get('daeun-context');
  if(info.status==='chart-unresolved'){
   intro.textContent='The possible birth times give different month pillars. No single Daeun sequence or starting age can be shown.';
+  renderDaeunAlternatives(info,zone,slot);
   get('daeun-layer').hidden=false;
   return;
  }
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const range=info.firstAgeRange;
- const possibleAge=order=>{
-  const offset=(order-1)*10;
-  const low=(Math.floor((range.minYears+offset)*100)/100).toFixed(2);
-  const high=(Math.ceil((range.maxYears+offset)*100)/100).toFixed(2);
-  return 'Possible start age: '+low+'–'+high+' years';
- };
+
  intro.textContent=(info.direction==='forward'?'Forward':'Reverse')+' from '+info.monthPillar+'. '+(info.boundary
   ?'Boundary: '+info.boundary.name+' ('+fmt.format(new Date(info.boundary.utc))+'), '+info.boundary.distanceDays.toFixed(2)+' days from birth. Three days correspond to one estimated year.'
     :range?'Birth hour unknown. All eligible clock times use '+range.boundary.name+' ('+
@@ -503,7 +527,7 @@ function renderDaeun(info,zone){
  for(const p of info.periods){
   const card=node('article',null,'hidden-card');
   card.append(node('h3','Period '+p.order),node('p',p.pillar.pillar),
-   node('p',p.startsAtAgeYears===null?(range?possibleAge(p.order):'Start age unavailable'):'Estimated start age: '+p.startsAtAgeYears.toFixed(1),'marker-lens'));
+   node('p',p.startsAtAgeYears===null?(range?daeunPossibleAge(range,p.order):'Start age unavailable'):'Estimated start age: '+p.startsAtAgeYears.toFixed(1),'marker-lens'));
   if(p.cheonbok)card.append(renderCheonbok(p.cheonbok));
   slot.append(card);
  }
