@@ -1484,11 +1484,42 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
  slot.append(details);
 }
 
+function renderDailySignal(signal,slot){
+ if(!signal)return;
+ const card=node('section',null,'hidden-card');
+ card.id='ilun-activation';
+ card.setAttribute('aria-labelledby','ilun-activation-title');
+ const title=node('h3','Daily activation score');title.id='ilun-activation-title';
+ card.append(title);
+ const headline=signal.status==='complete'?signal.score+' / '+signal.possible+' checks active':
+  signal.status==='partial'?signal.activated+' active, '+signal.confirmed+' of '+signal.possible+' checked':
+   'Not enough confirmed birth signs';
+ card.append(node('p',headline),node('p','This counts where the day touches the birth chart. A higher score means more matched locations, not a better or worse day.','marker-lens'));
+ if(signal.status==='partial')card.append(node('p','Overall score withheld; some birth signs are unresolved.','marker-lens'));
+ const details=node('details',null,'tg-trace');
+ details.append(node('summary','See the eight checks'));
+ const rules=node('ul');
+ for(const row of signal.checks){
+  const line=node('li',positionName(row.position)+' '+row.axis+': ');
+  if(row.status==='active'){
+   line.append(row.natal+' / '+row.observed+'; ');
+   row.matches.forEach((match,index)=>{
+    if(index)line.append(', ');
+    const link=node('a',match.label,'theory-link');link.href='natal-interactions.html#'+match.id;line.append(link);
+   });
+  }else line.append(row.status==='withheld'?'Birth sign not confirmed':'No supported structural match');
+  rules.append(line);
+ }
+ details.append(rules,node('p','Each position and axis counts once. The listed rules are not given positive or negative weights.','marker-lens'));
+ card.append(details);slot.append(card);
+}
+
 function renderIlun(info,input){
  if(!info)return;
  const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
  get('ilun-context').textContent=info.pillar.pillar+' · '+info.date+' '+info.time+' ('+info.zone+') · '+boundary+
   (info.timeMode==='local-noon'?' · Local noon used because no time was entered.':'.');
+ renderDailySignal(info.signal,get('ilun-pillar-fields'));
  renderObservedPillarFields(info.pillar,info.fields,get('ilun-pillar-fields'));
  const related=get('ilun-aligned-periods');
  related.hidden=false;
