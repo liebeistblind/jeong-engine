@@ -251,6 +251,8 @@ function renderDayBoundary(){
 const observationLab=document.querySelector('#shared-observation-lab');
 const observationForm=document.querySelector('#timing-shared-form');
 const observationContext=document.querySelector('#shared-observation-context');
+const observationScope=document.querySelector('#observation-scope');
+const observationScopeControl=document.querySelector('#observation-scope-control');
 const observationError=document.querySelector('#shared-observation-error');
 const observationResult=document.querySelector('#shared-observation-result');
 for(const zone of ZONES){
@@ -265,6 +267,7 @@ function renderSharedObservation(){
  observationError.hidden=true;
  observationError.textContent='';
  observationContext.textContent='';
+ observationScopeControl.hidden=true;
  if(!currentObservation)return;
  let result;
  try{result=compareChartsAtObservation(...useRecords(),currentObservation);}
@@ -272,12 +275,14 @@ function renderSharedObservation(){
   observationError.textContent=error.message||'Check the birth records or observation clock.';
   observationError.hidden=false;return;
  }
+ observationScopeControl.hidden=false;
  const {timing}=result;
  const showTime=new Intl.DateTimeFormat('en-GB',{timeZone:timing.zone,dateStyle:'medium',timeStyle:'short'});
  const localClock=value=>showTime.format(new Date(value));
  observationContext.textContent='Shared observation: '+timing.zone+' · '+timing.observationUtc
   +(timing.timeMode==='local-noon'?' · Local noon (time not entered)':'');
  for(const [name,label] of Object.entries(observationLabels)){
+  if(observationScope.value!=='all'&&name!==observationScope.value)continue;
   const layer=el('section');layer.id='shared-observation-'+name;layer.className='study-timing-layer';
   const heading=el('h3',label+' · '+timing[name].pillar.pillar);
   layer.append(heading);
@@ -345,6 +350,7 @@ observationForm.addEventListener('input',()=>{
 });
 syncObservationOccurrences();
 observationLab.addEventListener('toggle',renderSharedObservation);
+observationScope.addEventListener('change',renderSharedObservation);
 document.querySelector('#load-shared-clock').addEventListener('click',()=>{
  const example={date:'2024-02-04',time:'17:28',zone:'Asia/Seoul',dayRule:'midnight',fold:''};
  for(const [key,value] of Object.entries(example))observationForm.elements[key].value=value;

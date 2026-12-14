@@ -21,3 +21,4 @@
 .study .study-chart-edit{white-space:nowrap;background:var(--paper);color:var(--moss);border-color:var(--rule)}
 .study .study-chart-edit:hover{background:var(--sheet);border-color:var(--moss)}
 .study-birth-source{margin:0 0 .65rem}.study-birth-source dl{margin-top:.4rem}
+#observation-scope-control{max-width:18rem;margin-bottom:.65rem}#observation-scope-control[hidden]{display:none}
