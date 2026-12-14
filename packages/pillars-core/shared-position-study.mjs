@@ -9,7 +9,11 @@ function positionFor(reading, position) {
  const state = reading?.candidateAgreement?.statuses?.[position];
  const agreed = reading?.candidateAgreement?.pillars?.[position];
  if (state==='confirmed'&&agreed) return {position,status:'confirmed-across-candidates',pillar:agreed};
- return {position,status:state==='ambiguous'?'ambiguous':'unavailable',pillar:null};
+ if(state==='ambiguous'){
+  const alternatives=[...new Set((reading.alternatives??[]).map(row=>row[position]).filter(Boolean))];
+  return {position,status:'ambiguous',pillar:null,alternatives};
+ }
+ return {position,status:'unavailable',pillar:null};
 }
 
 /** Compare one selected position from each chart, not two whole people. */

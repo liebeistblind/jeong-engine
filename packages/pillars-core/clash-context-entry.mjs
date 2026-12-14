@@ -125,7 +125,12 @@ function renderSelectedPair(){
  renderPairEvidence(pair,pairResult);
 }
 function renderPairEvidence(pair,container){
- const rec=p=>p.pillar?.pillar??(p.status==='ambiguous'?'Candidates disagree':'Unknown');
+ const rec=p=>{
+  if(p.status==='confirmed-across-candidates')return p.pillar.pillar+' (same in every candidate)';
+  if(p.pillar)return p.pillar.pillar;
+  if(p.status==='ambiguous')return 'Candidates disagree'+(p.alternatives.length?' ('+p.alternatives.join(' or ')+')':'');
+  return 'Unknown';
+ };
  container.append(el('p','A '+pair.left.position+': '+rec(pair.left)+' · B '+pair.right.position+': '+rec(pair.right)));
  if(pair.status==='withheld'){
   container.append(el('p','Comparison withheld: a selected position is not known.'));

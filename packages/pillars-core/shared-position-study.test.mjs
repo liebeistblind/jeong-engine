@@ -125,3 +125,14 @@ test('Every visible cross-chart pair rule links to its own theory table or chapt
  assert.ok(visiblePairs.length>0);
  for(const rule of visiblePairs)assert.ok(anchors.has(rule.id),rule.id);
 });
+
+test('Disputed endpoints expose distinct labels without choosing or comparing either candidate',()=>{
+ const crossing=chart({birthDate:'2024-03-05',zone:'Asia/Seoul'});
+ const pair=compareSharedPositions(crossing,'month',b,'day');
+ assert.equal(pair.status,'withheld');
+ assert.deepEqual(pair.left.alternatives,['Byeong In','Jeong Myo']);
+ assert.equal(pair.left.pillar,null);
+ assert.deepEqual(pair.structural,[]);
+ assert.deepEqual(pair.symbolic,[]);
+ assert.ok(!Object.hasOwn(compareSharedPositions(crossing,'hour',b,'day').left,'alternatives'));
+});
