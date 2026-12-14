@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.74.0 · Compare the evidence behind both charts at the shared clock
+
+- Open the optional comparison under a timing period to separate exact shared matches, A-only and B-only matches, and positions that cannot yet be compared.
+- The chart-specific filter hides only complete rows with no chart-specific matches. Missing or disputed positions stay visible.
+- The worked example shows a match becoming shared without changing the observation clock, and distinguishes a known nonmatch from a missing input.
+
 ## 0.73.0 · Focus the timing review and identify the running snapshot
 
 - Choose one calendar period in the shared observation without changing the clock, birth inputs or uncertainty. Rule labels link to the exact reference in a separate tab.
