@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import {readFile,writeFile} from 'node:fs/promises';
 import {BRANCH_LABELS,hiddenStemsFor} from './index.mjs';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
 import {buildClashContext} from './build-clash-context.mjs';
 const out = await build({
   entryPoints: [fileURLToPath(new URL('./calculator-entry.mjs', import.meta.url))],
@@ -9,6 +10,15 @@ const out = await build({
 });
 const bundle = out.outputFiles[0].text.replace(/[\t ]+$/gm,'');
 await writeFile(new URL('../../docs/calculator.bundle.js',import.meta.url), bundle);
+// The snapshot HTML must request the bundle it was built for rather than a
+// previous version still cached under a fixed query string at the Pages edge.
+const calculatorPage=new URL('../../docs/calculator.html',import.meta.url);
+const calculatorHtml=await readFile(calculatorPage,'utf8');
+const calculatorAsset=/src="calculator\.bundle\.js\?v=[a-z0-9]+"/g;
+const assetTags=Array.from(calculatorHtml.matchAll(calculatorAsset));
+if(assetTags.length!==1)throw Error('Calculator page needs exactly one versioned bundle link');
+const calculatorFingerprint=createHash('sha256').update(bundle).digest('hex').slice(0,12);
+await writeFile(calculatorPage,calculatorHtml.replace(calculatorAsset,'src="calculator.bundle.js?v='+calculatorFingerprint+'"'));
 await writeFile(new URL('../../docs/clash-context.bundle.js',import.meta.url),await buildClashContext());
 
 // Keep the public reference table synchronized with the same lookup as the calculator.
