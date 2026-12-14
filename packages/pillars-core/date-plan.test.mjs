@@ -95,3 +95,15 @@ test('A duration requirement remains practical outside the traditional solar ran
  assert.equal(short.fit.status,'outside-plan');
  assert.equal(short.fit.needs[0].id,'duration-short');
 });
+
+test('An explicitly unavailable following date blocks occupied time but not an end at midnight',()=>{
+ const opts={start:'2024-03-08',end:'2024-03-08',time:'23:30',windowEnd:'00:30',endDayOffset:1,
+  availability:'weekdays',preferredWeekdays:[5],unavailableDates:['2024-03-09']};
+ const row=reviewCandidateDates(birth,opts).rows[0];
+ assert.equal(row.fit.status,'outside-plan');
+ assert.equal(row.fit.needs[0].id,'unavailable-end-date');
+ assert.ok(row.layers.ilun);
+ const atMidnight=reviewCandidateDates(birth,{...opts,windowEnd:'00:00'}).rows[0];
+ assert.equal(atMidnight.fit.status,'preferred-fit');
+ assert.equal(atMidnight.window.elapsedMinutes,30);
+});

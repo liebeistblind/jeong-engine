@@ -2656,7 +2656,7 @@ function endOfDateTrace(clock,row){
  const p=node('p',null,'marker-lens');
  const start=clock.reference;
  const end=window.time;
- p.textContent='Clock window: '+start+' to '+end+' local time';
+ p.textContent='Clock window: '+start+' to '+(row.date!==window.date?window.date+' ':'')+end+' local time'+(row.date!==window.date?' (following date)':'');
  if(window.elapsedMinutes!==null){
   const offset=new Intl.DateTimeFormat('en-GB',{timeZone:clock.zone,hour:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
   const label=(instant,occurrence)=>{
@@ -2796,9 +2796,9 @@ dateReviewForm.addEventListener('submit',event=>{
  if(!a)return;
  try{
   const fields=new FormData(dateReviewForm);
-  const {unavailableDateList,endFold,...candidateFields}=Object.fromEntries(fields);
+  const {unavailableDateList,endFold,endDayOffset,...candidateFields}=Object.fromEntries(fields);
   const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
-  const opts={...candidateFields,endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
+  const opts={...candidateFields,endDayOffset:Number(endDayOffset),endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
   const r=reviewCandidateDates(a,opts);
   const clock=r.clock;
   const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
