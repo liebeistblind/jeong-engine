@@ -2355,6 +2355,9 @@ function showRelationshipPairCoverage(coverage){
  const detail=node('details',null,'tg-trace');detail.id='relationship-pair-coverage';
  detail.append(node('summary','Which position pairs could be checked?'),
   node('p','Each of the '+coverage.total+' pairs is listed once. A checked pair can have a structural or symbolic match; neither kind is a vote for the temperature.','marker-lens'));
+ const example=node('a','See an example of a checked pair and an unknown pair','theory-link');
+ example.href='relationship-temperature.html#checked-pairs';
+ const line=node('p');line.append(example);detail.append(line);
  const labels={'checked-match':'Both checks made; at least one match',
   'checked-no-match':'Both checks made; no supported match',
   partial:'Only one check could be made',unchecked:'Neither check could be made'};
