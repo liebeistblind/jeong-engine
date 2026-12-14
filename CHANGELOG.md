@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.55.0 · Align observation periods
+
+- An Ilun observation can show the Seun year and Wolun month that contain the exact same instant. Manual period selections remain independent.
+
 ## 0.54.0 · Compare a Daeun period with the natal chart
 
 - Choose one decade at a time to inspect stem and branch matches at each natal position. Unknown positions are distinct from positions with no supported pair match. An unresolved natal chart still shows only a common sequence when one is available.

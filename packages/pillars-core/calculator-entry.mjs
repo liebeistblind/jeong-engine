@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian } from './index.mjs';
+import { chart,koreanLunarToGregorian,timingAt } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -505,11 +505,25 @@ function renderWolun(info,zone){
  get('wolun-layer').hidden=false;
 }
 
-function renderIlun(info){
+function renderIlun(info,input){
  if(!info)return;
  const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
  get('ilun-context').textContent=info.pillar.pillar+' · '+info.date+' '+info.time+' ('+info.zone+') · '+boundary+
   (info.timeMode==='local-noon'?' · Local noon used because no time was entered.':'.');
+ const related=get('ilun-aligned-periods');
+ related.hidden=false;
+ try {
+  const when=timingAt({date:info.date,time:input.ilunTime,zone:info.zone,dayRule:info.dayRule,fold:input.ilunFold});
+  const container=node('dl',null,'aligned-time-rows');
+  const add=(name,value)=>{
+   const row=node('div');row.append(node('dt',name),node('dd',value));container.append(row);
+  };
+  add('Seun cycle '+when.seun.year,when.seun.pillar.pillar);
+  add('Wolun month '+when.wolun.ordinal,when.wolun.pillar.pillar+' · '+when.wolun.startTerm+' → '+when.wolun.endTerm);
+  related.append(container,node('p','These are the intervals containing the Ilun observation above. They do not replace manual Seun or Wolun selections.'));
+ } catch (error) {
+  related.append(node('p','The year and month for this observation are unavailable: '+error.message));
+ }
  const slot=get('ilun-periods');
  if(info.cheonbok)get('ilun-marker').append(renderCheonbok(info.cheonbok));
  if(!info.byPillar)slot.append(node('p','Natal chart unresolved. The observation day is shown without natal comparisons.'));
@@ -561,7 +575,7 @@ function update(){
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();
- get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();get('ilun-layer').hidden=true;get('ilun-periods').replaceChildren();get('ilun-marker').replaceChildren();
+ get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();get('ilun-layer').hidden=true;get('ilun-periods').replaceChildren();get('ilun-marker').replaceChildren();get('ilun-aligned-periods').replaceChildren();get('ilun-aligned-periods').hidden=true;
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -578,7 +592,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -606,7 +620,7 @@ function update(){
   renderDaeun(result.daeun,result.zone);
   renderSeun(result.seun,result.zone);
   renderWolun(result.wolun,result.zone);
-  renderIlun(result.ilun);
+  renderIlun(result.ilun,input);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 function syncCalendarInput(){

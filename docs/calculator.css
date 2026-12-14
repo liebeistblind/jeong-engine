@@ -10,3 +10,4 @@
 
 #birth-lunar-leap{width:auto;min-height:0;accent-color:#e9dcc0;vertical-align:middle;margin-right:4px}
 .daeun-period-detail{grid-column:1/-1}.daeun-period-detail label{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.aligned-timing summary{cursor:pointer;font-weight:650}.aligned-timing[open] summary{margin-bottom:12px}.aligned-time-rows{margin:0 0 8px}.aligned-time-rows div{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:10px;border-top:1px solid var(--rule);padding:6px 0;font-size:.85rem}.aligned-time-rows dt{font-weight:650}.aligned-time-rows dd{margin:0;color:var(--muted)}
