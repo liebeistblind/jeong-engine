@@ -211,6 +211,16 @@ function renderVoids(info){
    list.append(document.createTextNode(branch+' '),glyph);
   });
   card.append(list);
+  const details=node('details',null,'tg-trace void-block');
+  details.append(node('summary','Show the ten pairings'));
+  const block=node('ol');
+  view.blockPairs.forEach(({stem,branch},i)=>{
+   const item=node('li',stem+' '+branch+(i===view.step?' · Anchor':''));
+   if(i===view.step)item.setAttribute('aria-current','true');
+   block.append(item);
+  });
+  details.append(block,node('p','The only branches not used by these ten pairings are '+view.branches.map(x=>x.branch).join(' and ')+'.'));
+  card.append(details);
   const slots=node('dl',null,'hidden-roles');
   for(const [key,slot] of Object.entries(view.byPillar)){
    slots.append(node('dt',key),node('dd',!slot?'Unknown':slot.branch+(slot.match?' · Match':' · No match')));
