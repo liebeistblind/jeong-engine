@@ -41,3 +41,31 @@ test('Incompatible or absent known signs withhold details without rewriting the 
  assert.equal(dailyDetailsAcrossClocks(corrected,a,b,one,two).withheldLocationOutcomes,null);
  assert.equal(dailyDetailsAcrossClocks({...coverage,charts:[]},a,b,one,two).clockSensitivity,null);
 });
+
+test('Endpoint comparison only adds withheld-location cases when both observations share a compatible civil birth chart',()=>{
+ const actual=compareTimingEndpoints(birth,first,second).dailySignal;
+ assert.deepEqual(actual.withheldLocationOutcomes,[
+  {position:'day',axis:'stem',possible:['neither']},
+  {position:'day',axis:'branch',possible:['neither','only-b']},
+  {position:'hour',axis:'stem',possible:['neither','only-a','only-b']},
+  {position:'hour',axis:'branch',possible:['neither','only-a','only-b','at-both']},
+ ]);
+ assert.equal(actual.a.score,null);
+ assert.equal(actual.b.score,null);
+ assert.equal(actual.delta,null);
+ assert.equal(actual.shared.checked,4);
+ const timed=compareTimingEndpoints({...birth,birthTime:'10:10'},first,second).dailySignal;
+ assert.equal(timed.withheldLocationOutcomes,null);
+ assert.equal(timed.clockSensitivity,null);
+ const longitude=compareTimingEndpoints({...birth,birthLongitude:127},first,second).dailySignal;
+ assert.equal(longitude.withheldLocationOutcomes,null);
+ assert.equal(longitude.clockSensitivity.clockBasis,'mean-solar');
+ assert.equal(compareTimingEndpoints({...birth,birthLongitude:0},first,second).dailySignal.withheldLocationOutcomes,null);
+});
+
+test('Usual unknown Hour compares only the two withheld Hour locations',()=>{
+ const r=compareTimingEndpoints({birthDate:'1994-03-18',zone:'Asia/Seoul'},first,second).dailySignal;
+ assert.deepEqual(r.withheldLocationOutcomes.map(({position,axis})=>[position,axis]),[['hour','stem'],['hour','branch']]);
+ assert.equal(r.shared.checked,6);
+ assert.ok(r.positions.filter(row=>row.position==='hour').every(row=>row.status==='withheld'));
+});

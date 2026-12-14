@@ -1,5 +1,5 @@
 import {CHART_ZONE_IDS} from './chart-zones.mjs';
-import {dailySignalFor,compareDailySignals,dailyDifferenceAcrossClocks} from './daily-signal.mjs';
+import {dailySignalFor,compareDailySignals,dailyDetailsAcrossClocks} from './daily-signal.mjs';
 import {twelveStageFor,TWELVE_STAGES_PROFILES} from './twelve-stages.mjs';
 import {twelveSpiritFor} from './twelve-spirits.mjs';
 import {gregorianToKoreanLunar} from './korean-lunar.mjs';
@@ -716,8 +716,9 @@ export function compareTimingEndpoints(birth,observationA,observationB){
    positions:timingEvidenceDifference(first,second,key)}];
  }));
  const dailySignal=compareDailySignals(a.ilun.signal,b.ilun.signal);
- dailySignal.clockSensitivity=birth?.birthTime?null:
-  dailyDifferenceAcrossClocks(natalClockCoverageFor(birth),a.ilun.pillar,b.ilun.pillar);
+ const clockTrace=birth?.birthTime?{clockSensitivity:null,withheldLocationOutcomes:null}:
+  dailyDetailsAcrossClocks(natalClockCoverageFor(birth),a.ilun.pillar,b.ilun.pillar,a.ilun.signal.checks,b.ilun.signal.checks);
+ Object.assign(dailySignal,clockTrace);
  return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},sameInstant:a.observationUtc===b.observationUtc,periodStarts:endpointStarts(a,b),layers,dailySignal};
 }
 
