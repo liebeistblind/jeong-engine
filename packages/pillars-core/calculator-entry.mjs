@@ -199,10 +199,21 @@ function renderInteractions(info){
 }
 
 function renderVoids(info){
- const grid=get('void-results');
+ const grid=get('void-results'), coverage=get('void-coverage');
+ if(info.positionStatus){
+  coverage.hidden=false;
+  coverage.textContent='Only anchors and targets shared by every candidate chart are shown.';
+ }
  for(const [position,title] of [['year','Year anchor'],['day','Day anchor']]){
   const view=info.views[position],card=node('article',null,'hidden-card '+position);
-  card.append(node('h3',title),node('p',view.anchor.stem+' '+view.anchor.branch+' · block starts at Gap '+view.blockStart.branch,'marker-lens'));
+  card.append(node('h3',title));
+  if(!view){
+   card.append(node('p',info.positionStatus?.[position]==='ambiguous'
+    ?'Candidates disagree on this anchor. Its block is withheld.':'This anchor is unknown.'));
+   grid.append(card);
+   continue;
+  }
+  card.append(node('p',view.anchor.stem+' '+view.anchor.branch+' · block starts at Gap '+view.blockStart.branch,'marker-lens'));
   const list=node('p',null,'marker-lens');
   list.append(document.createTextNode('Void pair: '));
   view.branches.forEach(({branch,character},i)=>{
@@ -223,7 +234,7 @@ function renderVoids(info){
   card.append(details);
   const slots=node('dl',null,'hidden-roles');
   for(const [key,slot] of Object.entries(view.byPillar)){
-   slots.append(node('dt',key),node('dd',!slot?'Unknown':slot.branch+(slot.match?' · Match':' · No match')));
+   slots.append(node('dt',key),node('dd',!slot?(info.positionStatus?.[key]==='ambiguous'?'Comparison withheld':'Unknown'):slot.branch+(slot.match?' · Match':' · No match')));
   }
   card.append(slots);
   grid.append(card);
@@ -583,7 +594,7 @@ function update(){
  activeSpirits=null;get('spirits-layer').hidden=true;get('spirits-pillars').replaceChildren();
  activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
  get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
- get('void-layer').hidden=true;get('void-results').replaceChildren();
+ get('void-layer').hidden=true;get('void-results').replaceChildren();get('void-coverage').hidden=true;
  get('cheonmun-layer').hidden=true;get('cheonmun-results').replaceChildren();
  get('yeokma-layer').hidden=true;get('yeokma-results').replaceChildren();
  get('dohwa-layer').hidden=true;get('dohwa-results').replaceChildren();
@@ -608,7 +619,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;

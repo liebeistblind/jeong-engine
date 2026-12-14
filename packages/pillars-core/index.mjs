@@ -286,7 +286,7 @@ export function chart(input){
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.58.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
+  const base={version:'0.59.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
   if(!selection.pillars){
     const candidateAgreement=commonNatalPositions(selection.candidates);
     function partialOverlay(overlay,signKey){
