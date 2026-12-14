@@ -1862,6 +1862,44 @@ function renderConcurrentSolarGroups(view){
  return details;
 }
 
+function renderDailySolarGroups(views){
+ const details=node('details',null,'tg-trace');details.id='daily-solar-groups';
+ details.append(node('summary','Compare the day with its year and month'),
+  node('p','Each check joins the Ilun branch, one longer-period branch, and one confirmed birth branch. It does not change the daily score or predict an outcome.','marker-lens'));
+ const states={'already-natal':'All three branches are already present at birth.',
+  'one-daily-context-layer-suffices':'Only one period supplies an additional sign.',
+  'both-daily-context-layers-needed':'Each period supplies a different sign missing at birth.',
+  'natal-completeness-unknown':'An unsettled birth position may change how much the periods contribute.'};
+ for(const [level,view] of Object.entries(views)){
+  const area=node('div');area.dataset.dailySolarLevel=level;
+  area.append(node('h4',timingLabels[level]+' + Ilun'));
+  const first=view.observed[level],day=view.observed.ilun;
+  area.append(node('p',timingLabels[level]+' '+first+'; Ilun '+day+'. Checked '+view.coverage.checked+' of '+view.coverage.total+' birth positions.','marker-lens'));
+  if(!view.groups.length)area.append(node('p',first===day?'A repeated sign cannot fill two places in a three-branch group.':
+   'No supported group from the confirmed birth branches.','marker-lens'));
+  else{
+   const list=node('ul');
+   for(const group of view.groups){
+    const li=node('li');li.dataset.dailySolarStatus=group.status;
+    const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
+    li.append(link,': '+group.signs.join(' / ')+'. '+states[group.status]);
+    const natal='Birth: '+group.anchors.map(x=>positionName(x.position)+' '+x.sign).join('; ')+'.';
+    li.append(node('p',natal,'marker-lens'));
+    if(group.status==='natal-completeness-unknown'){
+     const {minimum,maximum}=group.neededPeriodSigns;
+     li.append(node('p','Additional signs needed from these periods: '+minimum+' to '+maximum+
+      '. No missing birth branch is assumed.','marker-lens'));
+    }else if(group.addedBy.length){
+     li.append(node('p','Additional: '+group.addedBy.map(source=>timingLabels[source]+' '+view.observed[source]).join(' and ')+'.','marker-lens'));
+    }
+    list.append(li);
+   }
+   area.append(list);
+  }
+  details.append(area);
+ }
+ return details;
+}
 function renderLongBranchGroups(view){
  const details=node('details',null,'tg-trace');details.id='longer-branch-groups';
  details.append(node('summary','Three-branch groups across longer periods'));
@@ -2137,7 +2175,7 @@ analysisForm.addEventListener('submit',event=>{
    appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod);
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderNextSolarTransitions(reading.nextSolarTransitions,zone));
+  analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderNextSolarTransitions(reading.nextSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));
