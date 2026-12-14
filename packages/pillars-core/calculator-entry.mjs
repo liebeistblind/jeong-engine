@@ -2040,6 +2040,54 @@ function displayRelationshipPair(pair){
  return box;
 }
 
+function relationshipPairLink(a,b){
+ const target='relationship-pair-'+a+'-'+b;
+ const location=node('a','A '+positionName(a)+' with B '+positionName(b),'theory-link');
+ location.href='#'+target;
+ location.addEventListener('click',event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+  const box=document.getElementById(target);
+  if(!box)return;
+  event.preventDefault();
+  const ancestor=box.parentElement.closest('details');
+  if(ancestor)ancestor.open=true;
+  box.open=true;
+  box.querySelector('summary').focus({preventScroll:true});
+  box.scrollIntoView({block:'center'});
+ });
+ return location;
+}
+
+function showMixedRelationshipLocations(mixed){
+ if(mixed.status==='no-confirmed-mix')return null;
+ const detail=node('details',null,'tg-trace');detail.id='relationship-mixed-locations';
+ detail.append(node('summary','Where the two kinds of cues meet'));
+ detail.append(node('p','Where both appear matters: a single comparison can contain both, or each can come from a different position pair. Neither kind of evidence cancels the other.','marker-lens'));
+ if(mixed.status==='different-position-pairs'){
+  detail.append(node('p','In the confirmed comparisons, the two kinds of cues come from different position pairs.'));
+  return detail;
+ }
+ const labels={stem:'Stems',branch:'Branches'};
+ const addGroups=(heading,mode,items)=>{
+  if(!items.length)return;
+  const group=node('div');group.dataset.mixedLocation=mode;
+  group.append(node('h4',heading));
+  const list=node('ul');
+  for(const item of items){
+   const row=node('li');row.append(relationshipPairLink(item.aPosition,item.bPosition));
+   for(const line of mode==='same-axis'?[item]:[item.stem,item.branch]){
+    const roles=[...line.warmth,...line.adjustment].map(rule=>rule.label).join('; ');
+    row.append(node('p',labels[line.axis]+' '+line.signA+' / '+line.signB+': '+roles+'.','marker-lens'));
+   }
+   list.append(row);
+  }
+  group.append(list);detail.append(group);
+ };
+ addGroups('Together in one stem or branch comparison','same-axis',mixed.atSameAxis);
+ addGroups('Same positions, different stem and branch comparisons','across-axes',mixed.acrossAxes);
+ return detail;
+}
+
 function showRelationshipTemperature(value){
  const card=node('section',null,'hidden-card');card.id='relationship-temperature-result';
  const title=node('h3','Relationship temperature');title.id='relationship-temperature-title';
@@ -2067,21 +2115,7 @@ function showRelationshipTemperature(value){
    const row=node('li'); row.append(link,': '+signs.join(' / ')+' (');
    for(const [i,{a,b}] of positions.entries()){
     if(i)row.append('; ');
-    const target='relationship-pair-'+a+'-'+b;
-    const location=node('a','A '+positionName(a)+' with B '+positionName(b),'theory-link');
-    location.href='#'+target;
-    location.addEventListener('click',event=>{
-     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
-     const box=document.getElementById(target);
-     if(!box)return;
-     event.preventDefault();
-     const ancestor=box.parentElement.closest('details');
-     if(ancestor)ancestor.open=true;
-     box.open=true;
-     box.querySelector('summary').focus({preventScroll:true});
-     box.scrollIntoView({block:'center'});
-    });
-    row.append(location);
+    row.append(relationshipPairLink(a,b));
    }
    row.append(')');
    list.append(row);
@@ -2089,6 +2123,8 @@ function showRelationshipTemperature(value){
   details.append(list);
  }
  details.append(node('p','A repeated pair is listed once with all its positions. Cues do not cancel one another.','marker-lens'));
+ const mixed=showMixedRelationshipLocations(value.mixedLocations);
+ if(mixed)card.append(mixed);
  card.append(details);return card;
 }
 
