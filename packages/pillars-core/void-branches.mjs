@@ -16,12 +16,25 @@ export function voidBranchesFor(stem,branch){
   branches:[branchAt((start+10)%12),branchAt((start+11)%12)]};
 }
 
-export function voidBranchesForChart(pillars){
- const views=Object.fromEntries(['year','day'].map(position=>{
-  const p=pillars[position], result=voidBranchesFor(p.stem,p.branch);
+const anchors=['year','day'];
+
+function viewsFor(pillars){
+ return Object.fromEntries(anchors.flatMap(position=>{
+  const p=pillars[position];
+  if(!p)return [];
+  const result=voidBranchesFor(p.stem,p.branch);
   const byPillar=Object.fromEntries(Object.entries(pillars).map(([key,target])=>[key,target?
    {branch:target.branch,match:result.branches.some(x=>x.branch===target.branch)}:null]));
-  return [position,{...result,position,byPillar}];
+  return [[position,{...result,position,byPillar}]];
  }));
- return {profile:VOID_BRANCHES_PROFILE,views};
+}
+
+export function voidBranchesForChart(pillars){
+ return {profile:VOID_BRANCHES_PROFILE,views:viewsFor(pillars)};
+}
+
+/** A partial chart never promotes a candidate to a known anchor or target. */
+export function confirmedVoidBranchesFor(agreement){
+ if(!agreement)return null;
+ return {profile:VOID_BRANCHES_PROFILE,views:viewsFor(agreement.pillars),positionStatus:agreement.statuses};
 }

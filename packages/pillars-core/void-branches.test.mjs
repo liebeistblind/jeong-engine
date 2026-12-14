@@ -58,3 +58,29 @@ test('The worked trace explains the same actual hour under two independent block
  assert.equal(year.blockPairs.find(p=>p.branch==='Sa').stem,'Sin');
  assert.deepEqual([day.byPillar.hour.match,year.byPillar.hour.match],[true,false]);
 });
+
+test('An unresolved birth record keeps only Gongmang anchors and targets shared by every candidate',()=>{
+ const cases=[
+  ['1994-03-18','late-rat',{year:'Sin Yu'}],
+  ['2024-02-04','midnight',{day:'Jin Sa'}],
+  ['2024-03-05','midnight',{year:'In Myo',day:'Sul Hae'}],
+  ['2024-02-04','late-rat',{}],
+ ];
+ for(const [birthDate,dayRule,expected] of cases){
+  const c=chart({birthDate,dayRule,zone:'Asia/Seoul'});
+  assert.equal(c.voidBranches,null);
+  assert.deepEqual(c.confirmedVoidBranches.positionStatus,c.candidateAgreement.statuses);
+  assert.deepEqual(Object.keys(c.confirmedVoidBranches.views),Object.keys(expected));
+  for(const [ref,view] of Object.entries(c.confirmedVoidBranches.views)){
+   assert.equal(view.branches.map(x=>x.branch).join(' '),expected[ref]);
+   assert.equal(view.blockPairs.length,10);
+   for(const [position,row] of Object.entries(view.byPillar)){
+    const p=c.candidateAgreement.pillars[position];
+    assert.deepEqual(row,p?{branch:p.branch,match:expected[ref].split(' ').includes(p.branch)}:null);
+   }
+  }
+ }
+ const timed=chart({birthDate:'1994-03-18',birthTime:'10:10'});
+ assert.equal(timed.confirmedVoidBranches,undefined);
+ assert.deepEqual(Object.keys(timed.voidBranches.views),['year','day']);
+});

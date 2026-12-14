@@ -109,3 +109,5 @@ The experimental compareSharedPositions helper accepts two calculated chart reco
 ### Read the Gongmang block explicitly
 
 Each Gongmang view includes blockPairs, the ten stem–branch pairings in order, alongside the anchor's zero-based step and the two branches not used by that block. The year and day remain separate references, even when they point to the same block. A match does not remove a branch or change the chart.
+
+For an unresolved chart, confirmedVoidBranches keeps the old full voidBranches result unset. It has only year/day anchors shared by every candidate; queried targets that cannot be confirmed remain null. positionStatus distinguishes candidate disagreement from a missing clock.
