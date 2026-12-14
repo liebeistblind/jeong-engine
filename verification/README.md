@@ -4,6 +4,15 @@ These optional Lean 4 modules formalize selected rules in Jeong Engine's public 
 
 The [14 December 2026 replay](REPLAY-2026-12-14.md) records a pinned checkout, the Lean toolchain and results for all four executable comparisons.
 
+## Run the full suite
+
+With the pinned Lean version installed through Elan, run from the repository root:
+
+    npm --prefix packages/pillars-core ci
+    node verification/check-all.mjs
+
+Use the optional --json flag for a report with the toolchain version, the exit code and captured output from each check. A nonzero suite exit means at least one check failed or Lean was unavailable. This command is opt-in and is not part of the Pages workflow.
+
 ## Ten Gods
 
 The stem comparison uses the public Ten Gods convention (`ziping-phase-polarity@1`).

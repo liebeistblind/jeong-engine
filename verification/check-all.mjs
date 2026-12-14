@@ -1,0 +1,32 @@
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const cwd=fileURLToPath(new URL('.',import.meta.url));
+const checks=['calendar-cycle','ten-gods','branch-clash','branch-relations','twelve-stages','branch-markers'];
+const flags=process.argv.slice(2);
+if(flags.some(flag=>flag!=='--json')||flags.length>1){
+ console.error('Usage: node verification/check-all.mjs [--json]');
+ process.exit(2);
+}
+const options={cwd,encoding:'utf8',timeout:90000,maxBuffer:1024*1024};
+function run(command,args){
+ const x=spawnSync(command,args,options);
+ return {exitCode:x.status??1,stdout:x.stdout?.trim()??'',stderr:x.error?.message??x.stderr?.trim()??''};
+}
+
+const toolchain=run('lean',['--version']);
+const results=toolchain.exitCode===0?checks.map(name=>({name,...run(process.execPath,['check-'+name+'.mjs'])})):[];
+const ok=toolchain.exitCode===0&&results.length===checks.length&&results.every(x=>x.exitCode===0);
+if(flags.includes('--json')){
+ console.log(JSON.stringify({ok,toolchain,checks:results},null,2));
+}else{
+ if(toolchain.exitCode===0)console.log(toolchain.stdout);
+ else console.error('Lean was unavailable:',toolchain.stderr);
+ for(const r of results){
+  console.log('['+(r.exitCode===0?'PASS':'FAIL')+'] '+r.name+' (exit '+r.exitCode+')');
+  if(r.stdout) console.log(r.stdout);
+  if(r.stderr) console.error(r.stderr);
+ }
+ console.log(results.filter(r=>r.exitCode===0).length+'/'+checks.length+' rule parity checks passed.');
+}
+if(!ok)process.exitCode=1;
