@@ -8,7 +8,7 @@ import {twelveSpiritsForChart} from './twelve-spirits.mjs';
 export {twelveSpiritFor,TWELVE_SPIRITS_PROFILE} from './twelve-spirits.mjs';
 import {twelveStagesForChart} from './twelve-stages.mjs';
 export {twelveStageFor,TWELVE_STAGES_PROFILES,TWELVE_STAGE_TERMS} from './twelve-stages.mjs';
-import {natalInteractionsForChart} from './natal-interactions.mjs';
+import {natalInteractionsForChart,natalInteractionRulesFor} from './natal-interactions.mjs';
 export {natalInteractionRulesFor,NATAL_INTERACTION_PROFILE,NATAL_INTERACTION_RULES} from './natal-interactions.mjs';
 import {voidBranchesForChart} from './void-branches.mjs';
 export {voidBranchesFor,VOID_BRANCHES_PROFILE} from './void-branches.mjs';
@@ -165,19 +165,40 @@ function daeunLayer(pillars,direction,birthUtc,boundaries){
     firstAgeYears,periods};
 }
 
+export const SEUN_PROFILE='kr-seun-ipchun-year-overlay@1';
+function seunLayer(pillars,year){
+  if(year===null)return null;
+  const annualPillar=pair(mod(year-4,10),mod(year-4,12));
+  const starts=solarTerms(year).find(x=>x.index===0&&x.cycleYear===year);
+  const ends=solarTerms(year+1).find(x=>x.index===0&&x.cycleYear===year+1);
+  const source={profile:SEUN_PROFILE,year,pillar:annualPillar,startUtc:new Date(starts.at).toISOString(),
+    endExclusiveUtc:new Date(ends.at).toISOString()};
+  if(!pillars)return {...source,status:'natal-unresolved',byPillar:null};
+  const byPillar=Object.fromEntries(Object.entries(pillars).map(([position,p])=>{
+    if(!p)return [position,null];
+    const cross=kind=>natalInteractionRulesFor(kind,p[kind],annualPillar[kind])
+      .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination')
+      .map(({id,label})=>({id,label,kind,natalSign:p[kind],annualSign:annualPillar[kind]}));
+    return [position,{relations:[...cross('stem'),...cross('branch')]}];
+  }));
+  return {...source,status:'compared',byPillar};
+}
+
 export function chart(input){
-  const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection=''}=input??{};
+  const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection='',seunYear=''}=input??{};
   readCivil(birthDate,birthTime||'00:00');
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   if(!['','forward','reverse'].includes(daeunDirection))fail('Choose forward or reverse for Daeun.');
+  if(seunYear!==''&&(!['number','string'].includes(typeof seunYear)||!/^\d{4}$/.test(String(seunYear))||Number(seunYear)<1901||Number(seunYear)>2099))fail('Use an annual cycle year from 1901 through 2099.');
+  const annualYear=seunYear===''?null:Number(seunYear);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.22.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
-  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,monthBranchMarkers:null,daeun:daeunLayer(null,daeunDirection,null,null),note:'Birth time is unknown and more than one chart is possible.'};
+  const base={version:'0.23.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,monthBranchMarkers:null,daeun:daeunLayer(null,daeunDirection,null,null),seun:seunLayer(null,annualYear),note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
   return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),
-    daeun:daeunLayer(selection.pillars,daeunDirection,birthUtc,c),
+    daeun:daeunLayer(selection.pillars,daeunDirection,birthUtc,c),seun:seunLayer(selection.pillars,annualYear),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }

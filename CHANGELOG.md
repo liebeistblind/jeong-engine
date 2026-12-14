@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0 — Seun annual overlay
+
+- Add an optional Ipchun-bounded annual pillar and trace structural pair matches without changing the natal chart.
+
 ## 0.22.0 — Daeun sequence
 
 - Add explicit forward and reverse sequences with a solar-term-distance start-age estimate. Without a resolved birth hour, do not guess an age.

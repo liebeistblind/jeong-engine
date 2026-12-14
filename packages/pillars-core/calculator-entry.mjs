@@ -275,6 +275,28 @@ function renderDaeun(info,zone){
  get('daeun-layer').hidden=false;
 }
 
+function renderSeun(info,zone){
+ if(!info)return;
+ const slot=get('seun-periods');
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const show=value=>fmt.format(new Date(value));
+ get('seun-context').textContent=info.pillar.pillar+' · '+show(info.startUtc)+' until '+show(info.endExclusiveUtc)+' (end excluded).';
+ if(!info.byPillar)slot.append(node('p','Natal chart unresolved. The annual pillar is shown without natal comparisons.'));
+ for(const [position,row] of Object.entries(info.byPillar??{})){
+  const card=node('article',null,'hidden-card '+position);
+  card.append(node('h3',position));
+  if(!row)card.append(node('p','Birth hour unknown.'));
+  else if(!row.relations.length)card.append(node('p','No supported pair match.'));
+  else {
+   const list=node('dl',null,'hidden-roles');
+   for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' → annual '+e.annualSign));
+   card.append(list);
+  }
+  slot.append(card);
+ }
+ get('seun-layer').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -289,6 +311,7 @@ function update(){
  get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();
+ get('seun-layer').hidden=true;get('seun-periods').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -305,7 +328,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);return;
+   pills.append(list);renderSeun(result.seun,result.zone);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -327,6 +350,7 @@ function update(){
   renderDayStemMarkers(result.dayStemMarkers);
   renderMonthBranchMarkers(result.monthBranchMarkers);
   renderDaeun(result.daeun,result.zone);
+  renderSeun(result.seun,result.zone);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 function syncCalendarInput(){
