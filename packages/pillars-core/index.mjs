@@ -63,6 +63,15 @@ function parts(ms,zone){
   const x=Object.fromEntries(TZ.get(zone).formatToParts(ms).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
   return Date.UTC(x.year,x.month-1,x.day,x.hour,x.minute,x.second);
 }
+/** Display the same instant using a supported local clock without reinterpreting the notation. */
+export function civilClockAt(instantMs,zone='Asia/Seoul'){
+ if(!Number.isFinite(instantMs)||Math.abs(instantMs)>8.64e15-DAY)fail('Use a valid recorded instant.');
+ if(!TZ.has(zone))fail('Select a supported time zone.');
+ const second=Math.floor(instantMs/1000)*1000,wall=parts(second,zone);
+ const [date,time]=new Date(wall).toISOString().split('T');
+ return {date,time:time.slice(0,8),offsetSeconds:(wall-second)/1000};
+}
+
 /** Read the Gregorian calendar date in the selected chart zone at a known instant. */
 export function civilDateAt(instantMs,zone='Asia/Seoul'){
  if(!Number.isFinite(instantMs)||Math.abs(instantMs)>8.64e15)fail('Use a valid recorded instant.');
