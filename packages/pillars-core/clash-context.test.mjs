@@ -43,7 +43,7 @@ test('The evidence includes seasonal meetings but excludes hidden matches and sy
 
 test('Repeated clashes and a connecting rule may act on the same endpoint; no evidence cancels automatically',()=>{
  const a=at('18:10');
- assert.equal(a.profile,'jeong-clash-context-study@2');
+ assert.equal(a.profile,'jeong-clash-context-study@3');
  const [month,day]=a.evidence.byEndpoint;
  assert.equal(month.position,'month');
  assert.equal(month.status,'repeat-and-connection');
@@ -82,4 +82,27 @@ test('A repeat without an eligible connecting rule is not described as cooperati
  const r=studyClashContext(p,'month','day');
  assert.equal(r.reason,'same-branch-pair-repeats-without-a-detected-connection');
  assert.equal(r.evidence.coexistingConnections.length,0);
+});
+
+
+test('A harmony outside both selected positions remains visible without becoming local support',()=>{
+ const c=chart({birthDate:'1994-02-15',birthTime:'06:10',zone:'Asia/Seoul'});
+ const r=studyClashContext(c.pillars,'month','day');
+ assert.equal(r.status,'localized');
+ assert.deepEqual(r.evidence.coexistingConnections,[]);
+ const separate=r.evidence.outsideFocus.find(x=>x.ruleId==='six-harmony');
+ assert.deepEqual(separate.positions,['year','hour']);
+ assert.deepEqual(separate.signs,['Sul','Myo']);
+ assert.equal(separate.adjacent,false);
+ assert.ok(r.evidence.byEndpoint.every(row=>!row.connections.length));
+});
+
+test('Selecting adjacent or non-adjacent positions for the same two signs changes placement, not the relation',()=>{
+ const p=chart({...base,birthTime:'18:10'}).pillars;
+ const one=studyClashContext(p,'month','day').evidence.fixedClash[0];
+ const two=studyClashContext(p,'month','hour').evidence.fixedClash[0];
+ assert.deepEqual(one.signs,two.signs);
+ assert.equal(one.ruleId,two.ruleId);
+ assert.equal(one.adjacent,true);
+ assert.equal(two.adjacent,false);
 });

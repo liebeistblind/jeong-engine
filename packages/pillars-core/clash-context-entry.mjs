@@ -28,14 +28,21 @@ const panel=(item,num)=>{
  else a.append(el('p',c.zone+' · More than one set of natal pillars is possible.'));
  const focus=result.evidence.fixedClash[0];
  a.append(el('h3',names[result.reason]??result.reason));
- if(focus)a.append(el('p','Fixed observation: '+focus.positions.map((p,k)=>p+' '+focus.signs[k]).join(' ↔ ')));
- const summary=rows=>rows.length?rows.map(row=>row.ruleId+': '+row.positions.map((p,k)=>p+' '+row.signs[k]).join(' / ')).join('; '):'None in the known positions';
+ if(focus)a.append(el('p','Fixed observation: '+focus.positions.map((p,k)=>p+' '+focus.signs[k]).join(' ↔ ')+(focus.adjacent?' · Adjacent pillars':' · Non-adjacent pillars')));
+ const summary=rows=>rows.length?rows.map(row=>row.label+': '+row.positions.map((p,k)=>p+' '+row.signs[k]).join(' / ')).join('; '):'None in the known positions';
  for(const row of result.evidence.byEndpoint){
   a.append(el('h4',row.position+' position'));
   const d=el('dl');
   d.append(el('dt','Repeat'),el('dd',summary(row.repeats)),el('dt','Coexisting connection'),el('dd',summary(row.connections)));
   if(row.other.length)d.append(el('dt','Other observed relationships'),el('dd',summary(row.other)));
   a.append(d);
+ }
+ if(result.evidence.outsideFocus.length){
+  const context=el('details');context.className='study-outside';
+  context.append(el('summary','Observed outside the focus pair'),el('p','These branch relations do not share either selected position and are not used to choose the question.'));
+  const list=el('ul');
+  for(const item of result.evidence.outsideFocus)list.append(el('li',summary([item])));
+  context.append(list);a.append(context);
  }
  if(result.question)a.append(el('h4','Question to explore'),el('p',result.question));
  else if(result.status==='withheld')a.append(el('p','Known structure remains visible where available. Missing information can change the interpretation, so no reflection question is selected.'));

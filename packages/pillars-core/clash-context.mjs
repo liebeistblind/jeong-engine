@@ -1,11 +1,11 @@
 import {natalInteractionsForChart} from './natal-interactions.mjs';
 
-export const CLASH_CONTEXT_PROFILE='jeong-clash-context-study@2';
+export const CLASH_CONTEXT_PROFILE='jeong-clash-context-study@3';
 const positions=['year','month','day','hour'];
 const allConnective=new Set(['six-harmony','three-harmony','half-combination','seasonal-meeting']);
 const key=participants=>participants.map(x=>x.position).join(':');
 const signKey=participants=>participants.map(x=>x.sign).sort().join(':');
-const trace=e=>({ruleId:e.id,positions:e.participants.map(x=>x.position),
+const trace=e=>({ruleId:e.id,label:e.label,positions:e.participants.map(x=>x.position),
  signs:e.participants.map(x=>x.sign),adjacent:e.adjacent});
 function localContext(focus,evidence){
  return focus.map(position=>{
@@ -25,7 +25,7 @@ const output=(focus,status,reason,evidence,question=null)=>({
 export function studyClashContext(pillars,first,second){
  if(!positions.includes(first)||!positions.includes(second)||first===second)throw TypeError('Choose two distinct pillar positions.');
  const pair=positions.filter(x=>x===first||x===second), pairKey=pair.join(':');
- const evidence={fixedClash:[],samePatternRepeats:[],coexistingConnections:[],otherSharedStructure:[],unknownPositions:[],byEndpoint:[],monthContext:null};
+ const evidence={fixedClash:[],samePatternRepeats:[],coexistingConnections:[],otherSharedStructure:[],outsideFocus:[],unknownPositions:[],byEndpoint:[],monthContext:null};
  if(!pillars)return output(pair,'withheld','natal-chart-unresolved',evidence);
  const result=natalInteractionsForChart(pillars);
  evidence.unknownPositions=result.unknownPositions;
@@ -36,7 +36,11 @@ export function studyClashContext(pillars,first,second){
  if(!focus)return output(pair,'not-applicable','no-clash-in-focus-pair',evidence);
  evidence.fixedClash.push(trace(focus));
  for(const e of structural){
-  if(e===focus||!e.participants.some(p=>pair.includes(p.position)))continue;
+  if(e===focus)continue;
+  if(!e.participants.some(p=>pair.includes(p.position))){
+   evidence.outsideFocus.push(trace(e));
+   continue;
+  }
   if(e.id==='six-clash'&&signKey(e.participants)===signKey(focus.participants)){
    evidence.samePatternRepeats.push(trace(e));
   }else if(allConnective.has(e.id)){

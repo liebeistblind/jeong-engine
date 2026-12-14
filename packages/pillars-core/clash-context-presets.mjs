@@ -4,6 +4,7 @@ export const CLASH_PRESETS=Object.freeze({
  'connection-only':Object.freeze({name:'24 March 1994 · 12:10',birthDate:'1994-03-24',birthTime:'12:10'}),
  'unknown-hour':Object.freeze({name:'24 March 1994 · unknown time',birthDate:'1994-03-24',birthTime:''}),
  'repeat-only':Object.freeze({name:'10 March 1992 · 06:10',birthDate:'1992-03-10',birthTime:'06:10'}),
+ 'separate-harmony':Object.freeze({name:'15 February 1994 · 06:10',birthDate:'1994-02-15',birthTime:'06:10'}),
 });
 const pairs=new Set(['year:month','year:day','year:hour','month:day','month:hour','day:hour']);
 const defaults={a:'same-endpoint',b:'split-endpoints',focus:'month:day'};
