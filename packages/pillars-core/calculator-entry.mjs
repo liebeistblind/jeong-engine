@@ -41,7 +41,7 @@ function renderDayStemRoots(info){
  const intro=node('p',info.anchor
   ?'Compare '+info.anchor.stem+' ('+info.anchor.polarity+' '+info.anchor.element+') with the hidden stems in each branch.'
   :'The day stem is not settled. Root comparisons are withheld.');
- const rule=node('a','Read the hidden-stem roster','theory-link');rule.href='hidden-stems.html';
+ const rule=node('a','Follow the worked rooting examples','theory-link');rule.href='hidden-stems.html#day-stem-roots';
  panel.append(title,intro,rule);
  const month=info.monthContext;
  panel.append(node('p',month?.principal

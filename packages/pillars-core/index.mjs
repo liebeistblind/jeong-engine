@@ -36,7 +36,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=['Asia/Seoul','Asia/Tokyo','Asia/Shanghai','Asia/Kolkata','Asia/Kathmandu','Australia/Adelaide','Europe/London','America/New_York','America/Los_Angeles','UTC'];
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.80.0';
+export const CORE_VERSION='0.81.0';
 export class ChartInputError extends Error {}
 const fail=m=>{throw new ChartInputError(m);};
 export function readCivil(date,time='00:00'){
