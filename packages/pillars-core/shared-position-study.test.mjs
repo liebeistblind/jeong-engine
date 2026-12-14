@@ -104,3 +104,14 @@ test('Parallel study compares the four like-named positions without scoring an u
  assert.equal(compareParallelPositions(disputed,b).month.status,'withheld');
  assert.equal(compareParallelPositions(disputed,b).month.left.status,'ambiguous');
 });
+
+test('The parallel workshop keeps simultaneous year clash and day harmony separate',()=>{
+ const a=chart({birthDate:'2024-03-05',zone:'Asia/Seoul'});
+ const b=chart({birthDate:'1994-03-12',birthTime:'10:10',zone:'Asia/Seoul'});
+ const report=compareParallelPositions(a,b);
+ const labels=row=>row.structural.map(r=>[r.id,r.leftSign,r.rightSign]);
+ assert.deepEqual(labels(report.year),[['six-clash','Jin','Sul']]);
+ assert.deepEqual(labels(report.day),[['six-harmony','Jin','Yu']]);
+ assert.equal(report.month.left.status,'ambiguous');
+ assert.equal(report.hour.left.status,'unavailable');
+});
