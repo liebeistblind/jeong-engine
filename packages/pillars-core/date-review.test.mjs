@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewCandidateDates} from './date-review.mjs';
+const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+const one=(date,extra={})=>({start:date,end:date,...extra});
+
+test('Calendar order and declared availability survive a leap-day month rollover',()=>{
+ const r=reviewCandidateDates(birth,{start:'2024-02-29',end:'2024-03-04',availability:'weekdays',purpose:'conversation'});
+ assert.deepEqual(r.rows.map(p=>[p.date,p.weekday,p.status]),[
+  ['2024-02-29',4,'reviewed'],['2024-03-01',5,'reviewed'],['2024-03-02',6,'excluded'],
+  ['2024-03-03',0,'excluded'],['2024-03-04',1,'reviewed'],
+ ]);
+ assert.equal(r.rows[2].reason,'availability');
+ assert.equal(r.rows[2].layers,null);
+ assert.equal(r.clock.timeMode,'local-noon');
+ assert.equal(r.rows[0].utc,'2024-02-29T03:00:00.000Z');
+ assert.match(r.purpose.question,/privacy/);
+});
+
+test('Two references on the same day reveal a real Ipchun change without changing Ilun',()=>{
+ const a=reviewCandidateDates(birth,one('2024-02-04',{time:'17:26',position:'year'})).rows[0];
+ const b=reviewCandidateDates(birth,one('2024-02-04',{time:'17:28',position:'year'})).rows[0];
+ assert.deepEqual(a.layers.ilun,b.layers.ilun);
+ assert.notEqual(a.layers.wolun.pillar.pillar,b.layers.wolun.pillar.pillar);
+ assert.ok(a.layers.seun.evidence.branch.matches.some(x=>x.id==='six-harmony'));
+ assert.ok(b.layers.seun.evidence.branch.matches.some(x=>x.id==='six-clash'));
+});
+
+test('Observation time zone and DST can withhold a date without discarding other rows',()=>{
+ const r=reviewCandidateDates(birth,{start:'2024-03-09',end:'2024-03-11',zone:'America/New_York',time:'02:30'});
+ assert.deepEqual(r.rows.map(x=>x.status),['reviewed','unavailable','reviewed']);
+ assert.equal(r.rows[1].reason,'clock-gap');
+ const choices=one('2024-11-03',{zone:'America/New_York',time:'01:30'});
+ assert.equal(reviewCandidateDates(birth,choices).rows[0].reason,'clock-ambiguous');
+ const {rows:[a]}=reviewCandidateDates(birth,{...choices,fold:'earlier'});
+ const {rows:[b]}=reviewCandidateDates(birth,{...choices,fold:'later'});
+ assert.equal(Date.parse(b.utc)-Date.parse(a.utc),3600000);
+});
+
+test('Unknown birth Hour remains unknown, not excluded or no-match',()=>{
+ const r=reviewCandidateDates({...birth,birthTime:''},one('2024-02-04',{position:'hour'})).rows[0];
+ assert.equal(r.status,'reviewed');
+ assert.ok(Object.values(r.layers).every(l=>l.evidence.branch.status==='unknown'&&l.evidence.stem.status==='unknown'));
+});
+
+test('Invalid or oversize ranges are rejected and the ephemeris edge stays explicit',()=>{
+ assert.throws(()=>reviewCandidateDates(birth,{start:'2024-03-06',end:'2024-03-05'}),/last date/);
+ assert.throws(()=>reviewCandidateDates(birth,{start:'2024-03-01',end:'2024-03-15'}),/at most 14/);
+ assert.throws(()=>reviewCandidateDates(birth,one('2024-02-30')),/does not exist/);
+ assert.throws(()=>reviewCandidateDates(birth,one('2024-03-04',{zone:'Mars/Olympus'})),/time zone/);
+ const r=reviewCandidateDates(birth,one('1901-01-01'));
+ assert.equal(r.rows[0].reason,'solar-cycle-range');
+});

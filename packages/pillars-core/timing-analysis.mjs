@@ -15,7 +15,7 @@ function compareAxis(reading,position,axis,period){
  return {status:matches.length?'matched':'no-supported-match',natal,observed:period[axis],matches};
 }
 
-function periodEvidence(reading,period){
+export function timingPeriodEvidenceFor(reading,period){
  return Object.fromEntries(positions.map(position=>[position,
   Object.fromEntries(axes.map(axis=>[axis,compareAxis(reading,position,axis,period)]))]));
 }
@@ -56,12 +56,12 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   daeun:{
    status:!selected?'not-selected':chosen?'selected-reference':'withheld',
    direction:direction||null,order,pillar:chosen?.pillar??null,
-   positions:chosen?periodEvidence(reading,chosen.pillar):null,
+   positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{
    const period=timing[level];
    return [level,{status:'at-observation',pillar:period.pillar,
-    positions:periodEvidence(reading,period.pillar)}];
+    positions:timingPeriodEvidenceFor(reading,period.pillar)}];
   })),
  };
  const byPosition=Object.fromEntries(positions.map(position=>[position,
