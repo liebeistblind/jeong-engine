@@ -726,7 +726,23 @@ function renderDaeunAlternatives(info,zone,slot){
    ' ('+show(alternative.firstAgeRange.boundary.utc)+').','marker-lens'));
   const list=node('ol');
   for(const period of alternative.periods)list.append(node('li',period.pillar.pillar+' · '+daeunPossibleAge(alternative.firstAgeRange,period.order)));
-  group.append(list);slot.append(group);
+    const fieldStudy=node('details',null,'calendar-trace');
+  fieldStudy.append(node('summary','Inspect pillar fields for this condition'));
+  const label=node('label','Daeun period in this condition '),choice=node('select');
+  for(const p of alternative.periods){
+   const option=node('option','Period '+p.order+': '+p.pillar.pillar);option.value=String(p.order);choice.append(option);
+  }
+  label.append(choice);
+  const fields=node('div',null,'daeun-current-fields');
+  const render=()=>{
+   fields.replaceChildren();
+   const selected=alternative.periods.find(p=>String(p.order)===choice.value);
+   if(selected)renderObservedPillarFields(selected.pillar,selected.fields,fields,'Daeun');
+  };
+  choice.addEventListener('change',render);render();
+  fieldStudy.append(label,fields);
+  group.classList.add('daeun-period-detail');
+  group.append(list,fieldStudy);slot.append(group);
  }
 }
 
@@ -941,7 +957,12 @@ function renderDaeun(info,zone,input,studyOnly){
   }
   const render=()=>{
    view.replaceChildren();
-   const selected=info.periods.find(p=>String(p.order)===choice.value);
+      const selected=info.periods.find(p=>String(p.order)===choice.value);
+   if(selected?.fields){
+    const fields=node('div',null,'daeun-period-detail daeun-current-fields');
+    renderObservedPillarFields(selected.pillar,selected.fields,fields,'Daeun');
+    view.append(fields);
+   }
    if(!selected)return;
    renderPeriodRows(info.positionStatus?{
     positionStatus:info.positionStatus,confirmedByPillar:selected.confirmedByPillar,
