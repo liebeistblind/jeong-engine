@@ -13,19 +13,19 @@ const ownStemTargets=new Map([
 
 export function dohwaForChart(pillars){
  if(!pillars)return null;
- const dayBranch=pillars.day.branch,yearBranch=pillars.year.branch,dayStem=pillars.day.stem;
- const dayGroupTarget=cardinal.find(branch=>twelveSpiritFor(dayBranch,branch).id==='nyeonsal');
- const yearGroupTarget=cardinal.find(branch=>twelveSpiritFor(yearBranch,branch).id==='nyeonsal');
- const dayStemBranches=[...dayStemTargets.get(dayStem)];
+ const dayBranch=pillars.day?.branch??null,yearBranch=pillars.year?.branch??null,dayStem=pillars.day?.stem??null;
+ const dayGroupTarget=dayBranch?cardinal.find(branch=>twelveSpiritFor(dayBranch,branch).id==='nyeonsal'):null;
+ const yearGroupTarget=yearBranch?cardinal.find(branch=>twelveSpiritFor(yearBranch,branch).id==='nyeonsal'):null;
+ const dayStemBranches=dayStem?[...dayStemTargets.get(dayStem)]:null;
  return {profile:DOHWA_PROFILE,anchors:{dayBranch,yearBranch,dayStem},targets:{dayGroupTarget,yearGroupTarget,dayStemBranches},
   byPillar:Object.fromEntries(Object.entries(pillars).map(([position,pillar])=>{
-   if(!pillar)return [position,null];
+   if(!pillar?.branch)return [position,null];
    const {stem,branch}=pillar;
    const ownStemTarget=ownStemTargets.get(stem);
    const reasons=[
     branch===dayGroupTarget&&'day-branch-group',
     branch===yearGroupTarget&&'year-branch-group',
-    dayStemBranches.includes(branch)&&'day-stem-roster',
+    dayStemBranches?.includes(branch)&&'day-stem-roster',
     branch===ownStemTarget&&'own-stem-roster',
     cardinal.includes(branch)&&'fixed-cardinal',
    ].filter(Boolean);

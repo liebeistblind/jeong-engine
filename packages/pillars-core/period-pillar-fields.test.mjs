@@ -223,3 +223,18 @@ test('Natal marker index retains positive scoped matches and original counterpar
  assert.ok(partial.byPillar.year.some(x=>x.id==='cheonmun'));
  assert.ok(partial.byPillar.year.every(x=>x.section!=='day-stem-markers'));
 });
+
+
+test('Unknown Day anchors do not suppress independent Year and fixed Dohwa or Yeokma checks',()=>{
+ const unknown=chart({birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'});
+ assert.equal(unknown.dohwa.targets.dayGroupTarget,null);
+ assert.equal(unknown.dohwa.targets.dayStemBranches,null);
+ assert.deepEqual(unknown.dohwa.byPillar.month.reasons,['year-branch-group','own-stem-roster','fixed-cardinal']);
+ assert.equal(unknown.dohwa.byPillar.day,null);
+ assert.equal(unknown.yeokma.targets.yearGroupTarget,'Sin');
+ assert.equal(unknown.yeokma.byPillar.hour,null);
+ const winter=chart({birthDate:'1994-02-12',zone:'Asia/Seoul',dayRule:'late-rat'});
+ assert.equal(winter.yeokma.targets.dayStemBranches,null);
+ assert.deepEqual(winter.yeokma.byPillar.month.reasons,['fixed-opening-branch']);
+ assert.ok(natalMarkerIndexFor(winter).byPillar.month.some(x=>x.id==='yeokma'));
+});
