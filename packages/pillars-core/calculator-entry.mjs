@@ -1371,6 +1371,23 @@ function alignedNatalComparison(input){
  return detail;
 }
 
+function renderWithheldIlunLocations(rows){
+ if(!rows?.length)return null;
+ const detail=node('details',null,'tg-trace');
+ detail.dataset.ilunWithheldLocations='true';
+ detail.append(node('summary','See possible matches at unresolved birth positions'),
+  node('p','These are outcomes for compatible birth clocks, not guesses about any birth sign or additions to the confirmed score. A single outcome holds across all of those clocks.','marker-lens'));
+ const categories={neither:'No match at either','only-a':'A only','only-b':'B only','at-both':'Both A and B'};
+ const list=node('ul');
+ for(const {position,axis,possible} of rows){
+  const row=node('li',positionName(position)+' '+axis+': '+possible.map(key=>categories[key]).join('; ')+'.');
+  row.dataset.conditionalLocation=position+'-'+axis;
+  list.append(row);
+ }
+ detail.append(list);
+ return detail;
+}
+
 function dailySignalChange(view){
  const block=node('section',null,'hidden-card');block.id='ilun-activation-change';
  const title=node('h4','Daily activation at A and B');title.id='ilun-activation-change-title';
@@ -1410,6 +1427,8 @@ function dailySignalChange(view){
   const exampleLine=node('p');exampleLine.append(example);scenario.append(exampleLine);
   block.append(scenario);
  }
+ const unresolved=renderWithheldIlunLocations(view.withheldLocationOutcomes);
+ if(unresolved)block.append(unresolved);
  const direction=delta>0?'more':'fewer';
  const changed=view.positions.filter(x=>x.status==='only-a'||x.status==='only-b');
  block.append(node('p',delta===null?'No overall change shown because some birth signs are unresolved.':
