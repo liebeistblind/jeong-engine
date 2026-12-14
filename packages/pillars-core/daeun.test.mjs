@@ -86,3 +86,36 @@ test('Daeun keeps the selected period and natal positions distinct without a net
  const ambiguous=chart({...opts,birthTime:'',dayRule:'late-rat'}).daeun;
  assert.ok(ambiguous.periods.every(p=>p.byPillar===null));
 });
+
+test('Daeun bounds unknown start age by selectable endpoints without choosing an exact age',()=>{
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9);
+ for(const [birthDate,zone,dayRule,minutes] of [
+  ['1994-03-18','Asia/Seoul','late-rat',1439],
+  ['2024-03-10','America/New_York','midnight',1379],
+  ['2024-11-03','America/New_York','midnight',1499],
+ ]){
+  for(const daeunDirection of ['forward','reverse']){
+   const opts={birthDate,zone,dayRule,daeunDirection};
+   const unknown=chart(opts).daeun;
+   const first=chart({...opts,birthTime:'00:00'}).daeun;
+   const last=chart({...opts,birthTime:'23:59'}).daeun;
+   const forward=daeunDirection==='forward';
+   const window=unknown.firstAgeRange;
+   assert.equal(unknown.status,'sequence-only');
+   assert.equal(unknown.firstAgeYears,null);
+   assert.equal(unknown.boundary,null);
+   assert.equal(window.clockPrecision,'minute');
+   assert.deepEqual(window.boundary,{name:first.boundary.name,utc:first.boundary.utc});
+   near(window.minYears,(forward?last:first).firstAgeYears);
+   near(window.maxYears,(forward?first:last).firstAgeYears);
+   near(window.maxYears-window.minYears,minutes/1440/3);
+   assert.equal(first.firstAgeRange,undefined);
+   assert.ok(unknown.periods.every(row=>row.startsAtAgeYears===null));
+  }
+ }
+ for(const daeunDirection of ['forward','reverse']){
+  const blocked=chart({birthDate:'2024-03-05',zone:'Asia/Seoul',daeunDirection}).daeun;
+  assert.equal(blocked.status,'chart-unresolved');
+  assert.equal(blocked.firstAgeRange,undefined);
+ }
+});
