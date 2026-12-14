@@ -1,4 +1,4 @@
-import {chart,ZONES} from './index.mjs';
+import {chart,ZONES,compareSharedPositions} from './index.mjs';
 import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 import {CLASH_LENS_LABELS,readClashLens,reflectionForClash} from './clash-context-lenses.mjs';
@@ -14,13 +14,15 @@ const names={
  'unknown-position-can-change-context':'Interpretation withheld: unknown birth hour',
 };
 const el=(tag,text)=>{const x=document.createElement(tag);x.textContent=text||'';return x;};
-const panel=(item,num)=>{
+const readChart=item=>{
+ try{return {value:chart({zone:'Asia/Seoul',...item})};}
+ catch(error){return {error};}
+};
+const panel=(item,num,{value:c,error})=>{
  const a=el('article');a.className='study-card';
  a.append(el('h2',num+' · '+item.name));
- let c;
- try{c=chart({zone:'Asia/Seoul',...item});}
- catch(e){
-  const status=el('p',e.message||'Check the birth date and time.');status.setAttribute('role','alert');
+ if(error){
+  const status=el('p',error.message||'Check the birth date and time.');status.setAttribute('role','alert');
   a.append(el('h3','Birth input needs attention'),status);
   return a;
  }
@@ -81,8 +83,37 @@ let customInput=null;
 const customForm=document.querySelector('#custom-chart');
 const zones=document.querySelector('#zones');
 for(const zone of ZONES){const option=el('option',zone);option.value=zone;zones.append(option);}
+const pairA=document.querySelector('#shared-position-a'),pairB=document.querySelector('#shared-position-b');
+const pairResult=document.querySelector('#shared-position-result');
+let savedA,savedB;
+function renderSelectedPair(){
+ pairResult.replaceChildren();
+ if(!savedA?.value||!savedB?.value){
+  pairResult.append(el('p','Resolve the chart input before comparing the two positions.'));
+  return;
+ }
+ const pair=compareSharedPositions(savedA.value,pairA.value,savedB.value,pairB.value);
+ const rec=p=>p.pillar?.pillar??(p.status==='ambiguous'?'Candidates disagree':'Unknown');
+ pairResult.append(el('p','A '+pair.left.position+': '+rec(pair.left)+' · B '+pair.right.position+': '+rec(pair.right)));
+ if(pair.status==='withheld'){
+  pairResult.append(el('p','Comparison withheld: a selected position is not known.'));
+ }else if(pair.status==='no-supported-match'){
+  pairResult.append(el('p','No supported pair match at these positions.'));
+ }else{
+  const rows=el('dl');
+  for(const [title,items] of [['Structural matches',pair.structural],['Symbolic markers',pair.symbolic]]){
+   rows.append(el('dt',title),el('dd',items.map(x=>x.label+' ('+x.leftSign+' / '+x.rightSign+')').join('; ')||'None'));
+  }
+  pairResult.append(rows);
+ }
+}
+pairA.addEventListener('change',renderSelectedPair);
+pairB.addEventListener('change',renderSelectedPair);
 function render(){
- document.querySelector('#result').replaceChildren(panel(CLASH_PRESETS[first.value],'A'),panel(customInput||CLASH_PRESETS[second.value],'B'));
+ const a=CLASH_PRESETS[first.value], b=customInput||CLASH_PRESETS[second.value];
+ savedA=readChart(a);savedB=readChart(b);
+ document.querySelector('#result').replaceChildren(panel(a,'A',savedA),panel(b,'B',savedB));
+ renderSelectedPair();
  if(customInput){
   shareLink.hidden=true;shareLink.removeAttribute('href');
   shareNote.textContent='Sharing is available for the example charts only. Custom birth input is not included in any link.';
