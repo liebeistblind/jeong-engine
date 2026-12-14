@@ -20,3 +20,4 @@
 .study #lab .study-card-head h2{margin:0;flex:1 1 13rem}
 .study .study-chart-edit{white-space:nowrap;background:var(--paper);color:var(--moss);border-color:var(--rule)}
 .study .study-chart-edit:hover{background:var(--sheet);border-color:var(--moss)}
+.study-birth-source{margin:0 0 .65rem}.study-birth-source dl{margin-top:.4rem}

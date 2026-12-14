@@ -35,6 +35,20 @@ const panel=(item,num,{value:c,error})=>{
   editor.scrollIntoView({block:'start'});
  });
  header.append(heading,edit);a.append(header);
+ if(customCharts[num]&&!error){
+  const source=el('details');source.className='study-outside study-birth-source';
+  source.append(el('summary','Show the birth input used for Chart '+num));
+  const data=el('dl');
+  data.append(el('dt','Gregorian date'),el('dd',item.birthDate),
+   el('dt','Birth time'),el('dd',item.birthTime||'Unknown (not entered)'),
+   el('dt','Birth time zone'),el('dd',item.zone),
+   el('dt','Day boundary'),el('dd',item.dayRule==='late-rat'?'23:00':'Midnight'));
+  if(item.birthTime&&item.fold&&utcOptions(item.birthDate,item.birthTime,item.zone).length>1){
+   data.append(el('dt','Repeated time'),el('dd',item.fold==='earlier'?'Earlier occurrence':'Later occurrence'));
+  }
+  source.append(data,el('small','Shows the submitted input, not edits waiting in the form. This stays in the current tab.'));
+  a.append(source);
+ }
  if(error){
   const status=el('p',error.message||'Check the birth date and time.');status.setAttribute('role','alert');
   a.append(el('h3','Birth input needs attention'),status);
