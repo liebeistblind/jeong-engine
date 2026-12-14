@@ -1384,7 +1384,9 @@ function renderWithheldIlunLocations(rows){
   row.dataset.conditionalLocation=position+'-'+axis;
   list.append(row);
  }
- detail.append(list);
+ const example=node('a','See what can be known without a birth time','theory-link');
+ example.href='ilun.html#withheld-location-outcomes';
+ const exampleLine=node('p');exampleLine.append(example);detail.append(list,exampleLine);
  return detail;
 }
 

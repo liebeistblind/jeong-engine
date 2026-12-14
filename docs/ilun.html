@@ -32,6 +32,15 @@
 </ul>
 <p>Testing every accepted minute for that birth date gives only -1, 0, and +1 matched locations when B is compared with A. These examples illustrate the possibilities, not likely birth times. Clock gaps are excluded and repeated clocks are checked at both occurrences. The calculator still withholds the actual score and its difference when the birth time is unknown.</p>
 </div></section>
+<section class="split" id="withheld-location-outcomes"><div><p class="kicker">WORKED CLOCK COMPARISON</p><h2>A missing birth sign does not hide every answer.</h2></div><div>
+<p>Use March 20, 1996 in Seoul, select Late Rat, and leave the birth time blank. Compare February 1 (A) with February 4 (B), 2024 at local noon. The Day and Hour signs are not confirmed. Open <b>See possible matches at unresolved birth positions</b>.</p>
+<ul>
+<li><b>Day stem:</b> No match at either observation across the compatible local birth clocks. That does not tell us the actual Day stem.</li>
+<li><b>Day branch:</b> Some clocks give no match at either observation; others give a match only at B.</li>
+<li><b>Hour stem:</b> Compatible clocks give neither, A only, or B only. Listing A and B separately does not mean the same Hour stem can match both. The Hour branch, by comparison, admits all four paired outcomes.</li>
+</ul>
+<p>Each possibility uses one birth-clock candidate for both observations. The result does not choose a candidate, assign a probability, or add anything to the confirmed count or score. If the birth-clock convention cannot be aligned with the confirmed signs, the extra detail is withheld.</p>
+</div></section>
 <section class="split" id="activation-bounds-proof"><div><p class="kicker">FORMAL CHECK / PARTIAL SCORES</p><h2>A bound is not<br>an assigned score.</h2></div><div>
 <p>The lower bound is the number of confirmed matches. The upper bound adds one for each unchecked location. The optional Lean 4 proof shows that every completion stays within those bounds and that the score is exact once no location is unchecked.</p>
 <p>A separate parity check compares the calculator with Lean on 6,561 abstract eight-check states: each location may match, not match, or remain unknown. The test makes no assumption that every combination can occur in a birth chart, and it does not say what will happen on a given day.</p>
