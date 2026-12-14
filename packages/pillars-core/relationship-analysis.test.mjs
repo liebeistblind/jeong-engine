@@ -277,3 +277,23 @@ test('Birth clock metadata separates mean solar correction from the recorded ins
  assert.equal(unknown.pillarReferenceTime,null);
  assert.equal(unknown.utc,null);
 });
+
+test('Two distinct recorded occurrences do not add a cue when their computed signs agree',()=>{
+ const base={birthDate:'2024-11-03',birthTime:'01:30',zone:'America/New_York'};
+ const first={...base,fold:'earlier'},second={...base,fold:'later'};
+ const mixed=analyzeRelationship(first,second),same=analyzeRelationship(first,first);
+ assert.notEqual(mixed.birthClocks.b.utc,same.birthClocks.b.utc);
+ assert.deepEqual(mixed.pairs,same.pairs);
+ assert.deepEqual(mixed.temperature,same.temperature);
+ assert.deepEqual(mixed.coverage,same.coverage);
+});
+
+test('Historical seconds remain on the chart concerned without changing the other clock',()=>{
+ const first={birthDate:'1958-01-08',birthTime:'10:10',zone:'Asia/Seoul'};
+ const second={birthDate:'1901-06-01',birthTime:'12:00',zone:'Asia/Kolkata'};
+ const {a,b}=analyzeRelationship(first,second).birthClocks;
+ assert.equal(a.utcOffsetSeconds,30600);
+ assert.equal(b.utcOffsetSeconds,19270);
+ assert.equal(b.utc,'1901-06-01T06:38:50.000Z');
+ assert.equal(b.selectedOccurrence,null);
+});
