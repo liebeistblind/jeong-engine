@@ -48,7 +48,16 @@ function renderBirthClock(info){
  }
  add('Day pillar boundary',info.thresholdLocal==='23:00'?'23:00 (next day’s pillar)':'00:00 (midnight)');
  if(info.dayPillarDate&&info.dayPillarDate!==info.civilDate)add('Date used for the Day Pillar',info.dayPillarDate);
- add('Longitude / solar-time correction','Not applied.');
+  if(info.clockBasis==='mean-solar'){
+  const shift=info.longitudeCorrectionSeconds;
+  const seconds=Math.abs(shift),clock=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60];
+  const offset=(shift<0?'−':'+')+clock.map(x=>String(x).padStart(2,'0')).join(':');
+  add('Birth longitude',String(info.birthLongitude)+'° (east positive)');
+  add('Longitude / solar-time correction',offset+' from recorded civil time to local mean solar time.');
+  add('Birth day/hour reference',info.pillarReferenceTime.replace('T',' ')+' (mean solar time)');
+ }else if(info.clockBasis==='unknown-clock'){
+  add('Longitude / solar-time correction','Not applied because the birth time is unknown.');
+ }else add('Longitude / solar-time correction','Not applied.');
  panel.hidden=false;
 }
 
