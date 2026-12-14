@@ -27,7 +27,7 @@ export {DOHWA_PROFILE} from './dohwa.mjs';
 import {dayStemMarkersForChart,confirmedDayStemMarkersFor,dayStemMarkerEvidenceForPeriod} from './day-stem-markers.mjs';
 import {cheonbokFor} from './cheonbok.mjs';
 export {cheonbokFor,CHEONBOK_PROFILE} from './cheonbok.mjs';
-import {pillarPairMarkersForChart,confirmedPillarPairMarkersFor} from './pillar-pair-markers.mjs';
+import {pillarPairMarkersForChart,confirmedPillarPairMarkersFor,pillarPairMarkerEvidenceForPeriod} from './pillar-pair-markers.mjs';
 export {BAEKHO_PROFILE,GWAEGANG_PROFILE,GWAEGANG_DAY_COMPARISON,HYEONCHIM_PROFILE,HYEONCHIM_SIGN_COMPARISON,HYOSIN_PROFILE,HYOSIN_RESOURCE_COMPARISON,HYOSIN_DAY_INDIRECT_PROFILE,YANGCHA_PROFILE,EUMCHAK_PROFILE,GORAN_PROFILE,MYEONGYE_PROFILE} from './pillar-pair-markers.mjs';
 import {monthBranchMarkersForChart,confirmedMonthBranchMarkersFor,monthBranchMarkerEvidenceForPeriod} from './month-branch-markers.mjs';
 export {cheondeokFor,CHEONDEOK_PROFILE,woldeokFor,WOLDEOK_PROFILE,cheonuiFor,CHEONUI_PROFILE,gochosalFor,GOCHOSAL_PROFILE} from './month-branch-markers.mjs';
@@ -709,9 +709,14 @@ export function periodPillarFields(pillar,{dayStem=null,dayBranch=null,yearBranc
  const hidden=hiddenStemsFor(pillar.branch);
  const principal=hidden.find(row=>row.role==='principal');
  const natal=dayStem?stemDetails(dayStem):null;
+ const periodHyosin=dayStem?hyosinPrincipalFor(dayStem,pillar.branch,false):null;
   return {profile:PERIOD_PILLAR_FIELDS_PROFILE,anchors:{dayStem,dayBranch,yearBranch},principalStem:principal.stem,
   symbolic:{dayStem:dayStemMarkerEvidenceForPeriod(dayStem,pillar.branch),
-   monthBranch:monthBranchMarkerEvidenceForPeriod(monthBranch,pillar)},
+      monthBranch:monthBranchMarkerEvidenceForPeriod(monthBranch,pillar),
+   targetPair:pillarPairMarkerEvidenceForPeriod(pillar),
+   cheonmun:cheonmunForChart({period:pillar}).byPillar.period,
+   hyosin:periodHyosin?{anchor:dayStem,principal:periodHyosin.stem,role:periodHyosin.role,match:periodHyosin.match}:null,
+  },
   stemTenGod:natal?tenGodFor(dayStem,pillar.stem):null,
   principalTenGod:natal?tenGodFor(dayStem,principal.stem):null,
   hiddenStems:hidden.map(row=>({...row,tenGod:natal?tenGodFor(dayStem,row.stem):null})),

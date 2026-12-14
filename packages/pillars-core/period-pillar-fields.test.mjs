@@ -290,3 +290,20 @@ test('Every period exposes separate natal day-stem and month-branch symbolic che
  assert.ok(unsettledMonth.dayStem.length);
  assert.equal(unsettledMonth.monthBranch,null);
 });
+
+
+test('Timing-pillar pair checks use their own scope and Hyosin uses the natal day stem',()=>{
+ const original=chart({birthDate:'1998-03-18',birthTime:'10:10',seunYear:2024,wolunYear:2024,wolunOrdinal:12,zone:'Asia/Seoul'});
+ const numeric=periodPillarFields({stem:'Im',branch:'Jin'},{dayStem:'Gye'});
+ const yangcha=numeric.symbolic.targetPair.find(rule=>rule.id==='yangcha');
+ assert.equal(yangcha.evidence.match,true);
+ assert.equal(yangcha.profile,'kr-yangcha-period-pairs@1');
+ assert.deepEqual(numeric.symbolic.cheonmun,{branch:'Jin',match:false});
+ const exact=periodPillarFields({stem:'Jeong',branch:'Hae'},{dayStem:'Gap'});
+ assert.deepEqual(exact.symbolic.cheonmun,{branch:'Hae',match:true});
+ assert.equal(exact.symbolic.hyosin.anchor,'Gap');
+ assert.equal(exact.symbolic.hyosin.principal,'Im');
+ assert.equal(exact.symbolic.hyosin.match,true);
+ assert.equal(periodPillarFields({stem:'Jeong',branch:'Hae'}).symbolic.hyosin,null);
+ assert.ok(original.seun.fields.symbolic.targetPair.some(rule=>rule.id==='hyeonchim'));
+});

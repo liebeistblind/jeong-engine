@@ -70,6 +70,20 @@ function hyosinOwnView(pillars,readPrincipal){
   byPillar:Object.fromEntries(positions.map(p=>[p,pillars[p]?readPrincipal(pillars[p].stem,pillars[p].branch):null]))};
 }
 
+/** Check fixed pairs on a period pillar; retain the wider period-only Yangcha scope. */
+export function pillarPairMarkerEvidenceForPeriod(pillar){
+ const checks=[
+  ['baekho',BAEKHO_PROFILE,baekhoPairs],
+  ['yangcha','kr-yangcha-period-pairs@1',yangchaPairs],
+  ['eumchak',EUMCHAK_PROFILE,eumchakPairs],
+  ['goran',GORAN_PROFILE,goranPairs],
+  ['myeongye',MYEONGYE_PROFILE,myeongyePairs],
+  ['gwaegang',GWAEGANG_PROFILE,gwaegangPairs],
+  ['hyeonchim',HYEONCHIM_PROFILE,hyeonchimPairs],
+ ];
+ return checks.map(([id,profile,roster])=>({id,profile,evidence:matchPair(pillar,roster)}));
+}
+
 export function pillarPairMarkersForChart(pillars,readPrincipal=null){
  if(!pillars)return null;
  const compared=matchPair(pillars.day,gwaegangSix);
