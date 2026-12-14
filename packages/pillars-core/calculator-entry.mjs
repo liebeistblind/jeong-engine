@@ -1633,7 +1633,7 @@ const analysisResults=get('layered-timing-results');
 const timingLabels={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
 const timingFrames={daeun:'Ten-year flow',seun:'Yearly theme',wolun:'Monthly pattern',ilun:'Daily reading'};
 
-function appendTimingBounds(value,bounds,zone,fit){
+function appendTimingBounds(value,bounds,zone,fit,observationPeriod){
  if(!bounds)return;
  const details=node('details',null,'tg-trace');
  details.append(node('summary','When this period changes'));
@@ -1669,6 +1669,14 @@ function appendTimingBounds(value,bounds,zone,fit){
    'before-birth':'The observation predates the recorded birth.',
   })[fit.status];
   if(status)details.append(node('p',status+' The selected decade remains the comparison reference.','marker-lens'));
+  const periodText=observationPeriod?.status==='active'?
+   'At the observation age, this direction places the chart in decade '+observationPeriod.order+' ('+observationPeriod.pillar.pillar+').':
+   observationPeriod?.status==='before-first'?'The observation is before the first modeled decade.':
+   observationPeriod?.status==='after-coverage'?'The observation is beyond the ten decades shown.':null;
+  if(periodText){
+   const note=node('p',periodText,'marker-lens');note.dataset.daeunObservationPeriod=observationPeriod.status;
+   details.append(note);
+  }
   const link=node('a','See a worked comparison of two decades','theory-link');
   link.href='daeun.html#observation-reference';
   const note=node('p',null,'marker-lens');note.append(link);details.append(note);
@@ -1859,7 +1867,7 @@ analysisForm.addEventListener('submit',event=>{
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const value=node('dd',name+reference);
    appendTimingRoles(value,layer);
-   appendTimingBounds(value,layer.bounds,zone,layer.observationFit);
+   appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod);
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
   analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderNextSolarTransitions(reading.nextSolarTransitions,zone));
