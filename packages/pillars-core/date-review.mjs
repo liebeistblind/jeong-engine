@@ -1,4 +1,4 @@
-import {chart,readCivil,timingAt,utcOptions} from './index.mjs';
+import {chart,civilClockAt,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
 import {timingPeriodEvidenceFor} from './timing-analysis.mjs';
 
 import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWindowDates,checklistForDatePurpose} from './date-plan.mjs';
@@ -25,9 +25,11 @@ function candidateDates(start,end,reference){
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
-  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes='',endDayOffset=0}=options;
+  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes='',endDayOffset=0,viewerZone=''}=options;
  if(![0,1].includes(endDayOffset))throw RangeError('Choose same date or next date for the end time.');
  if(endDayOffset===1&&(!time||!windowEnd))throw RangeError('Enter both times to review a window that ends the next day.');
+ if(viewerZone!==''&&!ZONES.includes(viewerZone))throw RangeError('Select a supported second time zone.');
+ if(viewerZone&&!time)throw RangeError('Enter a start time before showing a second time zone.');
  const reference=time||'12:00';
  if(!Object.hasOwn(purposes,purpose))throw RangeError('Choose a supported purpose.');
  if(!['year','month','day','hour'].includes(position))throw RangeError('Choose a supported birth position.');
@@ -45,7 +47,7 @@ export function reviewCandidateDates(birth,options={}){
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
   const fit=assessDateFit(plan,date,weekday);
-  const base={date,weekday,utc:null,layers:null,fit,window:null};
+  const base={date,weekday,utc:null,layers:null,fit,window:null,viewerClock:null};
   if(fit.status==='outside-plan')return {...base,status:'excluded',reason:fit.needs[0].id};
   const clocks=utcOptions(date,reference,zone);
   const clockIssue=!clocks.length?'clock-gap':clocks.length>1&&!fold?'clock-ambiguous':null;
@@ -53,7 +55,12 @@ export function reviewCandidateDates(birth,options={}){
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   const clock={time:reference,windowEnd,zone,dayRule,endFold,endDayOffset};
   const window=dateWindowEnd(date,clock,utc);
-  const dated={...base,utc,selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
+  // Project only resolved UTC endpoints; the second clock does not change review evidence.
+  const viewerClock=viewerZone?{
+   start:civilClockAt(Date.parse(utc),viewerZone),
+   end:window?.utc?civilClockAt(Date.parse(window.utc),viewerZone):null,
+  }:null;
+  const dated={...base,utc,viewerClock,selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   let timing;
   try{timing=timingAt({date,time,zone,dayRule,fold});}
   catch(error){
@@ -66,5 +73,5 @@ export function reviewCandidateDates(birth,options={}){
   return {...dated,status:'reviewed',layers,window:compareDateWindow(date,clock,timing,window)};
  });
  return {profile:DATE_REVIEW_PROFILE,purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
-  clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,timeMode:time?'entered':'local-noon'},rows};
+  clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,timeMode:time?'entered':'local-noon'},rows};
 }

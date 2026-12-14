@@ -1,0 +1,45 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewCandidateDates} from './date-review.mjs';
+const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+const forDate=(date,options)=>({start:date,end:date,...options});
+
+test('A second clock is read-only and can be on the previous date',()=>{
+ const options=forDate('2024-02-01',{time:'00:30',windowEnd:'01:15',minimumMinutes:45,
+  preferredWeekdays:[4],unavailableDates:['2024-01-31']});
+ const view=reviewCandidateDates(birth,{...options,viewerZone:'America/New_York'});
+ const {viewerClock,...row}=view.rows[0];
+ assert.deepEqual(viewerClock,{start:{date:'2024-01-31',time:'10:30:00',offsetSeconds:-18000},
+  end:{date:'2024-01-31',time:'11:15:00',offsetSeconds:-18000}});
+ const base=reviewCandidateDates(birth,options);
+ const {viewerClock:absent,...original}=base.rows[0];
+ assert.equal(absent,null);
+ assert.equal(base.clock.viewerZone,null);
+ assert.equal(view.clock.viewerZone,'America/New_York');
+ assert.deepEqual(row,original);
+ assert.equal(row.fit.status,original.fit.status);
+ assert.equal(row.status,'reviewed');
+});
+
+test('A projected fold can show the same label at both ends without shortening the real window',()=>{
+ const options=forDate('2024-11-03',{time:'14:30',windowEnd:'15:30',viewerZone:'America/New_York'});
+ const [row]=reviewCandidateDates(birth,options).rows;
+ assert.deepEqual(row.viewerClock,{start:{date:'2024-11-03',time:'01:30:00',offsetSeconds:-14400},
+  end:{date:'2024-11-03',time:'01:30:00',offsetSeconds:-18000}});
+ assert.equal(row.window.elapsedMinutes,60);
+});
+
+test('No second clock is invented for a skipped or unresolved organizer time',()=>{
+ const [skipped]=reviewCandidateDates(birth,forDate('2024-03-10',{
+  zone:'America/New_York',viewerZone:'Asia/Seoul',time:'02:30'})).rows;
+ assert.equal(skipped.status,'unavailable');
+ assert.equal(skipped.viewerClock,null);
+ const [ambiguous]=reviewCandidateDates(birth,forDate('2024-11-03',{
+  zone:'America/New_York',viewerZone:'Asia/Seoul',time:'01:30'})).rows;
+ assert.equal(ambiguous.viewerClock,null);
+ const [missingEnd]=reviewCandidateDates(birth,forDate('2024-11-03',{
+  zone:'America/New_York',viewerZone:'Asia/Seoul',time:'00:30',windowEnd:'01:30'})).rows;
+ assert.deepEqual(missingEnd.viewerClock,{start:{date:'2024-11-03',time:'13:30:00',offsetSeconds:32400},end:null});
+ assert.throws(()=>reviewCandidateDates(birth,forDate('2024-11-03',{viewerZone:'Asia/Seoul'})),/Enter a start time/);
+ assert.throws(()=>reviewCandidateDates(birth,forDate('2024-11-03',{time:'12:00',viewerZone:'Not/AZone'})),/supported second time zone/);
+});
