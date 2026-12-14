@@ -93,3 +93,7 @@ The time entry remains minute-resolution, but the engine keeps the runtime's off
 ### Daeun with an unresolved birth day
 
 If every chart candidate has the same month pillar, Daeun returns one shared sequence even when the natal chart is unresolved. It returns no start age without a birth instant. When the possible day stems differ, the periods have no Cheonbok marker and dayStemUnavailable is true. If the possible month pillars differ, Daeun returns chart-unresolved with no periods.
+
+### Locate annual, monthly and daily periods together
+
+timingAt({date, time, zone, dayRule, fold}) returns the solar-cycle year, designated solar-month interval, and civil day pillar for one observation. A blank observation time means local noon and is labeled as such; it is not used to infer a birth time. This locates periods only, independently of the birth chart or any interpretation.

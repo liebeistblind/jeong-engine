@@ -245,6 +245,17 @@ export function ilunFor(date,time='',zone='Asia/Seoul',dayRule='midnight',fold='
  return {profile:ILUN_PROFILE,date,time:reference,timeMode:time?'entered':'local-noon',zone,dayRule,
   observationUtc:new Date(at).toISOString(),pillar:pair(i%10,i%12)};
 }
+/** Locate all three observation periods on one recorded civil clock. */
+export function timingAt({date,time='',zone='Asia/Seoul',dayRule='midnight',fold=''}={}){
+ const ilun=ilunFor(date,time,zone,dayRule,fold);
+ const at=Date.parse(ilun.observationUtc);
+ const {prev}=around(at);
+ if(prev.cycleYear<1901||prev.cycleYear>2099)fail('Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.');
+ const {year,pillar,startUtc,endExclusiveUtc}=seunLayer(null,prev.cycleYear);
+ return {observationUtc:ilun.observationUtc,zone,timeMode:ilun.timeMode,
+  seun:{year,pillar,startUtc,endExclusiveUtc},wolun:wolunFor(prev.cycleYear,prev.index+1),ilun};
+}
+
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){
  if(!date){
   if(time||fold)fail('Enter an Ilun observation date before setting the time or clock occurrence.');
