@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.94.0 - See the next solar change and find the right local clock
+
+- Compare the structural birth-chart matches before and after the next Seun or Wolun boundary. The year and month may share Ipchun or change on different dates. Show the unchanged annual pillar at an ordinary monthly cutover, and leave unsettled positions unscored.
+- Select a representative city from a country-grouped menu beginning with the United States. The city selects the local clock rule, not birth longitude. A separately chosen comparison zone remains separate from the birth zone.
+- Open the current Ilun directly at local noon in the selected time zone. Its date can differ between two cities at the same instant, and the shortcut does not change the entered birth information.
+
 ## 0.93.0 - Three ways to read timing and relationships
 
 - Read decade, yearly and monthly patterns separately. Distinguish an exact pairing that recurs from different signs that match the same rule. Inspect timing boundaries and visible or principal Ten Gods without treating a chosen decade as automatically active.
