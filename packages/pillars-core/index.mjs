@@ -752,6 +752,12 @@ function confirmedPeriodAnchors(agreement){
  return {dayStem:signs.day.stem.value,dayBranch:signs.day.branch.value,yearBranch:signs.year.branch.value,monthBranch:signs.month.branch.value};
 }
 
+/** Resolve a deliberate local-noon reading of the civil day at a known instant. */
+export function todayIlunAt(instantMs,{zone='Asia/Seoul',dayRule='midnight'}={}){
+ const date=civilDateAt(instantMs,zone);
+ return ilunFor(date,'',zone,dayRule);
+}
+
 function dailyOverlay(pillars,date,time,zone,dayRule,fold,knownSigns=pillars){
  if(!date){
   if(time||fold)fail('Enter an Ilun observation date before setting the time or clock occurrence.');

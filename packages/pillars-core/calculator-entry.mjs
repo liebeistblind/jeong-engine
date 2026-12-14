@@ -1,4 +1,4 @@
-import { chart,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeRelationship} from './relationship-analysis.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
@@ -10,9 +10,8 @@ get('use-today-ilun').addEventListener('click',()=>{
  ilunTodayStatus.textContent='';
  try{
   const fields=form.elements;
-  const today=civilDateAt(Date.now(),fields.zone.value);
-  timingAt({date:today,zone:fields.zone.value,dayRule:fields.dayRule.value});
-  fields.ilunDate.value=today;
+  const today=todayIlunAt(Date.now(),{zone:fields.zone.value,dayRule:fields.dayRule.value});
+  fields.ilunDate.value=today.date;
   fields.ilunTime.value='';
   fields.ilunFold.value='';
   form.requestSubmit();
