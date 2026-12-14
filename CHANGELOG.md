@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.96.0 - See what the year and month each add
+
+- Compare three-branch groups at one Seun and Wolun observation. Distinguish when both periods add distinct signs, when one is enough and when the group is already present at birth. If a birth position is unresolved, show bounds rather than reconstructing a birth chart.
+- Compare both solar signs immediately before and after the next boundary, without moving the observation clock. Show the joint comparison only once at a shared Ipchun.
+- Keep the chosen Daeun reference separate from the modeled decade that contains the observation. Compare its branch independently with Seun and Wolun, or withhold the comparison when the decade is unresolved.
+- In two-chart readings, separate named Hidden combination branch pairs from matches between hidden stem slots. Show the supporting slots and the positions that could actually be checked. Lean and the engine agree across all 144 ordered branch pairs.
+- In Taegil, rule out explicitly unavailable dates without hiding workable alternatives. Show the local time of a verified calendar cutover inside a candidate window. Add three worked examples that separate scheduling constraints from traditional timing.
+
 ## 0.95.0 - Follow the evidence in timing and two-chart readings
 
 - Locate mixed relationship cues in a single stem or branch comparison, across the two axes of the same position pair, or in different position pairs. Keep the original cues and roles visible without a compatibility score.
