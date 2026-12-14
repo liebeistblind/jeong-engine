@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="An open English Four Pillars calculator: year, month, day, hour, Yin–Yang and Five Phases."><title>Pillars Calculator | Jeong Engine</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="calculator.css?v=2cae9c68a09d"><link rel="icon" href="mark.svg" type="image/svg+xml"><script src="calculator.bundle.js?v=28a6520a042e" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="An open English Four Pillars calculator: year, month, day, hour, Yin–Yang and Five Phases."><title>Pillars Calculator | Jeong Engine</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="calculator.css?v=2a7cc443dead"><link rel="icon" href="mark.svg" type="image/svg+xml"><script src="calculator.bundle.js?v=eef48395c742" defer></script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site wrap"><a class="brand" href="./"><span class="seal" aria-hidden="true">J</span> Jeong Engine</a><nav aria-label="Main"><a href="calculator.html" aria-current="page">Calculator</a><a href="theory.html">Theory</a><a href="library.html">Library</a></nav></header>
 <main id="main" class="wrap studio">
 <section class="calc-intro"><p class="kicker"><span id="core-version">CORE 0.91.0</span> / CALENDAR &amp; RULE TRACES</p><h1>Four Pillars <em>Calculator.</em></h1><p>Convert a Gregorian or Korean lunar birth date into four calendrical pillars, then see the Yin–Yang and Five Phase distribution of the visible signs. Hidden Stems appear in a separate layer below the visible counts. It does not interpret a person or predict events.</p></section>
@@ -63,6 +63,7 @@
 <label>First date <input name="start" type="date" min="1901-01-01" max="2099-12-31" required></label>
 <label>Last date <input name="end" type="date" min="1901-01-01" max="2099-12-31" required></label>
 <label>Candidate clock time <input name="time" type="time"><small>Blank means local noon on each date.</small></label>
+<label>Window end time (optional) <input name="windowEnd" type="time"><small>Later on the same local date. Compare both times.</small></label>
 <label>Candidate time zone <select name="zone" required></select></label>
 <label>Repeated candidate time <select name="fold"><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label>
 <label>Birth position to compare <select name="position"><option value="day">Day</option><option value="year">Year</option><option value="month">Month</option><option value="hour">Hour</option></select></label>

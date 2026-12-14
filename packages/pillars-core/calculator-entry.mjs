@@ -1711,6 +1711,35 @@ dateReviewForm.addEventListener('input',()=>{
  }
 });
 
+function endOfDateTrace(clock,window){
+ const p=node('p',null,'marker-lens');
+ const start=clock.reference;
+ const end=window.time;
+ p.textContent='Clock window: '+start+' to '+end+' local time';
+ if(window.elapsedMinutes!==null){
+  p.append(' · '+window.elapsedMinutes+' elapsed minutes.');
+  if(window.wallMinutes!==window.elapsedMinutes){
+   p.append(' The clock labels look '+window.wallMinutes+' minutes apart. Check the actual time available.');
+  }
+ }else p.append(' · End time needs confirmation.');
+ return p;
+}
+
+function dateEndpointEvidence(window){
+ const view=node('div',null,'date-endpoint-evidence');
+ if(window.status==='different-at-endpoints'){
+  view.append(node('p','Different pillars at the two checked times; interpret them separately.','marker-lens'));
+  const list=node('ul');
+  for(const r of window.changed)list.append(node('li',timingLabels[r.level]+': '+r.before+' → '+r.after));
+  view.append(list);
+ }else if(window.status==='same-at-endpoints'){
+  view.append(node('p','The Seun, Wolun and Ilun pillars agree at the two checked times. This does not establish an all-day result.','marker-lens'));
+ }else if(window.status==='unresolved'){
+  view.append(node('p','No end-of-window comparison until the clock time is resolved.','marker-lens'));
+ }else view.append(node('p','Traditional timing cannot be compared at both ends of this window.','marker-lens'));
+ return view;
+}
+
 function candidateSignTrace(kind,row){
  const group=node('div',null,'date-review-axis');
  const title=positionName(kind)+': birth '+(row.natal??row.status)+' / period '+row.observed;
@@ -1804,6 +1833,7 @@ dateReviewForm.addEventListener('submit',event=>{
    const suffix=' · '+dateFitLabels[row.fit.status];
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
    detail.append(dateFitTrace(row));
+   if(row.window)detail.append(endOfDateTrace(clock,row.window));
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
    if(row.status==='reviewed'){
     detail.open=first;first=false;
@@ -1819,6 +1849,7 @@ dateReviewForm.addEventListener('submit',event=>{
       candidateSignTrace('stem',data.evidence.stem),candidateSignTrace('branch',data.evidence.branch));
      list.append(card);
     }
+    if(row.window)tradition.append(dateEndpointEvidence(row.window));
     tradition.append(list);detail.append(tradition);
    }
    dateReviewResults.append(detail);
