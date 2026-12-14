@@ -70,3 +70,19 @@ test('A possible month change still withholds Daeun even if the birth day is sha
  assert.equal(r.daeun.status,'chart-unresolved');
  assert.deepEqual(r.daeun.periods,[]);
 });
+
+test('Daeun keeps the selected period and natal positions distinct without a net score',()=>{
+ const opts={...input,daeunDirection:'forward'};
+ const periods=chart(opts).daeun.periods;
+ const ids=(period,position)=>period.byPillar[position].relations.map(x=>x.id).sort();
+ assert.deepEqual(ids(periods[0],'year'),['six-clash']);
+ assert.deepEqual(ids(periods[0],'month'),['six-harm']);
+ assert.deepEqual(ids(periods[0],'day'),['six-harm','stem-combination']);
+ assert.deepEqual(ids(periods[0],'hour'),[]);
+ assert.deepEqual(ids(periods[1],'year'),['stem-combination']);
+ for(const p of ['month','day','hour'])assert.deepEqual(ids(periods[1],p),[]);
+ assert.deepEqual(periods[0].byPillar.year.relations.map(x=>[x.natalSign,x.periodSign]),[['Sul','Jin']]);
+ assert.equal(chart({...opts,birthTime:''}).daeun.periods[0].byPillar.hour,null);
+ const ambiguous=chart({...opts,birthTime:'',dayRule:'late-rat'}).daeun;
+ assert.ok(ambiguous.periods.every(p=>p.byPillar===null));
+});

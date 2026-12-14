@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.54.0 · Compare a Daeun period with the natal chart
+
+- Choose one decade at a time to inspect stem and branch matches at each natal position. Unknown positions are distinct from positions with no supported pair match. An unresolved natal chart still shows only a common sequence when one is available.
+
 ## 0.53.0 · Keep the shared Daeun sequence
 
 - If an unknown birth hour changes the possible day but leaves the month pillar fixed, show the common Daeun sequence without estimated ages or markers that depend on the day stem.

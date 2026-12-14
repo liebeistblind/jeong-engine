@@ -169,7 +169,7 @@ function commonDaeunAnchor(candidates){
   if(!first||!candidates.every(p=>p.month.pillar===first.month.pillar))return null;
   return {month:first.month,day:candidates.every(p=>p.day.stem===first.day.stem)?first.day:null};
 }
-function daeunLayer(pillars,direction,birthUtc,boundaries){
+function daeunLayer(pillars,direction,birthUtc,boundaries,natalPillars=null){
   if(!direction)return null;
   const step=direction==='forward'?1:-1;
   if(!pillars)return {profile:DAEUN_PROFILE,direction,status:'chart-unresolved',periods:[]};
@@ -181,7 +181,8 @@ function daeunLayer(pillars,direction,birthUtc,boundaries){
   const periods=Array.from({length:10},(_,i)=>{
     const period=pair(mod(stem+step*(i+1),10),mod(branch+step*(i+1),12));
     return {order:i+1,pillar:period,startsAtAgeYears:firstAgeYears===null?null:firstAgeYears+10*i,
-      cheonbok:pillars.day?cheonbokFor(pillars.day.stem,period.branch):null};
+      cheonbok:pillars.day?cheonbokFor(pillars.day.stem,period.branch):null,
+      byPillar:natalPillars?periodRelations(natalPillars,period):null};
   });
   return {profile:DAEUN_PROFILE,direction,status:target?'estimated':'sequence-only',
     monthPillar:month.pillar,dayStemUnavailable:!pillars.day,
@@ -273,12 +274,12 @@ export function chart(input){
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.53.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
+  const base={version:'0.54.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
   if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null),seun:seunLayer(null,annualYear),wolun:monthlyOverlay(null,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold),note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
   return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),dohwa:dohwaForChart(selection.pillars),yeokma:yeokmaForChart(selection.pillars),cheonmun:cheonmunForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),pillarPairMarkers:pillarPairMarkersForChart(selection.pillars,hyosinPrincipalFor),
-    daeun:daeunLayer(selection.pillars,daeunDirection,birthUtc,c),seun:seunLayer(selection.pillars,annualYear),wolun:monthlyOverlay(selection.pillars,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(selection.pillars,ilunDate,ilunTime,zone,dayRule,ilunFold),
+    daeun:daeunLayer(selection.pillars,daeunDirection,birthUtc,c,selection.pillars),seun:seunLayer(selection.pillars,annualYear),wolun:monthlyOverlay(selection.pillars,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(selection.pillars,ilunDate,ilunTime,zone,dayRule,ilunFold),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }

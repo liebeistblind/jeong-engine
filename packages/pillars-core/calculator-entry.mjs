@@ -419,6 +419,42 @@ function renderDaeun(info,zone){
   if(p.cheonbok)card.append(renderCheonbok(p.cheonbok));
   slot.append(card);
  }
+ if(info.periods.some(p=>p.byPillar)){
+  const controls=node('div',null,'marker-select daeun-period-detail');
+  const label=node('label','Compare one period with the birth chart ');
+  const choice=node('select');
+  label.append(choice);controls.append(label);
+  const view=node('div',null,'hidden-pillars daeun-period-detail');
+  view.setAttribute('role','region');
+  view.setAttribute('aria-label','Selected Daeun comparison');
+  view.setAttribute('aria-live','polite');
+  for(const p of info.periods){
+   const option=node('option','Period '+p.order+': '+p.pillar.pillar);
+   option.value=String(p.order);
+   choice.append(option);
+  }
+  const render=()=>{
+   view.replaceChildren();
+   const selected=info.periods.find(p=>String(p.order)===choice.value);
+   for(const [position,row] of Object.entries(selected?.byPillar??{})){
+    const card=node('div',null,'hidden-card '+position);
+    card.append(node('h3',position));
+    if(!row)card.append(node('p','Birth hour unknown.'));
+    else if(!row.relations.length)card.append(node('p','No supported pair match.'));
+    else {
+     const list=node('dl',null,'hidden-roles');
+     for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' · period '+e.periodSign));
+     card.append(list);
+    }
+    view.append(card);
+   }
+  };
+  choice.addEventListener('change',render);
+  render();
+  slot.append(controls,view);
+ }else{
+  slot.append(node('p','The birth chart is unresolved. Only the common period sequence is shown.','daeun-period-detail'));
+ }
  get('daeun-layer').hidden=false;
 }
 
