@@ -2666,6 +2666,9 @@ function endOfDateTrace(clock,row){
   if(row.selectedOccurrence||window.selectedOccurrence)
    p.append(' (start: '+label(row.utc,row.selectedOccurrence)+'; end: '+label(window.utc,window.selectedOccurrence)+')');
   p.append(' · '+window.elapsedMinutes+' elapsed minutes.');
+  if(row.date!==window.date&&window.occupiesEndDate===false){
+   p.append(' Ends as the following local date begins; no time is used on that date.');
+  }
   if(window.wallMinutes<=0){
    p.append(' The clock moved back between these two instants.');
   }else if(window.wallMinutes!==window.elapsedMinutes){
