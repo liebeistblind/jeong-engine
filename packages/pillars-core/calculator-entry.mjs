@@ -66,7 +66,7 @@ function showDailyCalendar(){
  if(!valid){status.textContent='Choose a valid Gregorian calendar month.';return;}
  let report;
  try{
-  report=dailyCalendarFor({year:Number(valid[1]),month:Number(valid[2]),zone:dailyCalendarContext.zone,dayRule:dailyCalendarContext.dayRule});
+  report=dailyCalendarFor({year:Number(valid[1]),month:Number(valid[2]),zone:dailyCalendarContext.zone,dayRule:dailyCalendarContext.dayRule,natalDayStem:dailyCalendarContext.natalDayStem});
  }catch(error){status.textContent=error.message;return;}
  const {zone,days}=report;
  status.textContent='Calendar zone: '+zone+' · Local noon reference';
@@ -88,6 +88,12 @@ function showDailyCalendar(){
   detail.append(node('h3',day.date),node('p','Korean lunar date: '+koreanLunarLabel(day.lunar)+'.'));
   detail.append(node('p',day.pillar?'Daily pillar: '+day.pillar.pillar+' ('+day.pillar.characters+') at 12:00 in '+zone+'.':
    'Local noon did not resolve uniquely. The day pillar is withheld.'));
+  if(day.tenGods){
+   detail.append(node('p','Ten Gods from natal '+report.natalDayStem+': visible stem '+day.tenGods.stem.label+
+    '; main hidden stem '+day.tenGods.principalStem+' → '+day.tenGods.branchPrincipal.label+'.'));
+  }else if(day.pillar){
+   detail.append(node('p','Ten Gods withheld: the natal day stem is unsettled.'));
+  }
   for(const term of day.terms){
    const line=node('p',term.name+' · '+term.localTime+' local ('+
     (term.kind==='month-boundary'?'solar-month boundary':'middle term')+')');
@@ -1188,7 +1194,8 @@ function update(){
   lunarTrace.replaceChildren(dates);
   lunarTrace.hidden=false;
   renderBirthClock(result.birthClock);
-  dailyCalendarContext={zone:result.zone,dayRule:result.dayRule};
+  const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
+  dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem};
   dailyMonth.value=chartInput.birthDate.slice(0,7);showDailyCalendar();get('daily-calendar-layer').hidden=false;
   get('birth-date').value=input.birthDate;
   get('birth-time').value=input.birthTime;

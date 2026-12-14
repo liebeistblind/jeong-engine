@@ -407,12 +407,13 @@ function termsByCivilDate(year,month,zone){
 export const DAILY_CALENDAR_PROFILE='kr-civil-month-noon-calendar@1';
 
 /** Gregorian month in the chosen civil zone; noon is a day-cell convention, not birth time. */
-export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight'}={}){
+export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight',natalDayStem=null}={}){
  if(!Number.isInteger(year)||year<1901||year>2099||!Number.isInteger(month)||month<1||month>12){
   fail('Choose a Gregorian calendar month from 1901 through 2099.');
  }
  if(!TZ.has(zone))fail('Select a supported time zone.');
  if(!['midnight','late-rat'].includes(dayRule))fail('Choose a supported day boundary.');
+ if(natalDayStem!==null)stemDetails(natalDayStem);
  const count=new Date(Date.UTC(year,month,0)).getUTCDate();
  const terms=termsByCivilDate(year,month,zone);
  const days=Array.from({length:count},(_,i)=>{
@@ -423,11 +424,13 @@ export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight
   let lunar,lunarStatus;
   try{({lunar,status:lunarStatus}=gregorianToKoreanLunar(date));}
   catch{lunar=null;lunarStatus='conversion-unavailable';}
-  return {date,day,weekday:new Date(wall).getUTCDay(),lunar,lunarStatus,
+  const principal=record&&natalDayStem?hiddenStemsFor(record.pillar.branch).find(x=>x.role==='principal'):null;
+  const tenGods=principal?{stem:tenGodFor(natalDayStem,record.pillar.stem),branchPrincipal:tenGodFor(natalDayStem,principal.stem),principalStem:principal.stem}:null;
+  return {date,day,weekday:new Date(wall).getUTCDay(),lunar,lunarStatus,tenGods,
    status:record?'computed':noonCandidates.length?'noon-repeated':'noon-unavailable',
    observationUtc:record?.observationUtc??null,pillar:record?.pillar??null,terms:terms.get(date)??[]};
  });
- return {profile:DAILY_CALENDAR_PROFILE,year,month,zone,dayRule,referenceTime:'12:00',days};
+ return {profile:DAILY_CALENDAR_PROFILE,year,month,zone,dayRule,natalDayStem,referenceTime:'12:00',days};
 }
 
 /** Locate all three observation periods on one recorded civil clock. */

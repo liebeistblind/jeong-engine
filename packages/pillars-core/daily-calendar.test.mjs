@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dailyCalendarFor,ilunFor} from './index.mjs';
+import {dailyCalendarFor,ilunFor,tenGodFor,hiddenStemsFor} from './index.mjs';
 
 test('A civil month has the correct weekday and day pillar without guessing a birth time',()=>{
  const r=dailyCalendarFor({year:2024,month:2,zone:'Asia/Seoul'});
@@ -53,4 +53,15 @@ test('An absolute solar term is placed on its actual local calendar date',()=>{
  assert.equal(seoul.utc,ny.utc);
  assert.equal(seoul.date,'2020-02-19');
  assert.equal(ny.date,'2020-02-18');
+});
+
+test('The two Ten Gods labels name their respective day stem and branch principal',()=>{
+ const r=dailyCalendarFor({year:2024,month:2,natalDayStem:'Gap'});
+ for(const day of r.days){
+  const principal=hiddenStemsFor(day.pillar.branch).find(s=>s.role==='principal');
+  assert.equal(day.tenGods.principalStem,principal.stem);
+  assert.deepEqual(day.tenGods.stem,tenGodFor('Gap',day.pillar.stem));
+  assert.deepEqual(day.tenGods.branchPrincipal,tenGodFor('Gap',principal.stem));
+ }
+ assert.ok(dailyCalendarFor({year:2024,month:2}).days.every(day=>day.tenGods===null));
 });
