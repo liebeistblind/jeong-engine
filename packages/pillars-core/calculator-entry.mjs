@@ -2876,7 +2876,10 @@ function showViewerDateClock(clock,row){
  };
  section.append(title,node('p','Start: '+endpoint(row.viewerClock.start)));
  if(clock.windowEnd)section.append(node('p',row.viewerClock.end?'End: '+endpoint(row.viewerClock.end):'End: not yet confirmed.'));
- section.append(node('p','For coordination only. Date rules and availability still use '+clock.zone+'.'));
+ const example=node('a','See why the local date or offset can change','theory-link');
+ example.href='date-review-guide.html#second-time-zone';
+ const help=node('p','For coordination only. Date rules and availability still use '+clock.zone+'. ');
+ help.append(example);section.append(help);
  return section;
 }
 
