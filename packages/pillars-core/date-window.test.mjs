@@ -139,3 +139,22 @@ test('The next-day end uses its own clock validity and does not create a date ou
  assert.equal(edge.window.clockIssue,'end-date-range');
  assert.equal(edge.fit.status,'confirm-clock');
 });
+
+test('An overnight end can repeat independently of the start on the previous date',()=>{
+ const opts={time:'23:30',windowEnd:'01:30',zone:'America/New_York',endDayOffset:1,minimumMinutes:150};
+ const rows=['','earlier','later'].map(endFold=>when('2024-11-02',{...opts,endFold}));
+ assert.deepEqual(rows.map(r=>r.fit.status),['confirm-clock','outside-plan','possible']);
+ assert.deepEqual(rows.map(r=>r.window.elapsedMinutes),[null,120,180]);
+ assert.deepEqual(rows.map(r=>r.window.selectedOccurrence),[null,'earlier','later']);
+ assert.equal(rows[2].window.date,'2024-11-03');
+});
+
+test('An overnight end uses its own Seun and Wolun as well as its Ilun',()=>{
+ const row=when('2024-02-03',{time:'23:00',windowEnd:'18:00',endDayOffset:1});
+ const regions=row.window.changed;
+ assert.deepEqual(regions.map(x=>x.level),['seun','wolun','ilun']);
+ assert.deepEqual(regions[0].boundary,regions[1].boundary);
+ assert.equal(regions[0].boundary.name,'Start of Spring');
+ assert.equal(regions[0].boundary.utc,'2024-02-04T08:26:49.630Z');
+ assert.equal(regions[2].boundary.utc,'2024-02-03T15:00:00.000Z');
+});
