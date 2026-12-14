@@ -2283,7 +2283,10 @@ function renderDaeunClockOptions(birth,observationUtc,direction){
     item.dataset.daeunPossibleState=row.status;
     list.append(item);
    }
-   content.append(list,node('p','The selected Daeun reference remains separate. This check does not choose a birth time or change the other timing layers.','marker-lens'));
+   const example=node('a','See a worked comparison with an unknown birth time','theory-link');
+   example.href='daeun.html#unknown-clock-observation';
+   const guide=node('p');guide.append(example);
+   content.append(list,node('p','The selected Daeun reference remains separate. This check does not choose a birth time or change the other timing layers.','marker-lens'),guide);
   }catch{
    content.append(node('p','The possible Daeun periods could not be checked for this observation.','marker-lens'));
   }
