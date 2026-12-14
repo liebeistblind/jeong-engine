@@ -1,4 +1,4 @@
-import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -158,6 +158,22 @@ function openIlunFromCalendar(report,day){
   const heading=get('ilun-heading');heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
  }catch(error){status.textContent=error.message||'This calendar day could not be opened.';}
 }
+function openAlignedPeriodsFromCalendar(report,day){
+ const status=get('daily-calendar-status');
+ if(!dailyCalendarContext)return;
+ try{
+  const opened=alignedNatalPeriodsForCalendarDay(dailyCalendarContext.chartInput,report,day);
+  resetSeunResult();resetWolunResult();resetIlunResult();
+  renderSeun(opened.seun,report.zone,opened.input);
+  renderWolun(opened.wolun,report.zone);
+  renderIlun(opened.ilun,opened.input);
+  const label=' · Same calendar observation: '+day.date+' at local noon in '+report.zone+'.';
+  for(const key of ['seun','wolun','ilun'])get(key+'-context').append(label);
+  status.textContent='Seun, Wolun and Ilun opened from the same clock. Birth and manual inputs are unchanged.';
+  const heading=get('seun-heading');heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+ }catch(error){status.textContent=error.message||'These calendar periods could not be opened.';}
+}
+
 function koreanLunarLabel(record){
  if(!record)return 'Unavailable';
  return [record.year,String(record.month).padStart(2,'0'),String(record.day).padStart(2,'0')].join('-')+(record.leap?' (leap month)':'');
@@ -203,7 +219,11 @@ function showDailyCalendar(){
    const open=node('button','Open Ilun at local noon','daily-calendar-open-ilun');
    open.type='button';open.setAttribute('aria-controls','ilun-layer');
    open.addEventListener('click',()=>openIlunFromCalendar(report,day));
-   detail.append(open);
+   const aligned=node('button','Open Seun, Wolun and Ilun at local noon');
+   aligned.type='button';aligned.setAttribute('aria-controls','seun-layer wolun-layer ilun-layer');
+   aligned.addEventListener('click',()=>openAlignedPeriodsFromCalendar(report,day));
+   const actions=node('div',null,'daily-calendar-controls');
+   actions.append(open,aligned);detail.append(actions);
   }
   for(const term of day.terms){
    const line=node('p',term.name+' · '+term.localTime+' local ('+
