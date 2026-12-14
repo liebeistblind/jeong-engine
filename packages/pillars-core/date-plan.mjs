@@ -1,6 +1,6 @@
 import {readCivil} from './index.mjs';
 
-export const DATE_PLAN_PROFILE='jeong-date-plan-fit@1';
+export const DATE_PLAN_PROFILE='jeong-date-plan-fit@2';
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const CHECKLIST=Object.freeze({
  conversation:Object.freeze(['Confirm both people can talk without being rushed.', 'Choose a private setting with a way to pause.', 'Keep another time available if either person wants more time.']),
@@ -8,13 +8,18 @@ const CHECKLIST=Object.freeze({
  project:Object.freeze(['Confirm the first task has what it needs to begin.', 'Leave time for one dependency to slip.', 'Keep the first step reversible if a prerequisite changes.']),
 });
 
-export function datePlanFor({availability='any',readyFrom='',preferredWeekdays=[]}={}){
+export function datePlanFor({availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[]}={}){
  if(!['any','weekdays','weekend'].includes(availability))throw RangeError('Choose a supported availability constraint.');
  if(readyFrom!=='')readCivil(readyFrom);
  if(!Array.isArray(preferredWeekdays)||preferredWeekdays.some(v=>!Number.isInteger(v)||v<0||v>6)){
   throw RangeError('Choose supported preferred weekdays.');
  }
- return {profile:DATE_PLAN_PROFILE,availability,readyFrom:readyFrom||null,preferredWeekdays:[...new Set(preferredWeekdays)]};
+ if(!Array.isArray(unavailableDates)||unavailableDates.length>31||unavailableDates.some(date=>typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))){
+  throw RangeError('Enter up to 31 unavailable dates as YYYY-MM-DD.');
+ }
+ unavailableDates.forEach(date=>readCivil(date));
+ return {profile:DATE_PLAN_PROFILE,availability,readyFrom:readyFrom||null,preferredWeekdays:[...new Set(preferredWeekdays)],
+  unavailableDates:[...new Set(unavailableDates)].sort()};
 }
 
 export function checklistForDatePurpose(purpose){
@@ -35,6 +40,9 @@ export function assessDateFit(plan,date,weekday){
   needs.push({id:'readiness',text:'Before your earliest ready date of '+plan.readyFrom+'.'});
  }else if(plan.readyFrom){
   reasons.push({id:'readiness',text:'On or after your ready-by date of '+plan.readyFrom+'.'});
+ }
+ if(plan.unavailableDates?.includes(date)){
+  needs.push({id:'unavailable-date',text:'Marked unavailable in your plan.'});
  }
  const preferred=plan.preferredWeekdays.includes(weekday);
  if(preferred)reasons.push({id:'preferred-weekday',text:'Falls on your preferred '+DAYS[weekday]+'.'});

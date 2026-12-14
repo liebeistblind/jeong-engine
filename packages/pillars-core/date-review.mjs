@@ -25,7 +25,7 @@ function candidateDates(start,end,reference){
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
-  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],windowEnd=''}=options;
+  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],windowEnd=''}=options;
  const reference=time||'12:00';
  if(windowEnd!==''){
   const startMs=readCivil(start,reference),endMs=readCivil(start,windowEnd);
@@ -33,7 +33,7 @@ export function reviewCandidateDates(birth,options={}){
  }
  if(!Object.hasOwn(purposes,purpose))throw RangeError('Choose a supported purpose.');
  if(!['year','month','day','hour'].includes(position))throw RangeError('Choose a supported birth position.');
- const plan=datePlanFor({availability,readyFrom,preferredWeekdays});
+ const plan=datePlanFor({availability,readyFrom,preferredWeekdays,unavailableDates});
  if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold))throw RangeError('Choose a supported date-review clock setting.');
  const dates=candidateDates(start,end,reference);
  utcOptions('2000-01-01','12:00',zone);

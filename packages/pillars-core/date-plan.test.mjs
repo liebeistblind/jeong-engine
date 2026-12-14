@@ -30,3 +30,18 @@ test('The plan is independent of chart and rule changes where their civil inputs
  assert.throws(()=>reviewCandidateDates(birth,{...options,preferredWeekdays:['0']}),/preferred weekdays/);
  assert.throws(()=>reviewCandidateDates(birth,{...options,readyFrom:'2024-02-30'}),/date does not exist/);
 });
+
+test('An explicitly unavailable date cannot be recommended by a weekday preference or a chart match',()=>{
+ const opts={start:'2024-02-29',end:'2024-03-02',availability:'weekdays',preferredWeekdays:[5,6],
+  unavailableDates:['2024-03-02','2024-03-01','2024-03-01']};
+ const r=reviewCandidateDates(birth,opts);
+ assert.deepEqual(r.plan.unavailableDates,['2024-03-01','2024-03-02']);
+ assert.equal(r.rows[0].status,'reviewed');
+ assert.equal(r.rows[1].reason,'unavailable-date');
+ assert.deepEqual(r.rows[1].fit.reasons.map(x=>x.id),['availability','preferred-weekday']);
+ assert.equal(r.rows[1].utc,null);
+ assert.equal(r.rows[1].layers,null);
+ assert.deepEqual(r.rows[2].fit.needs.map(x=>x.id),['availability','unavailable-date']);
+ assert.throws(()=>reviewCandidateDates(birth,{...opts,unavailableDates:['2024-02-30']}),/date does not exist/);
+ assert.throws(()=>reviewCandidateDates(birth,{...opts,unavailableDates:'2024-03-01'}),/unavailable dates/);
+});
