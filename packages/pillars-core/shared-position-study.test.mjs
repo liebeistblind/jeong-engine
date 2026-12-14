@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chart} from './index.mjs';
+import {chart,compareDayBoundaryPolicies} from './index.mjs';
 import {readFileSync} from 'node:fs';
 import {NATAL_INTERACTION_RULES} from './natal-interactions.mjs';
 import {CLASH_PRESETS} from './clash-context-presets.mjs';
@@ -151,4 +151,37 @@ test('Alternative calendar policies can change the selected Day evidence without
  assert.notEqual(midnight.hour.left.pillar.pillar,late.hour.left.pillar.pillar);
  assert.equal(midnight.hour.status,'no-supported-match');
  assert.equal(late.hour.status,'no-supported-match');
+});
+
+test('Policy comparison changes only its selected chart and uses exact evidence identity',()=>{
+ const a={birthDate:'1994-03-18',birthTime:'23:15',zone:'Asia/Seoul'};
+ const b={birthDate:'1994-03-12',birthTime:'10:10',zone:'Asia/Seoul'};
+ const diff=compareDayBoundaryPolicies(a,b);
+ assert.equal(diff.target,'A');
+ assert.equal(diff.rows.year.status,'unchanged');
+ assert.equal(diff.rows.month.status,'unchanged');
+ assert.equal(diff.rows.day.status,'changed');
+ assert.equal(diff.rows.day.samePillars,false);
+ assert.deepEqual(diff.rows.day.midnightOnly.map(r=>r.id),['stem-clash','six-clash']);
+ assert.deepEqual(diff.rows.day.lateRatOnly.map(r=>r.id),['six-harmony']);
+ assert.deepEqual(diff.rows.hour.midnightOnly,[]);
+ assert.deepEqual(diff.rows.hour.lateRatOnly,[]);
+ assert.equal(diff.rows.hour.status,'changed');
+ assert.deepEqual(diff.rows.day.midnight.right,diff.rows.day.lateRat.right);
+ const other=compareDayBoundaryPolicies(a,b,'B');
+ assert.ok(Object.values(other.rows).every(r=>r.status==='unchanged'));
+ assert.throws(()=>compareDayBoundaryPolicies(a,b,'both'),/Select Chart/);
+});
+
+test('A policy with an unresolved endpoint cannot lose or gain evidence by default',()=>{
+ const a={birthDate:'1994-03-18',zone:'Asia/Seoul'};
+ const b={birthDate:'1994-03-12',birthTime:'10:10',zone:'Asia/Seoul'};
+ const diff=compareDayBoundaryPolicies(a,b);
+ assert.equal(diff.rows.day.status,'withheld');
+ assert.equal(diff.rows.day.midnight.status,'compared');
+ assert.equal(diff.rows.day.lateRat.status,'withheld');
+ assert.equal(diff.rows.day.midnightOnly,null);
+ assert.equal(diff.rows.day.lateRatOnly,null);
+ assert.equal(diff.rows.hour.status,'withheld');
+ assert.deepEqual(Object.keys(diff.rows),['year','month','day','hour']);
 });

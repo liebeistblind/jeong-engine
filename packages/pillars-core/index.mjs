@@ -417,4 +417,34 @@ export function chart(input){
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }
+import {compareParallelPositions} from './shared-position-study.mjs';
 export {compareSharedPositions,compareParallelPositions,SHARED_POSITION_PROFILE} from './shared-position-study.mjs';
+
+const pairEvidenceKey = r => [r.kind,r.id,r.leftSign,r.rightSign].join(':');
+function differenceForPair(midnight,lateRat) {
+ if(midnight.status==='withheld'||lateRat.status==='withheld'){
+  return {status:'withheld',midnight,lateRat,samePillars:null,retained:null,midnightOnly:null,lateRatOnly:null};
+ }
+ const earlyRules=[...midnight.structural,...midnight.symbolic];
+ const lateRules=[...lateRat.structural,...lateRat.symbolic];
+ const earlyKeys=new Set(earlyRules.map(pairEvidenceKey)), lateKeys=new Set(lateRules.map(pairEvidenceKey));
+ const retained=earlyRules.filter(r=>lateKeys.has(pairEvidenceKey(r)));
+ const midnightOnly=earlyRules.filter(r=>!lateKeys.has(pairEvidenceKey(r)));
+ const lateRatOnly=lateRules.filter(r=>!earlyKeys.has(pairEvidenceKey(r)));
+ const samePillars=midnight.left.pillar.pillar===lateRat.left.pillar.pillar &&
+  midnight.right.pillar.pillar===lateRat.right.pillar.pillar;
+ return {status:!samePillars||midnightOnly.length||lateRatOnly.length?'changed':'unchanged',
+  midnight,lateRat,samePillars,retained,midnightOnly,lateRatOnly};
+}
+
+/** Compare only two declared day rules for one birth record, holding the other record fixed. */
+export function compareDayBoundaryPolicies(a, b, target='A'){
+ if(target!=='A'&&target!=='B')throw RangeError('Select Chart A or Chart B.');
+ const changed=target==='A'?a:b, fixed=chart(target==='A'?b:a);
+ const readings=['midnight','late-rat'].map(dayRule=>chart({...changed,dayRule}));
+ const [midnight,lateRat]=readings.map(result=>target==='A'
+  ?compareParallelPositions(result,fixed):compareParallelPositions(fixed,result));
+ const rows=Object.fromEntries(Object.keys(midnight).map(position=>
+  [position,differenceForPair(midnight[position],lateRat[position])]));
+ return {profile:'jeong-cross-chart-day-boundary@1',target,rows};
+}
