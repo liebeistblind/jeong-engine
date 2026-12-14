@@ -1824,6 +1824,7 @@ function displayRelationshipPair(pair){
  const box=node('details',null,'tg-trace');
  const sameDay=pair.aPosition==='day'&&pair.bPosition==='day';
  box.dataset.pair=pair.aPosition+'-'+pair.bPosition;
+ box.id='relationship-pair-'+box.dataset.pair;
  box.open=sameDay;
  box.append(node('summary','A '+positionName(pair.aPosition)+' with B '+positionName(pair.bPosition)));
  for(const kind of ['stem','branch']){
@@ -1873,8 +1874,26 @@ function showRelationshipTemperature(value){
   const list=node('ul');
   for(const {id,label:rule,signs,positions} of value.cues[lane]){
    const link=node('a',rule,'theory-link');link.href='natal-interactions.html#'+id;
-   const row=node('li'); row.append(link,': '+signs.join(' / ')+' ('+
-    positions.map(({a,b})=>'A '+positionName(a)+' with B '+positionName(b)).join('; ')+')');
+   const row=node('li'); row.append(link,': '+signs.join(' / ')+' (');
+   for(const [i,{a,b}] of positions.entries()){
+    if(i)row.append('; ');
+    const target='relationship-pair-'+a+'-'+b;
+    const location=node('a','A '+positionName(a)+' with B '+positionName(b),'theory-link');
+    location.href='#'+target;
+    location.addEventListener('click',event=>{
+     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+     const box=document.getElementById(target);
+     if(!box)return;
+     event.preventDefault();
+     const ancestor=box.parentElement.closest('details');
+     if(ancestor)ancestor.open=true;
+     box.open=true;
+     box.querySelector('summary').focus({preventScroll:true});
+     box.scrollIntoView({block:'center'});
+    });
+    row.append(location);
+   }
+   row.append(')');
    list.append(row);
   }
   details.append(list);
