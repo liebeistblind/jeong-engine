@@ -2062,6 +2062,8 @@ function showMixedRelationshipLocations(mixed){
  if(mixed.status==='no-confirmed-mix')return null;
  const detail=node('details',null,'tg-trace');detail.id='relationship-mixed-locations';
  detail.append(node('summary','Where the two kinds of cues meet'));
+ const lesson=node('a','Compare three examples of mixed cues','theory-link');lesson.href='relationship-temperature.html#mixed-locations';
+ const lessonLine=node('p');lessonLine.append(lesson);detail.append(lessonLine);
  detail.append(node('p','Where both appear matters: a single comparison can contain both, or each can come from a different position pair. Neither kind of evidence cancels the other.','marker-lens'));
  if(mixed.status==='different-position-pairs'){
   detail.append(node('p','In the confirmed comparisons, the two kinds of cues come from different position pairs.'));
