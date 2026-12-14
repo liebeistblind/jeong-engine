@@ -268,6 +268,26 @@ function daeunWithUnknownClock(selection,date,zone,dayRule,direction,agreement){
  return conditionalSequences.length?{...shared,cutover:{name:term.name,utc:term.atUtc},conditionalSequences}:shared;
 }
 
+export const DAEUN_COUNTED_YEAR_PROFILE='kr-daeun-counted-year-display@1';
+
+/** Optional Korean counted-age display: these year labels are not exact changeover dates. */
+export function daeunCountedYearView(birthDate,daeun){
+ const birthYear=new Date(readCivil(birthDate)).getUTCFullYear();
+ const profile=DAEUN_COUNTED_YEAR_PROFILE;
+ const distance=daeun?.boundary?.distanceDays;
+ if(daeun?.profile!==DAEUN_PROFILE||daeun.status!=='estimated'||!Number.isFinite(distance)||distance<0||
+    !Array.isArray(daeun.periods)||daeun.periods.length!==10){
+  return {profile,status:'entered-birth-clock-required',birthYear,years:[]};
+ }
+ const firstAge=Math.max(1,Math.floor(distance/3));
+ const years=daeun.periods.map(({order,pillar})=>{
+  const countedAge=firstAge+(order-1)*10;
+  const startYear=birthYear+countedAge-1;
+  return {order,pillar,countedAge,startYear,endYearInclusive:startYear+9};
+ });
+ return {profile,status:'available',birthYear,firstCountedAge:firstAge,years};
+}
+
 /** Show Forward and Reverse around the same natal month, without choosing either direction. */
 export function compareDaeunDirections(birth){
  const allowed={birthDate:birth?.birthDate,birthTime:birth?.birthTime,zone:birth?.zone,

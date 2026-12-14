@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chart,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {chart,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -104,4 +104,24 @@ test('Daeun exposes confirmed birth-chart anchors, even when the decade start is
   assert.equal(seq.periods[0].fields.branchMarkers.year.anchor,'Jin');
   assert.ok(seq.periods.every(p=>p.startsAtAgeYears===null));
  }
+});
+
+
+test('Optional counted Daeun years are labeled separately from modeled age',()=>{
+ const born={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',daeunDirection:'forward'};
+ for(const daeunDirection of ['forward','reverse']){
+  const d=chart({...born,daeunDirection}).daeun;
+  const offset=Math.max(1,Math.floor(d.boundary.distanceDays/3));
+  const counted=daeunCountedYearView(born.birthDate,d);
+  assert.equal(counted.status,'available');
+  assert.equal(counted.firstCountedAge,offset);
+  assert.deepEqual(counted.years.map(y=>[y.pillar.pillar,y.countedAge,y.startYear,y.endYearInclusive]),
+   d.periods.map((p,i)=>[p.pillar.pillar,offset+10*i,1994+offset-1+10*i,1994+offset+8+10*i]));
+  assert.equal(d.periods[0].startsAtAgeYears,d.boundary.distanceDays/3);
+  assert.equal(daeunCountedYearView(born.birthDate,{...d,boundary:{...d.boundary,distanceDays:0.5}}).firstCountedAge,1);
+ }
+ const unknown=chart({...born,birthTime:''}).daeun;
+ assert.deepEqual(daeunCountedYearView(born.birthDate,unknown).years,[]);
+ assert.equal(daeunCountedYearView(born.birthDate,unknown).status,'entered-birth-clock-required');
+ assert.equal(daeunCountedYearView(born.birthDate,null).status,'entered-birth-clock-required');
 });
