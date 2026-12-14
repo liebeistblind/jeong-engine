@@ -292,3 +292,13 @@ test('A longer period can supply a trio branch but does not mix time layers or t
  assert.equal(across.layers.seun.positions.year.branch.natal,'Sul');
  assert.ok(Object.values(across.longFlow.branchGroups.byHorizon).every(x=>x.groups.every(g=>g.id!=='punishment-trio')));
 });
+
+test('A period completes one harmony while preserving both natal placements of a repeated branch',()=>{
+ const b={birthDate:'1994-03-18',birthTime:'22:10',zone:'Asia/Seoul'};
+ const groups=analyzeTimingLayers(b,{date:'2024-07-15',time:'10:00'}).longFlow.branchGroups.byHorizon.wolun.groups;
+ assert.deepEqual(groups,[{
+  id:'three-harmony',label:'Three harmony',signs:['Hae','Myo','Mi'],observed:'Mi',status:'period-provides-branch',
+  natalPairs:[[{position:'month',sign:'Myo'},{position:'hour',sign:'Hae'}],
+   [{position:'day',sign:'Myo'},{position:'hour',sign:'Hae'}]],
+ }]);
+});
