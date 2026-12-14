@@ -1866,6 +1866,8 @@ function renderDailySolarGroups(views){
  const details=node('details',null,'tg-trace');details.id='daily-solar-groups';
  details.append(node('summary','Compare the day with its year and month'),
   node('p','Each check joins the Ilun branch, one longer-period branch, and one confirmed birth branch. It does not change the daily score or predict an outcome.','marker-lens'));
+ const example=node('p');const link=node('a','Follow a worked day-and-month comparison','theory-link');
+ link.href='ilun.html#daily-solar-groups';example.append(link);details.append(example);
  const states={'already-natal':'All three branches are already present at birth.',
   'one-daily-context-layer-suffices':'Only one period supplies an additional sign.',
   'both-daily-context-layers-needed':'Each period supplies a different sign missing at birth.',
