@@ -72,3 +72,11 @@ This only checks the fixed relation. It does not count duplicated appearances in
 The script compares four detections for each of the 144 ordered branch pairs against Pillars Core (576 comparisons). It also checks a synthetic Seoul example (1994-03-08, 16:10) where Sa and Sin occupy the day and hour positions: the calculator retains both Harmony and Break. With the hour withheld, it reports no hour-level detection.
 
 Two labels appearing together is a property of the rules, not evidence of cancellation, a net score, or a particular outcome in anyone's life. This check does not cover three-branch rules or interpretive claims.
+
+## Twelve Stages: a cycle, not a forecast
+
+[TwelveStages.lean](TwelveStages.lean) separates the start branch from the direction around the twelve-branch ring. The start always gives Growth. Each of the twelve stages appears exactly once for a fixed stem and profile, and moving one branch in the declared direction advances one stage. Switching the Earth convention shifts Mu and Gi by six positions and leaves all other stems unchanged.
+
+    node verification/check-twelve-stages.mjs
+
+The parity script checks the anchor branch, direction and stage index for every stem/branch pair in both named profiles (240 rows). It checks the encoded roster, not which convention to prefer or what any stage means for a person.
