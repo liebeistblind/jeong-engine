@@ -2317,7 +2317,8 @@ function showRelationshipBirthClocks(clocks){
   renderBirthClockFields(clocks[key],rows,'Gregorian date used');
   card.append(node('h4','Chart '+key.toUpperCase()),rows);cards.append(card);
  }
- details.append(cards);return details;
+ const example=node('a','See two worked birth clock comparisons','theory-link');example.href='relationship-temperature.html#chart-clock-sources';
+ const note=node('p');note.append(example);details.append(note,cards);return details;
 }
 function showRelationshipPositionRoles(positions){
  const box=node('details',null,'tg-trace');box.id='relationship-position-roles';
