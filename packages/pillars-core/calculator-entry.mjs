@@ -1447,6 +1447,15 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
   };
   add(rows,'Day-stem symbolic checks',confirmed(fields.symbolic.dayStem,'natal day stem'));
   add(rows,'Month-branch symbolic checks',confirmed(fields.symbolic.monthBranch,'natal month branch'));
+  if(fields.symbolic.targetPair&&fields.symbolic.cheonmun){
+   add(rows,'Fixed period checks',confirmed([...fields.symbolic.targetPair,{id:'cheonmun',evidence:fields.symbolic.cheonmun}]));
+   const hyosin=fields.symbolic.hyosin;
+   if(hyosin){
+    const detail=node('span'),link=node('a','Hyosin');link.href='hyosin.html';
+    detail.append(link,': natal '+hyosin.anchor+' → period principal '+hyosin.principal+' · '+hyosin.role+' · '+(hyosin.match?'Match':'No match'));
+    add(rows,'Hyosin from natal day stem',detail);
+   }else add(rows,'Hyosin from natal day stem','Withheld: natal day stem unsettled');
+  }
  }
  details.append(rows);
  slot.append(details);
