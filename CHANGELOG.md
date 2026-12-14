@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.47.0 — Period Cheonbok
+
+- Compare the natal day stem with each Daeun period and selected Seun year; keep the same marker out of the natal roster.
+- Retain annual calendar boundaries and withhold the marker if the natal chart has not been resolved.
+
 ## 0.46.0 — Gochosal
 
 - Expose the four solar-month groups in the fixed Gochosal branch lookup without merging it with the Twelve Spirits Wolsal label.

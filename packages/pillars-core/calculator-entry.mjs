@@ -389,6 +389,15 @@ function renderMonthBranchMarkers(markers){
  get('month-branch-markers').hidden=false;
 }
 
+function renderCheonbok(marker){
+ const line=node('p',null,'marker-lens');
+ const link=node('a','Cheonbok','theory-link');
+ link.href='cheonbok.html';
+ line.append(link,document.createTextNode(' · Natal '+marker.anchor.stem+' targets '+marker.targetBranch+
+  '; period '+marker.periodBranch+(marker.match?' · Match':' · No match')));
+ return line;
+}
+
 function renderDaeun(info,zone){
  if(!info)return;
  const slot=get('daeun-periods');
@@ -401,6 +410,7 @@ function renderDaeun(info,zone){
   const card=node('article',null,'hidden-card');
   card.append(node('h3','Period '+p.order),node('p',p.pillar.pillar),
    node('p',p.startsAtAgeYears===null?'Start age unavailable':'Estimated start age: '+p.startsAtAgeYears.toFixed(1),'marker-lens'));
+  if(p.cheonbok)card.append(renderCheonbok(p.cheonbok));
   slot.append(card);
  }
  get('daeun-layer').hidden=false;
@@ -413,6 +423,7 @@ function renderSeun(info,zone){
  const show=value=>fmt.format(new Date(value));
  get('seun-context').textContent=info.pillar.pillar+' · '+show(info.startUtc)+' until '+show(info.endExclusiveUtc)+' (end excluded).';
  if(!info.byPillar)slot.append(node('p','Natal chart unresolved. The annual pillar is shown without natal comparisons.'));
+ if(info.cheonbok)get('seun-marker').append(renderCheonbok(info.cheonbok));
  for(const [position,row] of Object.entries(info.byPillar??{})){
   const card=node('article',null,'hidden-card '+position);
   card.append(node('h3',position));
@@ -446,7 +457,7 @@ function update(){
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();
- get('seun-layer').hidden=true;get('seun-periods').replaceChildren();
+ get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
