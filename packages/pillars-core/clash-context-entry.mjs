@@ -240,12 +240,27 @@ function renderSharedObservation(){
   observationError.hidden=false;return;
  }
  const {timing}=result;
+ const showTime=new Intl.DateTimeFormat('en-GB',{timeZone:timing.zone,dateStyle:'medium',timeStyle:'short'});
+ const localClock=value=>showTime.format(new Date(value));
  observationContext.textContent='Shared observation: '+timing.zone+' · '+timing.observationUtc
   +(timing.timeMode==='local-noon'?' · Local noon (time not entered)':'');
  for(const [name,label] of Object.entries(observationLabels)){
   const layer=el('section');layer.id='shared-observation-'+name;layer.className='study-timing-layer';
   const heading=el('h3',label+' · '+timing[name].pillar.pillar);
   layer.append(heading);
+  const period=timing[name];
+  if(period.startUtc&&period.endExclusiveUtc){
+   const label=el('p');
+   label.className='study-note timing-boundary';
+   const start=el('time',localClock(period.startUtc));start.dateTime=period.startUtc;
+   const end=el('time',localClock(period.endExclusiveUtc));end.dateTime=period.endExclusiveUtc;
+   label.append(period.startTerm?'Starts at '+period.startTerm+' · ':'Starts · ',start,
+    period.endTerm?' · Ends at '+period.endTerm+' · ':' · Ends · ',end,' (end not included; '+timing.zone+' local time)');
+   layer.append(label);
+  }else if(name==='ilun'){
+   const rule=period.dayRule==='late-rat'?'23:00':'Midnight';
+   layer.append(el('p','Day boundary: '+rule+' in '+timing.zone+'.'));
+  }
   const grid=el('div');grid.className='study-grid';
   for(const side of ['a','b']){
    const card=el('article');card.className='study-card chart-'+side;
