@@ -1757,6 +1757,37 @@ function displayRelationshipPair(pair){
  return box;
 }
 
+function showRelationshipTemperature(value){
+ const card=node('section',null,'hidden-card');card.id='relationship-temperature-result';
+ const title=node('h3','Relationship temperature');title.id='relationship-temperature-title';
+ card.setAttribute('aria-labelledby',title.id);
+ const text={
+  mixed:'Mixed: warmth and adjustment cues appear together.',
+  'warm-cues':'Warmth cues are present.',
+  'adjustment-cues':'Adjustment cues are present.',
+  quiet:'Quiet: no supported warmth or adjustment cues.',
+  unresolved:'The overall pattern remains open.',
+ };
+ card.append(title,node('p',text[value.tone]),node('p','A shorthand for the chart comparison, not a measure of affection or a compatibility rating.','marker-lens'));
+ if(!value.complete)card.append(node('p',value.known+' of '+value.total+' checks could be made. Unchecked comparisons are not negative evidence.','marker-lens'));
+ const details=node('details',null,'tg-trace');
+ details.append(node('summary','See what shapes the temperature'));
+ for(const [lane,label] of [['warmth','Warmth cues'],['adjustment','Adjustment cues']]){
+  details.append(node('h4',label));
+  if(!value.cues[lane].length){details.append(node('p','None among the confirmed comparisons.'));continue;}
+  const list=node('ul');
+  for(const {id,label:rule,signs,positions} of value.cues[lane]){
+   const link=node('a',rule,'theory-link');link.href='natal-interactions.html#'+id;
+   const row=node('li'); row.append(link,': '+signs.join(' / ')+' ('+
+    positions.map(({a,b})=>'A '+positionName(a)+' with B '+positionName(b)).join('; ')+')');
+   list.append(row);
+  }
+  details.append(list);
+ }
+ details.append(node('p','A repeated pair is listed once with all its positions. Cues do not cancel one another.','marker-lens'));
+ card.append(details);return card;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
@@ -1769,7 +1800,7 @@ relationshipForm.addEventListener('submit',event=>{
   if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
   const r=analyzeRelationship(a,b,raw.lens);
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Only confirmed visible signs are compared.';
-  relationshipResults.append(node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
+  relationshipResults.append(showRelationshipTemperature(r.temperature),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
    node('p','These traditional labels describe calculated stem roles, not personality or likely events.','marker-lens'));
   const roles=r.pairs.find(p=>p.aPosition==='day'&&p.bPosition==='day');
   relationshipResults.append(displayRelationshipPair(roles));
