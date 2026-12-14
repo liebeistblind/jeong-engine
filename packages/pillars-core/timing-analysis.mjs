@@ -77,6 +77,30 @@ function longerRolePatterns(layers){
  return {sameRole,sameRelation,available,withheld};
 }
 
+/** Inspect each longer period plus two confirmed birth branches, never two periods together. */
+function longerBranchGroups(layers){
+ const rows=positions.map(position=>({position,branch:layers.seun.positions[position].branch}));
+ const known=rows.flatMap(({position,branch})=>branch.natal?[{position,sign:branch.natal}]:[]);
+ const unsettled=rows.filter(({branch})=>!branch.natal).map(({position,branch})=>({position,status:branch.status}));
+ const byHorizon=Object.fromEntries(Object.keys(horizonFocus).map(level=>{
+  const layer=layers[level];
+  if(!layer.pillar)return [level,{status:layer.status,groups:[]}];
+  const observed=layer.pillar.branch,groups=new Map();
+  for(let i=0;i<known.length;i++)for(let j=i+1;j<known.length;j++){
+   const pair=[known[i],known[j]];
+   for(const rule of natalInteractionRulesFor('branch',pair[0].sign,pair[1].sign,observed)){
+    if(rule.category!=='structural-relation')continue;
+    const key=rule.id+':'+rule.signs.join(' ');
+    const status=known.some(x=>x.sign===observed)?'already-natal':unsettled.length?'natal-completeness-unknown':'period-provides-branch';
+    const entry=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,observed,status,natalPairs:[]};
+    entry.natalPairs.push(pair);groups.set(key,entry);
+   }
+  }
+  return [level,{status:'checked',groups:[...groups.values()]}];
+ }));
+ return {byHorizon,unsettled};
+}
+
 function daeunReferenceBounds(daeun,period){
  if(!period)return null;
  const start=period.startsAtAgeYears;
@@ -240,5 +264,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers)},nextSolarTransitions:nextSolarTransitions(input,reading,timing)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers)},nextSolarTransitions:nextSolarTransitions(input,reading,timing)};
 }

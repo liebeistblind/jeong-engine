@@ -265,3 +265,30 @@ test('Longer timing roles repeat only at the same placement and distinguish an e
  assert.deepEqual(noSelection.withheld,[{level:'daeun',status:'not-selected'}]);
  assert.deepEqual(noSelection.sameRelation,[]);
 });
+
+test('A longer period can supply a trio branch but does not mix time layers or treat unknown birth branches as absent',()=>{
+ const b={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const options={direction:'forward',order:2};
+ const run=(date,birth=b)=>analyzeTimingLayers(birth,{date,time:'10:00'},options).longFlow.branchGroups;
+ const spring=run('2024-04-14');
+ assert.deepEqual(Object.keys(spring.byHorizon),['daeun','seun','wolun']);
+ assert.deepEqual(spring.unsettled,[]);
+ const meeting={id:'seasonal-meeting',label:'Seasonal meeting',signs:['In','Myo','Jin'],
+  observed:'Jin',status:'period-provides-branch',natalPairs:[[{position:'year',sign:'In'},{position:'month',sign:'Myo'}]]};
+ assert.deepEqual(spring.byHorizon.seun.groups,[meeting]);
+ assert.deepEqual(spring.byHorizon.wolun.groups,[meeting]);
+ const august=run('2024-08-12');
+ assert.deepEqual(august.byHorizon.wolun.groups.map(x=>[x.id,x.observed]),[['punishment-trio','Sin']]);
+ assert.deepEqual(august.byHorizon.seun.groups,[meeting]);
+ const untimed=run('2024-04-14',{...b,birthTime:''});
+ assert.deepEqual(untimed.unsettled,[{position:'hour',status:'unknown'}]);
+ assert.deepEqual(untimed.byHorizon.seun.groups,[{...meeting,status:'natal-completeness-unknown'}]);
+ assert.deepEqual(run('2024-08-12',{...b,birthTime:''}).byHorizon.wolun.groups,[]);
+ const native=run('2024-04-14',{...b,birthTime:'08:10'});
+ assert.equal(native.byHorizon.seun.groups[0].status,'already-natal');
+ const across=analyzeTimingLayers(birth,{date:'2022-01-15'},{direction:'forward',order:4});
+ assert.equal(across.layers.daeun.pillar.branch,'Mi');
+ assert.equal(across.layers.seun.pillar.branch,'Chuk');
+ assert.equal(across.layers.seun.positions.year.branch.natal,'Sul');
+ assert.ok(Object.values(across.longFlow.branchGroups.byHorizon).every(x=>x.groups.every(g=>g.id!=='punishment-trio')));
+});
