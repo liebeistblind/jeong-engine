@@ -43,3 +43,30 @@ test('No second clock is invented for a skipped or unresolved organizer time',()
  assert.throws(()=>reviewCandidateDates(birth,forDate('2024-11-03',{viewerZone:'Asia/Seoul'})),/Enter a start time/);
  assert.throws(()=>reviewCandidateDates(birth,forDate('2024-11-03',{time:'12:00',viewerZone:'Not/AZone'})),/supported second time zone/);
 });
+
+test('Second-zone spring skip does not create or remove elapsed meeting minutes',()=>{
+ const [row]=reviewCandidateDates(birth,forDate('2024-10-05',{
+  time:'16:00',windowEnd:'17:00',zone:'UTC',viewerZone:'Australia/Adelaide',minimumMinutes:61
+ })).rows;
+ assert.deepEqual(row.viewerClock,{
+  start:{date:'2024-10-06',time:'01:30:00',offsetSeconds:34200},
+  end:{date:'2024-10-06',time:'03:30:00',offsetSeconds:37800}
+ });
+ assert.equal(row.window.elapsedMinutes,60);
+ assert.ok(row.fit.needs.some(f=>f.id==='duration-short'));
+});
+
+test('Second-zone output preserves historical seconds and works when the chosen zone is the same',()=>{
+ const [historic]=reviewCandidateDates(birth,forDate('1901-06-01',{
+  time:'06:39',zone:'UTC',viewerZone:'Asia/Kolkata'
+ })).rows;
+ assert.deepEqual(historic.viewerClock,{start:{date:'1901-06-01',time:'12:00:10',offsetSeconds:19270},end:null});
+ const [same]=reviewCandidateDates(birth,forDate('2024-02-01',{
+  time:'00:30',windowEnd:'01:15',zone:'Asia/Seoul',viewerZone:'Asia/Seoul'
+ })).rows;
+ assert.deepEqual(same.viewerClock,{
+  start:{date:same.date,time:'00:30:00',offsetSeconds:32400},
+  end:{date:same.window.date,time:'01:15:00',offsetSeconds:32400}
+ });
+ assert.equal(same.window.elapsedMinutes,45);
+});
