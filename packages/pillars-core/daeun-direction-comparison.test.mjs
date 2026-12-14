@@ -37,3 +37,17 @@ test('Unknown time keeps separate direction estimates and never combines differe
   assert.equal(row.rows[0].reverse.startsAtAgeYears,null);
  }
 });
+
+test('The repeated Adelaide clock lies in different candidate conditions by exact UTC',()=>{
+ const date={birthDate:'2009-04-05',zone:'Australia/Adelaide'};
+ const missing=compareDaeunDirections(date);
+ const early=compareDaeunDirections({...date,birthTime:'02:04',fold:'earlier'});
+ const late=compareDaeunDirections({...date,birthTime:'02:04',fold:'later'});
+ assert.equal(missing.status,'conditional');
+ assert.equal(missing.conditions[0].birthMonth,early.birthMonth);
+ assert.equal(missing.conditions[1].birthMonth,late.birthMonth);
+ assert.notEqual(early.birthMonth,late.birthMonth);
+ assert.ok(Date.parse(missing.conditions[0].lastClockUtc)<Date.parse(missing.conditions[1].firstClockUtc));
+ assert.equal(missing.conditions[0].forward.firstClockUtc,missing.conditions[0].reverse.firstClockUtc);
+ assert.equal(missing.conditions[1].forward.lastClockUtc,missing.conditions[1].reverse.lastClockUtc);
+});

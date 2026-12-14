@@ -510,7 +510,7 @@ function renderDaeunDirectionStudy(input,zone,open){
  details.append(node('summary','Compare Forward and Reverse side by side'));
  const content=node('div',null,'daeun-direction-comparison');
  details.append(content);get('daeun-directions').append(details);
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23'});
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  const local=utc=>fmt.format(new Date(utc));
  function showPair(section,group){
   const summary=node('p','Both directions begin beside the same month pillar: '+group.birthMonth+'.');
@@ -558,6 +558,11 @@ function renderDaeunDirectionStudy(input,zone,open){
      const block=node('details',null,'hidden-card daeun-direction-condition');
      const label=group.condition==='before'?'Before the solar term':'At or after the solar term';
      block.append(node('summary',label+' · '+group.birthMonth));
+     const clocks=node('p',null,'daeun-direction-clocks');
+     const first=node('time',local(group.firstClockUtc));first.dateTime=group.firstClockUtc;
+     const last=node('time',local(group.lastClockUtc));last.dateTime=group.lastClockUtc;
+     clocks.append('Selectable birth clocks: ',first,' to ',last,'. The offset identifies each actual instant.');
+     block.append(clocks);
      showPair(block,group);content.append(block);
     }
    }else content.append(node('p','No shared or conditional month anchor could be compared.'));
@@ -827,7 +832,7 @@ function renderIlun(info,input){
 function unknownClockDetails(trace,zone){
  const block=node('details',null,'tg-trace');
  block.append(node('summary','Why more than one chart is possible'));
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23'});
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  const list=node('ul');
  for(const change of trace.changes){
   const title=change.kind==='solar-term'?change.name:'Late Rat boundary';
