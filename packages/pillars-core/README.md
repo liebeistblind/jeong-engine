@@ -184,3 +184,7 @@ For each single solar-term bracket, Forward measures to the next term and Revers
 ### Day-stem rooting evidence
 
 `chart(input).dayStemRoots` compares a confirmed day stem with each agreed branch's hidden-stem roster under `kr-day-stem-hidden-roster-evidence@1`. The output preserves the branch, hidden slot, stem polarity and rule source. `same-stem` records an exact repetition; `same-phase` here records the other polarity in that phase. A known branch with no match returns an empty array. An unknown or disputed branch returns null evidence, and an unresolved day stem withholds all comparisons. `monthContext` reports a separate principal-stem observation, not a strength rating and not an active-stem schedule. The guide's equal-count charts show why none of these observations should be substituted for the visible tally or a deterministic interpretation.
+
+### Visible counterparts of Hidden Stems
+
+`chart(input).hiddenStemVisibility` lists confirmed visible positions for each exact stem in a known branch's hidden roster. With at least one known match it returns `visible`, even if other positions are unresolved. Without a match it returns `not-visible` only when all four visible stem identities are known; otherwise it returns `undetermined`. A disputed branch withholds its entire roster. All positions come from the same chart; an Hour left blank or disputed Day Stem is not replaced with a default. This is an identity observation for studying tuchul, not a universal activation rule.

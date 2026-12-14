@@ -84,8 +84,8 @@ function renderHiddenStemVisibility(info){
  panel.replaceChildren();
  if(!info){panel.hidden=true;return;}
  panel.hidden=false;
- const rule=node('a','Read the hidden-stem roster','theory-link');
- rule.href='hidden-stems.html#roster';
+ const rule=node('a','Follow the worked comparison','theory-link');
+ rule.href='hidden-stems.html#visible-counterparts';
  const title=key=>key[0].toUpperCase()+key.slice(1);
  panel.append(node('summary','Where a hidden stem is visible'),
   node('p','Look for the exact hidden stem in the visible Year, Month, Day and Hour stems. A same-phase match is not enough.'),rule);
