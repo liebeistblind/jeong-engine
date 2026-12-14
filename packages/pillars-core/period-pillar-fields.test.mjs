@@ -83,3 +83,25 @@ test('Wolun hands off to the intersecting Gregorian calendar months in the chose
  assert.deepEqual(upper.months,[{month:'2100-01',available:false},{month:'2100-02',available:false}]);
  assert.throws(()=>civilMonthsForWolun(2024,1,'Not/AZone'),/supported time zone/);
 });
+
+
+test('Daeun exposes confirmed birth-chart anchors, even when the decade start is uncertain',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',daeunDirection:'forward'};
+ const exact=chart(input).daeun;
+ assert.equal(exact.periods.length,10);
+ for(const p of exact.periods)assert.deepEqual(p.fields,periodPillarFields(p.pillar,{dayStem:'Gye',dayBranch:'Myo',yearBranch:'Sul'}));
+ const shared=chart({...input,birthTime:'',dayRule:'late-rat'}).daeun;
+ assert.equal(shared.periods.length,10);
+ assert.equal(shared.periods[0].startsAtAgeYears,null);
+ assert.equal(shared.periods[0].fields.anchors.dayStem,null);
+ assert.equal(shared.periods[0].fields.branchMarkers.day,null);
+ assert.equal(shared.periods[0].fields.branchMarkers.year.anchor,'Sul');
+ const conditional=chart({...input,birthTime:'',birthDate:'2024-03-05'}).daeun;
+ assert.equal(conditional.periods.length,0);
+ assert.deepEqual(conditional.conditionalSequences.map(x=>x.condition),['before','on-or-after']);
+ for(const seq of conditional.conditionalSequences){
+  assert.equal(seq.periods[0].fields.anchors.dayStem,'Mu');
+  assert.equal(seq.periods[0].fields.branchMarkers.year.anchor,'Jin');
+  assert.ok(seq.periods.every(p=>p.startsAtAgeYears===null));
+ }
+});

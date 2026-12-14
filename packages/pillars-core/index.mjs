@@ -208,7 +208,7 @@ function daeunAgeWindow(edges,step){
   boundary:{name:a.name,utc:new Date(a.at).toISOString()},clockPrecision:'minute'};
 }
 
-function daeunLayer(pillars,direction,birthUtc,boundaries,natalPillars=null,clockMinuteEdges=null){
+function daeunLayer(pillars,direction,birthUtc,boundaries,natalPillars=null,clockMinuteEdges=null,fieldAnchors=periodAnchors(pillars)){
   if(!direction)return null;
   const step=direction==='forward'?1:-1;
   if(!pillars)return {profile:DAEUN_PROFILE,direction,status:'chart-unresolved',periods:[]};
@@ -220,7 +220,7 @@ function daeunLayer(pillars,direction,birthUtc,boundaries,natalPillars=null,cloc
   const firstAgeRange=daeunAgeWindow(clockMinuteEdges,step);
   const periods=Array.from({length:10},(_,i)=>{
     const period=pair(mod(stem+step*(i+1),10),mod(branch+step*(i+1),12));
-    return {order:i+1,pillar:period,startsAtAgeYears:firstAgeYears===null?null:firstAgeYears+10*i,
+    return {order:i+1,pillar:period,fields:periodPillarFields(period,fieldAnchors),startsAtAgeYears:firstAgeYears===null?null:firstAgeYears+10*i,
       cheonbok:pillars.day?cheonbokFor(pillars.day.stem,period.branch):null,
       byPillar:natalPillars?periodRelations(natalPillars,period):null};
   });
@@ -232,7 +232,8 @@ function daeunLayer(pillars,direction,birthUtc,boundaries,natalPillars=null,cloc
 
 function daeunWithUnknownClock(selection,date,zone,dayRule,direction,agreement){
  const anchor=commonDaeunAnchor(selection.candidates);
- const shared=daeunLayer(anchor,direction,null,null,null,selection.clockMinuteEdges);
+ const fieldAnchors=agreement?confirmedPeriodAnchors(agreement):periodAnchors(anchor);
+ const shared=daeunLayer(anchor,direction,null,null,null,selection.clockMinuteEdges,fieldAnchors);
   if(!shared)return shared;
   if(anchor){
    if(!agreement)return shared;
@@ -258,7 +259,7 @@ function daeunWithUnknownClock(selection,date,zone,dayRule,direction,agreement){
  const conditionalSequences=intervals.flatMap((edges,i)=>{
   if(!edges)return [];
   const {month}=pillarsAt(edges[0],zone,dayRule,false);
-  const result=daeunLayer({month,day:null},direction,null,null,null,edges);
+  const result=daeunLayer({month,day:null},direction,null,null,null,edges,fieldAnchors);
   if(!result.firstAgeRange)return [];
   return [{condition:i===0?'before':'on-or-after',monthPillar:result.monthPillar,
    firstClockUtc:new Date(edges[0]).toISOString(),lastClockUtc:new Date(edges[1]).toISOString(),
@@ -601,6 +602,11 @@ function periodAnchors(pillars){
  return {dayStem:pillars?.day?.stem??null,dayBranch:pillars?.day?.branch??null,yearBranch:pillars?.year?.branch??null};
 }
 
+function confirmedPeriodAnchors(agreement){
+ const signs=agreement.signs;
+ return {dayStem:signs.day.stem.value,dayBranch:signs.day.branch.value,yearBranch:signs.year.branch.value};
+}
+
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){
  if(!date){
   if(time||fold)fail('Enter an Ilun observation date before setting the time or clock occurrence.');
@@ -652,8 +658,7 @@ export function chart(input){
       const comparable=Object.fromEntries(Object.entries(candidateAgreement.pillars).filter(([,value])=>value!==null));
       const dayStem=candidateAgreement.signs.day.stem.value;
       return {...overlay,confirmedByPillar:periodRelations(comparable,overlay.pillar,signKey),
-        ...(overlay.fields?{fields:periodPillarFields(overlay.pillar,{dayStem,
-          dayBranch:candidateAgreement.signs.day.branch.value,yearBranch:candidateAgreement.signs.year.branch.value})}:{}),
+        ...(overlay.fields?{fields:periodPillarFields(overlay.pillar,confirmedPeriodAnchors(candidateAgreement))}:{}),
         confirmedCheonbok:dayStem?cheonbokFor(dayStem,overlay.pillar.branch):null,
         positionStatus:candidateAgreement.statuses};
     }
