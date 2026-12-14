@@ -100,3 +100,25 @@ test('An age comparison never guesses a birth time or accepts invalid ages',()=>
  const comparison=compareDaeunDirections(birth);
  for(const invalid of [-1,Infinity,NaN,null,'15'])assert.throws(()=>daeunPeriodsAtAge(comparison,invalid),RangeError);
 });
+
+test('Unknown clock windows pair opposite endpoints within each solar-term bracket',()=>{
+ const missing=compareDaeunDirections({...birth,birthTime:''});
+ const cutover={birthDate:'2024-03-05',zone:'Asia/Seoul'};
+ const split=compareDaeunDirections(cutover);
+ const within=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);
+ for(const group of [missing,...split.conditions]){
+  const f=group.forward.firstAgeRange,r=group.reverse.firstAgeRange;
+  const total=(Date.parse(f.boundary.utc)-Date.parse(r.boundary.utc))/(86_400_000*3);
+  within(f.minYears+r.maxYears,total);
+  within(f.maxYears+r.minYears,total);
+  within(f.maxYears-f.minYears,r.maxYears-r.minYears);
+  assert.ok(f.maxYears+r.maxYears>total);
+ }
+ for(const [i,birthTime] of ['09:00','13:00'].entries()){
+  const known=compareDaeunDirections({...cutover,birthTime});
+  const group=split.conditions[i];
+  assert.equal(known.birthMonth,group.birthMonth);
+  const f=group.forward.firstAgeRange,r=group.reverse.firstAgeRange;
+  within(known.forward.firstAgeYears+known.reverse.firstAgeYears,f.minYears+r.maxYears);
+ }
+});
