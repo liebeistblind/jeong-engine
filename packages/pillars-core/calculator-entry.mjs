@@ -1650,6 +1650,9 @@ function appendTimingBounds(value,bounds,zone,fit){
    'before-birth':'The observation predates the recorded birth.',
   })[fit.status];
   if(status)details.append(node('p',status+' The selected decade remains the comparison reference.','marker-lens'));
+  const link=node('a','See a worked comparison of two decades','theory-link');
+  link.href='daeun.html#observation-reference';
+  const note=node('p',null,'marker-lens');note.append(link);details.append(note);
   if(fit.modeledAgeYears!==null&&fit.modeledAgeYears>=0)details.append(node('p',
    'Elapsed age at observation: about '+age(fit.modeledAgeYears)+' years on a '+fit.yearDays+'-day scale.','marker-lens'));
  }
