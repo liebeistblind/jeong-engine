@@ -18,13 +18,13 @@ export function voidBranchesFor(stem,branch){
 
 const anchors=['year','day'];
 
-function viewsFor(pillars){
+function viewsFor(pillars,targetBranches=Object.fromEntries(Object.entries(pillars).map(([key,target])=>[key,target?.branch??null]))){
  return Object.fromEntries(anchors.flatMap(position=>{
   const p=pillars[position];
   if(!p)return [];
   const result=voidBranchesFor(p.stem,p.branch);
-  const byPillar=Object.fromEntries(Object.entries(pillars).map(([key,target])=>[key,target?
-   {branch:target.branch,match:result.branches.some(x=>x.branch===target.branch)}:null]));
+  const byPillar=Object.fromEntries(Object.entries(targetBranches).map(([key,branch])=>[key,branch?
+   {branch,match:result.branches.some(x=>x.branch===branch)}:null]));
   return [[position,{...result,position,byPillar}]];
  }));
 }
@@ -36,5 +36,7 @@ export function voidBranchesForChart(pillars){
 /** A partial chart never promotes a candidate to a known anchor or target. */
 export function confirmedVoidBranchesFor(agreement){
  if(!agreement)return null;
- return {profile:VOID_BRANCHES_PROFILE,views:viewsFor(agreement.pillars),positionStatus:agreement.statuses};
+ const targetBranches=Object.fromEntries(Object.entries(agreement.signs).map(([key,sign])=>[key,sign.branch.value]));
+ const targetStatus=Object.fromEntries(Object.entries(agreement.signs).map(([key,sign])=>[key,sign.branch.status]));
+ return {profile:VOID_BRANCHES_PROFILE,views:viewsFor(agreement.pillars,targetBranches),positionStatus:agreement.statuses,targetStatus};
 }

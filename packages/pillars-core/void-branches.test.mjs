@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chart,voidBranchesFor,VOID_BRANCHES_PROFILE} from './index.mjs';
+import {commonNatalPositions} from './natal-confirmation.mjs';
+import {confirmedVoidBranchesFor} from './void-branches.mjs';
 const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
 const branches='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
 const pairRows=['Sul Hae','Sin Yu','O Mi','Jin Sa','In Myo','Ja Chuk'];
@@ -75,12 +77,30 @@ test('An unresolved birth record keeps only Gongmang anchors and targets shared 
    assert.equal(view.branches.map(x=>x.branch).join(' '),expected[ref]);
    assert.equal(view.blockPairs.length,10);
    for(const [position,row] of Object.entries(view.byPillar)){
-    const p=c.candidateAgreement.pillars[position];
-    assert.deepEqual(row,p?{branch:p.branch,match:expected[ref].split(' ').includes(p.branch)}:null);
+    const branch=c.candidateAgreement.signs[position].branch.value;
+    assert.deepEqual(row,branch?{branch,match:expected[ref].split(' ').includes(branch)}:null);
    }
   }
  }
  const timed=chart({birthDate:'1994-03-18',birthTime:'10:10'});
  assert.equal(timed.confirmedVoidBranches,undefined);
  assert.deepEqual(Object.keys(timed.voidBranches.views),['year','day']);
+});
+
+test('A Gongmang target can agree by branch while a same-branch anchor remains unresolved',()=>{
+ const pillar=(stem,branch)=>({stem,branch,pillar:stem+' '+branch});
+ const year=pillar('Gap','Ja');
+ const agreement=commonNatalPositions([
+  {year,day:pillar('Eul','Hae'),month:pillar('Gap','In')},
+  {year,day:pillar('Jeong','Hae'),month:pillar('Mu','Jin')},
+ ]);
+ const layer=confirmedVoidBranchesFor(agreement);
+ assert.deepEqual(Object.keys(layer.views),['year']);
+ assert.equal(layer.positionStatus.day,'ambiguous');
+ assert.equal(layer.targetStatus.day,'confirmed');
+ assert.deepEqual(layer.views.year.byPillar.day,{branch:'Hae',match:true});
+ assert.equal(layer.targetStatus.month,'ambiguous');
+ assert.equal(layer.views.year.byPillar.month,null);
+ assert.equal(layer.targetStatus.hour,'unknown');
+ assert.equal(layer.views.year.byPillar.hour,null);
 });

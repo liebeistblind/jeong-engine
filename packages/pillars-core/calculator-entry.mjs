@@ -234,7 +234,7 @@ function renderVoids(info){
  const grid=get('void-results'), coverage=get('void-coverage');
  if(info.positionStatus){
   coverage.hidden=false;
-  coverage.textContent='Only anchors and targets shared by every candidate chart are shown.';
+  coverage.textContent='Each block requires an agreed anchor pair; each target check needs only an agreed branch.';
  }
  for(const [position,title] of [['year','Year anchor'],['day','Day anchor']]){
   const view=info.views[position],card=node('article',null,'hidden-card '+position);
@@ -266,7 +266,7 @@ function renderVoids(info){
   card.append(details);
   const slots=node('dl',null,'hidden-roles');
   for(const [key,slot] of Object.entries(view.byPillar)){
-   slots.append(node('dt',key),node('dd',!slot?(info.positionStatus?.[key]==='ambiguous'?'Comparison withheld':'Unknown'):slot.branch+(slot.match?' · Match':' · No match')));
+   slots.append(node('dt',key),node('dd',!slot?(info.targetStatus?.[key]==='ambiguous'?'Comparison withheld':'Unknown'):slot.branch+(slot.match?' · Match':' · No match')));
   }
   card.append(slots);
   grid.append(card);
