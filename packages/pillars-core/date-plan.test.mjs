@@ -155,3 +155,26 @@ test('A rollback can visit an unavailable previous date even when the endpoint d
  assert.equal(unresolved.window,null);
  assert.equal(unresolved.fit.status,'confirm-clock');
 });
+
+test('A window can occupy both a rollback date and a following date without merging the reasons',()=>{
+ const opts={start:'2010-11-07',end:'2010-11-07',zone:'America/St_Johns',time:'00:00',windowEnd:'00:20',
+  fold:'earlier',endDayOffset:1,unavailableDates:['2010-11-06','2010-11-08']};
+ const r=reviewCandidateDates(birth,opts).rows[0];
+ assert.equal(r.window.rollbackDate,'2010-11-06');
+ assert.equal(r.window.occupiesEndDate,true);
+ assert.equal(r.window.elapsedMinutes,1520);
+ assert.deepEqual(r.fit.needs.map(need=>need.id),['unavailable-rollback-date','unavailable-end-date']);
+ const endingAtBoundary=reviewCandidateDates(birth,{...opts,windowEnd:'00:00'}).rows[0];
+ assert.equal(endingAtBoundary.window.occupiesEndDate,false);
+ assert.deepEqual(endingAtBoundary.fit.needs.map(r=>r.id),['unavailable-rollback-date']);
+});
+
+test('A repeated clock within the same local date does not create a previous-date blackout',()=>{
+ const date='2024-11-03';
+ const r=reviewCandidateDates(birth,{start:date,end:date,zone:'America/New_York',time:'01:15',windowEnd:'01:30',
+  fold:'earlier',endFold:'later',unavailableDates:['2024-11-02']}).rows[0];
+ assert.equal(r.window.elapsedMinutes,75);
+ assert.equal(r.window.rollbackDate,null);
+ assert.equal(r.fit.status,'possible');
+ assert.deepEqual(r.fit.needs,[]);
+});
