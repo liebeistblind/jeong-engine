@@ -373,6 +373,19 @@ export function chartAtSolarMonth(chartInput,annual,ordinal){
  return {input,wolun};
 }
 
+/** The Gregorian months touched by a solar month in the selected civil time zone. */
+export function civilMonthsForWolun(cycleYear,ordinal,zone='Asia/Seoul'){
+ if(!TZ.has(zone))fail('Select a supported time zone.');
+ const {startUtc,endExclusiveUtc}=wolunFor(cycleYear,ordinal);
+ const start=new Date(parts(Date.parse(startUtc),zone)).toISOString().slice(0,10);
+ const last=new Date(parts(Date.parse(endExclusiveUtc)-1,zone)).toISOString().slice(0,10);
+ const firstMonth=start.slice(0,7),lastMonth=last.slice(0,7);
+ const months=[...new Set([firstMonth,lastMonth])].map(month=>({
+  month,available:Number(month.slice(0,4))>=1901&&Number(month.slice(0,4))<=2099,
+ }));
+ return {startLocalDate:start,lastLocalDate:last,zone,months};
+}
+
 function monthlyOverlay(pillars,cycleYear,ordinal){
  if(cycleYear===null)return null;
  const source=wolunFor(cycleYear,ordinal);

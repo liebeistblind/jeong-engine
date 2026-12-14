@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chart,solarMonthSequenceFor,chartAtSolarMonth,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {chart,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -69,4 +69,17 @@ test('Seun lists twelve contiguous months and opens a selection independently of
  assert.equal(input.wolunOrdinal,2);
  assert.throws(()=>chartAtSolarMonth(input,{},12),/Choose a Seun/);
  assert.throws(()=>chartAtSolarMonth(input,annual,13),/1 to 12/);
+});
+
+
+test('Wolun hands off to the intersecting Gregorian calendar months in the chosen zone',()=>{
+ const seoul=civilMonthsForWolun(2024,12,'Asia/Seoul');
+ assert.deepEqual(seoul.months,[{month:'2025-01',available:true},{month:'2025-02',available:true}]);
+ assert.deepEqual([seoul.startLocalDate,seoul.lastLocalDate],['2025-01-05','2025-02-03']);
+ const ny=civilMonthsForWolun(2024,12,'America/New_York');
+ assert.notEqual(ny.startLocalDate,seoul.startLocalDate);
+ assert.deepEqual(ny.months,seoul.months);
+ const upper=civilMonthsForWolun(2099,12);
+ assert.deepEqual(upper.months,[{month:'2100-01',available:false},{month:'2100-02',available:false}]);
+ assert.throws(()=>civilMonthsForWolun(2024,1,'Not/AZone'),/supported time zone/);
 });
