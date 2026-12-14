@@ -647,7 +647,8 @@ function alignedNatalComparison(input){
  return detail;
 }
 
-function renderTimingEndpointRows(result,zone,output){
+function renderTimingEndpointRows(result,zone,output,changedOnly=false){
+ output.replaceChildren();
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
   hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  const clock=x=>fmt.format(new Date(x.utc))+(x.timeMode==='local-noon'?' (local noon reference)':'');
@@ -663,12 +664,15 @@ function renderTimingEndpointRows(result,zone,output){
   section.append(title,node('p',layer.samePillar?'Same pillar at A and B: '+layer.a.pillar:'A: '+layer.a.pillar+' · B: '+layer.b.pillar,'marker-lens'));
   const grid=node('div',null,'hidden-pillars');
   for(const [position,status] of Object.entries(layer.positions)){
+   if(changedOnly&&status.status==='compared'&&!status.onlyA.length&&!status.onlyB.length)continue;
    const card=node('article',null,'hidden-card '+position);card.append(node('h4',position));
    if(status.status!=='compared'){
     card.append(node('p',status.status==='withheld'?'Birth candidates disagree. Comparison withheld.':'Birth hour unknown.'));
    }else{
     const list=node('dl',null,'hidden-roles');
-    for(const [name,relations] of [['At both',status.retained],['Only at A',status.onlyA],['Only at B',status.onlyB]]){
+    const groups=[['Only at A',status.onlyA],['Only at B',status.onlyB]];
+    if(!changedOnly)groups.unshift(['At both',status.retained]);
+    for(const [name,relations] of groups){
      for(const relation of relations){
       list.append(node('dt',name),node('dd',relation.label+' · '+relation.natalSign+' / '+relation[signKey]));
      }
@@ -677,7 +681,7 @@ function renderTimingEndpointRows(result,zone,output){
    }
    grid.append(card);
   }
-  section.append(grid);output.append(section);
+  section.append(grid.childNodes.length?grid:node('p','No changed rule evidence in the comparable positions.'));output.append(section);
  }
 }
 
@@ -699,21 +703,28 @@ function timingEndpointComparison(input){
  const button=node('button','Compare observations');button.type='submit';controls.append(button);
  const status=node('p');status.setAttribute('role','status');
  const results=node('div',null,'endpoint-results');
- detail.append(controls,status,results);
+ const filter=node('label','Show changed rule evidence only','endpoint-filter');
+ const changes=node('input');changes.type='checkbox';filter.prepend(changes);filter.hidden=true;
+ let compared=null;
+ changes.addEventListener('change',()=>{
+  if(compared)renderTimingEndpointRows(compared,input.zone,results,changes.checked);
+ });
+ detail.append(controls,status,filter,results);
  const invalidate=()=>{
   if(!status.textContent)return;
-  results.replaceChildren();
+  compared=null;filter.hidden=true;results.replaceChildren();
   status.textContent='Observation B changed. Compare observations to refresh.';
  };
  controls.addEventListener('input',invalidate);
  controls.addEventListener('change',invalidate);
  controls.addEventListener('submit',event=>{
-  event.preventDefault();results.replaceChildren();status.textContent='';
+  event.preventDefault();compared=null;filter.hidden=true;results.replaceChildren();status.textContent='';
   try{
    const a={date:input.ilunDate,time:input.ilunTime,fold:input.ilunFold};
    const b={date:date.value,time:time.value,fold:fold.value};
-   const compared=compareTimingEndpoints(input,a,b);
-   renderTimingEndpointRows(compared,input.zone,results);
+   compared=compareTimingEndpoints(input,a,b);
+   renderTimingEndpointRows(compared,input.zone,results,changes.checked);
+   filter.hidden=false;
    status.textContent='Observations compared. Manual overlays are unchanged.';
   }catch(error){status.textContent=error.message;}
  });
