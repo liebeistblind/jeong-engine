@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0 — Hyeonchim
+
+- Report the 24-pair roster separately from a whole-chart count of visible signs, with an undecided result when a missing hour can change the answer.
+
 ## 0.26.0 — Gwaegang
 
 - Trace the five-pair natal roster and display the six-pair day comparison separately.

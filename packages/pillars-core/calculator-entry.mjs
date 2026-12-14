@@ -243,7 +243,7 @@ function renderDayStemMarkers(markers){
 function renderPillarPairMarkers(markers){
  const result=get('pillar-pair-marker-results');
  for(const marker of markers){
-  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡']}[marker.id];
+  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針']}[marker.id];
   if(!label)continue;
   const [name,href,characters]=label;
   const card=node('article',null,'hidden-card');
@@ -260,6 +260,13 @@ function renderPillarPairMarkers(markers){
   if(marker.dayComparison){
    const comparison=marker.dayComparison;
    card.append(node('p','Six-pair day comparison: '+comparison.stem+' '+comparison.branch+' · '+(comparison.match?'Match':'No match'),'marker-lens'));
+  }
+  if(marker.signComparison){
+   const {occurrences,minimum,match,unknownPositions}=marker.signComparison;
+   const status=match===null?'Undecided without the missing pillar':match?'Threshold met':'Threshold not met';
+   card.append(node('p','Written-sign comparison: '+occurrences.length+' known of '+minimum+' needed · '+status,'marker-lens'));
+   if(occurrences.length)card.append(node('p',occurrences.map(s=>s.position+' '+s.kind+' '+s.sign).join(' · '),'marker-lens'));
+   if(unknownPositions.length&&match!==null)card.append(node('p','The missing pillar could add signs, but the threshold is already met.','marker-lens'));
   }
   result.append(card);
  }
