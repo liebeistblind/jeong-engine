@@ -2538,6 +2538,9 @@ function renderBranchGroupOrigins(origins){
  const section=node('section');
  section.id='cross-chart-group-origins';
  section.append(node('h4','Where each group already appears'));
+ const lesson=node('a','Work through the two natal charts','theory-link');
+ lesson.href='relationship-temperature.html#natal-presence';
+ const lessonLine=node('p');lessonLine.append(lesson);section.append(lessonLine);
  section.append(node('p','Each group appears once here. The two directions below show which positions provided the evidence.','marker-lens'));
  const phrase=(entry)=>{
   if(entry.status==='already-present')return 'All three branches are already in this chart.';
