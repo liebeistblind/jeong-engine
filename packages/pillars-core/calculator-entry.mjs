@@ -2675,7 +2675,10 @@ function datePlanSummary(r){
  wrap.append(node('h3','Dates that fit your plan'));
  if(r.plan.minimumMinutes!==null){
   const threshold=node('p','Minimum for this plan: '+r.plan.minimumMinutes+' elapsed minutes.','marker-lens');
-  threshold.dataset.dateMinimumDuration=String(r.plan.minimumMinutes);wrap.append(threshold);
+  threshold.dataset.dateMinimumDuration=String(r.plan.minimumMinutes);
+  const example=node('a','See how elapsed time changes a shortlist','theory-link');
+  example.href='date-review-guide.html#minimum-duration';
+  threshold.append(' ',example);wrap.append(threshold);
  }
  const preferred=r.rows.filter(row=>row.fit.status==='preferred-fit');
  const available=r.rows.filter(row=>row.fit.status==='possible');
