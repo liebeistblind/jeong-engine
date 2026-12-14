@@ -553,13 +553,23 @@ function renderPeriodRows(info,slot,periodLabel,signKey='periodSign'){
  }
 }
 
+function renderPeriodCheonbok(info,slot){
+ const result=info.cheonbok??info.confirmedCheonbok;
+ if(result){
+  slot.append(renderCheonbok(result));
+  if(info.confirmedCheonbok)slot.append(node('p','All candidate charts share this day stem. The other birth signs need not be settled for this check.','period-coverage-note'));
+ }else if(info.positionStatus){
+  slot.append(node('p','Cheonbok withheld: candidate charts have different natal day stems.','period-coverage-note'));
+ }
+}
+
 function renderSeun(info,zone){
  if(!info)return;
  const slot=get('seun-periods');
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const show=value=>fmt.format(new Date(value));
  get('seun-context').textContent=info.pillar.pillar+' · '+show(info.startUtc)+' until '+show(info.endExclusiveUtc)+' (end excluded).';
- if(info.cheonbok)get('seun-marker').append(renderCheonbok(info.cheonbok));
+ renderPeriodCheonbok(info,get('seun-marker'));
  renderPeriodRows(info,slot,'annual','annualSign');
  get('seun-layer').hidden=false;
 }
@@ -571,7 +581,7 @@ function renderWolun(info,zone){
  const show=value=>fmt.format(new Date(value));
  get('wolun-context').textContent=info.cycleYear+' · Month '+info.ordinal+' · '+info.pillar.pillar+' · '+
   info.startTerm+' ('+show(info.startUtc)+') to '+info.endTerm+' ('+show(info.endExclusiveUtc)+', end excluded).';
- if(info.cheonbok)get('wolun-marker').append(renderCheonbok(info.cheonbok));
+ renderPeriodCheonbok(info,get('wolun-marker'));
  renderPeriodRows(info,slot,'monthly','periodSign');
  get('wolun-layer').hidden=false;
 }
@@ -596,7 +606,7 @@ function renderIlun(info,input){
   related.append(node('p','The year and month for this observation are unavailable: '+error.message));
  }
  const slot=get('ilun-periods');
- if(info.cheonbok)get('ilun-marker').append(renderCheonbok(info.cheonbok));
+ renderPeriodCheonbok(info,get('ilun-marker'));
  renderPeriodRows(info,slot,'daily','periodSign');
  get('ilun-layer').hidden=false;
 }

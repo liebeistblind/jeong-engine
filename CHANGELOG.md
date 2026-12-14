@@ -9,6 +9,8 @@
 
 - An uncertain birth hour may leave the year or day branch confirmed. The calculator offers only supported references and shows which targets are disputed or unknown.
 
+- Annual, monthly, and daily overlays show Cheonbok when candidates share one day stem, without requiring an agreed birth month. Disputed day stems are explicitly withheld.
+
 ## 0.62.0 · Keep supported Ten Gods evidence
 
 - A confirmed day stem permits comparisons against visible and hidden targets that remain known across every chart candidate. The calculator distinguishes disputed targets from unknown ones, and it does not display family counts for a partial chart.
