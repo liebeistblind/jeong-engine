@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chart} from './index.mjs';
+import {CLASH_PRESETS} from './clash-context-presets.mjs';
 import {compareSharedPositions} from './shared-position-study.mjs';
 
 const a=chart({birthDate:'1994-03-18',birthTime:'10:10'});
@@ -50,4 +51,40 @@ test('The Lab worked example distinguishes focus changes from a missing endpoint
  assert.deepEqual([none.left.pillar.branch,none.right.pillar.branch,none.status],['Sul','Sul','no-supported-match']);
  assert.equal(uncertain.status,'withheld');
  assert.equal(uncertain.right.status,'unavailable');
+});
+
+test('Swapping any two preset endpoints preserves evidence but not its assignment to A and B',()=>{
+ const presets=Object.values(CLASH_PRESETS).map(p=>chart({...p,zone:'Asia/Seoul'}));
+ const positions=['year','month','day','hour'];
+ let matched=0, empty=0, withheld=0;
+ for(const first of presets)for(const second of presets){
+  for(const left of positions)for(const right of positions){
+   const normal=compareSharedPositions(first,left,second,right);
+   const swap=compareSharedPositions(second,right,first,left);
+   assert.equal(normal.status,swap.status);
+   assert.deepEqual(normal.left,swap.right);
+   assert.deepEqual(normal.right,swap.left);
+   for(const key of ['structural','symbolic']){
+    const row=(rule,flip)=>[rule.kind,rule.id,flip?rule.rightSign:rule.leftSign,flip?rule.leftSign:rule.rightSign].join(':');
+    assert.deepEqual(normal[key].map(x=>row(x,false)).sort(),swap[key].map(x=>row(x,true)).sort());
+   }
+   if(normal.status==='withheld'){
+    assert.ok(!normal.left.pillar||!normal.right.pillar);
+    assert.equal(normal.structural.length+normal.symbolic.length,0);
+    withheld++;
+   }else{
+    assert.ok(normal.left.pillar&&normal.right.pillar);
+    if(normal.status==='no-supported-match'){
+     assert.equal(normal.structural.length+normal.symbolic.length,0);
+     empty++;
+    }else{
+     assert.ok(normal.structural.length+normal.symbolic.length>0);
+     matched++;
+    }
+   }
+  }
+ }
+ assert.equal(matched+empty+withheld,576);
+ assert.equal(withheld,47);
+ assert.ok(matched&&empty);
 });
