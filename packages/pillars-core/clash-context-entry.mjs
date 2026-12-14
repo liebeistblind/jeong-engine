@@ -79,9 +79,16 @@ const lens=document.querySelector('#lens');
 for(const [id,label] of Object.entries(CLASH_LENS_LABELS)){const option=el('option',label);option.value=id;lens.append(option);}
 lens.value=readClashLens(location.search);
 const shareLink=document.querySelector('#study-share'), shareNote=document.querySelector('#study-share-note');
-const customCharts={A:null,B:null};
+const customCharts={A:null,B:null},customDrafts={A:null,B:null};
 const customForm=document.querySelector('#custom-chart');
 const customTarget=customForm.elements.namedItem('target');
+const workedLink=document.querySelector('#load-two-chart-example'),workedNote=document.querySelector('#example-open-note');
+function updateWorkedLink(){
+ const protect=Boolean(customCharts.A||customCharts.B||customDrafts.A||customDrafts.B);
+ if(protect)workedLink.target='_blank';else workedLink.removeAttribute('target');
+ workedNote.textContent=protect?'Opens a separate tab and keeps your inputs here.':'';
+ return protect;
+}
 const customError=document.querySelector('#custom-chart-error');
 function clearCustomError(){customError.hidden=true;customError.textContent='';}
 const customSubmit=customForm.querySelector('button[type="submit"]');
@@ -94,10 +101,11 @@ function syncCustomStatus(){
 }
 function syncCustomForm(){
  clearCustomError();
- const side=customTarget.value, saved=customCharts[side];
+ const side=customTarget.value, saved=customDrafts[side]??customCharts[side];
  const defaults={birthDate:'',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',fold:''};
  for(const [key,value] of Object.entries(defaults))customForm.elements.namedItem(key).value=saved?.[key]??value;
  customSubmit.textContent='Compare as Chart '+side;
+ updateWorkedLink();
  syncCustomStatus();
 }
 const zones=document.querySelector('#zones');
@@ -153,6 +161,7 @@ function render(){
  document.querySelector('#result').replaceChildren(panel(a,'A',savedA),panel(b,'B',savedB));
  renderSelectedPair();
  renderParallel();
+ updateWorkedLink();
  syncCustomStatus();
  if(customCharts.A||customCharts.B){
   shareLink.hidden=true;shareLink.removeAttribute('href');
@@ -172,7 +181,8 @@ function revealSharedPositions(){
 }
 window.addEventListener('hashchange',revealSharedPositions);
 revealSharedPositions();
-document.querySelector('#load-two-chart-example').addEventListener('click',event=>{
+workedLink.addEventListener('click',event=>{
+ if(updateWorkedLink())return;
  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
  event.preventDefault();
  first.value='same-endpoint';
@@ -189,7 +199,14 @@ second.addEventListener('change',()=>{customCharts.B=null;if(customTarget.value=
 focus.addEventListener('change',render);
 lens.addEventListener('change',render);
 customTarget.addEventListener('change',syncCustomForm);
-customForm.addEventListener('input',clearCustomError);
+customForm.addEventListener('input',event=>{
+ clearCustomError();
+ if(event.target!==customTarget){
+  const {target,...draft}=Object.fromEntries(new FormData(customForm));
+  customDrafts[target]=draft;
+  updateWorkedLink();
+ }
+});
 customClear.addEventListener('click',()=>{
  customCharts[customTarget.value]=null;
  syncCustomForm();
@@ -209,6 +226,7 @@ customForm.addEventListener('submit',event=>{
   return;
  }
  customCharts[target]=candidate;
+ customDrafts[target]=null;
  render();
 });
 syncCustomForm();
