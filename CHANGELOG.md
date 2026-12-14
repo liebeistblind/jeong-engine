@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.0 — Bin
+
+- Report the opposite branch from the named Yangin Peak or Yin Capping reference, with their evidence labeled separately.
+
 ## 0.31.0 — Hyeoprok
 
 - Show both Geollok neighbors separately, including a repeated match on one side and the effect of an unknown hour.

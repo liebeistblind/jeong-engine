@@ -124,8 +124,18 @@ export function hyeoprokFor(stem){
   neighbors:{before,after},branches:[before,after]};
 }
 
+export const BIN_PROFILE='kr-bin-opposite-yangin-or-yin-capping@1';
+const clashPartner=new Map(NATAL_INTERACTION_RULES.filter(r=>r.id==='six-clash').flatMap(({signs:[a,b]})=>[[a,b],[b,a]]));
+
+export function binFor(stem){
+ const reference=yanginFor(stem);
+ const [referenceBranch]=reference.branches;
+ return {id:'bin',profile:BIN_PROFILE,anchor:reference.anchor,referenceBranch,referenceScope:reference.scope,
+  branches:[clashPartner.get(referenceBranch)]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem),binFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));
