@@ -96,11 +96,18 @@ function civilDayEdge(date,zone,last=false){
 function noTime(date,zone,dayRule){
   const first=civilDayEdge(date,zone),last=civilDayEdge(date,zone,true);
   const start=first.utc,end=last.utc,wall=readCivil(date);
-  const samples=[first,last];
+  const samples=[first,last], changes=[];
   const boundary=around(start).next;
-  if(boundary.at<=end) samples.push({utc:boundary.at,wall:parts(boundary.at,zone)});
+  if(boundary.at<=end){
+    samples.push({utc:boundary.at,wall:parts(boundary.at,zone)});
+    changes.push({kind:'solar-term',name:boundary.name,atUtc:new Date(boundary.at).toISOString(),
+      changesPillars:boundary.index===0?['year','month']:['month']});
+  }
   if(dayRule==='late-rat'){
-    for(const iso of utcOptions(date,'23:00',zone)) samples.push({utc:iso,wall:wall+23*60*MIN});
+    for(const at of utcOptions(date,'23:00',zone)){
+      samples.push({utc:at,wall:wall+23*60*MIN});
+      changes.push({kind:'late-rat',atUtc:new Date(at).toISOString(),changesPillars:['day']});
+    }
   }
   const choices=new Map();
   for(const s of samples.sort((a,b)=>a.utc-b.utc)){
@@ -108,7 +115,9 @@ function noTime(date,zone,dayRule){
     choices.set([p.year.pillar,p.month.pillar,p.day.pillar].join('|'),p);
   }
   const values=[...choices.values()];
-  return {pillars:values.length===1?values[0]:null,alternatives:values.length===1?[]:values.map(p=>({year:p.year.pillar,month:p.month.pillar,day:p.day.pillar}))};
+  const alternatives=values.length===1?[]:values.map(p=>({year:p.year.pillar,month:p.month.pillar,day:p.day.pillar}));
+  return {pillars:values.length===1?values[0]:null,alternatives,
+    unknownClock:{hasAlternatives:alternatives.length>0,changes:changes.sort((a,b)=>a.atUtc.localeCompare(b.atUtc))}};
 }
 export const BRANCH_LABELS=Object.freeze(Object.fromEntries(BRANCHES.map(([name,character])=>[name,character])));
 export function hiddenStemsFor(branch){
@@ -259,7 +268,7 @@ export function chart(input){
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.51.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  const base={version:'0.52.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
   if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(null,daeunDirection,null,null),seun:seunLayer(null,annualYear),wolun:monthlyOverlay(null,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold),note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);

@@ -486,6 +486,21 @@ function renderIlun(info){
  get('ilun-layer').hidden=false;
 }
 
+function unknownClockDetails(trace,zone){
+ const block=node('details',null,'tg-trace');
+ block.append(node('summary','Why more than one chart is possible'));
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23'});
+ const list=node('ul');
+ for(const change of trace.changes){
+  const title=change.kind==='solar-term'?change.name:'Late Rat boundary';
+  const when=fmt.format(new Date(change.atUtc));
+  list.append(node('li',title+' · '+when+' ('+zone+') · '+change.changesPillars.join(' and ')+' can change'));
+ }
+ if(list.childNodes.length)block.append(list);
+ block.append(node('p','The calculator has not selected a birth time or an hour pillar.'));
+ return block;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -521,7 +536,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;

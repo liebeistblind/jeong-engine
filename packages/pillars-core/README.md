@@ -58,7 +58,7 @@ const example = chart({ birthDate: '1994-03-18', birthTime: '10:10', zone: 'Asia
 console.log(example.pillars.day.pillar, example.pillars.day.characters);
 ```
 
-Supported `chart()` inputs: Gregorian civil date, 1901–2099; ten named time zones, including Kolkata, Kathmandu and Adelaide; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld; if a boundary changes the possible chart, the engine returns alternatives rather than guessing. For a recorded Korean lunar date, run the separate [Korean lunar date converter](#korean-lunar-date-converter) first, then pass the converted Gregorian date to `chart()`. Apparent solar time correction is not applied. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
+Supported `chart()` inputs: Gregorian civil date, 1901–2099; ten named time zones, including Kolkata, Kathmandu and Adelaide; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld. If a boundary changes the possible chart, the engine returns alternatives rather than guessing; `unknownClock` lists the in-date solar term or chosen Late Rat boundary that can change a pillar. For a recorded Korean lunar date, run the separate [Korean lunar date converter](#korean-lunar-date-converter) first, then pass the converted Gregorian date to `chart()`. Apparent solar time correction is not applied. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
 
 ### Calendar sources and checks
 
