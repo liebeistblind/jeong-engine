@@ -85,9 +85,47 @@ def matchMask (target : Stem) (positions : List (Option Stem)) : Nat :=
   ((List.range positions.length).filterMap fun i =>
     if (positions[i]?).join = some target then some (2 ^ i) else none).sum
 
+-- Compare independently from the offset-five stem identity (not the JS label list).
+def combines (a b : Stem) : Bool :=
+  (a.val + 5) % 10 == b.val
+
+def registeredPair (a b : Branch) : Bool :=
+  let listed : List (Nat × Nat) := [(2, 1), (0, 10), (6, 11), (3, 8), (2, 7)]
+  listed.any fun (l, r) => (a.val == l && b.val == r) || (a.val == r && b.val == l)
+
+def hiddenMatches (a b : Branch) : List (Nat × Nat × Nat × Nat × Nat) :=
+  let left := slotList a
+  let right := slotList b
+  (List.range 3).flatMap fun i =>
+    (List.range 3).filterMap fun j =>
+      match left[i]?.join, right[j]?.join with
+      | some x, some y =>
+        if combines x y then some (i, j, x.val, y.val, x.val % 5) else none
+      | _, _ => none
+
+theorem catalogue_pairs_have_slot_evidence :
+    ∀ a b : Branch, registeredPair a b = true → (hiddenMatches a b).isEmpty = false := by decide
+
+theorem support_does_not_imply_catalogue_membership :
+    (hiddenMatches 10 2).isEmpty = false ∧ registeredPair 10 2 = false := by decide
+
+theorem nonempty_slots_are_symmetric :
+    ∀ a b : Branch, (hiddenMatches a b).isEmpty = (hiddenMatches b a).isEmpty := by decide
+
+def printCrossChart : IO Unit := do
+  for a in List.finRange 12 do
+    for b in List.finRange 12 do
+      IO.println s!"pair,{a.val},{b.val},{registeredPair a b}"
+      for (i, j, x, y, phase) in hiddenMatches a b do
+        IO.println s!"slot,{a.val},{b.val},{i},{j},{x},{y},{phase}"
+
+
 end JeongHidden
 
-def main : IO Unit := do
+def main (args : List String) : IO Unit := do
+  if args == ["--cross-chart-pairs"] then
+    JeongHidden.printCrossChart
+    return
   for branch in List.finRange 12 do
     for slotId in List.range 3 do
       let slot := (JeongHidden.slotList branch)[slotId]?.join
