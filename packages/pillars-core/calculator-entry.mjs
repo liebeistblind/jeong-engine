@@ -75,11 +75,17 @@ const relationText = {
 };
 function renderTenGods(info){
  const grid=get('ten-gods-pillars');
- const {visible,principal,unknownPositions}=info.familyCounts;
- counts('ten-gods-visible-counts',visible);
- counts('ten-gods-principal-counts',principal);
- get('ten-gods-count-note').textContent='Counts are separate. The day stem is the reference and is not counted.'+
-  (unknownPositions.length?' Birth hour unknown; neither hour slot was counted.':'');
+ const family=get('ten-gods-family-summary'), note=get('ten-gods-count-note');
+ family.hidden=!info.familyCounts;
+ if(info.familyCounts){
+  const {visible,principal,unknownPositions}=info.familyCounts;
+  counts('ten-gods-visible-counts',visible);
+  counts('ten-gods-principal-counts',principal);
+  note.textContent='Counts are separate. The day stem is the reference and is not counted.'+
+   (unknownPositions.length?' Birth hour unknown; neither hour slot was counted.':'');
+ }else{
+  note.textContent='Day stem confirmed. Only agreed targets are compared; family counts are withheld.';
+ }
  get('ten-gods-anchor').textContent='Day stem: '+info.anchor.stem+' · '+info.anchor.polarity+' '+info.anchor.element;
  for(const [key,p] of Object.entries(info.byPillar)){
   const card=node('article',null,'hidden-card '+key);
@@ -93,7 +99,13 @@ function renderTenGods(info){
    summary.append(link);
    card.append(summary);
   }
-  if(!p.visible)card.append(node('p','The day stem is the reference, not a separate visible target.','tg-anchor-note'));
+  if(key==='day')card.append(node('p','The day stem is the reference, not a separate visible target.','tg-anchor-note'));
+  else if(p.targetStatus&&p.targetStatus.stem!=='confirmed'){
+   card.append(node('p',p.targetStatus.stem==='ambiguous'?'Visible stem disputed. Comparison withheld.':'Visible stem unknown.','tg-anchor-note'));
+  }
+  if(p.targetStatus&&p.targetStatus.branch!=='confirmed'){
+   card.append(node('p',p.targetStatus.branch==='ambiguous'?'Branch disputed. Hidden targets withheld.':'Branch unknown.','tg-anchor-note'));
+  }
   const rows=node('div',null,'tg-rows');
   for(const row of [p.visible,...p.hidden].filter(Boolean)){
    const disclosure=node('details',null,'tg-trace');
@@ -630,7 +642,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
