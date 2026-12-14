@@ -112,3 +112,17 @@ test('Partial Ten Gods require a confirmed day stem and compare each separately 
  assert.equal(resolved.confirmedTenGods,undefined);
  assert.ok(resolved.tenGods.familyCounts);
 });
+
+test('The reading guide compares layers with different prerequisites on two unresolved dates',()=>{
+ const known=chart({birthDate:'2024-03-05',zone:'Asia/Seoul'});
+ const unresolved=chart({birthDate:'1994-03-18',dayRule:'late-rat',zone:'Asia/Seoul'});
+ assert.equal(known.pillars,null);
+ assert.equal(known.confirmedTenGods.anchor.stem,'Mu');
+ assert.deepEqual(Object.keys(known.confirmedHiddenStems.byPillar).filter(k=>known.confirmedHiddenStems.byPillar[k]),['year','day']);
+ assert.deepEqual(Object.keys(known.confirmedTwelveStages.views.fireEarth.byPillar).filter(k=>known.confirmedTwelveStages.views.fireEarth.byPillar[k]),['year','day']);
+ assert.equal(known.confirmedTenGods.familyCounts,null);
+ assert.equal(unresolved.confirmedTenGods,null);
+ assert.equal(unresolved.confirmedTwelveStages,null);
+ assert.ok(unresolved.confirmedHiddenStems.byPillar.year);
+ assert.deepEqual(Object.keys(unresolved.confirmedVoidBranches.views),['year']);
+});
