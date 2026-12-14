@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.0 — Bokseong
+
+- Report the ten named Bokseong day-stem lookups without converting matches into prosperity or outcome claims.
+
 ## 0.41.0 — Myeongye
 
 - Explain the full roster of twenty legal Earth-branch pillars and distinguish it from a Baekho match.

@@ -142,8 +142,19 @@ export function guginFor(stem){
  return {id:'gugin',profile:GUGIN_PROFILE,anchor:{position:'day',stem},geollokBranch,branches:[target]};
 }
 
+export const BOKSEONG_PROFILE='kr-bokseong-day-stem-fixed@1';
+const bokseongTargets=new Map([
+ ['Gap','In'],['Eul','Chuk'],['Byeong','Ja'],['Jeong','Yu'],['Mu','Sin'],
+ ['Gi','Mi'],['Gyeong','O'],['Sin','Sa'],['Im','Jin'],['Gye','Myo'],
+]);
+export function bokseongFor(stem){
+ const target=bokseongTargets.get(stem);
+ if(!target)throw Error('Unknown day stem: '+stem);
+ return {id:'bokseong',profile:BOKSEONG_PROFILE,anchor:{position:'day',stem},branches:[target]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem),binFor(pillars.day.stem),guginFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem),binFor(pillars.day.stem),guginFor(pillars.day.stem),bokseongFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));
