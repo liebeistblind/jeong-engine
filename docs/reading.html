@@ -17,7 +17,7 @@
   <p class="kicker">READING GUIDE / FOUNDATIONS</p>
   <h1>Read the chart.<br><em>Then read the context.</em></h1>
   <p class="lead">An English-language guide to Korean Saju Myeongrihak. Start with what the calculator actually shows, then see how traditional rules and modern reflection can be built on top without confusing the three.</p>
-  <div class="links"><a class="primary" href="stems.html">Study the ten stems</a></div><nav class="theory-jumps" aria-label="On this page"><a href="#clock">01 The clock</a><a href="#pillars">02 The four pillars</a><a href="#positions">03 The four positions</a><a href="#phases">04 Yin–Yang and the Five Phases</a><a href="#reflection">05 Relational Time</a></nav>
+  <div class="links"><a class="primary" href="stems.html">Study the ten stems</a></div><nav class="theory-jumps" aria-label="On this page"><a href="#clock">01 The clock</a><a href="#clock-examples">Clock workshop</a><a href="#pillars">02 The four pillars</a><a href="#positions">03 The four positions</a><a href="#phases">04 Yin–Yang and the Five Phases</a><a href="#reflection">05 Relational Time</a></nav>
 </section>
 <section class="split" id="clock">
   <div><p class="kicker">01 / THE CLOCK</p><h2>One instant.<br>Different boundaries.</h2></div>
@@ -28,6 +28,18 @@
     <p>The <strong>year pillar</strong> turns at Start of Spring (<i>Ipchun</i>), not January 1 or Lunar New Year. The <strong>month pillar</strong> turns at one of twelve alternating solar terms, not on the first calendar day of each month. Two births on the same day can fall on opposite sides of a term.</p>
     <p>The <strong>day and hour</strong> use recorded civil clock time in this release. Midnight is the default day boundary; Late Rat is the alternative beginning at 23:00. Local solar time, longitude correction and the equation of time are not applied. With no birth time, the engine withholds the hour and can show multiple candidate charts. A date can still be usable when some of its local clock readings did not occur. For example, in Seoul on August 10, 1961, 00:00 through 00:29 did not occur. A blank time checks the actual civil date; entering 00:00 still returns an error.</p>
     <p class="ref">Verification example: the <a href="https://astro.kasi.re.kr/file/astro_almanac_pdf/20231023135218580.pdf#page=8">Korean astronomical almanac for 2024</a> lists Ipchun at 17:27 Korea Standard Time on February 4. The engine computes the instant rather than loading the table.</p>
+  </div>
+</section>
+<section class="split" id="clock-examples">
+  <div><p class="kicker">CLOCK WORKSHOP</p><h2>Three ways<br>the clock matters.</h2></div>
+  <div>
+    <p>Use the <a href="calculator.html">calculator</a> with these example records. Change only the named field each time. The goal is to see which conclusion depends on the clock, not to find the more appealing chart.</p>
+    <ol class="timeline">
+      <li><b>One seasonal turn, two local clock readings.</b><p>On February 4, 2024, compare 17:26 with 17:28 in Seoul, then 14:11 with 14:12 in Kathmandu. Both comparisons cross the same Ipchun instant: the year goes from Gye Myo to Gap Jin, and the month from Eul Chuk to Byeong In. Using Seoul's clock reading in Kathmandu would compare the wrong instants. Do not apply a second time-zone correction after selecting the recorded zone.</p></li>
+      <li><b>One clock reading, two possible instants.</b><p>On April 7, 2024 in Adelaide, 02:30 occurred twice. Try each occurrence with Forward Daeun. The birth pillars and the order of the ten periods agree, but the earlier occurrence is one hour farther from the next solar boundary. The underlying starting-age estimates differ even if the displayed rounded ages coincide. A repeated clock reading does not always change the pillars.</p></li>
+      <li><b>No birth time: keep only what is supported.</b><p>For March 5, 2024 in Seoul, leave time blank and select Late Rat. The solar term changes the month; 23:00 changes the day. The calculator lists three possibilities rather than choosing one. Turn on Forward Daeun and it withholds a single sequence because the month itself is uncertain. On March 18, 1994 in Seoul, only the day is uncertain under the same setting, so a shared Daeun sequence remains available without an age estimate or day-stem markers.</p></li>
+    </ol>
+    <p class="ref"><a href="daeun.html#worked">Follow the Daeun calculation</a></p>
   </div>
 </section>
 <section class="split" id="pillars">
