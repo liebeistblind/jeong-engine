@@ -1852,8 +1852,11 @@ function renderSolarRoleTransition(view){
 }
 function renderSolarTrioChanges(view){
  const section=node('details',null,'tg-trace');section.dataset.solarTrioChanges='true';
+ const lesson=node('a','See a worked three-branch transition','theory-link');lesson.href='wolun.html#trio-at-boundary';
+ const lessonLine=node('p');lessonLine.append(lesson);
  section.append(node('summary','Three-branch groups at this boundary'),
   node('p','Compare the contribution of this one period before and after the term. A group already present at birth is not created or removed by this change.','marker-lens'));
+ section.append(lessonLine);
  for(const [lane,label] of [['onlyBefore','Period contribution only before'],['onlyAfter','Period contribution only after'],['alreadyNatal','Already present at birth']]){
   const group=node('div');group.dataset.solarTrioLane=lane;group.append(node('h4',label));
   if(!view[lane].length){group.append(node('p','None in the confirmed evidence.','marker-lens'));section.append(group);continue;}
