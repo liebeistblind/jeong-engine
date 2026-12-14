@@ -129,6 +129,36 @@ function summarizeLongFlow(byPosition,layers){
  return {available,withheld:horizons.filter(level=>!available.includes(level)),recurring,differentPairs,singleHorizon};
 }
 
+function structuralChange(before,after){
+ if(['ambiguous','unknown'].includes(before.status))return {status:before.status};
+ const events=entry=>entry.matches.filter(rule=>rule.category==='structural-relation')
+  .map(({id,label})=>({id,label,natal:entry.natal,observed:entry.observed}));
+ const a=events(before),b=events(after);
+ const key=entry=>entry.id+':'+entry.natal+':'+entry.observed;
+ const atA=new Set(a.map(key)),atB=new Set(b.map(key));
+ return {status:'checked',retained:a.filter(x=>atB.has(key(x))),
+  onlyBefore:a.filter(x=>!atB.has(key(x))),onlyAfter:b.filter(x=>!atA.has(key(x)))};
+}
+
+/** Keep the natal chart fixed and switch one solar period at a named boundary. */
+function nextSolarTransitions(input,reading,current){
+ const year=current.seun.year+1;
+ const atLast=current.wolun.ordinal===12;
+ const monthYear=current.wolun.cycleYear+(atLast?1:0);
+ const next=chart({...input,seunYear:year<=2099?year:'',
+  wolunYear:monthYear<=2099?monthYear:'',wolunOrdinal:monthYear<=2099?(atLast?1:current.wolun.ordinal+1):''});
+ return Object.fromEntries(['seun','wolun'].map(level=>{
+  const a=current[level],b=next[level];
+  const stamp=a.endExclusiveUtc;
+  if(!b)return [level,{status:'outside-supported-range',atUtc:stamp,before:a.pillar,after:null,positions:null}];
+  if(b.startUtc!==stamp)throw Error('Inconsistent solar-period boundary for '+level+'.');
+  const first=timingPeriodEvidenceFor(reading,a.pillar),second=timingPeriodEvidenceFor(reading,b.pillar);
+  const changes=Object.fromEntries(positions.map(position=>[position,
+   Object.fromEntries(axes.map(axis=>[axis,structuralChange(first[position][axis],second[position][axis])]))]));
+  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes}];
+ }));
+}
+
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
 export function analyzeTimingLayers(birth,observation,{direction='',order=null}={}){
  if(!observation?.date)throw RangeError('Choose an observation date.');
@@ -160,5 +190,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers)}};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers)},nextSolarTransitions:nextSolarTransitions(input,reading,timing)};
 }

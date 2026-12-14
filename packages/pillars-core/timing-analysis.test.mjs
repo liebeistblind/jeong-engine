@@ -153,3 +153,27 @@ test('A selected Daeun remains a reference even when the observation falls outsi
  assert.equal(unknown.observationFit.status,'withheld');
  assert.equal(unknown.observationFit.modeledAgeYears,null);
 });
+
+test('At the next Ipchun, distinct annual and monthly horizons report the same boundary without changing daily evidence',()=>{
+ const r=analyzeTimingLayers(birth,{date,time:'17:26'}),n=r.nextSolarTransitions;
+ const after=analyzeTimingLayers(birth,{date,time:'17:28'});
+ assert.deepEqual(Object.keys(n),['seun','wolun']);
+ assert.equal(n.seun.atUtc,n.wolun.atUtc);
+ assert.equal(n.seun.atUtc,r.layers.seun.bounds.endExclusiveUtc);
+ assert.equal(n.seun.before.pillar,r.layers.seun.pillar.pillar);
+ assert.equal(n.seun.after.pillar,after.layers.seun.pillar.pillar);
+ assert.equal(n.wolun.after.pillar,after.layers.wolun.pillar.pillar);
+ assert.deepEqual(r.layers.ilun,after.layers.ilun);
+ const branch=n.seun.positions.year.branch;
+ assert.ok(branch.onlyBefore.some(x=>x.id==='six-harmony'&&x.observed==='Myo'));
+ assert.ok(branch.onlyAfter.some(x=>x.id==='six-clash'&&x.observed==='Jin'));
+ const unknown=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},{date}).nextSolarTransitions;
+ assert.deepEqual(unknown.seun.positions.day.branch,{status:'ambiguous'});
+ assert.deepEqual(unknown.wolun.positions.hour.branch,{status:'unknown'});
+});
+test('The next solar period is withheld if it falls outside the supported calendar range',()=>{
+ const r=analyzeTimingLayers(birth,{date:'2099-12-20',time:'12:00'});
+ assert.equal(r.nextSolarTransitions.seun.status,'outside-supported-range');
+ assert.equal(r.nextSolarTransitions.seun.after,null);
+ assert.equal(r.nextSolarTransitions.wolun.status,'compared');
+});
