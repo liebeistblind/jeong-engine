@@ -505,7 +505,7 @@ function renderDaeunAlternatives(info,zone,slot){
  }
 }
 
-function renderDaeunDirectionStudy(input,zone){
+function renderDaeunDirectionStudy(input,zone,open){
  const details=node('details',null,'calendar-trace daeun-directions-study');
  details.append(node('summary','Compare Forward and Reverse side by side'));
  const content=node('div',null,'daeun-direction-comparison');
@@ -546,7 +546,7 @@ function renderDaeunDirectionStudy(input,zone){
   table.append(tbody);section.append(sources,table);
  }
  let rendered=false;
- details.addEventListener('toggle',()=>{
+ const render=()=>{
   if(!details.open||rendered)return;
   rendered=true;
   try{
@@ -562,11 +562,18 @@ function renderDaeunDirectionStudy(input,zone){
     }
    }else content.append(node('p','No shared or conditional month anchor could be compared.'));
   }catch(error){content.append(node('p',error.message||'The directions could not be compared.'));}
- });
+ };
+ details.addEventListener('toggle',render);
+ if(open){details.open=true;render();}
 }
-function renderDaeun(info,zone,input){
- if(!info)return;
- renderDaeunDirectionStudy(input,zone);
+function renderDaeun(info,zone,input,studyOnly){
+ if(!info&&!studyOnly)return;
+ renderDaeunDirectionStudy(input,zone,studyOnly);
+ if(studyOnly){
+  get('daeun-context').textContent='The same birth information is used for both directions. Neither direction is selected as the reading.';
+  get('daeun-layer').hidden=false;
+  return;
+ }
  const slot=get('daeun-periods');
  const intro=get('daeun-context');
  if(info.status==='chart-unresolved'){
@@ -857,6 +864,8 @@ function update(){
   const conversion=input.calendarInput==='korean-lunar'
    ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
   const chartInput={...input,birthDate:conversion?.gregorian??input.birthDate};
+  const compareDaeunOnly=input.daeunDirection==='compare';
+  if(compareDaeunOnly)chartInput.daeunDirection='';
   const result=chart(chartInput);
   if(conversion){
    lunarTrace.textContent='Korean lunar '+input.birthDate+(conversion.lunar.leap?' (leap month)':'')+' → Gregorian '+conversion.gregorian+'.';
@@ -868,7 +877,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -893,7 +902,7 @@ function update(){
   renderDayStemMarkers(result.dayStemMarkers);
   renderMonthBranchMarkers(result.monthBranchMarkers);
   renderPillarPairMarkers(result.pillarPairMarkers);
-  renderDaeun(result.daeun,result.zone,chartInput);
+  renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly);
   renderSeun(result.seun,result.zone);
   renderWolun(result.wolun,result.zone);
   renderIlun(result.ilun,chartInput);
