@@ -45,7 +45,7 @@ The base calendar returns four pillars, visible phases, and the Yin–Yang tally
 | `wolunYear`, `wolunOrdinal` | A numbered solar-month interval within an Ipchun cycle, with precise inclusive start and exclusive end. |
 | `ilunDate`, optional `ilunTime`, `ilunFold` | The day pillar at an observation in the selected zone and day convention. A blank time is stated local noon; repeated clocks require an occurrence. |
 
-The period Cheonbok comparison uses the natal day stem and period branch. It is withheld when the natal chart is unresolved and is not added to the natal list. Observed cycles, named rules, and traditional terms do not score a person or predict an outcome. English names appear first; the original characters identify the same signs.
+The period Cheonbok comparison uses the natal day stem and period branch. It is not added to the natal list. Seun, Wolun, and Ilun retain a separate confirmedCheonbok result if candidate charts agree on the day stem, even when another natal pillar differs. If the day stem differs, that comparison is withheld. Observed cycles, named rules, and traditional terms do not score a person or predict an outcome. English names appear first; the original characters identify the same signs.
 
 ```sh
 npm ci
@@ -92,15 +92,17 @@ The time entry remains minute-resolution, but the engine keeps the runtime's off
 
 ### Daeun with an unresolved birth day
 
-If every chart candidate has the same month pillar, Daeun returns one shared sequence even when the natal chart is unresolved. It returns no start age without a birth instant. When the possible day stems differ, the periods have no Cheonbok marker and dayStemUnavailable is true. If the possible month pillars differ, Daeun returns chart-unresolved with no periods.
+If every chart candidate has the same month pillar, Daeun returns one shared sequence even when the natal chart is unresolved. When the exact birth time is unavailable but all valid clock minutes use the same term, firstAgeRange gives a minimum and maximum; firstAgeYears and each exact period start remain null. At a month cutover, chart-unresolved has no single period list. Optional conditionalSequences separates the selectable UTC minute bounds, month pillar, term distance estimates, and ten periods before the term and on or after it. These alternatives do not establish natal comparisons. For a shared sequence, agreed natal positions can be compared separately. When candidate day stems differ, the periods have no Cheonbok marker and dayStemUnavailable is true.
 
 ### Locate annual, monthly and daily periods together
 
-timingAt({date, time, zone, dayRule, fold}) returns the solar-cycle year, designated solar-month interval, and civil day pillar for one observation. A blank observation time means local noon and is labeled as such; it is not used to infer a birth time. This locates periods only, independently of the birth chart or any interpretation.
+timingAt({date, time, zone, dayRule, fold}) returns the solar-cycle year, designated solar-month interval, and civil day pillar for one observation. A blank observation time means local noon and is labeled as such; it is not used to infer a birth time. This locates periods only, independently of the birth chart or any interpretation. Use alignedNatalPeriods(input) to compare those periods with a specified birth chart while leaving independently selected manual overlays alone. compareTimingEndpoints(birth, A, B) accepts two observations of the form {date, time?, fold?}, both in the birth record's selected time zone. It compares annual, solar-month and day pillars by named natal position.
+
+Each compared row separates retained evidence, checks only at A, and checks only at B. A match is retained only when the rule, sign type, natal sign, and period sign agree. A withheld or unknown position is not a zero. sameInstant compares the actual UTC instants, not the clock labels printed on screen. These are endpoint comparisons, not events or forecasts between the endpoints.
 
 ### Confirmed positions on an unresolved date
 
-When several natal charts remain possible, candidateAgreement marks positions as confirmed only if every candidate contains the same complete pillar. It distinguishes conflicting values from a missing hour. The Seun, Wolun and Ilun output retains natal-unresolved and byPillar:null while adding confirmedByPillar and positionStatus; a missing position is never reported as a nonmatch. Marker and whole-chart interpretations stay withheld.
+When several natal charts remain possible, candidateAgreement marks whole positions as confirmed only if every candidate contains the same complete pillar; its signs entries also report stem and branch agreement independently. It distinguishes conflicting values from a missing hour. The Seun, Wolun and Ilun output retains natal-unresolved and byPillar:null while adding confirmedByPillar and positionStatus; a missing position is never reported as a nonmatch. Each separate confirmed layer requires its own named inputs. Whole-chart totals and interpretations are not inferred from partial evidence.
 
 ### Shared-position study
 
@@ -110,7 +112,7 @@ The experimental compareSharedPositions helper accepts two calculated chart reco
 
 Each Gongmang view includes blockPairs, the ten stem–branch pairings in order, alongside the anchor's zero-based step and the two branches not used by that block. The year and day remain separate references, even when they point to the same block. A match does not remove a branch or change the chart.
 
-For an unresolved chart, confirmedVoidBranches keeps the old full voidBranches result unset. It has only year/day anchors shared by every candidate; queried targets that cannot be confirmed remain null. positionStatus distinguishes candidate disagreement from a missing clock.
+For an unresolved chart, confirmedVoidBranches keeps the old full voidBranches result unset. Its views contain agreed exact year/day anchors. confirmedBlocks may retain the ten-pairing block when all candidates share it, but it gives neither a selected anchor nor a selected offset. An agreed target branch can be checked without a settled target stem. positionStatus and targetStatus distinguish candidate disagreement from a missing clock.
 
 Partial Hidden Stems use a separate confirmedHiddenStems result for unresolved charts. A roster requires only the visible branch, so the engine supplies it when all chart candidates agree on that branch. It does not infer the stem, whole-chart phase counts, or Ten Gods for an ambiguous chart.
 
