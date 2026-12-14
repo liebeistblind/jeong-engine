@@ -1,14 +1,9 @@
-import { build } from 'esbuild';
+import {buildCalculator} from './build-calculator.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {BRANCH_LABELS,hiddenStemsFor} from './index.mjs';
-import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {buildClashContext} from './build-clash-context.mjs';
-const out = await build({
-  entryPoints: [fileURLToPath(new URL('./calculator-entry.mjs', import.meta.url))],
-  bundle: true, format: 'iife', minify: true, legalComments: 'eof', write: false,
-});
-const bundle = out.outputFiles[0].text.replace(/[\t ]+$/gm,'');
+const bundle = await buildCalculator();
 await writeFile(new URL('../../docs/calculator.bundle.js',import.meta.url), bundle);
 // The snapshot HTML must request the bundle it was built for rather than a
 // previous version still cached under a fixed query string at the Pages edge.
