@@ -36,3 +36,10 @@ test('Subject bookmarks preserve existing routes and only serialize the subject'
  assert.equal(withChapterTopic(url,'constructor'),base);
  assert.equal(topicFromSearch('?topic=__proto__'),'');
 });
+
+test('The introductory reading guide points to all five valid index subjects',async()=>{
+ const guide=await readFile(new URL('../../docs/reading.html',import.meta.url),'utf8');
+ const found=[...guide.matchAll(/href="theory\.html\?topic=([a-z]+)#chapter-heading"/g)].map(x=>x[1]);
+ assert.deepEqual(found,Object.keys(topicLabels).filter(Boolean));
+ assert.ok(found.every(topic=>search('',topic).length>0));
+});
