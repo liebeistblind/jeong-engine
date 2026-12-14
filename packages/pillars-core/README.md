@@ -1,4 +1,4 @@
-# Pillars Core 0.12.0
+# Pillars Core
 
 `woldeokFor(monthBranch)` maps the solar month group to a visible Yang stem target.
 
@@ -43,7 +43,7 @@ const example = chart({ birthDate: '1994-03-18', birthTime: '10:10', zone: 'Asia
 console.log(example.pillars.day.pillar, example.pillars.day.characters);
 ```
 
-Supported inputs: Gregorian civil date, 1901–2099; seven named time zones; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld; if a boundary changes the possible chart, the engine returns alternatives rather than guessing. No lunar conversion or apparent solar time correction is applied. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
+Supported `chart()` inputs: Gregorian civil date, 1901–2099; seven named time zones; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld; if a boundary changes the possible chart, the engine returns alternatives rather than guessing. For a recorded Korean lunar date, run the separate [Korean lunar date converter](#korean-lunar-date-converter) first, then pass the converted Gregorian date to `chart()`. Apparent solar time correction is not applied. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
 
 ### Calendar sources and checks
 
