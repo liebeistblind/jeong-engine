@@ -44,9 +44,10 @@ function rolesFromDayTo(a,b){
 function directionalRoles(anchor,targets){
  return Object.fromEntries(targets.map(target=>[target.position,rolesFromDayTo(anchor,target)]));
 }
-function positions(record){
+function relationshipChart(record){
  const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=record??{};
- return natalBasicsFor(chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude}));
+ const reading=chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude});
+ return {positions:natalBasicsFor(reading),clock:reading.birthClock};
 }
 
 function crossChartBranchGroups(base,other){
@@ -110,7 +111,8 @@ function pairCoverage(pairs){
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
- const a=positions(birthA),b=positions(birthB);
+ const first=relationshipChart(birthA),second=relationshipChart(birthB);
+ const a=first.positions,b=second.positions;
  const dayA=a.find(p=>p.position==='day'),dayB=b.find(p=>p.position==='day');
  const rolePositions={aFromB:directionalRoles(dayA,b),bFromA:directionalRoles(dayB,a)};
  const pairs=a.flatMap(first=>b.map(second=>({
@@ -118,5 +120,5 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
  })));
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
 }

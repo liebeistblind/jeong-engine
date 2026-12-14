@@ -246,3 +246,34 @@ test('A symbolic-only pair appears as checked with a match but never enters the 
  assert.equal(hiddenHour.coverage.categories.unchecked.some(x=>x.a==='year'&&x.b==='hour'),true);
  assert.equal(hiddenHour.coverage.categories['checked-no-match'].some(x=>x.a==='year'&&x.b==='hour'),false);
 });
+
+test('Relationship clock provenance preserves separately resolved occurrences',()=>{
+ const input={birthDate:'2024-11-03',birthTime:'01:30',zone:'America/New_York'};
+ const first={...input,fold:'earlier'},second={...input,fold:'later'};
+ const r=analyzeRelationship(first,second);
+ const {a,b}=r.birthClocks;
+ assert.deepEqual([a.civilTime,b.civilTime],['01:30','01:30']);
+ assert.deepEqual([a.selectedOccurrence,b.selectedOccurrence],['earlier','later']);
+ assert.deepEqual([a.utc,b.utc],['2024-11-03T05:30:00.000Z','2024-11-03T06:30:00.000Z']);
+ assert.deepEqual([a.utcOffsetSeconds,b.utcOffsetSeconds],[-14400,-18000]);
+ assert.deepEqual(analyzeRelationship(second,first).birthClocks,{a:b,b:a});
+ assert.deepEqual(analyzeRelationship(first,second,'mentoring').birthClocks,r.birthClocks);
+});
+
+test('Birth clock metadata separates mean solar correction from the recorded instant',()=>{
+ const source={birthDate:'2024-03-05',birthTime:'23:05',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const corrected={...source,birthLongitude:127.5};
+ const {a,b}=analyzeRelationship(source,corrected).birthClocks;
+ assert.equal(a.utc,b.utc);
+ assert.equal(a.civilDate,b.civilDate);
+ assert.equal(a.thresholdLocal,b.thresholdLocal);
+ assert.deepEqual([a.clockBasis,b.clockBasis],['civil','mean-solar']);
+ assert.deepEqual([a.dayPillarDate,b.dayPillarDate],['2024-03-06','2024-03-05']);
+ assert.equal(b.longitudeCorrectionSeconds,-1800);
+ const unknown=analyzeRelationship(source,{...corrected,birthTime:''}).birthClocks.b;
+ assert.equal(unknown.status,'unknown-time');
+ assert.equal(unknown.clockBasis,'unknown-clock');
+ assert.equal(unknown.longitudeCorrectionSeconds,null);
+ assert.equal(unknown.pillarReferenceTime,null);
+ assert.equal(unknown.utc,null);
+});
