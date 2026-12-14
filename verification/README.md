@@ -2,6 +2,8 @@
 
 These optional Lean 4 modules formalize selected rules in Jeong Engine's public Korean Saju profiles. They are separate from the JavaScript calculator and have no Mathlib dependency. The proofs check consequences of explicit rules; the parity scripts check whether the actual engine implements those rules.
 
+The [14 December 2026 replay](REPLAY-2026-12-14.md) records a pinned checkout, the Lean toolchain and results for all four executable comparisons.
+
 ## Ten Gods
 
 The stem comparison uses the public Ten Gods convention (`ziping-phase-polarity@1`).
