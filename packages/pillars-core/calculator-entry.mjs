@@ -1009,6 +1009,7 @@ function renderSeun(info,zone){
  const show=value=>fmt.format(new Date(value));
  get('seun-context').textContent=info.pillar.pillar+' · '+show(info.startUtc)+' until '+show(info.endExclusiveUtc)+' (end excluded).';
  renderPeriodCheonbok(info,get('seun-marker'));
+ renderObservedPillarFields(info.pillar,info.fields,get('seun-pillar-fields'),'Annual');
  renderPeriodRows(info,slot,'annual','annualSign');
  get('seun-layer').hidden=false;
 }
@@ -1021,6 +1022,7 @@ function renderWolun(info,zone){
  get('wolun-context').textContent=info.cycleYear+' · Month '+info.ordinal+' · '+info.pillar.pillar+' · '+
   info.startTerm+' ('+show(info.startUtc)+') to '+info.endTerm+' ('+show(info.endExclusiveUtc)+', end excluded).';
  renderPeriodCheonbok(info,get('wolun-marker'));
+ renderObservedPillarFields(info.pillar,info.fields,get('wolun-pillar-fields'),'Solar-month');
  renderPeriodRows(info,slot,'monthly','periodSign');
  get('wolun-layer').hidden=false;
 }
@@ -1133,11 +1135,11 @@ function timingEndpointComparison(input){
  return detail;
 }
 
-function renderObservedPillarFields(pillar,fields,slot){
+function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
  if(!fields)return;
  const details=node('details',null,'calendar-trace observed-pillar-fields');
  details.open=true;
- details.append(node('summary','Daily pillar fields: Ten Gods, hidden stems, stages and markers'));
+ details.append(node('summary',period+' pillar fields: Ten Gods, hidden stems, stages and markers'));
  const add=(list,label,value)=>list.append(node('dt',label),node('dd',value));
  const rows=node('dl',null,'birth-date-pair');
  add(rows,'Observed pillar',pillar.pillar+' ('+pillar.characters+')');
@@ -1221,7 +1223,7 @@ function update(){
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();get('daeun-directions').replaceChildren();
- get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();resetIlunResult();
+ get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-pillar-fields').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-pillar-fields').replaceChildren();get('wolun-marker').replaceChildren();resetIlunResult();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
