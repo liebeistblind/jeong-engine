@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hiddenStemsFor } from './index.mjs';
+import { chart, hiddenStemsFor } from './index.mjs';
 import { hiddenStemVisibility } from './hidden-stem-visibility.mjs';
 
 const hidden = {branches:{month:'Myo'},positionStatus:{year:'ambiguous'},
@@ -24,4 +24,23 @@ test('An unresolved target cannot erase evidence or establish absence',()=>{
  assert.equal(eul.status,'undetermined');
  assert.equal(result.visibleByPillar.month.status,'ambiguous');
  assert.equal(result.visibleByPillar.hour.status,'unknown');
+});
+
+test('A known birth and a blank Hour distinguish confirmed absence from uncertainty',()=>{
+ const birth={birthDate:'1994-03-09',zone:'Asia/Seoul'};
+ const timed=chart({...birth,birthTime:'10:10'}).hiddenStemVisibility;
+ assert.deepEqual(timed.byPillar.month.rows[0].visiblePositions,['year','day']);
+ assert.equal(timed.byPillar.month.rows[1].status,'not-visible');
+ const unknown=chart(birth).hiddenStemVisibility;
+ assert.equal(unknown.byPillar.month.rows[1].status,'undetermined');
+ assert.deepEqual(unknown.byPillar.month.rows[0].visiblePositions,['year','day']);
+ assert.deepEqual(unknown.unresolvedVisible,['hour']);
+});
+
+test('A disputed Day Stem does not block other exact visible matches',()=>{
+ const result=chart({birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'});
+ assert.equal(result.dayStemRoots.status,'anchor-unresolved');
+ assert.deepEqual(result.hiddenStemVisibility.byPillar.month.rows[0].visiblePositions,['year']);
+ assert.equal(result.hiddenStemVisibility.visibleByPillar.day.status,'ambiguous');
+ assert.equal(result.hiddenStemVisibility.byPillar.day.rows,null);
 });
