@@ -1696,6 +1696,8 @@ function modeledDecadeCalendar(window,zone){
  }
  region.append(values,node('p','Shown in '+zone+' to the minute. These dates use the '+window.yearDays+
   '-day model year, not counted-age year labels or a forecast. The interval belongs to the observation, not the chosen comparison decade.','marker-lens'));
+ const lesson=node('a','See how modeled ages become calendar dates','theory-link');lesson.href='daeun.html#modeled-calendar-span';
+ const line=node('p');line.append(lesson);region.append(line);
  return region;
 }
 
