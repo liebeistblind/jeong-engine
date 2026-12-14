@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.88.0 - Inspect Daeun periods without choosing missing birth data
+
+- Inspect the selected decade pillar's Ten Gods, Hidden Stems, Twelve Stages and Branch Markers. Conditional sequences keep their own period choices and respect unresolved natal anchors.
+- With an entered birth clock and explicit direction, optionally show Korean counted-age year labels beside the unchanged elapsed-age estimates.
+
 ## 0.87.0 - Read Seun and Wolun in sequence
 
 - Inspect Ten Gods, Hidden Stems, Twelve Stages and the two Branch Marker anchors on annual and monthly pillars. A settled Year branch remains usable even when the Day anchor is unsettled.
