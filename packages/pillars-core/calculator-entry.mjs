@@ -1421,7 +1421,9 @@ function timingEndpointComparison(input){
   });
   shortcuts.append(shortcut);
  }
- const status=node('p');status.setAttribute('role','status');
+ const status=node('p');status.setAttribute('role','status');status.id='ilun-comparison-status';
+ for(const control of [time,fold])control.setAttribute('aria-describedby',status.id);
+ const resetClockWarning=()=>{for(const control of [time,fold])control.removeAttribute('aria-invalid');};
  const results=node('div',null,'endpoint-results');
  const filter=node('label','Show changed rule evidence only','endpoint-filter');
  const changes=node('input');changes.type='checkbox';filter.prepend(changes);filter.hidden=true;
@@ -1434,6 +1436,7 @@ function timingEndpointComparison(input){
   node('p','Day shortcuts keep the same local time as A. If that time occurs twice on B, choose its occurrence separately.','marker-lens'),shortcuts);
  detail.append(status,filter,results);
  const invalidate=()=>{
+  resetClockWarning();
   if(!status.textContent)return;
   compared=null;filter.hidden=true;results.replaceChildren();
   status.textContent='Observation B changed. Compare observations to refresh.';
@@ -1441,7 +1444,7 @@ function timingEndpointComparison(input){
  controls.addEventListener('input',invalidate);
  controls.addEventListener('change',invalidate);
  controls.addEventListener('submit',event=>{
-  event.preventDefault();compared=null;filter.hidden=true;results.replaceChildren();status.textContent='';
+  event.preventDefault();compared=null;filter.hidden=true;results.replaceChildren();status.textContent='';resetClockWarning();
   try{
    const a={date:input.ilunDate,time:input.ilunTime,fold:input.ilunFold};
    const b={date:date.value,time:time.value,fold:fold.value};
@@ -1449,7 +1452,12 @@ function timingEndpointComparison(input){
    renderTimingEndpointRows(compared,input.zone,results,changes.checked);
    filter.hidden=false;
    status.textContent='Observations compared. Manual overlays are unchanged.';
-  }catch(error){status.textContent=error.message;}
+   }catch(error){
+   status.textContent=error.message;
+   const field=error.message.includes('local clock time did not occur')?time:
+    error.message.includes('local time occurred twice')?fold:null;
+   if(field){field.setAttribute('aria-invalid','true');field.focus();}
+  }
  });
  return detail;
 }
