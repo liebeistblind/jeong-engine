@@ -1770,6 +1770,38 @@ function renderLongRolePatterns(view){
  return details;
 }
 
+function renderLongBranchGroups(view){
+ const details=node('details',null,'tg-trace');details.id='longer-branch-groups';
+ details.append(node('summary','Three-branch groups across longer periods'));
+ details.append(node('p','Check one period branch with two confirmed birth branches. A detected structure does not automatically transform an element, change the chart, or add to the daily score.','marker-lens'));
+ const states={'period-provides-branch':'This period supplies a branch not present at birth.',
+  'already-natal':'All three branches are already present at birth.',
+  'natal-completeness-unknown':'An unsettled birth branch could already complete this group.'};
+ for(const [level,result] of Object.entries(view.byHorizon)){
+  const segment=node('div');segment.dataset.branchGroupLevel=level;
+  segment.append(node('h4',timingLabels[level]+(level==='daeun'?' (chosen reference)':'')));
+  if(result.status!=='checked'||!result.groups.length){
+   segment.append(node('p',result.status==='not-selected'?'No reference decade selected.':result.status!=='checked'?
+    'This period is not available.':'No supported group from the confirmed branches.','marker-lens'));
+   details.append(segment);continue;
+  }
+  const list=node('ul');
+  for(const item of result.groups){
+   const row=node('li');row.dataset.branchGroupStatus=item.status;
+   const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;
+   row.append(link,': '+item.signs.join(' / ')+'. '+states[item.status]);
+   for(const pair of item.natalPairs){
+    const trace=pair.map(x=>positionName(x.position)+' '+x.sign).join(' + ');
+    row.append(node('p',trace+' + '+timingLabels[level]+' '+item.observed+'.','marker-lens'));
+   }
+   list.append(row);
+  }
+  segment.append(list);details.append(segment);
+ }
+ if(view.unsettled.length)details.append(node('p','Unsettled birth branches not used: '+view.unsettled.map(x=>positionName(x.position)).join(', ')+'.','marker-lens'));
+ return details;
+}
+
 function renderLongFlow(view){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
@@ -1790,7 +1822,7 @@ function renderLongFlow(view){
   details.append(list);
  }
  details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
- block.append(details,renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
+ block.append(details,renderLongBranchGroups(view.branchGroups),renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 function renderSolarRoleTransition(view){
  const section=node('div');section.dataset.solarRoleTransition=view.status;
