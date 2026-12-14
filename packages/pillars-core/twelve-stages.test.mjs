@@ -35,3 +35,21 @@ test('day-stem anchor, known targets, and unresolved chart positions are explici
  assert.equal(chart({...input,birthTime:''}).twelveStages.views.fireEarth.byPillar.hour,null);
  assert.equal(chart({...input,birthDate:'2024-02-04',birthTime:''}).twelveStages,null);
 });
+
+test('The convention workshop reproduces all four changed rows and one unchanged day-stem example',()=>{
+ const opts={birthTime:'10:10',zone:'Asia/Seoul'};
+ const mu=chart({...opts,birthDate:'1994-03-23'}).twelveStages;
+ assert.equal(mu.anchor,'Mu');
+ const names=Object.entries(mu.views.fireEarth.byPillar).map(([p,v])=>[p,v.branch,v.label,mu.views.waterEarth.byPillar[p].label]);
+ assert.deepEqual(names,[
+  ['year','Sul','Storage','Assuming a Role'],
+  ['month','Myo','Exposure','Closure'],
+  ['day','Sin','Strain','Growth'],
+  ['hour','Sa','Establishment','Discontinuity'],
+ ]);
+ const jeong=chart({...opts,birthDate:'1994-03-22'}).twelveStages;
+ assert.equal(jeong.anchor,'Jeong');
+ for(const [p,stage] of Object.entries(jeong.views.fireEarth.byPillar)){
+  assert.equal(jeong.views.waterEarth.byPillar[p].id,stage.id);
+ }
+});
