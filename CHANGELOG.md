@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.71.0 · Inspect one observation against two birth charts
+
+- Calculate one observation in an explicitly selected time zone and display its Seun, Wolun and Ilun against each chart independently. Keep a known nonmatch, unentered hour and disputed position distinct.
+- Choose an explicit UTC offset for a repeated observation clock. Changing the date, time or zone clears any previous occurrence choice. The worked example sets only the observation, not the birth records.
+
 ## 0.70.0 · Check the day boundary without changing a birth record
 
 - Preview Midnight and 23:00 for either chart while holding the other chart fixed. Read the signs and exact evidence under each convention without replacing the submitted charts.

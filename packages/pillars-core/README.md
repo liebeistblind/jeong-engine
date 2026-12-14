@@ -139,6 +139,20 @@ console.log(rows.day.midnightOnly, rows.day.lateRatOnly);
 
 Pass the original birth inputs, not the calculated charts. The target is A or B. The other chart keeps its own selected convention. Each row reports the two compared positions and separates retained evidence from exact matches unique to one boundary. The match identity includes sign type, rule and both signs, not just the displayed label. A day whose possibilities still disagree has null evidence-change lists, not empty lists that might imply a settled nonmatch. A changed Hour can have empty change lists when no supported rule changed.
 
+### Run one observation against two separate natal charts
+
+~~~js
+import { compareChartsAtObservation } from './index.mjs';
+
+const a = { birthDate: '1994-03-18', birthTime: '10:10', zone: 'Asia/Seoul' };
+const b = { birthDate: '2024-03-05', zone: 'Asia/Seoul' };
+const clock = { date: '2024-02-04', time: '17:28', zone: 'Asia/Seoul' };
+const { timing, a: chartA, b: chartB } = compareChartsAtObservation(a, b, clock);
+console.log(timing.observationUtc, chartA.layers.seun.year, chartB.layers.seun.year);
+~~~
+
+The clock has its own zone and boundary, independent of either birth. A repeated local clock requires an explicit earlier or later occurrence; a skipped clock is rejected. Leaving just the observation time blank uses local noon, not an assumed birth hour. The same timing data drives both sets of evidence. A withheld position (candidates disagree), an unknown position, and a known position with no supported match are never merged. No joint score or prediction follows from either set.
+
 ### Read the Gongmang block explicitly
 
 Each Gongmang view includes blockPairs, the ten stem–branch pairings in order, alongside the anchor's zero-based step and the two branches not used by that block. The year and day remain separate references, even when they point to the same block. A match does not remove a branch or change the chart.
