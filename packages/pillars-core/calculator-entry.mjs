@@ -2207,10 +2207,9 @@ function renderSolarTransitions(transitions,zone,{entered=false}={}){
  if(sharedBoundary){
   group.append(node('p','Seun and Wolun share this boundary. Their rule traces are still separate.','marker-lens'));
  }
- if(!entered){
-  const example=node('a','See a month that changes without a new year','theory-link');example.href='wolun.html#next-boundary';
-  const exampleLine=node('p');exampleLine.append(example);group.append(exampleLine);
- }
+ const example=node('a',entered?'Compare the same boundary before and after':'See a month that changes without a new year','theory-link');
+ example.href=entered?'wolun.html#entered-boundary':'wolun.html#next-boundary';
+ const exampleLine=node('p');exampleLine.append(example);group.append(exampleLine);
  const date=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
   hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
  for(const [level,result] of Object.entries(transitions)){
