@@ -192,3 +192,9 @@ For each single solar-term bracket, Forward measures to the next term and Revers
 ### Compare two charts' day-stem rooting evidence
 
 `compareParallelRoots(a,b)` takes two calculated chart results. The four rows compare like positions. A shared entry means the same stem, hidden slot and relation to its chart's own Day Stem; it does not mean that the charts are alike overall. If either row is unresolved, the three difference arrays are null while any known side remains available. The separate phase tally returns equal or different only if both charts have all eight visible signs. This study does not require stored birth data or calculate compatibility.
+
+### Birth dates and the recorded clock
+
+`gregorianToKoreanLunar(date)` returns the Korean lunar date for a Gregorian civil label. It does not use the birth time zone to change that label. Regular and leap months differ; an unavailable lunar label does not remove a valid Gregorian chart. The runtime's Dangi calendar convention is recorded and the lunar range is 1901 through 2050.
+
+`chart(input).birthClock` records the entered civil date and time, zone, resolved UTC instant and exact offset when known, and the selected occurrence of a repeated time. The 23:00 convention can advance the date used for the Day Pillar without changing the birth date on either calendar. A blank time does not produce a guessed instant or UTC offset. The zone offset relies on historical civil time records; no longitude or apparent-solar correction is applied.

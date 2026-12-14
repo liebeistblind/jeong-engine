@@ -1124,9 +1124,9 @@ function update(){
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
   if(solarBoundary){
-   const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:result.zone,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+   const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:result.zone,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",second:"2-digit",timeZoneName:"shortOffset"});
    const show=utc=>fmt.format(new Date(utc));
-   get("trace-detail").textContent=solarBoundary.previous+" ("+show(solarBoundary.previousUtc)+") to "+solarBoundary.next+" ("+show(solarBoundary.nextUtc)+"), local time in "+result.zone+".";
+   get("trace-detail").textContent=solarBoundary.previous+" ("+show(solarBoundary.previousUtc)+", inclusive) to "+solarBoundary.next+" ("+show(solarBoundary.nextUtc)+", exclusive), local time in "+result.zone+" (shown to the second)"+".";
    trace.hidden=false;
   }
   const summary=result.summary;
