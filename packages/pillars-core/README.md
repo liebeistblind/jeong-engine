@@ -97,3 +97,7 @@ If every chart candidate has the same month pillar, Daeun returns one shared seq
 ### Locate annual, monthly and daily periods together
 
 timingAt({date, time, zone, dayRule, fold}) returns the solar-cycle year, designated solar-month interval, and civil day pillar for one observation. A blank observation time means local noon and is labeled as such; it is not used to infer a birth time. This locates periods only, independently of the birth chart or any interpretation.
+
+### Confirmed positions on an unresolved date
+
+When several natal charts remain possible, candidateAgreement marks positions as confirmed only if every candidate contains the same complete pillar. It distinguishes conflicting values from a missing hour. The Seun, Wolun and Ilun output retains natal-unresolved and byPillar:null while adding confirmedByPillar and positionStatus; a missing position is never reported as a nonmatch. Marker and whole-chart interpretations stay withheld.

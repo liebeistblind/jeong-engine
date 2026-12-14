@@ -1,0 +1,35 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {chart} from './index.mjs';
+
+const common={zone:'Asia/Seoul',seunYear:2024,wolunYear:2024,wolunOrdinal:3,ilunDate:'2024-04-14',ilunTime:'12:00'};
+const cases=[
+ ['1994-03-18','late-rat',{year:'confirmed',month:'confirmed',day:'ambiguous',hour:'unknown'},['10:10','23:30']],
+ ['2024-03-05','midnight',{year:'confirmed',month:'ambiguous',day:'confirmed',hour:'unknown'},['09:00','18:00']],
+ ['2024-02-04','midnight',{year:'ambiguous',month:'ambiguous',day:'confirmed',hour:'unknown'},['09:00','18:00']],
+];
+for(const [birthDate,dayRule,statuses,clocks] of cases){
+ test('Partial period comparisons keep only unanimous natal positions: '+birthDate,()=>{
+  const input={...common,birthDate,dayRule};
+  const unresolved=chart(input);
+  assert.equal(unresolved.pillars,null);
+  assert.equal(unresolved.natalInteractions,null);
+  assert.deepEqual(unresolved.candidateAgreement.statuses,statuses);
+  const confirmed=Object.keys(statuses).filter(k=>statuses[k]==='confirmed');
+  const sources=clocks.map(birthTime=>chart({...input,birthTime}));
+  for(const name of ['seun','wolun','ilun']){
+   const o=unresolved[name];
+   assert.equal(o.status,'natal-unresolved');
+   assert.equal(o.byPillar,null);
+   assert.equal(o.cheonbok,null);
+   assert.deepEqual(o.positionStatus,statuses);
+   assert.deepEqual(Object.keys(o.confirmedByPillar),confirmed);
+   for(const p of confirmed)for(const source of sources){
+    assert.deepEqual(o.confirmedByPillar[p],source[name].byPillar[p]);
+   }
+  }
+  const k=Object.keys(statuses).find(p=>statuses[p]==='ambiguous');
+  assert.notEqual(sources[0].pillars[k].pillar,sources[1].pillars[k].pillar);
+  assert.equal(chart({...input,birthTime:'12:00'}).candidateAgreement,undefined);
+ });
+}
