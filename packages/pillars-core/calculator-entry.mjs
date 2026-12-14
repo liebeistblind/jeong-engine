@@ -1447,6 +1447,19 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
   };
   add(rows,'Day-stem symbolic checks',confirmed(fields.symbolic.dayStem,'natal day stem'));
   add(rows,'Month-branch symbolic checks',confirmed(fields.symbolic.monthBranch,'natal month branch'));
+  if(fields.symbolic.movement){
+   const names={'day-branch-group':'natal Day branch group','year-branch-group':'natal Year branch group',
+    'day-stem-roster':'natal day stem','own-stem-roster':'period stem','fixed-cardinal':'fixed cardinal branch',
+    'fixed-opening-branch':'fixed opening branch'};
+   for(const [id,label] of [['dohwa','Dohwa'],['yeokma','Yeokma']]){
+    const check=fields.symbolic.movement[id],line=node('span'),link=node('a',label);
+    link.href=id+'.html';line.append(link,': ');
+    const reasons=check.evidence.reasons;
+    line.append(reasons.length?reasons.map(reason=>names[reason]).join(' · '):'No match among available checks');
+    if(Object.values(check.anchors).some(value=>value===null))line.append(' (unsettled natal anchors withheld)');
+    add(rows,label+' evidence',line);
+   }
+  }
   if(fields.symbolic.targetPair&&fields.symbolic.cheonmun){
    add(rows,'Fixed period checks',confirmed([...fields.symbolic.targetPair,{id:'cheonmun',evidence:fields.symbolic.cheonmun}]));
    const hyosin=fields.symbolic.hyosin;
