@@ -433,6 +433,23 @@ export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight
  return {profile:DAILY_CALENDAR_PROFILE,year,month,zone,dayRule,natalDayStem,referenceTime:'12:00',days};
 }
 
+/** Open the recorded chart at a selected calendar cell's explicit local-noon instant. */
+export function chartAtCalendarDay(chartInput,calendar,day){
+ if(calendar?.profile!==DAILY_CALENDAR_PROFILE||calendar.referenceTime!=='12:00'||
+    day?.status!=='computed'||!calendar.days.includes(day)){
+  fail('Choose a calendar day with a unique local noon.');
+ }
+ if(chartInput?.zone!==calendar.zone||chartInput?.dayRule!==calendar.dayRule){
+  fail('Recalculate the chart in this calendar zone before opening Ilun.');
+ }
+ const input={...chartInput,ilunDate:day.date,ilunTime:'12:00',ilunFold:''};
+ const result=chart(input);
+ if(result.ilun?.observationUtc!==day.observationUtc){
+  fail('The calendar and observation clocks do not agree.');
+ }
+ return {input,ilun:result.ilun};
+}
+
 /** Locate all three observation periods on one recorded civil clock. */
 export function timingAt({date,time='',zone='Asia/Seoul',dayRule='midnight',fold=''}={}){
  const ilun=ilunFor(date,time,zone,dayRule,fold);

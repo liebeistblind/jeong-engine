@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dailyCalendarFor,ilunFor,tenGodFor,hiddenStemsFor} from './index.mjs';
+import {dailyCalendarFor,chartAtCalendarDay,ilunFor,tenGodFor,hiddenStemsFor} from './index.mjs';
 
 test('A civil month has the correct weekday and day pillar without guessing a birth time',()=>{
  const r=dailyCalendarFor({year:2024,month:2,zone:'Asia/Seoul'});
@@ -64,4 +64,18 @@ test('The two Ten Gods labels name their respective day stem and branch principa
   assert.deepEqual(day.tenGods.branchPrincipal,tenGodFor('Gap',principal.stem));
  }
  assert.ok(dailyCalendarFor({year:2024,month:2}).days.every(day=>day.tenGods===null));
+});
+
+test('A calendar selection opens Ilun at the same noon without changing the birth or other periods',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'late-rat',
+  seunYear:'2017',wolunYear:'2024',wolunOrdinal:'3',ilunDate:'2020-02-02',ilunTime:'22:15',ilunFold:''};
+ const cal=dailyCalendarFor({year:2024,month:3,zone:input.zone,dayRule:input.dayRule});
+ const day=cal.days[4], selected=chartAtCalendarDay(input,cal,day);
+ assert.deepEqual(selected.input,{...input,ilunDate:'2024-03-05',ilunTime:'12:00',ilunFold:''});
+ assert.equal(input.ilunDate,'2020-02-02');
+ assert.equal(selected.ilun.observationUtc,day.observationUtc);
+ assert.equal(selected.ilun.pillar.pillar,day.pillar.pillar);
+ assert.equal(selected.ilun.timeMode,'entered');
+ assert.throws(()=>chartAtCalendarDay({...input,zone:'Asia/Tokyo'},cal,day),/Recalculate/);
+ assert.throws(()=>chartAtCalendarDay(input,cal,{...day,status:'noon-repeated'}),/unique local noon/);
 });
