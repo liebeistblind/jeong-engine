@@ -11,7 +11,7 @@
 - Check three-branch groups from the two charts in either direction, without duplicating a group that has multiple supporting locations. Show how many of the possible placements could actually be checked.
 - Compare directional visible and principal hidden Day roles separately. At the next solar boundary, distinguish a change in a period's three-branch contribution from a group already present at birth.
 - In the Ilun comparison, show changed sign and rule evidence when the same locations remain active at both observations.
-- Add an optional Lean 4 reference and executable parity check for all 1,728 ordered branch triples. This verifies the pinned roster, not life outcomes.
+- Add an optional Lean 4 reference and executable parity check for all 1,728 ordered branch triples. Also verify the daily-score bounds for all 6,561 abstract eight-check states. The checks verify rules and arithmetic, not life outcomes.
 
 ## 0.94.0 - See the next solar change and find the right local clock
 
