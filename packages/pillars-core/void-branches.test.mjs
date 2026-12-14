@@ -47,3 +47,14 @@ test('identical void lists stay under their two named references',()=>{
  assert.equal(year.position,'year');
  assert.equal(day.position,'day');
 });
+
+test('The worked trace explains the same actual hour under two independent blocks',()=>{
+ const c=chart({birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'});
+ const {year,day}=c.voidBranches.views;
+ assert.equal(c.pillars.hour.branch,'Sa');
+ assert.equal(day.blockPairs.some(p=>p.branch==='Sa'),false);
+ assert.equal(day.blockPairs.at(-1).stem,'Gye');
+ assert.equal(day.blockPairs.at(-1).branch,'Myo');
+ assert.equal(year.blockPairs.find(p=>p.branch==='Sa').stem,'Sin');
+ assert.deepEqual([day.byPillar.hour.match,year.byPillar.hour.match],[true,false]);
+});
