@@ -1614,7 +1614,7 @@ const analysisResults=get('layered-timing-results');
 const timingLabels={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
 const timingFrames={daeun:'Ten-year flow',seun:'Yearly theme',wolun:'Monthly pattern',ilun:'Daily reading'};
 
-function appendTimingBounds(value,bounds,zone){
+function appendTimingBounds(value,bounds,zone,fit){
  if(!bounds)return;
  const details=node('details',null,'tg-trace');
  details.append(node('summary','When this period changes'));
@@ -1641,6 +1641,17 @@ function appendTimingBounds(value,bounds,zone){
   details.append(node('p','Estimated start age '+age(min)+' to '+age(max)+'. The birth time is unknown, so there is no single start age.'));
  }else{
   details.append(node('p','The sequence is known but the start age cannot be estimated from the information entered.'));
+ }
+ if(fit){
+  const status=fit.status==='withheld'?'No comparison to the observation age without a known start age and birth clock.':({
+   'within-reference':'The observation falls inside this modeled age band.',
+   'before-reference':'The observation precedes this modeled age band.',
+   'after-reference':'The observation follows this modeled age band.',
+   'before-birth':'The observation predates the recorded birth.',
+  })[fit.status];
+  if(status)details.append(node('p',status+' The selected decade remains the comparison reference.','marker-lens'));
+  if(fit.modeledAgeYears!==null&&fit.modeledAgeYears>=0)details.append(node('p',
+   'Elapsed age at observation: about '+age(fit.modeledAgeYears)+' years on a '+fit.yearDays+'-day scale.','marker-lens'));
  }
  value.append(details);
 }
@@ -1753,7 +1764,7 @@ analysisForm.addEventListener('submit',event=>{
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const value=node('dd',name+reference);
    appendTimingRoles(value,layer);
-   appendTimingBounds(value,layer.bounds,zone);
+   appendTimingBounds(value,layer.bounds,zone,layer.observationFit);
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
   analysisResults.append(pillars,renderLongFlow(reading.longFlow));
