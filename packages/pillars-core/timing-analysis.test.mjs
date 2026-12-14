@@ -121,3 +121,18 @@ test('Long-flow recurrence requires the same structural signs on at least two lo
  assert.equal(different.recurring.some(match),false);
  assert.deepEqual(different.differentPairs.find(match).evidence,[{observed:'Sin',levels:['daeun']},{observed:'Jin',levels:['seun']}]);
 });
+
+test('Longer-horizon reflection keeps both role anchors instead of predicting or scoring them',()=>{
+ const r=analyzeTimingLayers(birth,{date,time:'17:26'},{direction:'forward',order:3});
+ const {daeun,seun,wolun}=r.longFlow.questions;
+ assert.match(daeun.horizon,/years/);
+ assert.deepEqual(daeun.questions.map(x=>x.id),['support','allocation']);
+ assert.deepEqual(seun.questions.map(x=>x.id),['participation','expression']);
+ assert.deepEqual(wolun.questions.map(x=>x.id),['expression','constraints']);
+ assert.deepEqual(wolun.questions[0].basis,[{slot:'visible',roleId:'eating-god',roleLabel:'Eating God',natalStem:'Gye',observedStem:'Eul'}]);
+ assert.equal(r.longFlow.questions.ilun,undefined);
+ const withheld=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},{date}).longFlow.questions;
+ assert.equal(withheld.daeun.status,'not-selected');
+ assert.equal(withheld.seun.status,'ambiguous-day-stem');
+ assert.deepEqual(withheld.seun.questions,[]);
+});

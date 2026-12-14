@@ -15,6 +15,37 @@ function timingRoleTrace(reading,period){
   principal:principal?tenGodFor(dayStem,principal.stem):null};
 }
 
+const reflectionPrompts=Object.freeze({
+ 'same-phase':Object.freeze({id:'participation',question:'Whose perspective could help you notice what you take for granted?'}),
+ 'day-generates-target':Object.freeze({id:'expression',question:'What are you ready to make, explain or pass on?'}),
+ 'day-restrains-target':Object.freeze({id:'allocation',question:'Where would choosing one priority make better use of your time and energy?'}),
+ 'target-restrains-day':Object.freeze({id:'constraints',question:'Which expectation needs clarification, and which limit can you actually negotiate?'}),
+ 'target-generates-day':Object.freeze({id:'support',question:'What support is available, and what would make it easier to ask for it?'}),
+});
+const horizonFocus=Object.freeze({
+ daeun:'Look for habits and commitments that take years to build or change.',
+ seun:'Pick one sustained priority you can revisit through the year.',
+ wolun:'Choose an adjustment you can realistically make this month.',
+});
+
+/** Traditional roles suggest questions; the horizon supplies their time scale, not a prediction. */
+function longerQuestions(layers){
+ return Object.fromEntries(Object.entries(horizonFocus).map(([level,horizon])=>{
+  const layer=layers[level],trace=layer.roleTrace;
+  if(!trace)return [level,{status:layer.status,horizon,questions:[]}];
+  if(!trace.dayStem)return [level,{status:trace.status,horizon,questions:[]}];
+  const questions=new Map();
+  for(const slot of ['visible','principal']){
+   const role=trace[slot],prompt=reflectionPrompts[role?.relation];
+   if(!prompt)continue;
+   const group=questions.get(prompt.id)??{...prompt,basis:[]};
+   group.basis.push({slot,roleId:role.id,roleLabel:role.label,natalStem:trace.dayStem,observedStem:role.target.stem});
+   questions.set(prompt.id,group);
+  }
+  return [level,{status:'available',horizon,questions:[...questions.values()]}];
+ }));
+}
+
 function daeunReferenceBounds(daeun,period){
  if(!period)return null;
  const start=period.startsAtAgeYears;
@@ -115,5 +146,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:summarizeLongFlow(byPosition,layers)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers)}};
 }
