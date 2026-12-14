@@ -97,3 +97,11 @@ The parity script checks the anchor branch, direction and stage index for every 
     node verification/check-branch-markers.mjs
 
 The script compares the opening branch and marker index for every ordered anchor/target pair (144 rows). This is distinct from the stem-to-branch Twelve Stages rule. It does not attach a prediction to any marker.
+
+## Gongmang: the two unpaired branches
+
+[VoidBranches.lean](VoidBranches.lean) starts from the indexed sixty-pair ring. In a ten-pair block, the two void branches are exactly the complement of the ten branches used by that block. Each branch is void in exactly one block. The anchor itself cannot belong to its own block's void pair.
+
+    node verification/check-void-branches.mjs
+
+The parity script checks the opening branch and both void branches for all sixty legal stem–branch pairs in the named Korean profile. It does not dismiss a visible sign or assign a life outcome.
