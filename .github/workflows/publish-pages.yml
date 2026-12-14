@@ -1,0 +1,55 @@
+name: Publish Pages snapshot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: packages/pillars-core/package-lock.json
+      - name: Verify engine and browser bundle
+        working-directory: packages/pillars-core
+        run: |
+          npm ci
+          npm test
+          npm run build
+          git diff --exit-code -- ../../docs/calculator.bundle.js ../../docs/hidden-stems.html
+      - name: Stage tracked site files only
+        run: |
+          mkdir -p _site
+          git archive HEAD:docs | tar -xf - -C _site
+          test -f _site/index.html
+          test -f _site/calculator.html
+          printf '%s\n' "$GITHUB_SHA" > _site/site-commit.txt
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the verified snapshot
+        id: deployment
+        uses: actions/deploy-pages@v5
