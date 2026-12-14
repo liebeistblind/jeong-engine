@@ -512,6 +512,40 @@ function renderDaeunDirectionStudy(input,zone,open){
  details.append(content);get('daeun-directions').append(details);
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  const local=utc=>fmt.format(new Date(utc));
+ function directionNatalComparison(section,group){
+  const ready=group.forward.periods.some(period=>period.byPillar||period.confirmedByPillar)&&
+   group.reverse.periods.some(period=>period.byPillar||period.confirmedByPillar);
+  if(!ready){
+   section.append(node('p','Natal comparisons are withheld until there is a settled month anchor in the birth chart.','period-coverage-note'));
+   return;
+  }
+  const review=node('details',null,'daeun-natal-direction-study');
+  review.append(node('summary','Compare natal evidence at the same sequence order'));
+  const label=node('label','Sequence order ');
+  const select=node('select');
+  for(const row of group.rows){
+   const option=node('option','Period '+row.order);option.value=String(row.order);select.append(option);
+  }
+  label.append(select);review.append(label);
+  const slot=node('div',null,'hidden-pillars');
+  slot.setAttribute('aria-live','polite');
+  review.append(slot);section.append(review);
+  function render(){
+   const i=Number(select.value)-1;
+   slot.replaceChildren();
+   for(const [key,title] of [['forward','Forward'],['reverse','Reverse']]){
+    const layer=group[key],period=layer.periods[i];
+    if(!period)continue;
+    const card=node('section',null,'hidden-card daeun-natal-'+key);
+    card.append(node('h4',title+' · '+period.pillar.pillar));
+    renderPeriodRows(layer.positionStatus?{positionStatus:layer.positionStatus,confirmedByPillar:period.confirmedByPillar}:
+     {byPillar:period.byPillar},card,'period','periodSign','div');
+    slot.append(card);
+   }
+  }
+  select.addEventListener('change',render);
+  review.addEventListener('toggle',()=>{if(review.open)render();});
+ }
  function showPair(section,group){
   const summary=node('p','Both directions begin beside the same month pillar: '+group.birthMonth+'.');
   section.append(summary);
@@ -544,6 +578,7 @@ function renderDaeunDirectionStudy(input,zone,open){
    tbody.append(tr);
   }
   table.append(tbody);section.append(sources,table);
+  directionNatalComparison(section,group);
  }
  let rendered=false;
  const render=()=>{
