@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,natalBasicsFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -27,6 +27,66 @@ function card(key,p){
  }
  return h;
 }
+function renderNatalBasics(reading){
+ const panel=get('natal-basic-panel'),mount=get('natal-basic-summary');
+ const columns=natalBasicsFor(reading);
+ const table=node('table',null,'natal-basics-table');
+ table.append(node('caption','Birth positions and their confirmed fields. An unknown or ambiguous birth sign is never filled in.'));
+ const head=node('thead'),headRow=node('tr'),corner=node('th','Field');corner.scope='col';headRow.append(corner);
+ for(const {position} of columns){
+  const h=node('th',position[0].toUpperCase()+position.slice(1));
+  h.scope='col';headRow.append(h);
+ }
+ head.append(headRow);table.append(head);
+ const body=node('tbody');
+ const status=s=>s==='ambiguous'?'Ambiguous':'Unknown';
+ const sign=(s,kind,code)=>{
+  if(!s)return status(code);
+  const block=node('span');
+  const hanja=node('small',s.character);hanja.lang='ko-Hani';
+  block.append(node('b',s[kind]),' ',hanja,node('small',s.polarity+' '+s.element,'natal-basic-quality'));
+  return block;
+ };
+ const marker=value=>value?.name??'Withheld';
+ const flag=value=>value===true?'Match':value===false?'No match':'Withheld';
+ const fields=[
+  ['stem','Stem',x=>sign(x.stem,'stem',x.stemStatus)],
+  ['branch','Branch',x=>sign(x.branch,'branch',x.branchStatus)],
+  ['stem-role','Stem Ten God',x=>x.dayMaster?'Day Master':x.visibleRole?.label??'Withheld'],
+  ['principal-role','Main hidden Ten God',x=>x.principalRole?.label??'Withheld'],
+  ['hidden','Hidden stems',x=>{
+   if(!x.hiddenStems)return status(x.branchStatus);
+   const stack=node('span',null,'natal-basic-stack');
+   for(const part of x.hiddenStems){
+    const line=node('small',part.stem+' '),hanja=node('span',part.character);
+    hanja.lang='ko-Hani';line.append(hanja);line.title=part.role;stack.append(line);
+   }
+   return stack;
+  }],
+  ['stages','Twelve Stages',x=>{
+   const first=x.stages.fireEarth,other=x.stages.waterEarth;
+   if(!first)return 'Withheld';
+   if(!other||first.id===other.id)return first.name;
+   const column=node('span',null,'natal-basic-stack');
+   column.append(node('small',first.name+' (Fire)'),node('small',other.name+' (Water)'));
+   return column;
+  }],
+  ['day-marker','Branch marker (Day)',x=>marker(x.branchMarkers.day)],
+  ['year-marker','Branch marker (Year)',x=>marker(x.branchMarkers.year)],
+  ['day-void','Void branch (Day)',x=>flag(x.voidMatches.day)],
+  ['year-void','Void branch (Year)',x=>flag(x.voidMatches.year)],
+ ];
+ for(const [field,label,format] of fields){
+  const row=node('tr'),header=node('th',label);header.scope='row';row.append(header);
+  for(const x of columns){
+   const cell=node('td');cell.dataset.position=x.position;cell.dataset.field=field;
+   cell.append(format(x));row.append(cell);
+  }
+  body.append(row);
+ }
+ table.append(body);mount.replaceChildren(table);panel.hidden=false;
+}
+
 function renderBirthClock(info){
  const panel=get('birth-clock-trace');
  const rows=get('birth-clock-fields');
@@ -1370,6 +1430,7 @@ function update(){
  const trace=get("calendar-trace"); trace.hidden=true;
  get('birth-clock-trace').hidden=true;get('birth-clock-fields').replaceChildren();
  get('daily-calendar-layer').hidden=true;dailyCalendarContext=null;
+ get('natal-basic-panel').hidden=true;get('natal-basic-summary').replaceChildren();
  const lunarTrace=get('lunar-conversion');lunarTrace.hidden=true;lunarTrace.textContent='';
  pills.replaceChildren();distribution.hidden=true;
  get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();get('hidden-coverage').hidden=true;
@@ -1411,6 +1472,7 @@ function update(){
   lunarTrace.replaceChildren(dates);
   lunarTrace.hidden=false;
   renderBirthClock(result.birthClock);
+  renderNatalBasics(result);
   const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
   dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput};
   if(dailyBirthDate!==chartInput.birthDate||!dailyMonth.value){dailyBirthDate=chartInput.birthDate;dailyMonth.value=chartInput.birthDate.slice(0,7);dailySelectedDate=null;}
