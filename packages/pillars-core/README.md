@@ -126,6 +126,19 @@ node examples/compare-chart-positions.mjs
 
 The local example keeps a Jin/Sul year clash and a Jin/Yu day harmony side by side, without adding them up. It withholds the disputed month and missing hour. The date values are illustrative; the example does not read or send any personal data.
 
+### Compare two day boundaries without changing either record
+
+~~~js
+import { compareDayBoundaryPolicies } from './index.mjs';
+
+const a = { birthDate: '1994-03-18', birthTime: '23:15', zone: 'Asia/Seoul' };
+const b = { birthDate: '1994-03-12', birthTime: '10:10', zone: 'Asia/Seoul' };
+const { rows } = compareDayBoundaryPolicies(a, b, 'A');
+console.log(rows.day.midnightOnly, rows.day.lateRatOnly);
+~~~
+
+Pass the original birth inputs, not the calculated charts. The target is A or B. The other chart keeps its own selected convention. Each row reports the two compared positions and separates retained evidence from exact matches unique to one boundary. The match identity includes sign type, rule and both signs, not just the displayed label. A day whose possibilities still disagree has null evidence-change lists, not empty lists that might imply a settled nonmatch. A changed Hour can have empty change lists when no supported rule changed.
+
 ### Read the Gongmang block explicitly
 
 Each Gongmang view includes blockPairs, the ten stem–branch pairings in order, alongside the anchor's zero-based step and the two branches not used by that block. The year and day remain separate references, even when they point to the same block. A match does not remove a branch or change the chart.

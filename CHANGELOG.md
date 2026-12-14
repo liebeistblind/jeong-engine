@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.70.0 · Check the day boundary without changing a birth record
+
+- Preview Midnight and 23:00 for either chart while holding the other chart fixed. Read the signs and exact evidence under each convention without replacing the submitted charts.
+- A changed sign can leave the supported rules unchanged. Missing or disputed positions remain unresolved, including when the filter hides unchanged rows.
+- This is a reproducible calendar convention check, not a relationship score or a way to estimate a missing birth time.
+
 ## 0.69.0 · Compare two independent birth records in the context lab
 
 - Either chart may use its own custom birth record. Choosing an example replaces only that chart, and custom details are never added to share links.
