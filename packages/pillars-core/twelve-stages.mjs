@@ -86,10 +86,26 @@ export function twelveStageFor(stem,branch,profile=TWELVE_STAGES_PROFILES.fireEa
  const step=(12+direction*(target-branches.indexOf(start)))%12;
  return {...TWELVE_STAGE_TERMS[step],profile,stem,branch,start,direction:direction===1?'forward':'reverse',step};
 }
-export function twelveStagesForChart(pillars){
- const anchor=pillars.day.stem;
+function stagesAcrossBranches(anchor,branchesByPillar){
  const views=Object.fromEntries(Object.entries(TWELVE_STAGES_PROFILES).map(([key,profile])=>[key,{profile,
-  byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>[position,p?twelveStageFor(anchor,p.branch,profile):null]))
+  byPillar:Object.fromEntries(Object.entries(branchesByPillar).map(([position,branch])=>
+   [position,branch?twelveStageFor(anchor,branch,profile):null]))
  }]));
  return {anchor,defaultView:'fireEarth',views};
+}
+
+export function twelveStagesForChart(pillars){
+ return stagesAcrossBranches(pillars.day.stem,Object.fromEntries(
+  Object.entries(pillars).map(([position,p])=>[position,p?.branch??null])));
+}
+
+/** This rule only requires the day stem and a known target branch. */
+export function confirmedTwelveStagesFor(agreement){
+ const anchor=agreement?.signs?.day?.stem;
+ if(anchor?.status!=='confirmed')return null;
+ const branchesByPillar=Object.fromEntries(Object.entries(agreement.signs)
+  .map(([position,row])=>[position,row.branch.value]));
+ const positionStatus=Object.fromEntries(Object.entries(agreement.signs)
+  .map(([position,row])=>[position,row.branch.status]));
+ return {...stagesAcrossBranches(anchor.value,branchesByPillar),positionStatus};
 }

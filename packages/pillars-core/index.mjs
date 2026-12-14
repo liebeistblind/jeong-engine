@@ -7,7 +7,7 @@ import {classifyTenGod,TEN_GODS_PROFILE,countTenGodFamilies} from './ten-gods.mj
 export {TEN_GODS_PROFILE};
 import {twelveSpiritsForChart} from './twelve-spirits.mjs';
 export {twelveSpiritFor,TWELVE_SPIRITS_PROFILE} from './twelve-spirits.mjs';
-import {twelveStagesForChart} from './twelve-stages.mjs';
+import {twelveStagesForChart,confirmedTwelveStagesFor} from './twelve-stages.mjs';
 export {twelveStageFor,TWELVE_STAGES_PROFILES,TWELVE_STAGE_TERMS} from './twelve-stages.mjs';
 import {natalInteractionsForChart,natalInteractionRulesFor} from './natal-interactions.mjs';
 export {natalInteractionRulesFor,NATAL_INTERACTION_PROFILE,NATAL_INTERACTION_RULES} from './natal-interactions.mjs';
@@ -304,7 +304,7 @@ export function chart(input){
     }
     const confirmedNatalInteractions=candidateAgreement
       ?{...natalInteractionsForChart(candidateAgreement.pillars),positionStatus:candidateAgreement.statuses}:null;
-    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems:hiddenLayerFromConfirmedBranches(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
+    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems:hiddenLayerFromConfirmedBranches(candidateAgreement),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
   }
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);

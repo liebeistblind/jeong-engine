@@ -53,3 +53,20 @@ test('The convention workshop reproduces all four changed rows and one unchanged
   assert.equal(jeong.views.waterEarth.byPillar[p].id,stage.id);
  }
 });
+
+test('Confirmed day stem keeps only supported stage comparisons when other natal signs vary',()=>{
+ for(const birthDate of ['2024-02-04','2024-03-05']){
+  const r=chart({birthDate,zone:'Asia/Seoul'});
+  assert.equal(r.twelveStages,null);
+  const partial=r.confirmedTwelveStages;
+  assert.equal(partial.anchor,'Mu');
+  for(const key of ['fireEarth','waterEarth']){
+   const actual=partial.views[key].byPillar;
+   for(const time of ['09:00','18:00']){
+    const known=chart({birthDate,birthTime:time,zone:'Asia/Seoul'}).twelveStages.views[key].byPillar;
+    for(const p of Object.keys(actual))assert.deepEqual(actual[p],partial.positionStatus[p]==='confirmed'?known[p]:null);
+   }
+  }
+ }
+ assert.equal(chart({birthDate:'1994-03-18',dayRule:'late-rat'}).confirmedTwelveStages,null);
+});

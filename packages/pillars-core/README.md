@@ -113,3 +113,5 @@ Each Gongmang view includes blockPairs, the ten stem–branch pairings in order,
 For an unresolved chart, confirmedVoidBranches keeps the old full voidBranches result unset. It has only year/day anchors shared by every candidate; queried targets that cannot be confirmed remain null. positionStatus distinguishes candidate disagreement from a missing clock.
 
 Partial Hidden Stems use a separate confirmedHiddenStems result for unresolved charts. A roster requires only the visible branch, so the engine supplies it when all chart candidates agree on that branch. It does not infer the stem, whole-chart phase counts, or Ten Gods for an ambiguous chart.
+
+When a chart is unresolved, confirmedTwelveStages returns an optional partial view only if the day stem is agreed across all candidates. Each target branch must also be agreed to receive a stage. If the day stem changes, no stage view is inferred. The original full twelveStages result remains null until the chart is resolved.
