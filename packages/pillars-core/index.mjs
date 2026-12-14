@@ -183,6 +183,38 @@ function tenGodLayerFromConfirmedSigns(agreement,knownHidden){
  }));
  return {profile:TEN_GODS_PROFILE,anchor,byPillar,familyCounts:null,scope:'confirmed-signs-only'};
 }
+/** A position-by-position view of the existing natal evidence; never substitute a candidate sign. */
+export function natalBasicsFor(reading){
+ if(!reading||(!reading.pillars&&!reading.candidateAgreement))fail('Calculate birth pillars before showing natal basics.');
+ const pillars=reading.pillars,confirmed=reading.candidateAgreement;
+ const roster=(reading.hiddenStems??reading.confirmedHiddenStems)?.byPillar;
+ const roles=(reading.tenGods??reading.confirmedTenGods)?.byPillar;
+ const stages=(reading.twelveStages??reading.confirmedTwelveStages)?.views;
+ const markers=(reading.twelveSpirits??reading.confirmedBranchMarkers)?.views;
+ const voids=reading.voidBranches??reading.confirmedVoidBranches;
+ const dayStem=pillars?.day?.stem??confirmed?.signs.day.stem.value??null;
+ return ['year','month','day','hour'].map(position=>{
+  const full=pillars?.[position]??confirmed?.pillars[position]??null;
+  const stem=full?.stem??confirmed?.signs[position].stem.value??null;
+  const branch=full?.branch??confirmed?.signs[position].branch.value??null;
+  const i=BRANCHES.findIndex(r=>r[0]===branch);
+  const [name,character,element]=BRANCHES[i]??[];
+  return {position,pillar:full,
+   stem:stem?stemDetails(stem):null,
+   stemStatus:stem?'confirmed':confirmed?.signs[position].stem.status??'unknown',
+   branch:branch?{branch:name,character,element,polarity:i%2===0?'Yang':'Yin'}:null,
+   branchStatus:branch?'confirmed':confirmed?.signs[position].branch.status??'unknown',
+   dayMaster:position==='day'&&Boolean(dayStem),
+   visibleRole:roles?.[position]?.visible??null,
+   principalRole:roles?.[position]?.principal?.role??null,
+   hiddenStems:roster?.[position]??null,
+   stages:Object.fromEntries(['fireEarth','waterEarth'].map(key=>[key,stages?.[key]?.byPillar[position]??null])),
+   branchMarkers:Object.fromEntries(['year','day'].map(key=>[key,markers?.[key]?.byPillar[position]??null])),
+   voidMatches:Object.fromEntries(['year','day'].map(key=>[key,(voids?.views[key]??voids?.confirmedBlocks?.[key])?.byPillar[position]?.match??null])),
+  };
+ });
+}
+
 function summarize(pillars){
   const list=Object.values(pillars).filter(Boolean);
   const phases=Object.fromEntries(['Wood','Fire','Earth','Metal','Water'].map(x=>[x,0]));

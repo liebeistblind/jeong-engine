@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareDaeunDirections,chart,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {compareDaeunDirections,chart,natalBasicsFor,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -170,4 +170,34 @@ test('Optional mean-solar birth clock applies longitude to day/hour only',()=>{
  assert.equal(unknown.pillars?.hour??null,null);
  assert.throws(()=>chart({...input,birthLongitude:'181'}),/between -180 and 180/);
  assert.throws(()=>chart({...input,birthLongitude:false}),/decimal degrees/);
+});
+
+
+test('Natal basics read verified layers and keep confirmed signs separate from unknowns',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const r=chart(input);
+ const rows=natalBasicsFor(r);
+ assert.deepEqual(rows.map(x=>x.position),['year','month','day','hour']);
+ for(const row of rows){
+  const {position}=row;
+  assert.equal(row.pillar.pillar,r.pillars[position].pillar);
+  assert.equal(row.stem.character,r.pillars[position].characters[0]);
+  assert.equal(row.branch.polarity,r.pillars[position].branchPolarity);
+  assert.deepEqual(row.hiddenStems,r.hiddenStems.byPillar[position]);
+  assert.deepEqual(row.principalRole,r.tenGods.byPillar[position].principal.role);
+  assert.deepEqual(row.stages.fireEarth,r.twelveStages.views.fireEarth.byPillar[position]);
+  assert.equal(row.voidMatches.year,r.voidBranches.views.year.byPillar[position].match);
+ }
+ assert.equal(rows[2].dayMaster,true);
+ assert.equal(rows[2].visibleRole,null);
+ const [year, ,day,hour]=natalBasicsFor(chart({...input,birthTime:'',dayRule:'late-rat'}));
+ assert.ok(year.stem&&year.branch&&year.hiddenStems.length&&year.branchMarkers.year);
+ assert.equal(day.stemStatus,'ambiguous');
+ assert.equal(day.branchStatus,'ambiguous');
+ assert.equal(year.visibleRole,null);
+ assert.equal(year.branchMarkers.day,null);
+ assert.equal(year.stages.fireEarth,null);
+ assert.equal(hour.stemStatus,'unknown');
+ assert.equal(hour.branch,null);
+ assert.throws(()=>natalBasicsFor(null),/Calculate birth pillars/);
 });
