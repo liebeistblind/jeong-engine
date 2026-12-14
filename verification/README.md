@@ -20,3 +20,22 @@ node verification/check-ten-gods.mjs
 ```
 
 For background, see the [Ten Gods derivation and worked chart](https://liebeistblind.github.io/jeong-engine/ten-gods.html#derive).
+
+## Calendar cycle and structural choices
+
+[CalendarCycle.lean](CalendarCycle.lean) checks the finite sexagenary mappings independently of the birth-date converter:
+
+| Check | What it establishes |
+| --- | --- |
+| Legal stem–branch pairs | The sixty cycle indices cover each same-polarity stem–branch pair exactly once; opposite-polarity pairs never occur. |
+| Month and double-hour choices | For a fixed anchor stem, each generated pair has legal polarity. The twelve choices are distinct. |
+| Structural product | 60 year pairs × 12 months of a fixed year × 60 day pairs × 12 double hours of a fixed day = 518,400 structural candidates before imposing any chronological constraints. |
+| JavaScript parity | Public Pillars Core results agree with Lean on 60 year pairs, 60 day pairs, all 120 year-stem/month-index mappings, and all 120 day-stem/double-hour mappings. |
+
+The parity script locates ordinary sample instants inside real calendar months and compares the engine's actual public chart result to the independent finite reference. It does not verify astronomical solar-term accuracy, every civil timestamp, the number of distinct charts historically realized, or any interpretation about a person. Two Daeun directions are optional views over the same structure, not additional birth charts.
+
+Run it from the repository root with the same pinned Lean toolchain:
+
+    node verification/check-calendar-cycle.mjs
+
+If the two implementations disagree, the script fails on the named chart date or time. The calculator does not embed the Lean runtime.
