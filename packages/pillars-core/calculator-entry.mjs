@@ -1756,6 +1756,11 @@ function renderNextSolarTransitions(transitions,zone){
  const title=node('h3','What changes at the next solar term?');title.id='next-solar-transitions-title';
  group.setAttribute('aria-labelledby',title.id);
  group.append(title,node('p','Compare structural matches on either side of the defined calendar boundary. The birth chart and daily score stay separate.','marker-lens'));
+ if(transitions.seun.status==='compared'&&transitions.wolun.status==='compared'&&transitions.seun.atUtc===transitions.wolun.atUtc){
+  group.append(node('p','Seun and Wolun share this boundary. Their rule traces are still separate.','marker-lens'));
+ }
+ const example=node('a','See a month that changes without a new year','theory-link');example.href='wolun.html#next-boundary';
+ const exampleLine=node('p');exampleLine.append(example);group.append(exampleLine);
  const date=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
   hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
  for(const [level,result] of Object.entries(transitions)){
