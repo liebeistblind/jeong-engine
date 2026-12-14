@@ -1,0 +1,49 @@
+import {readCivil} from './index.mjs';
+
+export const DATE_PLAN_PROFILE='jeong-date-plan-fit@1';
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const CHECKLIST=Object.freeze({
+ conversation:Object.freeze(['Confirm both people can talk without being rushed.', 'Choose a private setting with a way to pause.', 'Keep another time available if either person wants more time.']),
+ meeting:Object.freeze(['Confirm the people who need to be there can attend.', 'Leave time for travel, setup and any pre-reading.', 'Agree on a backup time or remote option.']),
+ project:Object.freeze(['Confirm the first task has what it needs to begin.', 'Leave time for one dependency to slip.', 'Keep the first step reversible if a prerequisite changes.']),
+});
+
+export function datePlanFor({availability='any',readyFrom='',preferredWeekdays=[]}={}){
+ if(!['any','weekdays','weekend'].includes(availability))throw RangeError('Choose a supported availability constraint.');
+ if(readyFrom!=='')readCivil(readyFrom);
+ if(!Array.isArray(preferredWeekdays)||preferredWeekdays.some(v=>!Number.isInteger(v)||v<0||v>6)){
+  throw RangeError('Choose supported preferred weekdays.');
+ }
+ return {profile:DATE_PLAN_PROFILE,availability,readyFrom:readyFrom||null,preferredWeekdays:[...new Set(preferredWeekdays)]};
+}
+
+export function checklistForDatePurpose(purpose){
+ if(!Object.hasOwn(CHECKLIST,purpose))throw RangeError('Choose a supported purpose.');
+ return [...CHECKLIST[purpose]];
+}
+
+export function assessDateFit(plan,date,weekday){
+ const weekend=weekday===0||weekday===6;
+ const needs=[];
+ const reasons=[];
+ if(plan.availability==='weekdays'&&weekend || plan.availability==='weekend'&&!weekend){
+  needs.push({id:'availability',text:'Outside your chosen days of the week.'});
+ }else if(plan.availability!=='any'){
+  reasons.push({id:'availability',text:plan.availability==='weekdays'?'Fits your Monday–Friday availability.':'Fits your weekend availability.'});
+ }
+ if(plan.readyFrom&&date<plan.readyFrom){
+  needs.push({id:'readiness',text:'Before your earliest ready date of '+plan.readyFrom+'.'});
+ }else if(plan.readyFrom){
+  reasons.push({id:'readiness',text:'On or after your ready-by date of '+plan.readyFrom+'.'});
+ }
+ const preferred=plan.preferredWeekdays.includes(weekday);
+ if(preferred)reasons.push({id:'preferred-weekday',text:'Falls on your preferred '+DAYS[weekday]+'.'});
+ return {status:needs.length?'outside-plan':preferred?'preferred-fit':'possible',reasons,needs};
+}
+
+export function dateFitAtClock(fit,clockStatus){
+ if(fit.status==='outside-plan'||clockStatus==='resolved')return fit;
+ return {...fit,status:'confirm-clock',needs:[...fit.needs,
+  {id:clockStatus,text:clockStatus==='clock-gap'?'The selected local time did not occur. Try a different time.':'The selected local time occurred twice. Pick the earlier or later occurrence.'},
+ ]};
+}
