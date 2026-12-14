@@ -495,3 +495,31 @@ test('The observation calendar window uses the modeled active decade and its int
  assert.equal(at('1997-07-18').observationWindow,null);
  assert.equal(analyzeTimingLayers(input,{date:'2024-07-18'}).layers.daeun.observationWindow,null);
 });
+
+test('An observation changes decades on the first entered minute after its modeled boundary',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const at=time=>analyzeTimingLayers(input,{date:'2024-03-10',time},{direction:'forward',order:2});
+ const a=at('12:42'),b=at('12:43');
+ assert.equal(a.layers.daeun.observationPeriod.order,2);
+ assert.equal(b.layers.daeun.observationPeriod.order,3);
+ const edge=a.layers.daeun.observationWindow.endExclusiveUtc;
+ assert.equal(edge,b.layers.daeun.observationWindow.startUtc);
+ assert.ok(a.observation.utc<edge&&edge<b.observation.utc);
+ assert.equal(a.layers.daeun.observationFit.status,'within-reference');
+ assert.equal(b.layers.daeun.observationFit.status,'after-reference');
+ for(const level of ['seun','wolun','ilun'])assert.deepEqual(a.layers[level].pillar,b.layers[level].pillar);
+});
+
+test('The final modeled decade ends at the ten-period coverage limit',()=>{
+ const input={birthDate:'1940-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ for(const direction of ['forward','reverse']){
+  const at=(date,order=10)=>analyzeTimingLayers(input,{date,time:'12:00'},{direction,order}).layers.daeun;
+  const final=at('2038-07-18');
+  assert.equal(final.observationPeriod.order,10);
+  assert.equal(final.bounds.endAgeYearsExclusive,final.observationPeriod.endAgeYearsExclusive);
+  const afterward=at('2060-07-18');
+  assert.equal(afterward.observationPeriod.status,'after-coverage');
+  assert.equal(afterward.observationWindow,null);
+  assert.equal(afterward.observationFit.status,'after-reference');
+ }
+});
