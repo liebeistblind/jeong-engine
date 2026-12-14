@@ -27,8 +27,18 @@ export function woldeokFor(monthBranch){
  return {id:'woldeok',profile:WOLDEOK_PROFILE,anchor:{position:'month',branch:monthBranch},target:{kind:'stem',sign}};
 }
 
+export const CHEONUI_PROFILE='kr-cheonui-previous-month-branch@1';
+const branchCycle='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
+
+export function cheonuiFor(monthBranch){
+ const index=branchCycle.indexOf(monthBranch);
+ if(index<0)throw Error('Unknown month branch: '+monthBranch);
+ const sign=branchCycle[(index+branchCycle.length-1)%branchCycle.length];
+ return {id:'cheonui',profile:CHEONUI_PROFILE,anchor:{position:'month',branch:monthBranch},target:{kind:'branch',sign}};
+}
+
 export function monthBranchMarkersForChart(pillars){
- return [cheondeokFor(pillars.month.branch),woldeokFor(pillars.month.branch)].map(marker=>({
+ return [cheondeokFor,woldeokFor,cheonuiFor].map(resolve=>resolve(pillars.month.branch)).map(marker=>({
   ...marker,
   byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>{
    if(!p)return [position,null];

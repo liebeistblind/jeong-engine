@@ -280,6 +280,7 @@ function renderMonthBranchMarkers(markers){
   const [name,href,characters]={
    cheondeok:['Cheondeok · Heavenly Virtue','cheondeok.html','天德貴人'],
    woldeok:['Woldeok · Monthly Virtue','woldeok.html','月德貴人'],
+   cheonui:['Cheonui · Previous Branch','cheonui.html','天醫星'],
   }[marker.id];
   const title=node('h3'),link=node('a',name,'theory-link');
   link.href=href;

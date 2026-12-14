@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.0 — Cheonui
+
+- Resolve the preceding solar-month branch and report its matches in the known natal positions.
+
 ## 0.27.0 — Hyeonchim
 
 - Report the 24-pair roster separately from a whole-chart count of visible signs, with an undecided result when a missing hour can change the answer.
