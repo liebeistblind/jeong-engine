@@ -114,6 +114,26 @@ function longerBranchGroups(layers,anchors){
  return {byHorizon,unsettled:anchors.unsettled};
 }
 
+/** Inspect two solar periods at the same observation with one confirmed birth branch. */
+function concurrentSolarBranchGroups(layers,{known,unsettled}){
+ const observed={seun:layers.seun.pillar.branch,wolun:layers.wolun.pillar.branch};
+ const natal=new Set(known.map(x=>x.sign));
+ const groups=new Map();
+ for(const anchor of known){
+  for(const rule of natalInteractionRulesFor('branch',anchor.sign,observed.seun,observed.wolun)){
+   if(rule.category!=='structural-relation')continue;
+   const key=branchGroupKey(rule);
+   const notConfirmedAtBirth=rule.signs.filter(sign=>!natal.has(sign));
+   const addedBy=Object.keys(observed).filter(level=>notConfirmedAtBirth.includes(observed[level]));
+   const status=!addedBy.length?'already-natal':unsettled.length?'natal-completeness-unknown':
+    addedBy.length===1?'one-solar-layer-suffices':'both-solar-layers-needed';
+   const item=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,status,addedBy,anchors:[]};
+   item.anchors.push(anchor);groups.set(key,item);
+  }
+ }
+ return {observed,groups:[...groups.values()],unsettled,coverage:{checked:known.length,total:positions.length}};
+}
+
 /** Track a period's contribution, leaving any group already in the birth chart intact. */
 function branchGroupTransition(anchors,before,after){
  const a=branchGroupsFor(anchors,before.branch),b=branchGroupsFor(anchors,after.branch);
@@ -294,5 +314,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors)},nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors)},nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
 }

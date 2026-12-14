@@ -329,3 +329,24 @@ test('The solar boundary adds or removes a period contribution without creating 
  assert.equal(uncertain.onlyAfter[0].status,'natal-completeness-unknown');
  assert.deepEqual(uncertain.alreadyNatal,[]);
 });
+
+test('Concurrent solar periods distinguish two contributions, duplication and missing natal information',()=>{
+ const birth={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const compare=(date,time)=>analyzeTimingLayers({...birth,birthTime:time},{date,time:'12:00'}).longFlow.concurrentSolarGroups;
+ const summer=compare('2024-08-18','10:10'),spring=compare('2024-02-18','10:10');
+ assert.deepEqual(summer.observed,{seun:'Jin',wolun:'Sin'});
+ assert.deepEqual(summer.coverage,{checked:4,total:4});
+ assert.deepEqual(summer.groups.find(x=>x.id==='three-harmony'),{
+  id:'three-harmony',label:'Three harmony',signs:['Sin','Ja','Jin'],status:'both-solar-layers-needed',
+  addedBy:['seun','wolun'],anchors:[{position:'day',sign:'Ja'}],
+ });
+ const springPattern=spring.groups.find(x=>x.id==='seasonal-meeting');
+ assert.deepEqual(springPattern.addedBy,['seun']);
+ assert.equal(springPattern.status,'one-solar-layer-suffices');
+ assert.equal(compare('2024-02-18','08:10').groups.find(x=>x.id==='seasonal-meeting').status,'already-natal');
+ const missing=compare('2024-08-18','');
+ assert.equal(missing.groups.find(x=>x.id==='three-harmony').status,'natal-completeness-unknown');
+ assert.deepEqual(missing.unsettled,[{position:'hour',status:'unknown'}]);
+ assert.deepEqual(missing.coverage,{checked:3,total:4});
+ assert.deepEqual(compare('2024-04-18','10:10').groups,[]); // Jin is not two distinct group branches.
+});
