@@ -207,22 +207,22 @@ function renderVoids(info){
  get('void-layer').hidden=false;
 }
 
-function renderDohwa(view){
- const result=get('dohwa-results'),t=view.targets;
- get('dohwa-context').textContent='Day branch group: '+t.dayGroupTarget+' · Year branch group: '+t.yearGroupTarget+' · '+view.anchors.dayStem+' day stem: '+t.dayStemBranches.join(' / ');
- const labels={'day-branch-group':'Day branch group','year-branch-group':'Year branch group','day-stem-roster':'Day stem roster','own-stem-roster':'Own stem roster','fixed-cardinal':'Fixed cardinal branch'};
+function renderBranchEvidence(layer,view){
+ const result=get(layer+'-results'),t=view.targets,dohwa=layer==='dohwa';
+ get(layer+'-context').textContent='Day branch group: '+t.dayGroupTarget+' · Year branch group: '+t.yearGroupTarget+' · '+view.anchors.dayStem+' day stem: '+(t.dayStemBranches.join(' / ')||'No auxiliary target');
+ const labels={'day-branch-group':'Day branch group','year-branch-group':'Year branch group','day-stem-roster':dohwa?'Day stem roster':'Auxiliary day stem','own-stem-roster':'Own stem roster','fixed-cardinal':'Fixed cardinal branch','fixed-opening-branch':'Fixed opening branch'};
  for(const [position,pillar] of Object.entries(view.byPillar)){
   const card=node('article',null,'hidden-card '+position);
   card.append(node('h3',position[0].toUpperCase()+position.slice(1)));
   if(pillar){
-   card.append(node('p',pillar.stem+' '+pillar.branch+' · Own stem target: '+pillar.ownStemTarget,'marker-lens'));
+   card.append(node('p',dohwa?pillar.stem+' '+pillar.branch+' · Own stem target: '+pillar.ownStemTarget:pillar.branch,'marker-lens'));
    const list=node('ul');
    for(const kind of pillar.reasons)list.append(node('li',labels[kind]));
    card.append(pillar.reasons.length?list:node('p','No match in this profile.'));
   }else card.append(node('p','Birth hour unknown.'));
   result.append(card);
  }
- get('dohwa-layer').hidden=false;
+ get(layer+'-layer').hidden=false;
 }
 
 function renderDayStemMarkers(markers){
@@ -381,6 +381,7 @@ function update(){
  activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
  get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
  get('void-layer').hidden=true;get('void-results').replaceChildren();
+ get('yeokma-layer').hidden=true;get('yeokma-results').replaceChildren();
  get('dohwa-layer').hidden=true;get('dohwa-results').replaceChildren();
  get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
@@ -422,7 +423,8 @@ function update(){
   activeStages=result.twelveStages;renderStages();
   renderInteractions(result.natalInteractions);
   renderVoids(result.voidBranches);
-  renderDohwa(result.dohwa);
+  renderBranchEvidence('dohwa',result.dohwa);
+  renderBranchEvidence('yeokma',result.yeokma);
   renderDayStemMarkers(result.dayStemMarkers);
   renderMonthBranchMarkers(result.monthBranchMarkers);
   renderPillarPairMarkers(result.pillarPairMarkers);

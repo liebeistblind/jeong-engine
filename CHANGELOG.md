@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.0 — Yeokma evidence
+
+- Show separate Traveling Horse traces for day and year groups, the auxiliary stem roster, and fixed opening branches.
+
 ## 0.34.0 — Dohwa evidence
 
 - Show the distinct day-group, year-group, stem and fixed-branch reasons for Peach Blossom matches without treating them as scores.
