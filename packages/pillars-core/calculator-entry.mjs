@@ -1420,6 +1420,29 @@ function dailySignalChange(view){
  return block;
 }
 
+function renderEndpointStarts(view,zone){
+ if(!view.starts.length&&!view.unresolved.length)return null;
+ const details=node('details',null,'tg-trace');details.id='ilun-endpoint-starts';
+ details.append(node('summary','When the later periods began'),
+  node('p','Observation '+view.later+' is later. This lists only the starts of its periods that differ from the earlier observation, not every boundary in the gap.','marker-lens'));
+ const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const list=node('ul');
+ for(const {name,atUtc,levels,kind} of view.starts){
+  const line=node('li',name+' ('+levels.map(level=>timingLabels[level]).join(' and ')+'): ');
+  line.dataset.endpointStartKind=kind;
+  const stamp=node('time',format.format(new Date(atUtc)));stamp.dateTime=atUtc;
+  line.append(stamp);list.append(line);
+ }
+ for(const {clock,reason} of view.unresolved){
+  const cause={'clock-gap':'did not occur on the local clock','clock-ambiguous':'occurred more than once',
+   'outside-bracket':'does not give a unique boundary inside these observations'}[reason];
+  const line=node('li','Ilun start time withheld: '+clock.date+' '+clock.time+' '+cause+'.');
+  line.dataset.endpointStartKind='withheld';list.append(line);
+ }
+ details.append(list);
+ return details;
+}
 function renderTimingEndpointRows(result,zone,output,changedOnly=false){
  output.replaceChildren();
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
@@ -1430,6 +1453,7 @@ function renderTimingEndpointRows(result,zone,output,changedOnly=false){
   const row=node('div');row.append(node('dt','Observation '+key),node('dd',clock(endpoint)+' · '+zone));when.append(row);
  }
  output.append(when);
+ const periodStarts=renderEndpointStarts(result.periodStarts,zone);if(periodStarts)output.append(periodStarts);
  if(result.sameInstant)output.append(node('p','A and B refer to the same instant. There is no timing difference between these observations.','marker-lens'));
  for(const [kind,label,signKey] of [['seun','Seun · Year','annualSign'],['wolun','Wolun · Solar month','periodSign'],['ilun','Ilun · Day','periodSign']]){
   const layer=result.layers[kind], section=node('section',null,'endpoint-layer');
