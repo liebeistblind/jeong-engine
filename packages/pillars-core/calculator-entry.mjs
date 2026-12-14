@@ -2871,6 +2871,11 @@ const dateFitLabels={
 function datePlanSummary(r){
  const wrap=node('section',null,'date-plan-summary');
  wrap.append(node('h3','Dates that fit your plan'));
+ if(r.plan.readyClock){
+  const ready=r.plan.readyClock;
+  const cutoff=node('p','Earliest start: '+dateClockLabel(ready)+' in '+ready.zone+'.','marker-lens');
+  cutoff.dataset.dateReadyClock=ready.utc;wrap.append(cutoff);
+ }
  if(r.clock.endDayOffset===1){
   const example=node('a','See how a following-date window is checked','theory-link');
   example.href='date-review-guide.html#overnight-window';
@@ -2933,18 +2938,18 @@ function dateFitTrace(row){
  return section;
 }
 
-function showViewerDateClock(clock,row){
- const section=node('section',null,'marker-lens');
- section.dataset.dateViewerClock=clock.viewerZone;
- const title=node('h4','Same instants in '+clock.viewerZone);
- const endpoint=({date,time,offsetSeconds})=>{
+function dateClockLabel({date,time,offsetSeconds}){
   const two=n=>String(n).padStart(2,'0');
   const sign=offsetSeconds<0?'-':'+',offset=Math.abs(offsetSeconds);
   const hours=two(Math.floor(offset/3600)),minutes=two(Math.floor(offset/60)%60),seconds=offset%60;
   return date+' '+(time.endsWith(':00')?time.slice(0,5):time)+' (UTC'+sign+hours+':'+minutes+(seconds?':'+two(seconds):'')+')';
- };
- section.append(title,node('p','Start: '+endpoint(row.viewerClock.start)));
- if(clock.windowEnd)section.append(node('p',row.viewerClock.end?'End: '+endpoint(row.viewerClock.end):'End: not yet confirmed.'));
+}
+function showViewerDateClock(clock,row){
+ const section=node('section',null,'marker-lens');
+ section.dataset.dateViewerClock=clock.viewerZone;
+ const title=node('h4','Same instants in '+clock.viewerZone);
+ section.append(title,node('p','Start: '+dateClockLabel(row.viewerClock.start)));
+ if(clock.windowEnd)section.append(node('p',row.viewerClock.end?'End: '+dateClockLabel(row.viewerClock.end):'End: not yet confirmed.'));
  const example=node('a','See why the local date or offset can change','theory-link');
  example.href='date-review-guide.html#second-time-zone';
  const help=node('p','For coordination only. Date rules and availability still use '+clock.zone+'. ');
