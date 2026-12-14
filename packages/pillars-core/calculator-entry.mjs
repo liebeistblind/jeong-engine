@@ -477,7 +477,7 @@ function renderCheonbok(marker){
  return line;
 }
 
-function daeunPossibleAge(range,order){
+function daeunPossibleAge(range,order=1){
  const offset=(order-1)*10;
  const low=(Math.floor((range.minYears+offset)*100)/100).toFixed(2);
  const high=(Math.ceil((range.maxYears+offset)*100)/100).toFixed(2);
@@ -587,7 +587,7 @@ function renderDaeunDirectionStudy(input,zone,open){
    tr.append(label);
    for(const side of [row.forward,row.reverse]){
     const cell=node('td'), age=side.startsAtAgeYears!==null?'Estimated start age: '+side.startsAtAgeYears.toFixed(1):
-     side.range?daeunPossibleAge(side.range,row.order):'Start age unavailable';
+     side.startAgeRange?daeunPossibleAge(side.startAgeRange):'Start age unavailable';
     cell.append(node('b',side.pillar.pillar),node('small',age));tr.append(cell);
    }
    tbody.append(tr);
