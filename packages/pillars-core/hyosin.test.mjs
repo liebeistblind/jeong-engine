@@ -28,3 +28,15 @@ test('Pillar-local Resource comparison retains evidence independently of the fix
  assert.equal(read('').byPillar.hour,null);
  assert.equal(read('').principalComparison.byPillar.hour,null);
 });
+
+test('The day-stem Hyosin view fires on Gap day and Eul Hae hour while the legacy lookup does not',()=>{
+ const read=birthTime=>row(chart({birthDate:'1998-03-18',birthTime,zone:'Asia/Seoul'}).pillarPairMarkers);
+ const a=read('22:10');
+ assert.equal(a.dayStemView.anchor,'Gap');
+ assert.equal(a.dayStemView.profile,'kr-hyosin-day-stem-indirect-resource@1');
+ assert.deepEqual(a.dayStemView.byPillar.hour,{stem:'Im',role:'Indirect Resource',match:true});
+ assert.deepEqual(a.principalComparison.byPillar.hour,{stem:'Im',role:'Direct Resource',match:true});
+ assert.equal(a.byPillar.hour.match,false);
+ assert.equal(read('06:10').dayStemView.byPillar.hour.match,false);
+ assert.equal(read('').dayStemView.byPillar.hour,null);
+});

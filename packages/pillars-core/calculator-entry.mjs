@@ -278,7 +278,7 @@ function renderDayStemMarkers(markers){
 function renderPillarPairMarkers(markers){
  const result=get('pillar-pair-marker-results');
  for(const marker of markers){
-  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針'],hyosin:['Hyosin · Fixed Pairs','hyosin.html','梟神'],yangcha:['Yangcha · Day and Hour','yangcha-eumchak.html','陽差'],eumchak:['Eumchak · All Pillars','yangcha-eumchak.html','陰錯'],goran:['Goran · Five Exact Pairs','goran.html','孤鸞']}[marker.id];
+  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針'],hyosin:['Hyosin · Day-stem Indirect Resource','hyosin.html','梟神'],yangcha:['Yangcha · Day and Hour','yangcha-eumchak.html','陽差'],eumchak:['Eumchak · All Pillars','yangcha-eumchak.html','陰錯'],goran:['Goran · Five Exact Pairs','goran.html','孤鸞']}[marker.id];
   if(!label)continue;
   const [name,href,characters]=label;
   const card=node('article',null,'hidden-card');
@@ -291,14 +291,25 @@ function renderPillarPairMarkers(markers){
    const description=target?.status==='out-of-scope'?'Outside this rule’s scope':target?target.stem+' '+target.branch+' · '+(target.match?'Match':'No match'):'Birth hour unknown';
    list.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+description));
   }
-  card.append(title,list);
+  card.append(title);
+  if(marker.dayStemView){
+   const {anchor,byPillar}=marker.dayStemView;
+   card.append(node('p','Uses the '+anchor+' day stem for every branch. Only Indirect Resource matches.','marker-lens'));
+   const main=node('ul',null,'hyosin-day-results');
+   for(const [position,entry] of Object.entries(byPillar)){
+    const trace=entry?entry.stem+' · '+entry.role+' · '+(entry.match?'Match':'No match'):'Birth hour unknown';
+    main.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+trace));
+   }
+   card.append(main);
+   const legacy=node('details');legacy.append(node('summary','Legacy whole-pillar roster'),list);card.append(legacy);
+  }else card.append(list);
   if(marker.dayComparison){
    const comparison=marker.dayComparison;
    card.append(node('p','Six-pair day comparison: '+comparison.stem+' '+comparison.branch+' · '+(comparison.match?'Match':'No match'),'marker-lens'));
   }
   if(marker.principalComparison){
    const view=node('details');
-   view.append(node('summary','Principal Resource comparison'));
+   view.append(node('summary','Own-stem Resource comparison'));
    const rows=node('ul');
    for(const [position,entry] of Object.entries(marker.principalComparison.byPillar)){
     const trace=entry?entry.stem+' · '+entry.role+' · '+(entry.match?'Match':'No match'):'Birth hour unknown';

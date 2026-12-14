@@ -16,6 +16,7 @@ const hyeonchimPairs=new Set([
 const hyeonchimStems=new Set(['Gap','Sin']);
 const hyeonchimBranches=new Set(['Myo','O','Mi','Sin']);
 export const HYOSIN_PROFILE='kr-hyosin-twelve-fixed-pairs@1';
+export const HYOSIN_DAY_INDIRECT_PROFILE='kr-hyosin-day-stem-indirect-resource@1';
 export const HYOSIN_RESOURCE_COMPARISON='kr-hyosin-own-stem-principal-resource@1';
 const hyosinPairs=new Set(['Gap Hae','Eul Ja','Byeong In','Jeong Myo','Mu Sa','Gi O','Gyeong Jin','Gyeong Sul','Sin Mi','Sin Chuk','Im Sin','Gye Yu']);
 export const YANGCHA_PROFILE='kr-yangcha-day-hour-pairs@1';
@@ -62,7 +63,10 @@ export function pillarPairMarkersForChart(pillars,readPrincipal=null){
   {...marker('gwaegang',GWAEGANG_PROFILE,pillars,gwaegangPairs),
    dayComparison:compared&&{profile:GWAEGANG_DAY_COMPARISON,...compared}},
   {...marker('hyeonchim',HYEONCHIM_PROFILE,pillars,hyeonchimPairs),signComparison:compareWrittenSigns(pillars)},
-  {...marker('hyosin',HYOSIN_PROFILE,pillars,hyosinPairs),principalComparison:readPrincipal?{
+  {...marker('hyosin',HYOSIN_PROFILE,pillars,hyosinPairs),dayStemView:readPrincipal?{
+   profile:HYOSIN_DAY_INDIRECT_PROFILE,anchor:pillars.day.stem,
+   byPillar:Object.fromEntries(positions.map(p=>[p,pillars[p]?readPrincipal(pillars.day.stem,pillars[p].branch,false):null])),
+  }:null,principalComparison:readPrincipal?{
    profile:HYOSIN_RESOURCE_COMPARISON,
    byPillar:Object.fromEntries(positions.map(p=>[p,pillars[p]?readPrincipal(pillars[p].stem,pillars[p].branch):null])),
   }:null},
