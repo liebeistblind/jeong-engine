@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0 — Hyeoprok
+
+- Show both Geollok neighbors separately, including a repeated match on one side and the effect of an unknown hour.
+
 ## 0.30.0 — Amrok
 
 - Trace the Six Harmony partner of the fixed Geollok branch without requiring Geollok itself to appear in the chart.

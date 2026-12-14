@@ -222,6 +222,7 @@ function renderDayStemMarkers(markers){
    geumyeo:['Geumyeo · Golden Carriage','geumyeo.html','金輿'],
    cheonju:['Cheonju · Heavenly Kitchen','cheonju.html','天廚貴人'],
    amrok:['Amrok · Hidden Provision','amrok.html','暗祿'],
+   hyeoprok:['Hyeoprok · Geollok Neighbors','hyeoprok.html','夾祿'],
    geollok:['Geollok · Established Role','geollok.html','建祿'],
    taeguk:['Taeguk · Great Pivot','taeguk.html','太極貴人'],
    mungok:['Mungok · Literary Expression','mungok.html','文曲貴人'],
@@ -231,6 +232,14 @@ function renderDayStemMarkers(markers){
   const h=node('small',' '+characters);h.lang='ko-Hani';link.append(h);
   const title=node('h3');title.append(link);
   card.append(title,node('p','Day stem: '+marker.anchor.stem+' · Targets: '+marker.branches.join(' / '),'marker-lens'));
+  if(marker.neighbors){
+   const entries=Object.entries(marker.byPillar);
+   for(const [side,sign] of Object.entries(marker.neighbors)){
+    const found=entries.filter(([,p])=>p?.branch===sign).map(([position])=>position);
+    const result=found.length?found.join(', '):entries.some(([,p])=>!p)?'Not seen in known positions':'No match';
+    card.append(node('p',(side==='before'?'Previous':'Following')+' branch '+sign+': '+result,'marker-lens'));
+   }
+  }
   if(marker.id==='amrok')card.append(node('p','Geollok: '+marker.geollokBranch+' · Checks its Six Harmony partner','marker-lens'));
   if(marker.id==='cheonju')card.append(node('p','Eating God stem: '+marker.outputStem+' · Uses that stem’s fixed Geollok','marker-lens'));
   if(marker.scope==='yin-comparison')card.append(node('p','Supplementary Yin comparison, not a five-Yang Yangin match.','marker-lens'));

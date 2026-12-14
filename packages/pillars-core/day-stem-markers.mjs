@@ -113,8 +113,19 @@ export function amrokFor(stem){
  return {id:'amrok',profile:AMROK_PROFILE,anchor:{position:'day',stem},geollokBranch,branches:[harmonyPartner.get(geollokBranch)]};
 }
 
+export const HYEOPROK_PROFILE='kr-hyeoprok-geollok-neighbors@1';
+
+export function hyeoprokFor(stem){
+ const [geollokBranch]=geollokFor(stem).branches;
+ const index=branchRing.indexOf(geollokBranch);
+ const before=branchRing[(index+branchRing.length-1)%branchRing.length];
+ const after=branchRing[(index+1)%branchRing.length];
+ return {id:'hyeoprok',profile:HYEOPROK_PROFILE,anchor:{position:'day',stem},geollokBranch,
+  neighbors:{before,after},branches:[before,after]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));
