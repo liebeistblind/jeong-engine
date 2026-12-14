@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.92.0 - Taegil as choosing a date that fits a plan
+
+- Put practical conditions first. Enter when preparation can be complete, which days are available, and any preferred weekdays. Highlight dates that match those preferences, retain workable alternatives, and explain the specific requirements that rule out other dates.
+- Use a checklist appropriate to the kind of conversation, meeting or project. If an optional time window has a skipped or repeated civil time, ask for a clock check; if elapsed time differs from the clock labels, show the actual duration.
+- Keep traditional timing evidence separate. When two reference times produce different pillars, show which ones changed without changing a date's practical fit. Agreement at two endpoints does not imply a prediction, an all-day reading, or a measured reduction in risk.
+
 ## 0.91.0 - Follow the evidence across time, relationships and candidate dates
 
 - Compare one selected Daeun reference with Seun, Wolun and Ilun at the same observation clock. Repeated exact pairs are distinct from different pairs that happen to match the same rule. Confirmed birth signs remain usable when another sign is unknown.
