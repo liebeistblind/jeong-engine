@@ -25,16 +25,16 @@ function candidateDates(start,end,reference){
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
-  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],windowEnd=''}=options;
+  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold}=options;
  const reference=time||'12:00';
  if(windowEnd!==''){
   const startMs=readCivil(start,reference),endMs=readCivil(start,windowEnd);
-  if(endMs<=startMs)throw RangeError('Choose an end time on the same date after the start time.');
+  if(endMs<=startMs&&!(fold==='earlier'&&endFold==='later'))throw RangeError('Choose an end time on the same date after the start time.');
  }
  if(!Object.hasOwn(purposes,purpose))throw RangeError('Choose a supported purpose.');
  if(!['year','month','day','hour'].includes(position))throw RangeError('Choose a supported birth position.');
  const plan=datePlanFor({availability,readyFrom,preferredWeekdays,unavailableDates});
- if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold))throw RangeError('Choose a supported date-review clock setting.');
+ if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)||!['','earlier','later'].includes(endFold))throw RangeError('Choose a supported date-review clock setting.');
  const dates=candidateDates(start,end,reference);
  utcOptions('2000-01-01','12:00',zone);
  const {birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude}=birth??{};
@@ -48,9 +48,9 @@ export function reviewCandidateDates(birth,options={}){
   const clockIssue=!clocks.length?'clock-gap':clocks.length>1&&!fold?'clock-ambiguous':null;
   if(clockIssue)return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue)};
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
-  const clock={time:reference,windowEnd,zone,dayRule,fold};
+  const clock={time:reference,windowEnd,zone,dayRule,endFold};
   const window=dateWindowEnd(date,clock,utc);
-  const dated={...base,utc,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):fit};
+  const dated={...base,utc,selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):fit};
   let timing;
   try{timing=timingAt({date,time,zone,dayRule,fold});}
   catch(error){

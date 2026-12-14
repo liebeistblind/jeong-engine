@@ -58,3 +58,29 @@ test('An ordinary solar month cutover reports one shared instant across local cl
  assert.ok(Date.parse(seoul.window.changed[0].boundary.utc)>Date.parse(seoul.utc));
  assert.equal(seoul.fit.status,'possible');
 });
+
+test('Repeated-start and repeated-end occurrences can be selected independently',()=>{
+ const date='2024-11-03',options={time:'01:10',windowEnd:'01:50',zone:'America/New_York'};
+ const both=when(date,{...options,fold:'earlier',endFold:'later'});
+ assert.equal(both.utc,'2024-11-03T05:10:00.000Z');
+ assert.equal(both.window.utc,'2024-11-03T06:50:00.000Z');
+ assert.equal(both.window.elapsedMinutes,100);
+ assert.equal(both.window.wallMinutes,40);
+ assert.equal(both.selectedOccurrence,'earlier');
+ assert.equal(both.window.selectedOccurrence,'later');
+ assert.equal(when(date,{...options,fold:'earlier'}).window.elapsedMinutes,40);
+ assert.equal(when(date,{...options,fold:'earlier',endFold:''}).window.clockIssue,'end-clock-ambiguous');
+ assert.equal(when(date,{...options,fold:'later',endFold:'earlier'}).window.clockIssue,'clock-order');
+ assert.equal(when(date,{...options,endFold:'later'}).reason,'clock-ambiguous');
+ assert.throws(()=>when(date,{...options,endFold:'first'}),/clock setting/);
+});
+
+test('An earlier end label only works when the resolved instant really comes later',()=>{
+ const options={time:'01:55',windowEnd:'01:05',zone:'America/New_York',fold:'earlier',endFold:'later'};
+ const repeated=when('2024-11-03',options);
+ assert.equal(repeated.window.elapsedMinutes,10);
+ assert.equal(repeated.window.wallMinutes,-50);
+ const ordinary=when('2024-11-04',options);
+ assert.equal(ordinary.window.clockIssue,'clock-order');
+ assert.equal(ordinary.fit.status,'confirm-clock');
+});
