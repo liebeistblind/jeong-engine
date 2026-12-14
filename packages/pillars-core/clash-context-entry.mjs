@@ -267,7 +267,7 @@ const observationLabels={seun:'Seun · solar year',wolun:'Wolun · solar month',
 const observationComparisonOpen=new Set();
 const observationDifferencesOnly=new Set();
 const observationReasons={unknown:'position unknown',withheld:'candidates disagree'};
-function observationComparison(period,rows){
+function observationComparison(period,rows,individual){
  const panel=el('details');panel.className='study-outside observation-evidence-comparison';
  panel.open=observationComparisonOpen.has(period);
  panel.addEventListener('toggle',()=>{
@@ -299,6 +299,10 @@ function observationComparison(period,rows){
    const reasons=[['A',row.aStatus],['B',row.bStatus]].filter(([,s])=>observationReasons[s])
     .map(([side,status])=>'Chart '+side+': '+observationReasons[status]);
    card.append(el('p','Comparison withheld. '+reasons.join('; ')+'.'));
+   for(const side of ['a','b']){
+    const labels=individual[side][position].candidates;
+    if(labels.length)card.append(el('p','Chart '+side.toUpperCase()+' possible pillars: '+labels.join(' or ')));
+   }
   }else if(!row.common.length&&!row.onlyA.length&&!row.onlyB.length){
    card.append(el('p','No supported match in either chart at this position.'));
   }else{
@@ -370,13 +374,15 @@ function renderSharedObservation(){
       if(index)note.append('; ');
       note.append(ruleReference(rule),' ('+rule.natalSign+' / '+rule.periodSign+')');
      }
-    }else note.textContent=row.status==='withheld'?'Withheld: candidates disagree':
-     row.status==='unknown'?'Unknown position':'No supported match';
+    }else note.append(el('span',row.status==='withheld'?'Withheld: candidates disagree':
+     row.status==='unknown'?'Unknown position':'No supported match'));
+    if(row.candidates.length)note.append(el('small','Possible pillars: '+row.candidates.join(' or ')));
     rows.append(title,note);
    }
    card.append(rows);grid.append(card);
   }
-  layer.append(grid,observationComparison(name,result.comparisons[name]));observationResult.append(layer);
+  const individual={a:result.a.layers[name],b:result.b.layers[name]};
+  layer.append(grid,observationComparison(name,result.comparisons[name],individual));observationResult.append(layer);
  }
 }
 observationForm.addEventListener('submit',event=>{
