@@ -2,7 +2,7 @@
 
 These optional Lean 4 modules formalize selected rules in Jeong Engine's public Korean Saju profiles. They are separate from the JavaScript calculator and have no Mathlib dependency. The proofs check consequences of explicit rules; the parity scripts check whether the actual engine implements those rules.
 
-The [14 December 2026 replay](REPLAY-2026-12-14.md) records a pinned checkout, the Lean toolchain and results for all four executable comparisons.
+The [14 December 2026 replay](REPLAY-2026-12-14.md) records a pinned checkout, the Lean toolchain and the comparison results for that pinned checkout.
 
 ## Run the full suite
 
@@ -105,3 +105,13 @@ The script compares the opening branch and marker index for every ordered anchor
     node verification/check-void-branches.mjs
 
 The parity script checks the opening branch and both void branches for all sixty legal stem–branch pairs in the named Korean profile. It does not dismiss a visible sign or assign a life outcome.
+
+## Hidden Stems and visible counterparts
+
+[HiddenStemRoster.lean](HiddenStemRoster.lean) is a finite reference for `kr-seasonal-roster@1`. It preserves the carryover, intermediate and principal slots, including blank intermediate slots. The kernel checks that there are 33 occupied entries, only the three named intermediate blanks, and no repeated stem within a branch.
+
+The visibility check distinguishes a confirmed exact stem, confirmed absence, and unresolved evidence. A missing visible position cannot erase a known exact match. Absence can be confirmed only when no positions are unresolved and no stem matches. These statements follow from the model for any list of positions, not only a selection of birth charts.
+
+    node verification/check-hidden-stem-roster.mjs
+
+The executable comparison checks 36 slots against the JavaScript roster. For each of the 33 occupied slots it also compares all 81 possible arrangements of four visible positions classified as different, exact or unresolved, for 2,673 states. The comparison checks which locations matched, not just a yes/no flag. This does not certify the roster as universal across traditions, the birth-time converter, or the interpretation of tuchul.
