@@ -1997,14 +1997,25 @@ function displayRelationshipRoles(roles){
   card.dataset.direction=key;
   card.append(node('h3',title));
   if(row.role){
-   const link=node('a',row.role.label,'theory-link');link.href='ten-gods.html';
-   card.append(link,node('p',row.role.day.polarity+' '+row.role.day.element+' '+row.anchor+
+   const link=node('a',row.role.label,'theory-link');link.href='ten-gods.html#'+row.role.id;
+   const visible=node('p','Visible Day Stem: ','marker-lens');visible.dataset.relationshipRoleSlot='visible';visible.append(link);
+   card.append(visible,node('p',row.role.day.polarity+' '+row.role.day.element+' '+row.anchor+
     ' is the reference for '+row.role.target.polarity+' '+row.role.target.element+' '+row.target+'.','marker-lens'));
   }else{
    const reason=(sign,state)=>sign??(state==='ambiguous'?'ambiguous':'unknown');
    card.append(node('p','Withheld: reference '+reason(row.anchor,row.anchorStatus)+
     '; target '+reason(row.target,row.targetStatus)+'.','marker-lens'));
   }
+  const principal=row.principal;
+  const line=node('p','Principal hidden stem: ','marker-lens');line.dataset.relationshipRoleSlot='principal';line.dataset.roleState=principal.status;
+  if(principal.role){
+   const link=node('a',principal.role.label,'theory-link');link.href='ten-gods.html#'+principal.role.id;
+   line.append(principal.stem+' in Day branch '+principal.branch+' / ',link);
+  }else{
+   line.append(!row.anchor?'reference Day Stem is not confirmed.':!principal.branch?
+    'the other Day branch is not confirmed.':'No principal stem is available for this branch.');
+  }
+  card.append(line);
   block.append(card);
  }
  return block;
