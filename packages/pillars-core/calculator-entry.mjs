@@ -1845,7 +1845,7 @@ function renderConcurrentSolarGroups(view){
   item.append(node('p','Confirmed '+group.anchors.map(x=>positionName(x.position)+' '+x.sign).join('; ')+
    '; Seun '+seun+'; Wolun '+wolun+'.','marker-lens'));
   if(group.status==='natal-completeness-unknown'){
-   const {minimum,maximum}=group.neededSolarSigns;
+   const {minimum,maximum}=group.neededPeriodSigns;
    item.append(node('p',minimum>0?'At least '+minimum+' solar '+(minimum===1?'sign is':'signs are')+
     ' needed, even if every unsettled birth position contributes.':
     'The group could already be present at birth.','marker-lens'));
@@ -1992,8 +1992,8 @@ function renderConcurrentSolarTransition(view){
    const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;
    line.append(link,': '+item.signs.join(' / ')+'. ');
    line.append(lane==='retained'?'Before: '+statusNote[row.before.status]+' After: '+statusNote[row.after.status]:statusNote[item.status]);
-   if(item.status==='natal-completeness-unknown'&&item.neededSolarSigns.minimum>0){
-    line.append(' At least '+item.neededSolarSigns.minimum+' solar '+(item.neededSolarSigns.minimum===1?'sign is':'signs are')+' still needed.');
+   if(item.status==='natal-completeness-unknown'&&item.neededPeriodSigns.minimum>0){
+    line.append(' At least '+item.neededPeriodSigns.minimum+' solar '+(item.neededPeriodSigns.minimum===1?'sign is':'signs are')+' still needed.');
    }
    list.append(line);
   }

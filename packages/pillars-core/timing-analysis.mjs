@@ -114,27 +114,42 @@ function longerBranchGroups(layers,anchors){
  return {byHorizon,unsettled:anchors.unsettled};
 }
 
-/** Inspect two solar periods at the same observation with one confirmed birth branch. */
-function concurrentSolarBranchGroups(layers,{known,unsettled}){
- const observed={seun:layers.seun.pillar.branch,wolun:layers.wolun.pillar.branch};
+/** Inspect two distinct period signs and one confirmed birth branch at a named observation. */
+function branchGroupsAcrossPeriods(observed,{known,unsettled},mode){
+ const [first,second]=Object.values(observed);
  const natal=new Set(known.map(x=>x.sign));
  const groups=new Map();
  for(const anchor of known){
-  for(const rule of natalInteractionRulesFor('branch',anchor.sign,observed.seun,observed.wolun)){
+  for(const rule of natalInteractionRulesFor('branch',anchor.sign,first,second)){
    if(rule.category!=='structural-relation')continue;
    const key=branchGroupKey(rule);
    const notConfirmedAtBirth=rule.signs.filter(sign=>!natal.has(sign));
    const addedBy=Object.keys(observed).filter(level=>notConfirmedAtBirth.includes(observed[level]));
    const status=!addedBy.length?'already-natal':unsettled.length?'natal-completeness-unknown':
-    addedBy.length===1?'one-solar-layer-suffices':'both-solar-layers-needed';
+    addedBy.length===1?'one-'+mode+'-layer-suffices':'both-'+mode+'-layers-needed';
    // Each unchecked birth position could account for at most one distinct missing branch.
    // These are bounds only; they do not assert all birth-clock completions are possible.
-   const neededSolarSigns={minimum:Math.max(0,addedBy.length-unsettled.length),maximum:addedBy.length};
-   const item=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,status,addedBy,neededSolarSigns,anchors:[]};
+   const neededPeriodSigns={minimum:Math.max(0,addedBy.length-unsettled.length),maximum:addedBy.length};
+   const item=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,status,addedBy,neededPeriodSigns,anchors:[]};
    item.anchors.push(anchor);groups.set(key,item);
   }
  }
  return {observed,groups:[...groups.values()],unsettled,coverage:{checked:known.length,total:positions.length}};
+}
+
+function concurrentSolarBranchGroups(layers,anchors){
+ return branchGroupsAcrossPeriods({seun:layers.seun.pillar.branch,wolun:layers.wolun.pillar.branch},anchors,'solar');
+}
+
+function observedDaeunBranchGroups(layers,anchors){
+ const {direction,order,observationPeriod}=layers.daeun;
+ const base={direction,referenceOrder:order,period:null,comparisons:null};
+ if(!direction)return {...base,status:'not-selected'};
+ if(!observationPeriod||observationPeriod.status!=='active')return {...base,status:observationPeriod?.status??'birth-time-required'};
+ const period={order:observationPeriod.order,branch:observationPeriod.pillar.branch};
+ const comparisons=Object.fromEntries(['seun','wolun'].map(level=>[level,
+  branchGroupsAcrossPeriods({daeun:period.branch,[level]:layers[level].pillar.branch},anchors,'modeled')]));
+ return {...base,status:'compared',period,comparisons};
 }
 
 /** Track a period's contribution, leaving any group already in the birth chart intact. */
@@ -337,5 +352,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors)},nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
 }

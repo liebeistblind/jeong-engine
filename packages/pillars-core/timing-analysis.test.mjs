@@ -338,7 +338,7 @@ test('Concurrent solar periods distinguish two contributions, duplication and mi
  assert.deepEqual(summer.coverage,{checked:4,total:4});
  assert.deepEqual(summer.groups.find(x=>x.id==='three-harmony'),{
   id:'three-harmony',label:'Three harmony',signs:['Sin','Ja','Jin'],status:'both-solar-layers-needed',
-  addedBy:['seun','wolun'],neededSolarSigns:{minimum:2,maximum:2},anchors:[{position:'day',sign:'Ja'}],
+  addedBy:['seun','wolun'],neededPeriodSigns:{minimum:2,maximum:2},anchors:[{position:'day',sign:'Ja'}],
  });
  const springPattern=spring.groups.find(x=>x.id==='seasonal-meeting');
  assert.deepEqual(springPattern.addedBy,['seun']);
@@ -346,8 +346,8 @@ test('Concurrent solar periods distinguish two contributions, duplication and mi
  assert.equal(compare('2024-02-18','08:10').groups.find(x=>x.id==='seasonal-meeting').status,'already-natal');
  const missing=compare('2024-08-18','');
  assert.equal(missing.groups.find(x=>x.id==='three-harmony').status,'natal-completeness-unknown');
- assert.deepEqual(missing.groups.find(x=>x.id==='three-harmony').neededSolarSigns,{minimum:1,maximum:2});
- assert.deepEqual(compare('2024-02-18','').groups.find(x=>x.id==='seasonal-meeting').neededSolarSigns,{minimum:0,maximum:1});
+ assert.deepEqual(missing.groups.find(x=>x.id==='three-harmony').neededPeriodSigns,{minimum:1,maximum:2});
+ assert.deepEqual(compare('2024-02-18','').groups.find(x=>x.id==='seasonal-meeting').neededPeriodSigns,{minimum:0,maximum:1});
  assert.deepEqual(missing.unsettled,[{position:'hour',status:'unknown'}]);
  assert.deepEqual(missing.coverage,{checked:3,total:4});
  assert.deepEqual(compare('2024-04-18','10:10').groups,[]); // Jin is not two distinct group branches.
@@ -371,4 +371,27 @@ test('Simultaneous year and month comparisons use the months immediately at each
  const annualFromJuly=compare('2024-07-18').nextSolarTransitions.seun.concurrentSolarTransition;
  assert.deepEqual(annualFromJuly.before,{seun:'Jin',wolun:'Chuk'});
  assert.deepEqual(annualFromJuly.after,{seun:'Sa',wolun:'In'});
+});
+
+test('Daeun group checks use the modeled decade at the observation, not the selected reference',()=>{
+ const birth={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const compare=(date,input=birth,order=1)=>analyzeTimingLayers(input,{date,time:'12:00'},{direction:'forward',order});
+ const july=compare('2024-07-18'), view=july.longFlow.observedDaeunGroups;
+ assert.equal(july.layers.daeun.pillar.branch,'Jin');
+ assert.equal(view.status,'compared');
+ assert.deepEqual(view.period,{order:3,branch:'O'});
+ assert.deepEqual(view.comparisons.wolun.observed,{daeun:'O',wolun:'Mi'});
+ assert.deepEqual(view.comparisons.wolun.groups.find(g=>g.id==='seasonal-meeting'),{
+  id:'seasonal-meeting',label:'Seasonal meeting',signs:['Sa','O','Mi'],status:'both-modeled-layers-needed',
+  addedBy:['daeun','wolun'],neededPeriodSigns:{minimum:2,maximum:2},anchors:[{position:'hour',sign:'Sa'}],
+ });
+ assert.deepEqual(view.comparisons.seun.groups,[]);
+ assert.deepEqual(compare('2024-07-18',birth,4).longFlow.observedDaeunGroups.comparisons,view.comparisons);
+ const annual=compare('2027-08-18').longFlow.observedDaeunGroups;
+ assert.deepEqual(annual.comparisons.seun.observed,{daeun:'O',seun:'Mi'});
+ assert.ok(annual.comparisons.seun.groups.some(g=>g.id==='seasonal-meeting'));
+ assert.equal(compare('2024-07-18',{...birth,birthTime:''}).longFlow.observedDaeunGroups.status,'birth-time-required');
+ assert.equal(compare('1997-08-18').longFlow.observedDaeunGroups.status,'before-birth');
+ assert.equal(compare('1998-08-18').longFlow.observedDaeunGroups.status,'before-first');
+ assert.equal(analyzeTimingLayers(birth,{date:'2024-07-18'}).longFlow.observedDaeunGroups.status,'not-selected');
 });
