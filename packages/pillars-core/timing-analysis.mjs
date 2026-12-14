@@ -315,36 +315,55 @@ function concurrentSolarTransition(anchors,beforeLayers,afterLayers){
  };
 }
 
-/** Keep the natal chart fixed and switch one solar period at a named boundary. */
-function nextSolarTransitions(input,reading,current,branchAnchors){
+/** Compare the chronologically earlier and later sides of one solar boundary. */
+function solarTransitionAt(reading,anchors,level,atUtc,beforeClock,afterClock){
+ const a=beforeClock?.[level],b=afterClock?.[level];
+ if(!a||!b)return {status:'outside-supported-range',atUtc,before:a?.pillar??null,after:b?.pillar??null,positions:null};
+ if(a.endExclusiveUtc!==atUtc||b.startUtc!==atUtc)throw Error('Inconsistent solar-period boundary for '+level+'.');
+ if(beforeClock.wolun.endExclusiveUtc!==atUtc||afterClock.wolun.startUtc!==atUtc){
+  throw Error('Inconsistent month alignment at '+level+' boundary.');
+ }
+ const first=timingPeriodEvidenceFor(reading,a.pillar),second=timingPeriodEvidenceFor(reading,b.pillar);
+ const changes=Object.fromEntries(positions.map(position=>[position,
+  Object.fromEntries(axes.map(axis=>[axis,structuralChange(first[position][axis],second[position][axis])]))]));
+ const annualContext=level==='wolun'?{
+  status:beforeClock.seun.year===afterClock.seun.year?'unchanged':'changes-together',
+  before:beforeClock.seun.pillar,after:afterClock.seun.pillar,
+ }:null;
+ return {status:'compared',atUtc,before:a.pillar,after:b.pillar,positions:changes,annualContext,
+  roleTransition:solarRoleTransition(reading,a.pillar,b.pillar),
+  branchGroupTransition:branchGroupTransition(anchors,a.pillar,b.pillar),
+  concurrentSolarTransition:concurrentSolarTransition(anchors,beforeClock,afterClock)};
+}
+
+function nextSolarTransitions(input,reading,current,anchors){
  const year=current.seun.year+1;
  const atLast=current.wolun.ordinal===12;
  const monthYear=current.wolun.cycleYear+(atLast?1:0);
  const next=chart({...input,seunYear:year<=2099?year:'',
   wolunYear:monthYear<=2099?monthYear:'',wolunOrdinal:monthYear<=2099?(atLast?1:current.wolun.ordinal+1):''});
- return Object.fromEntries(['seun','wolun'].map(level=>{
-  const a=current[level],b=next[level];
-  const stamp=a.endExclusiveUtc;
-  if(!b)return [level,{status:'outside-supported-range',atUtc:stamp,before:a.pillar,after:null,positions:null}];
-  if(b.startUtc!==stamp)throw Error('Inconsistent solar-period boundary for '+level+'.');
-  const first=timingPeriodEvidenceFor(reading,a.pillar),second=timingPeriodEvidenceFor(reading,b.pillar);
-  const changes=Object.fromEntries(positions.map(position=>[position,
-   Object.fromEntries(axes.map(axis=>[axis,structuralChange(first[position][axis],second[position][axis])]))]));
-  // A monthly transition may share Ipchun, or occur within an unchanged annual context.
-  const annualContext=level==='wolun'?(stamp===current.seun.endExclusiveUtc?
-   {status:next.seun?'changes-together':'outside-supported-range',before:current.seun.pillar,after:next.seun?.pillar??null}:
-   {status:'unchanged',before:current.seun.pillar,after:current.seun.pillar}):null;
-  // For an annual transition, use the final month of the current solar year and
-  // the first month of the next, not the month at the original observation.
-  const beforeClock={seun:current.seun,wolun:level==='wolun'?a:wolunFor(a.year,12)};
-  const afterClock={seun:level==='seun'?b:annualContext.status==='changes-together'?next.seun:current.seun,
-   wolun:level==='wolun'?b:wolunFor(b.year,1)};
-  if(beforeClock.wolun.endExclusiveUtc!==stamp||afterClock.wolun.startUtc!==stamp){
-   throw Error('Inconsistent month alignment at '+level+' boundary.');
-  }
-  const concurrent=concurrentSolarTransition(branchAnchors,beforeClock,afterClock);
-  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes,annualContext,roleTransition:solarRoleTransition(reading,a.pillar,b.pillar),branchGroupTransition:branchGroupTransition(branchAnchors,a.pillar,b.pillar),concurrentSolarTransition:concurrent}];
- }));
+ return {
+  seun:solarTransitionAt(reading,anchors,'seun',current.seun.endExclusiveUtc,
+   {seun:current.seun,wolun:wolunFor(current.seun.year,12)},
+   next.seun?{seun:next.seun,wolun:wolunFor(year,1)}:null),
+  wolun:solarTransitionAt(reading,anchors,'wolun',current.wolun.endExclusiveUtc,current,
+   next.wolun?{seun:atLast?next.seun:current.seun,wolun:next.wolun}:null),
+ };
+}
+
+/** Show the boundary already crossed to enter each current period. */
+function enteredSolarTransitions(input,reading,current,anchors){
+ const year=current.seun.year-1;
+ const previousSeun=year>=1901?chart({...input,seunYear:year}).seun:null;
+ const previousYear=previousSeun?{seun:previousSeun,wolun:wolunFor(year,12)}:null;
+ const previousMonth=current.wolun.ordinal===1?previousYear:{
+  seun:current.seun,wolun:wolunFor(current.wolun.cycleYear,current.wolun.ordinal-1),
+ };
+ return {
+  seun:solarTransitionAt(reading,anchors,'seun',current.seun.startUtc,previousYear,
+   {seun:current.seun,wolun:wolunFor(current.seun.year,1)}),
+  wolun:solarTransitionAt(reading,anchors,'wolun',current.wolun.startUtc,previousMonth,current),
+ };
 }
 
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
@@ -390,5 +409,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors),enteredSolarTransitions:enteredSolarTransitions(input,reading,timing,branchAnchors)};
 }
