@@ -1520,6 +1520,9 @@ function renderDailySignal(signal,slot){
    'Not enough confirmed birth signs';
  card.append(node('p',headline),node('p','This counts where the day touches the birth chart. A higher score means more matched locations, not a better or worse day.','marker-lens'));
  if(signal.status==='partial')card.append(node('p','Overall score withheld; some birth signs are unresolved.','marker-lens'));
+ const lesson=node('a','See how two days can have the same score','theory-link');
+ lesson.href='ilun.html#activation-score';
+ card.append(lesson);
  const details=node('details',null,'tg-trace');
  details.append(node('summary','See the eight checks'));
  const rules=node('ul');
@@ -1816,6 +1819,9 @@ function showRelationshipTemperature(value){
  };
  card.append(title,node('p',text[value.tone]),node('p','A shorthand for the chart comparison, not a measure of affection or a compatibility rating.','marker-lens'));
  if(!value.complete)card.append(node('p',value.known+' of '+value.total+' checks could be made. Unchecked comparisons are not negative evidence.','marker-lens'));
+ const lesson=node('a','Read a worked relationship example','theory-link');
+ lesson.href='relationship-temperature.html#worked';
+ card.append(lesson);
  const details=node('details',null,'tg-trace');
  details.append(node('summary','See what shapes the temperature'));
  for(const [lane,label] of [['warmth','Warmth cues'],['adjustment','Adjustment cues']]){
