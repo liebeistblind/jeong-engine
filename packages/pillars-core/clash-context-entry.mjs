@@ -134,7 +134,18 @@ function renderPairEvidence(pair,container){
  }else{
   const rows=el('dl');
   for(const [title,items] of [['Structural matches',pair.structural],['Symbolic markers',pair.symbolic]]){
-   rows.append(el('dt',title),el('dd',items.map(x=>x.label+' ('+x.leftSign+' / '+x.rightSign+')').join('; ')||'None'));
+   const ruleList=el('dd');
+   if(!items.length)ruleList.textContent='None';
+   for(const [index,rule] of items.entries()){
+    if(index)ruleList.append('; ');
+    const link=el('a',rule.label);
+    link.href='natal-interactions.html#'+rule.id;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.setAttribute('aria-label',rule.label+' rule table (opens in a new tab)');
+    ruleList.append(link,' ('+rule.leftSign+' / '+rule.rightSign+')');
+   }
+   rows.append(el('dt',title),ruleList);
   }
   container.append(rows);
  }

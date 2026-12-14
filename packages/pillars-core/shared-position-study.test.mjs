@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chart} from './index.mjs';
+import {readFileSync} from 'node:fs';
+import {NATAL_INTERACTION_RULES} from './natal-interactions.mjs';
 import {CLASH_PRESETS} from './clash-context-presets.mjs';
 import {compareSharedPositions,compareParallelPositions} from './shared-position-study.mjs';
 
@@ -114,4 +116,12 @@ test('The parallel workshop keeps simultaneous year clash and day harmony separa
  assert.deepEqual(labels(report.day),[['six-harmony','Jin','Yu']]);
  assert.equal(report.month.left.status,'ambiguous');
  assert.equal(report.hour.left.status,'unavailable');
+});
+
+test('Every visible cross-chart pair rule links to its own theory table or chapter',()=>{
+ const reference=readFileSync(new URL('../../docs/natal-interactions.html',import.meta.url),'utf8');
+ const anchors=new Set(Array.from(reference.matchAll(/\bid="([^"]+)"/g),match=>match[1]));
+ const visiblePairs=NATAL_INTERACTION_RULES.filter(rule=>rule.signs.length===2&&rule.id!=='hidden-combination');
+ assert.ok(visiblePairs.length>0);
+ for(const rule of visiblePairs)assert.ok(anchors.has(rule.id),rule.id);
 });
