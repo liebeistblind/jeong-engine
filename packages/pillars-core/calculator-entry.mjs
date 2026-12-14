@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge } from './index.mjs';
+import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -1004,7 +1004,7 @@ function renderPeriodCheonbok(info,slot){
 
 function resetWolunResult(){
  get('wolun-layer').hidden=true;
- for(const id of ['wolun-periods','wolun-pillar-fields','wolun-marker'])get(id).replaceChildren();
+ for(const id of ['wolun-periods','wolun-pillar-fields','wolun-marker','wolun-civil-months'])get(id).replaceChildren();
 }
 
 function renderSolarMonthSequence(info,show,input){
@@ -1055,6 +1055,32 @@ function renderSeun(info,zone,input){
  get('seun-layer').hidden=false;
 }
 
+function renderWolunCivilMonths(info,zone){
+ const panel=node('details',null,'calendar-trace wolun-civil-months');
+ const {months,startLocalDate,lastLocalDate}=civilMonthsForWolun(info.cycleYear,info.ordinal,zone);
+ panel.append(node('summary','Browse the Gregorian calendar for this interval'),
+  node('p','Touches local civil dates '+startLocalDate+' through '+lastLocalDate+' in '+zone+
+   '. Each link opens the whole Gregorian month, including days outside this solar interval.'));
+ const controls=node('div',null,'daily-calendar-controls');
+ for(const {month,available} of months){
+  if(!available){
+   controls.append(node('small',month+' is outside the daily calendar range (1901–2099).'));
+   continue;
+  }
+  const button=node('button','Open '+month+' in the daily calendar');
+  button.type='button';button.setAttribute('aria-controls','daily-calendar-layer');
+  button.addEventListener('click',()=>{
+   if(!dailyCalendarContext)return;
+   if(dailyMonth.value!==month)dailySelectedDate=null;
+   dailyMonth.value=month;showDailyCalendar();
+   const heading=get('daily-calendar-title');
+   heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+  });
+  controls.append(button);
+ }
+ panel.append(controls);get('wolun-civil-months').append(panel);
+}
+
 function renderWolun(info,zone){
  if(!info)return;
  const slot=get('wolun-periods');
@@ -1065,6 +1091,7 @@ function renderWolun(info,zone){
  renderPeriodCheonbok(info,get('wolun-marker'));
  renderObservedPillarFields(info.pillar,info.fields,get('wolun-pillar-fields'),'Solar-month');
  renderPeriodRows(info,slot,'monthly','periodSign');
+ renderWolunCivilMonths(info,zone);
  get('wolun-layer').hidden=false;
 }
 
