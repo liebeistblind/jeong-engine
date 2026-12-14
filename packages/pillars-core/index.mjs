@@ -1,3 +1,4 @@
+import {gregorianToKoreanLunar} from './korean-lunar.mjs';
 import {hiddenStemVisibility} from './hidden-stem-visibility.mjs';
 import {dayStemRootEvidence} from './day-stem-roots.mjs';
 import {commonNatalPositions} from './natal-confirmation.mjs';
@@ -371,6 +372,31 @@ export function ilunFor(date,time='',zone='Asia/Seoul',dayRule='midnight',fold='
  return {profile:ILUN_PROFILE,date,time:reference,timeMode:time?'entered':'local-noon',zone,dayRule,
   observationUtc:new Date(at).toISOString(),pillar:pair(i%10,i%12)};
 }
+export const DAILY_CALENDAR_PROFILE='kr-civil-month-noon-calendar@1';
+
+/** Gregorian month in the chosen civil zone; noon is a day-cell convention, not birth time. */
+export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight'}={}){
+ if(!Number.isInteger(year)||year<1901||year>2099||!Number.isInteger(month)||month<1||month>12){
+  fail('Choose a Gregorian calendar month from 1901 through 2099.');
+ }
+ if(!TZ.has(zone))fail('Select a supported time zone.');
+ if(!['midnight','late-rat'].includes(dayRule))fail('Choose a supported day boundary.');
+ const count=new Date(Date.UTC(year,month,0)).getUTCDate();
+ const days=Array.from({length:count},(_,i)=>{
+  const day=i+1, wall=Date.UTC(year,month-1,day);
+  const date=new Date(wall).toISOString().slice(0,10);
+  const noonCandidates=utcOptions(date,'12:00',zone);
+  const record=noonCandidates.length===1?ilunFor(date,'',zone,dayRule):null;
+  let lunar,lunarStatus;
+  try{({lunar,status:lunarStatus}=gregorianToKoreanLunar(date));}
+  catch{lunar=null;lunarStatus='conversion-unavailable';}
+  return {date,day,weekday:new Date(wall).getUTCDay(),lunar,lunarStatus,
+   status:record?'computed':noonCandidates.length?'noon-repeated':'noon-unavailable',
+   observationUtc:record?.observationUtc??null,pillar:record?.pillar??null};
+ });
+ return {profile:DAILY_CALENDAR_PROFILE,year,month,zone,dayRule,referenceTime:'12:00',days};
+}
+
 /** Locate all three observation periods on one recorded civil clock. */
 export function timingAt({date,time='',zone='Asia/Seoul',dayRule='midnight',fold=''}={}){
  const ilun=ilunFor(date,time,zone,dayRule,fold);
