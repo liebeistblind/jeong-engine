@@ -262,6 +262,7 @@ function renderDayStemMarkers(markers){
    gugin:['Gugin · State Seal','gugin.html','國印貴人'],
    bokseong:['Bokseong · Fortune Star','bokseong.html','福星貴人'],
    cheongwan:['Cheongwan · Heavenly Officer','cheongwan.html','天官貴人'],
+   'gwan-gwi-hakgwan':['Gwan-gwi Hakgwan · Study and Office','gwan-gwi-hakgwan.html','官貴學館'],
    geollok:['Geollok · Established Role','geollok.html','建祿'],
    taeguk:['Taeguk · Great Pivot','taeguk.html','太極貴人'],
    mungok:['Mungok · Literary Expression','mungok.html','文曲貴人'],
@@ -289,6 +290,21 @@ function renderDayStemMarkers(markers){
    rows.append(node('dt',position),node('dd',target?target.branch+(target.match?' · Match':' · No match'):'Unknown'));
   }
   card.append(rows);
+  if(marker.comparisons){
+   const comparison=node('details',null,'tg-trace');
+   comparison.append(node('summary','Compare teaching rosters'));
+   for(const [index,view] of marker.comparisons.entries()){
+    const box=node('div');
+    box.append(node('h4',index===0?'Hae for Earth':'Sin for Earth'));
+    box.append(node('p','Target: '+view.branches[0],'marker-lens'));
+    const list=node('dl',null,'hidden-roles');
+    for(const [position,target] of Object.entries(view.byPillar)){
+     list.append(node('dt',position),node('dd',target?target.branch+(target.match?' · Match':' · No match'):'Unknown'));
+    }
+    box.append(list);comparison.append(box);
+   }
+   card.append(comparison);
+  }
   result.append(card);
  }
  get('day-stem-markers').hidden=false;

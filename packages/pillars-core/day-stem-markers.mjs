@@ -164,9 +164,36 @@ export function cheongwanFor(stem){
  return {id:'cheongwan',profile:CHEONGWAN_PROFILE,anchor:{position:'day',stem},branches:[target]};
 }
 
+export const GWAN_GWI_HAKGWAN_PROFILES=Object.freeze({
+ fixed:'kr-gwan-gwi-hakgwan-fixed@1',
+ readingEarthHae:'kr-gwan-gwi-hakgwan-reading-earth-hae@1',
+ readingEarthSin:'kr-gwan-gwi-hakgwan-reading-earth-sin@1',
+});
+const gwanGwiStems=['Gap','Eul','Byeong','Jeong','Mu','Gi','Gyeong','Sin','Im','Gye'];
+const gwanGwiRosters=new Map([
+ [GWAN_GWI_HAKGWAN_PROFILES.fixed,['Sa','Sa','Sin','Sin','Hae','Hae','In','In','Sin','Sin']],
+ [GWAN_GWI_HAKGWAN_PROFILES.readingEarthHae,['Sa','Sa','Sin','Sin','Hae','Hae','In','In','In','In']],
+ [GWAN_GWI_HAKGWAN_PROFILES.readingEarthSin,['Sa','Sa','Sin','Sin','Sin','Sin','In','In','In','In']],
+]);
+export function gwanGwiHakgwanFor(stem,profile=GWAN_GWI_HAKGWAN_PROFILES.fixed){
+ const index=gwanGwiStems.indexOf(stem);
+ if(index<0)throw new RangeError('Unknown day stem: '+stem);
+ const roster=gwanGwiRosters.get(profile);
+ if(!roster)throw new RangeError('Unknown Gwan-gwi Hakgwan profile: '+profile);
+ return {id:'gwan-gwi-hakgwan',profile,anchor:{position:'day',stem},branches:[roster[index]]};
+}
+function markerAtPositions(marker,pillars){
+ return {...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
+   [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null]))};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem),binFor(pillars.day.stem),guginFor(pillars.day.stem),bokseongFor(pillars.day.stem),cheongwanFor(pillars.day.stem)].map(marker=>({
-  ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
-   [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
- }));
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem),binFor(pillars.day.stem),guginFor(pillars.day.stem),bokseongFor(pillars.day.stem),cheongwanFor(pillars.day.stem),gwanGwiHakgwanFor(pillars.day.stem)].map(marker=>{
+  const result=markerAtPositions(marker,pillars);
+  if(marker.id==='gwan-gwi-hakgwan'){
+   result.comparisons=[GWAN_GWI_HAKGWAN_PROFILES.readingEarthHae,GWAN_GWI_HAKGWAN_PROFILES.readingEarthSin]
+    .map(profile=>markerAtPositions(gwanGwiHakgwanFor(pillars.day.stem,profile),pillars));
+  }
+  return result;
+ });
 }

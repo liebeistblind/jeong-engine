@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.0 — Gwan-gwi Hakgwan
+
+- Keep the fixed Korean Gwan-gwi Hakgwan rule and two teaching comparisons independent, with a single target per roster.
+
 ## 0.43.0 — Cheongwan
 
 - Report the ten named Cheongwan day-stem lookups and distinguish the branch lookup from the Ten Gods Direct Officer role.
