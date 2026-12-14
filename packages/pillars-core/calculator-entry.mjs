@@ -1386,6 +1386,14 @@ function dailySignalChange(view){
  }
  if(view.a.possibleScoreRange||view.b.possibleScoreRange)block.append(node('p','The bounds leave birth signs unchecked. They are not a score or a list of all attainable totals.','marker-lens'));
  const {delta}=view;
+ if(delta===null){
+  const shared=view.shared;
+  const line=shared?'Among the same '+shared.checked+' confirmed birth '+(shared.checked===1?'sign':'signs')+
+   ', A has '+shared.matchedA+' '+(shared.matchedA===1?'match':'matches')+' and B has '+shared.matchedB+' '+
+   (shared.matchedB===1?'match':'matches')+'. These are not full scores.':
+   'There are no confirmed birth signs in common to compare.';
+  block.append(node('p',line,'marker-lens'));
+ }
  const direction=delta>0?'more':'fewer';
  const changed=view.positions.filter(x=>x.status==='only-a'||x.status==='only-b');
  block.append(node('p',delta===null?'No overall change shown because some birth signs are unresolved.':
