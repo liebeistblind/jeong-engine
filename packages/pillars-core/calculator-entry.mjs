@@ -1526,6 +1526,37 @@ const analysisResults=get('layered-timing-results');
 const timingLabels={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
 const timingFrames={daeun:'Ten-year flow',seun:'Yearly theme',wolun:'Monthly pattern',ilun:'Daily reading'};
 
+function appendTimingBounds(value,bounds,zone){
+ if(!bounds)return;
+ const details=node('details',null,'tg-trace');
+ details.append(node('summary','When this period changes'));
+ const age=x=>x.toFixed(2);
+ if(bounds.kind==='solar-term-interval'){
+  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+   hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+  const interval=node('dl',null,'birth-date-pair');
+  const line=(label,iso)=>{
+   const stamp=node('time',fmt.format(new Date(iso)));
+   stamp.dateTime=iso;
+   const dd=node('dd');dd.append(stamp);interval.append(node('dt',label),dd);
+  };
+  line('Starts at the solar term',bounds.startUtc);
+  line('Next period starts',bounds.endExclusiveUtc);
+  details.append(interval);
+ }else if(bounds.kind==='civil-day-rule'){
+  details.append(node('p','Local date '+bounds.date+' in '+bounds.zone+'. '+
+   (bounds.rule==='late-rat'?'With Late Rat, the daily pillar advances at 23:00.':'The daily pillar advances at local midnight.')));
+ }else if(bounds.kind==='modeled-age'){
+  details.append(node('p','Estimated start age '+age(bounds.startAgeYears)+'; the next decade starts around age '+age(bounds.endAgeYearsExclusive)+'.'));
+ }else if(bounds.kind==='modeled-age-range'){
+  const {min,max}=bounds.startAgeYears;
+  details.append(node('p','Estimated start age '+age(min)+' to '+age(max)+'. The birth time is unknown, so there is no single start age.'));
+ }else{
+  details.append(node('p','The sequence is known but the start age cannot be estimated from the information entered.'));
+ }
+ value.append(details);
+}
+
 function appendTimingRoles(pillars,layer){
  const trace=layer.roleTrace;
  if(!trace)return;
@@ -1584,6 +1615,7 @@ analysisForm.addEventListener('submit',event=>{
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const value=node('dd',name+reference);
    appendTimingRoles(value,layer);
+   appendTimingBounds(value,layer.bounds,zone);
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
   analysisResults.append(pillars);
