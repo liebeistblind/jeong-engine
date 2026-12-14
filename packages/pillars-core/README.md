@@ -198,3 +198,7 @@ For each single solar-term bracket, Forward measures to the next term and Revers
 `gregorianToKoreanLunar(date)` returns the Korean lunar date for a Gregorian civil label. It does not use the birth time zone to change that label. Regular and leap months differ; an unavailable lunar label does not remove a valid Gregorian chart. The runtime's Dangi calendar convention is recorded and the lunar range is 1901 through 2050.
 
 `chart(input).birthClock` records the entered civil date and time, zone, resolved UTC instant and exact offset when known, and the selected occurrence of a repeated time. The 23:00 convention can advance the date used for the Day Pillar without changing the birth date on either calendar. A blank time does not produce a guessed instant or UTC offset. The zone offset relies on historical civil time records; no longitude or apparent-solar correction is applied.
+
+### Daily pillar calendar
+
+`dailyCalendarFor({year,month,zone,dayRule,natalDayStem})` creates the ordered Gregorian civil days of a month. Each row contains a weekday, any available Korean lunar label (including the leap flag) and the day pillar at a unique local noon. A missing or repeated noon is disclosed rather than resolved by guessing. Solar terms are placed by their actual local dates and marked as a solar-month boundary or middle term; displaying the middle terms has no effect on natal month calculation. If a confirmed natal stem is provided, the day stem and the branch principal hidden stem can each be compared with it for separate Ten Gods labels.
