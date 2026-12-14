@@ -89,3 +89,7 @@ Reference: [IANA Asia time-zone rules](https://github.com/eggert/tz/blob/main/as
 ### Historical civil offsets
 
 The time entry remains minute-resolution, but the engine keeps the runtime's offset seconds when that minute is mapped to UTC. In the [historical IANA Asia records](https://data.iana.org/time-zones/tzdb/asia), 12:00 local in Kolkata in 1901 maps to 06:38:50 UTC; in Kathmandu in 1910 it maps to 06:18:44 UTC. Modern zones with integral-minute offsets are unaffected. The input field does not assert that a historical record supplied seconds.
+
+### Daeun with an unresolved birth day
+
+If every chart candidate has the same month pillar, Daeun returns one shared sequence even when the natal chart is unresolved. It returns no start age without a birth instant. When the possible day stems differ, the periods have no Cheonbok marker and dayStemUnavailable is true. If the possible month pillars differ, Daeun returns chart-unresolved with no periods.

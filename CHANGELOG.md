@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.53.0 · Keep the shared Daeun sequence
+
+- If an unknown birth hour changes the possible day but leaves the month pillar fixed, show the common Daeun sequence without estimated ages or markers that depend on the day stem.
+- If the possible months differ, explain why no single sequence is available.
+
 ## 0.52.0 — Explain unresolved birth dates
 
 - Name the solar-term and chosen day-boundary cutovers behind alternate charts without choosing an hour that was not supplied.

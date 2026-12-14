@@ -116,7 +116,7 @@ function noTime(date,zone,dayRule){
   }
   const values=[...choices.values()];
   const alternatives=values.length===1?[]:values.map(p=>({year:p.year.pillar,month:p.month.pillar,day:p.day.pillar}));
-  return {pillars:values.length===1?values[0]:null,alternatives,
+  return {pillars:values.length===1?values[0]:null,alternatives,candidates:values,
     unknownClock:{hasAlternatives:alternatives.length>0,changes:changes.sort((a,b)=>a.atUtc.localeCompare(b.atUtc))}};
 }
 export const BRANCH_LABELS=Object.freeze(Object.fromEntries(BRANCHES.map(([name,character])=>[name,character])));
@@ -164,6 +164,11 @@ function summarize(pillars){
   return {visibleSigns:list.length*2,phases,polarity};
 }
 export const DAEUN_PROFILE='kr-daeun-directed-term-distance@1';
+function commonDaeunAnchor(candidates){
+  const first=candidates[0];
+  if(!first||!candidates.every(p=>p.month.pillar===first.month.pillar))return null;
+  return {month:first.month,day:candidates.every(p=>p.day.stem===first.day.stem)?first.day:null};
+}
 function daeunLayer(pillars,direction,birthUtc,boundaries){
   if(!direction)return null;
   const step=direction==='forward'?1:-1;
@@ -176,10 +181,10 @@ function daeunLayer(pillars,direction,birthUtc,boundaries){
   const periods=Array.from({length:10},(_,i)=>{
     const period=pair(mod(stem+step*(i+1),10),mod(branch+step*(i+1),12));
     return {order:i+1,pillar:period,startsAtAgeYears:firstAgeYears===null?null:firstAgeYears+10*i,
-      cheonbok:cheonbokFor(pillars.day.stem,period.branch)};
+      cheonbok:pillars.day?cheonbokFor(pillars.day.stem,period.branch):null};
   });
   return {profile:DAEUN_PROFILE,direction,status:target?'estimated':'sequence-only',
-    monthPillar:month.pillar,
+    monthPillar:month.pillar,dayStemUnavailable:!pillars.day,
     boundary:target?{name:target.name,utc:new Date(target.at).toISOString(),distanceDays}:null,
     firstAgeYears,periods};
 }
@@ -268,8 +273,8 @@ export function chart(input){
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.52.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
-  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(null,daeunDirection,null,null),seun:seunLayer(null,annualYear),wolun:monthlyOverlay(null,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold),note:'Birth time is unknown and more than one chart is possible.'};
+  const base={version:'0.53.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
+  if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null),seun:seunLayer(null,annualYear),wolun:monthlyOverlay(null,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold),note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
   return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),dohwa:dohwaForChart(selection.pillars),yeokma:yeokmaForChart(selection.pillars),cheonmun:cheonmunForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),pillarPairMarkers:pillarPairMarkersForChart(selection.pillars,hyosinPrincipalFor),

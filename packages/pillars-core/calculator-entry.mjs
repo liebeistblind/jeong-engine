@@ -402,10 +402,16 @@ function renderDaeun(info,zone){
  if(!info)return;
  const slot=get('daeun-periods');
  const intro=get('daeun-context');
+ if(info.status==='chart-unresolved'){
+  intro.textContent='The possible birth times give different month pillars. No single Daeun sequence or starting age can be shown.';
+  get('daeun-layer').hidden=false;
+  return;
+ }
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  intro.textContent=(info.direction==='forward'?'Forward':'Reverse')+' from '+info.monthPillar+'. '+(info.boundary
   ?'Boundary: '+info.boundary.name+' ('+fmt.format(new Date(info.boundary.utc))+'), '+info.boundary.distanceDays.toFixed(2)+' days from birth. Three days correspond to one estimated year.'
-  :'Birth hour unknown; the sequence is shown without a start age.');
+    :'Birth hour unknown; the sequence is shown without a start age.')+
+  (info.dayStemUnavailable?' All candidates share this month pillar, but their day stems differ. Day-stem markers are withheld.':'');
  for(const p of info.periods){
   const card=node('article',null,'hidden-card');
   card.append(node('h3','Period '+p.order),node('p',p.pillar.pillar),
@@ -536,7 +542,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;

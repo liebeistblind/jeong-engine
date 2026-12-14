@@ -37,3 +37,36 @@ test('Daeun stepping wraps both components of the sexagenary cycle',()=>{
  assert.equal(r.monthPillar,'Gap Jin');
  assert.equal(r.periods[0].pillar.pillar,'Gye Myo');
 });
+
+test('When only the day is ambiguous, retain the shared Daeun sequence without birth-dependent claims',()=>{
+ for(const daeunDirection of ['forward','reverse']){
+  const opts={...input,dayRule:'late-rat',daeunDirection};
+  const unknown=chart({...opts,birthTime:''});
+  assert.equal(unknown.pillars,null);
+  assert.equal(unknown.natalInteractions,null);
+  assert.equal(unknown.alternatives.length,2);
+  const d=unknown.daeun;
+  assert.equal(d.status,'sequence-only');
+  assert.equal(d.monthPillar,'Jeong Myo');
+  assert.equal(d.firstAgeYears,null);
+  assert.equal(d.boundary,null);
+  assert.equal(d.dayStemUnavailable,true);
+  const asNames=r=>r.daeun.periods.map(p=>p.pillar.pillar);
+  assert.equal(d.periods.length,10);
+  assert.ok(d.periods.every(p=>p.startsAtAgeYears===null&&p.cheonbok===null));
+  for(const birthTime of ['22:59','23:00']){
+   const timed=chart({...opts,birthTime});
+   assert.deepEqual(asNames(unknown),asNames(timed));
+   assert.equal(timed.daeun.dayStemUnavailable,false);
+  }
+ }
+});
+
+test('A possible month change still withholds Daeun even if the birth day is shared',()=>{
+ const r=chart({birthDate:'2024-03-05',birthTime:'',zone:'Asia/Seoul',daeunDirection:'forward'});
+ assert.equal(r.unknownClock.changes[0].kind,'solar-term');
+ assert.equal(new Set(r.alternatives.map(p=>p.month)).size,2);
+ assert.equal(new Set(r.alternatives.map(p=>p.day)).size,1);
+ assert.equal(r.daeun.status,'chart-unresolved');
+ assert.deepEqual(r.daeun.periods,[]);
+});
