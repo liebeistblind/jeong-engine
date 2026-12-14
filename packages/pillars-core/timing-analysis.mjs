@@ -1,4 +1,4 @@
-import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,tenGodFor} from './index.mjs';
+import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,tenGodFor,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
@@ -259,6 +259,17 @@ function solarRoleTransition(reading,before,after){
    before:item(first),after:item(second)}];
  }))};
 }
+function concurrentSolarTransition(anchors,beforeLayers,afterLayers){
+ const before=concurrentSolarBranchGroups(beforeLayers,anchors),after=concurrentSolarBranchGroups(afterLayers,anchors);
+ const a=new Map(before.groups.map(group=>[branchGroupKey(group),group]));
+ const b=new Map(after.groups.map(group=>[branchGroupKey(group),group]));
+ return {before:before.observed,after:after.observed,coverage:before.coverage,
+  onlyBefore:[...a].filter(([key])=>!b.has(key)).map(([,group])=>group),
+  onlyAfter:[...b].filter(([key])=>!a.has(key)).map(([,group])=>group),
+  retained:[...a].filter(([key])=>b.has(key)).map(([key,group])=>({before:group,after:b.get(key)})),
+ };
+}
+
 /** Keep the natal chart fixed and switch one solar period at a named boundary. */
 function nextSolarTransitions(input,reading,current,branchAnchors){
  const year=current.seun.year+1;
@@ -278,7 +289,16 @@ function nextSolarTransitions(input,reading,current,branchAnchors){
   const annualContext=level==='wolun'?(stamp===current.seun.endExclusiveUtc?
    {status:next.seun?'changes-together':'outside-supported-range',before:current.seun.pillar,after:next.seun?.pillar??null}:
    {status:'unchanged',before:current.seun.pillar,after:current.seun.pillar}):null;
-  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes,annualContext,roleTransition:solarRoleTransition(reading,a.pillar,b.pillar),branchGroupTransition:branchGroupTransition(branchAnchors,a.pillar,b.pillar)}];
+  // For an annual transition, use the final month of the current solar year and
+  // the first month of the next, not the month at the original observation.
+  const beforeClock={seun:current.seun,wolun:level==='wolun'?a:wolunFor(a.year,12)};
+  const afterClock={seun:level==='seun'?b:annualContext.status==='changes-together'?next.seun:current.seun,
+   wolun:level==='wolun'?b:wolunFor(b.year,1)};
+  if(beforeClock.wolun.endExclusiveUtc!==stamp||afterClock.wolun.startUtc!==stamp){
+   throw Error('Inconsistent month alignment at '+level+' boundary.');
+  }
+  const concurrent=concurrentSolarTransition(branchAnchors,beforeClock,afterClock);
+  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes,annualContext,roleTransition:solarRoleTransition(reading,a.pillar,b.pillar),branchGroupTransition:branchGroupTransition(branchAnchors,a.pillar,b.pillar),concurrentSolarTransition:concurrent}];
  }));
 }
 

@@ -352,3 +352,23 @@ test('Concurrent solar periods distinguish two contributions, duplication and mi
  assert.deepEqual(missing.coverage,{checked:3,total:4});
  assert.deepEqual(compare('2024-04-18','10:10').groups,[]); // Jin is not two distinct group branches.
 });
+
+test('Simultaneous year and month comparisons use the months immediately at each cutover',()=>{
+ const birth={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const compare=(date,time='12:00')=>analyzeTimingLayers(birth,{date,time});
+ const july=compare('2024-07-18').nextSolarTransitions.wolun;
+ const projection=july.concurrentSolarTransition;
+ assert.deepEqual(projection.before,{seun:'Jin',wolun:'Mi'});
+ assert.deepEqual(projection.after,{seun:'Jin',wolun:'Sin'});
+ const both=projection.onlyAfter.find(g=>g.id==='three-harmony');
+ assert.equal(both.status,'both-solar-layers-needed');
+ assert.deepEqual(projection.onlyBefore,[]);
+ assert.deepEqual(compare('2024-08-07','09:09').longFlow.concurrentSolarGroups.groups,[]);
+ assert.deepEqual(compare('2024-08-07','09:10').longFlow.concurrentSolarGroups.groups,[both]);
+ const january=compare('2024-01-18').nextSolarTransitions;
+ assert.equal(january.seun.atUtc,january.wolun.atUtc);
+ assert.deepEqual(january.seun.concurrentSolarTransition,january.wolun.concurrentSolarTransition);
+ const annualFromJuly=compare('2024-07-18').nextSolarTransitions.seun.concurrentSolarTransition;
+ assert.deepEqual(annualFromJuly.before,{seun:'Jin',wolun:'Chuk'});
+ assert.deepEqual(annualFromJuly.after,{seun:'Sa',wolun:'In'});
+});
