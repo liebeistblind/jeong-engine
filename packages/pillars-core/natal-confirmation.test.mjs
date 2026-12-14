@@ -126,3 +126,32 @@ test('The reading guide compares layers with different prerequisites on two unre
  assert.ok(unresolved.confirmedHiddenStems.byPillar.year);
  assert.deepEqual(Object.keys(unresolved.confirmedVoidBranches.views),['year']);
 });
+
+test('Confirmed signs, branch markers, Gongmang and Cheonbok agree with sampled times',()=>{
+ const clocks=Array.from({length:48},(_,i)=>String(Math.floor(i/2)).padStart(2,'0')+(i%2?':30':':00'));
+ for(const [birthDate,dayRule] of cases){
+  const input={...common,birthDate,dayRule};
+  const partial=chart(input);
+  for(const birthTime of clocks){
+   const full=chart({...input,birthTime});
+   const timedPillars=full.pillars;
+   for(const [position,signs] of Object.entries(partial.candidateAgreement.signs)){
+    if(position==='hour')continue;
+    for(const kind of ['stem','branch'])if(signs[kind].value!==null){
+     assert.equal(signs[kind].value,timedPillars[position][kind],birthDate+' '+birthTime+' '+position+' '+kind);
+    }
+   }
+   for(const [ref,view] of Object.entries(partial.confirmedBranchMarkers?.views??{})){
+    assert.equal(view.anchor,full.twelveSpirits.views[ref].anchor);
+    for(const [p,row] of Object.entries(view.byPillar))if(row)assert.deepEqual(row,full.twelveSpirits.views[ref].byPillar[p]);
+   }
+   for(const [ref,view] of Object.entries(partial.confirmedVoidBranches.views)){
+    assert.deepEqual(view.branches,full.voidBranches.views[ref].branches);
+    for(const [p,row] of Object.entries(view.byPillar))if(row)assert.deepEqual(row,full.voidBranches.views[ref].byPillar[p]);
+   }
+   for(const name of ['seun','wolun','ilun']){
+    if(partial[name].confirmedCheonbok)assert.deepEqual(partial[name].confirmedCheonbok,full[name].cheonbok);
+   }
+  }
+ }
+});
