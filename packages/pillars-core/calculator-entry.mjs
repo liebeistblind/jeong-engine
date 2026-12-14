@@ -2144,7 +2144,15 @@ function showCrossChartBranchGroups(groups){
  for(const [key,base,other] of [['aWithB','A','B'],['bWithA','B','A']]){
   const source=groups[key],block=node('div');block.dataset.crossChartBranchGroup=key;
   block.append(node('h4','Chart '+base+' as the base; Chart '+other+' as the other chart'));
-  if(!source.groups.length)block.append(node('p','No supported group among the confirmed branches.','marker-lens'));
+  const {status,total,checked,unchecked}=source.coverage;
+  const line=node('p','Checked '+checked+' of '+total+' possible position triples'+(unchecked?'; '+unchecked+' could not be checked.':'.'),'marker-lens');
+  line.dataset.crossChartCoverage=status;block.append(line);
+  if(!source.groups.length){
+   const empty=status==='fully-checked'?'All possible position triples were checked; none matches a supported group.':
+    status==='unchecked'?'Not enough confirmed branches to check a group.':
+     'No supported group among the confirmed branches. The unchecked positions remain open.';
+   block.append(node('p',empty,'marker-lens'));
+  }
   if(source.groups.length){
    const list=node('ul');
    for(const group of source.groups){
