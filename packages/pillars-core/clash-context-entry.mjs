@@ -82,6 +82,8 @@ const shareLink=document.querySelector('#study-share'), shareNote=document.query
 const customCharts={A:null,B:null};
 const customForm=document.querySelector('#custom-chart');
 const customTarget=customForm.elements.namedItem('target');
+const customError=document.querySelector('#custom-chart-error');
+function clearCustomError(){customError.hidden=true;customError.textContent='';}
 const customSubmit=customForm.querySelector('button[type="submit"]');
 const customClear=document.querySelector('#custom-clear'),customState=document.querySelector('#custom-chart-state');
 function syncCustomStatus(){
@@ -91,6 +93,7 @@ function syncCustomStatus(){
  customState.textContent=['A','B'].map(letter=>'Chart '+letter+': '+(customCharts[letter]?'custom input':'example')).join(' · ');
 }
 function syncCustomForm(){
+ clearCustomError();
  const side=customTarget.value, saved=customCharts[side];
  const defaults={birthDate:'',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',fold:''};
  for(const [key,value] of Object.entries(defaults))customForm.elements.namedItem(key).value=saved?.[key]??value;
@@ -166,6 +169,7 @@ second.addEventListener('change',()=>{customCharts.B=null;if(customTarget.value=
 focus.addEventListener('change',render);
 lens.addEventListener('change',render);
 customTarget.addEventListener('change',syncCustomForm);
+customForm.addEventListener('input',clearCustomError);
 customClear.addEventListener('click',()=>{
  customCharts[customTarget.value]=null;
  syncCustomForm();
@@ -176,7 +180,15 @@ customForm.addEventListener('submit',event=>{
  event.preventDefault();
  const {target,...date}=Object.fromEntries(new FormData(customForm));
  if(target!=='A'&&target!=='B')return;
- customCharts[target]={name:'Custom date',...date};
+ clearCustomError();
+ const candidate={name:'Custom date',...date};
+ const checked=readChart(candidate);
+ if(checked.error){
+  customError.textContent=(checked.error.message||'Check the birth date and time.')+' Chart '+target+' was not changed.';
+  customError.hidden=false;
+  return;
+ }
+ customCharts[target]=candidate;
  render();
 });
 syncCustomForm();
