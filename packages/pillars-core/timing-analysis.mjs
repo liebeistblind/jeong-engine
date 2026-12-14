@@ -57,6 +57,19 @@ function daeunReferenceBounds(daeun,period){
   endAgeYearsExclusive:{min:range.minYears+offset+10,max:range.maxYears+offset+10}};
 }
 
+// Keep this modeling scale separate from legal/civil birthday age and Gregorian year labels.
+const elapsedYearMs=365.2425*86400000;
+function daeunObservationFit(bounds,birthUtc,observationUtc){
+ if(!bounds)return null;
+ if(!birthUtc||bounds.kind!=='modeled-age')return {status:'withheld',modeledAgeYears:null};
+ const age=(Date.parse(observationUtc)-Date.parse(birthUtc))/elapsedYearMs;
+ const common={modeledAgeYears:age,yearDays:365.2425};
+ if(age<0)return {...common,status:'before-birth'};
+ if(age<bounds.startAgeYears)return {...common,status:'before-reference'};
+ if(age>=bounds.endAgeYearsExclusive)return {...common,status:'after-reference'};
+ return {...common,status:'within-reference'};
+}
+
 function compareAxis(reading,position,axis,period){
  const pillar=reading.pillars?.[position];
  const candidate=reading.candidateAgreement?.signs?.[position]?.[axis];
@@ -128,10 +141,11 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const reading=chart({...input,daeunDirection:direction});
  const timing=alignedNatalPeriods({...input,ilunDate:observation.date,ilunTime:observation.time??'',ilunFold:observation.fold??''});
  const chosen=reading.daeun?.periods.find(r=>r.order===order);
+ const chosenBounds=daeunReferenceBounds(reading.daeun,chosen);
  const layers={
   daeun:{
    status:!selected?'not-selected':chosen?'selected-reference':'withheld',
-   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:daeunReferenceBounds(reading.daeun,chosen),
+   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit:daeunObservationFit(chosenBounds,reading.birthClock?.utc,timing.observationUtc),
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{

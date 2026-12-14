@@ -136,3 +136,20 @@ test('Longer-horizon reflection keeps both role anchors instead of predicting or
  assert.equal(withheld.seun.status,'ambiguous-day-stem');
  assert.deepEqual(withheld.seun.questions,[]);
 });
+
+test('A selected Daeun remains a reference even when the observation falls outside its modeled ages',()=>{
+ const options={direction:'forward',order:3};
+ const recent=analyzeTimingLayers(birth,{date,time:'17:26'},options).layers.daeun;
+ assert.equal(recent.status,'selected-reference');
+ assert.equal(recent.observationFit.status,'within-reference');
+ assert.equal(recent.observationFit.yearDays,365.2425);
+ assert.ok(recent.observationFit.modeledAgeYears>29&&recent.observationFit.modeledAgeYears<30);
+ const other=analyzeTimingLayers(birth,{date},{...options,order:2}).layers.daeun;
+ assert.equal(other.order,2);
+ assert.equal(other.observationFit.status,'after-reference');
+ assert.equal(analyzeTimingLayers(birth,{date:'2010-06-01'},options).layers.daeun.observationFit.status,'before-reference');
+ assert.equal(analyzeTimingLayers(birth,{date:'1990-06-01'},options).layers.daeun.observationFit.status,'before-birth');
+ const unknown=analyzeTimingLayers({...birth,birthTime:''},{date},options).layers.daeun;
+ assert.equal(unknown.observationFit.status,'withheld');
+ assert.equal(unknown.observationFit.modeledAgeYears,null);
+});
