@@ -373,6 +373,7 @@ function renderMonthBranchMarkers(markers){
    cheondeok:['Cheondeok · Heavenly Virtue','cheondeok.html','天德貴人'],
    woldeok:['Woldeok · Monthly Virtue','woldeok.html','月德貴人'],
    cheonui:['Cheonui · Previous Branch','cheonui.html','天醫星'],
+   gochosal:['Gochosal · Seasonal Branch','gochosal.html','枯焦殺'],
   }[marker.id];
   const title=node('h3'),link=node('a',name,'theory-link');
   link.href=href;

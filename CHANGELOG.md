@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.0 — Gochosal
+
+- Expose the four solar-month groups in the fixed Gochosal branch lookup without merging it with the Twelve Spirits Wolsal label.
+
 ## 0.45.0 — Nakjeonggwan
 
 - Expose the fixed day-stem roster and the natal position of each match, without an accident or timing forecast.

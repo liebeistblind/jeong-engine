@@ -37,8 +37,20 @@ export function cheonuiFor(monthBranch){
  return {id:'cheonui',profile:CHEONUI_PROFILE,anchor:{position:'month',branch:monthBranch},target:{kind:'branch',sign}};
 }
 
+export const GOCHOSAL_PROFILE='kr-gochosal-contiguous-solar-months@1';
+const gochosalGroups=[
+ ['In Myo Jin','Sa'], ['Sa O Mi','Sin'], ['Sin Yu Sul','Hae'], ['Hae Ja Chuk','In'],
+];
+const gochosalTargets=new Map(gochosalGroups.flatMap(([months,target])=>
+ months.split(' ').map(month=>[month,target])));
+export function gochosalFor(monthBranch){
+ const sign=gochosalTargets.get(monthBranch);
+ if(!sign)throw Error('Unknown month branch: '+monthBranch);
+ return {id:'gochosal',profile:GOCHOSAL_PROFILE,anchor:{position:'month',branch:monthBranch},target:{kind:'branch',sign}};
+}
+
 export function monthBranchMarkersForChart(pillars){
- return [cheondeokFor,woldeokFor,cheonuiFor].map(resolve=>resolve(pillars.month.branch)).map(marker=>({
+ return [cheondeokFor,woldeokFor,cheonuiFor,gochosalFor].map(resolve=>resolve(pillars.month.branch)).map(marker=>({
   ...marker,
   byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>{
    if(!p)return [position,null];
