@@ -261,6 +261,7 @@ function renderDayStemMarkers(markers){
    bin:['Bin · Opposite Branch','bin.html','飛刃'],
    gugin:['Gugin · State Seal','gugin.html','國印貴人'],
    bokseong:['Bokseong · Fortune Star','bokseong.html','福星貴人'],
+   cheongwan:['Cheongwan · Heavenly Officer','cheongwan.html','天官貴人'],
    geollok:['Geollok · Established Role','geollok.html','建祿'],
    taeguk:['Taeguk · Great Pivot','taeguk.html','太極貴人'],
    mungok:['Mungok · Literary Expression','mungok.html','文曲貴人'],

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.0 — Cheongwan
+
+- Report the ten named Cheongwan day-stem lookups and distinguish the branch lookup from the Ten Gods Direct Officer role.
+
 ## 0.42.0 — Bokseong
 
 - Report the ten named Bokseong day-stem lookups without converting matches into prosperity or outcome claims.
