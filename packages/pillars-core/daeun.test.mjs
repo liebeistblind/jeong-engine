@@ -151,3 +151,26 @@ test('A solar cutover gives two conditional Daeun sequences, not one blended sta
   }
  }
 });
+
+test('Repeated Adelaide clock labels can belong to opposite Daeun cutover conditions',()=>{
+ // The civil clock repeats 02:04 around this real term. Comparing clock
+ // labels instead of instant offsets would put both readings on one side.
+ const base={birthDate:'2009-04-05',zone:'Australia/Adelaide'};
+ const close=(x,y)=>assert.ok(Math.abs(x-y)<1e-9);
+ for(const daeunDirection of ['forward','reverse']){
+  const input={...base,daeunDirection};
+  assert.throws(()=>chart({...input,birthTime:'02:04'}),/occurred twice/);
+  const {conditionalSequences:[before,after],cutover}=chart(input).daeun;
+  assert.equal(cutover.name,'Clear and Bright');
+  for(const [fold,alternative] of [['earlier',before],['later',after]]){
+   const dated=chart({...input,birthTime:'02:04',fold}).daeun;
+   assert.equal(dated.monthPillar,alternative.monthPillar);
+   assert.equal(dated.boundary.name,alternative.firstAgeRange.boundary.name);
+   const {minYears,maxYears}=alternative.firstAgeRange;
+   assert.ok(minYears-1e-9<=dated.firstAgeYears&&dated.firstAgeYears<=maxYears+1e-9);
+  }
+  assert.notEqual(before.monthPillar,after.monthPillar);
+  close((Date.parse(after.lastClockUtc)-Date.parse(before.firstClockUtc))/60000,1499);
+  close((Date.parse(after.firstClockUtc)-Date.parse(before.lastClockUtc))/60000,1);
+ }
+});
