@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections } from './index.mjs';
+import { chart,koreanLunarToGregorian,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -553,6 +553,47 @@ function renderDaeunDirectionStudy(input,zone,open){
    review.scrollIntoView({block:'center'});
   };
  }
+ function directionAgeStudy(section,group){
+  if(!Number.isFinite(group.forward.firstAgeYears)||!Number.isFinite(group.reverse.firstAgeYears))return;
+  const panel=node('details',null,'calendar-trace daeun-age-study');
+  panel.append(node('summary','Compare at the same modeled age'));
+  const help=node('p','Enter the same age for both directions. This compares modeled ages, not birthdays or predictions.');
+  const label=node('label','Modeled age (years) ');
+  const age=node('input'); age.type='number';age.min='0';age.step='any';age.placeholder='15';age.inputMode='decimal';
+  label.append(age);
+  const action=node('button','Compare age');action.type='button';
+  const status=node('p');status.setAttribute('role','status');
+  const result=node('div',null,'hidden-pillars');
+  panel.append(help,label,action,status,result);section.append(panel);
+  function render(){
+   const value=age.valueAsNumber;
+   result.replaceChildren();
+   if(!Number.isFinite(value)||value<0){status.textContent='Enter a nonnegative modeled age.';return;}
+   const evidence=daeunPeriodsAtAge(group,value);
+   status.textContent='At modeled age '+value+':';
+   const format=n=>Number(n.toFixed(4)).toString();
+   for(const [key,title] of [['forward','Forward'],['reverse','Reverse']]){
+    const row=evidence[key],card=node('section',null,'hidden-card daeun-age-'+key);
+    card.append(node('h4',title));
+    if(row.status==='active'){
+     card.append(node('p','Period '+row.order+' · '+row.pillar.pillar));
+     card.append(node('p','Starts at about '+format(row.startAgeYears)+'; next boundary about '+format(row.endAgeYearsExclusive)+'.'));
+    }else if(row.status==='before-first'){
+     card.append(node('p','Before the first period (starts at about '+format(row.startAgeYears)+').'));
+    }else{
+     card.append(node('p','Outside the ten shown periods (coverage ends at about '+format(row.endAgeYearsExclusive)+').'));
+    }
+    result.append(card);
+   }
+  }
+  age.addEventListener('input',()=>{
+   if(result.childElementCount)status.textContent='Age changed. Compare again to update both directions.';
+   else status.textContent='';
+   result.replaceChildren();
+  });
+  age.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();render();}});
+  action.addEventListener('click',render);
+ }
  function showPair(section,group){
   const summary=node('p','Both directions begin beside the same month pillar: '+group.birthMonth+'.');
   section.append(summary);
@@ -594,6 +635,7 @@ function renderDaeunDirectionStudy(input,zone,open){
   }
   table.append(tbody);section.append(sources,table);
   openOrder=directionNatalComparison(section,group);
+  directionAgeStudy(section,group);
  }
  let rendered=false;
  const render=()=>{
