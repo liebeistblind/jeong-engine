@@ -288,6 +288,19 @@ export function daeunCountedYearView(birthDate,daeun){
  return {profile,status:'available',birthYear,firstCountedAge:firstAge,years};
 }
 
+/** Select a Seun cycle using a displayed Daeun year label, not an inferred transition instant. */
+export function chartAtDaeunYear(input,daeun,order,year){
+ if(!Number.isInteger(order)||!Number.isInteger(year)||year<1901||year>2099){
+  fail('Choose a Daeun period and supported Seun year (1901–2099).');
+ }
+ const selected=daeunCountedYearView(input.birthDate,daeun).years.find(p=>p.order===order);
+ if(!selected||year<selected.startYear||year>selected.endYearInclusive){
+  fail('Choose a year shown for the selected Daeun period.');
+ }
+ const nextInput={...input,seunYear:year};
+ return {input:nextInput,seun:chart(nextInput).seun};
+}
+
 /** Show Forward and Reverse around the same natal month, without choosing either direction. */
 export function compareDaeunDirections(birth){
  const allowed={birthDate:birth?.birthDate,birthTime:birth?.birthTime,zone:birth?.zone,

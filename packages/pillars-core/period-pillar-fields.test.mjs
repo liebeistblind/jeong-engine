@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chart,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {chart,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -124,4 +124,22 @@ test('Optional counted Daeun years are labeled separately from modeled age',()=>
  assert.deepEqual(daeunCountedYearView(born.birthDate,unknown).years,[]);
  assert.equal(daeunCountedYearView(born.birthDate,unknown).status,'entered-birth-clock-required');
  assert.equal(daeunCountedYearView(born.birthDate,null).status,'entered-birth-clock-required');
+});
+
+
+test('A chosen counted Daeun year opens Seun without changing the birth or manual annual year',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',daeunDirection:'forward',seunYear:2024};
+ const d=chart(input).daeun;
+ const row=daeunCountedYearView(input.birthDate,d).years[1];
+ const selected=row.startYear+2;
+ const actual=chartAtDaeunYear(input,d,2,selected);
+ assert.equal(actual.seun.year,selected);
+ assert.equal(actual.seun.fields.anchors.dayStem,'Gye');
+ assert.equal(actual.seun.startUtc,chart({...input,seunYear:selected}).seun.startUtc);
+ assert.equal(input.seunYear,2024);
+ assert.equal(actual.input.birthDate,input.birthDate);
+ assert.throws(()=>chartAtDaeunYear(input,d,2,row.endYearInclusive+1),/shown for the selected/);
+ assert.throws(()=>chartAtDaeunYear(input,d,2,2100),/supported Seun year/);
+ const unknown={...input,birthTime:''};
+ assert.throws(()=>chartAtDaeunYear(unknown,chart(unknown).daeun,2,selected),/shown for the selected/);
 });
