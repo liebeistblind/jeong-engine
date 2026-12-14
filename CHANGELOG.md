@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.99.0 - Read the clocks behind comparisons
+
+- In two-clock Ilun comparisons, show the starts of the later observation's periods where those starts fall in the gap. Shared Ipchun appears once and a skipped or repeated civil boundary is not guessed.
+- In a relationship comparison, show each chart's recorded civil clock and the reference actually used for Day and Hour. Keep occurrence, time-zone offset and any optional mean-solar correction separate from relationship cues.
+- In Taegil, explicitly choose a following-date end time. Use elapsed duration and exclude windows that occupy a marked unavailable date, while leaving endpoint timing evidence separate.
+
 ## 0.98.0 - See what was checked, how much time is available, and which decade applies
 
 - Keep fully checked relationship pairs separate from partial or withheld pairs. Follow each entry to its stem and branch evidence; symbolic matches do not affect temperature.
