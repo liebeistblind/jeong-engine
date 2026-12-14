@@ -41,6 +41,26 @@ function positions(record){
  return natalBasicsFor(chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude}));
 }
 
+function crossChartBranchGroups(base,other){
+ const visible=rows=>rows.flatMap(p=>p.branch?.branch?[{position:p.position,sign:p.branch.branch}]:[]);
+ const missing=rows=>rows.filter(p=>!p.branch?.branch).map(p=>({position:p.position,status:p.branchStatus}));
+ const natal=visible(base),visiting=visible(other),unsettled={base:missing(base),other:missing(other)};
+ const natalSigns=new Set(natal.map(x=>x.sign));
+ const groups=new Map();
+ for(let i=0;i<natal.length;i++)for(let j=i+1;j<natal.length;j++)for(const contributes of visiting){
+  const pair=[natal[i],natal[j]];
+  for(const rule of natalInteractionRulesFor('branch',pair[0].sign,pair[1].sign,contributes.sign)){
+   if(rule.category!=='structural-relation')continue;
+   const status=natalSigns.has(contributes.sign)?'already-in-base':
+    unsettled.base.length?'base-completeness-unknown':'other-chart-provides-branch';
+   const key=rule.id+':'+rule.signs.join('/')+':'+contributes.sign;
+   const group=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,contributedSign:contributes.sign,status,evidence:[]};
+   group.evidence.push({base:pair,other:contributes});groups.set(key,group);
+  }
+ }
+ return {groups:[...groups.values()],unsettled};
+}
+
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
@@ -51,5 +71,5 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
  })));
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:dayRoles(dayA,dayB),bFromA:dayRoles(dayB,dayA)},temperature:relationshipTemperature(pairs),pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:dayRoles(dayA,dayB),bFromA:dayRoles(dayB,dayA)},temperature:relationshipTemperature(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
 }

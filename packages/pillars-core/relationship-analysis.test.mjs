@@ -60,3 +60,25 @@ test('A chosen relationship scenario changes the discussion, never the temperatu
  assert.equal(reversed.reflection.prompt,results[3].reflection.prompt);
  assert.equal(reversed.temperature.tone,base.temperature.tone);
 });
+
+test('A cross-chart trio keeps the two birth anchors and the other chart contribution explicit',()=>{
+ const a={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const b={...a,birthDate:'1994-03-18',birthTime:'08:10'};
+ const grouped=analyzeRelationship(a,b).branchGroups;
+ assert.deepEqual(grouped.aWithB.groups,[{
+  id:'seasonal-meeting',label:'Seasonal meeting',signs:['In','Myo','Jin'],contributedSign:'Jin',status:'other-chart-provides-branch',
+  evidence:[{base:[{position:'year',sign:'In'},{position:'month',sign:'Myo'}],other:{position:'hour',sign:'Jin'}}],
+ }]);
+ assert.equal(grouped.bWithA.groups[0].contributedSign,'In');
+ assert.equal(grouped.bWithA.groups[0].evidence.length,2);
+ assert.deepEqual(analyzeRelationship(b,a).branchGroups.bWithA,grouped.aWithB);
+ const unknownBase=analyzeRelationship({...a,birthTime:''},b).branchGroups.aWithB;
+ assert.equal(unknownBase.groups[0].status,'base-completeness-unknown');
+ assert.equal(unknownBase.unsettled.base[0].position,'hour');
+ const unknownOther=analyzeRelationship(a,{...b,birthTime:''}).branchGroups.aWithB;
+ assert.deepEqual(unknownOther.groups,[]);
+ assert.equal(unknownOther.unsettled.other[0].position,'hour');
+ const already=analyzeRelationship({...a,birthTime:'08:10'},b).branchGroups.aWithB;
+ assert.equal(already.groups.find(x=>x.contributedSign==='Jin').status,'already-in-base');
+ assert.equal(analyzeRelationship(a,{...b,birthDate:'1994-05-10',birthTime:'10:10'}).branchGroups.aWithB.groups[0].id,'punishment-trio');
+});
