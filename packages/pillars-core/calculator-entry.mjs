@@ -295,7 +295,7 @@ function renderDayStemMarkers(markers){
 function renderPillarPairMarkers(markers){
  const result=get('pillar-pair-marker-results');
  for(const marker of markers){
-  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針'],hyosin:['Hyosin · Day-stem Indirect Resource','hyosin.html','梟神'],yangcha:['Yangcha · Day and Hour','yangcha-eumchak.html','陽差'],eumchak:['Eumchak · All Pillars','yangcha-eumchak.html','陰錯'],goran:['Goran · Five Exact Pairs','goran.html','孤鸞']}[marker.id];
+  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針'],hyosin:['Hyosin · Day-stem Indirect Resource','hyosin.html','梟神'],yangcha:['Yangcha · Day and Hour','yangcha-eumchak.html','陽差'],eumchak:['Eumchak · All Pillars','yangcha-eumchak.html','陰錯'],goran:['Goran · Five Exact Pairs','goran.html','孤鸞'],myeongye:['Myeongye · Earth-branch Roster','myeongye.html','名譽殺']}[marker.id];
   if(!label)continue;
   const [name,href,characters]=label;
   const card=node('article',null,'hidden-card');

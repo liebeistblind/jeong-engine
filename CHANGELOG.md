@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.0 — Myeongye
+
+- Explain the full roster of twenty legal Earth-branch pillars and distinguish it from a Baekho match.
+
 ## 0.40.0 — Cheonmun
 
 - Report fixed Heavenly Gate branch matches separately from the expanded two-position comparison, including undecided results.
