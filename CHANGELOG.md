@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.102.0 - See which comparisons a missing clock still allows
+
+- In timing analysis, show which named periods could supply a missing branch when the birth time is unknown. Keep combinations that require the same possible birth clock separate from combinations that cannot coexist.
+- In two-observation Ilun comparisons, show which outcomes can occur at each withheld birth position without guessing birth signs or assigning a score.
+- Revisit the solar boundaries that started the current Seun and Wolun, and compare their before/after evidence without moving the observation or changing the daily score.
+- In relationship comparisons, connect distinct pairs that share the same chart position, with links to their separate evidence. The shared position does not change the temperature.
+- In Taegil, optionally enter an exact earliest ready time in the candidate time zone. Resolve repeated clocks independently of candidate starts, and show why an early start stays out of the shortlist.
+
 ## 0.101.0 - Compare the same possibilities and the same instants
 
 - For two Ilun observations with an unknown birth time, apply the same possible clock to both dates. Show which differences in matched locations are possible without assuming that the bounds for each date can occur together. Do not guess a birth time or an actual score.
