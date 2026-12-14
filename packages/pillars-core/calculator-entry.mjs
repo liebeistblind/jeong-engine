@@ -72,6 +72,14 @@ function renderTenGods(info){
   const card=node('article',null,'hidden-card '+key);
   card.append(node('h3',key));
   if(!p){card.append(node('p','Birth hour unknown.'));grid.append(card);continue;}
+  if(p.principal){
+   const {branch,role}=p.principal;
+   const link=node('a',role.label,'theory-link');
+   link.href='ten-gods.html#'+role.id;
+   const summary=node('p','Principal branch role: '+branch+' → '+role.target.stem+' → ','marker-lens');
+   summary.append(link);
+   card.append(summary);
+  }
   if(!p.visible)card.append(node('p','The day stem is the reference, not a separate visible target.','tg-anchor-note'));
   const rows=node('div',null,'tg-rows');
   for(const row of [p.visible,...p.hidden].filter(Boolean)){

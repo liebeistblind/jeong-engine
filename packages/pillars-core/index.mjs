@@ -115,10 +115,16 @@ export function tenGodFor(dayStem,targetStem){
 }
 function tenGodLayer(pillars,hiddenStems){
  const anchor=stemDetails(pillars.day.stem);
- const byPillar=Object.fromEntries(Object.entries(pillars).map(([key,p])=>[key,p?{
-  visible:key==='day'?null:classifyTenGod(anchor,stemDetails(p.stem)),
-  hidden:hiddenStems.byPillar[key].map(({stem,role:slot})=>({...classifyTenGod(anchor,stemDetails(stem)),slot})),
- }:null]));
+ const byPillar=Object.fromEntries(Object.entries(pillars).map(([key,p])=>{
+  if(!p)return [key,null];
+  const hidden=hiddenStems.byPillar[key].map(({stem,role:slot})=>({...classifyTenGod(anchor,stemDetails(stem)),slot}));
+  const principalRole=hidden.find(row=>row.slot==='principal');
+  return [key,{
+   visible:key==='day'?null:classifyTenGod(anchor,stemDetails(p.stem)),
+   hidden,
+   principal:principalRole?{branch:p.branch,role:principalRole}:null,
+  }];
+ }));
  return {profile:TEN_GODS_PROFILE,anchor,byPillar};
 }
 function summarize(pillars){
@@ -134,7 +140,7 @@ export function chart(input){
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.12.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  const base={version:'0.19.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
   if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,monthBranchMarkers:null,note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);

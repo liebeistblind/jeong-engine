@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 — Principal branch roles
+
+- Show a representative Ten Gods role from each branch’s principal hidden-stem slot, without replacing the remaining evidence.
+
 ## 0.18.0 — Woldeok
 
 - Add the solar-month-group Woldeok rule and trace it independently from Cheondeok.
