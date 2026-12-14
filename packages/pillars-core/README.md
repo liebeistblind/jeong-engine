@@ -100,6 +100,16 @@ timingAt({date, time, zone, dayRule, fold}) returns the solar-cycle year, design
 
 Each compared row separates retained evidence, checks only at A, and checks only at B. A match is retained only when the rule, sign type, natal sign, and period sign agree. A withheld or unknown position is not a zero. sameInstant compares the actual UTC instants, not the clock labels printed on screen. These are endpoint comparisons, not events or forecasts between the endpoints.
 
+### Run the two-observation example
+
+From this package directory, install dependencies with npm ci, then run:
+
+~~~sh
+node examples/compare-observations.mjs
+~~~
+
+The example compares 17:26 and 17:28 in Seoul on February 4, 2024. The annual pillar changes from Gye Myo to Gap Jin; the day remains Mu Sul. Read “both” as the same evidence at the two endpoints, not evidence of an uninterrupted state between them. The script makes no network calls and uses an illustrative birth chart.
+
 ### Confirmed positions on an unresolved date
 
 When several natal charts remain possible, candidateAgreement marks whole positions as confirmed only if every candidate contains the same complete pillar; its signs entries also report stem and branch agreement independently. It distinguishes conflicting values from a missing hour. The Seun, Wolun and Ilun output retains natal-unresolved and byPillar:null while adding confirmedByPillar and positionStatus; a missing position is never reported as a nonmatch. Each separate confirmed layer requires its own named inputs. Whole-chart totals and interpretations are not inferred from partial evidence.
