@@ -2351,6 +2351,30 @@ function relationshipPairLink(a,b){
  return location;
 }
 
+function showRelationshipPairCoverage(coverage){
+ const detail=node('details',null,'tg-trace');detail.id='relationship-pair-coverage';
+ detail.append(node('summary','Which position pairs could be checked?'),
+  node('p','Each of the '+coverage.total+' pairs is listed once. A checked pair can have a structural or symbolic match; neither kind is a vote for the temperature.','marker-lens'));
+ const labels={'checked-match':'Both checks made; at least one match',
+  'checked-no-match':'Both checks made; no supported match',
+  partial:'Only one check could be made',unchecked:'Neither check could be made'};
+ const axisLabels={'matched':'match','no-supported-match':'no supported match',withheld:'withheld'};
+ for(const [key,rows] of Object.entries(coverage.categories)){
+  const section=node('section');section.dataset.pairCoverage=key;
+  section.append(node('h4',labels[key]+' ('+rows.length+')'));
+  if(rows.length){
+   const list=node('ul');
+   for(const {a,b,axes} of rows){
+    const line=node('li');line.append(relationshipPairLink(a,b),
+     node('p','Stem: '+axisLabels[axes.stem]+'; branch: '+axisLabels[axes.branch]+'.','marker-lens'));
+    list.append(line);
+   }
+   section.append(list);
+  }
+  detail.append(section);
+ }
+ return detail;
+}
 function showMixedRelationshipLocations(mixed){
  if(mixed.status==='no-confirmed-mix')return null;
  const detail=node('details',null,'tg-trace');detail.id='relationship-mixed-locations';
@@ -2534,7 +2558,7 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  relationshipResults.append(more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
+  relationshipResults.append(showRelationshipPairCoverage(r.coverage),more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 
