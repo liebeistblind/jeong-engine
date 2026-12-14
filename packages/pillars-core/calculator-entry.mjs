@@ -1890,6 +1890,21 @@ function renderLongRolePatterns(view){
  return details;
 }
 
+function renderNamedPeriodNeeds(named){
+ if(!named?.length)return null;
+ const trace=node('div',null,'marker-lens');
+ trace.dataset.namedPeriodNeeds='true';
+ trace.append(node('p','Which periods could still be needed across compatible birth clocks:'));
+ const list=node('ul');
+ for(const choice of named){
+  const labels=choice.map(level=>timingLabels[level]);
+  const text=!labels.length?'None (already in the birth chart)':labels.length===1?labels[0]+' only':labels.join(' and ');
+  list.append(node('li',text));
+ }
+ trace.append(list);
+ return trace;
+}
+
 function renderConcurrentSolarGroups(view){
  const details=node('details',null,'tg-trace');details.id='concurrent-solar-trios';
  details.append(node('summary','Compare year and month contributions together'));
@@ -1917,9 +1932,12 @@ function renderConcurrentSolarGroups(view){
    const {minimum,maximum}=group.neededPeriodSigns;
    item.append(node('p',minimum>0?'At least '+minimum+' solar '+(minimum===1?'sign is':'signs are')+
     ' needed, even if every unsettled birth position contributes.':
-    'The group could already be present at birth.','marker-lens'));
+    group.namedPeriodNeeds&&!group.namedPeriodNeeds.some(choice=>choice.length===0)?
+     'The count bound allows zero, but none of the compatible birth clocks has all three branches.':
+     'The group could already be present at birth.','marker-lens'));
    item.append(node('p','Up to '+maximum+' solar '+(maximum===1?'sign may':'signs may')+
     ' be needed. These are bounds, not reconstructed birth charts.','marker-lens'));
+   const named=renderNamedPeriodNeeds(group.namedPeriodNeeds);if(named)item.append(named);
   }
   if(group.addedBy.length&&group.status!=='natal-completeness-unknown'){
    item.append(node('p','Additional: '+group.addedBy.map(level=>timingLabels[level]+' '+view.observed[level]).join(' and ')+'.','marker-lens'));
@@ -1960,6 +1978,7 @@ function renderDailySolarGroups(views){
      const {minimum,maximum}=group.neededPeriodSigns;
      li.append(node('p','Additional signs needed from these periods: '+minimum+' to '+maximum+
       '. No missing birth branch is assumed.','marker-lens'));
+     const named=renderNamedPeriodNeeds(group.namedPeriodNeeds);if(named)li.append(named);
     }else if(group.addedBy.length){
      li.append(node('p','Additional: '+group.addedBy.map(source=>timingLabels[source]+' '+view.observed[source]).join(' and ')+'.','marker-lens'));
     }
