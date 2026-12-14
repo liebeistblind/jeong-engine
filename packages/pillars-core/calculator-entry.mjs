@@ -545,6 +545,13 @@ function renderDaeunDirectionStudy(input,zone,open){
   }
   select.addEventListener('change',render);
   review.addEventListener('toggle',()=>{if(review.open)render();});
+  return order=>{
+   review.open=true;
+   select.value=String(order);
+   render();
+   select.focus({preventScroll:true});
+   review.scrollIntoView({block:'center'});
+  };
  }
  function showPair(section,group){
   const summary=node('p','Both directions begin beside the same month pillar: '+group.birthMonth+'.');
@@ -560,6 +567,8 @@ function renderDaeunDirectionStudy(input,zone,open){
    sources.append(node('dt',title),record);
   }
   const table=node('table',null,'daeun-direction-table');
+  let openOrder=null;
+  const canInspect=group.forward.periods.some(p=>p.byPillar||p.confirmedByPillar)&&group.reverse.periods.some(p=>p.byPillar||p.confirmedByPillar);
   table.append(node('caption','Sequence order, not equal calendar ages.'));
   const header=node('tr');
   for(const name of ['Period','Forward','Reverse']){
@@ -568,7 +577,13 @@ function renderDaeunDirectionStudy(input,zone,open){
   const thead=node('thead');thead.append(header);table.append(thead);
   const tbody=node('tbody');
   for(const row of group.rows){
-   const tr=node('tr'),label=node('th',String(row.order));label.scope='row';
+   const tr=node('tr'),label=node('th');label.scope='row';
+   if(canInspect){
+    const jump=node('button',String(row.order),'daeun-order-link');
+    jump.type='button';jump.setAttribute('aria-label','Inspect evidence for period '+row.order);
+    jump.addEventListener('click',()=>openOrder?.(row.order));
+    label.append(jump);
+   }else label.textContent=String(row.order);
    tr.append(label);
    for(const side of [row.forward,row.reverse]){
     const cell=node('td'), age=side.startsAtAgeYears!==null?'Estimated start age: '+side.startsAtAgeYears.toFixed(1):
@@ -578,7 +593,7 @@ function renderDaeunDirectionStudy(input,zone,open){
    tbody.append(tr);
   }
   table.append(tbody);section.append(sources,table);
-  directionNatalComparison(section,group);
+  openOrder=directionNatalComparison(section,group);
  }
  let rendered=false;
  const render=()=>{

@@ -21,3 +21,4 @@
 .daeun-direction-terms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.3rem .7rem;font-size:.84rem}
 .daeun-direction-terms dd{margin:0;overflow-wrap:anywhere}
 .daeun-natal-direction-study{margin-block:.85rem}.daeun-natal-direction-study label{display:block;margin:.7rem 0}.daeun-natal-direction-study section{min-width:0;overflow-wrap:anywhere}
+.daeun-direction-table .daeun-order-link{min-inline-size:40px;min-block-size:40px;color:var(--moss);text-decoration:underline;background:var(--paper);border:1px solid var(--rule);border-radius:.35rem;cursor:pointer}
