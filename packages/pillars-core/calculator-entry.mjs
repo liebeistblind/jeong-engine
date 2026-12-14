@@ -531,7 +531,7 @@ function renderDaeun(info,zone){
   if(p.cheonbok)card.append(renderCheonbok(p.cheonbok));
   slot.append(card);
  }
- if(info.periods.some(p=>p.byPillar)){
+ if(info.periods.some(p=>p.byPillar||p.confirmedByPillar)){
   const controls=node('div',null,'marker-select daeun-period-detail');
   const label=node('label','Compare one period with the birth chart ');
   const choice=node('select');
@@ -548,18 +548,10 @@ function renderDaeun(info,zone){
   const render=()=>{
    view.replaceChildren();
    const selected=info.periods.find(p=>String(p.order)===choice.value);
-   for(const [position,row] of Object.entries(selected?.byPillar??{})){
-    const card=node('div',null,'hidden-card '+position);
-    card.append(node('h3',position));
-    if(!row)card.append(node('p','Birth hour unknown.'));
-    else if(!row.relations.length)card.append(node('p','No supported pair match.'));
-    else {
-     const list=node('dl',null,'hidden-roles');
-     for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' · period '+e.periodSign));
-     card.append(list);
-    }
-    view.append(card);
-   }
+   if(!selected)return;
+   renderPeriodRows(info.positionStatus?{
+    positionStatus:info.positionStatus,confirmedByPillar:selected.confirmedByPillar,
+   }:{byPillar:selected.byPillar},view,'period','periodSign','div');
   };
   choice.addEventListener('change',render);
   render();
@@ -571,7 +563,7 @@ function renderDaeun(info,zone){
 }
 
 const periodPositions=['year','month','day','hour'];
-function renderPeriodRows(info,slot,periodLabel,signKey='periodSign'){
+function renderPeriodRows(info,slot,periodLabel,signKey='periodSign',rowTag='article'){
  const partial=Boolean(info.positionStatus);
  if(partial){
   const note=node('p','Only positions shared by every candidate are compared.','period-coverage-note');
@@ -582,7 +574,7 @@ function renderPeriodRows(info,slot,periodLabel,signKey='periodSign'){
  }
  for(const position of periodPositions){
   const row=partial?info.confirmedByPillar[position]:info.byPillar[position];
-  const card=node('article',null,'hidden-card '+position);
+  const card=node(rowTag,null,'hidden-card '+position);
   card.append(node('h3',position));
   if(!row){
    card.append(node('p',info.positionStatus?.[position]==='ambiguous'
