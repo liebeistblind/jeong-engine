@@ -60,3 +60,16 @@ test('A known birth keeps evidence distinct from the visible counts',()=>{
  assert.equal(result.summary.visibleSigns,8);
  assert.deepEqual(result.dayStemRoots.byPillar.month.matches,[]);
 });
+
+test('Equal visible phase tallies can have different Month rooting evidence',()=>{
+ const study=birthDate=>chart({birthDate,birthTime:'10:10',zone:'Asia/Seoul'});
+ const feb=study('1994-02-17'),may=study('1994-05-28');
+ assert.deepEqual(feb.summary.phases,may.summary.phases);
+ assert.equal(feb.dayStemRoots.anchor.stem,'Gap');
+ assert.equal(may.dayStemRoots.anchor.stem,'Gap');
+ assert.equal(feb.dayStemRoots.byPillar.month.branch,'In');
+ assert.deepEqual(feb.dayStemRoots.byPillar.month.matches.map(x=>[x.stem,x.relation,x.role]),[['Gap','same-stem','principal']]);
+ assert.equal(may.dayStemRoots.byPillar.month.branch,'Sa');
+ assert.deepEqual(may.dayStemRoots.byPillar.month.matches,[]);
+ assert.equal(may.dayStemRoots.byPillar.day.matches[0].role,'principal');
+});
