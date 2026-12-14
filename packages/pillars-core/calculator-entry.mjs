@@ -458,26 +458,42 @@ function renderDaeun(info,zone){
  get('daeun-layer').hidden=false;
 }
 
+const periodPositions=['year','month','day','hour'];
+function renderPeriodRows(info,slot,periodLabel,signKey='periodSign'){
+ const partial=Boolean(info.positionStatus);
+ if(partial){
+  const note=node('p','Only positions shared by every candidate are compared.','period-coverage-note');
+  slot.append(note);
+ }else if(!info.byPillar){
+  slot.append(node('p','Natal chart unresolved. No natal positions are compared.'));
+  return;
+ }
+ for(const position of periodPositions){
+  const row=partial?info.confirmedByPillar[position]:info.byPillar[position];
+  const card=node('article',null,'hidden-card '+position);
+  card.append(node('h3',position));
+  if(!row){
+   card.append(node('p',info.positionStatus?.[position]==='ambiguous'
+    ?'Candidates disagree. Comparison withheld.':'Birth hour unknown.'));
+  }else if(!row.relations.length){
+   card.append(node('p','No supported pair match.'));
+  }else{
+   const list=node('dl',null,'hidden-roles');
+   for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' · '+periodLabel+' '+e[signKey]));
+   card.append(list);
+  }
+  slot.append(card);
+ }
+}
+
 function renderSeun(info,zone){
  if(!info)return;
  const slot=get('seun-periods');
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const show=value=>fmt.format(new Date(value));
  get('seun-context').textContent=info.pillar.pillar+' · '+show(info.startUtc)+' until '+show(info.endExclusiveUtc)+' (end excluded).';
- if(!info.byPillar)slot.append(node('p','Natal chart unresolved. The annual pillar is shown without natal comparisons.'));
  if(info.cheonbok)get('seun-marker').append(renderCheonbok(info.cheonbok));
- for(const [position,row] of Object.entries(info.byPillar??{})){
-  const card=node('article',null,'hidden-card '+position);
-  card.append(node('h3',position));
-  if(!row)card.append(node('p','Birth hour unknown.'));
-  else if(!row.relations.length)card.append(node('p','No supported pair match.'));
-  else {
-   const list=node('dl',null,'hidden-roles');
-   for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' → annual '+e.annualSign));
-   card.append(list);
-  }
-  slot.append(card);
- }
+ renderPeriodRows(info,slot,'annual','annualSign');
  get('seun-layer').hidden=false;
 }
 
@@ -489,19 +505,7 @@ function renderWolun(info,zone){
  get('wolun-context').textContent=info.cycleYear+' · Month '+info.ordinal+' · '+info.pillar.pillar+' · '+
   info.startTerm+' ('+show(info.startUtc)+') to '+info.endTerm+' ('+show(info.endExclusiveUtc)+', end excluded).';
  if(info.cheonbok)get('wolun-marker').append(renderCheonbok(info.cheonbok));
- if(!info.byPillar)slot.append(node('p','Natal chart unresolved. The solar month is shown without natal comparisons.'));
- for(const [position,row] of Object.entries(info.byPillar??{})){
-  const card=node('article',null,'hidden-card '+position);
-  card.append(node('h3',position));
-  if(!row)card.append(node('p','Birth hour unknown.'));
-  else if(!row.relations.length)card.append(node('p','No supported pair match.'));
-  else{
-   const list=node('dl',null,'hidden-roles');
-   for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' → monthly '+e.periodSign));
-   card.append(list);
-  }
-  slot.append(card);
- }
+ renderPeriodRows(info,slot,'monthly','periodSign');
  get('wolun-layer').hidden=false;
 }
 
@@ -526,19 +530,7 @@ function renderIlun(info,input){
  }
  const slot=get('ilun-periods');
  if(info.cheonbok)get('ilun-marker').append(renderCheonbok(info.cheonbok));
- if(!info.byPillar)slot.append(node('p','Natal chart unresolved. The observation day is shown without natal comparisons.'));
- for(const [position,row] of Object.entries(info.byPillar??{})){
-  const card=node('article',null,'hidden-card '+position);
-  card.append(node('h3',position));
-  if(!row)card.append(node('p','Birth hour unknown.'));
-  else if(!row.relations.length)card.append(node('p','No supported pair match.'));
-  else{
-   const list=node('dl',null,'hidden-roles');
-   for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' → daily '+e.periodSign));
-   card.append(list);
-  }
-  slot.append(card);
- }
+ renderPeriodRows(info,slot,'daily','periodSign');
  get('ilun-layer').hidden=false;
 }
 

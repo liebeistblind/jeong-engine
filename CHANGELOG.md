@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.56.0 · Compare only confirmed natal positions
+
+- If birth time leaves several charts possible, the Seun, Wolun and Ilun results compare only whole natal pillars that agree across every candidate. Unsupported positions remain visibly withheld.
+
 ## 0.55.0 · Align observation periods
 
 - An Ilun observation can show the Seun year and Wolun month that contain the exact same instant. Manual period selections remain independent.
