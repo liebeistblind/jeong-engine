@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.61.0 · Keep supported Twelve Stages comparisons
+
+- An unresolved birth chart may still support stage comparisons. The day stem must be common to every candidate; each compared branch must also be confirmed.
+
 ## 0.60.0 · Retain the confirmed Hidden Stems
 
 - If birth time leaves several natal charts possible, show Hidden Stems only for branches shared by all candidates. Unknown and disputed branches stay separate, and no Ten Gods roles or full-chart totals are inferred.
