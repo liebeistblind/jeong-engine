@@ -174,3 +174,23 @@ test('Repeated Adelaide clock labels can belong to opposite Daeun cutover condit
   close((Date.parse(after.firstClockUtc)-Date.parse(before.lastClockUtc))/60000,1);
  }
 });
+
+test('Daeun can compare agreed natal positions without settling the birth day',()=>{
+ for(const daeunDirection of ['forward','reverse']){
+  const input={birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat',daeunDirection};
+  const d=chart(input).daeun;
+  assert.deepEqual(d.positionStatus,{year:'confirmed',month:'confirmed',day:'ambiguous',hour:'unknown'});
+  const both=['22:59','23:00'].map(birthTime=>chart({...input,birthTime}).daeun);
+  for(const [i,row] of d.periods.entries()){
+   assert.equal(row.byPillar,null);
+   assert.deepEqual(Object.keys(row.confirmedByPillar),['year','month']);
+   for(const position of ['year','month'])for(const timed of both){
+    assert.deepEqual(row.confirmedByPillar[position],timed.periods[i].byPillar[position]);
+   }
+   assert.equal(row.cheonbok,null);
+  }
+  const split=chart({...input,birthDate:'2024-03-05'}).daeun;
+  assert.equal(split.positionStatus,undefined);
+  assert.ok(split.conditionalSequences.every(candidate=>candidate.periods.every(p=>!p.confirmedByPillar)));
+ }
+});

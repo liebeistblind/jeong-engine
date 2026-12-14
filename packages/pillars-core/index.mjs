@@ -224,10 +224,17 @@ function daeunLayer(pillars,direction,birthUtc,boundaries,natalPillars=null,cloc
     firstAgeYears,...(firstAgeRange?{firstAgeRange}:{}),periods};
 }
 
-function daeunWithUnknownClock(selection,date,zone,dayRule,direction){
+function daeunWithUnknownClock(selection,date,zone,dayRule,direction,agreement){
  const anchor=commonDaeunAnchor(selection.candidates);
  const shared=daeunLayer(anchor,direction,null,null,null,selection.clockMinuteEdges);
- if(!shared||anchor)return shared;
+  if(!shared)return shared;
+  if(anchor){
+   if(!agreement)return shared;
+   const positions=Object.fromEntries(Object.entries(agreement.pillars).filter(([,p])=>p));
+   return {...shared,positionStatus:agreement.statuses,periods:shared.periods.map(period=>({
+    ...period,confirmedByPillar:periodRelations(positions,period.pillar),
+   }))};
+  }
  const term=selection.unknownClock.changes.find(change=>change.kind==='solar-term');
  if(!term)return shared;
  const boundary=Date.parse(term.atUtc);
@@ -363,7 +370,7 @@ export function chart(input){
     const confirmedNatalInteractions=candidateAgreement
       ?{...natalInteractionsForChart(candidateAgreement.pillars),positionStatus:candidateAgreement.statuses}:null;
     const confirmedHiddenStems=hiddenLayerFromConfirmedBranches(candidateAgreement);
-    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
+    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection,candidateAgreement),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
   }
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
