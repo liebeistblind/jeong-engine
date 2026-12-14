@@ -1362,12 +1362,31 @@ function dailySignalChange(view){
  const direction=delta>0?'more':'fewer';
  const changed=view.positions.filter(x=>x.status==='only-a'||x.status==='only-b');
  block.append(node('p',delta===null?'No overall change shown because some birth signs are unresolved.':
-  delta===0?(changed.length?'Same total, different locations.':'Same total and matched locations.'):
+  delta===0?(changed.length?'Same total, different locations.':view.changedAtBoth.length?'Same total and locations, different evidence.':'Same total and matched locations.'):
    Math.abs(delta)+' '+direction+' '+(Math.abs(delta)===1?'location':'locations')+' matched at B.', 'marker-lens'));
  if(changed.length){
   const list=node('ul');
   for(const p of changed)list.append(node('li',positionName(p.position)+' '+p.axis+' matched only at '+(p.status==='only-a'?'A':'B')+'.'));
   block.append(list);
+ }
+ if(view.changedAtBoth.length){
+  const detail=node('details',null,'tg-trace');detail.dataset.sameLocationChanges='true';
+  detail.append(node('summary','Changed evidence at locations active both times'));
+  const list=node('ul');
+  for(const p of view.changedAtBoth){
+   const row=node('li',positionName(p.position)+' '+p.axis+(p.changedRules?' has different matching rules.':' has different signs under the same rule.'));
+   row.dataset.sameLocation=p.position+'-'+p.axis;
+   for(const [slot,item] of [['A',p.a],['B',p.b]]){
+    const line=node('p',slot+': '+item.natal+' / '+item.observed+'; ','marker-lens');
+    for(const [i,rule] of item.rules.entries()){
+     if(i)line.append('; ');
+     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;line.append(link);
+    }
+    row.append(line);
+   }
+   list.append(row);
+  }
+  detail.append(list);block.append(detail);
  }
  block.append(node('p','This is a change in matched locations, not an improvement or decline in luck.','marker-lens'));
  return block;
