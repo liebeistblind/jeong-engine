@@ -384,8 +384,10 @@ function renderDayStemMarkers(markers,positionStatus=null){
  get('day-stem-markers').hidden=false;
 }
 
-function renderPillarPairMarkers(markers){
+function renderPillarPairMarkers(markers,coverage=null){
  const result=get('pillar-pair-marker-results');
+ if(coverage)result.append(node('p','Whole-pillar rosters need both signs. Hyosin compares an agreed day stem with each agreed branch separately.','period-coverage-note'));
+ const unavailable=(position,states)=>states?.[position]==='ambiguous'?'Comparison withheld':'Birth hour unknown';
  for(const marker of markers){
   const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡'],hyeonchim:['Hyeonchim · Hanging Needle','hyeonchim.html','懸針'],hyosin:['Hyosin · Day-stem Indirect Resource','hyosin.html','梟神'],yangcha:['Yangcha · Day and Hour','yangcha-eumchak.html','陽差'],eumchak:['Eumchak · All Pillars','yangcha-eumchak.html','陰錯'],goran:['Goran · Five Exact Pairs','goran.html','孤鸞'],myeongye:['Myeongye · Earth-branch Roster','myeongye.html','名譽殺']}[marker.id];
   if(!label)continue;
@@ -397,7 +399,7 @@ function renderPillarPairMarkers(markers){
   title.append(link,' ',symbol);
   const list=node('ul');
   for(const [position,target] of Object.entries(marker.byPillar)){
-   const description=target?.status==='out-of-scope'?'Outside this rule’s scope':target?target.stem+' '+target.branch+' · '+(target.match?'Match':'No match'):'Birth hour unknown';
+   const description=target?.status==='out-of-scope'?'Outside this rule’s scope':target?target.stem+' '+target.branch+' · '+(target.match?'Match':'No match'):unavailable(position,coverage?.positionStatus);
    list.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+description));
   }
   card.append(title);
@@ -406,10 +408,13 @@ function renderPillarPairMarkers(markers){
    card.append(node('p','Uses the '+anchor+' day stem for every branch. Only Indirect Resource matches.','marker-lens'));
    const main=node('ul',null,'hyosin-day-results');
    for(const [position,entry] of Object.entries(byPillar)){
-    const trace=entry?entry.stem+' · '+entry.role+' · '+(entry.match?'Match':'No match'):'Birth hour unknown';
+    const trace=entry?entry.stem+' · '+entry.role+' · '+(entry.match?'Match':'No match'):unavailable(position,coverage?.branchStatus);
     main.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+trace));
    }
    card.append(main);
+   const legacy=node('details');legacy.append(node('summary','Legacy whole-pillar roster'),list);card.append(legacy);
+  }else if(coverage&&marker.id==='hyosin'){
+   card.append(node('p','Day-stem comparison withheld: no agreed day stem.','marker-lens'));
    const legacy=node('details');legacy.append(node('summary','Legacy whole-pillar roster'),list);card.append(legacy);
   }else card.append(list);
   if(marker.dayComparison){
@@ -421,7 +426,7 @@ function renderPillarPairMarkers(markers){
    view.append(node('summary','Own-stem Resource comparison'));
    const rows=node('ul');
    for(const [position,entry] of Object.entries(marker.principalComparison.byPillar)){
-    const trace=entry?entry.stem+' · '+entry.role+' · '+(entry.match?'Match':'No match'):'Birth hour unknown';
+    const trace=entry?entry.stem+' · '+entry.role+' · '+(entry.match?'Match':'No match'):unavailable(position,coverage?.positionStatus);
     rows.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+trace));
    }
    view.append(rows);card.append(view);
@@ -431,7 +436,7 @@ function renderPillarPairMarkers(markers){
    const status=match===null?'Undecided without the missing pillar':match?'Threshold met':'Threshold not met';
    card.append(node('p','Written-sign comparison: '+occurrences.length+' known of '+minimum+' needed · '+status,'marker-lens'));
    if(occurrences.length)card.append(node('p',occurrences.map(s=>s.position+' '+s.kind+' '+s.sign).join(' · '),'marker-lens'));
-   if(unknownPositions.length&&match!==null)card.append(node('p','The missing pillar could add signs, but the threshold is already met.','marker-lens'));
+   if(unknownPositions.length&&match===true)card.append(node('p','Unresolved signs could add matches, but the threshold is already met.','marker-lens'));
   }
   result.append(card);
  }
@@ -668,7 +673,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
