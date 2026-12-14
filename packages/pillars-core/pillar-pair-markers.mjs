@@ -23,6 +23,8 @@ export const EUMCHAK_PROFILE='kr-eumchak-all-pillar-pairs@1';
 const yangchaPairs=new Set(['Byeong Ja','Byeong O','Im Jin','Im Sul','Mu In','Mu Sin']);
 const eumchakPairs=new Set(['Jeong Chuk','Jeong Mi','Sin Myo','Sin Yu','Gye Sa','Gye Hae']);
 const dayHourScope=new Set(['day','hour']);
+export const GORAN_PROFILE='kr-goran-five-pillar-pairs@1';
+const goranPairs=new Set(['Gap In','Eul Sa','Jeong Sa','Mu Sin','Sin Hae']);
 const positions=['year','month','day','hour'];
 
 function matchPair(pillar,roster){
@@ -56,6 +58,7 @@ export function pillarPairMarkersForChart(pillars,readPrincipal=null){
   marker('baekho',BAEKHO_PROFILE,pillars,baekhoPairs),
   marker('yangcha',YANGCHA_PROFILE,pillars,yangchaPairs,dayHourScope),
   marker('eumchak',EUMCHAK_PROFILE,pillars,eumchakPairs),
+  marker('goran',GORAN_PROFILE,pillars,goranPairs),
   {...marker('gwaegang',GWAEGANG_PROFILE,pillars,gwaegangPairs),
    dayComparison:compared&&{profile:GWAEGANG_DAY_COMPARISON,...compared}},
   {...marker('hyeonchim',HYEONCHIM_PROFILE,pillars,hyeonchimPairs),signComparison:compareWrittenSigns(pillars)},
