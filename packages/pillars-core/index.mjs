@@ -306,3 +306,4 @@ export function chart(input){
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc!==null?'Recorded civil clock time; no apparent solar time correction.':'Birth hour unknown. The hour pillar was withheld.'};
 }
+export {compareSharedPositions,SHARED_POSITION_PROFILE} from './shared-position-study.mjs';

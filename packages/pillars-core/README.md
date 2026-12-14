@@ -101,3 +101,7 @@ timingAt({date, time, zone, dayRule, fold}) returns the solar-cycle year, design
 ### Confirmed positions on an unresolved date
 
 When several natal charts remain possible, candidateAgreement marks positions as confirmed only if every candidate contains the same complete pillar. It distinguishes conflicting values from a missing hour. The Seun, Wolun and Ilun output retains natal-unresolved and byPillar:null while adding confirmedByPillar and positionStatus; a missing position is never reported as a nonmatch. Marker and whole-chart interpretations stay withheld.
+
+### Shared-position study
+
+The experimental compareSharedPositions helper accepts two calculated chart records and one named position from each. It lists matches supported by those signs, keeping symbolic markers separate. A confirmed candidate position can be compared, but choosing an ambiguous or absent position yields withheld rather than a nonmatch. There is no compatibility score, no assumed roles, and no judgement about the two people.
