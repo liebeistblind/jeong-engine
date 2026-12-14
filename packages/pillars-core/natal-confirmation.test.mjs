@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chart} from './index.mjs';
+import {chart,hiddenStemsFor} from './index.mjs';
+import {commonNatalPositions} from './natal-confirmation.mjs';
 
 const common={zone:'Asia/Seoul',seunYear:2024,wolunYear:2024,wolunOrdinal:3,ilunDate:'2024-04-14',ilunTime:'12:00'};
 const cases=[
@@ -52,4 +53,32 @@ test('Natal interactions among unanimous positions are separated from the full n
  }
  const worked=chart({birthDate:'1994-03-18',dayRule:'late-rat'});
  assert.deepEqual(worked.confirmedNatalInteractions.events.map(e=>e.id),['six-harmony']);
+});
+
+test('A branch can be agreed without promoting a different stem into a confirmed whole pillar',()=>{
+ const a={year:{pillar:'Gap Ja',stem:'Gap',branch:'Ja'}};
+ const b={year:{pillar:'Byeong Ja',stem:'Byeong',branch:'Ja'}};
+ const found=commonNatalPositions([a,b]);
+ assert.equal(found.statuses.year,'ambiguous');
+ assert.equal(found.pillars.year,null);
+ assert.deepEqual(found.signs.year.branch,{value:'Ja',status:'confirmed'});
+ assert.deepEqual(found.signs.year.stem,{value:null,status:'ambiguous'});
+ assert.equal(found.signs.hour.branch.status,'unknown');
+});
+
+test('Hidden Stems retain confirmed branch rosters, not a guessed role or a full-chart count',()=>{
+ for(const [birthDate,dayRule] of cases){
+  const r=chart({birthDate,dayRule,zone:'Asia/Seoul'});
+  assert.equal(r.hiddenStems,null);
+  assert.equal(r.tenGods,null);
+  assert.equal(r.summary,null);
+  const partial=r.confirmedHiddenStems;
+  for(const [position,{branch}] of Object.entries(r.candidateAgreement.signs)){
+   assert.equal(partial.positionStatus[position],branch.status);
+   assert.equal(partial.branches[position],branch.value);
+   assert.deepEqual(partial.byPillar[position],branch.value?hiddenStemsFor(branch.value):null);
+  }
+ }
+ const resolved=chart({birthDate:'1994-03-18',birthTime:'10:10'});
+ assert.equal(resolved.confirmedHiddenStems,undefined);
 });

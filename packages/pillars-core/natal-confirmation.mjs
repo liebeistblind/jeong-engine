@@ -14,5 +14,11 @@ export function commonNatalPositions(candidates) {
    pillars[pos] = null;
   }
  }
- return {pillars,statuses};
+ const signs=Object.fromEntries(positions.map(pos=>[pos,Object.fromEntries(['stem','branch'].map(kind=>{
+  const values=candidates.map(candidate=>candidate[pos]?.[kind]??null);
+  const first=values[0];
+  if(first!==null&&values.every(value=>value===first))return [kind,{value:first,status:'confirmed'}];
+  return [kind,{value:null,status:values.every(value=>value===null)?'unknown':'ambiguous'}];
+ }))]));
+ return {pillars,statuses,signs};
 }
