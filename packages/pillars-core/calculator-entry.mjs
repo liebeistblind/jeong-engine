@@ -57,7 +57,7 @@ let dailyCalendarContext=null;
 let dailyBirthDate=null,dailySelectedDate=null;
 function resetIlunResult(){
  get('ilun-layer').hidden=true;
- for(const id of ['ilun-periods','ilun-marker','ilun-aligned-periods','ilun-endpoint-study'])get(id).replaceChildren();
+ for(const id of ['ilun-pillar-fields','ilun-periods','ilun-marker','ilun-aligned-periods','ilun-endpoint-study'])get(id).replaceChildren();
  get('ilun-aligned-periods').hidden=true;
 }
 function openIlunFromCalendar(report,day){
@@ -1133,11 +1133,38 @@ function timingEndpointComparison(input){
  return detail;
 }
 
+function renderObservedPillarFields(pillar,fields,slot){
+ if(!fields)return;
+ const details=node('details',null,'calendar-trace observed-pillar-fields');
+ details.open=true;
+ details.append(node('summary','Daily pillar fields: Ten Gods, hidden stems, stages and markers'));
+ const add=(list,label,value)=>list.append(node('dt',label),node('dd',value));
+ const rows=node('dl',null,'birth-date-pair');
+ add(rows,'Observed pillar',pillar.pillar+' ('+pillar.characters+')');
+ add(rows,'Natal day stem',fields.anchors.dayStem??'Unsettled');
+ add(rows,'Visible stem Ten God',fields.stemTenGod?.label??'Withheld');
+ add(rows,'Principal hidden stem Ten God',fields.principalStem+' · '+(fields.principalTenGod?.label??'withheld'));
+ for(const item of fields.hiddenStems){
+  add(rows,'Hidden stem · '+item.role,item.stem+' '+item.character+' · '+(item.tenGod?.label??'Ten God withheld'));
+ }
+ add(rows,'Twelve Stages · Earth follows Fire',fields.stages?.fireEarth?.name??'Withheld');
+ if(fields.stages&&fields.stages.waterEarth.id!==fields.stages.fireEarth.id){
+  add(rows,'Twelve Stages · Earth follows Water',fields.stages.waterEarth.name);
+ }
+ add(rows,'Twelve Branch Markers · natal Day',fields.branchMarkers.day
+  ?fields.branchMarkers.day.anchor+' → '+fields.branchMarkers.day.name:'Withheld');
+ add(rows,'Twelve Branch Markers · natal Year',fields.branchMarkers.year
+  ?fields.branchMarkers.year.anchor+' → '+fields.branchMarkers.year.name:'Withheld');
+ details.append(rows);
+ slot.append(details);
+}
+
 function renderIlun(info,input){
  if(!info)return;
  const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
  get('ilun-context').textContent=info.pillar.pillar+' · '+info.date+' '+info.time+' ('+info.zone+') · '+boundary+
   (info.timeMode==='local-noon'?' · Local noon used because no time was entered.':'.');
+ renderObservedPillarFields(info.pillar,info.fields,get('ilun-pillar-fields'));
  const related=get('ilun-aligned-periods');
  related.hidden=false;
  try {
