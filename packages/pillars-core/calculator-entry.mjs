@@ -1,4 +1,4 @@
-import { chart } from './index.mjs';
+import { chart,koreanLunarToGregorian } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -261,6 +261,7 @@ function renderMonthBranchMarkers(markers){
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
+ const lunarTrace=get('lunar-conversion');lunarTrace.hidden=true;lunarTrace.textContent='';
  pills.replaceChildren();distribution.hidden=true;
  get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();
  get('ten-gods-layer').hidden=true;get('ten-gods-pillars').replaceChildren();
@@ -273,7 +274,13 @@ function update(){
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
-  const result=chart(input);
+  const conversion=input.calendarInput==='korean-lunar'
+   ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
+  const result=chart({...input,birthDate:conversion?.gregorian??input.birthDate});
+  if(conversion){
+   lunarTrace.textContent='Korean lunar '+input.birthDate+(conversion.lunar.leap?' (leap month)':'')+' → Gregorian '+conversion.gregorian+'.';
+   lunarTrace.hidden=false;
+  }
   get('birth-date').value=input.birthDate;
   get('birth-time').value=input.birthTime;
   status.textContent=result.note;
@@ -303,6 +310,13 @@ function update(){
   renderMonthBranchMarkers(result.monthBranchMarkers);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
+function syncCalendarInput(){
+ const lunar=get('birth-calendar').value==='korean-lunar';
+ get('birth-lunar-options').hidden=!lunar;
+ get('birth-lunar-leap').disabled=!lunar;
+}
+get('birth-calendar').addEventListener('change',syncCalendarInput);
+syncCalendarInput();
 form.addEventListener('submit',event=>{event.preventDefault();update();});
 form.querySelector('button[type="submit"]').disabled=false;
 update();

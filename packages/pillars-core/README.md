@@ -56,3 +56,9 @@ Supported inputs: Gregorian civil date, 1901–2099; seven named time zones; opt
 Package is kept private in npm metadata only to prevent accidental registry publication; the code is publicly available in this repository under MIT. Use Node 22 or newer.
 
 Run `npm run build` here to regenerate the GitHub Pages calculator bundle. Astronomy Engine's license notice is retained in the bundle.
+
+### Korean lunar date converter
+
+`koreanLunarToGregorian("2020-04-01", {leap: true})` returns `2020-05-23`, while the regular fourth month begins on April 23. This API uses the runtime’s Korean Dangi civil calendar with an explicit leap-month flag. It rejects missing days and does not use the browser locale, device zone, or the selected birth zone to choose the Gregorian date. Call the chart engine with the returned Gregorian date and the recorded local time separately.
+
+The converter accepts related lunar years 1901–2050. It is checked against individual published dates, not a complete official almanac replacement. Verification examples include the [2020 Korean almanac](https://astro.kasi.re.kr/file/astro_almanac_pdf/20200624134708539.pdf#page=8) and the [2023 calendar](https://astro.kasi.re.kr/kor/life/post/calendarData?search_year=2023).

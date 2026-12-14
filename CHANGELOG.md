@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.0 — Korean lunar input
+
+- Accept Korean lunar dates with an explicit leap-month control and show the Gregorian conversion before applying the pillar rules.
+
 ## 0.20.0 — Ten Gods family counts
 
 - Compare visible and principal branch evidence in separate family counts. Missing positions and the day anchor are not counted.

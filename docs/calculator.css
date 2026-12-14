@@ -7,3 +7,5 @@
 .marker-select{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.85rem;font-weight:650;margin-bottom:6px}.marker-select select{font:inherit;color:var(--ink);background:#fffcf5;border:1px solid var(--rule);border-radius:5px;padding:6px 8px}.hidden-card .marker-lens{color:var(--muted);font-size:.78rem;margin:4px 0 0}
 
 .tg-counts{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}.tg-counts h3{font-size:.9rem;margin:0 0 6px}
+
+#birth-lunar-leap{width:auto;min-height:0;accent-color:#e9dcc0;vertical-align:middle;margin-right:4px}
