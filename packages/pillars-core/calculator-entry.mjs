@@ -1125,6 +1125,13 @@ function renderDaeun(info,zone,input,studyOnly){
   const label=node('label','Compare one period with the birth chart ');
   const choice=node('select');
   label.append(choice);controls.append(label);
+  const useReference=node('button','Use this decade as a timing reference');
+  useReference.type='button';
+  useReference.addEventListener('click',()=>{
+   const selected=info.periods.find(p=>String(p.order)===choice.value);
+   if(selected)selectTimingDaeunReference(info.direction,selected.order);
+  });
+  controls.append(useReference);
   const view=node('div',null,'hidden-pillars daeun-period-detail');
   view.setAttribute('role','region');
   view.setAttribute('aria-label','Selected Daeun comparison');
@@ -1920,6 +1927,18 @@ const analysisTools=get('analysis-tools');
 const analysisTargets=new Map([
  ['#layered-timing-panel',analysisPanel],['#relationship-panel',relationshipPanel],['#date-review-panel',dateReviewPanel],
 ]);
+function selectTimingDaeunReference(direction,order){
+ if(analysisPanel.hidden)return;
+ const fields=analysisForm.elements;
+ fields.direction.value=direction;
+ fields.order.value=String(order);
+ analysisForm.dispatchEvent(new Event('input',{bubbles:true}));
+ resetTimingAnalysis();
+ analysisStatus.textContent='Daeun reference '+order+' ('+direction+') selected. Choose the date to compare.';
+ const hash='#layered-timing-panel';
+ if(location.hash!==hash)history.pushState(null,'',hash);
+ expandAnalysisTarget(hash,{focus:true,scroll:true});
+}
 function expandAnalysisTarget(hash,{focus=false,scroll=false}={}){
  const target=analysisTargets.get(hash);
  if(!target||target.hidden)return;
