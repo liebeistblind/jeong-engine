@@ -2261,6 +2261,45 @@ function displayRelationshipRoles(roles){
  return block;
 }
 
+function showRelationshipPositionRoles(positions){
+ const box=node('details',null,'tg-trace');box.id='relationship-position-roles';
+ box.append(node('summary','Trace Ten Gods across all four positions'),
+  node('p','Hold one chart’s Day Stem fixed. Compare it with the other chart’s visible stem and principal hidden stem at each position. Switching direction changes the reference, not the relationship temperature.','marker-lens'));
+ const columns=node('div',null,'hidden-pillars');
+ for(const [direction,source,target] of [['aFromB','A','B'],['bFromA','B','A']]){
+  const byPosition=positions[direction],card=node('section',null,'hidden-card');
+  card.dataset.rolePositionDirection=direction;
+  const anchor=byPosition.day.anchor;
+  card.append(node('h4','Chart '+target+' viewed from Chart '+source));
+  if(!anchor){
+   card.append(node('p','Withheld: Chart '+source+'’s Day Stem is '+(byPosition.day.anchorStatus==='ambiguous'?'ambiguous':'unknown')+'.','marker-lens'));
+   columns.append(card);continue;
+  }
+  card.append(node('p','Reference: Chart '+source+' Day Stem '+anchor+'.','marker-lens'));
+  const list=node('ol');
+  for(const [position,row] of Object.entries(byPosition)){
+   const li=node('li');li.dataset.roleTargetPosition=position;
+   li.append(node('strong',positionName(position)));
+   const appendSlot=(key,title,stem,role,missing)=>{
+    const p=node('p',title+': ','marker-lens');p.dataset.positionRoleSlot=key;
+    if(role){
+     const link=node('a',role.label,'theory-link');link.href='ten-gods.html#'+role.id;
+     p.append(stem+' / ',link);
+    }else p.append(missing);
+    li.append(p);
+   };
+   const missing=status=>status==='ambiguous'?'ambiguous':'unknown';
+   appendSlot('visible','Visible stem',row.target,row.role,'Withheld: target stem is '+missing(row.targetStatus)+'.');
+   const principal=row.principal;
+   appendSlot('principal','Principal hidden stem',principal.stem+' in '+principal.branch,principal.role,
+    principal.branch?'Withheld: no principal stem is listed.':'Withheld: target branch is '+missing(principal.branchStatus)+'.');
+   list.append(li);
+  }
+  card.append(list);columns.append(card);
+ }
+ box.append(columns);
+ return box;
+}
 function displayRelationshipPair(pair){
  const box=node('details',null,'tg-trace');
  const sameDay=pair.aPosition==='day'&&pair.bPosition==='day';
@@ -2492,7 +2531,7 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  relationshipResults.append(more,showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
+  relationshipResults.append(more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 
