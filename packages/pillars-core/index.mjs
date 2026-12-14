@@ -35,6 +35,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=['Asia/Seoul','Asia/Tokyo','Asia/Shanghai','Asia/Kolkata','Asia/Kathmandu','Australia/Adelaide','Europe/London','America/New_York','America/Los_Angeles','UTC'];
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
+export const CORE_VERSION='0.72.0';
 export class ChartInputError extends Error {}
 const fail=m=>{throw new ChartInputError(m);};
 export function readCivil(date,time='00:00'){
@@ -417,7 +418,7 @@ export function chart(input){
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.72.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
+  const base={version:CORE_VERSION,calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
   if(!selection.pillars){
     const candidateAgreement=commonNatalPositions(selection.candidates);
     function partialOverlay(overlay,signKey){

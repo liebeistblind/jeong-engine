@@ -1,20 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readdir,readFile,stat} from 'node:fs/promises';
-import {chart} from './index.mjs';
+import {chart,CORE_VERSION} from './index.mjs';
 
 const homepage=new URL('../../docs/',import.meta.url);
 const sample={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const json=async name=>JSON.parse(await readFile(new URL(name,import.meta.url),'utf8'));
 
-test('The public calculator, package, lockfile and chart report one version',async()=>{
- const [pkg,lock,html]=await Promise.all([
+test('Calculator, Lab, package, lockfile and chart report one engine version',async()=>{
+ const [pkg,lock,html,lab]=await Promise.all([
   json('package.json'),json('package-lock.json'),readFile(new URL('calculator.html',homepage),'utf8'),
+  readFile(new URL('clash-context.html',homepage),'utf8'),
  ]);
  assert.equal(lock.version,pkg.version);
  assert.equal(lock.packages[''].version,pkg.version);
  assert.equal(chart(sample).version,pkg.version);
- assert.equal(html.match(/>CORE ([0-9.]+) \/ CALENDAR/)[1],pkg.version);
+ assert.equal(CORE_VERSION,pkg.version);
+ for(const page of [html,lab]){
+  const labels=Array.from(page.matchAll(/<span id="core-version">([^<]+)<\/span>/g),m=>m[1]);
+  assert.deepEqual(labels,['CORE '+CORE_VERSION]);
+ }
 });
 
 test('Tracked local chapter links, anchors and assets resolve under the Pages subpath',async()=>{

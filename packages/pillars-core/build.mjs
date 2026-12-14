@@ -1,10 +1,17 @@
 import {buildCalculator} from './build-calculator.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
-import {BRANCH_LABELS,hiddenStemsFor} from './index.mjs';
+import {BRANCH_LABELS,hiddenStemsFor,CORE_VERSION} from './index.mjs';
 import {createHash} from 'node:crypto';
 import {buildClashContext} from './build-clash-context.mjs';
 // Pin both executable and styling assets to the contents of this snapshot.
 const docs = new URL('../../docs/',import.meta.url);
+const pkg = JSON.parse(await readFile(new URL('./package.json',import.meta.url),'utf8'));
+if(pkg.version!==CORE_VERSION)throw Error('Package and engine versions disagree');
+const versionLabel = html => {
+ const pattern=/<span id="core-version">[^<]+<\/span>/g;
+ if(Array.from(html.matchAll(pattern)).length!==1)throw Error('Page is missing a unique core version label');
+ return html.replace(pattern,'<span id="core-version">CORE '+CORE_VERSION+'</span>');
+};
 const fingerprint = text => createHash('sha256').update(text.replace(/\r\n/g,'\n')).digest('hex').slice(0,12);
 const pin = (html, attr, filename, contents) => {
  const escaped=filename.replace(/\./g,'\\.');
@@ -18,7 +25,7 @@ for(const [name,compile] of [['calculator',buildCalculator],['clash-context',bui
  const [html,style]=await Promise.all([readFile(pageUrl,'utf8'),readFile(new URL(styleFile,docs),'utf8')]);
  const pinned=pin(pin(html,'src',scriptFile,program),'href',styleFile,style);
  await writeFile(new URL(scriptFile,docs),program);
- await writeFile(pageUrl,pinned);
+ await writeFile(pageUrl,versionLabel(pinned));
 }
 
 // Keep the public reference table synchronized with the same lookup as the calculator.
