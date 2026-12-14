@@ -463,6 +463,29 @@ function renderWolun(info,zone){
  get('wolun-layer').hidden=false;
 }
 
+function renderIlun(info){
+ if(!info)return;
+ const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
+ get('ilun-context').textContent=info.pillar.pillar+' · '+info.date+' '+info.time+' ('+info.zone+') · '+boundary+
+  (info.timeMode==='local-noon'?' · Local noon used because no time was entered.':'.');
+ const slot=get('ilun-periods');
+ if(info.cheonbok)get('ilun-marker').append(renderCheonbok(info.cheonbok));
+ if(!info.byPillar)slot.append(node('p','Natal chart unresolved. The observation day is shown without natal comparisons.'));
+ for(const [position,row] of Object.entries(info.byPillar??{})){
+  const card=node('article',null,'hidden-card '+position);
+  card.append(node('h3',position));
+  if(!row)card.append(node('p','Birth hour unknown.'));
+  else if(!row.relations.length)card.append(node('p','No supported pair match.'));
+  else{
+   const list=node('dl',null,'hidden-roles');
+   for(const e of row.relations)list.append(node('dt',e.label),node('dd',e.natalSign+' → daily '+e.periodSign));
+   card.append(list);
+  }
+  slot.append(card);
+ }
+ get('ilun-layer').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -481,7 +504,7 @@ function update(){
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();
- get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();
+ get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();get('ilun-layer').hidden=true;get('ilun-periods').replaceChildren();get('ilun-marker').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -498,7 +521,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);return;
+   pills.append(list);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -526,6 +549,7 @@ function update(){
   renderDaeun(result.daeun,result.zone);
   renderSeun(result.seun,result.zone);
   renderWolun(result.wolun,result.zone);
+  renderIlun(result.ilun);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 function syncCalendarInput(){

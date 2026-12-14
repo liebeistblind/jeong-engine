@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.0 — Ilun daily overlay
+
+- Calculate the day pillar at a named observation using the selected day boundary, with local noon as a disclosed default.
+- Keep the observation separate from the natal chart and do not guess when local time repeats or does not exist.
+
 ## 0.48.0 — Wolun solar-month overlay
 
 - Select an Ipchun cycle year and solar month, with explicit local interval boundaries and known natal comparisons.
