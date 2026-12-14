@@ -28,3 +28,20 @@ test('Cheonmun discloses when an unknown hour can change only the expanded resul
  assert.equal(read('1998-01-02','').comparison.match,null);
  assert.equal(read('1998-01-01','').comparison.match,false);
 });
+
+test('A threshold can be settled while individual branch comparisons are withheld',()=>{
+ const input={birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const a=chart(input);
+ assert.equal(a.cheonmun,null);
+ const x=a.confirmedCheonmun;
+ assert.equal(x.positionStatus.day,'ambiguous');
+ assert.equal(x.positionStatus.hour,'unknown');
+ assert.equal(x.byPillar.day,null);
+ assert.equal(x.byPillar.hour,null);
+ assert.deepEqual(x.comparison.occurrences,[{position:'year',branch:'Sul'},{position:'month',branch:'Myo'}]);
+ assert.equal(x.comparison.match,true);
+ for(const birthTime of ['10:10','23:30'])assert.equal(chart({...input,birthTime}).cheonmun.comparison.match,true);
+ const y=chart({birthDate:'2024-03-05',zone:'Asia/Seoul'}).confirmedCheonmun;
+ assert.equal(y.positionStatus.month,'ambiguous');
+ assert.equal(y.comparison.match,null);
+});

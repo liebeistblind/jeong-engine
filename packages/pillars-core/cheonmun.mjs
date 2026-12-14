@@ -17,3 +17,11 @@ export function cheonmunForChart(pillars){
   match:occurrences.length>=2?true:occurrences.length+unresolved.length<2?false:null,
  }};
 }
+
+export function confirmedCheonmunFor(agreement){
+ if(!agreement)return null;
+ const rows=Object.entries(agreement.signs);
+ const confirmed=Object.fromEntries(rows.map(([position,{branch}])=>[position,branch.value?{branch:branch.value}:null]));
+ const positionStatus=Object.fromEntries(rows.map(([position,{branch}])=>[position,branch.status]));
+ return {...cheonmunForChart(confirmed),positionStatus};
+}

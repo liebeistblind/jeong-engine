@@ -13,7 +13,7 @@ import {natalInteractionsForChart,natalInteractionRulesFor} from './natal-intera
 export {natalInteractionRulesFor,NATAL_INTERACTION_PROFILE,NATAL_INTERACTION_RULES} from './natal-interactions.mjs';
 import {voidBranchesForChart,confirmedVoidBranchesFor} from './void-branches.mjs';
 export {voidBranchesFor,VOID_BRANCHES_PROFILE} from './void-branches.mjs';
-import {cheonmunForChart} from './cheonmun.mjs';
+import {cheonmunForChart,confirmedCheonmunFor} from './cheonmun.mjs';
 export {CHEONMUN_PROFILE,CHEONMUN_THRESHOLD_PROFILE} from './cheonmun.mjs';
 import {yeokmaForChart} from './yeokma.mjs';
 export {YEOKMA_PROFILE} from './yeokma.mjs';
@@ -320,7 +320,7 @@ export function chart(input){
     const confirmedNatalInteractions=candidateAgreement
       ?{...natalInteractionsForChart(candidateAgreement.pillars),positionStatus:candidateAgreement.statuses}:null;
     const confirmedHiddenStems=hiddenLayerFromConfirmedBranches(candidateAgreement);
-    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
+    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
   }
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
