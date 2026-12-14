@@ -325,7 +325,7 @@ function seunLayer(pillars,year){
   const annualPillar=pair(mod(year-4,10),mod(year-4,12));
   const starts=solarTerms(year).find(x=>x.index===0&&x.cycleYear===year);
   const ends=solarTerms(year+1).find(x=>x.index===0&&x.cycleYear===year+1);
-  const source={profile:SEUN_PROFILE,year,pillar:annualPillar,startUtc:new Date(starts.at).toISOString(),
+  const source={profile:SEUN_PROFILE,year,pillar:annualPillar,fields:periodPillarFields(annualPillar,periodAnchors(pillars)),startUtc:new Date(starts.at).toISOString(),
     endExclusiveUtc:new Date(ends.at).toISOString()};
   if(!pillars)return {...source,status:'natal-unresolved',byPillar:null,cheonbok:null};
   return {...source,status:'compared',byPillar:periodRelations(pillars,annualPillar,'annualSign'),
@@ -359,6 +359,7 @@ export function wolunFor(cycleYear,ordinal){
 function monthlyOverlay(pillars,cycleYear,ordinal){
  if(cycleYear===null)return null;
  const source=wolunFor(cycleYear,ordinal);
+ source.fields=periodPillarFields(source.pillar,periodAnchors(pillars));
  if(!pillars)return {...source,status:'natal-unresolved',byPillar:null,cheonbok:null};
  return {...source,status:'compared',byPillar:periodRelations(pillars,source.pillar),
   cheonbok:cheonbokFor(pillars.day.stem,source.pillar.branch)};
@@ -621,7 +622,7 @@ export function chart(input){
       const comparable=Object.fromEntries(Object.entries(candidateAgreement.pillars).filter(([,value])=>value!==null));
       const dayStem=candidateAgreement.signs.day.stem.value;
       return {...overlay,confirmedByPillar:periodRelations(comparable,overlay.pillar,signKey),
-        ...(overlay.profile===ILUN_PROFILE?{fields:periodPillarFields(overlay.pillar,{dayStem,
+        ...(overlay.fields?{fields:periodPillarFields(overlay.pillar,{dayStem,
           dayBranch:candidateAgreement.signs.day.branch.value,yearBranch:candidateAgreement.signs.year.branch.value})}:{}),
         confirmedCheonbok:dayStem?cheonbokFor(dayStem,overlay.pillar.branch):null,
         positionStatus:candidateAgreement.statuses};
