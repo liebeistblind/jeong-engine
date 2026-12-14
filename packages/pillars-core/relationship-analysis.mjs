@@ -2,6 +2,8 @@ import {chart,natalBasicsFor,tenGodFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 
+import {relationshipTemperature} from './relationship-temperature.mjs';
+
 export const RELATIONSHIP_PROFILE='jeong-interpersonal-evidence@1';
 const lenses=Object.freeze({
  communication:Object.freeze({label:'Communication',prompt:'Recall one concrete exchange that went differently than intended. What did each person hear, and what wording could you try next time?'}),
@@ -45,5 +47,5 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
  })));
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:dayRoles(dayA,dayB),bFromA:dayRoles(dayB,dayA)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:dayRoles(dayA,dayB),bFromA:dayRoles(dayB,dayA)},temperature:relationshipTemperature(pairs),pairs};
 }
