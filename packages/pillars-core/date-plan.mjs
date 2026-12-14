@@ -44,6 +44,12 @@ export function assessDateFit(plan,date,weekday){
 export function dateFitAtClock(fit,clockStatus){
  if(fit.status==='outside-plan'||clockStatus==='resolved')return fit;
  return {...fit,status:'confirm-clock',needs:[...fit.needs,
-  {id:clockStatus,text:clockStatus==='clock-gap'?'The selected local time did not occur. Try a different time.':'The selected local time occurred twice. Pick the earlier or later occurrence.'},
+    {id:clockStatus,text:({
+   'clock-gap':'The selected local time did not occur. Try a different time.',
+   'clock-ambiguous':'The selected local time occurred twice. Pick the earlier or later occurrence.',
+   'end-clock-gap':'The local end time did not occur. Try a different end time.',
+   'end-clock-ambiguous':'The local end time occurred twice. Pick the earlier or later occurrence.',
+   'clock-order':'The resolved end instant is not after the start. Check the selected times.',
+  })[clockStatus]},
  ]};
 }

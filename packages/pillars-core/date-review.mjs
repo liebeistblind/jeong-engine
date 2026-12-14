@@ -3,6 +3,8 @@ import {timingPeriodEvidenceFor} from './timing-analysis.mjs';
 
 import {datePlanFor,assessDateFit,dateFitAtClock,checklistForDatePurpose} from './date-plan.mjs';
 
+import {dateWindowEnd,compareDateWindow} from './date-window.mjs';
+
 export const DATE_REVIEW_PROFILE='jeong-candidate-dates@2';
 const DAY=86400000;
 const MAX_DAYS=14;
@@ -23,8 +25,12 @@ function candidateDates(start,end,reference){
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
-  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[]}=options;
+  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],windowEnd=''}=options;
  const reference=time||'12:00';
+ if(windowEnd!==''){
+  const startMs=readCivil(start,reference),endMs=readCivil(start,windowEnd);
+  if(endMs<=startMs)throw RangeError('Choose an end time on the same date after the start time.');
+ }
  if(!Object.hasOwn(purposes,purpose))throw RangeError('Choose a supported purpose.');
  if(!['year','month','day','hour'].includes(position))throw RangeError('Choose a supported birth position.');
  const plan=datePlanFor({availability,readyFrom,preferredWeekdays});
@@ -36,22 +42,26 @@ export function reviewCandidateDates(birth,options={}){
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
   const fit=assessDateFit(plan,date,weekday);
-  const base={date,weekday,utc:null,layers:null,fit};
+  const base={date,weekday,utc:null,layers:null,fit,window:null};
   if(fit.status==='outside-plan')return {...base,status:'excluded',reason:fit.needs[0].id};
   const clocks=utcOptions(date,reference,zone);
   const clockIssue=!clocks.length?'clock-gap':clocks.length>1&&!fold?'clock-ambiguous':null;
   if(clockIssue)return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue)};
+  const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
+  const clock={time:reference,windowEnd,zone,dayRule,fold};
+  const window=dateWindowEnd(date,clock,utc);
+  const dated={...base,utc,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):fit};
   let timing;
   try{timing=timingAt({date,time,zone,dayRule,fold});}
   catch(error){
    if(error.message!=='Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.')throw error;
-   return {...base,status:'unavailable',reason:'solar-cycle-range',utc:new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString()};
+   return {...dated,status:'unavailable',reason:'solar-cycle-range',window:compareDateWindow(date,clock,null,window)};
   }
   const layers=Object.fromEntries(['seun','wolun','ilun'].map(level=>[level,{
    pillar:timing[level].pillar,evidence:timingPeriodEvidenceFor(reading,timing[level].pillar)[position],
   }]));
-  return {...base,status:'reviewed',utc:timing.observationUtc,layers};
+  return {...dated,status:'reviewed',layers,window:compareDateWindow(date,clock,timing,window)};
  });
  return {profile:DATE_REVIEW_PROFILE,purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
-  clock:{zone,dayRule,fold,reference,timeMode:time?'entered':'local-noon'},rows};
+  clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,timeMode:time?'entered':'local-noon'},rows};
 }

@@ -1,0 +1,34 @@
+import {readCivil,timingAt,utcOptions} from './index.mjs';
+
+const levels=['seun','wolun','ilun'];
+const unavailableRange='Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.';
+
+export function dateWindowEnd(date,{time,windowEnd,zone,dayRule,fold},startUtc){
+ if(!windowEnd)return null;
+ const candidates=utcOptions(date,windowEnd,zone);
+ const base={time:windowEnd,utc:null,elapsedMinutes:null,wallMinutes:null,clockIssue:null,status:'unresolved',changed:[]};
+ if(!candidates.length)return {...base,clockIssue:'end-clock-gap'};
+ if(candidates.length>1&&!fold)return {...base,clockIssue:'end-clock-ambiguous'};
+ const end=fold==='later'?candidates.at(-1):candidates[0];
+ const start=Date.parse(startUtc);
+ if(end<=start)return {...base,clockIssue:'clock-order'};
+ return {...base,status:'checked',utc:new Date(end).toISOString(),
+  elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(date,windowEnd)-readCivil(date,time))/60000};
+}
+
+/** Show agreement or disagreement at two timestamps, not an assumption about the whole day. */
+export function compareDateWindow(date,clock,start,end){
+ if(!end||end.status!=='checked')return end;
+ let finish;
+ try{finish=timingAt({date,time:end.time,zone:clock.zone,dayRule:clock.dayRule,fold:clock.fold});}
+ catch(error){
+  if(error.message!==unavailableRange)throw error;
+  return {...end,status:'timing-unavailable'};
+ }
+ if(!start)return {...end,status:'timing-unavailable'};
+ const changed=levels.flatMap(level=>{
+  const before=start[level].pillar.pillar,after=finish[level].pillar.pillar;
+  return before===after?[]:[{level,before,after}];
+ });
+ return {...end,status:changed.length?'different-at-endpoints':'same-at-endpoints',changed};
+}
