@@ -1,7 +1,7 @@
 import {hiddenStemVisibility} from './hidden-stem-visibility.mjs';
 import {dayStemRootEvidence} from './day-stem-roots.mjs';
 import {commonNatalPositions} from './natal-confirmation.mjs';
-export {koreanLunarToGregorian,KOREAN_LUNAR_PROFILE} from './korean-lunar.mjs';
+export {koreanLunarToGregorian,gregorianToKoreanLunar,KOREAN_LUNAR_PROFILE} from './korean-lunar.mjs';
 import {SearchSunLongitude} from 'astronomy-engine';
 import {HIDDEN_STEM_PROFILE,HIDDEN_STEM_ROWS,HIDDEN_STEM_SLOTS} from './hidden-stems.mjs';
 export {HIDDEN_STEM_PROFILE};

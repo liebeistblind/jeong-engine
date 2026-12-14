@@ -44,3 +44,19 @@ export function koreanLunarToGregorian(date,{leap=false}={}){
  if(iso===null)throw new Error('That day does not exist in the selected regular or leap lunar month.');
  return {profile:KOREAN_LUNAR_PROFILE,lunar:{year,month,day,leap},gregorian:iso};
 }
+
+/** Convert a Gregorian civil date label, not a birth instant or adjusted clock. */
+export function gregorianToKoreanLunar(date){
+ const m=typeof date==='string'&&/^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+ if(!m)throw new Error('Use a Gregorian date in YYYY-MM-DD form.');
+ const [y,month,d]=m.slice(1).map(Number);
+ const ms=Date.UTC(y,month-1,d,12);
+ if(y<1901||y>2099||new Date(ms).toISOString().slice(0,10)!==date){
+  throw new Error('Use a valid Gregorian date between 1901 and 2099.');
+ }
+ const lunar=lunarPartsOn(ms);
+ if(lunar.year<1901||lunar.year>2050){
+  return {profile:KOREAN_LUNAR_PROFILE,gregorian:date,lunar:null,status:'outside-lunar-range'};
+ }
+ return {profile:KOREAN_LUNAR_PROFILE,gregorian:date,lunar,status:'converted'};
+}
