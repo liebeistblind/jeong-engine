@@ -386,7 +386,23 @@ export function compareChartsAtObservation(birthA,birthB,observation){
   }));
   return {layers};
  }
- return {profile:'jeong-shared-observation@1',timing,a:subject(birthA),b:subject(birthB)};
+ const a=subject(birthA), b=subject(birthB);
+ // Match identity includes both visible signs, not merely the rule label.
+ const identity=r=>[r.id,r.kind,r.natalSign,r.periodSign].join(':');
+ const comparisons=Object.fromEntries(['seun','wolun','ilun'].map(period=>[period,
+  Object.fromEntries(Object.entries(a.layers[period]).map(([position,one])=>{
+   const two=b.layers[period][position];
+   const unresolved=[one.status,two.status].some(s=>s==='withheld'||s==='unknown');
+   if(unresolved)return [position,{status:'withheld',aStatus:one.status,bStatus:two.status,
+    common:null,onlyA:null,onlyB:null}];
+   const aKeys=new Set(one.relations.map(identity)),bKeys=new Set(two.relations.map(identity));
+   return [position,{status:'compared',aStatus:one.status,bStatus:two.status,
+    common:one.relations.filter(rule=>bKeys.has(identity(rule))),
+    onlyA:one.relations.filter(rule=>!bKeys.has(identity(rule))),
+    onlyB:two.relations.filter(rule=>!aKeys.has(identity(rule))),
+   }];
+  }))]));
+ return {profile:'jeong-shared-observation@1',timing,a,b,comparisons};
 }
 
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){

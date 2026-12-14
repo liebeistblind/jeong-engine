@@ -37,3 +37,22 @@ test('Birth zones do not alter the single observed clock, and repeated clock tim
  assert.notEqual(compareChartsAtObservation(a,b,{...repeated,fold:'earlier'}).timing.observationUtc,
   compareChartsAtObservation(a,b,{...repeated,fold:'later'}).timing.observationUtc);
 });
+
+test('One clock keeps common, chart-specific and withheld evidence separate',()=>{
+ const report=compareChartsAtObservation(a,b,clock).comparisons;
+ const ids=rows=>rows.map(row=>row.id);
+ assert.equal(report.seun.year.status,'compared');
+ assert.deepEqual(report.seun.year.common,[]);
+ assert.deepEqual(ids(report.seun.year.onlyA),['six-clash']);
+ assert.deepEqual(ids(report.seun.year.onlyB),['self-punishment']);
+ assert.deepEqual(report.seun.month,{status:'withheld',aStatus:'matched',bStatus:'withheld',
+  common:null,onlyA:null,onlyB:null});
+ assert.equal(report.ilun.hour.bStatus,'unknown');
+ const second={birthDate:'1994-03-12',birthTime:'10:10',zone:'Asia/Seoul'};
+ const same=compareChartsAtObservation(a,second,clock).comparisons;
+ assert.deepEqual(ids(same.seun.year.common),['six-clash']);
+ assert.deepEqual(same.seun.year.onlyA,[]);
+ assert.deepEqual(same.seun.year.onlyB,[]);
+ assert.deepEqual(same.ilun.hour,{status:'compared',aStatus:'no-supported-match',
+  bStatus:'no-supported-match',common:[],onlyA:[],onlyB:[]});
+});
