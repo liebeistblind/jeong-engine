@@ -297,6 +297,17 @@ observationForm.addEventListener('input',()=>{
 });
 syncObservationOccurrences();
 observationLab.addEventListener('toggle',renderSharedObservation);
+document.querySelector('#load-shared-clock').addEventListener('click',()=>{
+ const example={date:'2024-02-04',time:'17:28',zone:'Asia/Seoul',dayRule:'midnight',fold:''};
+ for(const [key,value] of Object.entries(example))observationForm.elements[key].value=value;
+ syncObservationOccurrences();
+ currentObservation=example;
+ observationLab.open=true;
+ renderSharedObservation();
+ observationLab.querySelector(':scope > summary').focus({preventScroll:true});
+ if(location.hash!=='#shared-observation-lab')history.pushState(null,'','#shared-observation-lab');
+ observationLab.scrollIntoView({block:'start'});
+});
 boundaryLab.addEventListener('toggle',renderDayBoundary);
 boundaryTarget.addEventListener('change',renderDayBoundary);
 boundaryChangesOnly.addEventListener('change',renderDayBoundary);
