@@ -105,3 +105,33 @@ test('Compare only the common birth signs while both full daily totals remain un
  assert.deepEqual(same.a.possibleScoreRange,{min:3,max:5});
  assert.deepEqual(same.b.possibleScoreRange,{min:3,max:5});
 });
+
+test('Uneven coverage compares only common locations with identical natal signs',()=>{
+ const a=dailySignalFor({day:{branch:'Sin'},month:{stem:'Gap'}},{stem:'Gi',branch:'Myo'});
+ const b=dailySignalFor({day:{branch:'Sin'},year:{branch:'Myo'}},{stem:'Gyeong',branch:'In'});
+ const result=compareDailySignals(a,b);
+ assert.equal(result.a.confirmed,2);
+ assert.equal(result.b.confirmed,2);
+ assert.equal(result.a.activated,1);
+ assert.deepEqual(result.shared,{checked:1,matchedA:0,matchedB:1,both:0,onlyA:0,onlyB:1,neither:0});
+ assert.equal(result.delta,null);
+ const disjoint=dailySignalFor({hour:{branch:'Ja'}},{stem:'Gap',branch:'Chuk'});
+ assert.equal(compareDailySignals(a,disjoint).shared,null);
+ const different=dailySignalFor({day:{branch:'In'}},{stem:'Gap',branch:'Sin'});
+ assert.equal(compareDailySignals(a,different).shared,null);
+ assert.equal(compareDailySignals(a,different).positions.find(r=>r.position==='day'&&r.axis==='branch').status,'different-natal-sign');
+});
+
+test('Individually complete charts do not yield a full delta on different natal inputs',()=>{
+ const inPillar={stem:'Gap',branch:'In'};
+ const natal={year:inPillar,month:inPillar,day:inPillar,hour:inPillar};
+ const x=dailySignalFor(natal,{stem:'Gi',branch:'Hae'});
+ const same=compareDailySignals(x,x);
+ assert.equal(same.delta,0);
+ assert.equal(same.shared.checked,8);
+ const y=dailySignalFor({...natal,hour:{stem:'Gap',branch:'Ja'}},{stem:'Gi',branch:'Hae'});
+ const alternate=compareDailySignals(x,y);
+ assert.equal(alternate.delta,null);
+ assert.equal(alternate.shared.checked,7);
+ assert.equal(alternate.changedAtBoth.length,0);
+});
