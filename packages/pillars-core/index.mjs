@@ -365,6 +365,29 @@ export function compareTimingEndpoints(birth,observationA,observationB){
  return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},sameInstant:a.observationUtc===b.observationUtc,layers};
 }
 
+/** Check two independently calculated natal charts against one declared observation clock. */
+export function compareChartsAtObservation(birthA,birthB,observation){
+ if(!observation?.date)fail('Choose an observation date for both charts.');
+ const timing=timingAt(observation);
+ function subject(input){
+  const reading=chart({birthDate:input?.birthDate,birthTime:input?.birthTime,zone:input?.zone,
+   dayRule:input?.dayRule,fold:input?.fold});
+  const natal=reading.pillars??reading.candidateAgreement?.pillars??{};
+  const positions=['year','month','day','hour'];
+  const layers=Object.fromEntries(['seun','wolun','ilun'].map(name=>{
+   const observations=periodRelations(natal,timing[name].pillar);
+   return [name,Object.fromEntries(positions.map(position=>{
+    const match=observations[position];
+    const status=match?(match.relations.length?'matched':'no-supported-match'):
+     (reading.candidateAgreement?.statuses?.[position]==='ambiguous'?'withheld':'unknown');
+    return [position,{status,natalPillar:natal[position]??null,relations:match?.relations??[]}];
+   }))];
+  }));
+  return {layers};
+ }
+ return {profile:'jeong-shared-observation@1',timing,a:subject(birthA),b:subject(birthB)};
+}
+
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){
  if(!date){
   if(time||fold)fail('Enter an Ilun observation date before setting the time or clock occurrence.');
