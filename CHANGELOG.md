@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1 — Unknown time on clock-change dates
+
+- Resolve a blank birth time against the real bounds of the civil date, without accepting an explicitly skipped local time.
+
 ## 0.19.0 — Principal branch roles
 
 - Show a representative Ten Gods role from each branch’s principal hidden-stem slot, without replacing the remaining evidence.

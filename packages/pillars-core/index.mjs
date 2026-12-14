@@ -73,10 +73,19 @@ function pillarsAt(utc,zone,dayRule,includeHour=true,wallOverride){
   const ys=mod(prev.cycleYear-4,10), yb=mod(prev.cycleYear-4,12), mi=prev.index, h=mod(Math.floor((new Date(wall).getUTCHours()+1)/2),12);
   return {year:pair(ys,yb),month:pair(mod((ys%5)*2+2+mi,10),mod(2+mi,12)),day:pair(ds,di%12),hour:includeHour?pair(mod((ds%5)*2+h,10),h):null};
 }
+// A civil day can start after midnight or end before 23:59 on a transition.
+function civilDayEdge(date,zone,last=false){
+  for(let minute=last?1439:0;minute>=0&&minute<1440;minute+=last?-1:1){
+    const clock=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+    const options=utcOptions(date,clock,zone);
+    if(options.length)return {utc:last?options.at(-1)+MIN-1:options[0],wall:readCivil(date,clock)};
+  }
+  fail('This local date did not occur in the selected time zone.');
+}
 function noTime(date,zone,dayRule){
-  const start=instant(date,'00:00',zone,'earlier'), end=instant(date,'23:59',zone,'later')+MIN-1;
-  const wall=readCivil(date);
-  const samples=[{utc:start,wall},{utc:end,wall:wall+DAY-MIN}];
+  const first=civilDayEdge(date,zone),last=civilDayEdge(date,zone,true);
+  const start=first.utc,end=last.utc,wall=readCivil(date);
+  const samples=[first,last];
   const boundary=around(start).next;
   if(boundary.at<=end) samples.push({utc:boundary.at,wall:parts(boundary.at,zone)});
   if(dayRule==='late-rat'){
@@ -140,7 +149,7 @@ export function chart(input){
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.19.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  const base={version:'0.19.1',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
   if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,monthBranchMarkers:null,note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
