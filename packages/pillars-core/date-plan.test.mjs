@@ -121,3 +121,18 @@ test('A skipped midnight uses the actual first instant of an unavailable followi
  assert.equal(occupied.fit.needs[0].id,'unavailable-end-date');
  assert.deepEqual(boundary.layers,occupied.layers);
 });
+
+test('Repeated midnight blocks only the window that actually occupied the unavailable date',()=>{
+ const opts={start:'2010-11-06',end:'2010-11-06',zone:'America/St_Johns',time:'23:30',windowEnd:'00:00',
+  endDayOffset:1,unavailableDates:['2010-11-07']};
+ const [first,cross,second,pending]=[['earlier','earlier'],['earlier','later'],['later','later'],['earlier','']]
+  .map(([fold,endFold])=>reviewCandidateDates(birth,{...opts,fold,endFold}).rows[0]);
+ assert.deepEqual([first,cross,second,pending].map(r=>r.fit.status),['possible','outside-plan','possible','confirm-clock']);
+ assert.deepEqual([first,cross,second,pending].map(r=>r.window.elapsedMinutes),[30,90,30,null]);
+ assert.deepEqual([first,cross,second,pending].map(r=>r.window.occupiesEndDate),[false,true,false,null]);
+ assert.equal(first.window.utc,'2010-11-07T02:30:00.000Z');
+ assert.equal(cross.window.utc,'2010-11-07T03:30:00.000Z');
+ assert.equal(second.utc,'2010-11-07T03:00:00.000Z');
+ assert.deepEqual(cross.fit.needs.map(r=>r.id),['unavailable-end-date']);
+ assert.equal(pending.fit.needs[0].id,'end-clock-ambiguous');
+});
