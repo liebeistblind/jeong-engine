@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.0 — Cheonmun
+
+- Report fixed Heavenly Gate branch matches separately from the expanded two-position comparison, including undecided results.
+
 ## 0.39.0 — Day-anchored Hyosin
 
 - Show the day-to-principal Indirect Resource match first. Retain the own-stem comparison and the former whole-pillar roster as explicitly labeled alternatives.

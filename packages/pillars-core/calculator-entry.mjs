@@ -225,6 +225,23 @@ function renderBranchEvidence(layer,view){
  get(layer+'-layer').hidden=false;
 }
 
+function renderCheonmun(view){
+ const result=get('cheonmun-results');
+ const fixed=node('ul');
+ for(const [position,target] of Object.entries(view.byPillar)){
+  const label=target?target.branch+' · '+(target.match?'Match':'No match'):'Birth hour unknown';
+  fixed.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+label));
+ }
+ result.append(fixed);
+ const comparison=node('details');
+ comparison.append(node('summary','Expanded two-position comparison'));
+ const {occurrences,match}=view.comparison;
+ comparison.append(node('p',match===true?'Threshold met':match===false?'Threshold not met':'Undecided with an unknown hour','marker-lens'));
+ if(occurrences.length)comparison.append(node('p',occurrences.map(o=>o.position+' '+o.branch).join(' · '),'marker-lens'));
+ result.append(comparison);
+ get('cheonmun-layer').hidden=false;
+}
+
 function renderDayStemMarkers(markers){
  const result=get('day-stem-marker-results');
  for(const marker of markers){
@@ -402,6 +419,7 @@ function update(){
  activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
  get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
  get('void-layer').hidden=true;get('void-results').replaceChildren();
+ get('cheonmun-layer').hidden=true;get('cheonmun-results').replaceChildren();
  get('yeokma-layer').hidden=true;get('yeokma-results').replaceChildren();
  get('dohwa-layer').hidden=true;get('dohwa-results').replaceChildren();
  get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();
@@ -446,6 +464,7 @@ function update(){
   renderVoids(result.voidBranches);
   renderBranchEvidence('dohwa',result.dohwa);
   renderBranchEvidence('yeokma',result.yeokma);
+  renderCheonmun(result.cheonmun);
   renderDayStemMarkers(result.dayStemMarkers);
   renderMonthBranchMarkers(result.monthBranchMarkers);
   renderPillarPairMarkers(result.pillarPairMarkers);
