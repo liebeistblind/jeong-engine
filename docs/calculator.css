@@ -13,3 +13,10 @@
 .aligned-timing summary{cursor:pointer;font-weight:650}.aligned-timing[open] summary{margin-bottom:12px}.aligned-time-rows{margin:0 0 8px}.aligned-time-rows div{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:10px;border-top:1px solid var(--rule);padding:6px 0;font-size:.85rem}.aligned-time-rows dt{font-weight:650}.aligned-time-rows dd{margin:0;color:var(--muted)}
 .endpoint-study{margin-top:14px}.endpoint-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}.endpoint-controls label{display:grid;gap:4px;min-width:0}.endpoint-controls input,.endpoint-controls select{width:100%;min-width:0}.endpoint-results section{margin-top:14px}.endpoint-filter:not([hidden]){display:inline-flex;align-items:center;gap:6px;font-size:.9rem}.endpoint-results h4{margin:0 0 5px;text-transform:capitalize}.endpoint-results .hidden-card{min-width:0}
 .hidden-pillars>.period-coverage-note{grid-column:1/-1;font-size:.85rem;color:var(--muted);margin:0}
+.daeun-direction-comparison{padding-block:.5rem}.daeun-direction-condition{margin:.75rem 0}
+.daeun-direction-table{border-collapse:collapse;inline-size:100%;text-align:start;font-size:.86rem}
+.daeun-direction-table caption{text-align:start;margin-block:.45rem;color:var(--muted)}
+.daeun-direction-table :is(th,td){text-align:start;vertical-align:top;padding:.5rem;border-bottom:1px solid var(--rule)}
+.daeun-direction-table td small{display:block;margin-top:.25rem;color:var(--muted)}
+.daeun-direction-terms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.3rem .7rem;font-size:.84rem}
+.daeun-direction-terms dd{margin:0;overflow-wrap:anywhere}
