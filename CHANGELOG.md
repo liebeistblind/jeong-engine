@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.98.0 - See what was checked, how much time is available, and which decade applies
+
+- Keep fully checked relationship pairs separate from partial or withheld pairs. Follow each entry to its stem and branch evidence; symbolic matches do not affect temperature.
+- Give a date plan a minimum elapsed duration. Dates that come up short stay out of the shortlist, while unresolved clocks still ask for confirmation and traditional checks stay separate.
+- Show the estimated calendar span for the modeled Daeun decade at the observation clock, separate from the chosen reference and counted-age years. Keep timing traces within the screen on narrow displays.
+
 ## 0.97.0 - Separate daily context, repeated clocks and directional roles
 
 - Check Ilun with Seun and Wolun separately. Show which period supplies a distinct branch, retain the confirmed birth positions, and leave the daily activation score unchanged.
