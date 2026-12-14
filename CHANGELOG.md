@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.0 — Cheonju
+
+- Resolve the Heavenly Kitchen branch from the day stem's same-polarity output and the fixed Geollok roster.
+
 ## 0.28.0 — Cheonui
 
 - Resolve the preceding solar-month branch and report its matches in the known natal positions.

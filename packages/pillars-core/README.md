@@ -1,5 +1,11 @@
 # Pillars Core
 
+`cheonjuFor(stem)` follows the day stem's same-polarity output to its fixed Geollok branch. Its trace also names the intermediate output stem.
+
+`cheonuiFor(monthBranch)` selects the preceding solar-month branch, including the Ja-to-Hae wrap.
+
+`chart(...).pillarPairMarkers` separates Baekho, the named Gwaegang roster and its day comparison, and the Hyeonchim pair and visible-sign profiles. An unknown hour is never recorded as a negative match.
+
 `woldeokFor(monthBranch)` maps the solar month group to a visible Yang stem target.
 
 `cheondeokFor(monthBranch)` computes a typed Cheondeok target from the solar month.
@@ -30,7 +36,7 @@
 
 `hiddenStemsFor(branch)` returns stem identities and named roster roles. The optional chart layer `hiddenStems` includes the profile, branch by position, and stems by position; unknown positions stay null and ambiguous charts have no selected layer. This does not modify `summary`; the separate Ten Gods layer reads these identities without weighing them.
 
-The base calendar returns four pillars, visible phases, and the Yin–Yang tally. Rule layers are reported separately. No person-level score or timing cycle is provided. English names appear first; the canonical Chinese characters identify the same signs.
+The base calendar returns four pillars, visible phases, and the Yin–Yang tally. Rule layers are reported separately. Optional `daeunDirection` and `seunYear` inputs return respectively a decade sequence and a structural annual comparison. They do not score a person or predict outcomes. English names appear first; the canonical Chinese characters identify the same signs.
 
 ```sh
 npm ci

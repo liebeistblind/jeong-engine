@@ -93,8 +93,19 @@ export function yanginFor(stem){
   scope:yang?'yang-marker':'yin-comparison',anchor:{position:'day',stem},branches:[branch]};
 }
 
+export const CHEONJU_PROFILE='kr-cheonju-output-stem-geollok@1';
+const outputStemCycle='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
+
+export function cheonjuFor(stem){
+ const index=outputStemCycle.indexOf(stem);
+ if(index<0)throw Error('Unknown day stem: '+stem);
+ // Each adjacent Yang/Yin pair shares a phase; advance to the next phase without changing polarity.
+ const outputStem=outputStemCycle[(index+2)%outputStemCycle.length];
+ return {id:'cheonju',profile:CHEONJU_PROFILE,anchor:{position:'day',stem},outputStem,branches:geollokFor(outputStem).branches};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));

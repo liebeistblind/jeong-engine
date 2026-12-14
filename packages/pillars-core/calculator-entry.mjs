@@ -220,6 +220,7 @@ function renderDayStemMarkers(markers){
     :['Yangin · Peak','yangin.html','羊刃'],
    hongyeom:['Hongyeom · Warmth and Attention','hongyeom.html','紅艶'],
    geumyeo:['Geumyeo · Golden Carriage','geumyeo.html','金輿'],
+   cheonju:['Cheonju · Heavenly Kitchen','cheonju.html','天廚貴人'],
    geollok:['Geollok · Established Role','geollok.html','建祿'],
    taeguk:['Taeguk · Great Pivot','taeguk.html','太極貴人'],
    mungok:['Mungok · Literary Expression','mungok.html','文曲貴人'],
@@ -229,6 +230,7 @@ function renderDayStemMarkers(markers){
   const h=node('small',' '+characters);h.lang='ko-Hani';link.append(h);
   const title=node('h3');title.append(link);
   card.append(title,node('p','Day stem: '+marker.anchor.stem+' · Targets: '+marker.branches.join(' / '),'marker-lens'));
+  if(marker.id==='cheonju')card.append(node('p','Eating God stem: '+marker.outputStem+' · Uses that stem’s fixed Geollok','marker-lens'));
   if(marker.scope==='yin-comparison')card.append(node('p','Supplementary Yin comparison, not a five-Yang Yangin match.','marker-lens'));
   const rows=node('dl',null,'hidden-roles');
   for(const [position,target] of Object.entries(marker.byPillar)){
