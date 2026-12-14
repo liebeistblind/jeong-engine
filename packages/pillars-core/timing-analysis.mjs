@@ -1,0 +1,72 @@
+import {alignedNatalPeriods,chart} from './index.mjs';
+import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
+
+export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
+const positions=['year','month','day','hour'];
+const axes=['stem','branch'];
+
+function compareAxis(reading,position,axis,period){
+ const pillar=reading.pillars?.[position];
+ const candidate=reading.candidateAgreement?.signs?.[position]?.[axis];
+ const natal=pillar?.[axis]??candidate?.value??null;
+ if(!natal)return {status:candidate?.status==='ambiguous'?'ambiguous':'unknown',natal:null,observed:period[axis],matches:[]};
+ const matches=natalInteractionRulesFor(axis,natal,period[axis]).filter(r=>r.id!=='hidden-combination')
+  .map(({id,label,category})=>({id,label,category}));
+ return {status:matches.length?'matched':'no-supported-match',natal,observed:period[axis],matches};
+}
+
+function periodEvidence(reading,period){
+ return Object.fromEntries(positions.map(position=>[position,
+  Object.fromEntries(axes.map(axis=>[axis,compareAxis(reading,position,axis,period)]))]));
+}
+
+function crossLayerEvidence(layers,position,axis){
+ const rows=Object.entries(layers).flatMap(([level,layer])=>layer.positions?
+  [[level,layer.positions[position][axis]]]:[]);
+ const grouped=new Map();
+ for(const [level,row] of rows){
+  for(const match of row.matches){
+   const key=match.id;
+   const group=grouped.get(key)??{...match,byObservedSign:new Map()};
+   const signGroup=group.byObservedSign.get(row.observed)??{observed:row.observed,levels:[]};
+   signGroup.levels.push(level);
+   group.byObservedSign.set(row.observed,signGroup);
+   grouped.set(key,group);
+  }
+ }
+ return {
+  checks:Object.fromEntries(rows.map(([level,row])=>[level,row.status])),
+  rules:[...grouped.values()].map(({byObservedSign,...rule})=>({...rule,evidence:[...byObservedSign.values()]})),
+ };
+}
+
+/** Compare a chosen Daeun reference and the three shorter levels at one clock. */
+export function analyzeTimingLayers(birth,observation,{direction='',order=null}={}){
+ if(!observation?.date)throw RangeError('Choose an observation date.');
+ const selected=direction!==''||order!==null;
+ if(selected&&(!['forward','reverse'].includes(direction)||!Number.isInteger(order)||order<1||order>10)){
+  throw RangeError('Choose a Daeun direction and an order from 1 to 10 together.');
+ }
+ const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth??{};
+ const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
+ const reading=chart({...input,daeunDirection:direction});
+ const timing=alignedNatalPeriods({...input,ilunDate:observation.date,ilunTime:observation.time??'',ilunFold:observation.fold??''});
+ const chosen=reading.daeun?.periods.find(r=>r.order===order);
+ const layers={
+  daeun:{
+   status:!selected?'not-selected':chosen?'selected-reference':'withheld',
+   direction:direction||null,order,pillar:chosen?.pillar??null,
+   positions:chosen?periodEvidence(reading,chosen.pillar):null,
+  },
+  ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{
+   const period=timing[level];
+   return [level,{status:'at-observation',pillar:period.pillar,
+    positions:periodEvidence(reading,period.pillar)}];
+  })),
+ };
+ const byPosition=Object.fromEntries(positions.map(position=>[position,
+  Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
+ return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
+  utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
+ },layers,byPosition};
+}
