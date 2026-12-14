@@ -44,9 +44,9 @@ export function assessDateFit(plan,date,weekday){
  }else if(plan.availability!=='any'){
   reasons.push({id:'availability',text:plan.availability==='weekdays'?'Fits your Monday–Friday availability.':'Fits your weekend availability.'});
  }
- if(plan.readyFrom&&date<plan.readyFrom){
+ if(!plan.readyClock&&plan.readyFrom&&date<plan.readyFrom){
   needs.push({id:'readiness',text:'Before your earliest ready date of '+plan.readyFrom+'.'});
- }else if(plan.readyFrom){
+ }else if(!plan.readyClock&&plan.readyFrom){
   reasons.push({id:'readiness',text:'On or after your ready-by date of '+plan.readyFrom+'.'});
  }
  if(plan.unavailableDates?.includes(date)){

@@ -3,6 +3,8 @@ import {timingPeriodEvidenceFor} from './timing-analysis.mjs';
 
 import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWindowDates,checklistForDatePurpose} from './date-plan.mjs';
 
+import {resolvePlannerReadyClock,dateFitForClockReadiness} from './date-ready-clock.mjs';
+
 import {dateWindowEnd,compareDateWindow} from './date-window.mjs';
 
 export const DATE_REVIEW_PROFILE='jeong-candidate-dates@2';
@@ -25,7 +27,7 @@ function candidateDates(start,end,reference){
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
-  fold='',position='day',purpose='meeting',availability='any',readyFrom='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes='',endDayOffset=0,viewerZone=''}=options;
+  fold='',position='day',purpose='meeting',availability='any',readyFrom='',readyTime='',readyFold='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes='',endDayOffset=0,viewerZone=''}=options;
  if(![0,1].includes(endDayOffset))throw RangeError('Choose same date or next date for the end time.');
  if(endDayOffset===1&&(!time||!windowEnd))throw RangeError('Enter both times to review a window that ends the next day.');
  if(viewerZone!==''&&!ZONES.includes(viewerZone))throw RangeError('Select a supported second time zone.');
@@ -34,6 +36,9 @@ export function reviewCandidateDates(birth,options={}){
  if(!Object.hasOwn(purposes,purpose))throw RangeError('Choose a supported purpose.');
  if(!['year','month','day','hour'].includes(position))throw RangeError('Choose a supported birth position.');
  const plan=datePlanFor({availability,readyFrom,preferredWeekdays,unavailableDates,minimumMinutes});
+ if(readyTime&&!time)throw RangeError('Enter a candidate start time to check the earliest ready time.');
+ const ready=resolvePlannerReadyClock({date:plan.readyFrom,time:readyTime,fold:readyFold,zone});
+ if(ready)plan.readyClock=ready;
  if(plan.minimumMinutes!==null&&(!time||!windowEnd))throw RangeError('Enter a start and end time to check the minimum duration.');
  if(windowEnd!==''){
   const startMs=readCivil(start,reference),endMs=readCivil(start,windowEnd);
@@ -46,13 +51,15 @@ export function reviewCandidateDates(birth,options={}){
  const reading=chart({birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude});
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
-  const fit=assessDateFit(plan,date,weekday);
+  let fit=assessDateFit(plan,date,weekday);
   const base={date,weekday,utc:null,layers:null,fit,window:null,viewerClock:null};
   if(fit.status==='outside-plan')return {...base,status:'excluded',reason:fit.needs[0].id};
   const clocks=utcOptions(date,reference,zone);
   const clockIssue=!clocks.length?'clock-gap':clocks.length>1&&!fold?'clock-ambiguous':null;
   if(clockIssue)return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue)};
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
+  fit=dateFitForClockReadiness(fit,ready,utc);
+  if(fit.status==='outside-plan')return {...base,utc,status:'excluded',reason:fit.needs[0].id,fit};
   const clock={time:reference,windowEnd,zone,dayRule,endFold,endDayOffset};
   const window=dateWindowEnd(date,clock,utc);
   // Project only resolved UTC endpoints; the second clock does not change review evidence.
