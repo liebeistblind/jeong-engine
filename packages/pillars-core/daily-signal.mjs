@@ -22,3 +22,18 @@ export function dailySignalFor(natal,period){
   score:confirmed===possible?activated:null,confirmed,activated,possible,
   possibleScoreRange:confirmed&&confirmed<possible?{min:activated,max:activated+possible-confirmed}:null,checks};
 }
+
+/** A change in confirmed matched locations; not a change in the odds of a good outcome. */
+export function compareDailySignals(a,b){
+ const summary=({score,activated,confirmed,possible})=>({score,activated,confirmed,possible});
+ const right=new Map(b.checks.map(row=>[row.position+':'+row.axis,row]));
+ const positions=a.checks.map(row=>{
+  const other=right.get(row.position+':'+row.axis);
+  const {position,axis}=row;
+  if(row.status==='withheld'||!other||other.status==='withheld')return {position,axis,status:'withheld'};
+  const first=row.status==='active',second=other.status==='active';
+  return {position,axis,status:first?(second?'at-both':'only-a'):(second?'only-b':'neither')};
+ });
+ const delta=a.score===null||b.score===null?null:b.score-a.score;
+ return {a:summary(a),b:summary(b),delta,positions};
+}

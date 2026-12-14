@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dailySignalFor} from './daily-signal.mjs';
-import {chart} from './index.mjs';
+import {chart,compareTimingEndpoints} from './index.mjs';
 
 test('Contrasting structural rules on one axis count once and retain both labels',()=>{
  const day={stem:'Gap',branch:'In'};
@@ -31,4 +31,19 @@ test('The chart exposes a daily-only score and keeps unknown birth hour partial'
  assert.equal(partial.status,'partial');
  assert.equal(partial.score,null);
  assert.ok(partial.checks.find(x=>x.position==='hour'&&x.axis==='stem').status==='withheld');
+});
+
+test('Adjacent Ilun highlights can shift without changing their total score',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const a={date:'2024-02-01'},b={date:'2024-02-04'};
+ const sameScore=compareTimingEndpoints(birth,a,b).dailySignal;
+ assert.equal(sameScore.a.score,3);assert.equal(sameScore.b.score,3);assert.equal(sameScore.delta,0);
+ assert.equal(sameScore.positions.find(x=>x.position==='day'&&x.axis==='stem').status,'only-b');
+ assert.equal(sameScore.positions.find(x=>x.position==='year'&&x.axis==='branch').status,'only-a');
+ const less=compareTimingEndpoints(birth,a,{date:'2024-02-02'}).dailySignal;
+ assert.equal(less.delta,-2);
+ assert.equal(compareTimingEndpoints(birth,{date:'2024-02-02'},a).dailySignal.delta,2);
+ const partial=compareTimingEndpoints({...birth,birthTime:''},a,b).dailySignal;
+ assert.equal(partial.delta,null);
+ assert.ok(partial.positions.some(x=>x.status==='withheld'&&x.position==='hour'));
 });
