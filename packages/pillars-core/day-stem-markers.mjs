@@ -37,8 +37,25 @@ export function mungokFor(stem){
  return {id:'mungok',profile:MUNGOK_PROFILE,anchor:{position:'day',stem},branches:[branch]};
 }
 
+
+export const TAEGUK_PROFILE='kr-taeguk-paired-earth-day-stem@1';
+const taegukGroups=[
+ ['Gap Eul','Ja O'],
+ ['Byeong Jeong','Myo Yu'],
+ ['Mu Gi','Jin Sul Chuk Mi'],
+ ['Gyeong Sin','In Hae'],
+ ['Im Gye','Sa Sin'],
+];
+const taegukTargets=new Map(taegukGroups.flatMap(([stems,branches])=>
+ stems.split(' ').map(stem=>[stem,branches.split(' ')])));
+export function taegukFor(stem){
+ const branches=taegukTargets.get(stem);
+ if(!branches)throw Error('Unknown day stem: '+stem);
+ return {id:'taeguk',profile:TAEGUK_PROFILE,anchor:{position:'day',stem},branches:[...branches]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));

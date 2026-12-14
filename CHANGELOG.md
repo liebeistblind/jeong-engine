@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0 — Taeguk
+
+- Add the paired-Earth Taeguk lookup, including a worked Gi–Jin comparison and independently checked branch targets.
+
 ## 0.12.0 — Mungok
 
 - Add Mungok (Literary Expression) with a per-position trace and compare related markers on one chart.

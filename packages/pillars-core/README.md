@@ -1,5 +1,7 @@
 # Pillars Core 0.12.0
 
+`taegukFor(stem)` applies the named paired-Earth convention. It includes Jin for both Mu and Gi.
+
 `mungokFor(stem)` derives Mungok from the pinned Fire–Earth Twelve Stages profile.
 
 `hakdangFor(stem)` derives Hakdang from the pinned Fire–Earth Twelve Stages profile.
