@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,timingAt } from './index.mjs';
+import { chart,koreanLunarToGregorian,timingAt,alignedNatalPeriods } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -623,6 +623,30 @@ function renderWolun(info,zone){
  get('wolun-layer').hidden=false;
 }
 
+function alignedNatalComparison(input){
+ const detail=node('details',null,'tg-trace aligned-natal-comparison');
+ detail.append(node('summary','Compare this year and month with the birth chart'));
+ let rendered=false;
+ detail.addEventListener('toggle',()=>{
+  if(!detail.open||rendered||!detail.isConnected)return;
+  rendered=true;
+  try{
+   const {seun,wolun}=alignedNatalPeriods(input);
+   for(const [heading,overlay,kind,key] of [
+    ['Annual',seun,'annual','annualSign'],['Solar month',wolun,'monthly','periodSign'],
+   ]){
+    const group=node('section');
+    group.append(node('h3',heading+' · '+overlay.pillar.pillar));
+    const rows=node('div',null,'hidden-pillars');
+    renderPeriodRows(overlay,rows,kind,key);
+    group.append(rows);
+    detail.append(group);
+   }
+  }catch(error){detail.append(node('p','The aligned comparison is unavailable: '+error.message));}
+ });
+ return detail;
+}
+
 function renderIlun(info,input){
  if(!info)return;
  const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
@@ -638,7 +662,7 @@ function renderIlun(info,input){
   };
   add('Seun cycle '+when.seun.year,when.seun.pillar.pillar);
   add('Wolun month '+when.wolun.ordinal,when.wolun.pillar.pillar+' · '+when.wolun.startTerm+' → '+when.wolun.endTerm);
-  related.append(container,node('p','These are the intervals containing the Ilun observation above. They do not replace manual Seun or Wolun selections.'));
+  related.append(container,node('p','These are the intervals containing the Ilun observation above. They do not replace manual Seun or Wolun selections.'),alignedNatalComparison(input));
  } catch (error) {
   related.append(node('p','The year and month for this observation are unavailable: '+error.message));
  }
@@ -687,7 +711,8 @@ function update(){
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
   const conversion=input.calendarInput==='korean-lunar'
    ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
-  const result=chart({...input,birthDate:conversion?.gregorian??input.birthDate});
+  const chartInput={...input,birthDate:conversion?.gregorian??input.birthDate};
+  const result=chart(chartInput);
   if(conversion){
    lunarTrace.textContent='Korean lunar '+input.birthDate+(conversion.lunar.leap?' (leap month)':'')+' → Gregorian '+conversion.gregorian+'.';
    lunarTrace.hidden=false;
@@ -698,7 +723,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -726,7 +751,7 @@ function update(){
   renderDaeun(result.daeun,result.zone);
   renderSeun(result.seun,result.zone);
   renderWolun(result.wolun,result.zone);
-  renderIlun(result.ilun,input);
+  renderIlun(result.ilun,chartInput);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 function syncCalendarInput(){
