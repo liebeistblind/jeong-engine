@@ -44,7 +44,7 @@ export function natalInteractionRulesFor(kind,...signs){
  return [...(byKey.get(kind+':'+[...signs].sort().join(' '))??[])];
 }
 
-function hiddenCombinationEvidence(participants){
+export function hiddenCombinationEvidence(participants){
  const slots=p=>(HIDDEN_STEM_ROWS[p.sign]??[]).flatMap((sign,i)=>sign?[{position:p.position,sign,slot:HIDDEN_STEM_SLOTS[i]}]:[]);
  const [a,b]=participants.map(slots);
  return a.flatMap(one=>b.flatMap(two=>natalInteractionRulesFor('stem',one.sign,two.sign)

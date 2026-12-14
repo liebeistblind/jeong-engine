@@ -122,3 +122,28 @@ test('The principal hidden stem is read with the same directional Day Stem and s
  assert.equal(unknown.roles.bFromA.principal.branchStatus,'ambiguous');
  assert.equal(unknown.roles.bFromA.principal.stem,null);
 });
+
+test('A hidden-slot match does not imply a catalogued hidden branch pattern or affect temperature',()=>{
+ const a=birth('1994-03-18'),b=birth('1998-03-18');
+ const r=analyzeRelationship(a,b);
+ const study=r.hiddenSlots;
+ const at=(s,a,b)=>s.findings.find(x=>x.aPosition===a&&x.bPosition===b);
+ assert.deepEqual(study.coverage,{checked:16,total:16,unchecked:0});
+ const both=at(study,'year','day'),slots=at(study,'year','year');
+ assert.equal(both.status,'catalog-and-slots');
+ assert.deepEqual(both.branches,['Sul','Ja']);
+ assert.deepEqual(both.evidence.map(x=>[x.participants.map(p=>[p.sign,p.slot]),x.associatedPhase]),[
+  [[['Jeong','intermediate'],['Im','carryover']],'Wood'],
+  [[['Mu','principal'],['Gye','principal']],'Fire']]);
+ assert.equal(slots.status,'slots-only');
+ assert.deepEqual(slots.evidence[0].participants.map(x=>x.sign),['Sin','Byeong']);
+ assert.ok(Object.values(r.temperature.cues).flat().every(x=>x.id!=='hidden-combination'));
+ const swapped=at(analyzeRelationship(b,a).hiddenSlots,'day','year');
+ assert.equal(swapped.status,both.status);
+ assert.deepEqual(swapped.branches,[...both.branches].reverse());
+ assert.deepEqual(swapped.evidence,both.evidence.map(x=>({...x,participants:[...x.participants].reverse()})));
+ const incomplete=analyzeRelationship({...a,birthTime:''},b).hiddenSlots;
+ assert.deepEqual(incomplete.coverage,{checked:12,total:16,unchecked:4});
+ assert.ok(incomplete.unsettled.every(row=>row.aPosition==='hour'&&row.leftStatus==='unknown'));
+ assert.deepEqual(at(incomplete,'year','day'),both);
+});

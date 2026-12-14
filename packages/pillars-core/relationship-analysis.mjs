@@ -1,5 +1,6 @@
 import {chart,hiddenStemsFor,natalBasicsFor,tenGodFor} from './index.mjs';
-import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
+import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
+import {NATAL_INTERACTION_PROFILE,hiddenCombinationEvidence,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 
 import {relationshipTemperature} from './relationship-temperature.mjs';
@@ -72,6 +73,25 @@ function crossChartBranchGroups(base,other){
  return {groups:[...groups.values()],unsettled,coverage:{status,total,checked,unchecked}};
 }
 
+/** Keep the named branch pattern distinct from a match between two hidden slots. */
+function hiddenSlotsAcrossCharts(pairs){
+ const findings=[],unsettled=[];
+ let checked=0;
+ for(const {aPosition,bPosition,branch} of pairs){
+  const {left,right,leftStatus,rightStatus}=branch;
+  if(branch.status==='withheld'){unsettled.push({aPosition,bPosition,leftStatus,rightStatus});continue;}
+  checked++;
+  const catalogued=natalInteractionRulesFor('branch',left,right).some(rule=>rule.id==='hidden-combination');
+  const evidence=hiddenCombinationEvidence([{position:aPosition,sign:left},{position:bPosition,sign:right}]);
+  if(!catalogued&&!evidence.length)continue;
+  const status=catalogued?(evidence.length?'catalog-and-slots':'catalog-only'):'slots-only';
+  findings.push({aPosition,bPosition,branches:[left,right],status,evidence});
+ }
+ const total=pairs.length;
+ return {profile:'jeong-cross-chart-hidden-stems@1',profiles:{branches:NATAL_INTERACTION_PROFILE,slots:HIDDEN_STEM_PROFILE},
+  coverage:{checked,total,unchecked:total-checked},findings,unsettled};
+}
+
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
@@ -82,5 +102,5 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
  })));
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:dayRoles(dayA,dayB),bFromA:dayRoles(dayB,dayA)},temperature:relationshipTemperature(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:dayRoles(dayA,dayB),bFromA:dayRoles(dayB,dayA)},temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
 }
