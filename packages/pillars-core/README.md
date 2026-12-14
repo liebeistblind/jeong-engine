@@ -159,7 +159,7 @@ An individual withheld row may carry distinct candidates and candidateBoundaries
 
 ### Compare the two Daeun directions from the same input
 
-Call compareDaeunDirections(birth) with the birth input and its calendar convention already selected. The result keeps two independent sequences. Rows line up by sequence order, and each direction retains its own term, estimated age and eligible natal rules. A missing birth time can give a shared anchor with an age range rather than an exact age. Where the birth month itself can change, the conditional arrays share only matched clock intervals and withhold natal comparisons. No favorable direction or outcome is selected.
+Call compareDaeunDirections(birth) with the birth input and its calendar convention already selected. The result keeps two independent sequences. Rows line up by sequence order, and each direction retains its own term, estimated age and eligible natal rules. A missing birth time can give a shared anchor with an age range rather than an exact age. Where the birth month itself can change, the conditional arrays share only matched clock intervals and withhold natal comparisons. No favorable direction or outcome is selected. Each row's Forward and Reverse entries expose `startsAtAgeYears` when the time is known, or `startAgeRange` with modeled `minYears` and `maxYears` when bounded. The older `range` field still describes the first period only. Run `node packages/pillars-core/examples/compare-daeun-directions.mjs` from the repository root to contrast a known clock with an unknown clock on a term date.
 
 ### Read the Gongmang block explicitly
 
