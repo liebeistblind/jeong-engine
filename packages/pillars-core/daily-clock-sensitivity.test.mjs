@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {compareTimingEndpoints} from './index.mjs';
-import {dailyDifferenceAcrossClocks} from './daily-signal.mjs';
+import {chart,compareTimingEndpoints,natalClockCoverageFor} from './index.mjs';
+import {dailyDifferenceAcrossClocks,dailySignalFor} from './daily-signal.mjs';
 
 const birth={birthDate:'1994-03-18',zone:'Asia/Seoul'};
 const a={date:'2024-02-01'},b={date:'2024-02-04'},c={date:'2024-02-02'};
@@ -42,3 +42,43 @@ test('Sensitivity preserves discrete results and never fills a candidate missing
  // The first chart matches at both endpoints; the second matches only B.
  assert.deepEqual(result.possibleDifferences,[0,4]);
 });
+
+// Check against the normal known-time chart path, including both fold choices.
+for(const scenario of [
+ {name:'solar term with Late Rat and Seoul longitude',
+  birth:{birthDate:'2024-03-05',zone:'Asia/Seoul',dayRule:'late-rat',birthLongitude:126.978},
+  a:{date:'2024-02-01'},b:{date:'2024-02-04'},labels:1440,occurrences:1440,charts:14,differences:[0,1,2,3]},
+ {name:'the New York fall fold with longitude',
+  birth:{birthDate:'2024-11-03',zone:'America/New_York',birthLongitude:-74},
+  a:{date:'2024-11-03'},b:{date:'2024-11-04'},labels:1440,occurrences:1500,charts:14,differences:[-2,-1,0]},
+]){
+ test('Paired clock sensitivity agrees with each known birth minute through '+scenario.name,()=>{
+  const {birth,a,b,labels,occurrences,charts,differences}=scenario;
+  const result=compareTimingEndpoints(birth,a,b);
+  const {a:periodA,b:periodB}=result.layers.ilun;
+  const expectedCharts=new Set(),expectedDifferences=new Set();
+  const key=row=>['year','month','day','hour'].map(position=>row[position].pillar).join('|');
+  let counts=0;
+  for(let m=0;m<1440;m++){
+   const birthTime=[Math.floor(m/60),m%60].map(v=>String(v).padStart(2,'0')).join(':');
+   for(const fold of ['earlier','later']){
+    let direct;
+    try{direct=chart({...birth,birthTime,fold});}
+    catch(error){if(error.code==='clock-gap')break;throw error;}
+    counts++;
+    expectedCharts.add(key(direct.pillars));
+    expectedDifferences.add(dailySignalFor(direct.pillars,periodB).score-dailySignalFor(direct.pillars,periodA).score);
+    if(direct.birthClock.selectedOccurrence===null)break;
+   }
+  }
+  const coverage=natalClockCoverageFor(birth), observed=result.dailySignal.clockSensitivity;
+  assert.equal(counts,occurrences);
+  assert.equal(expectedCharts.size,charts);
+  assert.deepEqual(new Set(coverage.charts.map(key)),expectedCharts);
+  assert.equal(observed.validClockLabels,labels);
+  assert.equal(observed.clockOccurrences,counts);
+  assert.deepEqual([...expectedDifferences].sort((x,y)=>x-y),differences);
+  assert.deepEqual(observed.possibleDifferences,differences);
+  assert.equal(result.dailySignal.delta,null);
+ });
+}
