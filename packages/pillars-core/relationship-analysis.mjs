@@ -92,7 +92,10 @@ function compareBranchGroupOrigins(a,b,aWithB,bWithA){
   const known=new Set(chart.flatMap(({branch})=>branch?.branch?[branch.branch]:[]));
   const missingSigns=signs.filter(sign=>!known.has(sign));
   const unsettledPositions=chart.filter(({branch})=>!branch?.branch).map(({position})=>position);
-  return {status:!missingSigns.length?'already-present':unsettledPositions.length?'unresolved':'not-in-chart',
+  // Each open position can contribute at most one distinct branch to a trio.
+  const status=!missingSigns.length?'already-present':!unsettledPositions.length?'not-in-chart':
+   missingSigns.length>unsettledPositions.length?'too-few-open-positions':'unresolved';
+  return {status,
    knownSigns:signs.filter(sign=>known.has(sign)),missingSigns,unsettledPositions};
  };
  return [...groups.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,group])=>group).map(({id,label,signs,found})=>({

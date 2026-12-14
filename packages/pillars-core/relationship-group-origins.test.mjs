@@ -43,6 +43,10 @@ test('A fully checked missing reverse path is distinct from a skipped reverse pa
  assert.deepEqual(swap.directions,{aWithB:'not-found',bWithA:'found'});
  const [partial]=origins(a,{...other,birthTime:''});
  assert.deepEqual(partial.directions,{aWithB:'found',bWithA:'unresolved'});
- assert.equal(partial.b.status,'unresolved');
+ assert.deepEqual(partial.b,{
+  status:'too-few-open-positions',knownSigns:['Jin'],missingSigns:['In','Myo'],unsettledPositions:['hour']
+ });
+ // That rules out a natal trio but does not fill the other chart's directional witness.
+ assert.equal(partial.directions.bWithA,'unresolved');
  assert.equal(origins(b,birth('1994-03-19','08:10')).length,0);
 });
