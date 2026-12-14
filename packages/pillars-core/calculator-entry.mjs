@@ -1293,7 +1293,9 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
  details.append(node('summary',period+' pillar fields: Ten Gods, hidden stems, stages and markers'));
  const add=(list,label,value)=>list.append(node('dt',label),node('dd',value));
  const rows=node('dl',null,'birth-date-pair');
- add(rows,'Observed pillar',pillar.pillar+' ('+pillar.characters+')');
+  add(rows,'Observed pillar',pillar.pillar+' ('+pillar.characters+')');
+ add(rows,'Visible stem quality',pillar.stem+' · '+pillar.stemPolarity+' '+pillar.stemElement);
+ add(rows,'Branch quality',pillar.branch+' · '+pillar.branchPolarity+' '+pillar.branchElement);
  add(rows,'Natal day stem',fields.anchors.dayStem??'Unsettled');
  add(rows,'Visible stem Ten God',fields.stemTenGod?.label??'Withheld');
  add(rows,'Principal hidden stem Ten God',fields.principalStem+' · '+(fields.principalTenGod?.label??'withheld'));
