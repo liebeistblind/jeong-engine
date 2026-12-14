@@ -33,3 +33,5 @@
 .natal-basics-table th[scope=row]{font-weight:650;color:var(--muted)}
 .natal-basic-quality,.natal-basic-stack small{display:block;color:var(--muted)}
 @media(max-width:500px){.natal-basics-table{font-size:.72rem}.natal-basics-table th,.natal-basics-table td{padding:.21rem}.natal-basics-table small{font-size:.66rem}}
+
+.natal-basic-matches{list-style:none;margin:0;padding:0}.natal-basic-matches li+li{margin-block-start:.3rem}

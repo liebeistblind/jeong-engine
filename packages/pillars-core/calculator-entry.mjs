@@ -1,4 +1,4 @@
-import { chart,natalBasicsFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -29,7 +29,7 @@ function card(key,p){
 }
 function renderNatalBasics(reading){
  const panel=get('natal-basic-panel'),mount=get('natal-basic-summary');
- const columns=natalBasicsFor(reading);
+ const columns=natalBasicsFor(reading),markerIndex=natalMarkerIndexFor(reading);
  const table=node('table',null,'natal-basics-table');
  table.append(node('caption','Birth positions and their confirmed fields. An unknown or ambiguous birth sign is never filled in.'));
  const head=node('thead'),headRow=node('tr'),corner=node('th','Field');corner.scope='col';headRow.append(corner);
@@ -74,7 +74,24 @@ function renderNatalBasics(reading){
   ['day-marker','Branch marker (Day)',x=>marker(x.branchMarkers.day)],
   ['year-marker','Branch marker (Year)',x=>marker(x.branchMarkers.year)],
   ['day-void','Void branch (Day)',x=>flag(x.voidMatches.day)],
-  ['year-void','Void branch (Year)',x=>flag(x.voidMatches.year)],
+    ['year-void','Void branch (Year)',x=>flag(x.voidMatches.year)],
+  ['symbolic','Symbolic matches',x=>{
+   const matches=markerIndex.byPillar[x.position];
+   if(!matches.length){
+    return markerIndex.targetStatus[x.position]!=='confirmed'?'Not fully known':
+     markerIndex.status==='partial-input'?'None confirmed':'No match';
+   }
+   const group=node('ul',null,'natal-basic-matches');
+   for(const match of matches){
+    const title=match.label??match.id.split('-').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
+    const link=node('a',title);link.href='#'+match.section;
+    const item=node('li');item.append(link);
+    if(match.scope==='yin-comparison')item.append(node('small',' (Yin comparison)'));
+    if(match.peers?.length)item.append(node('small',' · '+match.peers.join(', ')));
+    group.append(item);
+   }
+   return group;
+  }],
  ];
  for(const [field,label,format] of fields){
   const row=node('tr'),header=node('th',label);header.scope='row';row.append(header);
@@ -84,7 +101,8 @@ function renderNatalBasics(reading){
   }
   body.append(row);
  }
- table.append(body);mount.replaceChildren(table);panel.hidden=false;
+ table.append(body);mount.replaceChildren(table,node('p','Symbolic matches list confirmed evidence only. Links lead to the original rule checks; several labels may share one sign or pair.'));
+ panel.hidden=false;
 }
 
 function renderBirthClock(info){
