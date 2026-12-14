@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.73.0 · Focus the timing review and identify the running snapshot
+
+- Choose one calendar period in the shared observation without changing the clock, birth inputs or uncertainty. Rule labels link to the exact reference in a separate tab.
+- The Calculator and Clash Context Lab now display the same build-derived Core version. The build rejects a package version that does not match the running engine.
+
 ## 0.72.0 · Make the two birth inputs and review step explicit
 
 - Enter or edit A and B from their own cards. Each action opens the shared editor with the right chart already selected, preserves the other record, and keeps unsubmitted drafts separate.
