@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.0 — Baekho
+
+- Match seven complete stem-branch pairs across known natal pillars, with a worked comparison and explicit unknown hours.
+
 ## 0.24.0 — Yangin
 
 - Add the five-Yang Peak rule and a separately labeled Korean Yin Capping comparison.

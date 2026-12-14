@@ -240,6 +240,27 @@ function renderDayStemMarkers(markers){
  get('day-stem-markers').hidden=false;
 }
 
+function renderPillarPairMarkers(markers){
+ const result=get('pillar-pair-marker-results');
+ for(const marker of markers){
+  const label={baekho:['Baekho · White Tiger','baekho.html','白虎']}[marker.id];
+  if(!label)continue;
+  const [name,href,characters]=label;
+  const card=node('article',null,'hidden-card');
+  const title=node('h3');
+  const link=node('a',name,'theory-link');link.href=href;
+  const symbol=node('small',characters);symbol.lang='ko-Hani';
+  title.append(link,' ',symbol);
+  const list=node('ul');
+  for(const [position,target] of Object.entries(marker.byPillar)){
+   const description=target?target.stem+' '+target.branch+' · '+(target.match?'Match':'No match'):'Birth hour unknown';
+   list.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+description));
+  }
+  card.append(title,list);result.append(card);
+ }
+ get('pillar-pair-markers').hidden=false;
+}
+
 function renderMonthBranchMarkers(markers){
  const result=get('month-branch-marker-results');
  for(const marker of markers){
@@ -313,6 +334,7 @@ function update(){
  get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
  get('void-layer').hidden=true;get('void-results').replaceChildren();
  get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();
+ get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();
  get('seun-layer').hidden=true;get('seun-periods').replaceChildren();
@@ -353,6 +375,7 @@ function update(){
   renderVoids(result.voidBranches);
   renderDayStemMarkers(result.dayStemMarkers);
   renderMonthBranchMarkers(result.monthBranchMarkers);
+  renderPillarPairMarkers(result.pillarPairMarkers);
   renderDaeun(result.daeun,result.zone);
   renderSeun(result.seun,result.zone);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
