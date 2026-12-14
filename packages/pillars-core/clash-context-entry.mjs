@@ -117,6 +117,8 @@ const parallelResult=document.querySelector('#parallel-position-result');
 const boundaryLab=document.querySelector('#boundary-policy-lab');
 const boundaryTarget=document.querySelector('#boundary-target');
 const boundaryResult=document.querySelector('#boundary-policy-result');
+const boundaryChangesOnly=document.querySelector('#boundary-changes-only');
+const boundaryFilterStatus=document.querySelector('#boundary-filter-status');
 let savedA,savedB;
 function renderSelectedPair(){
  pairResult.replaceChildren();
@@ -174,6 +176,7 @@ function renderParallel(){
 function renderDayBoundary(){
  if(!boundaryLab.open)return;
  boundaryResult.replaceChildren();
+ boundaryFilterStatus.textContent='';
  if(!savedA?.value||!savedB?.value){
   boundaryResult.append(el('p','Resolve the chart input before comparing day boundaries.'));
   return;
@@ -183,7 +186,12 @@ function renderDayBoundary(){
  const boundaryReport={midnight:'Midnight',lateRat:'23:00'};
  const show=p=>p.pillar?.pillar??(p.alternatives?.join(' or ')||'Unknown');
  const evidence=items=>items.map(r=>r.label+' ('+r.leftSign+' / '+r.rightSign+')').join('; ')||'None';
- for(const [position,row] of Object.entries(rows)){
+ const all=Object.entries(rows);
+ const visible=boundaryChangesOnly.checked?all.filter(([,row])=>row.status!=='unchanged'):all;
+ boundaryFilterStatus.textContent=visible.length
+  ? 'Showing '+visible.length+' of '+all.length+' positions.'
+  : 'No positions changed or remain unresolved under these two boundaries.';
+ for(const [position,row] of visible){
   const card=el('article');card.className='study-card '+position;
   card.append(el('h3',position[0].toUpperCase()+position.slice(1)+' under both boundaries'));
   for(const [key,label] of Object.entries(boundaryReport)){
@@ -209,6 +217,7 @@ function renderDayBoundary(){
 }
 boundaryLab.addEventListener('toggle',renderDayBoundary);
 boundaryTarget.addEventListener('change',renderDayBoundary);
+boundaryChangesOnly.addEventListener('change',renderDayBoundary);
 parallelLab.addEventListener('toggle',renderParallel);
 pairA.addEventListener('change',renderSelectedPair);
 pairB.addEventListener('change',renderSelectedPair);

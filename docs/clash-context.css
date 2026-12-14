@@ -7,3 +7,6 @@
 @media(max-width:760px){.study-grid,.study-controls{grid-template-columns:1fr}.study fieldset{align-items:stretch}}
 @media(max-width:440px){.study-opening br{display:none}.study-card dl{grid-template-columns:minmax(0,.72fr) minmax(0,1fr)}}
 #shared-position-lab{margin-top:20px}#shared-position-lab .study-controls{margin:12px 0}#shared-position-result{margin-top:10px;padding:14px}#shared-position-result p:last-child,#shared-position-result dl:last-child{margin-bottom:0}
+#boundary-policy-lab .study-filter{display:flex;align-items:center;gap:.6rem;min-block-size:40px;margin:.5rem 0;line-height:1.35;cursor:pointer}
+#boundary-policy-lab .study-filter input{inline-size:1rem;block-size:1rem;min-block-size:0;padding:0;margin:0;flex:none;accent-color:var(--moss)}
+#boundary-filter-status{margin:.45rem 0;color:var(--muted);font-size:.92rem}
