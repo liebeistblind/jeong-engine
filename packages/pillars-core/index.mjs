@@ -848,6 +848,28 @@ function birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc,longitud
   dayPillarDate:new Date(pillarWall+(rollover?DAY:0)).toISOString().slice(0,10)};
 }
 
+/** Enumerate distinct natal charts at every valid recorded-clock minute, not probabilities. */
+export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midnight',birthLongitude}={}){
+ const wall=readCivil(birthDate);
+ if(!['midnight','late-rat'].includes(dayRule))fail('Use a supported day boundary.');
+ const longitude=parseBirthLongitude(birthLongitude);
+ const charts=new Map();
+ let validLabels=0,occurrences=0;
+ for(let minute=0;minute<1440;minute++){
+  const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+  const options=utcOptions(birthDate,time,zone);
+  if(options.length)validLabels++;
+  for(const utc of options){
+   occurrences++;
+   const ref=longitude===null?wall+minute*MIN:utc+Math.round(longitude*240)*1000;
+   const p=pillarsAt(utc,zone,dayRule,true,ref);
+   const key=[p.year.pillar,p.month.pillar,p.day.pillar,p.hour.pillar].join('|');
+   if(!charts.has(key))charts.set(key,p);
+  }
+ }
+ return {clockBasis:longitude===null?'civil':'mean-solar',validLabels,occurrences,charts:[...charts.values()]};
+}
+
 export function chart(input){
   const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection='',seunYear='',wolunYear='',wolunOrdinal='',ilunDate='',ilunTime='',ilunFold='',birthLongitude}=input??{};
   readCivil(birthDate,birthTime||'00:00');
