@@ -1751,6 +1751,42 @@ function renderLongFlow(view){
  details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
  block.append(details,renderLongerQuestions(view.questions));return block;
 }
+function renderNextSolarTransitions(transitions,zone){
+ const group=node('section',null,'hidden-card'); group.id='next-solar-transitions';
+ const title=node('h3','What changes at the next solar term?');title.id='next-solar-transitions-title';
+ group.setAttribute('aria-labelledby',title.id);
+ group.append(title,node('p','Compare structural matches on either side of the defined calendar boundary. The birth chart and daily score stay separate.','marker-lens'));
+ const date=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ for(const [level,result] of Object.entries(transitions)){
+  const details=node('details',null,'tg-trace');details.dataset.solarTransition=level;
+  details.append(node('summary',timingLabels[level]+' at its next boundary'));
+  const stamp=node('time',date.format(new Date(result.atUtc)));stamp.dateTime=result.atUtc;
+  const time=node('p');time.append('Boundary in '+zone+': ',stamp);details.append(time);
+  if(result.status!=='compared'){
+   details.append(node('p','The following period lies outside the supported solar-calendar range.'));group.append(details);continue;
+  }
+  details.append(node('p',result.before.pillar+' before; '+result.after.pillar+' at the boundary.'));
+  const lanes={retained:[],onlyBefore:[],onlyAfter:[]},unknown=[];
+  for(const [position,axes] of Object.entries(result.positions))for(const [axis,row] of Object.entries(axes)){
+   if(row.status!=='checked'){unknown.push(positionName(position)+' '+axis);continue;}
+   for(const key of Object.keys(lanes))for(const event of row[key])lanes[key].push({position,axis,...event});
+  }
+  for(const [key,heading] of [['retained','Retained'],['onlyBefore','Only before'],['onlyAfter','Only after']]){
+   details.append(node('h4',heading));
+   if(!lanes[key].length){details.append(node('p','No supported match in this group.','marker-lens'));continue;}
+   const list=node('ul');
+   for(const item of lanes[key]){
+    const row=node('li',positionName(item.position)+' '+item.axis+': '+item.natal+' / '+item.observed+'; ');
+    const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;row.append(link);list.append(row);
+   }
+   details.append(list);
+  }
+  if(unknown.length)details.append(node('p','Unsettled birth signs, not checked: '+unknown.join(', ')+'.','marker-lens'));
+  group.append(details);
+ }
+ return group;
+}
 const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function resetTimingAnalysis(){
@@ -1789,7 +1825,7 @@ analysisForm.addEventListener('submit',event=>{
    appendTimingBounds(value,layer.bounds,zone,layer.observationFit);
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderNextSolarTransitions(reading.nextSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));
