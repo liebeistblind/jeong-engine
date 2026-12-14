@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.0 — Gwaegang
+
+- Trace the five-pair natal roster and display the six-pair day comparison separately.
+
 ## 0.25.0 — Baekho
 
 - Match seven complete stem-branch pairs across known natal pillars, with a worked comparison and explicit unknown hours.

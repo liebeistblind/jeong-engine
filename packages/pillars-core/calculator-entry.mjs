@@ -243,7 +243,7 @@ function renderDayStemMarkers(markers){
 function renderPillarPairMarkers(markers){
  const result=get('pillar-pair-marker-results');
  for(const marker of markers){
-  const label={baekho:['Baekho · White Tiger','baekho.html','白虎']}[marker.id];
+  const label={baekho:['Baekho · White Tiger','baekho.html','白虎'],gwaegang:['Gwaegang','gwaegang.html','魁罡']}[marker.id];
   if(!label)continue;
   const [name,href,characters]=label;
   const card=node('article',null,'hidden-card');
@@ -256,7 +256,12 @@ function renderPillarPairMarkers(markers){
    const description=target?target.stem+' '+target.branch+' · '+(target.match?'Match':'No match'):'Birth hour unknown';
    list.append(node('li',position[0].toUpperCase()+position.slice(1)+': '+description));
   }
-  card.append(title,list);result.append(card);
+  card.append(title,list);
+  if(marker.dayComparison){
+   const comparison=marker.dayComparison;
+   card.append(node('p','Six-pair day comparison: '+comparison.stem+' '+comparison.branch+' · '+(comparison.match?'Match':'No match'),'marker-lens'));
+  }
+  result.append(card);
  }
  get('pillar-pair-markers').hidden=false;
 }
