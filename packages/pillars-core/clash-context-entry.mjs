@@ -136,7 +136,8 @@ function syncCustomStatus(){
  const side=customTarget.value;
  customClear.hidden=!customCharts[side];
  customClear.textContent='Use selected Chart '+side+' example';
- const summary=['A','B'].map(letter=>'Chart '+letter+': '+(customCharts[letter]?'custom input':'example')).join(' · ');
+ const summary=['A','B'].map(letter=>'Chart '+letter+': '+(customCharts[letter]?'custom input':'example')
+  +(customDrafts[letter]?' (draft not applied)':'')).join(' · ');
  customState.textContent=lastChangedChart?'Chart '+lastChangedChart+' updated. '+summary:summary;
  customActions.hidden=!customCharts.A&&!customCharts.B;
  observationReturnActions.hidden=observationReturn?.side!==side;
@@ -554,7 +555,11 @@ customForm.addEventListener('input',event=>{
  if(event.target!==customTarget){
   updateBirthFold();
   const {target,...draft}=Object.fromEntries(new FormData(customForm));
-  customDrafts[target]=draft;
+  const current=customCharts[target]??{birthDate:'',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',fold:''};
+  const keys=['birthDate','birthTime','zone','dayRule','fold'];
+  customDrafts[target]=keys.some(key=>(draft[key]??'')!==(current[key]??''))?draft:null;
+  lastChangedChart=null;
+  syncCustomStatus();
   updateWorkedLink();
  }
 });
