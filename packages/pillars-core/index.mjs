@@ -663,6 +663,39 @@ function timingEvidenceDifference(a,b,periodKey){
  }));
 }
 
+function observedDayBoundary(ilun){
+ const late=ilun.dayRule==='late-rat';
+ const day=readCivil(ilun.date);
+ const date=new Date(late&&ilun.time<'23:00'?day-DAY:day).toISOString().slice(0,10);
+ return {date,time:late?'23:00':'00:00',name:late?'Late Rat':'Local midnight'};
+}
+
+/** Locate period starts at the later endpoint, not every transition in between. */
+function endpointStarts(a,b){
+ if(a.observationUtc===b.observationUtc)return {later:null,starts:[],unresolved:[]};
+ const later=a.observationUtc>b.observationUtc?'A':'B';
+ const [early,late]=later==='A'?[b,a]:[a,b];
+ const starts=new Map(),unresolved=[];
+ const within=iso=>iso>early.observationUtc&&iso<=late.observationUtc;
+ const add=(level,atUtc,name,kind)=>{
+  const entry=starts.get(atUtc)??{atUtc,name,kind,levels:[]};
+  entry.levels.push(level);starts.set(atUtc,entry);
+ };
+ for(const level of ['seun','wolun']){
+  const period=late[level];
+  if(early[level].startUtc!==period.startUtc&&within(period.startUtc))
+   add(level,period.startUtc,period.startTerm??'Start of Spring','solar');
+ }
+ const earlierDay=observedDayBoundary(early.ilun),day=observedDayBoundary(late.ilun);
+ if(earlierDay.date!==day.date){
+  // If the local clock skips or repeats the day threshold, do not pick an instant.
+  const options=utcOptions(day.date,day.time,late.ilun.zone);
+  const iso=options.length===1?new Date(options[0]).toISOString():null;
+  if(iso&&within(iso))add('ilun',iso,day.name,'civil');
+  else unresolved.push({level:'ilun',clock:day,reason:!options.length?'clock-gap':options.length>1?'clock-ambiguous':'outside-bracket'});
+ }
+ return {later,starts:[...starts.values()].sort((one,two)=>one.atUtc.localeCompare(two.atUtc)),unresolved};
+}
 /** Compare checks at two chosen instants; do not infer what happened in between. */
 export function compareTimingEndpoints(birth,observationA,observationB){
  const at=({date,time='',fold=''}={})=>alignedNatalPeriods({...birth,ilunDate:date,ilunTime:time,ilunFold:fold});
@@ -673,7 +706,7 @@ export function compareTimingEndpoints(birth,observationA,observationB){
   return [name,{a:first.pillar,b:second.pillar,samePillar:first.pillar.pillar===second.pillar.pillar,
    positions:timingEvidenceDifference(first,second,key)}];
  }));
- return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},sameInstant:a.observationUtc===b.observationUtc,layers,dailySignal:compareDailySignals(a.ilun.signal,b.ilun.signal)};
+ return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},sameInstant:a.observationUtc===b.observationUtc,periodStarts:endpointStarts(a,b),layers,dailySignal:compareDailySignals(a.ilun.signal,b.ilun.signal)};
 }
 
 /** Check two independently calculated natal charts against one declared observation clock. */
