@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {chart,compareDaeunDirections} from './index.mjs';
+import {chart,compareDaeunDirections,daeunPeriodsAtAge} from './index.mjs';
 
 const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 test('Two directions use the same month and report their own starts and solar terms',()=>{
@@ -69,4 +69,34 @@ test('Each aligned row returns its own age window, within the same month conditi
   }
  }
  assert.notDeepEqual(split.conditions[0].rows[1].forward.startAgeRange,split.conditions[1].rows[1].forward.startAgeRange);
+});
+
+test('The same modeled age can be active at different sequence orders',()=>{
+ const comparison=compareDaeunDirections(birth);
+ const result=daeunPeriodsAtAge(comparison,15);
+ assert.equal(result.status,'compared');
+ assert.deepEqual([result.forward.order,result.forward.pillar.pillar,result.reverse.order,result.reverse.pillar.pillar],
+  [1,'Mu Jin',2,'Eul Chuk']);
+ const boundary=result.forward.endAgeYearsExclusive;
+ assert.equal(daeunPeriodsAtAge(comparison,boundary-0.00001).forward.order,1);
+ assert.equal(daeunPeriodsAtAge(comparison,boundary).forward.order,2);
+ const early=daeunPeriodsAtAge(comparison,5);
+ assert.equal(early.forward.status,'before-first');
+ assert.equal(early.reverse.status,'active');
+ assert.equal(early.forward.pillar,null);
+ const reverseEnd=comparison.reverse.firstAgeYears+100;
+ assert.equal(daeunPeriodsAtAge(comparison,reverseEnd-0.00001).reverse.order,10);
+ const end=daeunPeriodsAtAge(comparison,reverseEnd);
+ assert.equal(end.reverse.status,'after-coverage');
+ assert.equal(end.forward.order,10);
+ assert.equal(end.reverse.pillar,null);
+});
+
+test('An age comparison never guesses a birth time or accepts invalid ages',()=>{
+ for(const unknown of [{...birth,birthTime:''},{birthDate:'2024-03-05',zone:'Asia/Seoul'}]){
+  assert.deepEqual(daeunPeriodsAtAge(compareDaeunDirections(unknown),15),
+   {ageYears:15,status:'birth-time-required',forward:null,reverse:null});
+ }
+ const comparison=compareDaeunDirections(birth);
+ for(const invalid of [-1,Infinity,NaN,null,'15'])assert.throws(()=>daeunPeriodsAtAge(comparison,invalid),RangeError);
 });
