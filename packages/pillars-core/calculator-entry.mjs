@@ -1441,6 +1441,8 @@ function renderEndpointStarts(view,zone){
   line.dataset.endpointStartKind='withheld';list.append(line);
  }
  details.append(list);
+ const example=node('a','See two examples of a clock boundary','theory-link');example.href='ilun.html#endpoint-starts';
+ const note=node('p');note.append(example);details.append(note);
  return details;
 }
 function renderTimingEndpointRows(result,zone,output,changedOnly=false){
