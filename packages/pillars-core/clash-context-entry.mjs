@@ -265,6 +265,7 @@ let currentObservation=null;
 const useRecords=()=>[customCharts.A??CLASH_PRESETS[first.value],customCharts.B??CLASH_PRESETS[second.value]];
 const observationLabels={seun:'Seun · solar year',wolun:'Wolun · solar month',ilun:'Ilun · day'};
 const observationComparisonOpen=new Set();
+const observationDifferencesOnly=new Set();
 const observationReasons={unknown:'position unknown',withheld:'candidates disagree'};
 function observationComparison(period,rows){
  const panel=el('details');panel.className='study-outside observation-evidence-comparison';
@@ -275,7 +276,22 @@ function observationComparison(period,rows){
  });
  panel.append(el('summary','Compare evidence by position'),
   el('p','Each row uses the same named natal position. A shared match requires the same rule and both signs. No overall score is calculated.'));
+ const only=el('input');only.type='checkbox';only.checked=observationDifferencesOnly.has(period);
+ const filter=el('label');filter.className='study-filter comparison-filter';
+ filter.append(only,' Show chart-specific or unresolved positions only');
+ const status=el('p');status.setAttribute('role','status');status.className='study-note evidence-filter-status';
  const grid=el('div');grid.className='study-grid';
+ const cards=[];
+ const applyFilter=()=>{
+  if(only.checked)observationDifferencesOnly.add(period);else observationDifferencesOnly.delete(period);
+  let visible=0;
+  for(const [card,hasDifference] of cards){
+   card.hidden=only.checked&&!hasDifference;
+   if(!card.hidden)visible++;
+  }
+  status.textContent=visible?'Showing '+visible+' of '+cards.length+' positions.':'No chart-specific or unresolved positions.';
+ };
+ only.addEventListener('change',applyFilter);
  for(const [position,row] of Object.entries(rows)){
   const card=el('article');card.className='study-card evidence-'+position;
   card.append(el('h4',position[0].toUpperCase()+position.slice(1)));
@@ -298,9 +314,10 @@ function observationComparison(period,rows){
    }
    card.append(groups);
   }
+  cards.push([card,row.status==='withheld'||row.onlyA.length>0||row.onlyB.length>0]);
   grid.append(card);
  }
- panel.append(grid);return panel;
+ panel.append(filter,status,grid);applyFilter();return panel;
 }
 function renderSharedObservation(){
  if(!observationLab.open)return;
