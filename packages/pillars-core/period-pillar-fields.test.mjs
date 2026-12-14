@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareDaeunDirections,chart,natalBasicsFor,natalMarkerIndexFor,dailyCalendarFor,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {compareDaeunDirections,chart,natalBasicsFor,natalMarkerIndexFor,civilDateAt,dailyCalendarFor,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -258,4 +258,14 @@ test('One calendar observation selects the correct three timing layers across an
  assert.equal(input.seunYear,2021);
  assert.equal(input.wolunOrdinal,4);
  assert.equal(input.ilunTime,'22:10');
+});
+
+
+test('Calendar today uses the chart zone instead of the browser zone or UTC date',()=>{
+ const instant=Date.parse('2024-03-01T00:30:00.000Z');
+ assert.equal(civilDateAt(instant,'Asia/Seoul'),'2024-03-01');
+ assert.equal(civilDateAt(instant,'America/New_York'),'2024-02-29');
+ assert.equal(civilDateAt(Date.parse('2000-01-01T02:30:00Z'),'America/Los_Angeles'),'1999-12-31');
+ assert.throws(()=>civilDateAt(NaN,'Asia/Seoul'),/valid recorded instant/);
+ assert.throws(()=>civilDateAt(instant,'not a zone'),/supported time zone/);
 });

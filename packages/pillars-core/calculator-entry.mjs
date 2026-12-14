@@ -1,4 +1,4 @@
-import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -264,6 +264,17 @@ function moveDailyMonth(delta){
 dailyMonth.addEventListener('change',showDailyCalendar);
 get('daily-calendar-prev').addEventListener('click',()=>moveDailyMonth(-1));
 get('daily-calendar-next').addEventListener('click',()=>moveDailyMonth(1));
+get('daily-calendar-today').addEventListener('click',()=>{
+ if(!dailyCalendarContext)return;
+ try{
+  const date=civilDateAt(Date.now(),dailyCalendarContext.zone);
+  dailyMonth.value=date.slice(0,7);
+  dailySelectedDate=date;
+  showDailyCalendar();
+  const cell=get('daily-calendar-grid').querySelector('[aria-pressed="true"]');
+  cell?.focus({preventScroll:true});
+ }catch(error){get('daily-calendar-status').textContent=error.message||'Today could not be opened in this zone.';}
+});
 
 function counts(id,values){
  get(id).replaceChildren(...Object.entries(values).map(([k,v])=>{

@@ -54,6 +54,14 @@ function parts(ms,zone){
   const x=Object.fromEntries(TZ.get(zone).formatToParts(ms).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
   return Date.UTC(x.year,x.month-1,x.day,x.hour,x.minute,x.second);
 }
+/** Read the Gregorian calendar date in the selected chart zone at a known instant. */
+export function civilDateAt(instantMs,zone='Asia/Seoul'){
+ if(!Number.isFinite(instantMs)||Math.abs(instantMs)>8.64e15)fail('Use a valid recorded instant.');
+ if(!TZ.has(zone))fail('Select a supported time zone.');
+ const date=new Date(parts(instantMs,zone)).toISOString().slice(0,10);
+ readCivil(date);
+ return date;
+}
 export function utcOptions(date,time,zone){
   if(!TZ.has(zone)) fail('Select a supported time zone.');
   const target=readCivil(date,time), offsets=new Set();
