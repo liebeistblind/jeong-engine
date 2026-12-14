@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareDaeunDirections,chart,natalBasicsFor,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {compareDaeunDirections,chart,natalBasicsFor,natalMarkerIndexFor,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -200,4 +200,26 @@ test('Natal basics read verified layers and keep confirmed signs separate from u
  assert.equal(hour.stemStatus,'unknown');
  assert.equal(hour.branch,null);
  assert.throws(()=>natalBasicsFor(null),/Calculate birth pillars/);
+});
+
+
+test('Natal marker index retains positive scoped matches and original counterpart positions',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const r=chart(birth);
+ const index=natalMarkerIndexFor(r);
+ assert.equal(index.status,'complete-input');
+ assert.ok(index.byPillar.month.some(x=>x.id==='dohwa'&&x.reasons.includes('year-branch-group')));
+ assert.ok(index.byPillar.hour.some(x=>x.id==='yeokma'&&x.reasons.includes('day-branch-group')));
+ assert.ok(index.byPillar.year.some(x=>x.id==='woldeok'&&x.section==='month-branch-markers'));
+ for(const p of ['year','month','day','hour']){
+  for(const x of index.byPillar[p].filter(x=>x.section==='day-stem-markers'))assert.ok(r.dayStemMarkers.find(m=>m.id===x.id).byPillar[p].match);
+  for(const x of index.byPillar[p].filter(x=>x.section==='interactions-layer'))assert.ok(x.peers.length);
+ }
+ const partial=natalMarkerIndexFor(chart({...birth,birthTime:'',dayRule:'late-rat'}));
+ assert.equal(partial.status,'partial-input');
+ assert.equal(partial.targetStatus.day,'ambiguous');
+ assert.equal(partial.targetStatus.hour,'unknown');
+ assert.deepEqual(partial.byPillar.hour,[]);
+ assert.ok(partial.byPillar.year.some(x=>x.id==='cheonmun'));
+ assert.ok(partial.byPillar.year.every(x=>x.section!=='day-stem-markers'));
 });

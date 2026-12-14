@@ -183,6 +183,45 @@ function tenGodLayerFromConfirmedSigns(agreement,knownHidden){
  }));
  return {profile:TEN_GODS_PROFILE,anchor,byPillar,familyCounts:null,scope:'confirmed-signs-only'};
 }
+/** Index confirmed natal marker matches by position, keeping distinct rule scopes separate. */
+export function natalMarkerIndexFor(reading){
+ if(!reading||(!reading.pillars&&!reading.candidateAgreement))fail('Calculate birth pillars before listing natal markers.');
+ const positions=['year','month','day','hour'];
+ const byPillar=Object.fromEntries(positions.map(pos=>[pos,[]]));
+ const append=(position,marker,section,extra={})=>{
+  byPillar[position].push({id:marker.id,profile:marker.profile??null,scope:marker.scope??null,section,...extra});
+ };
+ const sets=[
+  ['day-stem-markers',reading.dayStemMarkers??reading.confirmedDayStemMarkers?.markers],
+  ['month-branch-markers',reading.monthBranchMarkers??reading.confirmedMonthBranchMarkers?.markers],
+  ['pillar-pair-markers',reading.pillarPairMarkers??reading.confirmedPillarPairMarkers?.markers],
+  ['cheonmun-layer',[{id:'cheonmun',...(reading.cheonmun??reading.confirmedCheonmun)}]],
+ ];
+ for(const [section,markers] of sets){
+  for(const marker of markers??[]){
+   for(const position of positions)if(marker.byPillar?.[position]?.match===true)append(position,marker,section);
+  }
+ }
+ for(const id of ['dohwa','yeokma']){
+  const view=reading[id];
+  for(const position of positions){
+   const reasons=view?.byPillar[position]?.reasons;
+   if(reasons?.length)append(position,{id,profile:view.profile},id+'-layer',{reasons:[...reasons]});
+  }
+ }
+ const interactions=reading.natalInteractions??reading.confirmedNatalInteractions;
+ for(const event of interactions?.events??[]){
+  if(event.category!=='symbolic-marker')continue;
+  for(const {position} of event.participants){
+   const peers=event.participants.filter(p=>p.position!==position).map(p=>p.position);
+   append(position,{id:event.id,profile:interactions.profile},'interactions-layer',{label:event.label,peers});
+  }
+ }
+ const targetStatus=Object.fromEntries(positions.map(p=>[p,(reading.pillars?.[p]??reading.candidateAgreement?.pillars[p])?'confirmed':
+  reading.candidateAgreement?.statuses[p]??'unknown']));
+ return {byPillar,targetStatus,status:positions.every(p=>targetStatus[p]==='confirmed')?'complete-input':'partial-input'};
+}
+
 /** A position-by-position view of the existing natal evidence; never substitute a candidate sign. */
 export function natalBasicsFor(reading){
  if(!reading||(!reading.pillars&&!reading.candidateAgreement))fail('Calculate birth pillars before showing natal basics.');
