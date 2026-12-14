@@ -126,6 +126,24 @@ function render(){
   shareNote.textContent='';
  }
 }
+const pairLab=document.querySelector('#shared-position-lab');
+function revealSharedPositions(){
+ if(location.hash==='#shared-position-lab')pairLab.open=true;
+}
+window.addEventListener('hashchange',revealSharedPositions);
+revealSharedPositions();
+document.querySelector('#load-two-chart-example').addEventListener('click',event=>{
+ if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+ event.preventDefault();
+ first.value='same-endpoint';
+ second.value='split-endpoints';
+ focus.value='month:day';
+ pairA.value='month';pairB.value='day';
+ customInput=null;
+ render();
+ pairLab.open=true;
+ pairA.focus();
+});
 first.addEventListener('change',render);
 second.addEventListener('change',()=>{customInput=null;render();});
 focus.addEventListener('change',render);
