@@ -2669,9 +2669,12 @@ function endOfDateTrace(clock,row){
   if(row.date!==window.date&&window.occupiesEndDate===false){
    p.append(' Ends as the following local date begins; no time is used on that date.');
   }
-  if(window.wallMinutes<=0){
+  if(window.rollbackDate){
+   p.append(' The window also used time on '+window.rollbackDate+' when the clock moved back.');
+  }
+  if(window.wallMinutes<=0&&!window.rollbackDate){
    p.append(' The clock moved back between these two instants.');
-  }else if(window.wallMinutes!==window.elapsedMinutes){
+  }else if(window.wallMinutes>0&&window.wallMinutes!==window.elapsedMinutes){
    p.append(' The clock labels look '+window.wallMinutes+' minutes apart. Check the actual time available.');
   }
  }else p.append(' · End time needs confirmation.');
