@@ -1773,6 +1773,8 @@ function renderLongRolePatterns(view){
 function renderLongBranchGroups(view){
  const details=node('details',null,'tg-trace');details.id='longer-branch-groups';
  details.append(node('summary','Three-branch groups across longer periods'));
+ const lesson=node('a','See a worked three-branch comparison','theory-link');lesson.href='natal-interactions.html#timing-trios';
+ const lessonLine=node('p');lessonLine.append(lesson);details.append(lessonLine);
  details.append(node('p','Check one period branch with two confirmed birth branches. A detected structure does not automatically transform an element, change the chart, or add to the daily score.','marker-lens'));
  const states={'period-provides-branch':'This period supplies a branch not present at birth.',
   'already-natal':'All three branches are already present at birth.',
