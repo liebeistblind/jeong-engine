@@ -126,14 +126,23 @@ let activeSpirits=null;
 function renderSpirits(){
  const info=activeSpirits;
  if(!info)return;
- const view=info.views[spiritAnchor.value]??info.views[info.defaultAnchor];
+ for(const option of spiritAnchor.options)option.disabled=!info.views[option.value];
+ if(!info.views[spiritAnchor.value])spiritAnchor.value=info.defaultAnchor;
+ const view=info.views[spiritAnchor.value];
+ const coverage=get('spirits-coverage');
+ coverage.hidden=!info.positionStatus;
+ if(info.positionStatus){
+  const withheld=['day','year'].filter(position=>!info.views[position]);
+  coverage.textContent='Only branches shared by every candidate are compared.'+
+   (withheld.length?' Anchor withheld: '+withheld.join(', ')+'.':'');
+ }
  const list=get('spirits-pillars');list.replaceChildren();
  const anchorRow=view.byPillar[view.position];
  get('spirits-context').textContent=(view.position==='day'?'Day':'Year')+' branch: '+view.anchor+' · group '+anchorRow.group.join(' / ')+' · starts at '+anchorRow.start;
  for(const [position,marker] of Object.entries(view.byPillar)){
   const block=node('article',null,'hidden-card '+position);
   block.append(node('h3',position));
-  if(!marker){block.append(node('p','Birth hour unknown.'));list.append(block);continue;}
+  if(!marker){block.append(node('p',info.positionStatus?.[position]==='ambiguous'?'Candidates give different branches. Marker withheld.':'Birth hour unknown.'));list.append(block);continue;}
   const a=node('a',marker.name,'theory-link');
   a.href='twelve-spirits.html#'+marker.id;
   const symbol=node('small',marker.characters);symbol.lang='ko-Hani';
@@ -614,7 +623,7 @@ function update(){
  pills.replaceChildren();distribution.hidden=true;
  get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();get('hidden-coverage').hidden=true;
  get('ten-gods-layer').hidden=true;get('ten-gods-pillars').replaceChildren();
- activeSpirits=null;get('spirits-layer').hidden=true;get('spirits-pillars').replaceChildren();
+ activeSpirits=null;get('spirits-layer').hidden=true;get('spirits-pillars').replaceChildren();get('spirits-coverage').hidden=true;
  activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
  get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
  get('void-layer').hidden=true;get('void-results').replaceChildren();get('void-coverage').hidden=true;
@@ -642,7 +651,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
