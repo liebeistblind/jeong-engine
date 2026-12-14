@@ -262,6 +262,32 @@ function daeunWithUnknownClock(selection,date,zone,dayRule,direction,agreement){
  return conditionalSequences.length?{...shared,cutover:{name:term.name,utc:term.atUtc},conditionalSequences}:shared;
 }
 
+/** Show Forward and Reverse around the same natal month, without choosing either direction. */
+export function compareDaeunDirections(birth){
+ const allowed={birthDate:birth?.birthDate,birthTime:birth?.birthTime,zone:birth?.zone,
+  dayRule:birth?.dayRule,fold:birth?.fold};
+ const forward=chart({...allowed,daeunDirection:'forward'}).daeun;
+ const reverse=chart({...allowed,daeunDirection:'reverse'}).daeun;
+ const align=(first,second)=>first.periods.map((p,index)=>({
+  order:p.order,
+  forward:{pillar:p.pillar,startsAtAgeYears:p.startsAtAgeYears,range:first.firstAgeRange??null},
+  reverse:{pillar:second.periods[index].pillar,startsAtAgeYears:second.periods[index].startsAtAgeYears,range:second.firstAgeRange??null},
+ }));
+ const birthMonth=forward.monthPillar??null;
+ if(birthMonth&&birthMonth===reverse.monthPillar){
+  return {profile:DAEUN_PROFILE,status:'shared-anchor',birthMonth,forward,reverse,rows:align(forward,reverse),conditions:[]};
+ }
+ const conditions=(forward.conditionalSequences??[]).flatMap(first=>{
+  const second=reverse.conditionalSequences?.find(row=>row.condition===first.condition&&
+   row.monthPillar===first.monthPillar&&row.firstClockUtc===first.firstClockUtc&&row.lastClockUtc===first.lastClockUtc);
+  return second?[{condition:first.condition,birthMonth:first.monthPillar,firstClockUtc:first.firstClockUtc,
+   lastClockUtc:first.lastClockUtc,forward:first,reverse:second,rows:align(first,second)}]:[];
+ });
+ const complete=conditions.length>0&&conditions.length===forward.conditionalSequences?.length&&conditions.length===reverse.conditionalSequences?.length;
+ return {profile:DAEUN_PROFILE,status:complete?'conditional':'unresolved',birthMonth:null,forward,reverse,rows:[],
+  conditions:complete?conditions:[]};
+}
+
 export const SEUN_PROFILE='kr-seun-ipchun-year-overlay@1';
 function seunLayer(pillars,year){
   if(year===null)return null;
