@@ -61,6 +61,30 @@ function crossLayerEvidence(layers,position,axis){
  };
 }
 
+/** Group only the three longer horizons; a daily match cannot create long-flow recurrence. */
+function summarizeLongFlow(byPosition,layers){
+ const horizons=['daeun','seun','wolun'];
+ const available=horizons.filter(level=>!!layers[level].positions);
+ const recurring=[],differentPairs=[],singleHorizon=[];
+ for(const [position,axisData] of Object.entries(byPosition))for(const [axis,trace] of Object.entries(axisData)){
+  for(const {id,label,category,evidence} of trace.rules){
+   if(category!=='structural-relation')continue;
+   const longer=evidence.flatMap(entry=>{
+    const levels=entry.levels.filter(level=>available.includes(level));
+    return levels.length?[{...entry,levels}]:[];
+   });
+   if(!longer.length)continue;
+   const natal=layers[longer[0].levels[0]].positions[position][axis].natal;
+   const base={position,axis,natal,id,label};
+   const repeated=longer.filter(entry=>entry.levels.length>1);
+   if(repeated.length)recurring.push({...base,evidence:repeated});
+   if(longer.length>1)differentPairs.push({...base,evidence:longer});
+   if(longer.length===1&&!repeated.length)singleHorizon.push({...base,evidence:longer});
+  }
+ }
+ return {available,withheld:horizons.filter(level=>!available.includes(level)),recurring,differentPairs,singleHorizon};
+}
+
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
 export function analyzeTimingLayers(birth,observation,{direction='',order=null}={}){
  if(!observation?.date)throw RangeError('Choose an observation date.');
@@ -91,5 +115,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition};
+ },layers,byPosition,longFlow:summarizeLongFlow(byPosition,layers)};
 }

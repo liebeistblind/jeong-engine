@@ -105,3 +105,19 @@ test('The timing bounds distinguish estimated decades from observed solar and ci
  assert.ok(a.min<daeun.bounds.startAgeYears&&a.max>daeun.bounds.startAgeYears);
  assert.deepEqual(b,{min:a.min+10,max:a.max+10});
 });
+
+test('Long-flow recurrence requires the same structural signs on at least two longer horizons',()=>{
+ const b={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const r=analyzeTimingLayers(b,{date:'2024-04-14'},{direction:'forward',order:3});
+ const match=x=>x.position==='day'&&x.axis==='branch'&&x.id==='half-combination';
+ assert.deepEqual(r.longFlow.available,['daeun','seun','wolun']);
+ assert.deepEqual(r.longFlow.recurring.find(match).evidence,[{observed:'Jin',levels:['seun','wolun']}]);
+ assert.equal(r.longFlow.differentPairs.some(match),false);
+ assert.ok(r.byPosition.day.branch.rules.find(x=>x.id==='half-combination').evidence.some(x=>x.levels.includes('ilun')));
+ const withoutDecade=analyzeTimingLayers(b,{date:'2024-04-14'});
+ assert.deepEqual(withoutDecade.longFlow.withheld,['daeun']);
+ assert.equal(withoutDecade.longFlow.recurring.some(match),true);
+ const different=analyzeTimingLayers(b,{date:'2024-02-14'},{direction:'forward',order:5}).longFlow;
+ assert.equal(different.recurring.some(match),false);
+ assert.deepEqual(different.differentPairs.find(match).evidence,[{observed:'Sin',levels:['daeun']},{observed:'Jin',levels:['seun']}]);
+});
