@@ -141,6 +141,11 @@ function concurrentSolarBranchGroups(layers,anchors){
  return branchGroupsAcrossPeriods({seun:layers.seun.pillar.branch,wolun:layers.wolun.pillar.branch},anchors,'solar');
 }
 
+/** Compare Ilun with one observed solar layer at a time; never add to the daily score. */
+function dailySolarBranchGroups(layers,anchors){
+ return Object.fromEntries(['seun','wolun'].map(level=>[level,
+  branchGroupsAcrossPeriods({[level]:layers[level].pillar.branch,ilun:layers.ilun.pillar.branch},anchors,'daily-context')]));
+}
 function observedDaeunBranchGroups(layers,anchors){
  const {direction,order,observationPeriod}=layers.daeun;
  const base={direction,referenceOrder:order,period:null,comparisons:null};
@@ -352,5 +357,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
+ },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors)};
 }

@@ -418,3 +418,27 @@ test('All twelve solar-month endpoints align both anchors throughout representat
   }
  }
 });
+
+test('Ilun compares with Seun and Wolun independently, excluding the selected reference decade',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const r=analyzeTimingLayers(input,{date:'2024-08-08',time:'22:59'});
+ const views=r.dailySolarGroups;
+ assert.deepEqual(views.seun.observed,{seun:'Jin',ilun:'Jin'});
+ assert.deepEqual(views.seun.groups,[]);
+ assert.deepEqual(views.wolun.observed,{wolun:'Sin',ilun:'Jin'});
+ assert.deepEqual(views.wolun.groups.find(g=>g.id==='three-harmony'),{
+  id:'three-harmony',label:'Three harmony', signs:['Sin','Ja','Jin'],
+  status:'both-daily-context-layers-needed',addedBy:['wolun','ilun'],
+  neededPeriodSigns:{minimum:2,maximum:2},anchors:[{position:'day',sign:'Ja'}],
+ });
+ assert.deepEqual(analyzeTimingLayers(input,{date:'2024-08-08',time:'22:59'},{direction:'forward',order:7}).dailySolarGroups,views);
+ const after=analyzeTimingLayers(input,{date:'2024-08-08',time:'23:00'}).dailySolarGroups;
+ assert.deepEqual(after.wolun.observed,{wolun:'Sin',ilun:'Sa'});
+ assert.ok(!after.wolun.groups.some(g=>g.id==='three-harmony'));
+ const midnight=analyzeTimingLayers({...input,dayRule:'midnight'},{date:'2024-08-08',time:'23:00'});
+ assert.deepEqual(midnight.dailySolarGroups,views);
+ const partial=analyzeTimingLayers({...input,dayRule:'midnight',birthTime:''},{date:'2024-08-08',time:'22:59'}).dailySolarGroups.wolun;
+ assert.equal(partial.groups.find(g=>g.id==='three-harmony').status,'natal-completeness-unknown');
+ assert.deepEqual(partial.groups.find(g=>g.id==='three-harmony').neededPeriodSigns,{minimum:1,maximum:2});
+ assert.deepEqual(partial.coverage,{checked:3,total:4});
+});
