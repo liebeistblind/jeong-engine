@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.100.0 - Compare the confirmed signs and the dates actually used
+
+- When two Ilun observations have incomplete birth data, compare only the same confirmed birth signs at both times. Show what matched without assigning a full daily score or treating an unknown sign as zero.
+- In Taegil, apply unavailable dates to the time the window actually uses. Ending at the first instant of the next date uses none of that date, even when midnight is skipped. Detect a return into the previous date during a repeated-midnight rollback and show that date separately.
+- Add worked examples for partial Ilun comparisons and the skipped or repeated civil clock. Keep traditional evidence at the selected endpoints separate from practical availability.
+
 ## 0.99.0 - Read the clocks behind comparisons
 
 - In two-clock Ilun comparisons, show the starts of the later observation's periods where those starts fall in the gap. Shared Ipchun appears once and a skipped or repeated civil boundary is not guessed.
