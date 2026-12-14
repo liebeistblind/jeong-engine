@@ -44,20 +44,20 @@ function marker(id,profile,pillars,roster,scope=null){
  return {id,profile,byPillar:Object.fromEntries(positions.map(p=>[p,scope&&!scope.has(p)?{status:'out-of-scope'}:matchPair(pillars[p],roster)]))};
 }
 
-function compareWrittenSigns(pillars){
- const occurrences=[];
- const unknownPositions=[];
+function compareWrittenSigns(pillars,agreedSigns=null){
+ const occurrences=[],unresolved=[];
  for(const position of positions){
-  const pillar=pillars[position];
-  if(!pillar){unknownPositions.push(position);continue;}
-  if(hyeonchimStems.has(pillar.stem))occurrences.push({position,kind:'stem',sign:pillar.stem});
-  if(hyeonchimBranches.has(pillar.branch))occurrences.push({position,kind:'branch',sign:pillar.branch});
+  for(const [kind,roster] of [['stem',hyeonchimStems],['branch',hyeonchimBranches]]){
+   const sign=agreedSigns?agreedSigns[position][kind].value:pillars[position]?.[kind];
+   if(!sign)unresolved.push({position,kind});
+   else if(roster.has(sign))occurrences.push({position,kind,sign});
+  }
  }
- const minimum=2;
- const match=occurrences.length>=minimum?true:occurrences.length+unknownPositions.length*2<minimum?false:null;
- return {profile:HYEONCHIM_SIGN_COMPARISON,occurrences,unknownPositions,minimum,match};
+ const minimum=2,unknownPositions=[...new Set(unresolved.map(({position})=>position))];
+ const match=occurrences.length>=minimum?true:occurrences.length+unresolved.length<minimum?false:null;
+ return {profile:HYEONCHIM_SIGN_COMPARISON,occurrences,unknownPositions,minimum,match,
+  ...(agreedSigns?{unknownSigns:unresolved}:{})};
 }
-
 function hyosinDayView(dayStem,targets,readPrincipal){
  if(!dayStem||!readPrincipal)return null;
  return {profile:HYOSIN_DAY_INDIRECT_PROFILE,anchor:dayStem,
@@ -95,6 +95,6 @@ export function confirmedPillarPairMarkersFor(agreement,readPrincipal){
  const markers=pillarPairMarkersForChart(agreement.pillars).map(marker=>marker.id==='hyosin'?{
   ...marker,dayStemView:hyosinDayView(agreement.signs.day.stem.value,targets,readPrincipal),
   principalComparison:hyosinOwnView(agreement.pillars,readPrincipal),
- }:marker);
+ }:marker.id==='hyeonchim'?{...marker,signComparison:compareWrittenSigns(null,agreement.signs)}:marker);
  return {markers,positionStatus:agreement.statuses,branchStatus};
 }

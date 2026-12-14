@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chart,HYEONCHIM_PROFILE,HYEONCHIM_SIGN_COMPARISON} from './index.mjs';
-import {pillarPairMarkersForChart} from './pillar-pair-markers.mjs';
+import {pillarPairMarkersForChart,confirmedPillarPairMarkersFor} from './pillar-pair-markers.mjs';
+import {commonNatalPositions} from './natal-confirmation.mjs';
 
 const get=rows=>rows.find(m=>m.id==='hyeonchim');
 test('The Hyeonchim pillar roster has exactly its documented 24 cycle positions',()=>{
@@ -25,4 +26,22 @@ test('Written signs and complete Hyeonchim pairs can disagree in either directio
  assert.deepEqual(signs.signComparison.occurrences.map(o=>[o.position,o.sign]),[['month','Mi'],['day','Mi']]);
  assert.equal(read('1998-01-02').signComparison.match,false);
  assert.equal(read('1998-01-02','').signComparison.match,null);
+});
+
+test('The Hyeonchim written-sign comparison bounds uncertain signs separately from exact pairs',()=>{
+ const a=chart({birthDate:'1994-03-18',dayRule:'late-rat'});
+ const shared=get(a.confirmedPillarPairMarkers.markers);
+ assert.equal(shared.byPillar.day,null);
+ assert.equal(shared.signComparison.match,true);
+ assert.deepEqual(shared.signComparison.occurrences,[
+  {position:'year',kind:'stem',sign:'Gap'},{position:'month',kind:'branch',sign:'Myo'},
+ ]);
+ const pair=(stem,branch)=>({stem,branch,pillar:stem+' '+branch});
+ const base={month:pair('Jeong','Chuk'),day:pair('Gi','Yu'),hour:pair('Mu','Jin')};
+ const agreed=commonNatalPositions([{...base,year:pair('Gap','Ja')},{...base,year:pair('Mu','Ja')}]);
+ const x=get(confirmedPillarPairMarkersFor(agreed).markers);
+ assert.equal(x.byPillar.year,null);
+ assert.deepEqual(x.signComparison.unknownSigns,[{position:'year',kind:'stem'}]);
+ assert.deepEqual(x.signComparison.occurrences,[]);
+ assert.equal(x.signComparison.match,false);
 });

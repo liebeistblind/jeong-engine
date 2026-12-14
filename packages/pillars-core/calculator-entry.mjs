@@ -433,7 +433,7 @@ function renderPillarPairMarkers(markers,coverage=null){
   }
   if(marker.signComparison){
    const {occurrences,minimum,match,unknownPositions}=marker.signComparison;
-   const status=match===null?'Undecided without the missing pillar':match?'Threshold met':'Threshold not met';
+   const status=match===null?(coverage?'Undecided with unresolved signs':'Undecided without the missing pillar'):match?'Threshold met':'Threshold not met';
    card.append(node('p','Written-sign comparison: '+occurrences.length+' known of '+minimum+' needed · '+status,'marker-lens'));
    if(occurrences.length)card.append(node('p',occurrences.map(s=>s.position+' '+s.kind+' '+s.sign).join(' · '),'marker-lens'));
    if(unknownPositions.length&&match===true)card.append(node('p','Unresolved signs could add matches, but the threshold is already met.','marker-lens'));
