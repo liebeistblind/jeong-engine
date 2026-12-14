@@ -66,7 +66,7 @@ Supported `chart()` inputs: Gregorian civil date, 1901–2099; ten named time zo
 
 **Implementation.** Astronomy Engine computes solar-longitude crossings; Jeong Engine chooses which crossings set pillar boundaries. The runtime’s `Intl` data converts the selected civil time zone, which defaults to Asia/Seoul. Neither tool supplies the Saju rules.
 
-**Verification.** The Korea Astronomy and Space Science Institute’s [2024 almanac](https://astro.kasi.re.kr/file/astro_almanac_pdf/20231023135218580.pdf#page=8) lists Ipchun on February 4 at 17:27 Korea Standard Time (08:27 UTC). The regression test checks the result against that published minute. The almanac is a check, not a runtime data source.
+**Verification.** The Korea Astronomy and Space Science Institute’s [2024 almanac](https://www.kasi.re.kr/file/1698036056805_1.pdf#page=8) supplies independently printed minute-resolution reference times. The [almanac test](kasi-solar-terms.test.mjs) checks each of the twelve month-setting terms against its published minute (less than 60 seconds apart), then compares the month branch in real Seoul charts one minute on either side of each printed time. Only Ipchun also changes the year pillar. The almanac is a check, not a runtime data source; the tolerance is not a claim of exact published seconds or of the same result every year.
 
 Package is kept private in npm metadata only to prevent accidental registry publication; the code is publicly available in this repository under MIT. Use Node 22 or newer.
 
