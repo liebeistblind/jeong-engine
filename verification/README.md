@@ -1,6 +1,10 @@
 # Formal rule verification
 
-This optional Lean 4 reference formalizes the public Ten Gods convention (`ziping-phase-polarity@1`). It is separate from the JavaScript calculator and has no Mathlib dependency.
+These optional Lean 4 modules formalize selected rules in Jeong Engine's public Korean Saju profiles. They are separate from the JavaScript calculator and have no Mathlib dependency. The proofs check consequences of explicit rules; the parity scripts check whether the actual engine implements those rules.
+
+## Ten Gods
+
+The stem comparison uses the public Ten Gods convention (`ziping-phase-polarity@1`).
 
 | Check | What it establishes |
 | --- | --- |
@@ -48,3 +52,20 @@ If the two implementations disagree, the script fails on the named chart date or
     node verification/check-branch-clash.mjs
 
 This only checks the fixed relation. It does not count duplicated appearances in a chart as stronger, prove that two coexisting rules cancel out, attach advice, or validate the Lab's reflective prompts. Sign relationships and position-level context remain different layers.
+
+## When branch relations coexist
+
+[BranchRelations.lean](BranchRelations.lean) represents the twelve Earthly Branches as positions on a ring and defines Six Harmony, Six Clash, Six Harm, and Six Break for the `kr-natal-interactions@3` profile.
+
+| Lean result | What it establishes |
+| --- | --- |
+| Symmetry | Reversing the order of a pair does not change any of the four detections. |
+| Harmony and Clash | No branch pair meets both rules in this profile. |
+| Harmony and Break | In–Hae and Sa–Sin meet both rules; no other pair does. |
+| Harm | A pair meets the Harm rule exactly when replacing its second branch by the opposite branch produces Harmony. |
+
+    node verification/check-branch-relations.mjs
+
+The script compares four detections for each of the 144 ordered branch pairs against Pillars Core (576 comparisons). It also checks a synthetic Seoul example (1994-03-08, 16:10) where Sa and Sin occupy the day and hour positions: the calculator retains both Harmony and Break. With the hour withheld, it reports no hour-level detection.
+
+Two labels appearing together is a property of the rules, not evidence of cancellation, a net score, or a particular outcome in anyone's life. This check does not cover three-branch rules or interpretive claims.
