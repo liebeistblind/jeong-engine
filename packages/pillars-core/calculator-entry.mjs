@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView } from './index.mjs';
+import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -909,6 +909,41 @@ function renderDaeunDirectionStudy(input,zone,open){
  details.addEventListener('toggle',render);
  if(open){details.open=true;render();}
 }
+function daeunYearPicker(info,input,years){
+ const block=node('div',null,'marker-select daeun-year-picker');
+ const periodLabel=node('label','Daeun period for annual browsing '),period=node('select');
+ const yearLabel=node('label','Seun cycle year within the displayed label '),year=node('select');
+ const action=node('button','Open selected Seun year','daily-calendar-open-ilun');action.type='button';
+ const status=node('p');status.setAttribute('role','status');
+ for(const row of years){
+  const item=node('option','Period '+row.order+' ('+row.startYear+'–'+row.endYearInclusive+')');
+  item.value=String(row.order);period.append(item);
+ }
+ const render=()=>{
+  year.replaceChildren();
+  const row=years.find(x=>String(x.order)===period.value);
+  for(let y=Math.max(1901,row.startYear);y<=Math.min(2099,row.endYearInclusive);y++){
+   const option=node('option',String(y));option.value=String(y);year.append(option);
+  }
+  action.disabled=year.disabled=!year.options.length;
+  status.textContent=year.disabled?'No supported Seun years in this label.':'';
+ };
+ period.addEventListener('change',render);render();
+ action.setAttribute('aria-controls','seun-layer');
+ action.addEventListener('click',()=>{
+  try{
+   const opened=chartAtDaeunYear(input,info,Number(period.value),Number(year.value));
+   resetSeunResult();renderSeun(opened.seun,input.zone,opened.input);
+   get('seun-context').append(' · Opened from a counted Daeun year label. The Seun cycle still begins at Ipchun.');
+   const result=get('seun-heading');
+   result.tabIndex=-1;result.focus({preventScroll:true});result.scrollIntoView({block:'start'});
+   status.textContent='';
+  }catch(error){status.textContent=error.message||'This Seun year could not be opened.';}
+ });
+ periodLabel.append(period);yearLabel.append(year);block.append(periodLabel,yearLabel,action,status);
+ return block;
+}
+
 function renderDaeunCountedYears(info,input,slot){
  const view=daeunCountedYearView(input.birthDate,info);
  if(view.status!=='available')return;
@@ -927,7 +962,7 @@ function renderDaeunCountedYears(info,input,slot){
   for(const value of [y.order,y.pillar.pillar,y.countedAge,y.startYear+'–'+y.endYearInclusive])row.append(node('td',String(value)));
   body.append(row);
  }
- table.append(head,body);details.append(table);slot.append(details);
+ table.append(head,body);details.append(table,daeunYearPicker(info,input,view.years));slot.append(details);
 }
 
 function renderDaeun(info,zone,input,studyOnly){
@@ -1043,6 +1078,11 @@ function renderPeriodCheonbok(info,slot){
  }else if(info.positionStatus){
   slot.append(node('p','Cheonbok withheld: candidate charts have different natal day stems.','period-coverage-note'));
  }
+}
+
+function resetSeunResult(){
+ get('seun-layer').hidden=true;
+ for(const id of ['seun-periods','seun-pillar-fields','seun-marker','seun-month-sequence'])get(id).replaceChildren();
 }
 
 function resetWolunResult(){
@@ -1334,7 +1374,7 @@ function update(){
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();get('daeun-directions').replaceChildren();
- get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-pillar-fields').replaceChildren();get('seun-marker').replaceChildren();get('seun-month-sequence').replaceChildren();resetWolunResult();resetIlunResult();
+ resetSeunResult();resetWolunResult();resetIlunResult();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
