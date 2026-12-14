@@ -193,18 +193,32 @@ export function nakjeonggwanFor(stem){
  return {id:'nakjeonggwan',profile:NAKJEONGGWAN_PROFILE,anchor:{position:'day',stem},branches:[target]};
 }
 
-function markerAtPositions(marker,pillars){
- return {...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
-   [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null]))};
+function markerAtPositions(marker,branches){
+ return {...marker,byPillar:Object.fromEntries(Object.entries(branches).map(([position,branch])=>
+   [position,branch?{branch,match:marker.branches.includes(branch)}:null]))};
 }
 
-export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem),binFor(pillars.day.stem),guginFor(pillars.day.stem),bokseongFor(pillars.day.stem),cheongwanFor(pillars.day.stem),gwanGwiHakgwanFor(pillars.day.stem),nakjeonggwanFor(pillars.day.stem)].map(marker=>{
-  const result=markerAtPositions(marker,pillars);
+function markersFor(dayStem,branches){
+ return [cheoneulFor(dayStem),munchangFor(dayStem),hakdangFor(dayStem),mungokFor(dayStem),taegukFor(dayStem),geollokFor(dayStem),geumyeoFor(dayStem),hongyeomFor(dayStem),yanginFor(dayStem),cheonjuFor(dayStem),amrokFor(dayStem),hyeoprokFor(dayStem),binFor(dayStem),guginFor(dayStem),bokseongFor(dayStem),cheongwanFor(dayStem),gwanGwiHakgwanFor(dayStem),nakjeonggwanFor(dayStem)].map(marker=>{
+  const result=markerAtPositions(marker,branches);
   if(marker.id==='gwan-gwi-hakgwan'){
    result.comparisons=[GWAN_GWI_HAKGWAN_PROFILES.readingEarthHae,GWAN_GWI_HAKGWAN_PROFILES.readingEarthSin]
-    .map(profile=>markerAtPositions(gwanGwiHakgwanFor(pillars.day.stem,profile),pillars));
+    .map(profile=>markerAtPositions(gwanGwiHakgwanFor(dayStem,profile),branches));
   }
   return result;
  });
+}
+
+export function dayStemMarkersForChart(pillars){
+ const branches=Object.fromEntries(Object.entries(pillars).map(([position,pillar])=>[position,pillar?.branch??null]));
+ return markersFor(pillars.day.stem,branches);
+}
+
+export function confirmedDayStemMarkersFor(agreement){
+ const dayStem=agreement?.signs.day.stem.value;
+ if(!dayStem)return null;
+ const signs=Object.entries(agreement.signs);
+ const branches=Object.fromEntries(signs.map(([position,row])=>[position,row.branch.value]));
+ const positionStatus=Object.fromEntries(signs.map(([position,row])=>[position,row.branch.status]));
+ return {markers:markersFor(dayStem,branches),positionStatus};
 }

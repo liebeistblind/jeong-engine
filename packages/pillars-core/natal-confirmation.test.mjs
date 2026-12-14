@@ -155,3 +155,27 @@ test('Confirmed signs, branch markers, Gongmang and Cheonbok agree with sampled 
   }
  }
 });
+
+test('Day-stem marker rosters retain confirmed targets and independent interpretations',()=>{
+ const input={birthDate:'2024-03-05',zone:'Asia/Seoul'};
+ const partial=chart(input);
+ assert.equal(partial.dayStemMarkers,null);
+ const {markers,positionStatus}=partial.confirmedDayStemMarkers;
+ const normal=chart({...input,birthTime:'18:00'}).dayStemMarkers;
+ assert.equal(markers.length,18);
+ assert.deepEqual(markers.map(marker=>marker.id),normal.map(marker=>marker.id));
+ assert.deepEqual(positionStatus,{year:'confirmed',month:'ambiguous',day:'confirmed',hour:'unknown'});
+ function testView(view,expected){
+  assert.deepEqual(view.anchor,expected.anchor);
+  assert.deepEqual(view.branches,expected.branches);
+  for(const [p,state] of Object.entries(positionStatus))assert.deepEqual(view.byPillar[p],state==='confirmed'?expected.byPillar[p]:null);
+ }
+ for(const [i,marker] of markers.entries()){
+  testView(marker,normal[i]);
+  if(marker.comparisons){
+   assert.equal(marker.comparisons.length,2);
+   marker.comparisons.forEach((view,j)=>testView(view,normal[i].comparisons[j]));
+  }
+ }
+ assert.equal(chart({...input,dayRule:'late-rat'}).confirmedDayStemMarkers,null);
+});
