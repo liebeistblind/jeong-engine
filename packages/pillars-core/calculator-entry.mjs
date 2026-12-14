@@ -318,6 +318,25 @@ function renderDayStemRoots(info){
  panel.append(node('p',month?.principal
   ?'Solar Month context only: '+month.branch+' has '+month.principal.stem+' as its principal hidden stem. This is not a strength rating.'
   :'Solar Month context is not available from the agreed input.'));
+ if(month?.principalRole){
+  const relation=month.principalRole;
+  const phaseDescriptions={'same-phase':'Both stems share the same phase.',
+   'day-generates-target':'The Day Stem phase generates the Month principal phase.',
+   'day-restrains-target':'The Day Stem phase restrains the Month principal phase.',
+   'target-restrains-day':'The Month principal phase restrains the Day Stem phase.',
+   'target-generates-day':'The Month principal phase generates the Day Stem phase.'};
+  const roots={ 'same-stem':'The Month roster includes the exact Day Stem.',
+   'same-phase-only':'The Month roster includes the same phase, but not the exact Day Stem.',
+   'no-same-phase':'The Month roster has no hidden stem of the same phase.'};
+  const comparison=node('div',null,'hidden-card');comparison.id='month-principal-evidence';
+  comparison.append(node('h3','Month principal and rooting are separate'));
+  const line=node('p',phaseDescriptions[relation.relation]+' ');
+  const link=node('a',relation.label,'theory-link');link.href='ten-gods.html#'+relation.id;line.append(link);
+  const evidence=node('p',roots[month.rosterStatus],'marker-lens');evidence.dataset.monthRootStatus=month.rosterStatus;
+  comparison.append(line,evidence);panel.append(comparison);
+ }else if(month?.principal&&!info.anchor){
+  panel.append(node('p','The Month principal is known, but its relation to the unsettled Day Stem cannot be read.','marker-lens'));
+ }
  if(!info.anchor)return;
  const grid=node('div',null,'hidden-pillars');
  for(const [position,row] of Object.entries(info.byPillar)){
