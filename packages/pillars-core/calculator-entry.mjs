@@ -1,4 +1,5 @@
 import { chart,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -1516,7 +1517,77 @@ function unknownClockDetails(trace,zone){
  return block;
 }
 
+const analysisPanel=get('layered-timing-panel');
+const analysisForm=get('layered-timing-form');
+const analysisStatus=get('layered-timing-status');
+const analysisResults=get('layered-timing-results');
+const timingLabels={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
+const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match'};
+const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function resetTimingAnalysis(){
+ analysisStatus.textContent='';
+ analysisResults.replaceChildren();
+}
+analysisForm.addEventListener('input',()=>{
+ const references=analysisForm.elements;
+ references.order.disabled=!references.direction.value;
+ references.order.required=!!references.direction.value;
+ if(references.order.disabled)references.order.value='';
+ if(analysisResults.childElementCount){
+  resetTimingAnalysis();
+  analysisStatus.textContent='Inputs changed. Compare again to see the new result.';
+ }
+});
+analysisForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ resetTimingAnalysis();
+ if(!dailyCalendarContext?.chartInput)return;
+ try{
+  const {date,time,fold,direction,order}=Object.fromEntries(new FormData(analysisForm));
+  const reading=analyzeTimingLayers(dailyCalendarContext.chartInput,{date,time,fold},
+   direction?{direction,order:Number(order)}:{});
+  const {utc,zone,timeMode}=reading.observation;
+  analysisStatus.textContent='Observation: '+date+' '+(timeMode==='local-noon'?'12:00 (local noon)':time)+
+   ' in '+zone+' ('+utc.replace('T',' ').replace('.000Z',' UTC')+'). This is not a forecast or a score.';
+  const pillars=node('dl',null,'birth-date-pair');
+  for(const [level,layer] of Object.entries(reading.layers)){
+   const title=timingLabels[level];
+   const name=layer.pillar?.pillar??(layer.status==='not-selected'?'Not selected':'Withheld: birth month unsettled');
+   const reference=level==='daeun'&&layer.status==='selected-reference'?
+    ' (reference '+layer.order+', '+layer.direction+')':'';
+   pillars.append(node('dt',title),node('dd',name+reference));
+  }
+  analysisResults.append(pillars);
+  for(const [position,axes] of Object.entries(reading.byPosition)){
+   const card=node('article',null,'hidden-card');
+   card.append(node('h3',positionName(position)+' pillar'));
+   for(const [kind,part] of Object.entries(axes)){
+    const checks=node('p',Object.entries(part.checks).map(([level,state])=>timingLabels[level]+': '+analysisLabels[state]).join(' · '),'marker-lens');
+    const group=node('details',null,'tg-trace');
+    group.append(node('summary',positionName(kind)+' evidence'+' ('+part.rules.length+(part.rules.length===1?' rule type)':' rule types)')),checks);
+    for(const category of ['structural-relation','symbolic-marker']){
+     const rules=part.rules.filter(r=>r.category===category);
+     if(!rules.length)continue;
+     group.append(node('h4',category==='symbolic-marker'?'Korean symbolic pairs':'Structural relations'));
+     const list=node('ul');
+     const natal=Object.values(reading.layers).find(l=>l.positions)?.positions[position][kind].natal;
+     for(const {id,label,evidence} of rules){
+      const li=node('li');
+      const link=node('a',label,'theory-link');link.href='natal-interactions.html#'+id;
+      li.append(link,': '+evidence.map(e=>natal+' with '+e.observed+' ('+e.levels.map(l=>timingLabels[l]).join(', ')+')').join('; '));
+      list.append(li);
+     }
+     group.append(list);
+    }
+    card.append(group);
+   }
+   analysisResults.append(card);
+  }
+ }catch(error){analysisStatus.textContent=error.message;}
+});
+
 function update(){
+ analysisPanel.hidden=true;resetTimingAnalysis();
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
  get('birth-clock-trace').hidden=true;get('birth-clock-fields').replaceChildren();
@@ -1566,6 +1637,7 @@ function update(){
   renderNatalBasics(result);
   const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
   dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput};
+  analysisPanel.hidden=false;
   if(dailyBirthDate!==chartInput.birthDate||!dailyMonth.value){dailyBirthDate=chartInput.birthDate;dailyMonth.value=chartInput.birthDate.slice(0,7);dailySelectedDate=null;}
   showDailyCalendar();get('daily-calendar-layer').hidden=false;
   get('birth-date').value=input.birthDate;
