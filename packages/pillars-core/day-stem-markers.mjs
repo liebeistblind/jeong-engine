@@ -72,8 +72,19 @@ export function geumyeoFor(stem){
  return {id:'geumyeo',profile:GEUMYEO_PROFILE,anchor:{position:'day',stem},branches:[target]};
 }
 
+export const HONGYEOM_PROFILE='kr-hongyeom-single-target-day-stem@1';
+const hongyeomTargets=new Map([
+ ['Gap','O'], ['Eul','O'], ['Byeong','In'], ['Jeong','Mi'], ['Mu','Jin'],
+ ['Gi','Jin'], ['Gyeong','Sul'], ['Sin','Yu'], ['Im','Ja'], ['Gye','Sin'],
+]);
+export function hongyeomFor(stem){
+ const branch=hongyeomTargets.get(stem);
+ if(!branch)throw Error('Unknown day stem: '+stem);
+ return {id:'hongyeom',profile:HONGYEOM_PROFILE,anchor:{position:'day',stem},branches:[branch]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));

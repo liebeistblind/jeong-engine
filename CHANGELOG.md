@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0 — Hongyeom
+
+- Add a named single-target Hongyeom table and document the counterexample where expanded tables disagree.
+
 ## 0.15.0 — Geumyeo
 
 - Add the Geumyeo day-stem marker with a two-step branch trace and a wraparound example.

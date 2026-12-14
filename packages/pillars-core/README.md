@@ -1,5 +1,7 @@
 # Pillars Core 0.12.0
 
+`hongyeomFor(stem)` traces the fixed Korean single-target table without merging expanded variants.
+
 `geumyeoFor(stem)` moves forward two branch positions from the fixed Geollok target.
 
 `geollokFor(stem)` applies the fixed day-stem table, independently of the selected Twelve Stages view.

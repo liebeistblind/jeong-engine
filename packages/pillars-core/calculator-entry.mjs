@@ -202,6 +202,7 @@ function renderDayStemMarkers(markers){
    cheoneul:['Cheoneul · Heavenly Helper','cheoneul.html','天乙貴人'],
    munchang:['Munchang · Literary Marker','munchang.html','文昌貴人'],
    hakdang:['Hakdang · Study Hall','hakdang.html','學堂貴人'],
+   hongyeom:['Hongyeom · Warmth and Attention','hongyeom.html','紅艶'],
    geumyeo:['Geumyeo · Golden Carriage','geumyeo.html','金輿'],
    geollok:['Geollok · Established Role','geollok.html','建祿'],
    taeguk:['Taeguk · Great Pivot','taeguk.html','太極貴人'],
