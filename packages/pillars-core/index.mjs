@@ -112,10 +112,14 @@ function pair(stem,branch){
   const polarity=i=>i%2===0?'Yang':'Yin';
   return {pillar:s+' '+b,characters:sh+bh,stem:s,branch:b,stemElement:p,branchElement:q,stemPolarity:polarity(stem),branchPolarity:polarity(branch)};
 }
+function monthPillarForTerm({cycleYear,index}){
+ const stem=mod(cycleYear-4,10);
+ return pair(mod((stem%5)*2+2+index,10),mod(2+index,12));
+}
 function pillarsAt(utc,zone,dayRule,includeHour=true,wallOverride){
   const wall=wallOverride??parts(utc,zone), {prev}=around(utc), di=dayIndex(wall,dayRule), ds=di%10;
-  const ys=mod(prev.cycleYear-4,10), yb=mod(prev.cycleYear-4,12), mi=prev.index, h=mod(Math.floor((new Date(wall).getUTCHours()+1)/2),12);
-  return {year:pair(ys,yb),month:pair(mod((ys%5)*2+2+mi,10),mod(2+mi,12)),day:pair(ds,di%12),hour:includeHour?pair(mod((ds%5)*2+h,10),h):null};
+  const ys=mod(prev.cycleYear-4,10), yb=mod(prev.cycleYear-4,12), h=mod(Math.floor((new Date(wall).getUTCHours()+1)/2),12);
+  return {year:pair(ys,yb),month:monthPillarForTerm(prev),day:pair(ds,di%12),hour:includeHour?pair(mod((ds%5)*2+h,10),h):null};
 }
 // A civil day can start after midnight or end before 23:59 on a transition.
 function civilDayEdge(date,zone,last=false){
@@ -288,6 +292,15 @@ function summarize(pillars){
   return {visibleSigns:list.length*2,phases,polarity};
 }
 export const DAEUN_PROFILE='kr-daeun-directed-term-distance@1';
+export const DAEUN_ELAPSED_YEAR_DAYS=365.2425;
+const daeunStartAge=(term,utc)=>Math.abs(term.at-utc)/DAY/3;
+function daeunPillarsFrom(month,step){
+ const stem=STEMS.findIndex(([name])=>name===month.stem),branch=BRANCHES.findIndex(([name])=>name===month.branch);
+ return Array.from({length:10},(_,i)=>pair(mod(stem+step*(i+1),10),mod(branch+step*(i+1),12)));
+}
+function daeunAgeTrack(sequence,firstAgeYears){
+ return sequence.map((pillar,i)=>({order:i+1,pillar,startsAtAgeYears:firstAgeYears===null?null:firstAgeYears+10*i}));
+}
 function commonDaeunAnchor(candidates){
   const first=candidates[0];
   if(!first||!candidates.every(p=>p.month.pillar===first.month.pillar))return null;
@@ -300,7 +313,7 @@ function daeunAgeWindow(edges,step){
  const a=at(first),b=at(last);
  // Never combine distances measured to different terms into one range.
  if(a.at!==b.at)return null;
- const distances=edges.map(utc=>Math.abs(a.at-utc)/DAY/3);
+ const distances=edges.map(utc=>daeunStartAge(a,utc));
  return {minYears:Math.min(...distances),maxYears:Math.max(...distances),
   boundary:{name:a.name,utc:new Date(a.at).toISOString()},clockPrecision:'minute'};
 }
@@ -310,17 +323,15 @@ function daeunLayer(pillars,direction,birthUtc,boundaries,natalPillars=null,cloc
   const step=direction==='forward'?1:-1;
   if(!pillars)return {profile:DAEUN_PROFILE,direction,status:'chart-unresolved',periods:[]};
   const month=pillars.month;
-  const stem=STEMS.findIndex(([name])=>name===month.stem),branch=BRANCHES.findIndex(([name])=>name===month.branch);
   const target=boundaries?(step===1?boundaries.next:boundaries.prev):null;
   const distanceDays=target?Math.abs(target.at-birthUtc)/DAY:null;
-  const firstAgeYears=distanceDays===null?null:distanceDays/3;
+  const firstAgeYears=target?daeunStartAge(target,birthUtc):null;
   const firstAgeRange=daeunAgeWindow(clockMinuteEdges,step);
-  const periods=Array.from({length:10},(_,i)=>{
-    const period=pair(mod(stem+step*(i+1),10),mod(branch+step*(i+1),12));
-    return {order:i+1,pillar:period,fields:periodPillarFields(period,fieldAnchors),startsAtAgeYears:firstAgeYears===null?null:firstAgeYears+10*i,
-      cheonbok:pillars.day?cheonbokFor(pillars.day.stem,period.branch):null,
-      byPillar:natalPillars?periodRelations(natalPillars,period):null};
-  });
+  const periods=daeunAgeTrack(daeunPillarsFrom(month,step),firstAgeYears).map(({order,pillar,startsAtAgeYears})=>({
+    order,pillar,fields:periodPillarFields(pillar,fieldAnchors),startsAtAgeYears,
+    cheonbok:pillars.day?cheonbokFor(pillars.day.stem,pillar.branch):null,
+    byPillar:natalPillars?periodRelations(natalPillars,pillar):null,
+  }));
   return {profile:DAEUN_PROFILE,direction,status:target?'estimated':'sequence-only',
     monthPillar:month.pillar,dayStemUnavailable:!pillars.day,
     boundary:target?{name:target.name,utc:new Date(target.at).toISOString(),distanceDays}:null,
@@ -460,6 +471,46 @@ export function daeunPeriodsAtAge(comparison,ageYears){
  }
  return {ageYears,status:'compared',forward:daeunPeriodAtAge(comparison.forward,ageYears),reverse:daeunPeriodAtAge(comparison.reverse,ageYears)};
 }
+/** Enumerate distinct outcomes at one observation; never assign a birth time or exact age. */
+export function daeunObservationPossibilities(birth,observationUtc,direction){
+ if(!['forward','reverse'].includes(direction))fail('Choose one Daeun direction.');
+ const {birthDate,birthTime='',zone='Asia/Seoul',birthLongitude}=birth??{};
+ if(birthTime)return null;
+ readCivil(birthDate);
+ // Longitude adjusts natal Day and Hour signs, not the birth instant or Daeun sequence.
+ parseBirthLongitude(birthLongitude);
+ const at=typeof observationUtc==='string'?Date.parse(observationUtc):NaN;
+ if(!Number.isFinite(at)||new Date(at).toISOString()!==observationUtc)fail('Use an exact UTC observation instant.');
+ const step=direction==='forward'?1:-1,elapsedYearMs=DAEUN_ELAPSED_YEAR_DAYS*DAY;
+ const sequences=new Map(),rows=new Map();
+ let solar,occurrences=0;
+ for(let minute=0;minute<1440;minute++){
+  const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+  for(const birthUtc of utcOptions(birthDate,time,zone)){
+   // Repeated wall labels may switch between two distinct solar intervals.
+   if(!solar||birthUtc<solar.prev.at||birthUtc>=solar.next.at)solar=around(birthUtc);
+   let anchor=sequences.get(solar.prev.at);
+   if(!anchor){
+    const month=monthPillarForTerm(solar.prev);
+    anchor={month:month.pillar,sequence:daeunPillarsFrom(month,step)};
+    sequences.set(solar.prev.at,anchor);
+   }
+   const age=(at-birthUtc)/elapsedYearMs;
+   const term=step===1?solar.next:solar.prev;
+   const modeled=age<0?{status:'before-birth',order:null,pillar:null}:
+    daeunPeriodAtAge({periods:daeunAgeTrack(anchor.sequence,daeunStartAge(term,birthUtc))},age);
+   const row={month:anchor.month,status:modeled.status,order:modeled.order,pillar:modeled.pillar?.pillar??null};
+   rows.set([row.month,row.status,row.order,row.pillar].join('|'),row);
+   occurrences++;
+  }
+ }
+ const rank=['before-birth','before-first','active','after-coverage'];
+ const options=[...rows.values()].sort((a,b)=>rank.indexOf(a.status)-rank.indexOf(b.status)||
+  (a.order??0)-(b.order??0)||a.month.localeCompare(b.month));
+ return {profile:DAEUN_PROFILE,direction,observationUtc,occurrences,options,
+  status:options.length===0?'no-supported-clock':options.length===1?'same-modeled-outcome':'multiple-modeled-outcomes'};
+}
+
 export const SEUN_PROFILE='kr-seun-ipchun-year-overlay@1';
 function seunLayer(pillars,year){
   if(year===null)return null;

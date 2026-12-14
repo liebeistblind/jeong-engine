@@ -1,4 +1,4 @@
-import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
+import {DAEUN_ELAPSED_YEAR_DAYS,alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 
@@ -196,7 +196,7 @@ function daeunReferenceBounds(daeun,period){
 }
 
 // Keep this modeling scale separate from legal/civil birthday age and Gregorian year labels.
-const elapsedYearDays=365.2425;
+const elapsedYearDays=DAEUN_ELAPSED_YEAR_DAYS;
 const elapsedYearMs=elapsedYearDays*86400000;
 function observationCalendarWindow(period,birthUtc){
  if(!birthUtc||period?.status!=='active')return null;
