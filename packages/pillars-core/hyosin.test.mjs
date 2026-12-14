@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chart,hyosinPrincipalFor,HYOSIN_PROFILE} from './index.mjs';
-import {pillarPairMarkersForChart} from './pillar-pair-markers.mjs';
+import {pillarPairMarkersForChart,confirmedPillarPairMarkersFor} from './pillar-pair-markers.mjs';
+import {commonNatalPositions} from './natal-confirmation.mjs';
 
 const row=list=>list.find(m=>m.id==='hyosin');
 test('Eight fixed Hyosin entries are reachable in the valid sixty-pair cycle',()=>{
@@ -39,4 +40,27 @@ test('The day-stem Hyosin view fires on Gap day and Eul Hae hour while the legac
  assert.equal(a.byPillar.hour.match,false);
  assert.equal(read('06:10').dayStemView.byPillar.hour.match,false);
  assert.equal(read('').dayStemView.byPillar.hour,null);
+});
+
+test('Partial Hyosin day-stem evidence is independent from both whole-pair rosters',()=>{
+ const pair=(stem,branch)=>({stem,branch,pillar:stem+' '+branch});
+ const day=pair('Gap','Ja');
+ const c=commonNatalPositions([
+  {day,year:pair('Eul','Hae')},{day,year:pair('Jeong','Hae')},
+ ]);
+ const result=confirmedPillarPairMarkersFor(c,hyosinPrincipalFor);
+ const mark=result.markers.find(x=>x.id==='hyosin');
+ assert.equal(result.positionStatus.year,'ambiguous');
+ assert.equal(result.branchStatus.year,'confirmed');
+ assert.equal(mark.byPillar.year,null);
+ assert.equal(mark.principalComparison.byPillar.year,null);
+ assert.deepEqual(mark.dayStemView.byPillar.year,{stem:'Im',role:'Indirect Resource',match:true});
+ assert.equal(mark.dayStemView.byPillar.hour,null);
+ const a=chart({birthDate:'1994-03-18',dayRule:'late-rat'});
+ assert.equal(a.pillarPairMarkers,null);
+ const actual=a.confirmedPillarPairMarkers.markers;
+ assert.equal(actual.find(x=>x.id==='hyosin').dayStemView,null);
+ const scoped=actual.find(x=>x.id==='yangcha').byPillar;
+ assert.deepEqual(scoped.year,{status:'out-of-scope'});
+ assert.equal(scoped.day,null);
 });

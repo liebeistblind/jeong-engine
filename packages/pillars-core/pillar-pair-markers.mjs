@@ -58,6 +58,18 @@ function compareWrittenSigns(pillars){
  return {profile:HYEONCHIM_SIGN_COMPARISON,occurrences,unknownPositions,minimum,match};
 }
 
+function hyosinDayView(dayStem,targets,readPrincipal){
+ if(!dayStem||!readPrincipal)return null;
+ return {profile:HYOSIN_DAY_INDIRECT_PROFILE,anchor:dayStem,
+  byPillar:Object.fromEntries(positions.map(p=>[p,targets[p]?readPrincipal(dayStem,targets[p],false):null]))};
+}
+
+function hyosinOwnView(pillars,readPrincipal){
+ if(!readPrincipal)return null;
+ return {profile:HYOSIN_RESOURCE_COMPARISON,
+  byPillar:Object.fromEntries(positions.map(p=>[p,pillars[p]?readPrincipal(pillars[p].stem,pillars[p].branch):null]))};
+}
+
 export function pillarPairMarkersForChart(pillars,readPrincipal=null){
  if(!pillars)return null;
  const compared=matchPair(pillars.day,gwaegangSix);
@@ -70,12 +82,19 @@ export function pillarPairMarkersForChart(pillars,readPrincipal=null){
   {...marker('gwaegang',GWAEGANG_PROFILE,pillars,gwaegangPairs),
    dayComparison:compared&&{profile:GWAEGANG_DAY_COMPARISON,...compared}},
   {...marker('hyeonchim',HYEONCHIM_PROFILE,pillars,hyeonchimPairs),signComparison:compareWrittenSigns(pillars)},
-  {...marker('hyosin',HYOSIN_PROFILE,pillars,hyosinPairs),dayStemView:readPrincipal?{
-   profile:HYOSIN_DAY_INDIRECT_PROFILE,anchor:pillars.day.stem,
-   byPillar:Object.fromEntries(positions.map(p=>[p,pillars[p]?readPrincipal(pillars.day.stem,pillars[p].branch,false):null])),
-  }:null,principalComparison:readPrincipal?{
-   profile:HYOSIN_RESOURCE_COMPARISON,
-   byPillar:Object.fromEntries(positions.map(p=>[p,pillars[p]?readPrincipal(pillars[p].stem,pillars[p].branch):null])),
-  }:null},
+  {...marker('hyosin',HYOSIN_PROFILE,pillars,hyosinPairs),
+   dayStemView:hyosinDayView(pillars.day?.stem,Object.fromEntries(positions.map(p=>[p,pillars[p]?.branch])),readPrincipal),
+   principalComparison:hyosinOwnView(pillars,readPrincipal)},
  ];
+}
+
+export function confirmedPillarPairMarkersFor(agreement,readPrincipal){
+ if(!agreement)return null;
+ const branchStatus=Object.fromEntries(positions.map(p=>[p,agreement.signs[p].branch.status]));
+ const targets=Object.fromEntries(positions.map(p=>[p,agreement.signs[p].branch.value]));
+ const markers=pillarPairMarkersForChart(agreement.pillars).map(marker=>marker.id==='hyosin'?{
+  ...marker,dayStemView:hyosinDayView(agreement.signs.day.stem.value,targets,readPrincipal),
+  principalComparison:hyosinOwnView(agreement.pillars,readPrincipal),
+ }:marker);
+ return {markers,positionStatus:agreement.statuses,branchStatus};
 }
