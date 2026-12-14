@@ -1772,6 +1772,13 @@ function renderNextSolarTransitions(transitions,zone){
    details.append(node('p','The following period lies outside the supported solar-calendar range.'));group.append(details);continue;
   }
   details.append(node('p',result.before.pillar+' before; '+result.after.pillar+' at the boundary.'));
+  if(result.annualContext){
+   const a=result.annualContext;
+   const text=a.status==='unchanged'?'At this monthly boundary, Seun stays '+a.before.pillar+'.':
+    a.status==='changes-together'?'At this same boundary, Seun also changes from '+a.before.pillar+' to '+a.after.pillar+'.':
+     'The next annual pillar is outside the supported range.';
+   details.append(node('p',text,'marker-lens'));
+  }
   const lanes={retained:[],onlyBefore:[],onlyAfter:[]},unknown=[];
   for(const [position,axes] of Object.entries(result.positions))for(const [axis,row] of Object.entries(axes)){
    if(row.status!=='checked'){unknown.push(positionName(position)+' '+axis);continue;}
