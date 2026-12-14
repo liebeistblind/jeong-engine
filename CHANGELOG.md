@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.89.0 - Read the natal fields and move through all four time layers
+
+- Compare four birth positions in one table: polarity and phase, Ten Gods, Hidden Stems, Twelve Stages, the two Branch Marker anchors and Void Branch matches. Follow a symbolic match to its own detail without turning unknown signs into negatives.
+- Browse from a counted Daeun year to Seun, from that solar year to Wolun, and from a solar month to the relevant Gregorian calendar and Ilun. These handoffs leave manual inputs unchanged.
+- Optionally enter a birth longitude to show a mean-solar Day and Hour reference alongside the unchanged civil and UTC clocks. The default remains civil time.
+
 ## 0.88.0 - Inspect Daeun periods without choosing missing birth data
 
 - Inspect the selected decade pillar's Ten Gods, Hidden Stems, Twelve Stages and Branch Markers. Conditional sequences keep their own period choices and respect unresolved natal anchors.
