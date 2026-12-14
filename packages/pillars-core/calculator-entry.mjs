@@ -1660,6 +1660,34 @@ function appendTimingRoles(pillars,layer){
  }
  pillars.append(details);
 }
+function renderLongerQuestions(items){
+ const details=node('details',null,'tg-trace');details.id='timing-reflection-questions';
+ details.append(node('summary','Questions for each longer period'));
+ details.append(node('p','Use the time scale to choose a question. The Ten Gods describe the source of the question, not what will happen.','marker-lens'));
+ for(const [level,item] of Object.entries(items)){
+  const title=timingFrames[level]+' ('+timingLabels[level]+')';
+  details.append(node('h4',title),node('p',item.horizon,'marker-lens'));
+  if(item.status!=='available'){
+   const message=item.status==='not-selected'?'No reference decade selected.':
+    item.status==='withheld'?'Decade reference withheld because the birth month is unsettled.':
+    'Role-based questions withheld because the birth Day Stem is unsettled.';
+   details.append(node('p',message));
+   continue;
+  }
+  const list=node('ul');
+  for(const entry of item.questions){
+   const li=node('li',entry.question+' ');
+   for(const [i,basis] of entry.basis.entries()){
+    if(i)li.append('; ');
+    li.append((basis.slot==='visible'?'Visible ':'Principal hidden ')+basis.observedStem+' from '+basis.natalStem+': ');
+    const link=node('a',basis.roleLabel,'theory-link');link.href='ten-gods.html#'+basis.roleId;li.append(link);
+   }
+   list.append(li);
+  }
+  details.append(list);
+ }
+ return details;
+}
 function renderLongFlow(view){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
@@ -1680,7 +1708,7 @@ function renderLongFlow(view){
   details.append(list);
  }
  details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
- block.append(details);return block;
+ block.append(details,renderLongerQuestions(view.questions));return block;
 }
 const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
