@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CHART_ZONE_GROUPS,CHART_ZONE_IDS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
@@ -24,4 +25,16 @@ test('Geographically close cities can still use different seasonal rules',()=>{
  assert.equal(utc('2024-01-01','12:00','Australia/Sydney'),'2024-01-01T01:00:00.000Z');
  assert.equal(utc('2024-01-01','12:00','America/St_Johns'),'2024-01-01T15:30:00.000Z');
  assert.equal(utc('2024-07-01','12:00','Pacific/Chatham'),'2024-06-30T23:15:00.000Z');
+});
+
+test('The generated calculator uses the same ordered country groups, values and Seoul default as the engine',async()=>{
+ const html=await readFile(new URL('../../docs/calculator.html',import.meta.url),'utf8');
+ const guide=await readFile(new URL('../../docs/ilun.html',import.meta.url),'utf8');
+ const select=html.match(/<select name="zone" id="birth-time-zone">([\s\S]*?)<\/select>/)?.[1];
+ assert.ok(select);
+ assert.deepEqual([...select.matchAll(/<optgroup label="([^"]+)">/g)].map(m=>m[1]),CHART_ZONE_GROUPS.map(g=>g.label));
+ assert.deepEqual([...select.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),CHART_ZONE_IDS);
+ assert.deepEqual([...select.matchAll(/<option value="([^"]+)" selected>/g)].map(m=>m[1]),[DEFAULT_CHART_ZONE]);
+ assert.ok(html.includes('ilun.html#city-clock'));
+ assert.ok(guide.includes('id="city-clock"'));
 });
