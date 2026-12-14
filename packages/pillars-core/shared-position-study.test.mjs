@@ -86,8 +86,10 @@ test('Swapping any two preset endpoints preserves evidence but not its assignmen
    }
   }
  }
- assert.equal(matched+empty+withheld,576);
- assert.equal(withheld,47);
+ const endpoints=presets.length*positions.length;
+ const known=presets.reduce((total,c)=>total+positions.filter(pos=>c.pillars?.[pos]||c.candidateAgreement?.pillars?.[pos]).length,0);
+ assert.equal(matched+empty+withheld,endpoints**2);
+ assert.equal(withheld,endpoints**2-known**2);
  assert.ok(matched&&empty);
 });
 

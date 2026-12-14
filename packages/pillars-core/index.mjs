@@ -550,3 +550,4 @@ export function compareDayBoundaryPolicies(a, b, target='A'){
   [position,differenceForPair(midnight[position],lateRat[position])]));
  return {profile:'jeong-cross-chart-day-boundary@1',target,rows};
 }
+export {compareParallelRoots,PARALLEL_ROOT_PROFILE} from './parallel-root-study.mjs';

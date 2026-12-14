@@ -1,5 +1,7 @@
 import {CLASH_LENS_LABELS} from './clash-context-lenses.mjs';
 export const CLASH_PRESETS=Object.freeze({
+ 'gap-in-month':Object.freeze({name:'17 February 1994 · 10:10 (root study)',birthDate:'1994-02-17',birthTime:'10:10'}),
+ 'gap-sa-month':Object.freeze({name:'28 May 1994 · 10:10 (root study)',birthDate:'1994-05-28',birthTime:'10:10'}),
  'same-endpoint':Object.freeze({name:'24 March 1994 · 18:10',birthDate:'1994-03-24',birthTime:'18:10'}),
  'split-endpoints':Object.freeze({name:'12 March 1994 · 06:10',birthDate:'1994-03-12',birthTime:'06:10'}),
  'connection-only':Object.freeze({name:'24 March 1994 · 12:10',birthDate:'1994-03-24',birthTime:'12:10'}),
