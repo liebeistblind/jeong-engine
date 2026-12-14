@@ -51,3 +51,22 @@ test('The repeated Adelaide clock lies in different candidate conditions by exac
  assert.equal(missing.conditions[0].forward.firstClockUtc,missing.conditions[0].reverse.firstClockUtc);
  assert.equal(missing.conditions[1].forward.lastClockUtc,missing.conditions[1].reverse.lastClockUtc);
 });
+
+test('Each aligned row returns its own age window, within the same month condition',()=>{
+ const known=compareDaeunDirections(birth);
+ assert.equal(known.rows[9].reverse.startAgeRange,null);
+ const unknown=compareDaeunDirections({...birth,birthTime:''});
+ const split=compareDaeunDirections({birthDate:'2024-03-05',zone:'Asia/Seoul'});
+ for(const group of [unknown,...split.conditions]){
+  for(const direction of ['forward','reverse']){
+   const window=group[direction].firstAgeRange;
+   for(const index of [0,1,9]){
+    const side=group.rows[index][direction];
+    assert.equal(side.startsAtAgeYears,null);
+    assert.deepEqual(side.startAgeRange,{minYears:window.minYears+index*10,maxYears:window.maxYears+index*10});
+    assert.deepEqual(side.range,window);
+   }
+  }
+ }
+ assert.notDeepEqual(split.conditions[0].rows[1].forward.startAgeRange,split.conditions[1].rows[1].forward.startAgeRange);
+});

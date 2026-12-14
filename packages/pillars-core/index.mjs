@@ -268,10 +268,16 @@ export function compareDaeunDirections(birth){
   dayRule:birth?.dayRule,fold:birth?.fold};
  const forward=chart({...allowed,daeunDirection:'forward'}).daeun;
  const reverse=chart({...allowed,daeunDirection:'reverse'}).daeun;
- const align=(first,second)=>first.periods.map((p,index)=>({
-  order:p.order,
-  forward:{pillar:p.pillar,startsAtAgeYears:p.startsAtAgeYears,range:first.firstAgeRange??null},
-  reverse:{pillar:second.periods[index].pillar,startsAtAgeYears:second.periods[index].startsAtAgeYears,range:second.firstAgeRange??null},
+ const periodRow=(layer,period)=>{
+  const range=layer.firstAgeRange??null;
+  const offset=(period.order-1)*10;
+  const startAgeRange=range?{minYears:range.minYears+offset,maxYears:range.maxYears+offset}:null;
+  return {pillar:period.pillar,startsAtAgeYears:period.startsAtAgeYears,range,startAgeRange};
+ };
+ const align=(first,second)=>first.periods.map((period,index)=>({
+  order:period.order,
+  forward:periodRow(first,period),
+  reverse:periodRow(second,second.periods[index]),
  }));
  const birthMonth=forward.monthPillar??null;
  if(birthMonth&&birthMonth===reverse.monthPillar){
