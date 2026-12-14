@@ -2264,6 +2264,47 @@ function showCrossChartBranchGroups(groups){
  return details;
 }
 
+function showRelationshipHiddenSlots(result){
+ const details=node('details',null,'tg-trace');details.id='relationship-hidden-slots';
+ details.append(node('summary','Hidden stem matches across the two charts'));
+ const help=node('p','A named hidden branch pattern is a different check from a stem combination inside two branches. Neither is added to relationship temperature. ','marker-lens');
+ const rule=node('a','Hidden combination rule','theory-link');rule.href='natal-interactions.html#hidden-combination';
+ help.append(rule);details.append(help);
+ const {checked,total,unchecked}=result.coverage;
+ const coverage=node('p','Checked '+checked+' of '+total+' branch position pairs'+(unchecked?'; '+unchecked+' could not be checked.':'.'),'marker-lens');
+ coverage.dataset.hiddenSlotsCoverage=checked+'/'+total;details.append(coverage);
+ if(!result.findings.length){
+  details.append(node('p',checked?'No supported hidden matches in the confirmed branch pairs.':'No branch pairs could be checked.','marker-lens'));
+ }
+ for(const [status,heading] of [
+  ['catalog-and-slots','Named pattern with matching hidden stems'],
+  ['slots-only','Matching hidden stems without a named branch pattern'],
+  ['catalog-only','Named pattern without matching slots in this roster'],
+ ]){
+  const findings=result.findings.filter(row=>row.status===status);
+  if(!findings.length)continue;
+  const section=node('section');section.dataset.relationshipHiddenKind=status;
+  section.append(node('h4',heading));
+  const list=node('ul');
+  for(const row of findings){
+   const item=node('li');item.dataset.hiddenPair=row.aPosition+'-'+row.bPosition;
+   item.append(relationshipPairLink(row.aPosition,row.bPosition),': '+row.branches.join(' / '));
+   if(row.evidence.length){
+    const slots=node('ul');
+    for(const {participants,associatedPhase} of row.evidence){
+     const [a,b]=participants;
+     slots.append(node('li','A '+a.sign+' ('+a.slot+') with B '+b.sign+' ('+b.slot+')'+
+      (associatedPhase?'; associated phase '+associatedPhase+'.':'.')));
+    }
+    item.append(slots);
+   }
+   list.append(item);
+  }
+  section.append(list);details.append(section);
+ }
+ return details;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
@@ -2288,7 +2329,7 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  relationshipResults.append(more,showCrossChartBranchGroups(r.branchGroups),reflection);
+  relationshipResults.append(more,showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 
