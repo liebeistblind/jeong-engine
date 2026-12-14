@@ -8,6 +8,8 @@
 ## 0.94.0 - See the next solar change and find the right local clock
 
 - Compare the structural birth-chart matches before and after the next Seun or Wolun boundary. The year and month may share Ipchun or change on different dates. Show the unchanged annual pillar at an ordinary monthly cutover, and leave unsettled positions unscored.
+- Trace changes to the visible and principal hidden Ten Gods separately at the solar boundary. Distinguish a different role from a different Five-Phase relation.
+- Show the modeled Daeun decade containing the observation, without swapping the chosen reference or assigning a decade when the birth clock is unknown.
 - Select a representative city from a country-grouped menu beginning with the United States. The city selects the local clock rule, not birth longitude. A separately chosen comparison zone remains separate from the birth zone.
 - Open the current Ilun directly at local noon in the selected time zone. Its date can differ between two cities at the same instant, and the shortcut does not change the entered birth information.
 

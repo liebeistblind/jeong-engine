@@ -48,3 +48,11 @@ test('The month-boundary lesson separates role examples and points to their exac
   assert.equal(roles.split('id="'+id+'"').length-1,1);
  }
 });
+
+test('The Daeun worked example keeps the age-matched decade distinct from the chosen reference',async()=>{
+ const source=await read('daeun.html');
+ const worked=source.split('id="observation-reference"')[1]?.split('</section>')[0]??'';
+ assert.match(worked,/period 3 as the decade containing the observation/);
+ assert.match(worked,/comparison still uses period 2/);
+ assert.match(worked,/without a complete birth clock/i);
+});
