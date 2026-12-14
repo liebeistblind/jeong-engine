@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.97.0 - Separate daily context, repeated clocks and directional roles
+
+- Check Ilun with Seun and Wolun separately. Show which period supplies a distinct branch, retain the confirmed birth positions, and leave the daily activation score unchanged.
+- In Taegil, select the occurrence of a repeated start and end independently. Compare by actual elapsed time and keep unresolved clock windows off the workable list.
+- Follow a chart's Day Stem through the other chart's four positions in either direction. Distinguish visible stems from principal hidden stems and leave the relationship temperature unchanged.
+
 ## 0.96.0 - See what the year and month each add
 
 - Compare three-branch groups at one Seun and Wolun observation. Distinguish when both periods add distinct signs, when one is enough and when the group is already present at birth. If a birth position is unresolved, show bounds rather than reconstructing a birth chart.
