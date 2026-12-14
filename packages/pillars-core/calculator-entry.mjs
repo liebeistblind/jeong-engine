@@ -14,7 +14,14 @@ get('use-today-ilun').addEventListener('click',()=>{
   fields.ilunDate.value=today.date;
   fields.ilunTime.value='';
   fields.ilunFold.value='';
+  if(!form.reportValidity())return;
   form.requestSubmit();
+  const result=get('ilun-layer'),title=get('ilun-heading');
+  if(!result.hidden&&result.getClientRects().length){
+   title.tabIndex=-1;
+   title.focus({preventScroll:true});
+   result.scrollIntoView({block:'start'});
+  }
  }catch(error){ilunTodayStatus.textContent=error.message;}
 });
 function node(tag, text, cls){
