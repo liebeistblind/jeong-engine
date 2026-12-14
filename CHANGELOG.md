@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.101.0 - Compare the same possibilities and the same instants
+
+- For two Ilun observations with an unknown birth time, apply the same possible clock to both dates. Show which differences in matched locations are possible without assuming that the bounds for each date can occur together. Do not guess a birth time or an actual score.
+- In the relationship comparison, list each supported three-branch group once. Distinguish a trio already in a birth chart from one assembled across charts, and separate a ruled-out natal trio from a directional check that still needs information.
+- In Taegil, optionally show the same appointment in a second time zone. Show the local date and UTC offset at each resolved endpoint without changing the original timing or availability checks. Add worked examples for an earlier local date and for two equal clock readings an hour apart.
+
 ## 0.100.0 - Compare the confirmed signs and the dates actually used
 
 - When two Ilun observations have incomplete birth data, compare only the same confirmed birth signs at both times. Show what matched without assigning a full daily score or treating an unknown sign as zero.
