@@ -22,3 +22,4 @@
 .daeun-direction-terms dd{margin:0;overflow-wrap:anywhere}
 .daeun-natal-direction-study{margin-block:.85rem}.daeun-natal-direction-study label{display:block;margin:.7rem 0}.daeun-natal-direction-study section{min-width:0;overflow-wrap:anywhere}
 .daeun-direction-table .daeun-order-link{min-inline-size:40px;min-block-size:40px;color:var(--moss);text-decoration:underline;background:var(--paper);border:1px solid var(--rule);border-radius:.35rem;cursor:pointer}
+.birth-date-pair{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.25rem .8rem;margin:.65rem 0 .95rem;font-size:.9rem}.birth-date-pair dt{color:var(--muted)}.birth-date-pair dd{margin:0;overflow-wrap:anywhere}

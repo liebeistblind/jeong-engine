@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge } from './index.mjs';
+import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -1071,10 +1071,21 @@ function update(){
   const compareDaeunOnly=input.daeunDirection==='compare';
   if(compareDaeunOnly)chartInput.daeunDirection='';
   const result=chart(chartInput);
-  if(conversion){
-   lunarTrace.textContent='Korean lunar '+input.birthDate+(conversion.lunar.leap?' (leap month)':'')+' → Gregorian '+conversion.gregorian+'.';
-   lunarTrace.hidden=false;
+  const dates=node('dl',null,'birth-date-pair');
+  const lunarLabel=node('dd');
+  dates.append(node('dt','Gregorian date'),node('dd',chartInput.birthDate),node('dt','Korean lunar date'),lunarLabel);
+  try{
+   const datePair=conversion??gregorianToKoreanLunar(chartInput.birthDate);
+   if(datePair.lunar){
+    const lunar=datePair.lunar;
+    const iso=[String(lunar.year),String(lunar.month).padStart(2,'0'),String(lunar.day).padStart(2,'0')].join('-');
+    lunarLabel.textContent=iso+(lunar.leap?' (leap month)':'');
+   }else lunarLabel.textContent='Not available outside lunar years 1901–2050.';
+  }catch{
+   lunarLabel.textContent='Korean lunar conversion unavailable in this browser.';
   }
+  lunarTrace.replaceChildren(dates);
+  lunarTrace.hidden=false;
   get('birth-date').value=input.birthDate;
   get('birth-time').value=input.birthTime;
   status.textContent=result.note;
