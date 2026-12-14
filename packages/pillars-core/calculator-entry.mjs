@@ -1974,7 +1974,8 @@ const dateReviewForm=get('date-review-form');
 const dateReviewStatus=get('date-review-status');
 const dateReviewResults=get('date-review-results');
 dateReviewForm.elements.zone.replaceChildren(...[...form.elements.zone.children].map(o=>o.cloneNode(true)));
-let dateReviewZoneInitialized=false;
+let dateReviewZoneIsSeparate=false;
+dateReviewForm.elements.zone.addEventListener('change',()=>{dateReviewZoneIsSeparate=true;});
 const dateReviewReasons={
  availability:'Outside your chosen days of the week.',
  'clock-gap':'This local clock time did not occur. Choose another time.',
@@ -2230,7 +2231,7 @@ function update(){
   analysisPanel.hidden=false;
   get('relationship-chart-a').textContent='Chart A: '+chartInput.birthDate+' in '+result.zone+' (last calculated).';
   relationshipPanel.hidden=false;
-  if(!dateReviewZoneInitialized){dateReviewForm.elements.zone.value=result.zone;dateReviewZoneInitialized=true;}
+  if(!dateReviewZoneIsSeparate)dateReviewForm.elements.zone.value=result.zone;
   dateReviewPanel.hidden=false;
   analysisTools.hidden=false;
   if(dailyBirthDate!==chartInput.birthDate||!dailyMonth.value){dailyBirthDate=chartInput.birthDate;dailyMonth.value=chartInput.birthDate.slice(0,7);dailySelectedDate=null;}
