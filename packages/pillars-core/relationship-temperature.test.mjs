@@ -63,3 +63,34 @@ test('Mixed temperature distinguishes one branch pair, different axes, and separ
  const pair=reverse=>reverse.mixedLocations.atSameAxis.map(x=>[x.bPosition,x.aPosition,x.signB,x.signA]);
  assert.deepEqual(pair(reversed),same.mixedLocations.atSameAxis.map(x=>[x.aPosition,x.bPosition,x.signA,x.signB]));
 });
+
+test('Different-pair evidence reports a common pillar on the correct chart without changing temperature',()=>{
+ const a={birthDate:'1994-03-18',birthTime:'00:10',zone:'Asia/Seoul'};
+ const b={...a,birthDate:'1998-02-06'};
+ const direct=analyzeRelationship(a,b).temperature;
+ const reverse=analyzeRelationship(b,a,'collaboration').temperature;
+ assert.equal(direct.tone,'mixed');assert.equal(reverse.tone,'mixed');
+ assert.equal(direct.mixedLocations.status,'different-position-pairs');
+ assert.deepEqual(direct.crossPairAnchors,[{chart:'a',position:'day',warmth:['year'],adjustment:['hour']}]);
+ assert.deepEqual(reverse.crossPairAnchors,[{chart:'b',position:'day',warmth:['year'],adjustment:['hour']}]);
+ const onlyB=analyzeRelationship(a,{...b,birthDate:'1998-02-02',birthTime:'08:10'}).temperature;
+ assert.deepEqual(onlyB.crossPairAnchors.map(({chart,position})=>[chart,position]),
+  [['b','year'],['b','month'],['b','day'],['b','hour']]);
+ const both=analyzeRelationship(a,{...b,birthDate:'1998-02-01'}).temperature;
+ assert.deepEqual([...new Set(both.crossPairAnchors.map(x=>x.chart))],['a','b']);
+});
+
+test('Partial checked evidence preserves a confirmed shared pillar and distinguishes no trace from a disjoint trace',()=>{
+ const a={birthDate:'1994-03-18',birthTime:'00:10',zone:'Asia/Seoul'};
+ const b={...a,birthDate:'1998-02-06'};
+ const missingA=analyzeRelationship({...a,birthTime:''},b).temperature;
+ assert.equal(missingA.complete,false);
+ assert.deepEqual(missingA.crossPairAnchors,[{chart:'a',position:'day',warmth:['year'],adjustment:['hour']}]);
+ const missingB=analyzeRelationship(a,{...b,birthTime:''}).temperature;
+ assert.equal(missingB.tone,'unresolved');assert.equal(missingB.crossPairAnchors,null);
+ const apart=analyzeRelationship(a,{...b,birthDate:'1998-02-12',birthTime:'04:10'}).temperature;
+ assert.equal(apart.mixedLocations.status,'different-position-pairs');
+ assert.deepEqual(apart.crossPairAnchors,[]);
+ const same=analyzeRelationship({...a,birthTime:'10:10'},{...b,birthDate:'1994-05-10',birthTime:'10:10'}).temperature;
+ assert.equal(same.mixedLocations.status,'co-located');assert.equal(same.crossPairAnchors,null);
+});

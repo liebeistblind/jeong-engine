@@ -1,3 +1,5 @@
+import {crossPairSharedPositions} from './relationship-shared-positions.mjs';
+
 export const RELATIONSHIP_TEMPERATURE_PROFILE='jeong-relationship-temperature@1';
 const warmth=new Set(['stem-combination','six-harmony','half-combination']);
 const adjustment=new Set(['stem-clash','six-clash','six-harm','six-break','mutual-punishment','self-punishment','punishment-pair']);
@@ -53,5 +55,7 @@ export function relationshipTemperature(pairs){
  const complete=total>0&&known===total;
  const tone=cues.warmth.length&&cues.adjustment.length?'mixed':
   !complete?'unresolved':cues.warmth.length?'warm-cues':cues.adjustment.length?'adjustment-cues':'quiet';
- return {profile:RELATIONSHIP_TEMPERATURE_PROFILE,tone,complete,known,total,cues,mixedLocations:mixedLocations(pairs)};
+ const locations=mixedLocations(pairs);
+ const crossPairAnchors=locations.status==='different-position-pairs'?crossPairSharedPositions(cues):null;
+ return {profile:RELATIONSHIP_TEMPERATURE_PROFILE,tone,complete,known,total,cues,mixedLocations:locations,crossPairAnchors};
 }
