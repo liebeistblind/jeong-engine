@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chart,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {chart,solarMonthSequenceFor,chartAtSolarMonth,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -49,4 +49,24 @@ test('Annual and solar-month overlays derive the same fields from their own sign
   assert.equal(f.branchMarkers.year.anchor,'Sul');
   assert.ok(f.hiddenStems.length && f.hiddenStems.every(row=>row.tenGod===null));
  }
+});
+
+
+test('Seun lists twelve contiguous months and opens a selection independently of manual input',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',seunYear:2024,wolunYear:2025,wolunOrdinal:2};
+ const annual=chart(input).seun;
+ const months=solarMonthSequenceFor(annual.year);
+ assert.deepEqual(months.map(x=>x.ordinal),[1,2,3,4,5,6,7,8,9,10,11,12]);
+ assert.equal(months[0].startUtc,annual.startUtc);
+ assert.equal(months.at(-1).endExclusiveUtc,annual.endExclusiveUtc);
+ assert.equal(months.at(-1).startTerm,'Minor Cold');
+ for(let i=1;i<12;i++)assert.equal(months[i-1].endExclusiveUtc,months[i].startUtc);
+ const opened=chartAtSolarMonth(input,annual,12);
+ assert.equal(opened.wolun.pillar.pillar,months[11].pillar.pillar);
+ assert.equal(opened.wolun.startUtc,months[11].startUtc);
+ assert.equal(opened.wolun.fields.anchors.dayStem,'Gye');
+ assert.equal(input.wolunYear,2025);
+ assert.equal(input.wolunOrdinal,2);
+ assert.throws(()=>chartAtSolarMonth(input,{},12),/Choose a Seun/);
+ assert.throws(()=>chartAtSolarMonth(input,annual,13),/1 to 12/);
 });

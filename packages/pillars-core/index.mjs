@@ -356,6 +356,23 @@ export function wolunFor(cycleYear,ordinal){
   startTerm:from.name,endTerm:to.name,startUtc:new Date(from.at).toISOString(),endExclusiveUtc:new Date(to.at).toISOString()};
 }
 
+/** List all twelve solar months in one Ipchun-to-Ipchun year. */
+export function solarMonthSequenceFor(cycleYear){
+ return Array.from({length:12},(_,index)=>wolunFor(cycleYear,index+1));
+}
+
+/** Open a month from a displayed annual comparison without changing chart inputs. */
+export function chartAtSolarMonth(chartInput,annual,ordinal){
+ if(annual?.profile!==SEUN_PROFILE)fail('Choose a Seun solar-cycle year before opening Wolun.');
+ const selected=wolunFor(annual.year,ordinal);
+ const input={...chartInput,wolunYear:annual.year,wolunOrdinal:ordinal};
+ const {wolun}=chart(input);
+ if(wolun.startUtc!==selected.startUtc||wolun.pillar.pillar!==selected.pillar.pillar){
+  fail('The annual sequence and month observation do not agree.');
+ }
+ return {input,wolun};
+}
+
 function monthlyOverlay(pillars,cycleYear,ordinal){
  if(cycleYear===null)return null;
  const source=wolunFor(cycleYear,ordinal);
