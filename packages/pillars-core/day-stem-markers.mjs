@@ -65,8 +65,15 @@ export function geollokFor(stem){
  return {id:'geollok',profile:GEOLLOK_PROFILE,anchor:{position:'day',stem},branches:[branch]};
 }
 
+export const GEUMYEO_PROFILE='kr-geumyeo-day-stem-forward-two@1';
+export function geumyeoFor(stem){
+ const [start]=geollokFor(stem).branches;
+ const target=branchRing[(branchRing.indexOf(start)+2)%branchRing.length];
+ return {id:'geumyeo',profile:GEUMYEO_PROFILE,anchor:{position:'day',stem},branches:[target]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));

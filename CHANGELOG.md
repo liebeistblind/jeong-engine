@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0 — Geumyeo
+
+- Add the Geumyeo day-stem marker with a two-step branch trace and a wraparound example.
+
 ## 0.14.0 — Geollok
 
 - Add a fixed day-stem Geollok marker and distinguish it from the Twelve Stages view and month-structure condition.

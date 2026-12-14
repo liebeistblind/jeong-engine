@@ -1,5 +1,7 @@
 # Pillars Core 0.12.0
 
+`geumyeoFor(stem)` moves forward two branch positions from the fixed Geollok target.
+
 `geollokFor(stem)` applies the fixed day-stem table, independently of the selected Twelve Stages view.
 
 `taegukFor(stem)` applies the named paired-Earth convention. It includes Jin for both Mu and Gi.
