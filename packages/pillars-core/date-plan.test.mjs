@@ -72,3 +72,26 @@ test('Duration never guesses a gap or missing endpoint and does not replace know
  for(const field of ['time','windowEnd'])assert.throws(()=>reviewCandidateDates(birth,{...opts,[field]:''}),/Enter a start and end/);
  for(const v of ['0','4.5','-1','1e3',1441,null,true])assert.throws(()=>reviewCandidateDates(birth,{...opts,minimumMinutes:v}),/whole minutes/);
 });
+
+test('A repeated end changes shortlist eligibility without changing the starting traditional reading',()=>{
+ const opts={start:'2024-11-03',end:'2024-11-03',time:'01:10',windowEnd:'01:50',
+  zone:'America/New_York',fold:'earlier',minimumMinutes:90};
+ const [short,long,pending]=['earlier','later',''].map(endFold=>reviewCandidateDates(birth,{...opts,endFold}).rows[0]);
+ assert.deepEqual([short,long,pending].map(r=>r.fit.status),['outside-plan','possible','confirm-clock']);
+ assert.deepEqual([short,long,pending].map(r=>r.window.elapsedMinutes),[40,100,null]);
+ assert.deepEqual(short.layers,long.layers);
+ assert.deepEqual(pending.layers,long.layers);
+});
+
+test('A duration requirement remains practical outside the traditional solar range',()=>{
+ const opts={start:'1901-01-01',end:'1901-01-01',time:'10:00',windowEnd:'12:00'};
+ const [enough,short]=[90,121].map(minimumMinutes=>reviewCandidateDates(birth,{...opts,minimumMinutes}).rows[0]);
+ for(const row of [enough,short]){
+  assert.equal(row.reason,'solar-cycle-range');
+  assert.equal(row.window.elapsedMinutes,120);
+  assert.equal(row.layers,null);
+ }
+ assert.equal(enough.fit.status,'possible');
+ assert.equal(short.fit.status,'outside-plan');
+ assert.equal(short.fit.needs[0].id,'duration-short');
+});
