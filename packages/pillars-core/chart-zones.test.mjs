@@ -38,3 +38,11 @@ test('The generated calculator uses the same ordered country groups, values and 
  assert.ok(html.includes('ilun.html#city-clock'));
  assert.ok(guide.includes('id="city-clock"'));
 });
+
+test('Multi-zone country selections are not collapsed into one capital rule',()=>{
+ const utc=(zone)=>new Date(utcOptions('2024-07-01','12:00',zone)[0]).toISOString();
+ const mexico=CHART_ZONE_GROUPS.find(g=>g.label==='Mexico');
+ assert.deepEqual(mexico.locations.map(l=>utc(l.value)),['2024-07-01T18:00:00.000Z','2024-07-01T17:00:00.000Z','2024-07-01T19:00:00.000Z']);
+ const indonesia=CHART_ZONE_GROUPS.find(g=>g.label==='Indonesia');
+ assert.deepEqual(indonesia.locations.map(l=>utc(l.value)),['2024-07-01T05:00:00.000Z','2024-07-01T04:00:00.000Z','2024-07-01T03:00:00.000Z']);
+});
