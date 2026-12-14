@@ -332,9 +332,37 @@ export function alignedNatalPeriods(input){
  if(!input?.ilunDate)return null;
  const {ilunDate:date,ilunTime:time,zone,dayRule,ilunFold:fold}=input;
  const when=timingAt({date,time,zone,dayRule,fold});
- const {seun,wolun}=chart({...input,daeunDirection:'',seunYear:when.seun.year,
+ const {seun,wolun,ilun}=chart({...input,daeunDirection:'',seunYear:when.seun.year,
   wolunYear:when.wolun.cycleYear,wolunOrdinal:when.wolun.ordinal});
- return {observationUtc:when.observationUtc,timeMode:when.timeMode,seun,wolun};
+ return {observationUtc:when.observationUtc,timeMode:when.timeMode,seun,wolun,ilun};
+}
+
+function timingEvidenceDifference(a,b,periodKey){
+ const key=row=>JSON.stringify([row.id,row.kind,row.natalSign,row[periodKey]]);
+ return Object.fromEntries(['year','month','day','hour'].map(position=>{
+  const one=(a.byPillar??a.confirmedByPillar)?.[position];
+  const two=(b.byPillar??b.confirmedByPillar)?.[position];
+  if(!one||!two)return [position,{status:a.positionStatus?.[position]==='ambiguous'?'withheld':'unknown'}];
+  const oneKeys=new Set(one.relations.map(key)),twoKeys=new Set(two.relations.map(key));
+  return [position,{status:'compared',
+   retained:one.relations.filter(r=>twoKeys.has(key(r))),
+   onlyA:one.relations.filter(r=>!twoKeys.has(key(r))),
+   onlyB:two.relations.filter(r=>!oneKeys.has(key(r))),
+  }];
+ }));
+}
+
+/** Compare checks at two chosen instants; do not infer what happened in between. */
+export function compareTimingEndpoints(birth,observationA,observationB){
+ const at=({date,time='',fold=''}={})=>alignedNatalPeriods({...birth,ilunDate:date,ilunTime:time,ilunFold:fold});
+ if(!observationA?.date||!observationB?.date)fail('Enter both observation dates to compare two charts.');
+ const a=at(observationA),b=at(observationB);
+ const layers=Object.fromEntries([['seun','annualSign'],['wolun','periodSign'],['ilun','periodSign']].map(([name,key])=>{
+  const first=a[name],second=b[name];
+  return [name,{a:first.pillar,b:second.pillar,samePillar:first.pillar.pillar===second.pillar.pillar,
+   positions:timingEvidenceDifference(first,second,key)}];
+ }));
+ return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},layers};
 }
 
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){

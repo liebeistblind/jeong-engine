@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {alignedNatalPeriods,chart,timingAt} from './index.mjs';
+import {alignedNatalPeriods,chart,timingAt,compareTimingEndpoints} from './index.mjs';
 
 test('Align a comparison to Ilun without changing manually selected years or months',()=>{
  const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'late-rat',
@@ -54,4 +54,24 @@ test('The worked Ipchun case changes annual and monthly relations without changi
  assert.deepEqual(noon.wolun,earlier.wolun);
  assert.equal(chart({...opts,ilunTime:'17:26'}).ilun.pillar.pillar,'Mu Sul');
  assert.equal(chart({...opts,ilunTime:'17:28'}).ilun.pillar.pillar,'Mu Sul');
+});
+
+test('Endpoint comparisons separate retained evidence from evidence at only one clock',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const date='2024-02-04';
+ const a={date,time:'17:26'},b={date,time:'17:28'};
+ const change=compareTimingEndpoints(birth,a,b);
+ assert.equal(change.layers.ilun.samePillar,true);
+ assert.equal(change.layers.seun.samePillar,false);
+ assert.equal(change.layers.wolun.samePillar,false);
+ const year=change.layers.seun.positions.year;
+ assert.equal(year.status,'compared');
+ assert.deepEqual(year.retained,[]);
+ assert.deepEqual(year.onlyA.map(r=>r.id),['six-harmony']);
+ assert.deepEqual(year.onlyB.map(r=>r.id),['six-clash']);
+ assert.deepEqual(compareTimingEndpoints(birth,b,a).layers.seun.positions.year.onlyA,year.onlyB);
+ const unresolved=compareTimingEndpoints({...birth,birthTime:'',dayRule:'late-rat'},a,b).layers.seun.positions;
+ assert.deepEqual(unresolved.day,{status:'withheld'});
+ assert.deepEqual(unresolved.hour,{status:'unknown'});
+ assert.equal(unresolved.year.status,'compared');
 });
