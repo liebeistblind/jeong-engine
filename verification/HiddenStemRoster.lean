@@ -39,4 +39,33 @@ theorem only_three_intermediate_holes :
     ∀ b : Branch, ((roster b).intermediate.isNone = true) ↔
       (b.val = 0 ∨ b.val = 3 ∨ b.val = 9) := by decide
 
+inductive Visibility where
+  | visible
+  | notVisible
+  | undetermined
+  deriving DecidableEq
+
+def visibleStatus (target : Stem) (positions : List (Option Stem)) : Visibility :=
+  if some target ∈ positions then .visible
+  else if none ∈ positions then .undetermined
+  else .notVisible
+
+theorem known_match_survives_missing_position
+    (target : Stem) (positions : List (Option Stem)) (h : some target ∈ positions) :
+    visibleStatus target (none :: positions) = .visible := by
+  simp [visibleStatus, h]
+
+theorem confirmed_absence_requires_no_missing_position
+    (target : Stem) (positions : List (Option Stem)) :
+    visibleStatus target positions = .notVisible ↔
+      some target ∉ positions ∧ none ∉ positions := by
+  by_cases h : some target ∈ positions <;>
+    by_cases hMissing : none ∈ positions <;> simp [visibleStatus, h, hMissing]
+
+theorem unresolved_position_without_match_is_undetermined
+    (target : Stem) (positions : List (Option Stem))
+    (h : some target ∉ positions) (hMissing : none ∈ positions) :
+    visibleStatus target positions = .undetermined := by
+  simp [visibleStatus, h, hMissing]
+
 end JeongHidden
