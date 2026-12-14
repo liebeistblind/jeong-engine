@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.75.0 · Explain why a natal position is withheld at a shared observation
+
+- Display possible natal pillars and the calendrical boundary that divides their candidates. Boundaries remain in the birth zone, not the observation zone.
+- Leave an unentered birth hour unknown and do not assign alternatives, votes, or rule matches to it.
+
 ## 0.74.0 · Compare the evidence behind both charts at the shared clock
 
 - Open the optional comparison under a timing period to separate exact shared matches, A-only and B-only matches, and positions that cannot yet be compared.
