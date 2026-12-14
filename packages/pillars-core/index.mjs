@@ -224,6 +224,36 @@ function daeunLayer(pillars,direction,birthUtc,boundaries,natalPillars=null,cloc
     firstAgeYears,...(firstAgeRange?{firstAgeRange}:{}),periods};
 }
 
+function daeunWithUnknownClock(selection,date,zone,dayRule,direction){
+ const anchor=commonDaeunAnchor(selection.candidates);
+ const shared=daeunLayer(anchor,direction,null,null,null,selection.clockMinuteEdges);
+ if(!shared||anchor)return shared;
+ const term=selection.unknownClock.changes.find(change=>change.kind==='solar-term');
+ if(!term)return shared;
+ const boundary=Date.parse(term.atUtc);
+ const intervals=[null,null];
+ // A cutover can occur during a repeated local hour. Separate actual instants,
+ // not local clock labels, and use only minute inputs the calculator accepts.
+ for(let minute=0;minute<1440;minute++){
+  const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+  for(const utc of utcOptions(date,time,zone)){
+   const i=utc<boundary?0:1;
+   const edges=intervals[i];
+   intervals[i]=edges?[Math.min(edges[0],utc),Math.max(edges[1],utc)]:[utc,utc];
+  }
+ }
+ const conditionalSequences=intervals.flatMap((edges,i)=>{
+  if(!edges)return [];
+  const {month}=pillarsAt(edges[0],zone,dayRule,false);
+  const result=daeunLayer({month,day:null},direction,null,null,null,edges);
+  if(!result.firstAgeRange)return [];
+  return [{condition:i===0?'before':'on-or-after',monthPillar:result.monthPillar,
+   firstClockUtc:new Date(edges[0]).toISOString(),lastClockUtc:new Date(edges[1]).toISOString(),
+   firstAgeRange:result.firstAgeRange,periods:result.periods}];
+ });
+ return conditionalSequences.length?{...shared,cutover:{name:term.name,utc:term.atUtc},conditionalSequences}:shared;
+}
+
 export const SEUN_PROFILE='kr-seun-ipchun-year-overlay@1';
 function seunLayer(pillars,year){
   if(year===null)return null;
@@ -333,7 +363,7 @@ export function chart(input){
     const confirmedNatalInteractions=candidateAgreement
       ?{...natalInteractionsForChart(candidateAgreement.pillars),positionStatus:candidateAgreement.statuses}:null;
     const confirmedHiddenStems=hiddenLayerFromConfirmedBranches(candidateAgreement);
-    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null,null,selection.clockMinuteEdges),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
+    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
   }
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
