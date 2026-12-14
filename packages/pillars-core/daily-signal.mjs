@@ -37,18 +37,27 @@ export function compareDailySignals(a,b){
   const other=right.get(row.position+':'+row.axis);
   const {position,axis}=row;
   if(row.status==='withheld'||!other||other.status==='withheld')return {position,axis,status:'withheld'};
+  if(row.natal!==other.natal)return {position,axis,status:'different-natal-sign'};
   const first=row.status==='active',second=other.status==='active';
   if(first&&second){
    const beforeIds=[...new Set(row.matches.map(x=>x.id))].sort();
    const afterIds=[...new Set(other.matches.map(x=>x.id))].sort();
    const changedRules=beforeIds.join('/')!==afterIds.join('/');
-   if(changedRules||row.observed!==other.observed||row.natal!==other.natal){
+   if(changedRules||row.observed!==other.observed){
     const evidence=entry=>({natal:entry.natal,observed:entry.observed,rules:entry.matches});
     changedAtBoth.push({position,axis,changedRules,a:evidence(row),b:evidence(other)});
    }
   }
   return {position,axis,status:first?(second?'at-both':'only-a'):(second?'only-b':'neither')};
  });
- const delta=a.score===null||b.score===null?null:b.score-a.score;
- return {a:summary(a),b:summary(b),delta,positions,changedAtBoth};
+ const sharedStates={both:0,onlyA:0,onlyB:0,neither:0};
+ for(const row of positions){
+  const key=({'at-both':'both','only-a':'onlyA','only-b':'onlyB',neither:'neither'})[row.status];
+  if(key)sharedStates[key]++;
+ }
+ const {both,onlyA,onlyB,neither}=sharedStates;
+ const checked=both+onlyA+onlyB+neither;
+ const shared=checked?{checked,matchedA:both+onlyA,matchedB:both+onlyB,...sharedStates}:null;
+ const delta=a.score===null||b.score===null||checked!==a.possible||checked!==b.possible?null:b.score-a.score;
+ return {a:summary(a),b:summary(b),delta,shared,positions,changedAtBoth};
 }

@@ -89,3 +89,19 @@ test('Daily observations keep bounds for known partial counts without inventing 
  assert.equal(compareDailySignals(noData,b).a.possibleScoreRange,null);
  assert.equal(compareDailySignals(noData,b).a.confirmed,0);
 });
+
+test('Compare only the common birth signs while both full daily totals remain unknown',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul'};
+ const a={date:'2024-02-01'},b={date:'2024-02-02'};
+ const falling=compareTimingEndpoints(birth,a,b).dailySignal;
+ assert.equal(falling.delta,null);
+ assert.equal(falling.a.score,null);
+ assert.equal(falling.b.score,null);
+ assert.deepEqual(falling.shared,{checked:6,matchedA:3,matchedB:0,both:0,onlyA:3,onlyB:0,neither:3});
+ assert.deepEqual(compareTimingEndpoints(birth,b,a).dailySignal.shared,
+  {checked:6,matchedA:0,matchedB:3,both:0,onlyA:0,onlyB:3,neither:3});
+ const same=compareTimingEndpoints(birth,a,{date:'2024-02-04'}).dailySignal;
+ assert.deepEqual(same.shared,{checked:6,matchedA:3,matchedB:3,both:2,onlyA:1,onlyB:1,neither:2});
+ assert.deepEqual(same.a.possibleScoreRange,{min:3,max:5});
+ assert.deepEqual(same.b.possibleScoreRange,{min:3,max:5});
+});
