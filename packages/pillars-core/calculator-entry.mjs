@@ -1410,7 +1410,7 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
  const details=node('details',null,'calendar-trace observed-pillar-fields');
  details.open=true;
  details.append(node('summary',period+' pillar fields: Ten Gods, hidden stems, stages and markers'));
- const add=(list,label,value)=>list.append(node('dt',label),node('dd',value));
+ const add=(list,label,value)=>{const dd=node('dd');dd.append(value);list.append(node('dt',label),dd);};
  const rows=node('dl',null,'birth-date-pair');
   add(rows,'Observed pillar',pillar.pillar+' ('+pillar.characters+')');
  add(rows,'Visible stem quality',pillar.stem+' · '+pillar.stemPolarity+' '+pillar.stemElement);
@@ -1429,6 +1429,25 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
   ?fields.branchMarkers.day.anchor+' → '+fields.branchMarkers.day.name:'Withheld');
  add(rows,'Twelve Branch Markers · natal Year',fields.branchMarkers.year
   ?fields.branchMarkers.year.anchor+' → '+fields.branchMarkers.year.name:'Withheld');
+ if(fields.symbolic){
+  const confirmed=(list,missing)=>{
+   if(list===null)return 'Withheld: '+missing+' unsettled';
+   const matches=list.filter(rule=>rule.evidence?.match);
+   if(!matches.length)return 'No match in these checks';
+   const body=node('span');
+   for(const [i,rule] of matches.entries()){
+    if(i)body.append(' · ');
+    const label=rule.id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+    const a=node('a',label);a.href=rule.id+'.html';
+    if(rule.target)a.title='Period '+rule.target.kind+': '+rule.target.sign;
+    body.append(a);
+    if(rule.scope==='yin-comparison')body.append(' (Yin comparison)');
+   }
+   return body;
+  };
+  add(rows,'Day-stem symbolic checks',confirmed(fields.symbolic.dayStem,'natal day stem'));
+  add(rows,'Month-branch symbolic checks',confirmed(fields.symbolic.monthBranch,'natal month branch'));
+ }
  details.append(rows);
  slot.append(details);
 }
