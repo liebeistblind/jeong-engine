@@ -1737,6 +1737,37 @@ function renderLongerQuestions(items){
  }
  return details;
 }
+function renderLongRolePatterns(view){
+ const details=node('details',null,'tg-trace');details.id='long-flow-role-patterns';
+ details.append(node('summary','Where Ten Gods repeat across longer periods'));
+ details.append(node('p','Compare the visible stem with other visible stems, and the principal hidden stem with other principal hidden stems. A repeat is not a stronger result. Ilun is not included.','marker-lens'));
+ if(view.available.length<2){
+  details.append(node('p','At least two comparable periods are needed. No role is assumed when the birth Day Stem is unresolved.'));
+  return details;
+ }
+ const slotLabel={visible:'Visible stem',principal:'Principal hidden stem'};
+ const relations={'same-phase':'Same phase','day-generates-target':'Birth phase generates period phase','day-restrains-target':'Birth phase restrains period phase','target-restrains-day':'Period phase restrains birth phase','target-generates-day':'Period phase generates birth phase'};
+ const listGroup=(id,title,items)=>{
+  const group=node('div');group.dataset.longRoleGroup=id;
+  group.append(node('h4',title));
+  if(!items.length){group.append(node('p','None in the comparable periods.','marker-lens'));details.append(group);return;}
+  const list=node('ul');
+  for(const entry of items){
+   const line=node('li',slotLabel[entry.slot]+(id==='same-relation'?' ('+relations[entry.relation]+')':'')+': ');line.dataset.longRoleSlot=entry.slot;
+   for(const [i,source] of entry.evidence.entries()){
+    if(i)line.append('; ');
+    line.append(timingLabels[source.level]+(source.level==='daeun'?' (chosen reference)':'')+' '+source.observedStem+' / ');
+    const link=node('a',source.label,'theory-link');link.href='ten-gods.html#'+source.roleId;line.append(link);
+   }
+   list.append(line);
+  }
+  group.append(list);details.append(group);
+ };
+ listGroup('same-role','Same Ten God',view.sameRole);
+ listGroup('same-relation','Same Five-Phase relation, different Ten Gods',view.sameRelation);
+ return details;
+}
+
 function renderLongFlow(view){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
@@ -1757,7 +1788,7 @@ function renderLongFlow(view){
   details.append(list);
  }
  details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
- block.append(details,renderLongerQuestions(view.questions));return block;
+ block.append(details,renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 function renderSolarRoleTransition(view){
  const section=node('div');section.dataset.solarRoleTransition=view.status;
