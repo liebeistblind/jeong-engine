@@ -264,6 +264,44 @@ for(const zone of ZONES){
 let currentObservation=null;
 const useRecords=()=>[customCharts.A??CLASH_PRESETS[first.value],customCharts.B??CLASH_PRESETS[second.value]];
 const observationLabels={seun:'Seun · solar year',wolun:'Wolun · solar month',ilun:'Ilun · day'};
+const observationComparisonOpen=new Set();
+const observationReasons={unknown:'position unknown',withheld:'candidates disagree'};
+function observationComparison(period,rows){
+ const panel=el('details');panel.className='study-outside observation-evidence-comparison';
+ panel.open=observationComparisonOpen.has(period);
+ panel.addEventListener('toggle',()=>{
+  if(!panel.isConnected)return;
+  if(panel.open)observationComparisonOpen.add(period);else observationComparisonOpen.delete(period);
+ });
+ panel.append(el('summary','Compare evidence by position'),
+  el('p','Each row uses the same named natal position. A shared match requires the same rule and both signs. No overall score is calculated.'));
+ const grid=el('div');grid.className='study-grid';
+ for(const [position,row] of Object.entries(rows)){
+  const card=el('article');card.className='study-card evidence-'+position;
+  card.append(el('h4',position[0].toUpperCase()+position.slice(1)));
+  if(row.status==='withheld'){
+   const reasons=[['A',row.aStatus],['B',row.bStatus]].filter(([,s])=>observationReasons[s])
+    .map(([side,status])=>'Chart '+side+': '+observationReasons[status]);
+   card.append(el('p','Comparison withheld. '+reasons.join('; ')+'.'));
+  }else if(!row.common.length&&!row.onlyA.length&&!row.onlyB.length){
+   card.append(el('p','No supported match in either chart at this position.'));
+  }else{
+   const groups=el('dl');
+   for(const [label,rules] of [['Shared evidence',row.common],['Chart A only',row.onlyA],['Chart B only',row.onlyB]]){
+    const list=el('dd');
+    if(!rules.length)list.textContent='None';
+    for(const [index,rule] of rules.entries()){
+     if(index)list.append('; ');
+     list.append(ruleReference(rule),' ('+rule.natalSign+' / '+rule.periodSign+')');
+    }
+    groups.append(el('dt',label),list);
+   }
+   card.append(groups);
+  }
+  grid.append(card);
+ }
+ panel.append(grid);return panel;
+}
 function renderSharedObservation(){
  if(!observationLab.open)return;
  observationResult.replaceChildren();
@@ -321,7 +359,7 @@ function renderSharedObservation(){
    }
    card.append(rows);grid.append(card);
   }
-  layer.append(grid);observationResult.append(layer);
+  layer.append(grid,observationComparison(name,result.comparisons[name]));observationResult.append(layer);
  }
 }
 observationForm.addEventListener('submit',event=>{
