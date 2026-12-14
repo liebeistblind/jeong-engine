@@ -39,7 +39,8 @@
 <li><b>Day branch:</b> Some clocks give no match at either observation; others give a match only at B.</li>
 <li><b>Hour stem:</b> Compatible clocks give neither, A only, or B only. Listing A and B separately does not mean the same Hour stem can match both. The Hour branch, by comparison, admits all four paired outcomes.</li>
 </ul>
-<p>Each possibility uses one birth-clock candidate for both observations. The result does not choose a candidate, assign a probability, or add anything to the confirmed count or score. If the birth-clock convention cannot be aligned with the confirmed signs, the extra detail is withheld.</p>
+<p>Each possibility uses one birth-clock candidate for both observations at that position. Outcomes in different rows can require different clocks: at 23:00 the Day branch matches neither observation and the Hour branch matches A only. At 01:00 the Hour branch matches both, but the Day branch matches B. In this example, the Day branch matching neither and the Hour branch matching both cannot occur together.</p>
+<p>The result does not choose a candidate, assign a probability, or add anything to the confirmed count or score. If the birth-clock convention cannot be aligned with the confirmed signs, the extra detail is withheld.</p>
 </div></section>
 <section class="split" id="activation-bounds-proof"><div><p class="kicker">FORMAL CHECK / PARTIAL SCORES</p><h2>A bound is not<br>an assigned score.</h2></div><div>
 <p>The lower bound is the number of confirmed matches. The upper bound adds one for each unchecked location. The optional Lean 4 proof shows that every completion stays within those bounds and that the score is exact once no location is unchecked.</p>

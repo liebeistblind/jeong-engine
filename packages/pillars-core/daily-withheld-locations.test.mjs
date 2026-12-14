@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {compareTimingEndpoints,chart,natalClockCoverageFor,utcOptions} from './index.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
-import {dailyDetailsAcrossClocks,dailyDifferenceAcrossClocks,dailySignalFor} from './daily-signal.mjs';
+import {compareDailySignals,dailyDetailsAcrossClocks,dailyDifferenceAcrossClocks,dailySignalFor} from './daily-signal.mjs';
 
 const birth={birthDate:'1996-03-20',zone:'Asia/Seoul',dayRule:'late-rat'};
 const first={date:'2024-02-01'},second={date:'2024-02-04'};
@@ -106,3 +106,18 @@ for(const fixture of [
    row.position===item.position&&row.axis===item.axis&&row.status==='withheld')));
  });
 }
+
+test('The worked guide distinguishes outcomes at a position from outcomes of one chart',()=>{
+ const branches=time=>compareTimingEndpoints({...birth,birthTime:time},first,second).dailySignal.positions
+  .filter(row=>['day','hour'].includes(row.position)&&row.axis==='branch').map(row=>row.status);
+ assert.deepEqual(branches('23:00'),['neither','only-a']);
+ assert.deepEqual(branches('01:00'),['only-b','at-both']);
+ const coverage=natalClockCoverageFor(birth).charts;
+ const possible=coverage.map(pillars=>{
+  const found=compareDailySignals(dailySignalFor(pillars,a),dailySignalFor(pillars,b));
+  return found.positions.filter(row=>['day','hour'].includes(row.position)&&row.axis==='branch').map(row=>row.status);
+ });
+ assert.ok(possible.some(([day])=>day==='neither'));
+ assert.ok(possible.some(([,hour])=>hour==='at-both'));
+ assert.ok(!possible.some(([day,hour])=>day==='neither'&&hour==='at-both'));
+});

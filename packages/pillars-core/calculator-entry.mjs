@@ -1376,7 +1376,7 @@ function renderWithheldIlunLocations(rows){
  const detail=node('details',null,'tg-trace');
  detail.dataset.ilunWithheldLocations='true';
  detail.append(node('summary','See possible matches at unresolved birth positions'),
-  node('p','These are outcomes for compatible birth clocks, not guesses about any birth sign or additions to the confirmed score. A single outcome holds across all of those clocks.','marker-lens'));
+  node('p','Each row shows what can happen at that birth position. If it lists just one outcome, every compatible birth time gives that result there. Outcomes from different rows may not occur at the same birth time. None of these results changes the confirmed score.','marker-lens'));
  const categories={neither:'No match at either','only-a':'A only','only-b':'B only','at-both':'Both A and B'};
  const list=node('ul');
  for(const {position,axis,possible} of rows){
