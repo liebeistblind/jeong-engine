@@ -709,10 +709,16 @@ export function periodPillarFields(pillar,{dayStem=null,dayBranch=null,yearBranc
  const hidden=hiddenStemsFor(pillar.branch);
  const principal=hidden.find(row=>row.role==='principal');
  const natal=dayStem?stemDetails(dayStem):null;
- const periodHyosin=dayStem?hyosinPrincipalFor(dayStem,pillar.branch,false):null;
+  const periodHyosin=dayStem?hyosinPrincipalFor(dayStem,pillar.branch,false):null;
+ const checks={day:{stem:dayStem,branch:dayBranch},year:{branch:yearBranch},period:pillar};
+ const movement=Object.fromEntries([['dohwa',dohwaForChart],['yeokma',yeokmaForChart]].map(([id,run])=>{
+  const view=run(checks);
+  return [id,{profile:view.profile,anchors:view.anchors,targets:view.targets,evidence:view.byPillar.period}];
+ }));
   return {profile:PERIOD_PILLAR_FIELDS_PROFILE,anchors:{dayStem,dayBranch,yearBranch},principalStem:principal.stem,
   symbolic:{dayStem:dayStemMarkerEvidenceForPeriod(dayStem,pillar.branch),
       monthBranch:monthBranchMarkerEvidenceForPeriod(monthBranch,pillar),
+   movement,
    targetPair:pillarPairMarkerEvidenceForPeriod(pillar),
    cheonmun:cheonmunForChart({period:pillar}).byPillar.period,
    hyosin:periodHyosin?{anchor:dayStem,principal:periodHyosin.stem,role:periodHyosin.role,match:periodHyosin.match}:null,

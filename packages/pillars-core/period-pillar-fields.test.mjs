@@ -307,3 +307,19 @@ test('Timing-pillar pair checks use their own scope and Hyosin uses the natal da
  assert.equal(periodPillarFields({stem:'Jeong',branch:'Hae'}).symbolic.hyosin,null);
  assert.ok(original.seun.fields.symbolic.targetPair.some(rule=>rule.id==='hyeonchim'));
 });
+
+
+test('Movement markers on timing pillars retain independent fixed, own and natal rules',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',seunYear:2007,wolunYear:2024,wolunOrdinal:2};
+ const result=chart(input);
+ const monthly=result.wolun.fields.symbolic.movement.dohwa;
+ assert.equal(monthly.anchors.yearBranch,'Sul');
+ assert.deepEqual(monthly.evidence.reasons,['year-branch-group','own-stem-roster','fixed-cardinal']);
+ const partial=chart({...input,birthTime:'',dayRule:'late-rat'});
+ assert.deepEqual(partial.wolun.fields.symbolic.movement.dohwa.evidence.reasons,monthly.evidence.reasons);
+ assert.equal(partial.wolun.fields.symbolic.movement.dohwa.targets.dayStemBranches,null);
+ assert.deepEqual(partial.seun.fields.symbolic.movement.yeokma.evidence.reasons,['fixed-opening-branch']);
+ const staticOnly=periodPillarFields({stem:'Gi',branch:'Hae'}).symbolic.movement;
+ assert.deepEqual(staticOnly.yeokma.evidence.reasons,['fixed-opening-branch']);
+ assert.deepEqual(staticOnly.dohwa.evidence.reasons,[]);
+});
