@@ -1331,6 +1331,29 @@ function alignedNatalComparison(input){
  return detail;
 }
 
+function dailySignalChange(view){
+ const block=node('section',null,'hidden-card');block.id='ilun-activation-change';
+ const title=node('h4','Daily activation at A and B');title.id='ilun-activation-change-title';
+ block.setAttribute('aria-labelledby',title.id);
+ const points=data=>data.score===null?data.activated+' active in '+data.confirmed+' checked':data.score+' / '+data.possible;
+ const scores=node('dl',null,'birth-date-pair');
+ scores.append(node('dt','Observation A'),node('dd',points(view.a)),node('dt','Observation B'),node('dd',points(view.b)));
+ block.append(title,scores);
+ const {delta}=view;
+ const direction=delta>0?'more':'fewer';
+ const changed=view.positions.filter(x=>x.status==='only-a'||x.status==='only-b');
+ block.append(node('p',delta===null?'No overall change shown because some birth signs are unresolved.':
+  delta===0?(changed.length?'Same total, different locations.':'Same total and matched locations.'):
+   Math.abs(delta)+' '+direction+' '+(Math.abs(delta)===1?'location':'locations')+' matched at B.', 'marker-lens'));
+ if(changed.length){
+  const list=node('ul');
+  for(const p of changed)list.append(node('li',positionName(p.position)+' '+p.axis+' matched only at '+(p.status==='only-a'?'A':'B')+'.'));
+  block.append(list);
+ }
+ block.append(node('p','This is a change in matched locations, not an improvement or decline in luck.','marker-lens'));
+ return block;
+}
+
 function renderTimingEndpointRows(result,zone,output,changedOnly=false){
  output.replaceChildren();
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
@@ -1346,6 +1369,7 @@ function renderTimingEndpointRows(result,zone,output,changedOnly=false){
   const layer=result.layers[kind], section=node('section',null,'endpoint-layer');
   const title=node('h3',label);
   section.append(title,node('p',layer.samePillar?'Same pillar at A and B: '+layer.a.pillar:'A: '+layer.a.pillar+' · B: '+layer.b.pillar,'marker-lens'));
+  if(kind==='ilun')section.append(dailySignalChange(result.dailySignal));
   const grid=node('div',null,'hidden-pillars');
   for(const [position,status] of Object.entries(layer.positions)){
    if(changedOnly&&status.status==='compared'&&!status.onlyA.length&&!status.onlyB.length)continue;
