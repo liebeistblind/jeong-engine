@@ -107,3 +107,17 @@ test('An explicitly unavailable following date blocks occupied time but not an e
  assert.equal(atMidnight.fit.status,'preferred-fit');
  assert.equal(atMidnight.window.elapsedMinutes,30);
 });
+
+test('A skipped midnight uses the actual first instant of an unavailable following date',()=>{
+ const opts={start:'2018-11-03',end:'2018-11-03',zone:'America/Sao_Paulo',time:'23:30',
+  endDayOffset:1,unavailableDates:['2018-11-04']};
+ const [gap,boundary,occupied]=['00:00','01:00','01:01'].map(windowEnd=>reviewCandidateDates(birth,{...opts,windowEnd}).rows[0]);
+ assert.deepEqual([gap,boundary,occupied].map(r=>r.fit.status),['confirm-clock','possible','outside-plan']);
+ assert.deepEqual([gap,boundary,occupied].map(r=>r.window.occupiesEndDate),[null,false,true]);
+ assert.equal(gap.fit.needs[0].id,'end-clock-gap');
+ assert.equal(boundary.window.utc,'2018-11-04T03:00:00.000Z');
+ assert.equal(boundary.window.elapsedMinutes,30);
+ assert.equal(occupied.window.elapsedMinutes,31);
+ assert.equal(occupied.fit.needs[0].id,'unavailable-end-date');
+ assert.deepEqual(boundary.layers,occupied.layers);
+});

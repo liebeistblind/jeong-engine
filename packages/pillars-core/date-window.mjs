@@ -1,4 +1,4 @@
-import {readCivil,timingAt,utcOptions} from './index.mjs';
+import {civilDateAt,readCivil,timingAt,utcOptions} from './index.mjs';
 
 const DAY=86400000;
 const levels=['seun','wolun','ilun'];
@@ -7,7 +7,7 @@ const unavailableRange='Year and month overlays are unavailable outside solar-cy
 export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},startUtc){
  if(!windowEnd)return null;
  const endDate=new Date(readCivil(date)+endDayOffset*DAY).toISOString().slice(0,10);
- const base={date:endDate,time:windowEnd,utc:null,elapsedMinutes:null,wallMinutes:null,selectedOccurrence:null,clockIssue:null,status:'unresolved',changed:[]};
+ const base={date:endDate,time:windowEnd,utc:null,elapsedMinutes:null,wallMinutes:null,selectedOccurrence:null,occupiesEndDate:null,clockIssue:null,status:'unresolved',changed:[]};
  if(endDate>'2099-12-31')return {...base,clockIssue:'end-date-range'};
  const candidates=utcOptions(endDate,windowEnd,zone);
  if(!candidates.length)return {...base,clockIssue:'end-clock-gap'};
@@ -15,7 +15,11 @@ export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},
  const end=endFold==='later'?candidates.at(-1):candidates[0];
  const start=Date.parse(startUtc);
  if(end<=start)return {...base,clockIssue:'clock-order'};
- return {...base,status:'checked',utc:new Date(end).toISOString(),selectedOccurrence:candidates.length>1?endFold:null,
+ // An event occupies [start, end). A gap can make the date begin after 00:00.
+ // An earlier repeat inside that interval also counts if the clock left and re-entered the end date.
+ const occupiesEndDate=endDate===date||civilDateAt(end-1,zone)===endDate||
+  candidates.some(candidate=>candidate>=start&&candidate<end);
+ return {...base,status:'checked',utc:new Date(end).toISOString(),selectedOccurrence:candidates.length>1?endFold:null,occupiesEndDate,
   elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(endDate,windowEnd)-readCivil(date,time))/60000};
 }
 

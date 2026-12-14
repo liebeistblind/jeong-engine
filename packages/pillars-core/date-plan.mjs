@@ -72,10 +72,9 @@ export function dateFitAtClock(fit,clockStatus){
 }
 
 
-/** A blackout covers time spent on that date, not an end exactly at its first midnight. */
+/** A blackout covers time spent on that date, not an end exactly when it begins. */
 export function dateFitForEndDate(fit,plan,date,window){
- if(window?.status!=='checked'||window.date===date||!plan.unavailableDates.includes(window.date)||
-  (window.time==='00:00'&&window.selectedOccurrence!=='later'))return fit;
+ if(window?.status!=='checked'||window.date===date||!plan.unavailableDates.includes(window.date)||!window.occupiesEndDate)return fit;
  return {...fit,status:'outside-plan',needs:[...fit.needs,{id:'unavailable-end-date',
   text:'This window continues into '+window.date+', which is marked unavailable.'}]};
 }
