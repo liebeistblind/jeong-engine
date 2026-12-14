@@ -2199,6 +2199,9 @@ relationshipForm.addEventListener('submit',event=>{
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Only confirmed visible signs are compared.';
   relationshipResults.append(showRelationshipTemperature(r.temperature),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
    node('p','These traditional labels describe calculated stem roles, not personality or likely events.','marker-lens'));
+  const roleLesson=node('a','Compare the two role sources in a worked example','theory-link');
+  roleLesson.href='relationship-temperature.html#day-role-sources';
+  const lessonLine=node('p');lessonLine.append(roleLesson);relationshipResults.append(lessonLine);
   const roles=r.pairs.find(p=>p.aPosition==='day'&&p.bPosition==='day');
   relationshipResults.append(displayRelationshipPair(roles));
   const more=node('details',null,'tg-trace');
