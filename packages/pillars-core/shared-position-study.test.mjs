@@ -38,3 +38,16 @@ test('Keep symbolic markers, known nonmatches and unknown positions distinct',()
  assert.deepEqual(agreed.structural,compareSharedPositions(a,'month',b,'hour').structural);
  assert.throws(()=>compareSharedPositions(a,'partner',b,'hour'),/choose/i);
 });
+
+test('The Lab worked example distinguishes focus changes from a missing endpoint',()=>{
+ const a=chart({birthDate:'1994-03-24',birthTime:'18:10'});
+ const b=chart({birthDate:'1994-03-12',birthTime:'06:10'});
+ const missing=chart({birthDate:'1994-03-24',birthTime:''});
+ const match=compareSharedPositions(a,'month',b,'day');
+ const none=compareSharedPositions(a,'year',b,'year');
+ const uncertain=compareSharedPositions(a,'year',missing,'hour');
+ assert.deepEqual(match.structural.map(x=>[x.id,x.leftSign,x.rightSign]),[['six-clash','Myo','Yu']]);
+ assert.deepEqual([none.left.pillar.branch,none.right.pillar.branch,none.status],['Sul','Sul','no-supported-match']);
+ assert.equal(uncertain.status,'withheld');
+ assert.equal(uncertain.right.status,'unavailable');
+});
