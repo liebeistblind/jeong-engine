@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0 — Cheondeok
+
+- Add month-branch marker traces and distinguish stem targets from branch targets.
+
 ## 0.16.0 — Hongyeom
 
 - Add a named single-target Hongyeom table and document the counterexample where expanded tables disagree.

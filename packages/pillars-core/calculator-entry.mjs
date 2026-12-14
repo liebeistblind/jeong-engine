@@ -223,6 +223,24 @@ function renderDayStemMarkers(markers){
  get('day-stem-markers').hidden=false;
 }
 
+function renderMonthBranchMarkers(markers){
+ const result=get('month-branch-marker-results');
+ for(const marker of markers){
+  const card=node('article',null,'hidden-card');
+  const title=node('h3'),link=node('a','Cheondeok · Heavenly Virtue','theory-link');
+  link.href='cheondeok.html';
+  const h=node('small',' 天德貴人');h.lang='ko-Hani';link.append(h);title.append(link);
+  const kind=marker.target.kind==='stem'?'Stem':'Branch';
+  card.append(title,node('p','Month branch: '+marker.anchor.branch+' · Target: '+kind+' '+marker.target.sign,'marker-lens'));
+  const rows=node('dl',null,'hidden-roles');
+  for(const [position,target] of Object.entries(marker.byPillar)){
+   rows.append(node('dt',position),node('dd',target?target.sign+(target.match?' · Match':' · No match'):'Unknown'));
+  }
+  card.append(rows);result.append(card);
+ }
+ get('month-branch-markers').hidden=false;
+}
+
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
@@ -234,6 +252,7 @@ function update(){
  get('interactions-layer').hidden=true;get('interaction-results').replaceChildren();
  get('void-layer').hidden=true;get('void-results').replaceChildren();
  get('day-stem-markers').hidden=true;get('day-stem-marker-results').replaceChildren();
+ get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -264,6 +283,7 @@ function update(){
   renderInteractions(result.natalInteractions);
   renderVoids(result.voidBranches);
   renderDayStemMarkers(result.dayStemMarkers);
+  renderMonthBranchMarkers(result.monthBranchMarkers);
  }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});

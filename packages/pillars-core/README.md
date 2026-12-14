@@ -1,5 +1,7 @@
 # Pillars Core 0.12.0
 
+`cheondeokFor(monthBranch)` computes a typed Cheondeok target from the solar month.
+
 `hongyeomFor(stem)` traces the fixed Korean single-target table without merging expanded variants.
 
 `geumyeoFor(stem)` moves forward two branch positions from the fixed Geollok target.
