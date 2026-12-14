@@ -25,15 +25,7 @@ const panel=(item,num,{value:c,error})=>{
  const edit=el('button',(customCharts[num]?'Edit Chart ':'Enter Chart ')+num);
  edit.type='button';edit.className='study-chart-edit';
  edit.setAttribute('aria-controls','custom-chart-panel');
- edit.addEventListener('click',()=>{
-  lastChangedChart=null;
-  customTarget.value=num;
-  syncCustomForm();
-  const editor=document.querySelector('#custom-chart-panel');
-  editor.open=true;
-  customForm.elements.birthDate.focus({preventScroll:true});
-  editor.scrollIntoView({block:'start'});
- });
+ edit.addEventListener('click',()=>openChartEditor(num,'birthDate'));
  header.append(heading,edit);a.append(header);
  if(customCharts[num]&&!error){
   const source=el('details');source.className='study-outside study-birth-source';
@@ -140,6 +132,15 @@ function syncCustomForm(){
  customSubmit.textContent='Compare as Chart '+side;
  updateWorkedLink();
  syncCustomStatus();
+}
+function openChartEditor(side,field){
+ lastChangedChart=null;
+ customTarget.value=side;
+ syncCustomForm();
+ const editor=document.querySelector('#custom-chart-panel');
+ editor.open=true;
+ customForm.elements[field].focus({preventScroll:true});
+ editor.scrollIntoView({block:'start'});
 }
 const zones=document.querySelector('#zones');
 for(const zone of ZONES){const option=el('option',zone);option.value=zone;zones.append(option);}
@@ -306,6 +307,14 @@ function observationComparison(period,rows,individual){
    const reasons=[['A',row.aStatus],['B',row.bStatus]].filter(([,s])=>observationReasons[s])
     .map(([side,status])=>'Chart '+side+': '+observationReasons[status]);
    card.append(el('p','Comparison withheld. '+reasons.join('; ')+'.'));
+   for(const [side,status] of [['A',row.aStatus],['B',row.bStatus]]){
+    if(!observationReasons[status]||!customCharts[side])continue;
+    const change=el('button','Edit Chart '+side+' birth time');
+    change.type='button';change.className='study-chart-edit';
+    change.setAttribute('aria-controls','custom-chart-panel');
+    change.addEventListener('click',()=>openChartEditor(side,'birthTime'));
+    card.append(change);
+   }
    for(const side of ['a','b']){
     const labels=individual[side][position].candidates;
     if(labels.length)card.append(el('p','Chart '+side.toUpperCase()+' possible pillars: '+labels.join(' or ')));
