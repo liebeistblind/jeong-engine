@@ -338,7 +338,7 @@ test('Concurrent solar periods distinguish two contributions, duplication and mi
  assert.deepEqual(summer.coverage,{checked:4,total:4});
  assert.deepEqual(summer.groups.find(x=>x.id==='three-harmony'),{
   id:'three-harmony',label:'Three harmony',signs:['Sin','Ja','Jin'],status:'both-solar-layers-needed',
-  addedBy:['seun','wolun'],anchors:[{position:'day',sign:'Ja'}],
+  addedBy:['seun','wolun'],neededSolarSigns:{minimum:2,maximum:2},anchors:[{position:'day',sign:'Ja'}],
  });
  const springPattern=spring.groups.find(x=>x.id==='seasonal-meeting');
  assert.deepEqual(springPattern.addedBy,['seun']);
@@ -346,6 +346,8 @@ test('Concurrent solar periods distinguish two contributions, duplication and mi
  assert.equal(compare('2024-02-18','08:10').groups.find(x=>x.id==='seasonal-meeting').status,'already-natal');
  const missing=compare('2024-08-18','');
  assert.equal(missing.groups.find(x=>x.id==='three-harmony').status,'natal-completeness-unknown');
+ assert.deepEqual(missing.groups.find(x=>x.id==='three-harmony').neededSolarSigns,{minimum:1,maximum:2});
+ assert.deepEqual(compare('2024-02-18','').groups.find(x=>x.id==='seasonal-meeting').neededSolarSigns,{minimum:0,maximum:1});
  assert.deepEqual(missing.unsettled,[{position:'hour',status:'unknown'}]);
  assert.deepEqual(missing.coverage,{checked:3,total:4});
  assert.deepEqual(compare('2024-04-18','10:10').groups,[]); // Jin is not two distinct group branches.

@@ -1842,6 +1842,14 @@ function renderConcurrentSolarGroups(view){
   item.append(link,': '+group.signs.join(' / ')+'. '+states[group.status]);
   item.append(node('p','Confirmed '+group.anchors.map(x=>positionName(x.position)+' '+x.sign).join('; ')+
    '; Seun '+seun+'; Wolun '+wolun+'.','marker-lens'));
+  if(group.status==='natal-completeness-unknown'){
+   const {minimum,maximum}=group.neededSolarSigns;
+   item.append(node('p',minimum>0?'At least '+minimum+' solar '+(minimum===1?'sign is':'signs are')+
+    ' needed, even if every unsettled birth position contributes.':
+    'The group could already be present at birth.','marker-lens'));
+   item.append(node('p','Up to '+maximum+' solar '+(maximum===1?'sign may':'signs may')+
+    ' be needed. These are bounds, not reconstructed birth charts.','marker-lens'));
+  }
   if(group.addedBy.length&&group.status!=='natal-completeness-unknown'){
    item.append(node('p','Additional: '+group.addedBy.map(level=>timingLabels[level]+' '+view.observed[level]).join(' and ')+'.','marker-lens'));
   }

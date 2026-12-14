@@ -127,7 +127,10 @@ function concurrentSolarBranchGroups(layers,{known,unsettled}){
    const addedBy=Object.keys(observed).filter(level=>notConfirmedAtBirth.includes(observed[level]));
    const status=!addedBy.length?'already-natal':unsettled.length?'natal-completeness-unknown':
     addedBy.length===1?'one-solar-layer-suffices':'both-solar-layers-needed';
-   const item=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,status,addedBy,anchors:[]};
+   // Each unchecked birth position could account for at most one distinct missing branch.
+   // These are bounds only; they do not assert all birth-clock completions are possible.
+   const neededSolarSigns={minimum:Math.max(0,addedBy.length-unsettled.length),maximum:addedBy.length};
+   const item=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,status,addedBy,neededSolarSigns,anchors:[]};
    item.anchors.push(anchor);groups.set(key,item);
   }
  }
