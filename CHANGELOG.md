@@ -1,5 +1,10 @@
 # Changelog
 
+## Clash Context Lab
+
+- Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
+- This is an experimental way to organize a reading, not an empirical result or prediction.
+
 ## 0.49.0 — Ilun daily overlay
 
 - Calculate the day pillar at a named observation using the selected day boundary, with local noon as a disclosed default.

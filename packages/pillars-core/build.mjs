@@ -2,12 +2,14 @@ import { build } from 'esbuild';
 import {readFile,writeFile} from 'node:fs/promises';
 import {BRANCH_LABELS,hiddenStemsFor} from './index.mjs';
 import {fileURLToPath} from 'node:url';
+import {buildClashContext} from './build-clash-context.mjs';
 const out = await build({
   entryPoints: [fileURLToPath(new URL('./calculator-entry.mjs', import.meta.url))],
   bundle: true, format: 'iife', minify: true, legalComments: 'eof', write: false,
 });
 const bundle = out.outputFiles[0].text.replace(/[\t ]+$/gm,'');
 await writeFile(new URL('../../docs/calculator.bundle.js',import.meta.url), bundle);
+await writeFile(new URL('../../docs/clash-context.bundle.js',import.meta.url),await buildClashContext());
 
 // Keep the public reference table synchronized with the same lookup as the calculator.
 const page = new URL('../../docs/hidden-stems.html', import.meta.url);
