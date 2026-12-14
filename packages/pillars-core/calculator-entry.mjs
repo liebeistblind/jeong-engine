@@ -234,10 +234,10 @@ function renderVoids(info){
  const grid=get('void-results'), coverage=get('void-coverage');
  if(info.positionStatus){
   coverage.hidden=false;
-  coverage.textContent='Each block requires an agreed anchor pair; each target check needs only an agreed branch.';
+  coverage.textContent='A block can agree across different candidate anchors. Each target check still needs an agreed branch.';
  }
  for(const [position,title] of [['year','Year anchor'],['day','Day anchor']]){
-  const view=info.views[position],card=node('article',null,'hidden-card '+position);
+  const view=info.views[position]??info.confirmedBlocks?.[position],card=node('article',null,'hidden-card '+position);
   card.append(node('h3',title));
   if(!view){
    card.append(node('p',info.positionStatus?.[position]==='ambiguous'
@@ -245,7 +245,9 @@ function renderVoids(info){
    grid.append(card);
    continue;
   }
-  card.append(node('p',view.anchor.stem+' '+view.anchor.branch+' · block starts at Gap '+view.blockStart.branch,'marker-lens'));
+    const start='Gap '+view.blockStart.branch;
+  card.append(node('p',view.anchor?view.anchor.stem+' '+view.anchor.branch+' · block starts at '+start:
+   'Confirmed block starts at '+start+' · Exact anchor withheld','marker-lens'));
   const list=node('p',null,'marker-lens');
   list.append(document.createTextNode('Void pair: '));
   view.branches.forEach(({branch,character},i)=>{

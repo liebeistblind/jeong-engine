@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.65.0 · Separate Gongmang block certainty from birth-pillar certainty
+
+- Show a shared ten-pair block and supported target checks even if the exact anchor is disputed. If candidate anchors cross blocks, wait for the missing time instead of showing a negative.
+
 ## 0.64.0 · Keep confirmed day-stem marker checks
 
 - With an agreed natal day stem, keep the branch checks that can be compared directly. Show a withheld result for disputed branches and preserve each teaching roster separately.
