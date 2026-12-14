@@ -24,12 +24,12 @@ import {yeokmaForChart} from './yeokma.mjs';
 export {YEOKMA_PROFILE} from './yeokma.mjs';
 import {dohwaForChart} from './dohwa.mjs';
 export {DOHWA_PROFILE} from './dohwa.mjs';
-import {dayStemMarkersForChart,confirmedDayStemMarkersFor} from './day-stem-markers.mjs';
+import {dayStemMarkersForChart,confirmedDayStemMarkersFor,dayStemMarkerEvidenceForPeriod} from './day-stem-markers.mjs';
 import {cheonbokFor} from './cheonbok.mjs';
 export {cheonbokFor,CHEONBOK_PROFILE} from './cheonbok.mjs';
 import {pillarPairMarkersForChart,confirmedPillarPairMarkersFor} from './pillar-pair-markers.mjs';
 export {BAEKHO_PROFILE,GWAEGANG_PROFILE,GWAEGANG_DAY_COMPARISON,HYEONCHIM_PROFILE,HYEONCHIM_SIGN_COMPARISON,HYOSIN_PROFILE,HYOSIN_RESOURCE_COMPARISON,HYOSIN_DAY_INDIRECT_PROFILE,YANGCHA_PROFILE,EUMCHAK_PROFILE,GORAN_PROFILE,MYEONGYE_PROFILE} from './pillar-pair-markers.mjs';
-import {monthBranchMarkersForChart,confirmedMonthBranchMarkersFor} from './month-branch-markers.mjs';
+import {monthBranchMarkersForChart,confirmedMonthBranchMarkersFor,monthBranchMarkerEvidenceForPeriod} from './month-branch-markers.mjs';
 export {cheondeokFor,CHEONDEOK_PROFILE,woldeokFor,WOLDEOK_PROFILE,cheonuiFor,CHEONUI_PROFILE,gochosalFor,GOCHOSAL_PROFILE} from './month-branch-markers.mjs';
 export {cheoneulFor,CHEONEUL_PROFILE,munchangFor,MUNCHANG_PROFILE,hakdangFor,HAKDANG_PROFILE,mungokFor,MUNGOK_PROFILE,taegukFor,TAEGUK_PROFILE,geollokFor,GEOLLOK_PROFILE,geumyeoFor,GEUMYEO_PROFILE,hongyeomFor,HONGYEOM_PROFILE,yanginFor,YANGIN_PROFILE,YIN_CAPPING_PROFILE,cheonjuFor,CHEONJU_PROFILE,amrokFor,AMROK_PROFILE,hyeoprokFor,HYEOPROK_PROFILE,binFor,BIN_PROFILE,guginFor,GUGIN_PROFILE,bokseongFor,BOKSEONG_PROFILE,cheongwanFor,CHEONGWAN_PROFILE,gwanGwiHakgwanFor,GWAN_GWI_HAKGWAN_PROFILES,nakjeonggwanFor,NAKJEONGGWAN_PROFILE} from './day-stem-markers.mjs';
 const DAY=86400000, MIN=60000;
@@ -704,12 +704,14 @@ export function compareChartsAtObservation(birthA,birthB,observation){
 export const PERIOD_PILLAR_FIELDS_PROFILE='kr-period-pillar-fields@1';
 
 /** Describe a period pillar relative to the named natal anchors, not its own stems. */
-export function periodPillarFields(pillar,{dayStem=null,dayBranch=null,yearBranch=null}={}){
+export function periodPillarFields(pillar,{dayStem=null,dayBranch=null,yearBranch=null,monthBranch=null}={}){
  if(!pillar?.stem||!pillar?.branch)fail('A known period pillar is required.');
  const hidden=hiddenStemsFor(pillar.branch);
  const principal=hidden.find(row=>row.role==='principal');
  const natal=dayStem?stemDetails(dayStem):null;
- return {profile:PERIOD_PILLAR_FIELDS_PROFILE,anchors:{dayStem,dayBranch,yearBranch},principalStem:principal.stem,
+  return {profile:PERIOD_PILLAR_FIELDS_PROFILE,anchors:{dayStem,dayBranch,yearBranch},principalStem:principal.stem,
+  symbolic:{dayStem:dayStemMarkerEvidenceForPeriod(dayStem,pillar.branch),
+   monthBranch:monthBranchMarkerEvidenceForPeriod(monthBranch,pillar)},
   stemTenGod:natal?tenGodFor(dayStem,pillar.stem):null,
   principalTenGod:natal?tenGodFor(dayStem,principal.stem):null,
   hiddenStems:hidden.map(row=>({...row,tenGod:natal?tenGodFor(dayStem,row.stem):null})),
@@ -723,12 +725,12 @@ export function periodPillarFields(pillar,{dayStem=null,dayBranch=null,yearBranc
 }
 
 function periodAnchors(pillars){
- return {dayStem:pillars?.day?.stem??null,dayBranch:pillars?.day?.branch??null,yearBranch:pillars?.year?.branch??null};
+ return {dayStem:pillars?.day?.stem??null,dayBranch:pillars?.day?.branch??null,yearBranch:pillars?.year?.branch??null,monthBranch:pillars?.month?.branch??null};
 }
 
 function confirmedPeriodAnchors(agreement){
  const signs=agreement.signs;
- return {dayStem:signs.day.stem.value,dayBranch:signs.day.branch.value,yearBranch:signs.year.branch.value};
+ return {dayStem:signs.day.stem.value,dayBranch:signs.day.branch.value,yearBranch:signs.year.branch.value,monthBranch:signs.month.branch.value};
 }
 
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){

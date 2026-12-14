@@ -60,6 +60,12 @@ function monthMarkersFor(monthBranch,targets){
  }));
 }
 
+/** Each rule retains whether it tests a period stem or a period branch. */
+export function monthBranchMarkerEvidenceForPeriod(monthBranch,pillar){
+ if(!monthBranch)return null;
+ return monthMarkersFor(monthBranch,{period:pillar}).map(({byPillar,...rule})=>({...rule,evidence:byPillar.period}));
+}
+
 export function monthBranchMarkersForChart(pillars){
  return monthMarkersFor(pillars.month.branch,pillars);
 }

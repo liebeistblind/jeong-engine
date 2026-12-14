@@ -37,7 +37,7 @@ test('Annual and solar-month overlays derive the same fields from their own sign
  const anchors={dayStem:'Gye',dayBranch:'Myo',yearBranch:'Sul'};
  for(const layer of ['seun','wolun']){
   const row=exact[layer];
-  assert.deepEqual(row.fields,periodPillarFields(row.pillar,anchors));
+  assert.deepEqual(row.fields,periodPillarFields(row.pillar,{...anchors,monthBranch:'Myo'}));
  }
  const partial=chart({...base,dayRule:'late-rat'});
  for(const layer of ['seun','wolun']){
@@ -89,7 +89,7 @@ test('Daeun exposes confirmed birth-chart anchors, even when the decade start is
  const input={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',daeunDirection:'forward'};
  const exact=chart(input).daeun;
  assert.equal(exact.periods.length,10);
- for(const p of exact.periods)assert.deepEqual(p.fields,periodPillarFields(p.pillar,{dayStem:'Gye',dayBranch:'Myo',yearBranch:'Sul'}));
+ for(const p of exact.periods)assert.deepEqual(p.fields,periodPillarFields(p.pillar,{dayStem:'Gye',dayBranch:'Myo',yearBranch:'Sul',monthBranch:'Myo'}));
  const shared=chart({...input,birthTime:'',dayRule:'late-rat'}).daeun;
  assert.equal(shared.periods.length,10);
  assert.equal(shared.periods[0].startsAtAgeYears,null);
@@ -268,4 +268,25 @@ test('Calendar today uses the chart zone instead of the browser zone or UTC date
  assert.equal(civilDateAt(Date.parse('2000-01-01T02:30:00Z'),'America/Los_Angeles'),'1999-12-31');
  assert.throws(()=>civilDateAt(NaN,'Asia/Seoul'),/valid recorded instant/);
  assert.throws(()=>civilDateAt(instant,'not a zone'),/supported time zone/);
+});
+
+
+test('Every period exposes separate natal day-stem and month-branch symbolic checks',()=>{
+ const v={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',daeunDirection:'forward',seunYear:2024,wolunYear:2024,wolunOrdinal:2,ilunDate:'2024-03-05'};
+ const r=chart(v);
+ for(const p of [r.daeun.periods[0],r.seun,r.wolun,r.ilun]){
+  assert.equal(p.fields.symbolic.dayStem.find(x=>x.id==='cheoneul').anchor.stem,'Gye');
+  assert.equal(p.fields.symbolic.monthBranch.find(x=>x.id==='woldeok').anchor.branch,'Myo');
+ }
+ const annual=r.seun.fields.symbolic.monthBranch.find(x=>x.id==='woldeok');
+ assert.equal(annual.target.kind,'stem');assert.deepEqual(annual.evidence,{sign:'Gap',match:true});
+ const monthly=r.wolun.fields.symbolic.dayStem.find(x=>x.id==='cheoneul');
+ assert.deepEqual(monthly.evidence,{branch:'Myo',match:true});
+
+ const unsettledDay=chart({...v,birthTime:'',dayRule:'late-rat'}).seun.fields.symbolic;
+ assert.equal(unsettledDay.dayStem,null);
+ assert.equal(unsettledDay.monthBranch.find(x=>x.id==='woldeok').evidence.match,true);
+ const unsettledMonth=chart({...v,birthDate:'2024-03-05',birthTime:''}).seun.fields.symbolic;
+ assert.ok(unsettledMonth.dayStem.length);
+ assert.equal(unsettledMonth.monthBranch,null);
 });

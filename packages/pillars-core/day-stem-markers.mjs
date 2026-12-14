@@ -209,6 +209,12 @@ function markersFor(dayStem,branches){
  });
 }
 
+/** Compare one period branch against independently confirmed natal day-stem rules. */
+export function dayStemMarkerEvidenceForPeriod(dayStem,branch){
+ if(!dayStem)return null;
+ return markersFor(dayStem,{period:branch}).map(({byPillar,comparisons,...rule})=>({...rule,evidence:byPillar.period}));
+}
+
 export function dayStemMarkersForChart(pillars){
  const branches=Object.fromEntries(Object.entries(pillars).map(([position,pillar])=>[position,pillar?.branch??null]));
  return markersFor(pillars.day.stem,branches);
