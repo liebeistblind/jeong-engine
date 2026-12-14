@@ -227,3 +227,19 @@ test('Solar role transitions keep visible and principal slots independent and wi
  assert.deepEqual(ambiguous.nextSolarTransitions.wolun.roleTransition,
   {status:'ambiguous-day-stem',dayStem:null,slots:null});
 });
+
+test('The modeled decade containing the observation does not replace the selected Daeun reference',()=>{
+ const selection={direction:'forward',order:2};
+ const run=(date,time='12:00',b=birth)=>analyzeTimingLayers(b,{date,time},selection).layers.daeun;
+ const now=run('2024-02-04');
+ assert.equal(now.order,2);
+ assert.equal(now.observationFit.status,'after-reference');
+ assert.equal(now.observationPeriod.status,'active');
+ assert.equal(now.observationPeriod.order,3);
+ assert.notDeepEqual(now.observationPeriod.pillar,now.pillar);
+ assert.equal(run('1990-05-01').observationPeriod.status,'before-birth');
+ assert.equal(run('1994-04-01').observationPeriod.status,'before-first');
+ assert.equal(run('2099-11-01','12:00',{...birth,birthDate:'1984-03-18'}).observationPeriod.status,'after-coverage');
+ assert.equal(run('2024-02-04','12:00',{...birth,birthTime:''}).observationPeriod,null);
+ assert.equal(analyzeTimingLayers(birth,{date:'2024-02-04'}).layers.daeun.observationPeriod,null);
+});

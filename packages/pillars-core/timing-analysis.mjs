@@ -1,4 +1,4 @@
-import {alignedNatalPeriods,chart,hiddenStemsFor,tenGodFor} from './index.mjs';
+import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,tenGodFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
@@ -188,10 +188,13 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const timing=alignedNatalPeriods({...input,ilunDate:observation.date,ilunTime:observation.time??'',ilunFold:observation.fold??''});
  const chosen=reading.daeun?.periods.find(r=>r.order===order);
  const chosenBounds=daeunReferenceBounds(reading.daeun,chosen);
+ const observationFit=daeunObservationFit(chosenBounds,reading.birthClock?.utc,timing.observationUtc);
+ const observationPeriod=observationFit?.status==='before-birth'?{status:'before-birth',order:null,pillar:null}:
+  Number.isFinite(observationFit?.modeledAgeYears)?daeunPeriodAtAge(reading.daeun,observationFit.modeledAgeYears):null;
  const layers={
   daeun:{
    status:!selected?'not-selected':chosen?'selected-reference':'withheld',
-   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit:daeunObservationFit(chosenBounds,reading.birthClock?.utc,timing.observationUtc),
+   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{

@@ -421,26 +421,36 @@ export function compareDaeunDirections(birth){
   conditions:complete?conditions:[]};
 }
 
-/** Compare the modeled age against both exact-clock sequences, without choosing a direction. */
-export function daeunPeriodsAtAge(comparison,ageYears){
+function validateDaeunAge(ageYears){
  if(!Number.isFinite(ageYears)||ageYears<0)throw new RangeError('Modeled age must be a finite nonnegative number');
- if(comparison?.status!=='shared-anchor'||!['forward','reverse'].every(direction=>
-  comparison[direction]?.periods.length>0&&comparison[direction].periods.every(period=>Number.isFinite(period.startsAtAgeYears)))){
-  return {ageYears,status:'birth-time-required',forward:null,reverse:null};
- }
- function at(periods){
-  const first=periods[0].startsAtAgeYears;
-  const end=first+10*periods.length;
-  if(ageYears<first)return {status:'before-first',order:null,pillar:null,startAgeYears:first,endAgeYearsExclusive:null};
-  if(ageYears>=end)return {status:'after-coverage',order:null,pillar:null,startAgeYears:null,endAgeYearsExclusive:end};
-  const i=periods.findLastIndex(period=>period.startsAtAgeYears<=ageYears);
-  const period=periods[i];
-  return {status:'active',order:period.order,pillar:period.pillar,startAgeYears:period.startsAtAgeYears,
-   endAgeYearsExclusive:periods[i+1]?.startsAtAgeYears??end};
- }
- return {ageYears,status:'compared',forward:at(comparison.forward.periods),reverse:at(comparison.reverse.periods)};
+}
+function hasExactDaeunAges(layer){
+ return layer?.periods?.length>0&&layer.periods.every(period=>Number.isFinite(period.startsAtAgeYears));
 }
 
+/** Locate an age in one explicitly supplied Daeun sequence. Intervals are start-inclusive. */
+export function daeunPeriodAtAge(layer,ageYears){
+ validateDaeunAge(ageYears);
+ if(!hasExactDaeunAges(layer))return {status:'birth-time-required',order:null,pillar:null,startAgeYears:null,endAgeYearsExclusive:null};
+ const {periods}=layer;
+ const first=periods[0].startsAtAgeYears;
+ const end=first+10*periods.length;
+ if(ageYears<first)return {status:'before-first',order:null,pillar:null,startAgeYears:first,endAgeYearsExclusive:null};
+ if(ageYears>=end)return {status:'after-coverage',order:null,pillar:null,startAgeYears:null,endAgeYearsExclusive:end};
+ const i=periods.findLastIndex(period=>period.startsAtAgeYears<=ageYears);
+ const period=periods[i];
+ return {status:'active',order:period.order,pillar:period.pillar,startAgeYears:period.startsAtAgeYears,
+  endAgeYearsExclusive:periods[i+1]?.startsAtAgeYears??end};
+}
+
+/** Compare the modeled age against both exact-clock sequences, without choosing a direction. */
+export function daeunPeriodsAtAge(comparison,ageYears){
+ validateDaeunAge(ageYears);
+ if(comparison?.status!=='shared-anchor'||!['forward','reverse'].every(direction=>hasExactDaeunAges(comparison[direction]))){
+  return {ageYears,status:'birth-time-required',forward:null,reverse:null};
+ }
+ return {ageYears,status:'compared',forward:daeunPeriodAtAge(comparison.forward,ageYears),reverse:daeunPeriodAtAge(comparison.reverse,ageYears)};
+}
 export const SEUN_PROFILE='kr-seun-ipchun-year-overlay@1';
 function seunLayer(pillars,year){
   if(year===null)return null;
