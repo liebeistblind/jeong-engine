@@ -1372,6 +1372,8 @@ function dailySignalChange(view){
  if(view.changedAtBoth.length){
   const detail=node('details',null,'tg-trace');detail.dataset.sameLocationChanges='true';
   detail.append(node('summary','Changed evidence at locations active both times'));
+  const lesson=node('a','See a worked example with the same score and locations','theory-link');lesson.href='ilun.html#changed-rule-evidence';
+  const lessonLine=node('p');lessonLine.append(lesson);detail.append(lessonLine);
   const list=node('ul');
   for(const p of view.changedAtBoth){
    const row=node('li',positionName(p.position)+' '+p.axis+(p.changedRules?' has different matching rules.':' has different signs under the same rule.'));

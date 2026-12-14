@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dailySignalFor} from './daily-signal.mjs';
+import {compareDailySignals,dailySignalFor} from './daily-signal.mjs';
 import {chart,compareTimingEndpoints} from './index.mjs';
 
 test('Contrasting structural rules on one axis count once and retain both labels',()=>{
@@ -62,4 +62,16 @@ test('Same daily total and matched locations can retain different sign and rule 
  assert.deepEqual(year.b.rules.map(x=>x.id),['six-clash']);
  assert.deepEqual(compareTimingEndpoints(birth,a,a).dailySignal.changedAtBoth,[]);
  assert.ok(compareTimingEndpoints({...birth,birthTime:''},a,b).dailySignal.changedAtBoth.every(x=>x.position!=='hour'));
+});
+
+test('Different branches can use the same rule at the same known location even without an overall score',()=>{
+ const natal={month:{branch:'Ja'}};
+ const a=dailySignalFor(natal,{stem:'Gap',branch:'Sin'});
+ const b=dailySignalFor(natal,{stem:'Gap',branch:'Jin'});
+ const view=compareDailySignals(a,b);
+ assert.equal(view.delta,null);
+ assert.deepEqual(view.changedAtBoth,[{position:'month',axis:'branch',changedRules:false,
+  a:{natal:'Ja',observed:'Sin',rules:[{id:'half-combination',label:'Half combination'}]},
+  b:{natal:'Ja',observed:'Jin',rules:[{id:'half-combination',label:'Half combination'}]},
+ }]);
 });
