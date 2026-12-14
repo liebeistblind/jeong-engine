@@ -1,4 +1,4 @@
-import {chart,ZONES,compareSharedPositions} from './index.mjs';
+import {chart,ZONES,compareSharedPositions,compareParallelPositions} from './index.mjs';
 import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 import {CLASH_LENS_LABELS,readClashLens,reflectionForClash} from './clash-context-lenses.mjs';
@@ -104,6 +104,8 @@ const zones=document.querySelector('#zones');
 for(const zone of ZONES){const option=el('option',zone);option.value=zone;zones.append(option);}
 const pairA=document.querySelector('#shared-position-a'),pairB=document.querySelector('#shared-position-b');
 const pairResult=document.querySelector('#shared-position-result');
+const parallelLab=document.querySelector('#parallel-position-lab');
+const parallelResult=document.querySelector('#parallel-position-result');
 let savedA,savedB;
 function renderSelectedPair(){
  pairResult.replaceChildren();
@@ -112,20 +114,37 @@ function renderSelectedPair(){
   return;
  }
  const pair=compareSharedPositions(savedA.value,pairA.value,savedB.value,pairB.value);
+ renderPairEvidence(pair,pairResult);
+}
+function renderPairEvidence(pair,container){
  const rec=p=>p.pillar?.pillar??(p.status==='ambiguous'?'Candidates disagree':'Unknown');
- pairResult.append(el('p','A '+pair.left.position+': '+rec(pair.left)+' · B '+pair.right.position+': '+rec(pair.right)));
+ container.append(el('p','A '+pair.left.position+': '+rec(pair.left)+' · B '+pair.right.position+': '+rec(pair.right)));
  if(pair.status==='withheld'){
-  pairResult.append(el('p','Comparison withheld: a selected position is not known.'));
+  container.append(el('p','Comparison withheld: a selected position is not known.'));
  }else if(pair.status==='no-supported-match'){
-  pairResult.append(el('p','No supported pair match at these positions.'));
+  container.append(el('p','No supported pair match at these positions.'));
  }else{
   const rows=el('dl');
   for(const [title,items] of [['Structural matches',pair.structural],['Symbolic markers',pair.symbolic]]){
    rows.append(el('dt',title),el('dd',items.map(x=>x.label+' ('+x.leftSign+' / '+x.rightSign+')').join('; ')||'None'));
   }
-  pairResult.append(rows);
+  container.append(rows);
  }
 }
+function renderParallel(){
+ if(!parallelLab.open)return;
+ parallelResult.replaceChildren();
+ if(!savedA?.value||!savedB?.value){
+  parallelResult.append(el('p','Resolve the chart input before comparing positions.'));
+  return;
+ }
+ for(const [position,pair] of Object.entries(compareParallelPositions(savedA.value,savedB.value))){
+  const card=el('article');card.className='study-card '+position;
+  card.append(el('h3',position[0].toUpperCase()+position.slice(1)+' in both charts'));
+  renderPairEvidence(pair,card);parallelResult.append(card);
+ }
+}
+parallelLab.addEventListener('toggle',renderParallel);
 pairA.addEventListener('change',renderSelectedPair);
 pairB.addEventListener('change',renderSelectedPair);
 function render(){
@@ -133,6 +152,7 @@ function render(){
  savedA=readChart(a);savedB=readChart(b);
  document.querySelector('#result').replaceChildren(panel(a,'A',savedA),panel(b,'B',savedB));
  renderSelectedPair();
+ renderParallel();
  syncCustomStatus();
  if(customCharts.A||customCharts.B){
   shareLink.hidden=true;shareLink.removeAttribute('href');

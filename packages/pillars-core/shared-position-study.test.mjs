@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chart} from './index.mjs';
 import {CLASH_PRESETS} from './clash-context-presets.mjs';
-import {compareSharedPositions} from './shared-position-study.mjs';
+import {compareSharedPositions,compareParallelPositions} from './shared-position-study.mjs';
 
 const a=chart({birthDate:'1994-03-18',birthTime:'10:10'});
 const b=chart({birthDate:'1994-03-24',birthTime:'18:10'});
@@ -87,4 +87,20 @@ test('Swapping any two preset endpoints preserves evidence but not its assignmen
  assert.equal(matched+empty+withheld,576);
  assert.equal(withheld,47);
  assert.ok(matched&&empty);
+});
+
+test('Parallel study compares the four like-named positions without scoring an unresolved hour',()=>{
+ const a=chart({birthDate:'1994-03-24',birthTime:'10:10',zone:'Asia/Seoul'});
+ const b=chart({birthDate:'1994-03-12',zone:'Asia/Seoul'});
+ const report=compareParallelPositions(a,b);
+ assert.deepEqual(Object.keys(report),['year','month','day','hour']);
+ for(const [position,row] of Object.entries(report)){
+  assert.deepEqual(row,compareSharedPositions(a,position,b,position));
+ }
+ assert.equal(report.hour.status,'withheld');
+ assert.deepEqual(report.hour.structural,[]);
+ assert.equal(report.year.status,'no-supported-match');
+ const disputed=chart({birthDate:'2024-03-05',zone:'Asia/Seoul'});
+ assert.equal(compareParallelPositions(disputed,b).month.status,'withheld');
+ assert.equal(compareParallelPositions(disputed,b).month.left.status,'ambiguous');
 });

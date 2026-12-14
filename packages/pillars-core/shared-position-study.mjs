@@ -31,3 +31,8 @@ export function compareSharedPositions(a, aPosition, b, bPosition) {
  }
  return {...source,status:structural.length||symbolic.length?'compared':'no-supported-match',structural,symbolic};
 }
+
+/** Compare only equivalent named positions; there is no whole-chart result. */
+export function compareParallelPositions(a,b){
+ return Object.fromEntries([...positions].map(position=>[position,compareSharedPositions(a,position,b,position)]));
+}
