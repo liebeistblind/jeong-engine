@@ -68,4 +68,34 @@ theorem unresolved_position_without_match_is_undetermined
     visibleStatus target positions = .undetermined := by
   simp [visibleStatus, h, hMissing]
 
+def stateCode : Visibility → Nat
+  | .visible => 1
+  | .notVisible => 0
+  | .undetermined => 2
+
+-- Ternary roles at Year, Month, Day, Hour: different, same, or unknown.
+def observations (target : Stem) (pattern : Nat) : List (Option Stem) :=
+  (List.range 4).map fun i =>
+    match (pattern / (3 ^ i)) % 3 with
+    | 0 => some ⟨(target.val + 1) % 10, by omega⟩
+    | 1 => some target
+    | _ => none
+
+def matchMask (target : Stem) (positions : List (Option Stem)) : Nat :=
+  ((List.range positions.length).filterMap fun i =>
+    if (positions[i]?).join = some target then some (2 ^ i) else none).sum
+
 end JeongHidden
+
+def main : IO Unit := do
+  for branch in List.finRange 12 do
+    for slotId in List.range 3 do
+      let slot := (JeongHidden.slotList branch)[slotId]?.join
+      let stemId := slot.map (fun s => toString s.val) |>.getD "-"
+      IO.println s!"slot,{branch.val},{slotId},{stemId}"
+      if let some stem := slot then
+        for pattern in List.range 81 do
+          let positions := JeongHidden.observations stem pattern
+          let status := JeongHidden.stateCode (JeongHidden.visibleStatus stem positions)
+          let mask := JeongHidden.matchMask stem positions
+          IO.println s!"case,{branch.val},{slotId},{pattern},{status},{mask}"
