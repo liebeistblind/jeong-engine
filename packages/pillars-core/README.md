@@ -36,7 +36,16 @@
 
 `hiddenStemsFor(branch)` returns stem identities and named roster roles. The optional chart layer `hiddenStems` includes the profile, branch by position, and stems by position; unknown positions stay null and ambiguous charts have no selected layer. This does not modify `summary`; the separate Ten Gods layer reads these identities without weighing them.
 
-The base calendar returns four pillars, visible phases, and the Yin–Yang tally. Rule layers are reported separately. Optional `daeunDirection` and `seunYear` inputs return respectively a decade sequence and a structural annual comparison. They do not score a person or predict outcomes. English names appear first; the canonical Chinese characters identify the same signs.
+The base calendar returns four pillars, visible phases, and the Yin–Yang tally. Rule layers are reported separately. The optional period inputs do not modify the selected natal pillars:
+
+| Input | Independent layer |
+| --- | --- |
+| `daeunDirection` | Ten decade pillars, with an estimated starting age when birth time supports it. |
+| `seunYear` | One year beginning at Ipchun. |
+| `wolunYear`, `wolunOrdinal` | A numbered solar-month interval within an Ipchun cycle, with precise inclusive start and exclusive end. |
+| `ilunDate`, optional `ilunTime`, `ilunFold` | The day pillar at an observation in the selected zone and day convention. A blank time is stated local noon; repeated clocks require an occurrence. |
+
+The period Cheonbok comparison uses the natal day stem and period branch. It is withheld when the natal chart is unresolved and is not added to the natal list. Observed cycles, named rules, and traditional terms do not score a person or predict an outcome. English names appear first; the original characters identify the same signs.
 
 ```sh
 npm ci
@@ -61,7 +70,7 @@ Supported `chart()` inputs: Gregorian civil date, 1901–2099; seven named time 
 
 Package is kept private in npm metadata only to prevent accidental registry publication; the code is publicly available in this repository under MIT. Use Node 22 or newer.
 
-Run `npm run build` here to regenerate the GitHub Pages calculator bundle. Astronomy Engine's license notice is retained in the bundle.
+Run `npm run build` here to regenerate both browser bundles; Astronomy Engine's license notice is retained. The test suite checks reproducibility of the Lab bundle and includes actual calendar dates for positive, competing, absent and unknown evidence. The Lab's `studyClashContext(pillars, first, second)` is defined in [clash-context.mjs](clash-context.mjs). It does not alter a calculated chart, assigns no score and returns a separate prompt only when its narrow structural profile allows it.
 
 ### Korean lunar date converter
 
