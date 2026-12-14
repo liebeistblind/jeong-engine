@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+const site=new URL('../../docs/',import.meta.url);
+const read=path=>readFile(new URL(path,site),'utf8');
+
+test('Result teaching links point to the exact worked chapter sections',async()=>{
+ const script=await read('calculator.bundle.js');
+ for(const [path,anchor] of [['ilun.html','activation-score'],['relationship-temperature.html','worked']]){
+  assert.ok(script.includes(path+'#'+anchor),'Missing link from bundled UI to '+path);
+  const chapter=await read(path);
+  assert.equal(chapter.split('id="'+anchor+'"').length-1,1,'Missing or repeated chapter fragment');
+ }
+});
+
+test('The worked chapters can return to their own calculator results',async()=>{
+ const calc=await read('calculator.html');
+ for(const [page,anchors] of [
+  ['ilun.html',['ilun-layer','daily-calendar-layer']],
+  ['relationship-temperature.html',['relationship-panel']],
+ ]){
+  const source=await read(page);
+  for(const id of anchors){
+   assert.ok(source.includes('href="calculator.html#'+id+'"'));
+   assert.equal(calc.split('id="'+id+'"').length-1,1,'Missing or repeated calculator anchor: '+id);
+  }
+ }
+});
