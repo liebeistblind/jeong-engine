@@ -62,3 +62,31 @@ test('Date-only cutoff and resolved cutoff differ when the organizer clock rolls
  assert.equal(exact.utc,'2010-11-07T03:00:00.000Z');
  assert.equal(closed.reason,'unavailable-date');
 });
+test('A historical fifteen-minute advance still compares adjacent actual instants',()=>{
+ const zone='Asia/Kathmandu',readyFrom='1986-01-01',readyTime='00:15';
+ const run=(day,time)=>reviewCandidateDates(birth,{start:day,end:day,time,zone,readyFrom,readyTime});
+ const before=run('1985-12-31','23:59'),at=run(readyFrom,readyTime),after=run(readyFrom,'00:16');
+ assert.equal(before.rows[0].reason,'readiness-before-time');
+ assert.equal(before.rows[0].utc,'1985-12-31T18:29:00.000Z');
+ assert.equal(before.rows[0].excludedStartClock.offsetSeconds,19800);
+ assert.equal(at.plan.readyClock.utc,'1985-12-31T18:30:00.000Z');
+ assert.equal(at.plan.readyClock.offsetSeconds,20700);
+ assert.equal(at.rows[0].utc,at.plan.readyClock.utc);
+ assert.equal(at.rows[0].status,'reviewed');
+ assert.equal(after.rows[0].utc,'1985-12-31T18:31:00.000Z');
+ assert.equal(after.rows[0].status,'reviewed');
+ const gap=reviewCandidateDates(birth,{start:readyFrom,end:readyFrom,time:'00:14',zone,readyFrom,readyTime});
+ assert.equal(gap.rows[0].reason,'clock-gap');
+ assert.throws(()=>reviewCandidateDates(birth,{start:readyFrom,end:readyFrom,time:'00:15',zone,readyFrom,readyTime:'00:14'}),/ready time did not occur/);
+});
+
+test('A known too-early start is not held open by an unknown end occurrence',()=>{
+ const common={...repeated,time:'00:30',windowEnd:'01:50',endFold:'',readyFold:'earlier'};
+ const [unready]=reviewCandidateDates(birth,common).rows;
+ assert.equal(unready.reason,'readiness-before-time');
+ assert.equal(unready.fit.status,'outside-plan');
+ const [unknownEnd]=reviewCandidateDates(birth,{...common,readyTime:'00:30'}).rows;
+ assert.equal(unknownEnd.fit.status,'confirm-clock');
+ assert.deepEqual(unknownEnd.fit.needs.map(item=>item.id),['end-clock-ambiguous']);
+ assert.equal(unknownEnd.fit.reasons[0].id,'readiness-after-time');
+});
