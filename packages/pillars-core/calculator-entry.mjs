@@ -27,6 +27,31 @@ function card(key,p){
  }
  return h;
 }
+function renderBirthClock(info){
+ const panel=get('birth-clock-trace');
+ const rows=get('birth-clock-fields');
+ rows.replaceChildren();
+ const add=(key,value)=>rows.append(node('dt',key),node('dd',value));
+ add('Recorded local date',info.civilDate);
+ add('Recorded local time',info.civilTime??'Unknown (not entered)');
+ add('Time zone',info.zone);
+ if(info.status==='resolved'){
+  const seconds=Math.abs(info.utcOffsetSeconds);
+  const clock=[Math.floor(seconds/3600),Math.floor(seconds%3600/60)];
+  if(seconds%60)clock.push(seconds%60);
+  const offset='UTC'+(info.utcOffsetSeconds<0?'−':'+')+clock.map(x=>String(x).padStart(2,'0')).join(':');
+  add('UTC offset used',offset);
+  add('Resolved UTC instant',info.utc.replace('T',' ').replace('.000Z',' UTC'));
+  if(info.selectedOccurrence)add('Repeated local time',info.selectedOccurrence==='earlier'?'Earlier occurrence':'Later occurrence');
+ }else{
+  add('UTC instant and offset','Not selected without a birth time.');
+ }
+ add('Day pillar boundary',info.thresholdLocal==='23:00'?'23:00 (next day’s pillar)':'00:00 (midnight)');
+ if(info.dayPillarDate&&info.dayPillarDate!==info.civilDate)add('Date used for the Day Pillar',info.dayPillarDate);
+ add('Longitude / solar-time correction','Not applied.');
+ panel.hidden=false;
+}
+
 function counts(id,values){
  get(id).replaceChildren(...Object.entries(values).map(([k,v])=>{
    const d=node('div');d.append(node('dt',k),node('dd',v));return d;
@@ -1046,6 +1071,7 @@ function unknownClockDetails(trace,zone){
 function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
+ get('birth-clock-trace').hidden=true;get('birth-clock-fields').replaceChildren();
  const lunarTrace=get('lunar-conversion');lunarTrace.hidden=true;lunarTrace.textContent='';
  pills.replaceChildren();distribution.hidden=true;
  get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();get('hidden-coverage').hidden=true;
@@ -1086,6 +1112,7 @@ function update(){
   }
   lunarTrace.replaceChildren(dates);
   lunarTrace.hidden=false;
+  renderBirthClock(result.birthClock);
   get('birth-date').value=input.birthDate;
   get('birth-time').value=input.birthTime;
   status.textContent=result.note;
