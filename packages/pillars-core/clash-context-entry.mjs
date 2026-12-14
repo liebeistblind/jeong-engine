@@ -1,6 +1,7 @@
 import {chart,ZONES} from './index.mjs';
 import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
+import {CLASH_LENS_LABELS,readClashLens,reflectionForClash} from './clash-context-lenses.mjs';
 const names={
  'repeat-and-connection-share-an-endpoint':'Repeat and connection meet at one position',
  'repeat-and-connection-sit-on-separate-endpoints':'Repeat and connection meet different positions',
@@ -45,7 +46,10 @@ const panel=(item,num)=>{
   for(const item of result.evidence.outsideFocus)list.append(el('li',summary([item])));
   context.append(list);a.append(context);
  }
- if(result.question)a.append(el('h4','Question to explore'),el('p',result.question));
+ const reflection=reflectionForClash(result,document.querySelector('#lens').value);
+ if(reflection){
+  a.append(el('h4','Question to explore'),el('p',reflection.text));
+ }
  else if(result.status==='withheld')a.append(el('p','Known structure remains visible where available. Missing information can change the interpretation, so no reflection question is selected.'));
  if(result.reason==='unknown-position-can-change-context'){
   const alternatives=compareUnknownHourBranches(c.pillars,...selected);
@@ -69,6 +73,9 @@ for(const sel of [first,second])for(const [id,item] of Object.entries(CLASH_PRES
 }
 const shared=readClashPresetSearch(location.search), focus=document.querySelector('#focus');
 first.value=shared.a;second.value=shared.b;focus.value=shared.focus;
+const lens=document.querySelector('#lens');
+for(const [id,label] of Object.entries(CLASH_LENS_LABELS)){const option=el('option',label);option.value=id;lens.append(option);}
+lens.value=readClashLens(location.search);
 const shareLink=document.querySelector('#study-share'), shareNote=document.querySelector('#study-share-note');
 let customInput=null;
 const customForm=document.querySelector('#custom-chart');
@@ -80,7 +87,7 @@ function render(){
   shareLink.hidden=true;shareLink.removeAttribute('href');
   shareNote.textContent='Sharing is available for the example charts only. Custom birth input is not included in any link.';
  }else{
-  const query=encodeClashPresetSearch(first.value,second.value,focus.value);
+  const query=encodeClashPresetSearch(first.value,second.value,focus.value,lens.value);
   if(query){
    shareLink.href=location.pathname+'?'+query+'#lab';
    shareLink.hidden=false;
@@ -90,7 +97,8 @@ function render(){
 }
 first.addEventListener('change',render);
 second.addEventListener('change',()=>{customInput=null;render();});
-document.querySelector('#focus').addEventListener('change',render);
+focus.addEventListener('change',render);
+lens.addEventListener('change',render);
 customForm.addEventListener('submit',event=>{
  event.preventDefault();
  customInput={name:'Custom date',...Object.fromEntries(new FormData(customForm))};

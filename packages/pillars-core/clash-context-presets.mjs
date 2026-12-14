@@ -1,3 +1,4 @@
+import {CLASH_LENS_LABELS} from './clash-context-lenses.mjs';
 export const CLASH_PRESETS=Object.freeze({
  'same-endpoint':Object.freeze({name:'24 March 1994 · 18:10',birthDate:'1994-03-24',birthTime:'18:10'}),
  'split-endpoints':Object.freeze({name:'12 March 1994 · 06:10',birthDate:'1994-03-12',birthTime:'06:10'}),
@@ -16,7 +17,8 @@ export function readClashPresetSearch(search){
   focus:pairs.has(s.get('focus'))?s.get('focus'):defaults.focus};
 }
 
-export function encodeClashPresetSearch(a,b,focus){
+export function encodeClashPresetSearch(a,b,focus,lens='general'){
  if(!Object.hasOwn(CLASH_PRESETS,a)||!Object.hasOwn(CLASH_PRESETS,b)||!pairs.has(focus))return null;
- return new URLSearchParams({a,b,focus}).toString();
+ if(!Object.hasOwn(CLASH_LENS_LABELS,lens))return null;
+ return new URLSearchParams(lens==='general'?{a,b,focus}:{a,b,focus,lens}).toString();
 }
