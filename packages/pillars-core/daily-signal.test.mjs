@@ -47,3 +47,19 @@ test('Adjacent Ilun highlights can shift without changing their total score',()=
  assert.equal(partial.delta,null);
  assert.ok(partial.positions.some(x=>x.status==='withheld'&&x.position==='hour'));
 });
+
+test('Same daily total and matched locations can retain different sign and rule evidence',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const a={date:'2024-02-01'},b={date:'2024-02-10'};
+ const signal=compareTimingEndpoints(birth,a,b).dailySignal;
+ assert.equal(signal.delta,0);
+ assert.equal(signal.a.score,3);assert.equal(signal.b.score,3);
+ assert.ok(signal.positions.every(x=>x.status==='at-both'||x.status==='neither'));
+ assert.deepEqual(signal.changedAtBoth.map(x=>[x.position,x.axis]),[['year','branch'],['month','branch'],['day','branch']]);
+ const [year]=signal.changedAtBoth;
+ assert.deepEqual([year.a.observed,year.b.observed,year.changedRules],['Mi','Jin',true]);
+ assert.deepEqual(year.a.rules.map(x=>x.id),['six-break','punishment-pair']);
+ assert.deepEqual(year.b.rules.map(x=>x.id),['six-clash']);
+ assert.deepEqual(compareTimingEndpoints(birth,a,a).dailySignal.changedAtBoth,[]);
+ assert.ok(compareTimingEndpoints({...birth,birthTime:''},a,b).dailySignal.changedAtBoth.every(x=>x.position!=='hour'));
+});

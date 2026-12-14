@@ -27,13 +27,23 @@ export function dailySignalFor(natal,period){
 export function compareDailySignals(a,b){
  const summary=({score,activated,confirmed,possible})=>({score,activated,confirmed,possible});
  const right=new Map(b.checks.map(row=>[row.position+':'+row.axis,row]));
+ const changedAtBoth=[];
  const positions=a.checks.map(row=>{
   const other=right.get(row.position+':'+row.axis);
   const {position,axis}=row;
   if(row.status==='withheld'||!other||other.status==='withheld')return {position,axis,status:'withheld'};
   const first=row.status==='active',second=other.status==='active';
+  if(first&&second){
+   const beforeIds=[...new Set(row.matches.map(x=>x.id))].sort();
+   const afterIds=[...new Set(other.matches.map(x=>x.id))].sort();
+   const changedRules=beforeIds.join('/')!==afterIds.join('/');
+   if(changedRules||row.observed!==other.observed||row.natal!==other.natal){
+    const evidence=entry=>({natal:entry.natal,observed:entry.observed,rules:entry.matches});
+    changedAtBoth.push({position,axis,changedRules,a:evidence(row),b:evidence(other)});
+   }
+  }
   return {position,axis,status:first?(second?'at-both':'only-a'):(second?'only-b':'neither')};
  });
  const delta=a.score===null||b.score===null?null:b.score-a.score;
- return {a:summary(a),b:summary(b),delta,positions};
+ return {a:summary(a),b:summary(b),delta,positions,changedAtBoth};
 }
