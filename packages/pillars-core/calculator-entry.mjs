@@ -127,12 +127,10 @@ function renderNatalBasics(reading){
  panel.hidden=false;
 }
 
-function renderBirthClock(info){
- const panel=get('birth-clock-trace');
- const rows=get('birth-clock-fields');
+function renderBirthClockFields(info,rows,dateLabel='Recorded local date'){
  rows.replaceChildren();
  const add=(key,value)=>rows.append(node('dt',key),node('dd',value));
- add('Recorded local date',info.civilDate);
+ add(dateLabel,info.civilDate);
  add('Recorded local time',info.civilTime??'Unknown (not entered)');
  add('Time zone',info.zone);
  if(info.status==='resolved'){
@@ -158,7 +156,10 @@ function renderBirthClock(info){
  }else if(info.clockBasis==='unknown-clock'){
   add('Longitude / solar-time correction','Not applied because the birth time is unknown.');
  }else add('Longitude / solar-time correction','Not applied.');
- panel.hidden=false;
+}
+function renderBirthClock(info){
+ renderBirthClockFields(info,get('birth-clock-fields'));
+ get('birth-clock-trace').hidden=false;
 }
 
 const dailyMonth=get('daily-calendar-month');
@@ -2305,6 +2306,19 @@ function displayRelationshipRoles(roles){
  return block;
 }
 
+function showRelationshipBirthClocks(clocks){
+ const details=node('details',null,'tg-trace');details.id='relationship-clock-traces';
+ details.append(node('summary','Check the birth clock for each chart'),
+  node('p','Each chart uses its own zone and clock convention. The recorded civil instant and its Day or Hour reference can differ after an optional longitude correction. These fields explain the calculation, not the relationship.','marker-lens'));
+ const cards=node('div',null,'hidden-pillars');
+ for(const key of ['a','b']){
+  const card=node('section',null,'hidden-card');card.dataset.relationshipClock=key;
+  const rows=node('dl',null,'hidden-roles');
+  renderBirthClockFields(clocks[key],rows,'Gregorian date used');
+  card.append(node('h4','Chart '+key.toUpperCase()),rows);cards.append(card);
+ }
+ details.append(cards);return details;
+}
 function showRelationshipPositionRoles(positions){
  const box=node('details',null,'tg-trace');box.id='relationship-position-roles';
  box.append(node('summary','Trace Ten Gods across all four positions'),
@@ -2605,7 +2619,7 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  relationshipResults.append(showRelationshipPairCoverage(r.coverage),more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
+  relationshipResults.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage),more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 

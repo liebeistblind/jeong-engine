@@ -49,3 +49,4 @@
  #layered-timing-results .birth-date-pair dt{overflow-wrap:anywhere}
  #layered-timing-results .birth-date-pair dd:not(:last-child){margin-bottom:.3rem}
 }
+@media(max-width:480px){#relationship-clock-traces .hidden-pillars{grid-template-columns:minmax(0,1fr)}}
