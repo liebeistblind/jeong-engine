@@ -442,3 +442,30 @@ test('Ilun compares with Seun and Wolun independently, excluding the selected re
  assert.deepEqual(partial.groups.find(g=>g.id==='three-harmony').neededPeriodSigns,{minimum:1,maximum:2});
  assert.deepEqual(partial.coverage,{checked:3,total:4});
 });
+
+test('Concurrent daily comparisons retain different natal witnesses and only the additional signs',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const {seun,wolun}=analyzeTimingLayers(input,{date:'2024-02-14',time:'12:00'}).dailySolarGroups;
+ assert.deepEqual(seun.groups.map(({id,addedBy,anchors})=>({id,addedBy,anchors})),[
+  {id:'three-harmony',addedBy:['seun','ilun'],anchors:[{position:'day',sign:'Ja'}]},
+ ]);
+ assert.deepEqual(wolun.groups.map(({id,addedBy,anchors})=>({id,addedBy,anchors})),[
+  {id:'punishment-trio',addedBy:['ilun'],anchors:[{position:'hour',sign:'Sa'}]},
+ ]);
+ assert.deepEqual(wolun.groups[0].neededPeriodSigns,{minimum:1,maximum:1});
+ assert.equal(wolun.groups[0].status,'one-daily-context-layer-suffices');
+});
+
+test('Daily comparisons change their solar branch at the term without advancing Ilun',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const at=(date,time)=>analyzeTimingLayers(input,{date,time}).dailySolarGroups;
+ const before=at('2024-08-07','09:09'),after=at('2024-08-07','09:10');
+ assert.deepEqual(after.seun,before.seun);
+ assert.deepEqual(before.wolun.observed,{wolun:'Mi',ilun:'Myo'});
+ assert.deepEqual(after.wolun.observed,{wolun:'Sin',ilun:'Myo'});
+ const annualBefore=at('2024-02-04','17:26'),annualAfter=at('2024-02-04','17:28');
+ assert.deepEqual(annualBefore.seun.observed,{seun:'Myo',ilun:'Sul'});
+ assert.deepEqual(annualAfter.seun.observed,{seun:'Jin',ilun:'Sul'});
+ assert.deepEqual(annualBefore.wolun.observed,{wolun:'Chuk',ilun:'Sul'});
+ assert.deepEqual(annualAfter.wolun.observed,{wolun:'In',ilun:'Sul'});
+});
