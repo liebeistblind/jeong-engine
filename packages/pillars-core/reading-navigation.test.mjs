@@ -37,3 +37,14 @@ test('The Ilun chapter documents the explicitly local-noon today shortcut',async
  assert.ok(source.includes('<b>Calculate today at local noon</b>'));
  assert.ok(source.includes('February 29 in New York'));
 });
+
+test('The month-boundary lesson separates role examples and points to their exact explanations',async()=>{
+ const [month,roles]=await Promise.all([read('wolun.html'),read('ten-gods.html')]);
+ const worked=month.split('id="next-boundary"')[1]?.split('</section>')[0]??'';
+ assert.match(worked,/Water still restrains Fire/);
+ assert.match(worked,/Water generating Wood/);
+ for(const id of ['direct-wealth','indirect-wealth','hurting-officer','eating-god']){
+  assert.ok(worked.includes('href="ten-gods.html#'+id+'"'));
+  assert.equal(roles.split('id="'+id+'"').length-1,1);
+ }
+});
