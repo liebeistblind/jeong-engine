@@ -230,3 +230,19 @@ test('Pair coverage distinguishes a negative check from an unresolved chart posi
  assert.deepEqual(reversed.unchecked.map(x=>[x.b,x.a]),c.unchecked.map(x=>[x.a,x.b]));
  assert.deepEqual(analyzeRelationship(a,{...b,birthTime:''},'friends').coverage,coverage);
 });
+
+test('A symbolic-only pair appears as checked with a match but never enters the temperature cues',()=>{
+ const r=analyzeRelationship(a,b);
+ const pair=pick(r,'year','hour');
+ assert.deepEqual(pair.branch.symbolic.map(x=>x.id),['wonjin','gwimun']);
+ assert.deepEqual(pair.branch.structural,[]);
+ assert.equal(pair.stem.status,'no-supported-match');
+ const listed=r.coverage.categories['checked-match'].find(x=>x.a==='year'&&x.b==='hour');
+ assert.deepEqual(listed.axes,{stem:'no-supported-match',branch:'matched'});
+ for(const cue of [...r.temperature.cues.warmth,...r.temperature.cues.adjustment]){
+  assert.equal(cue.positions.some(p=>p.a==='year'&&p.b==='hour'),false);
+ }
+ const hiddenHour=analyzeRelationship(a,{...b,birthTime:''});
+ assert.equal(hiddenHour.coverage.categories.unchecked.some(x=>x.a==='year'&&x.b==='hour'),true);
+ assert.equal(hiddenHour.coverage.categories['checked-no-match'].some(x=>x.a==='year'&&x.b==='hour'),false);
+});
