@@ -1454,8 +1454,8 @@ function timingEndpointComparison(input){
    status.textContent='Observations compared. Manual overlays are unchanged.';
    }catch(error){
    status.textContent=error.message;
-   const field=error.message.includes('local clock time did not occur')?time:
-    error.message.includes('local time occurred twice')?fold:null;
+   const field=error.code==='clock-gap'?time:
+    error.code==='clock-ambiguous'?fold:null;
    if(field){field.setAttribute('aria-invalid','true');field.focus();}
   }
  });

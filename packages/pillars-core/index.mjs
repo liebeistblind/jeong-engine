@@ -43,6 +43,13 @@ const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,cal
 const termCache=new Map();
 export const CORE_VERSION='0.93.0';
 export class ChartInputError extends Error {}
+export class CivilClockError extends ChartInputError {
+ constructor(code,message){
+  super(message);
+  this.name='CivilClockError';
+  this.code=code;
+ }
+}
 const fail=m=>{throw new ChartInputError(m);};
 export function readCivil(date,time='00:00'){
   if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<'1901-01-01'||date>'2099-12-31') fail('Use a Gregorian date from 1901 through 2099.');
@@ -71,8 +78,8 @@ export function utcOptions(date,time,zone){
 }
 function instant(date,time,zone,fold=''){
   const options=utcOptions(date,time,zone);
-  if(!options.length) fail('This local clock time did not occur because of a time-zone transition.');
-  if(options.length>1&&!['earlier','later'].includes(fold)) fail('This local time occurred twice. Choose an earlier or later offset.');
+  if(!options.length) throw new CivilClockError('clock-gap','This local clock time did not occur because of a time-zone transition.');
+  if(options.length>1&&!['earlier','later'].includes(fold)) throw new CivilClockError('clock-ambiguous','This local time occurred twice. Choose an earlier or later offset.');
   return fold==='later'?options.at(-1):options[0];
 }
 export function solarTerms(year){
