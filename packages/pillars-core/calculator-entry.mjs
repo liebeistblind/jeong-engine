@@ -33,11 +33,19 @@ function counts(id,values){
  }));
 }
 function renderHidden(info){
- const list=get('hidden-pillars');
+ const list=get('hidden-pillars'), coverage=get('hidden-coverage');
+ if(info.positionStatus){
+  coverage.hidden=false;
+  coverage.textContent='Only branches shared by every candidate reveal their Hidden Stems. The rest of the chart is unresolved.';
+ }
  for (const [position,stems] of Object.entries(info.byPillar)){
   const block=node('article',null,'hidden-card '+position);
   const title=node('h3',position);
-  if(!stems){block.append(title,node('p','Birth hour unknown.'));list.append(block);continue;}
+  if(!stems){
+   block.append(title,node('p',info.positionStatus?.[position]==='ambiguous'?
+    'Candidates give different branches. Hidden Stems withheld.':'Birth hour unknown.'));
+   list.append(block);continue;
+  }
   const branch=info.branches[position];
   const heading=node('a',branch);
   heading.href='hidden-stems.html#hidden-'+branch.toLowerCase();
@@ -589,7 +597,7 @@ function update(){
  const trace=get("calendar-trace"); trace.hidden=true;
  const lunarTrace=get('lunar-conversion');lunarTrace.hidden=true;lunarTrace.textContent='';
  pills.replaceChildren();distribution.hidden=true;
- get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();
+ get('hidden-layer').hidden=true;get('hidden-pillars').replaceChildren();get('hidden-coverage').hidden=true;
  get('ten-gods-layer').hidden=true;get('ten-gods-pillars').replaceChildren();
  activeSpirits=null;get('spirits-layer').hidden=true;get('spirits-pillars').replaceChildren();
  activeStages=null;get('stages-layer').hidden=true;get('stages-pillars').replaceChildren();
@@ -619,7 +627,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems);if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;

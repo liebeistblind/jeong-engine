@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.60.0 · Retain the confirmed Hidden Stems
+
+- If birth time leaves several natal charts possible, show Hidden Stems only for branches shared by all candidates. Unknown and disputed branches stay separate, and no Ten Gods roles or full-chart totals are inferred.
+
 ## 0.59.0 · Retain the confirmed Gongmang reference
 
 - An unknown birth hour may leave the year anchor confirmed while the day varies, or the reverse. Show each confirmed block on its own and withhold all targets that differ between candidates.
