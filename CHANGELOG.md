@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0 — Yangin
+
+- Add the five-Yang Peak rule and a separately labeled Korean Yin Capping comparison.
+
 ## 0.23.0 — Seun annual overlay
 
 - Add an optional Ipchun-bounded annual pillar and trace structural pair matches without changing the natal chart.

@@ -215,6 +215,9 @@ function renderDayStemMarkers(markers){
    cheoneul:['Cheoneul · Heavenly Helper','cheoneul.html','天乙貴人'],
    munchang:['Munchang · Literary Marker','munchang.html','文昌貴人'],
    hakdang:['Hakdang · Study Hall','hakdang.html','學堂貴人'],
+   yangin:marker.scope==='yin-comparison'
+    ?['Yin Capping · Comparison','yangin.html','冠帶']
+    :['Yangin · Peak','yangin.html','羊刃'],
    hongyeom:['Hongyeom · Warmth and Attention','hongyeom.html','紅艶'],
    geumyeo:['Geumyeo · Golden Carriage','geumyeo.html','金輿'],
    geollok:['Geollok · Established Role','geollok.html','建祿'],
@@ -226,6 +229,7 @@ function renderDayStemMarkers(markers){
   const h=node('small',' '+characters);h.lang='ko-Hani';link.append(h);
   const title=node('h3');title.append(link);
   card.append(title,node('p','Day stem: '+marker.anchor.stem+' · Targets: '+marker.branches.join(' / '),'marker-lens'));
+  if(marker.scope==='yin-comparison')card.append(node('p','Supplementary Yin comparison, not a five-Yang Yangin match.','marker-lens'));
   const rows=node('dl',null,'hidden-roles');
   for(const [position,target] of Object.entries(marker.byPillar)){
    rows.append(node('dt',position),node('dd',target?target.branch+(target.match?' · Match':' · No match'):'Unknown'));

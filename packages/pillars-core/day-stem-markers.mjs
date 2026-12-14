@@ -83,8 +83,18 @@ export function hongyeomFor(stem){
  return {id:'hongyeom',profile:HONGYEOM_PROFILE,anchor:{position:'day',stem},branches:[branch]};
 }
 
+export const YANGIN_PROFILE='kr-yangin-five-yang-day-stem@1';
+export const YIN_CAPPING_PROFILE='kr-yangin-yin-capping-comparison@1';
+const yangStems=new Set(['Gap','Byeong','Mu','Gyeong','Im']);
+export function yanginFor(stem){
+ const yang=yangStems.has(stem),stage=yang?'peak':'assuming-a-role';
+ const branch=branchRing.find(b=>twelveStageFor(stem,b,TWELVE_STAGES_PROFILES.fireEarth).id===stage);
+ return {id:'yangin',profile:yang?YANGIN_PROFILE:YIN_CAPPING_PROFILE,
+  scope:yang?'yang-marker':'yin-comparison',anchor:{position:'day',stem},branches:[branch]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));
