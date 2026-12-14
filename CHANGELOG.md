@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.68.0 · Compare two named Ilun observations
+
+- Compare the year, solar month, and day at two clocks against the same birth chart. Identify unchanged rule evidence and checks specific to A or B; neither endpoint is a prediction or a score.
+
 ## 0.67.0 · Compare year and month at the Ilun observation
 
 - Open the aligned timing panel to compare the annual and solar-month pillars from the very same instant against the birth chart. Manual overlay choices are unchanged.

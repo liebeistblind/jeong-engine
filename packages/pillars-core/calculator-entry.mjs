@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,timingAt,alignedNatalPeriods } from './index.mjs';
+import { chart,koreanLunarToGregorian,timingAt,alignedNatalPeriods,compareTimingEndpoints } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -647,6 +647,70 @@ function alignedNatalComparison(input){
  return detail;
 }
 
+function renderTimingEndpointRows(result,zone,output){
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23'});
+ const clock=x=>fmt.format(new Date(x.utc))+(x.timeMode==='local-noon'?' (local noon reference)':'');
+ const when=node('dl',null,'aligned-time-rows');
+ for(const [key,endpoint] of [['A',result.a],['B',result.b]]){
+  const row=node('div');row.append(node('dt','Observation '+key),node('dd',clock(endpoint)+' · '+zone));when.append(row);
+ }
+ output.append(when);
+ for(const [kind,label,signKey] of [['seun','Seun · Year','annualSign'],['wolun','Wolun · Solar month','periodSign'],['ilun','Ilun · Day','periodSign']]){
+  const layer=result.layers[kind], section=node('section',null,'endpoint-layer');
+  const title=node('h3',label);
+  section.append(title,node('p',layer.samePillar?'Same pillar at A and B: '+layer.a.pillar:'A: '+layer.a.pillar+' · B: '+layer.b.pillar,'marker-lens'));
+  const grid=node('div',null,'hidden-pillars');
+  for(const [position,status] of Object.entries(layer.positions)){
+   const card=node('article',null,'hidden-card '+position);card.append(node('h4',position));
+   if(status.status!=='compared'){
+    card.append(node('p',status.status==='withheld'?'Birth candidates disagree. Comparison withheld.':'Birth hour unknown.'));
+   }else{
+    const list=node('dl',null,'hidden-roles');
+    for(const [name,relations] of [['At both',status.retained],['Only at A',status.onlyA],['Only at B',status.onlyB]]){
+     for(const relation of relations){
+      list.append(node('dt',name),node('dd',relation.label+' · '+relation.natalSign+' / '+relation[signKey]));
+     }
+    }
+    card.append(list.childNodes.length?list:node('p','No supported pair match at either observation.'));
+   }
+   grid.append(card);
+  }
+  section.append(grid);output.append(section);
+ }
+}
+
+function timingEndpointComparison(input){
+ const detail=node('details',null,'tg-trace endpoint-study');
+ detail.append(node('summary','Compare with another Ilun observation'));
+ detail.append(node('p','A is the Ilun clock above. Enter a second date in the same time zone. A and B are snapshots, not a record of what occurred between them.'));
+ const controls=node('form',null,'endpoint-controls');
+ const field=(label,widget)=>{const wrap=node('label',label);wrap.append(widget);controls.append(wrap);};
+ const date=node('input'),time=node('input'),fold=node('select');
+ date.type='date';date.name='comparisonDate';date.required=true;date.value=input.ilunDate;
+ date.min='1901-01-01';date.max='2099-12-31';
+ time.type='time';time.name='comparisonTime';
+ for(const [value,label] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
+  const option=node('option',label);option.value=value;fold.append(option);
+ }
+ fold.name='comparisonFold';
+ field('Observation B date ',date);field('Observation B time (optional) ',time);field('Observation B clock occurrence ',fold);
+ const button=node('button','Compare observations');button.type='submit';controls.append(button);
+ const status=node('p');status.setAttribute('role','status');
+ const results=node('div',null,'endpoint-results');
+ detail.append(controls,status,results);
+ controls.addEventListener('submit',event=>{
+  event.preventDefault();results.replaceChildren();status.textContent='';
+  try{
+   const a={date:input.ilunDate,time:input.ilunTime,fold:input.ilunFold};
+   const b={date:date.value,time:time.value,fold:fold.value};
+   const compared=compareTimingEndpoints(input,a,b);
+   renderTimingEndpointRows(compared,input.zone,results);
+   status.textContent='Observations compared. Manual overlays are unchanged.';
+  }catch(error){status.textContent=error.message;}
+ });
+ return detail;
+}
+
 function renderIlun(info,input){
  if(!info)return;
  const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
@@ -669,6 +733,7 @@ function renderIlun(info,input){
  const slot=get('ilun-periods');
  renderPeriodCheonbok(info,get('ilun-marker'));
  renderPeriodRows(info,slot,'daily','periodSign');
+ get('ilun-endpoint-study').append(timingEndpointComparison(input));
  get('ilun-layer').hidden=false;
 }
 
@@ -705,7 +770,7 @@ function update(){
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();
- get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();get('ilun-layer').hidden=true;get('ilun-periods').replaceChildren();get('ilun-marker').replaceChildren();get('ilun-aligned-periods').replaceChildren();get('ilun-aligned-periods').hidden=true;
+ get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();get('ilun-layer').hidden=true;get('ilun-periods').replaceChildren();get('ilun-marker').replaceChildren();get('ilun-aligned-periods').replaceChildren();get('ilun-aligned-periods').hidden=true;get('ilun-endpoint-study').replaceChildren();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
