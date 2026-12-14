@@ -2875,6 +2875,9 @@ function datePlanSummary(r){
   const ready=r.plan.readyClock;
   const cutoff=node('p','Earliest start: '+dateClockLabel(ready)+' in '+ready.zone+'.','marker-lens');
   cutoff.dataset.dateReadyClock=ready.utc;wrap.append(cutoff);
+  const example=node('a','See why the ready time can repeat','theory-link');
+  example.href='date-review-guide.html#ready-clock';
+  const help=node('p');help.append(example);wrap.append(help);
  }
  if(r.clock.endDayOffset===1){
   const example=node('a','See how a following-date window is checked','theory-link');
