@@ -61,3 +61,18 @@ export function compareDailySignals(a,b){
  const delta=a.score===null||b.score===null||checked!==a.possible||checked!==b.possible?null:b.score-a.score;
  return {a:summary(a),b:summary(b),delta,shared,positions,changedAtBoth};
 }
+
+/** Pair both observations with the same candidate chart, never independent extrema. */
+export function dailyDifferenceAcrossClocks(coverage,a,b){
+ if(!coverage?.charts?.length||!a?.stem||!a?.branch||!b?.stem||!b?.branch)return null;
+ const values=new Set();
+ for(const natal of coverage.charts){
+  const before=dailySignalFor(natal,a).score,after=dailySignalFor(natal,b).score;
+  if(before===null||after===null)return null;
+  values.add(after-before);
+ }
+ return {profile:'jeong-ilun-clock-sensitivity@1',
+  possibleDifferences:[...values].sort((x,y)=>x-y),
+  distinctCharts:coverage.charts.length,clockBasis:coverage.clockBasis,
+  validClockLabels:coverage.validLabels,clockOccurrences:coverage.occurrences};
+}

@@ -1,5 +1,5 @@
 import {CHART_ZONE_IDS} from './chart-zones.mjs';
-import {dailySignalFor,compareDailySignals} from './daily-signal.mjs';
+import {dailySignalFor,compareDailySignals,dailyDifferenceAcrossClocks} from './daily-signal.mjs';
 import {twelveStageFor,TWELVE_STAGES_PROFILES} from './twelve-stages.mjs';
 import {twelveSpiritFor} from './twelve-spirits.mjs';
 import {gregorianToKoreanLunar} from './korean-lunar.mjs';
@@ -706,7 +706,10 @@ export function compareTimingEndpoints(birth,observationA,observationB){
   return [name,{a:first.pillar,b:second.pillar,samePillar:first.pillar.pillar===second.pillar.pillar,
    positions:timingEvidenceDifference(first,second,key)}];
  }));
- return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},sameInstant:a.observationUtc===b.observationUtc,periodStarts:endpointStarts(a,b),layers,dailySignal:compareDailySignals(a.ilun.signal,b.ilun.signal)};
+ const dailySignal=compareDailySignals(a.ilun.signal,b.ilun.signal);
+ dailySignal.clockSensitivity=birth?.birthTime?null:
+  dailyDifferenceAcrossClocks(natalClockCoverageFor(birth),a.ilun.pillar,b.ilun.pillar);
+ return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},sameInstant:a.observationUtc===b.observationUtc,periodStarts:endpointStarts(a,b),layers,dailySignal};
 }
 
 /** Check two independently calculated natal charts against one declared observation clock. */
