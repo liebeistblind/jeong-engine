@@ -1,3 +1,5 @@
+import {twelveStageFor,TWELVE_STAGES_PROFILES} from './twelve-stages.mjs';
+import {twelveSpiritFor} from './twelve-spirits.mjs';
 import {gregorianToKoreanLunar} from './korean-lunar.mjs';
 import {hiddenStemVisibility} from './hidden-stem-visibility.mjs';
 import {dayStemRootEvidence} from './day-stem-roots.mjs';
@@ -543,12 +545,38 @@ export function compareChartsAtObservation(birthA,birthB,observation){
  return {profile:'jeong-shared-observation@1',timing,a,b,comparisons};
 }
 
+export const PERIOD_PILLAR_FIELDS_PROFILE='kr-period-pillar-fields@1';
+
+/** Describe a period pillar relative to the named natal anchors, not its own stems. */
+export function periodPillarFields(pillar,{dayStem=null,dayBranch=null,yearBranch=null}={}){
+ if(!pillar?.stem||!pillar?.branch)fail('A known period pillar is required.');
+ const hidden=hiddenStemsFor(pillar.branch);
+ const principal=hidden.find(row=>row.role==='principal');
+ const natal=dayStem?stemDetails(dayStem):null;
+ return {profile:PERIOD_PILLAR_FIELDS_PROFILE,anchors:{dayStem,dayBranch,yearBranch},principalStem:principal.stem,
+  stemTenGod:natal?tenGodFor(dayStem,pillar.stem):null,
+  principalTenGod:natal?tenGodFor(dayStem,principal.stem):null,
+  hiddenStems:hidden.map(row=>({...row,tenGod:natal?tenGodFor(dayStem,row.stem):null})),
+  stages:natal?Object.fromEntries(Object.entries(TWELVE_STAGES_PROFILES).map(([key,profile])=>
+   [key,twelveStageFor(dayStem,pillar.branch,profile)])):null,
+  branchMarkers:{
+   day:dayBranch?twelveSpiritFor(dayBranch,pillar.branch):null,
+   year:yearBranch?twelveSpiritFor(yearBranch,pillar.branch):null,
+  },
+ };
+}
+
+function periodAnchors(pillars){
+ return {dayStem:pillars?.day?.stem??null,dayBranch:pillars?.day?.branch??null,yearBranch:pillars?.year?.branch??null};
+}
+
 function dailyOverlay(pillars,date,time,zone,dayRule,fold){
  if(!date){
   if(time||fold)fail('Enter an Ilun observation date before setting the time or clock occurrence.');
   return null;
  }
  const source=ilunFor(date,time,zone,dayRule,fold);
+ source.fields=periodPillarFields(source.pillar,periodAnchors(pillars));
  if(!pillars)return {...source,status:'natal-unresolved',byPillar:null,cheonbok:null};
  return {...source,status:'compared',byPillar:periodRelations(pillars,source.pillar),
   cheonbok:cheonbokFor(pillars.day.stem,source.pillar.branch)};
@@ -593,6 +621,8 @@ export function chart(input){
       const comparable=Object.fromEntries(Object.entries(candidateAgreement.pillars).filter(([,value])=>value!==null));
       const dayStem=candidateAgreement.signs.day.stem.value;
       return {...overlay,confirmedByPillar:periodRelations(comparable,overlay.pillar,signKey),
+        ...(overlay.profile===ILUN_PROFILE?{fields:periodPillarFields(overlay.pillar,{dayStem,
+          dayBranch:candidateAgreement.signs.day.branch.value,yearBranch:candidateAgreement.signs.year.branch.value})}:{}),
         confirmedCheonbok:dayStem?cheonbokFor(dayStem,overlay.pillar.branch):null,
         positionStatus:candidateAgreement.statuses};
     }
