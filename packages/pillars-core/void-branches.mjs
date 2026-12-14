@@ -23,10 +23,13 @@ function viewsFor(pillars,targetBranches=Object.fromEntries(Object.entries(pilla
   const p=pillars[position];
   if(!p)return [];
   const result=voidBranchesFor(p.stem,p.branch);
-  const byPillar=Object.fromEntries(Object.entries(targetBranches).map(([key,branch])=>[key,branch?
-   {branch,match:result.branches.some(x=>x.branch===branch)}:null]));
-  return [[position,{...result,position,byPillar}]];
+  return [[position,{...result,position,byPillar:compareTargets(result.branches,targetBranches)}]];
  }));
+}
+
+function compareTargets(voidPair,targetBranches){
+ return Object.fromEntries(Object.entries(targetBranches).map(([key,branch])=>[key,branch?
+  {branch,match:voidPair.some(x=>x.branch===branch)}:null]));
 }
 
 export function voidBranchesForChart(pillars){
@@ -34,9 +37,23 @@ export function voidBranchesForChart(pillars){
 }
 
 /** A partial chart never promotes a candidate to a known anchor or target. */
-export function confirmedVoidBranchesFor(agreement){
+export function confirmedVoidBranchesFor(agreement,candidates=[]){
  if(!agreement)return null;
  const targetBranches=Object.fromEntries(Object.entries(agreement.signs).map(([key,sign])=>[key,sign.branch.value]));
  const targetStatus=Object.fromEntries(Object.entries(agreement.signs).map(([key,sign])=>[key,sign.branch.status]));
- return {profile:VOID_BRANCHES_PROFILE,views:viewsFor(agreement.pillars,targetBranches),positionStatus:agreement.statuses,targetStatus};
+ const views=viewsFor(agreement.pillars,targetBranches);
+ const confirmedBlocks={};
+ if(candidates.length>1){
+  for(const position of anchors){
+   if(views[position])continue;
+   const inputs=candidates.map(chart=>chart[position]);
+   if(inputs.some(p=>!p))continue;
+   const blocks=inputs.map(p=>voidBranchesFor(p.stem,p.branch));
+   const {profile,blockStart,blockPairs,branches}=blocks[0];
+   if(blocks.every(b=>b.blockStart.branch===blockStart.branch)){
+    confirmedBlocks[position]={profile,position,blockStart,blockPairs,branches,byPillar:compareTargets(branches,targetBranches)};
+   }
+  }
+ }
+ return {profile:VOID_BRANCHES_PROFILE,views,confirmedBlocks,positionStatus:agreement.statuses,targetStatus};
 }

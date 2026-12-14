@@ -104,3 +104,30 @@ test('A Gongmang target can agree by branch while a same-branch anchor remains u
  assert.equal(layer.targetStatus.hour,'unknown');
  assert.equal(layer.views.year.byPillar.hour,null);
 });
+
+test('A Gongmang block can agree even when the exact day and offset disagree',()=>{
+ const input={birthDate:'1994-03-24',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const dawn=chart({...input,birthTime:'22:59'}).voidBranches.views.day;
+ const late=chart({...input,birthTime:'23:00'}).voidBranches.views.day;
+ assert.equal(dawn.anchor.stem,'Gi');
+ assert.equal(late.anchor.stem,'Gyeong');
+ assert.notEqual(dawn.step,late.step);
+ const hourless=chart(input);
+ assert.equal(hourless.voidBranches,null);
+ const partial=hourless.confirmedVoidBranches;
+ assert.equal(partial.views.day,undefined);
+ const block=partial.confirmedBlocks.day;
+ assert.equal(block.blockStart.branch,'Jin');
+ assert.deepEqual(block.branches.map(x=>x.branch),['In','Myo']);
+ assert.deepEqual(block.blockPairs,dawn.blockPairs);
+ assert.deepEqual(block.blockPairs,late.blockPairs);
+ assert.equal(block.anchor,undefined);
+ assert.equal(block.step,undefined);
+ assert.deepEqual(block.byPillar.month,{branch:'Myo',match:true});
+ assert.equal(block.byPillar.day,null);
+ assert.equal(block.byPillar.hour,null);
+ const crossing={...input,birthDate:'1994-03-28'};
+ assert.equal(chart(crossing).confirmedVoidBranches.confirmedBlocks.day,undefined);
+ assert.equal(chart({...crossing,birthTime:'22:59'}).voidBranches.views.day.byPillar.month.match,true);
+ assert.equal(chart({...crossing,birthTime:'23:00'}).voidBranches.views.day.byPillar.month.match,false);
+});
