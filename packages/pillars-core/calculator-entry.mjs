@@ -2732,6 +2732,11 @@ const dateFitLabels={
 function datePlanSummary(r){
  const wrap=node('section',null,'date-plan-summary');
  wrap.append(node('h3','Dates that fit your plan'));
+ if(r.clock.endDayOffset===1){
+  const example=node('a','See how a following-date window is checked','theory-link');
+  example.href='date-review-guide.html#overnight-window';
+  const line=node('p');line.append(example);wrap.append(line);
+ }
  if(r.plan.minimumMinutes!==null){
   const threshold=node('p','Minimum for this plan: '+r.plan.minimumMinutes+' elapsed minutes.','marker-lens');
   threshold.dataset.dateMinimumDuration=String(r.plan.minimumMinutes);
