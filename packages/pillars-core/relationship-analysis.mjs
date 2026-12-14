@@ -1,4 +1,4 @@
-import {chart,natalBasicsFor,tenGodFor} from './index.mjs';
+import {chart,hiddenStemsFor,natalBasicsFor,tenGodFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 
@@ -32,8 +32,12 @@ function visiblePart(a,b,kind){
 function dayRoles(a,b){
  const from=a.stem?.stem??null,target=b.stem?.stem??null;
  const role=from&&target?tenGodFor(from,target):null;
+ const branch=b.branch?.branch??null;
+ const stem=branch?hiddenStemsFor(branch).find(entry=>entry.role==='principal')?.stem??null:null;
+ const hiddenRole=from&&stem?tenGodFor(from,stem):null;
  return {status:role?'derived':'withheld',anchor:from,anchorStatus:a.stemStatus,
-  target,targetStatus:b.stemStatus,role};
+  target,targetStatus:b.stemStatus,role,
+  principal:{status:hiddenRole?'derived':'withheld',branch,branchStatus:b.branchStatus,stem,role:hiddenRole}};
 }
 
 function positions(record){

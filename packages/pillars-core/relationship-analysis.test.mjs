@@ -104,3 +104,21 @@ test('Cross-chart trio coverage reports directional skipped placements without t
  assert.equal(checkedNoMatch.aWithB.coverage.status,'fully-checked');
  assert.deepEqual(checkedNoMatch.aWithB.groups,[]);
 });
+
+test('The principal hidden stem is read with the same directional Day Stem and separate visibility',()=>{
+ const r=analyzeRelationship(a,b);
+ assert.equal(r.roles.aFromB.role.id,'seven-killings');
+ assert.equal(r.roles.aFromB.principal.role.id,'indirect-wealth');
+ assert.deepEqual([r.roles.aFromB.anchor,r.roles.aFromB.principal.branch,r.roles.aFromB.principal.stem],['Gap','Sul','Mu']);
+ assert.equal(r.roles.bFromA.role.id,'indirect-wealth');
+ assert.equal(r.roles.bFromA.principal.role.id,'direct-officer');
+ assert.deepEqual([r.roles.bFromA.anchor,r.roles.bFromA.principal.branch,r.roles.bFromA.principal.stem],['Gyeong','O','Jeong']);
+ const untimed=analyzeRelationship({...a,birthTime:''},b);
+ assert.deepEqual(untimed.roles,r.roles);
+ const unknown=analyzeRelationship(birth('1994-03-18','','late-rat'),b);
+ assert.equal(unknown.roles.aFromB.principal.branch,'Sul');
+ assert.equal(unknown.roles.aFromB.principal.status,'withheld');
+ assert.equal(unknown.roles.aFromB.principal.role,null);
+ assert.equal(unknown.roles.bFromA.principal.branchStatus,'ambiguous');
+ assert.equal(unknown.roles.bFromA.principal.stem,null);
+});
