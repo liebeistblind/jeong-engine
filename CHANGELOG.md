@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.77.0 · Compare Forward and Reverse Daeun from the same birth input
+
+- Compare both directions without choosing one as the reading. Each column keeps its own boundary and estimated age for the same sequence order.
+- An unknown birth time uses possible age ranges. If the birth month itself can change, the calculator keeps separate clock conditions and shows UTC offsets where local labels may repeat.
+
 ## 0.76.0 · Revise a birth clock without restarting the observation
 
 - Open the matching birth-time field from a withheld comparison. Return to the same observation after checking the current inputs; the observation itself never overwrites either birth record.
