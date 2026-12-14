@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.95.0 - Follow the evidence in timing and two-chart readings
+
+- Locate mixed relationship cues in a single stem or branch comparison, across the two axes of the same position pair, or in different position pairs. Keep the original cues and roles visible without a compatibility score.
+- Check three-branch groups from the two charts in either direction, without duplicating a group that has multiple supporting locations. Show how many of the possible placements could actually be checked.
+- Compare directional visible and principal hidden Day roles separately. At the next solar boundary, distinguish a change in a period's three-branch contribution from a group already present at birth.
+- Add an optional Lean 4 reference and executable parity check for all 1,728 ordered branch triples. This verifies the pinned roster, not life outcomes.
+
 ## 0.94.0 - See the next solar change and find the right local clock
 
 - Compare the structural birth-chart matches before and after the next Seun or Wolun boundary. The year and month may share Ipchun or change on different dates. Show the unchanged annual pillar at an ordinary monthly cutover, and leave unsettled positions unscored.
