@@ -1,27 +1,33 @@
 import {readCivil,timingAt,utcOptions} from './index.mjs';
 
+const DAY=86400000;
 const levels=['seun','wolun','ilun'];
 const unavailableRange='Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.';
 
-export function dateWindowEnd(date,{time,windowEnd,zone,endFold},startUtc){
+export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},startUtc){
  if(!windowEnd)return null;
- const candidates=utcOptions(date,windowEnd,zone);
- const base={time:windowEnd,utc:null,elapsedMinutes:null,wallMinutes:null,selectedOccurrence:null,clockIssue:null,status:'unresolved',changed:[]};
+ const endDate=new Date(readCivil(date)+endDayOffset*DAY).toISOString().slice(0,10);
+ const base={date:endDate,time:windowEnd,utc:null,elapsedMinutes:null,wallMinutes:null,selectedOccurrence:null,clockIssue:null,status:'unresolved',changed:[]};
+ if(endDate>'2099-12-31')return {...base,clockIssue:'end-date-range'};
+ const candidates=utcOptions(endDate,windowEnd,zone);
  if(!candidates.length)return {...base,clockIssue:'end-clock-gap'};
  if(candidates.length>1&&!endFold)return {...base,clockIssue:'end-clock-ambiguous'};
  const end=endFold==='later'?candidates.at(-1):candidates[0];
  const start=Date.parse(startUtc);
  if(end<=start)return {...base,clockIssue:'clock-order'};
  return {...base,status:'checked',utc:new Date(end).toISOString(),selectedOccurrence:candidates.length>1?endFold:null,
-  elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(date,windowEnd)-readCivil(date,time))/60000};
+  elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(endDate,windowEnd)-readCivil(date,time))/60000};
 }
 
 function checkedBoundary(level,date,clock,start,finish){
  const within=ms=>ms>Date.parse(start.observationUtc)&&ms<=Date.parse(finish.observationUtc);
  if(level==='ilun'){
-  if(clock.dayRule!=='late-rat')return null;
-  const matches=utcOptions(date,'23:00',clock.zone);
-  return matches.length===1&&within(matches[0])?{kind:'civil',name:'Late Rat',utc:new Date(matches[0]).toISOString()}:null;
+  const late=clock.dayRule==='late-rat',threshold=late?'23:00':'00:00';
+  const endDay=readCivil(finish.ilun.date);
+  const localDate=new Date(late&&finish.ilun.time<threshold?endDay-DAY:endDay).toISOString().slice(0,10);
+  if(localDate<'1901-01-01')return null;
+  const matches=utcOptions(localDate,threshold,clock.zone);
+  return matches.length===1&&within(matches[0])?{kind:'civil',name:late?'Late Rat':'Local midnight',utc:new Date(matches[0]).toISOString()}:null;
  }
  const {startUtc,startTerm}=finish[level];
  return within(Date.parse(startUtc))?{kind:'solar-term',name:startTerm??'Start of Spring',utc:startUtc}:null;
@@ -31,7 +37,7 @@ function checkedBoundary(level,date,clock,start,finish){
 export function compareDateWindow(date,clock,start,end){
  if(!end||end.status!=='checked')return end;
  let finish;
- try{finish=timingAt({date,time:end.time,zone:clock.zone,dayRule:clock.dayRule,fold:clock.endFold});}
+ try{finish=timingAt({date:end.date,time:end.time,zone:clock.zone,dayRule:clock.dayRule,fold:clock.endFold});}
  catch(error){
   if(error.message!==unavailableRange)throw error;
   return {...end,status:'timing-unavailable'};

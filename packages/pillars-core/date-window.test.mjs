@@ -107,3 +107,35 @@ test('Explicit occurrences resolve dates separately within one planning range',(
   ['2024-11-04','confirm-clock',null,'clock-order'],
  ]);
 });
+
+test('Next-day windows are explicit and preserve the selected civil day convention',()=>{
+ const date='2024-03-05',opts={time:'23:30',windowEnd:'00:30',endDayOffset:1,minimumMinutes:60};
+ const civil=when(date,opts);
+ assert.equal(civil.window.date,'2024-03-06');
+ assert.equal(civil.window.utc,'2024-03-05T15:30:00.000Z');
+ assert.equal(civil.window.elapsedMinutes,60);
+ assert.equal(civil.window.wallMinutes,60);
+ assert.equal(civil.fit.status,'possible');
+ assert.deepEqual(civil.window.changed.map(x=>x.boundary),[{kind:'civil',name:'Local midnight',utc:'2024-03-05T15:00:00.000Z'}]);
+ const late=when(date,{...opts,dayRule:'late-rat'});
+ assert.equal(late.window.status,'same-at-endpoints');
+ assert.throws(()=>when(date,{...opts,endDayOffset:0}),/same date after/);
+ assert.throws(()=>when(date,{...opts,endDayOffset:2}),/same date or next date/);
+ assert.throws(()=>when(date,{...opts,time:''}),/Enter both times/);
+});
+
+test('The next-day end uses its own clock validity and does not create a date outside the calendar',()=>{
+ const zone='America/New_York',opts={time:'22:30',windowEnd:'03:30',endDayOffset:1,zone,minimumMinutes:270};
+ const short=when('2024-03-09',opts);
+ assert.equal(short.window.wallMinutes,300);
+ assert.equal(short.window.elapsedMinutes,240);
+ assert.equal(short.fit.needs[0].id,'duration-short');
+ const gap=when('2024-03-09',{...opts,windowEnd:'02:30'});
+ assert.equal(gap.window.date,'2024-03-10');
+ assert.equal(gap.window.clockIssue,'end-clock-gap');
+ assert.equal(gap.fit.status,'confirm-clock');
+ const edge=when('2099-12-31',opts);
+ assert.equal(edge.window.date,'2100-01-01');
+ assert.equal(edge.window.clockIssue,'end-date-range');
+ assert.equal(edge.fit.status,'confirm-clock');
+});

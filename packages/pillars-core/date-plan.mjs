@@ -63,6 +63,7 @@ export function dateFitAtClock(fit,clockStatus){
     {id:clockStatus,text:({
    'clock-gap':'The selected local time did not occur. Try a different time.',
    'clock-ambiguous':'The selected local time occurred twice. Pick the earlier or later occurrence.',
+   'end-date-range':'The next date is outside the supported calendar range. Choose an earlier candidate date.',
    'end-clock-gap':'The local end time did not occur. Try a different end time.',
    'end-clock-ambiguous':'The local end time occurred twice. Pick the earlier or later occurrence.',
    'clock-order':'The resolved end instant is not after the start. Check the selected times.',
