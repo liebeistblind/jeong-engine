@@ -1,3 +1,4 @@
+import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {buildCalculator} from './build-calculator.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {BRANCH_LABELS,hiddenStemsFor,CORE_VERSION} from './index.mjs';
@@ -19,11 +20,23 @@ const pin = (html, attr, filename, contents) => {
  if(Array.from(html.matchAll(pattern)).length!==1)throw Error('Expected one versioned asset link for '+filename);
  return html.replace(pattern,attr+'="'+filename+'?v='+fingerprint(contents)+'"');
 };
+const escapeLabel=text=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const zoneMarkup=()=>CHART_ZONE_GROUPS.map(({label,locations})=>
+ '<optgroup label="'+escapeLabel(label)+'">'+locations.map(({value,city})=>
+  '<option value="'+escapeLabel(value)+'"'+(value===DEFAULT_CHART_ZONE?' selected':'')+'>'+escapeLabel(city)+'</option>'
+ ).join('')+'</optgroup>').join('');
+function pinChartZones(html){
+ const marker=/(<select name="zone" id="birth-time-zone">)[\s\S]*?(<\/select>)/g;
+ if(Array.from(html.matchAll(marker)).length!==1)throw Error('Chart page is missing a unique birth zone select');
+ return html.replace(marker,(_whole,start,end)=>start+zoneMarkup()+end);
+}
+
 for(const [name,compile] of [['calculator',buildCalculator],['clash-context',buildClashContext]]){
  const program=await compile(), scriptFile=name+'.bundle.js', styleFile=name+'.css';
  const pageUrl=new URL(name+'.html',docs);
  const [html,style]=await Promise.all([readFile(pageUrl,'utf8'),readFile(new URL(styleFile,docs),'utf8')]);
- const pinned=pin(pin(html,'src',scriptFile,program),'href',styleFile,style);
+ const source=name==='calculator'?pinChartZones(html):html;
+ const pinned=pin(pin(source,'src',scriptFile,program),'href',styleFile,style);
  await writeFile(new URL(scriptFile,docs),program);
  await writeFile(pageUrl,versionLabel(pinned));
 }

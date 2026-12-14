@@ -1823,7 +1823,8 @@ const relationshipForm=get('relationship-form');
 const relationshipStatus=get('relationship-status');
 const relationshipResults=get('relationship-results');
 const relationFields=relationshipForm.elements;
-relationFields.zone.replaceChildren(...[...form.elements.zone.options].map(o=>o.cloneNode(true)));
+relationFields.zone.replaceChildren(...[...form.elements.zone.children].map(o=>o.cloneNode(true)));
+relationFields.zone.value=form.elements.zone.value;
 
 function resetRelationship(){
  relationshipStatus.textContent='';
@@ -1972,7 +1973,7 @@ const dateReviewPanel=get('date-review-panel');
 const dateReviewForm=get('date-review-form');
 const dateReviewStatus=get('date-review-status');
 const dateReviewResults=get('date-review-results');
-dateReviewForm.elements.zone.replaceChildren(...[...form.elements.zone.options].map(o=>o.cloneNode(true)));
+dateReviewForm.elements.zone.replaceChildren(...[...form.elements.zone.children].map(o=>o.cloneNode(true)));
 let dateReviewZoneInitialized=false;
 const dateReviewReasons={
  availability:'Outside your chosen days of the week.',
