@@ -177,3 +177,19 @@ test('The next solar period is withheld if it falls outside the supported calend
  assert.equal(r.nextSolarTransitions.seun.after,null);
  assert.equal(r.nextSolarTransitions.wolun.status,'compared');
 });
+
+test('The worked March boundary advances Wolun without changing Seun or Ilun',()=>{
+ const date='2024-03-05';
+ const a=analyzeTimingLayers(birth,{date,time:'10:00'});
+ const b=analyzeTimingLayers(birth,{date,time:'15:00'});
+ const month=a.nextSolarTransitions.wolun,year=a.nextSolarTransitions.seun;
+ assert.ok(month.atUtc.startsWith('2024-03-05T02:22:'));
+ assert.ok(year.atUtc.startsWith('2025-02-03'));
+ assert.equal(month.before.pillar,'Byeong In');
+ assert.equal(month.after.pillar,'Jeong Myo');
+ assert.equal(b.layers.wolun.pillar.pillar,month.after.pillar);
+ assert.deepEqual(b.layers.seun,a.layers.seun);
+ assert.deepEqual(b.layers.ilun,a.layers.ilun);
+ assert.ok(month.positions.year.branch.onlyAfter.some(r=>r.id==='six-harmony'&&r.natal==='Sul'&&r.observed==='Myo'));
+ assert.ok(a.layers.seun.positions.year.branch.matches.some(r=>r.id==='six-clash'));
+});
