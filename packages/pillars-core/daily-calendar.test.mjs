@@ -33,3 +33,24 @@ test('Lunar coverage gaps do not suppress the Gregorian calendar',()=>{
  assert.equal(edge.days[0].status,'computed');
  assert.throws(()=>dailyCalendarFor({year:2024,month:13}),/Gregorian calendar month/);
 });
+
+test('All twenty-four terms have one civil day; the twelve month boundaries remain distinct',()=>{
+ const months=Array.from({length:12},(_,index)=>dailyCalendarFor({year:2024,month:index+1,zone:'Asia/Seoul'}));
+ const terms=months.flatMap(m=>m.days.flatMap(day=>day.terms.map(term=>({...term,date:day.date}))));
+ assert.equal(terms.length,24);
+ assert.equal(new Set(terms.map(x=>x.utc)).size,24);
+ assert.equal(terms.filter(x=>x.kind==='month-boundary').length,12);
+ assert.equal(terms.find(x=>x.name==='Start of Spring').date,'2024-02-04');
+ assert.equal(terms.find(x=>x.name==='Rain Water').date,'2024-02-19');
+ assert.ok(terms.every(x=>x.utcOffsetSeconds===32400));
+});
+
+test('An absolute solar term is placed on its actual local calendar date',()=>{
+ const month=zone=>dailyCalendarFor({year:2020,month:2,zone}).days.flatMap(
+  day=>day.terms.map(term=>({...term,date:day.date})));
+ const seoul=month('Asia/Seoul').find(t=>t.name==='Rain Water');
+ const ny=month('America/New_York').find(t=>t.name==='Rain Water');
+ assert.equal(seoul.utc,ny.utc);
+ assert.equal(seoul.date,'2020-02-19');
+ assert.equal(ny.date,'2020-02-18');
+});

@@ -372,6 +372,38 @@ export function ilunFor(date,time='',zone='Asia/Seoul',dayRule='midnight',fold='
  return {profile:ILUN_PROFILE,date,time:reference,timeMode:time?'entered':'local-noon',zone,dayRule,
   observationUtc:new Date(at).toISOString(),pillar:pair(i%10,i%12)};
 }
+const civilTermCache=new Map();
+const MID_TERMS=['Major Cold','Rain Water','Spring Equinox','Grain Rain','Lesser Fullness','Summer Solstice',
+ 'Major Heat','End of Heat','Autumn Equinox','Frost Descent','Minor Snow','Winter Solstice'];
+
+function civilSolarTerms(year){
+ if(!civilTermCache.has(year)){
+  const entries=solarTerms(year).flatMap((term,i)=>{
+   const mid=SearchSunLongitude(mod(300+i*30,360),new Date(term.at),20);
+   if(!mid)throw new Error('A middle solar term could not be resolved.');
+   return [{name:term.name,kind:'month-boundary',at:term.at},
+    {name:MID_TERMS[i],kind:'middle-term',at:mid.date.getTime()}];
+  });
+  civilTermCache.set(year,entries);
+ }
+ return civilTermCache.get(year);
+}
+
+function termsByCivilDate(year,month,zone){
+ const prefix=String(year)+'-'+String(month).padStart(2,'0')+'-';
+ const index=new Map();
+ for(const event of [year-1,year,year+1].flatMap(civilSolarTerms)){
+  const local=new Date(parts(event.at,zone)).toISOString();
+  const date=local.slice(0,10);
+  if(!date.startsWith(prefix))continue;
+  const records=index.get(date)??[];
+  records.push({name:event.name,kind:event.kind,utc:new Date(event.at).toISOString(),localTime:local.slice(11,19),
+   utcOffsetSeconds:(Date.parse(local)-Math.floor(event.at/1000)*1000)/1000});
+  index.set(date,records);
+ }
+ return index;
+}
+
 export const DAILY_CALENDAR_PROFILE='kr-civil-month-noon-calendar@1';
 
 /** Gregorian month in the chosen civil zone; noon is a day-cell convention, not birth time. */
@@ -382,6 +414,7 @@ export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight
  if(!TZ.has(zone))fail('Select a supported time zone.');
  if(!['midnight','late-rat'].includes(dayRule))fail('Choose a supported day boundary.');
  const count=new Date(Date.UTC(year,month,0)).getUTCDate();
+ const terms=termsByCivilDate(year,month,zone);
  const days=Array.from({length:count},(_,i)=>{
   const day=i+1, wall=Date.UTC(year,month-1,day);
   const date=new Date(wall).toISOString().slice(0,10);
@@ -392,7 +425,7 @@ export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight
   catch{lunar=null;lunarStatus='conversion-unavailable';}
   return {date,day,weekday:new Date(wall).getUTCDay(),lunar,lunarStatus,
    status:record?'computed':noonCandidates.length?'noon-repeated':'noon-unavailable',
-   observationUtc:record?.observationUtc??null,pillar:record?.pillar??null};
+   observationUtc:record?.observationUtc??null,pillar:record?.pillar??null,terms:terms.get(date)??[]};
  });
  return {profile:DAILY_CALENDAR_PROFILE,year,month,zone,dayRule,referenceTime:'12:00',days};
 }
