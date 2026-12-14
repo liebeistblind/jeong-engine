@@ -58,3 +58,17 @@ test('One clock keeps common, chart-specific and withheld evidence separate',()=
  assert.deepEqual(same.ilun.hour,{status:'compared',aStatus:'no-supported-match',
   bStatus:'no-supported-match',common:[],onlyA:[],onlyB:[]});
 });
+
+test('Each disputed position keeps only its own real calendrical boundary',()=>{
+ const month=compareChartsAtObservation(a,b,clock).b.layers.seun;
+ assert.equal(month.month.candidateBoundaries.length,1);
+ const term=month.month.candidateBoundaries[0];
+ assert.equal(term.kind,'solar-term');
+ assert.equal(term.zone,'Asia/Seoul');
+ assert.match(term.atUtc,/^2024-03-05T/);
+ assert.deepEqual(month.hour.candidateBoundaries,[]);
+ assert.deepEqual(month.year.candidateBoundaries,[]);
+ const late=compareChartsAtObservation(a,{birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'},clock).b.layers.ilun;
+ assert.deepEqual(late.day.candidateBoundaries,[{kind:'late-rat',label:'23:00 day boundary',atUtc:'1994-03-18T14:00:00.000Z',zone:'Asia/Seoul'}]);
+ assert.deepEqual(late.month.candidateBoundaries,[]);
+});

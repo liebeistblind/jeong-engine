@@ -383,7 +383,10 @@ export function compareChartsAtObservation(birthA,birthB,observation){
      (reading.candidateAgreement?.statuses?.[position]==='ambiguous'?'withheld':'unknown');
     const candidates=status==='withheld'?[...new Set((reading.alternatives??[])
      .map(row=>row[position]).filter(Boolean))]:[];
-    return [position,{status,natalPillar:natal[position]??null,relations:match?.relations??[],candidates}];
+    const candidateBoundaries=status==='withheld'?(reading.unknownClock?.changes??[])
+     .filter(change=>change.changesPillars.includes(position))
+     .map(({kind,name,atUtc})=>({kind,label:name??'23:00 day boundary',atUtc,zone:reading.zone})):[];
+    return [position,{status,natalPillar:natal[position]??null,relations:match?.relations??[],candidates,candidateBoundaries}];
    }))];
   }));
   return {layers};
