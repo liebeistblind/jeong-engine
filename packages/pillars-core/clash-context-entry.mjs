@@ -1,4 +1,4 @@
-import {chart,ZONES,compareSharedPositions,compareParallelPositions,compareDayBoundaryPolicies,compareChartsAtObservation,utcOptions} from './index.mjs';
+import {chart,ZONES,compareSharedPositions,compareParallelPositions,compareDayBoundaryPolicies,compareChartsAtObservation,compareParallelRoots,utcOptions} from './index.mjs';
 import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 import {CLASH_LENS_LABELS,readClashLens,reflectionForClash} from './clash-context-lenses.mjs';
@@ -230,6 +230,50 @@ function renderParallel(){
   renderPairEvidence(pair,card);parallelResult.append(card);
  }
 }
+const rootLab=document.querySelector('#root-position-lab');
+const rootResult=document.querySelector('#root-position-result');
+function renderParallelRoots(){
+ if(!rootLab.open)return;
+ rootResult.replaceChildren();
+ if(!savedA?.value||!savedB?.value){
+  rootResult.append(el('p','Resolve the chart input before comparing roots.'));
+  return;
+ }
+ const result=compareParallelRoots(savedA.value,savedB.value);
+ const title=position=>position[0].toUpperCase()+position.slice(1);
+ rootResult.append(el('p','Day Stem anchors: A '+(result.anchors.a?.stem??'unresolved')+' · B '+(result.anchors.b?.stem??'unresolved')));
+ const countText=counts=>Object.entries(counts).map(([phase,n])=>phase+' '+n).join(', ');
+ if(result.counts.status==='withheld'){
+  rootResult.append(el('p','Visible count comparison withheld until both charts have eight visible signs.'));
+ }else{
+  rootResult.append(el('p','Visible phase counts: '+result.counts.status+'.'));
+  rootResult.append(el('p','A: '+countText(result.counts.a)+' · B: '+countText(result.counts.b)));
+ }
+ const describe=rows=>rows.length?rows.map(row=>row.stem+' ('+row.role+'; '+
+  (row.relation==='same-stem'?'same stem':'same phase, other polarity')+')').join('; '):'None in the supplied roster';
+ const grid=el('div');grid.className='study-grid';
+ for(const [position,row] of Object.entries(result.rows)){
+  const card=el('article');card.className='study-card '+position;
+  card.append(el('h3',title(position)+' in both charts'));
+  for(const [prefix,side] of [['A',row.left],['B',row.right]]){
+   const branch=side.branch??'branch unsettled';
+   const line=side.matches===null?(side.status==='anchor-unresolved'?'day stem unsettled':
+    side.status==='ambiguous'?'candidates disagree on the branch':'not enough birth information'):describe(side.matches);
+   card.append(el('p',prefix+' · '+branch+': '+line+'.'));
+  }
+  if(row.status==='withheld'){
+   card.append(el('p','Comparison withheld. The known side remains visible.'));
+  }else{
+   const findings=el('dl');
+   findings.append(el('dt','Shared exact evidence'),el('dd',describe(row.shared)),
+    el('dt','Only in A'),el('dd',describe(row.onlyA)),el('dt','Only in B'),el('dd',describe(row.onlyB)));
+   card.append(findings);
+  }
+  grid.append(card);
+ }
+ rootResult.append(grid);
+}
+rootLab.addEventListener('toggle',renderParallelRoots);
 function renderDayBoundary(){
  if(!boundaryLab.open)return;
  boundaryResult.replaceChildren();
@@ -483,6 +527,7 @@ function render(){
  savedA=readChart(a);savedB=readChart(b);
  document.querySelector('#result').replaceChildren(panel(a,'A',savedA),panel(b,'B',savedB));
  renderSelectedPair();
+ renderParallelRoots();
  renderParallel();
  renderDayBoundary();
  renderSharedObservation();
@@ -507,6 +552,7 @@ function revealLinkedComparison(){
   '#parallel-position-lab':parallelLab,
   '#boundary-policy-lab':boundaryLab,
   '#shared-observation-lab':observationLab,
+  '#root-position-lab':rootLab,
  }[location.hash];
  for(let detail=panel;detail;detail=detail.parentElement.closest('details'))detail.open=true;
 }
