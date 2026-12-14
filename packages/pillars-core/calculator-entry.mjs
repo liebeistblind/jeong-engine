@@ -2399,7 +2399,7 @@ function datePlanSummary(r){
   }
   wrap.append(list);
  }else wrap.append(node('p','No workable date under the current settings. Consider another range or check an unresolved clock.','marker-lens'));
- wrap.append(node('p','This shortlist uses your availability, readiness and preferences. It does not measure the chance of an outcome.','marker-lens'));
+ wrap.append(node('p','This shortlist uses your schedule constraints and preferences. It does not measure the chance of an outcome.','marker-lens'));
  return wrap;
 }
 
@@ -2423,7 +2423,9 @@ dateReviewForm.addEventListener('submit',event=>{
  if(!a)return;
  try{
   const fields=new FormData(dateReviewForm);
-  const opts={...Object.fromEntries(fields),preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
+  const {unavailableDateList,...candidateFields}=Object.fromEntries(fields);
+  const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
+  const opts={...candidateFields,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
   const r=reviewCandidateDates(a,opts);
   const clock=r.clock;
   const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
