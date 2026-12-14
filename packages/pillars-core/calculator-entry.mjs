@@ -333,7 +333,8 @@ function renderDayStemRoots(info){
   const line=node('p',phaseDescriptions[relation.relation]+' ');
   const link=node('a',relation.label,'theory-link');link.href='ten-gods.html#'+relation.id;line.append(link);
   const evidence=node('p',roots[month.rosterStatus],'marker-lens');evidence.dataset.monthRootStatus=month.rosterStatus;
-  comparison.append(line,evidence);panel.append(comparison);
+  const lesson=node('a','Compare Month principal and rooting in two charts','theory-link');lesson.href='hidden-stems.html#month-principal-context';
+  comparison.append(line,evidence,lesson);panel.append(comparison);
  }else if(month?.principal&&!info.anchor){
   panel.append(node('p','The Month principal is known, but its relation to the unsettled Day Stem cannot be read.','marker-lens'));
  }
