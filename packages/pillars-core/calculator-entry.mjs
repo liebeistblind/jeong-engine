@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge } from './index.mjs';
+import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -909,6 +909,27 @@ function renderDaeunDirectionStudy(input,zone,open){
  details.addEventListener('toggle',render);
  if(open){details.open=true;render();}
 }
+function renderDaeunCountedYears(info,input,slot){
+ const view=daeunCountedYearView(input.birthDate,info);
+ if(view.status!=='available')return;
+ const details=node('details',null,'calendar-trace daeun-period-detail daeun-counted-year-view');
+ details.append(node('summary','Korean counted-age years (optional)'),
+  node('p','Divide the selected term distance by three days and round down, with a minimum age of one. Birth year counts as age one. These are year labels, not exact transition dates. The estimated ages above do not change.'));
+ const table=node('table',null,'daeun-direction-table');
+ const header=node('tr');
+ for(const title of ['Period','Pillar','Counted age','Gregorian years']){
+  const th=node('th',title);th.scope='col';header.append(th);
+ }
+ const head=node('thead');head.append(header);
+ const body=node('tbody');
+ for(const y of view.years){
+  const row=node('tr');
+  for(const value of [y.order,y.pillar.pillar,y.countedAge,y.startYear+'–'+y.endYearInclusive])row.append(node('td',String(value)));
+  body.append(row);
+ }
+ table.append(head,body);details.append(table);slot.append(details);
+}
+
 function renderDaeun(info,zone,input,studyOnly){
  if(!info&&!studyOnly)return;
  renderDaeunDirectionStudy(input,zone,studyOnly);
@@ -941,6 +962,7 @@ function renderDaeun(info,zone,input,studyOnly){
   if(p.cheonbok)card.append(renderCheonbok(p.cheonbok));
   slot.append(card);
  }
+ renderDaeunCountedYears(info,input,slot);
  if(info.periods.some(p=>p.byPillar||p.confirmedByPillar)){
   const controls=node('div',null,'marker-select daeun-period-detail');
   const label=node('label','Compare one period with the birth chart ');
