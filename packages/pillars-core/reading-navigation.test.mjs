@@ -56,3 +56,17 @@ test('The Daeun worked example keeps the age-matched decade distinct from the ch
  assert.match(worked,/comparison still uses period 2/);
  assert.match(worked,/without a complete birth clock/i);
 });
+
+test('The longer-flow lesson links both Ten Gods examples and the timing comparison',async()=>{
+ const [lesson,gods,calc]=await Promise.all([read('seun.html'),read('ten-gods.html'),read('calculator.html')]);
+ const worked=lesson.split('id="role-patterns"')[1]?.split('</section>')[0]??'';
+ assert.match(worked,/both give/);
+ assert.match(worked,/Earth restrains Water/);
+ assert.match(worked,/not a same-placement repeat/);
+ assert.ok(worked.includes('href="calculator.html#layered-timing-panel"'));
+ assert.ok(calc.includes('id="layered-timing-panel"'));
+ for(const id of ['direct-officer','seven-killings']){
+  assert.ok(worked.includes('href="ten-gods.html#'+id+'"'));
+  assert.equal(gods.split('id="'+id+'"').length-1,1);
+ }
+});
