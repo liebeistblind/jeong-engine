@@ -1524,6 +1524,31 @@ const analysisForm=get('layered-timing-form');
 const analysisStatus=get('layered-timing-status');
 const analysisResults=get('layered-timing-results');
 const timingLabels={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
+const timingFrames={daeun:'Ten-year flow',seun:'Yearly theme',wolun:'Monthly pattern',ilun:'Daily reading'};
+
+function appendTimingRoles(pillars,layer){
+ const trace=layer.roleTrace;
+ if(!trace)return;
+ const details=node('details',null,'tg-trace');
+ details.append(node('summary','Ten Gods: visible and principal stems'));
+ if(!trace.dayStem){
+  details.append(node('p','Roles are withheld because the birth Day Stem is not settled.'));
+ }else{
+  details.append(node('p','Both roles are read from your birth Day Stem: '+trace.dayStem+'.'));
+  const list=node('dl',null,'birth-date-pair');
+  for(const [label,stem,role] of [['Visible stem',trace.visibleStem,trace.visible],['Principal hidden stem',trace.principalStem,trace.principal]]){
+   const dd=node('dd',stem?stem+' / ':'');
+   if(role){
+    const link=node('a',role.label,'theory-link');
+    link.href='ten-gods.html#'+role.id;
+    dd.append(link);
+   }else dd.append('Not available');
+   list.append(node('dt',label),dd);
+  }
+  details.append(list);
+ }
+ pillars.append(details);
+}
 const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function resetTimingAnalysis(){
@@ -1557,7 +1582,9 @@ analysisForm.addEventListener('submit',event=>{
    const name=layer.pillar?.pillar??(layer.status==='not-selected'?'Not selected':'Withheld: birth month unsettled');
    const reference=level==='daeun'&&layer.status==='selected-reference'?
     ' (reference '+layer.order+', '+layer.direction+')':'';
-   pillars.append(node('dt',title),node('dd',name+reference));
+   const value=node('dd',name+reference);
+   appendTimingRoles(value,layer);
+   pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
   analysisResults.append(pillars);
   for(const [position,axes] of Object.entries(reading.byPosition)){
