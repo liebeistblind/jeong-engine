@@ -2533,12 +2533,46 @@ function showRelationshipTemperature(value){
  card.append(details);return card;
 }
 
+function renderBranchGroupOrigins(origins){
+ if(!origins.length)return null;
+ const section=node('section');
+ section.id='cross-chart-group-origins';
+ section.append(node('h4','Where each group already appears'));
+ section.append(node('p','Each group appears once here. The two directions below show which positions provided the evidence.','marker-lens'));
+ const phrase=(entry)=>{
+  if(entry.status==='already-present')return 'All three branches are already in this chart.';
+  if(entry.status==='not-in-chart')return 'This complete chart is missing '+entry.missingSigns.join(' / ')+'.';
+  if(entry.status==='too-few-open-positions')return 'Needs '+entry.missingSigns.join(' / ')+', but has only '+
+   entry.unsettledPositions.length+' open branch '+(entry.unsettledPositions.length===1?'position.':'positions.');
+  return 'Still needs '+entry.missingSigns.join(' / ')+'. Unchecked: '+entry.unsettledPositions.map(positionName).join(' / ')+'.';
+ };
+ for(const group of origins){
+  const piece=node('div');
+  piece.dataset.groupOrigin=group.id;
+  const title=node('p');
+  const rule=node('a',group.label,'theory-link');rule.href='natal-interactions.html#'+group.id;
+  title.append(rule,': '+group.signs.join(' / '));
+  const rows=node('dl',null,'birth-date-pair');
+  for(const [chartName,key] of [['A','a'],['B','b']]){
+   const entry=group[key],desc=node('dd',phrase(entry));
+   desc.dataset.originChart=key;desc.dataset.natalOrigin=entry.status;
+   rows.append(node('dt','Chart '+chartName),desc);
+  }
+  const {aWithB,bWithA}=group.directions;
+  const display=state=>({'found':'match found','not-found':'checked, no match','unresolved':'not fully checked'})[state];
+  piece.append(title,rows,node('p','A as base: '+display(aWithB)+'. B as base: '+display(bWithA)+'.','marker-lens'));
+  section.append(piece);
+ }
+ return section;
+}
+
 function showCrossChartBranchGroups(groups){
  const details=node('details',null,'tg-trace');details.id='cross-chart-branch-groups';
  details.append(node('summary','How three-branch groups appear across the two charts'));
  const lesson=node('a','Read a worked cross-chart group example','theory-link');lesson.href='relationship-temperature.html#cross-chart-groups';
  const lessonLine=node('p');lessonLine.append(lesson);details.append(lessonLine);
  details.append(node('p','Check two birth branches in one chart and a third branch in the other. The two directions are separate views of the inputs; they are not added to the temperature or treated as evidence of an outcome.','marker-lens'));
+ const lead=renderBranchGroupOrigins(groups.origins);if(lead)details.append(lead);
  const state={
   'already-in-base':'All three branches are already present in the base chart.',
   'base-completeness-unknown':'An unsettled branch could already complete this group in the base chart.',
