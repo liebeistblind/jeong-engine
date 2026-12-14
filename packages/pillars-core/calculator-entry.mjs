@@ -2482,7 +2482,7 @@ function showRelationshipPairCoverage(coverage){
  }
  return detail;
 }
-function showMixedRelationshipLocations(mixed){
+function showMixedRelationshipLocations(mixed,crossPairAnchors){
  if(mixed.status==='no-confirmed-mix')return null;
  const detail=node('details',null,'tg-trace');detail.id='relationship-mixed-locations';
  detail.append(node('summary','Where the two kinds of cues meet'));
@@ -2491,6 +2491,30 @@ function showMixedRelationshipLocations(mixed){
  detail.append(node('p','Where both appear matters: a single comparison can contain both, or each can come from a different position pair. Neither kind of evidence cancels the other.','marker-lens'));
  if(mixed.status==='different-position-pairs'){
   detail.append(node('p','In the confirmed comparisons, the two kinds of cues come from different position pairs.'));
+  const evidence=node('div');
+  evidence.dataset.relationshipSharedPositions='true';
+  if(!crossPairAnchors?.length){
+   evidence.append(node('p','No shared pillar was found among the checked pairs.','marker-lens'));
+  }else{
+   evidence.append(node('h4','Different pairs with a shared pillar'));
+   const list=node('ul');
+   for(const {chart,position,warmth,adjustment} of crossPairAnchors){
+    const row=node('li');
+    row.dataset.sharedChartPosition=chart+'-'+position;
+    row.append(node('p','Chart '+chart.toUpperCase()+' '+positionName(position)+' appears in both kinds of cue.'));
+    for(const [label,partners] of [['Warmth:',warmth],['Adjustment:',adjustment]]){
+     const line=node('p',label+' ','marker-lens');
+     for(const [i,partner] of partners.entries()){
+      if(i)line.append(', ');
+      line.append(chart==='a'?relationshipPairLink(position,partner):relationshipPairLink(partner,position));
+     }
+     row.append(line);
+    }
+    list.append(row);
+   }
+   evidence.append(list);
+  }
+  detail.append(evidence);
   return detail;
  }
  const labels={stem:'Stems',branch:'Branches'};
@@ -2549,7 +2573,7 @@ function showRelationshipTemperature(value){
   details.append(list);
  }
  details.append(node('p','A repeated pair is listed once with all its positions. Cues do not cancel one another.','marker-lens'));
- const mixed=showMixedRelationshipLocations(value.mixedLocations);
+ const mixed=showMixedRelationshipLocations(value.mixedLocations,value.crossPairAnchors);
  if(mixed)card.append(mixed);
  card.append(details);return card;
 }
