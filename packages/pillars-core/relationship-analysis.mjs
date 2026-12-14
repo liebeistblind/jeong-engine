@@ -77,6 +77,32 @@ function crossChartBranchGroups(base,other){
  return {groups:[...groups.values()],unsettled,coverage:{status,total,checked,unchecked}};
 }
 
+/** Explain where a single observed group is already complete without double counting directions. */
+function compareBranchGroupOrigins(a,b,aWithB,bWithA){
+ const groups=new Map();
+ const directions=[['aWithB',aWithB],['bWithA',bWithA]];
+ const keyOf=row=>JSON.stringify([row.id,[...row.signs].sort()]);
+ for(const [key,result] of directions)for(const group of result.groups){
+  const groupKey=keyOf(group);
+  const current=groups.get(groupKey)??{id:group.id,label:group.label,signs:group.signs,found:{}};
+  current.found[key]=true;
+  groups.set(groupKey,current);
+ }
+ const inChart=(signs,chart)=>{
+  const known=new Set(chart.flatMap(({branch})=>branch?.branch?[branch.branch]:[]));
+  const missingSigns=signs.filter(sign=>!known.has(sign));
+  const unsettledPositions=chart.filter(({branch})=>!branch?.branch).map(({position})=>position);
+  return {status:!missingSigns.length?'already-present':unsettledPositions.length?'unresolved':'not-in-chart',
+   knownSigns:signs.filter(sign=>known.has(sign)),missingSigns,unsettledPositions};
+ };
+ return [...groups.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,group])=>group).map(({id,label,signs,found})=>({
+  id,label,signs,a:inChart(signs,a),b:inChart(signs,b),
+  directions:Object.fromEntries(directions.map(([direction,result])=>[
+   direction,found[direction]?'found':result.coverage.status==='fully-checked'?'not-found':'unresolved',
+  ])),
+ }));
+}
+
 /** Keep the named branch pattern distinct from a match between two hidden slots. */
 function hiddenSlotsAcrossCharts(pairs){
  const findings=[],unsettled=[];
@@ -119,6 +145,7 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   aPosition:first.position,bPosition:second.position,
   stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
  })));
+ const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a);
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB:crossChartBranchGroups(a,b),bWithA:crossChartBranchGroups(b,a)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
 }
