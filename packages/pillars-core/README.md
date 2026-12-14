@@ -174,3 +174,9 @@ When a chart is unresolved, confirmedTwelveStages returns an optional partial vi
 Partial Ten Gods need a confirmed day stem. The engine compares a visible target stem only if that stem is shared by every candidate, and compares its hidden targets only if the branch is shared. The separate confirmedTenGods result keeps the original full view unset and does not supply family counts.
 
 The optional confirmedBranchMarkers layer uses a day or year branch only when all candidates share it. Targets also need an agreed branch. A known year view remains available even if the day branch varies; it is not substituted for the missing day view.
+
+### The same modeled age in both directions
+
+`daeunPeriodsAtAge(compareDaeunDirections(birth), 15)` checks the same numerical age against the two exact-clock period lists. Results can be active at different orders, before the first period, or after the supplied ten periods. Coverage is half-open: the exact next start belongs to the next period. Missing birth time yields `birth-time-required` rather than an assumed clock or the midpoint of an age range.
+
+For each single solar-term bracket, Forward measures to the next term and Reverse measures from the previous term. The two first ages for one possible birth instant add up to the full time between those terms under the same conversion. The earliest clock pairs a high Forward age with a low Reverse age; the latest pairs the other way around. The bounds describe dependent possibilities, not two independently chosen numbers.
