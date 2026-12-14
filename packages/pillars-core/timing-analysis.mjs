@@ -155,7 +155,11 @@ function nextSolarTransitions(input,reading,current){
   const first=timingPeriodEvidenceFor(reading,a.pillar),second=timingPeriodEvidenceFor(reading,b.pillar);
   const changes=Object.fromEntries(positions.map(position=>[position,
    Object.fromEntries(axes.map(axis=>[axis,structuralChange(first[position][axis],second[position][axis])]))]));
-  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes}];
+  // A monthly transition may share Ipchun, or occur within an unchanged annual context.
+  const annualContext=level==='wolun'?(stamp===current.seun.endExclusiveUtc?
+   {status:next.seun?'changes-together':'outside-supported-range',before:current.seun.pillar,after:next.seun?.pillar??null}:
+   {status:'unchanged',before:current.seun.pillar,after:current.seun.pillar}):null;
+  return [level,{status:'compared',atUtc:stamp,before:a.pillar,after:b.pillar,positions:changes,annualContext}];
  }));
 }
 

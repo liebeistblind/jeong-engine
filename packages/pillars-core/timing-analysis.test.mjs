@@ -193,3 +193,15 @@ test('The worked March boundary advances Wolun without changing Seun or Ilun',()
  assert.ok(month.positions.year.branch.onlyAfter.some(r=>r.id==='six-harmony'&&r.natal==='Sul'&&r.observed==='Myo'));
  assert.ok(a.layers.seun.positions.year.branch.matches.some(r=>r.id==='six-clash'));
 });
+
+test('Monthly boundary retains the annual context unless they share the same instant',()=>{
+ const early=analyzeTimingLayers(birth,{date:'2024-02-04',time:'17:26'}).nextSolarTransitions;
+ assert.deepEqual(early.wolun.annualContext,{
+  status:'changes-together',before:early.seun.before,after:early.seun.after,
+ });
+ const march=analyzeTimingLayers(birth,{date:'2024-03-05',time:'10:00'}).nextSolarTransitions;
+ assert.equal(march.wolun.annualContext.status,'unchanged');
+ assert.equal(march.wolun.annualContext.before.pillar,'Gap Jin');
+ assert.deepEqual(march.wolun.annualContext.before,march.wolun.annualContext.after);
+ assert.equal(march.seun.annualContext,null);
+});
