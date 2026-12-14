@@ -2198,26 +2198,28 @@ function renderConcurrentSolarTransition(view){
  return details;
 }
 
-function renderNextSolarTransitions(transitions,zone){
- const group=node('section',null,'hidden-card'); group.id='next-solar-transitions';
- const title=node('h3','What changes at the next solar term?');title.id='next-solar-transitions-title';
+function renderSolarTransitions(transitions,zone,{entered=false}={}){
+ const group=node('section',null,'hidden-card'); group.id=entered?'entered-solar-transitions':'next-solar-transitions';
+ const title=node('h3',entered?'What changed when this period started?':'What changes at the next solar term?');title.id=group.id+'-title';
  group.setAttribute('aria-labelledby',title.id);
  group.append(title,node('p','Compare structural matches on either side of the defined calendar boundary. The birth chart and daily score stay separate.','marker-lens'));
  const sharedBoundary=transitions.seun.status==='compared'&&transitions.wolun.status==='compared'&&transitions.seun.atUtc===transitions.wolun.atUtc;
  if(sharedBoundary){
   group.append(node('p','Seun and Wolun share this boundary. Their rule traces are still separate.','marker-lens'));
  }
- const example=node('a','See a month that changes without a new year','theory-link');example.href='wolun.html#next-boundary';
- const exampleLine=node('p');exampleLine.append(example);group.append(exampleLine);
+ if(!entered){
+  const example=node('a','See a month that changes without a new year','theory-link');example.href='wolun.html#next-boundary';
+  const exampleLine=node('p');exampleLine.append(example);group.append(exampleLine);
+ }
  const date=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
   hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
  for(const [level,result] of Object.entries(transitions)){
-  const details=node('details',null,'tg-trace');details.dataset.solarTransition=level;
-  details.append(node('summary',timingLabels[level]+' at its next boundary'));
+  const details=node('details',null,'tg-trace');details.dataset[entered?'enteredSolarTransition':'solarTransition']=level;
+  details.append(node('summary',timingLabels[level]+(entered?' at its start':' at its next boundary')));
   const stamp=node('time',date.format(new Date(result.atUtc)));stamp.dateTime=result.atUtc;
   const time=node('p');time.append('Boundary in '+zone+': ',stamp);details.append(time);
   if(result.status!=='compared'){
-   details.append(node('p','The following period lies outside the supported solar-calendar range.'));group.append(details);continue;
+   details.append(node('p',entered?'The preceding period lies outside the supported solar-calendar range.':'The following period lies outside the supported solar-calendar range.'));group.append(details);continue;
   }
   details.append(node('p',result.before.pillar+' before; '+result.after.pillar+' at the boundary.'));
   if(result.annualContext){
@@ -2249,6 +2251,14 @@ function renderNextSolarTransitions(transitions,zone){
   group.append(details);
  }
  return group;
+}
+function renderEnteredSolarTransitions(transitions,zone){
+ const panel=node('details',null,'tg-trace');panel.id='entered-solar-panel';
+ panel.append(node('summary','Review the starts of the current Seun and Wolun'));
+ panel.addEventListener('toggle',()=>{
+  if(panel.open&&!panel.querySelector('section'))panel.append(renderSolarTransitions(transitions,zone,{entered:true}));
+ });
+ return panel;
 }
 const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -2288,7 +2298,7 @@ analysisForm.addEventListener('submit',event=>{
    appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod,layer.observationWindow);
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderNextSolarTransitions(reading.nextSolarTransitions,zone));
+  analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));
