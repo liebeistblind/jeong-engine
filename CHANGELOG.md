@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.0 — Wolun solar-month overlay
+
+- Select an Ipchun cycle year and solar month, with explicit local interval boundaries and known natal comparisons.
+- Preserve the existing annual comparison shape and keep both overlays independent.
+
 ## 0.47.0 — Period Cheonbok
 
 - Compare the natal day stem with each Daeun period and selected Seun year; keep the same marker out of the natal roster.
