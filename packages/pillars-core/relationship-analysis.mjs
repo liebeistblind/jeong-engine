@@ -8,6 +8,10 @@ export const RELATIONSHIP_PROFILE='jeong-interpersonal-evidence@1';
 const lenses=Object.freeze({
  communication:Object.freeze({label:'Communication',prompt:'Recall one concrete exchange that went differently than intended. What did each person hear, and what wording could you try next time?'}),
  collaboration:Object.freeze({label:'Working together',prompt:'Name one task you share. Where are responsibilities unclear, and what handoff would make that easier for both people?'}),
+ friends:Object.freeze({label:'Friendship',prompt:'Pick a plan that one of you usually initiates. Does that arrangement work for both of you, and how would each person most like to stay in touch?'}),
+ family:Object.freeze({label:'Family',prompt:'Choose one family expectation that has gone unspoken. Can you say what you need without making anyone speak for the rest of the family?'}),
+ partners:Object.freeze({label:'Partners',prompt:'Recall a recent disagreement. Before solving it, ask whether each of you wants to be understood, to agree on a decision, or to take a break.'}),
+ mentoring:Object.freeze({label:'Mentoring and learning',prompt:'Name one skill the learner wants to practice. What feedback would be welcome, and how can either person ask to slow down or change direction?'}),
  care:Object.freeze({label:'Care and boundaries',prompt:'Think of a recent request for help. What support was asked for, and what limit could be stated without guessing what the other person wants?'}),
 });
 

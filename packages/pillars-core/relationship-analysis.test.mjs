@@ -44,3 +44,19 @@ test('Relationship lens affects the question, never the two charts or their chec
  assert.deepEqual(work.pairs,care.pairs);
  assert.throws(()=>analyzeRelationship(a,b,'rank'),/relationship context/);
 });
+
+test('A chosen relationship scenario changes the discussion, never the temperature or pair evidence',()=>{
+ const base=analyzeRelationship(a,b);
+ const ids=['friends','family','partners','mentoring'];
+ const results=ids.map(id=>analyzeRelationship(a,b,id));
+ assert.equal(new Set(results.map(r=>r.reflection.prompt)).size,ids.length);
+ for(const [i,r] of results.entries()){
+  assert.equal(r.reflection.id,ids[i]);
+  assert.deepEqual(r.temperature,base.temperature);
+  assert.deepEqual(r.roles,base.roles);
+  assert.deepEqual(r.pairs,base.pairs);
+ }
+ const reversed=analyzeRelationship(b,a,'mentoring');
+ assert.equal(reversed.reflection.prompt,results[3].reflection.prompt);
+ assert.equal(reversed.temperature.tone,base.temperature.tone);
+});
