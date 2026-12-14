@@ -1405,6 +1405,9 @@ function dailySignalChange(view){
   const count=sensitivity.distinctCharts;
   scenario.append(node('p',count+' distinct '+(count===1?'chart':'charts')+' across '+sensitivity.clockOccurrences.toLocaleString('en-US')+
    ' clock-minute occurrences. These are possibilities, not probabilities or a confirmed result.'));
+  const example=node('a','See how a single birth time changes both counts','theory-link');
+  example.href='ilun.html#paired-clock-sensitivity';
+  const exampleLine=node('p');exampleLine.append(example);scenario.append(exampleLine);
   block.append(scenario);
  }
  const direction=delta>0?'more':'fewer';
