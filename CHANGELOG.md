@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.0 — Amrok
+
+- Trace the Six Harmony partner of the fixed Geollok branch without requiring Geollok itself to appear in the chart.
+
 ## 0.29.0 — Cheonju
 
 - Resolve the Heavenly Kitchen branch from the day stem's same-polarity output and the fixed Geollok roster.

@@ -1,4 +1,5 @@
 import {twelveStageFor,TWELVE_STAGES_PROFILES} from './twelve-stages.mjs';
+import {NATAL_INTERACTION_RULES} from './natal-interactions.mjs';
 const branchRing='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
 
 export const CHEONEUL_PROFILE='kr-nobleman-day-stem@1';
@@ -104,8 +105,16 @@ export function cheonjuFor(stem){
  return {id:'cheonju',profile:CHEONJU_PROFILE,anchor:{position:'day',stem},outputStem,branches:geollokFor(outputStem).branches};
 }
 
+export const AMROK_PROFILE='kr-amrok-geollok-six-harmony@1';
+const harmonyPartner=new Map(NATAL_INTERACTION_RULES.filter(r=>r.id==='six-harmony').flatMap(({signs:[a,b]})=>[[a,b],[b,a]]));
+
+export function amrokFor(stem){
+ const [geollokBranch]=geollokFor(stem).branches;
+ return {id:'amrok',profile:AMROK_PROFILE,anchor:{position:'day',stem},geollokBranch,branches:[harmonyPartner.get(geollokBranch)]};
+}
+
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem)].map(marker=>({
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem)].map(marker=>({
   ...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null])),
  }));
