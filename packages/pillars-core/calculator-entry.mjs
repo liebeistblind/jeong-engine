@@ -1751,6 +1751,30 @@ function renderLongFlow(view){
  details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
  block.append(details,renderLongerQuestions(view.questions));return block;
 }
+function renderSolarRoleTransition(view){
+ const section=node('div');section.dataset.solarRoleTransition=view.status;
+ section.append(node('h4','Ten Gods: what changes?'));
+ if(view.status!=='compared'){
+  section.append(node('p','Ten Gods were not compared because the birth Day Stem is not confirmed.','marker-lens'));
+  return section;
+ }
+ section.append(node('p','Both sides are read from the same birth Day Stem: '+view.dayStem+'. The visible stem and principal hidden stem are checked separately.','marker-lens'));
+ const list=node('ul');
+ const labels={visible:'Visible stem',principal:'Principal hidden stem'};
+ const statuses={'same-role':'Same role','same-relation-new-role':'Same Five-Phase relation, different role','new-relation':'Different Five-Phase relation'};
+ for(const [slot,entry] of Object.entries(view.slots)){
+  const row=node('li');row.dataset.solarRoleSlot=slot;row.dataset.change=entry.status;
+  row.append(labels[slot]+': ');
+  if(entry.status==='unavailable'){row.append('Not available.');list.append(row);continue;}
+  for(const [edge,role] of [['before',entry.before],['after',entry.after]]){
+   const link=node('a',role.label,'theory-link');link.href='ten-gods.html#'+role.id;
+   row.append(edge==='before'?'before '+role.stem+' (':'; after '+role.stem+' (',link,')');
+  }
+  row.append('. '+statuses[entry.status]+'.');list.append(row);
+ }
+ section.append(list);
+ return section;
+}
 function renderNextSolarTransitions(transitions,zone){
  const group=node('section',null,'hidden-card'); group.id='next-solar-transitions';
  const title=node('h3','What changes at the next solar term?');title.id='next-solar-transitions-title';
@@ -1779,6 +1803,7 @@ function renderNextSolarTransitions(transitions,zone){
      'The next annual pillar is outside the supported range.';
    details.append(node('p',text,'marker-lens'));
   }
+  details.append(renderSolarRoleTransition(result.roleTransition));
   const lanes={retained:[],onlyBefore:[],onlyAfter:[]},unknown=[];
   for(const [position,axes] of Object.entries(result.positions))for(const [axis,row] of Object.entries(axes)){
    if(row.status!=='checked'){unknown.push(positionName(position)+' '+axis);continue;}
