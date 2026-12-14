@@ -28,3 +28,11 @@ test('The worked chapters can return to their own calculator results',async()=>{
   }
  }
 });
+
+test('The Ilun chapter documents the explicitly local-noon today shortcut',async()=>{
+ const calc=await read('calculator.html'),source=await read('ilun.html');
+ assert.ok(calc.includes('id="use-today-ilun"'));
+ assert.ok(calc.includes('Calculate today at local noon'));
+ assert.ok(source.includes('<b>Calculate today at local noon</b>'));
+ assert.ok(source.includes('February 29 in New York'));
+});
