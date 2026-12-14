@@ -1,4 +1,4 @@
-import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge } from './index.mjs';
+import { chart,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,chartAtCalendarDay,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge } from './index.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -54,6 +54,23 @@ function renderBirthClock(info){
 
 const dailyMonth=get('daily-calendar-month');
 let dailyCalendarContext=null;
+let dailyBirthDate=null,dailySelectedDate=null;
+function resetIlunResult(){
+ get('ilun-layer').hidden=true;
+ for(const id of ['ilun-periods','ilun-marker','ilun-aligned-periods','ilun-endpoint-study'])get(id).replaceChildren();
+ get('ilun-aligned-periods').hidden=true;
+}
+function openIlunFromCalendar(report,day){
+ const status=get('daily-calendar-status');
+ if(!dailyCalendarContext)return;
+ try{
+  const opened=chartAtCalendarDay(dailyCalendarContext.chartInput,report,day);
+  resetIlunResult();
+  renderIlun(opened.ilun,opened.input);
+  get('ilun-context').append(' · Opened at local noon from the calendar. Birth and manual period inputs were not changed.');
+  const heading=get('ilun-heading');heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+ }catch(error){status.textContent=error.message||'This calendar day could not be opened.';}
+}
 function koreanLunarLabel(record){
  if(!record)return 'Unavailable';
  return [record.year,String(record.month).padStart(2,'0'),String(record.day).padStart(2,'0')].join('-')+(record.leap?' (leap month)':'');
@@ -83,6 +100,7 @@ function showDailyCalendar(){
  const leading=days[0].weekday;
  const rows=Math.ceil((leading+days.length)/7);
  function select(day,button){
+  dailySelectedDate=day.date;
   for(const cell of buttons)cell.setAttribute('aria-pressed',String(cell===button));
   detail.replaceChildren();detail.hidden=false;
   detail.append(node('h3',day.date),node('p','Korean lunar date: '+koreanLunarLabel(day.lunar)+'.'));
@@ -93,6 +111,12 @@ function showDailyCalendar(){
     '; main hidden stem '+day.tenGods.principalStem+' → '+day.tenGods.branchPrincipal.label+'.'));
   }else if(day.pillar){
    detail.append(node('p','Ten Gods withheld: the natal day stem is unsettled.'));
+  }
+  if(day.status==='computed'){
+   const open=node('button','Open Ilun at local noon','daily-calendar-open-ilun');
+   open.type='button';open.setAttribute('aria-controls','ilun-layer');
+   open.addEventListener('click',()=>openIlunFromCalendar(report,day));
+   detail.append(open);
   }
   for(const term of day.terms){
    const line=node('p',term.name+' · '+term.localTime+' local ('+
@@ -121,6 +145,8 @@ function showDailyCalendar(){
   body.append(row);
  }
  table.append(body);mount.append(table,node('p','Small numbers are Korean lunar dates; * marks a leap month.'));
+ const keep=days.find(day=>day.date===dailySelectedDate);
+ if(keep)select(keep,buttons.find(button=>button.dataset.date===keep.date));
 }
 function moveDailyMonth(delta){
  const m=/^([0-9]{4})-([0-9]{2})$/.exec(dailyMonth.value);if(!m)return;
@@ -1168,7 +1194,7 @@ function update(){
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();get('daeun-directions').replaceChildren();
- get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();get('ilun-layer').hidden=true;get('ilun-periods').replaceChildren();get('ilun-marker').replaceChildren();get('ilun-aligned-periods').replaceChildren();get('ilun-aligned-periods').hidden=true;get('ilun-endpoint-study').replaceChildren();
+ get('seun-layer').hidden=true;get('seun-periods').replaceChildren();get('seun-marker').replaceChildren();get('wolun-layer').hidden=true;get('wolun-periods').replaceChildren();get('wolun-marker').replaceChildren();resetIlunResult();
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -1195,8 +1221,9 @@ function update(){
   lunarTrace.hidden=false;
   renderBirthClock(result.birthClock);
   const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
-  dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem};
-  dailyMonth.value=chartInput.birthDate.slice(0,7);showDailyCalendar();get('daily-calendar-layer').hidden=false;
+  dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput};
+  if(dailyBirthDate!==chartInput.birthDate||!dailyMonth.value){dailyBirthDate=chartInput.birthDate;dailyMonth.value=chartInput.birthDate.slice(0,7);dailySelectedDate=null;}
+  showDailyCalendar();get('daily-calendar-layer').hidden=false;
   get('birth-date').value=input.birthDate;
   get('birth-time').value=input.birthTime;
   status.textContent=result.note;
