@@ -26,6 +26,7 @@ const panel=(item,num,{value:c,error})=>{
  edit.type='button';edit.className='study-chart-edit';
  edit.setAttribute('aria-controls','custom-chart-panel');
  edit.addEventListener('click',()=>{
+  lastChangedChart=null;
   customTarget.value=num;
   syncCustomForm();
   const editor=document.querySelector('#custom-chart-panel');
@@ -106,11 +107,16 @@ const customError=document.querySelector('#custom-chart-error');
 function clearCustomError(){customError.hidden=true;customError.textContent='';}
 const customSubmit=customForm.querySelector('button[type="submit"]');
 const customClear=document.querySelector('#custom-clear'),customState=document.querySelector('#custom-chart-state');
+const customActions=document.querySelector('#chart-comparison-actions');
+const reviewPositions=document.querySelector('#review-chart-positions');
+let lastChangedChart=null;
 function syncCustomStatus(){
  const side=customTarget.value;
  customClear.hidden=!customCharts[side];
  customClear.textContent='Use selected Chart '+side+' example';
- customState.textContent=['A','B'].map(letter=>'Chart '+letter+': '+(customCharts[letter]?'custom input':'example')).join(' · ');
+ const summary=['A','B'].map(letter=>'Chart '+letter+': '+(customCharts[letter]?'custom input':'example')).join(' · ');
+ customState.textContent=lastChangedChart?'Chart '+lastChangedChart+' updated. '+summary:summary;
+ customActions.hidden=!customCharts.A&&!customCharts.B;
 }
 function syncCustomForm(){
  clearCustomError();
@@ -374,6 +380,14 @@ function revealLinkedComparison(){
  }[location.hash];
  for(let detail=panel;detail;detail=detail.parentElement.closest('details'))detail.open=true;
 }
+reviewPositions.addEventListener('click',event=>{
+ if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+ event.preventDefault();
+ if(location.hash!=='#parallel-position-lab')history.pushState(null,'','#parallel-position-lab');
+ revealLinkedComparison();
+ parallelLab.querySelector(':scope > summary').focus({preventScroll:true});
+ parallelLab.scrollIntoView({block:'start'});
+});
 window.addEventListener('hashchange',revealLinkedComparison);
 revealLinkedComparison();
 workedLink.addEventListener('click',event=>{
@@ -389,11 +403,11 @@ workedLink.addEventListener('click',event=>{
  pairLab.open=true;
  pairA.focus();
 });
-first.addEventListener('change',()=>{customCharts.A=null;if(customTarget.value==='A')syncCustomForm();render();});
-second.addEventListener('change',()=>{customCharts.B=null;if(customTarget.value==='B')syncCustomForm();render();});
+first.addEventListener('change',()=>{lastChangedChart=null;customCharts.A=null;if(customTarget.value==='A')syncCustomForm();render();});
+second.addEventListener('change',()=>{lastChangedChart=null;customCharts.B=null;if(customTarget.value==='B')syncCustomForm();render();});
 focus.addEventListener('change',render);
 lens.addEventListener('change',render);
-customTarget.addEventListener('change',syncCustomForm);
+customTarget.addEventListener('change',()=>{lastChangedChart=null;syncCustomForm();});
 customForm.addEventListener('input',event=>{
  clearCustomError();
  if(event.target!==customTarget){
@@ -404,6 +418,7 @@ customForm.addEventListener('input',event=>{
 });
 customClear.addEventListener('click',()=>{
  customCharts[customTarget.value]=null;
+ lastChangedChart=null;
  syncCustomForm();
  render();
  customTarget.focus();
@@ -421,6 +436,7 @@ customForm.addEventListener('submit',event=>{
   return;
  }
  customCharts[target]=candidate;
+ lastChangedChart=target;
  customDrafts[target]=null;
  render();
 });
