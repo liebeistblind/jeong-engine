@@ -51,3 +51,16 @@ export function matchesChapter(chapter,{topic='',query=''}={}){
  if(wanted&&chapter.topic!==wanted)return false;
  return normalize(query).split(' ').filter(Boolean).every(word=>chapter.searchText.includes(word));
 }
+
+export function topicFromSearch(search){
+ const value=new URLSearchParams(search).get('topic')??'';
+ return Object.hasOwn(topicLabels,value)?value:'';
+}
+
+/** Only the selected subject is written back; keyword input stays in the page. */
+export function withChapterTopic(url,topic){
+ const next=new URL(url);
+ if(topic&&Object.hasOwn(topicLabels,topic))next.searchParams.set('topic',topic);
+ else next.searchParams.delete('topic');
+ return next.href;
+}

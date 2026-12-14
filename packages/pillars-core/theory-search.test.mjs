@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {describeChapter,matchesChapter,topicLabels} from '../../docs/theory-search.mjs';
+import {describeChapter,matchesChapter,topicLabels,topicFromSearch,withChapterTopic} from '../../docs/theory-search.mjs';
 
 const html=await readFile(new URL('../../docs/theory.html',import.meta.url),'utf8');
 const rows=[...html.matchAll(/<li class="chapter-tile"><p class="kicker">[^<]+<\/p><h3><a href="([^"]+)">([^<]+)<\/a><\/h3><p>([^<]*)<\/p><\/li>/g)]
@@ -25,4 +25,14 @@ test('Romanized, English and Korean aliases compose with topic and ignore case a
  assert.deepEqual(search('hyosin · resource','markers'),['hyosin']);
  assert.deepEqual(search('nonsense foobar'),[]);
  assert.equal(search('','constructor').length,rows.length);
+});
+
+test('Subject bookmarks preserve existing routes and only serialize the subject',()=>{
+ const base='https://example.test/jeong-engine/theory.html?ref=notes#chapter-heading';
+ const url=withChapterTopic(base,'timing');
+ assert.equal(url,'https://example.test/jeong-engine/theory.html?ref=notes&topic=timing#chapter-heading');
+ assert.equal(topicFromSearch(new URL(url).search),'timing');
+ assert.equal(withChapterTopic(url,''),base);
+ assert.equal(withChapterTopic(url,'constructor'),base);
+ assert.equal(topicFromSearch('?topic=__proto__'),'');
 });

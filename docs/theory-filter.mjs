@@ -1,4 +1,4 @@
-import {describeChapter,matchesChapter,topicLabels} from './theory-search.mjs';
+import {describeChapter,matchesChapter,topicLabels,topicFromSearch,withChapterTopic} from './theory-search.mjs?v=2';
 
 const form=document.querySelector('#theory-filter');
 const query=document.querySelector('#chapter-query');
@@ -26,9 +26,15 @@ function update(){
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});
 query.addEventListener('input',update);
-topic.addEventListener('change',update);
+function storeTopic(){
+ const href=withChapterTopic(location.href,topic.value);
+ if(href!==location.href)history.replaceState(history.state,'',href);
+}
+topic.addEventListener('change',()=>{storeTopic();update();});
+window.addEventListener('popstate',()=>{topic.value=topicFromSearch(location.search);update();});
 document.querySelector('#chapter-reset').addEventListener('click',()=>{
- query.value='';topic.value='';update();query.focus();
+ query.value='';topic.value='';storeTopic();update();query.focus();
 });
+topic.value=topicFromSearch(location.search);
 update();
 form.hidden=false;
