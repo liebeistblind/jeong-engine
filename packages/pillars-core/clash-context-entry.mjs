@@ -79,8 +79,16 @@ const lens=document.querySelector('#lens');
 for(const [id,label] of Object.entries(CLASH_LENS_LABELS)){const option=el('option',label);option.value=id;lens.append(option);}
 lens.value=readClashLens(location.search);
 const shareLink=document.querySelector('#study-share'), shareNote=document.querySelector('#study-share-note');
-let customInput=null;
+const customCharts={A:null,B:null};
 const customForm=document.querySelector('#custom-chart');
+const customTarget=customForm.elements.namedItem('target');
+const customSubmit=customForm.querySelector('button[type="submit"]');
+function syncCustomForm(){
+ const side=customTarget.value, saved=customCharts[side];
+ const defaults={birthDate:'',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',fold:''};
+ for(const [key,value] of Object.entries(defaults))customForm.elements.namedItem(key).value=saved?.[key]??value;
+ customSubmit.textContent='Compare as Chart '+side;
+}
 const zones=document.querySelector('#zones');
 for(const zone of ZONES){const option=el('option',zone);option.value=zone;zones.append(option);}
 const pairA=document.querySelector('#shared-position-a'),pairB=document.querySelector('#shared-position-b');
@@ -110,11 +118,11 @@ function renderSelectedPair(){
 pairA.addEventListener('change',renderSelectedPair);
 pairB.addEventListener('change',renderSelectedPair);
 function render(){
- const a=CLASH_PRESETS[first.value], b=customInput||CLASH_PRESETS[second.value];
+ const a=customCharts.A??CLASH_PRESETS[first.value], b=customCharts.B??CLASH_PRESETS[second.value];
  savedA=readChart(a);savedB=readChart(b);
  document.querySelector('#result').replaceChildren(panel(a,'A',savedA),panel(b,'B',savedB));
  renderSelectedPair();
- if(customInput){
+ if(customCharts.A||customCharts.B){
   shareLink.hidden=true;shareLink.removeAttribute('href');
   shareNote.textContent='Sharing is available for the example charts only. Custom birth input is not included in any link.';
  }else{
@@ -139,18 +147,22 @@ document.querySelector('#load-two-chart-example').addEventListener('click',event
  second.value='split-endpoints';
  focus.value='month:day';
  pairA.value='month';pairB.value='day';
- customInput=null;
+ customCharts.A=null;customCharts.B=null;syncCustomForm();
  render();
  pairLab.open=true;
  pairA.focus();
 });
-first.addEventListener('change',render);
-second.addEventListener('change',()=>{customInput=null;render();});
+first.addEventListener('change',()=>{customCharts.A=null;if(customTarget.value==='A')syncCustomForm();render();});
+second.addEventListener('change',()=>{customCharts.B=null;if(customTarget.value==='B')syncCustomForm();render();});
 focus.addEventListener('change',render);
 lens.addEventListener('change',render);
+customTarget.addEventListener('change',syncCustomForm);
 customForm.addEventListener('submit',event=>{
  event.preventDefault();
- customInput={name:'Custom date',...Object.fromEntries(new FormData(customForm))};
+ const {target,...date}=Object.fromEntries(new FormData(customForm));
+ if(target!=='A'&&target!=='B')return;
+ customCharts[target]={name:'Custom date',...date};
  render();
 });
+syncCustomForm();
 render();
