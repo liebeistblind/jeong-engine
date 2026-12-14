@@ -1,3 +1,4 @@
+import {CHART_ZONE_IDS} from './chart-zones.mjs';
 import {dailySignalFor,compareDailySignals} from './daily-signal.mjs';
 import {twelveStageFor,TWELVE_STAGES_PROFILES} from './twelve-stages.mjs';
 import {twelveSpiritFor} from './twelve-spirits.mjs';
@@ -38,7 +39,7 @@ const mod=(a,n)=>(a%n+n)%n;
 const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],['Jeong','丁','Fire'],['Mu','戊','Earth'],['Gi','己','Earth'],['Gyeong','庚','Metal'],['Sin','辛','Metal'],['Im','壬','Water'],['Gye','癸','Water']];
 const BRANCHES=[['Ja','子','Water'],['Chuk','丑','Earth'],['In','寅','Wood'],['Myo','卯','Wood'],['Jin','辰','Earth'],['Sa','巳','Fire'],['O','午','Fire'],['Mi','未','Earth'],['Sin','申','Metal'],['Yu','酉','Metal'],['Sul','戌','Earth'],['Hae','亥','Water']];
 const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Bright','Start of Summer','Grain in Ear','Minor Heat','Start of Autumn','White Dew','Cold Dew','Start of Winter','Major Snow'];
-export const ZONES=['Asia/Seoul','Asia/Tokyo','Asia/Shanghai','Asia/Kolkata','Asia/Kathmandu','Australia/Adelaide','Europe/London','America/New_York','America/Los_Angeles','UTC'];
+export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
 export const CORE_VERSION='0.93.0';
