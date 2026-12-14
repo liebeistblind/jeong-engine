@@ -1684,7 +1684,22 @@ const analysisResults=get('layered-timing-results');
 const timingLabels={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
 const timingFrames={daeun:'Ten-year flow',seun:'Yearly theme',wolun:'Monthly pattern',ilun:'Daily reading'};
 
-function appendTimingBounds(value,bounds,zone,fit,observationPeriod){
+function modeledDecadeCalendar(window,zone){
+ const region=node('section');region.dataset.daeunCalendarWindow=String(window.order);
+ region.append(node('h4','Estimated calendar span for observation decade '+window.order));
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const values=node('dl',null,'birth-date-pair');
+ for(const [label,key] of [['Starts at an estimated instant','startUtc'],['Next boundary, not included','endExclusiveUtc']]){
+  const dd=node('dd'),stamp=node('time',fmt.format(new Date(window[key])));
+  stamp.dateTime=window[key];dd.append(stamp);values.append(node('dt',label),dd);
+ }
+ region.append(values,node('p','Shown in '+zone+' to the minute. These dates use the '+window.yearDays+
+  '-day model year, not counted-age year labels or a forecast. The interval belongs to the observation, not the chosen comparison decade.','marker-lens'));
+ return region;
+}
+
+function appendTimingBounds(value,bounds,zone,fit,observationPeriod,observationWindow){
  if(!bounds)return;
  const details=node('details',null,'tg-trace');
  details.append(node('summary','When this period changes'));
@@ -1728,6 +1743,7 @@ function appendTimingBounds(value,bounds,zone,fit,observationPeriod){
    const note=node('p',periodText,'marker-lens');note.dataset.daeunObservationPeriod=observationPeriod.status;
    details.append(note);
   }
+  if(observationWindow)details.append(modeledDecadeCalendar(observationWindow,zone));
   const link=node('a','See a worked comparison of two decades','theory-link');
   link.href='daeun.html#observation-reference';
   const note=node('p',null,'marker-lens');note.append(link);details.append(note);
@@ -2174,7 +2190,7 @@ analysisForm.addEventListener('submit',event=>{
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const value=node('dd',name+reference);
    appendTimingRoles(value,layer);
-   appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod);
+   appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod,layer.observationWindow);
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
   analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderNextSolarTransitions(reading.nextSolarTransitions,zone));
