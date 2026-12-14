@@ -5,6 +5,19 @@ import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
+const ilunTodayStatus=get('ilun-today-status');
+get('use-today-ilun').addEventListener('click',()=>{
+ ilunTodayStatus.textContent='';
+ try{
+  const fields=form.elements;
+  const today=civilDateAt(Date.now(),fields.zone.value);
+  timingAt({date:today,zone:fields.zone.value,dayRule:fields.dayRule.value});
+  fields.ilunDate.value=today;
+  fields.ilunTime.value='';
+  fields.ilunFold.value='';
+  form.requestSubmit();
+ }catch(error){ilunTodayStatus.textContent=error.message;}
+});
 function node(tag, text, cls){
  const el=document.createElement(tag);
  if(text!==null&&text!==undefined)el.textContent=text;
