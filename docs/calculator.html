@@ -51,7 +51,7 @@
 <label>Chart B day boundary <select name="dayRule"><option value="midnight">00:00 Midnight</option><option value="late-rat">23:00 Late Rat</option></select></label>
 <label>Chart B clock occurrence <select name="fold"><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label>
 <label>Chart B longitude (optional) <input name="birthLongitude" type="text" inputmode="decimal" placeholder="e.g. 126.98"><small>East positive, west negative.</small></label>
-<label class="analysis-context">Context <select name="lens"><option value="communication">Communication</option><option value="collaboration">Working together</option><option value="care">Care and boundaries</option></select></label>
+<label class="analysis-context">Context <select name="lens"><optgroup label="What you want to discuss"><option value="communication">Communication</option><option value="collaboration">Working together</option><option value="care">Care and boundaries</option></optgroup><optgroup label="The relationship"><option value="friends">Friendship</option><option value="family">Family</option><option value="partners">Partners</option><option value="mentoring">Mentoring and learning</option></optgroup></select></label>
 <button type="submit">Compare two charts</button>
 </form>
 <p id="relationship-status" role="status" aria-live="polite"></p>
