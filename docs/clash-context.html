@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clash Context Lab | Jeong Engine</title><meta name="description" content="An open experiment in comparing the evidence around one Saju branch clash without assigning scores or forecasts.">
-<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="theory.css"><link rel="stylesheet" href="foundations.css?v=8"><link rel="stylesheet" href="clash-context.css?v=2b85cc106ffa">
+<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="theory.css"><link rel="stylesheet" href="foundations.css?v=8"><link rel="stylesheet" href="clash-context.css?v=c5b0091f4edf">
 </head><body>
 <a class="skip" href="#main">Skip to content</a><header class="site wrap"><a class="brand" href="./"><span class="seal" aria-hidden="true">J</span> Jeong Engine</a><nav aria-label="Main"><a href="calculator.html">Calculator</a><a href="theory.html" aria-current="page">Theory</a><a href="library.html">Library</a></nav></header>
 <main id="main" class="wrap study"><p class="chapter-breadcrumb"><a href="theory.html">Theory</a> / Clash Context Lab</p>
 <section class="study-opening"><p class="kicker">INTERPRETATION EXPERIMENT / 01</p><h1>Same clash.<br><em>Different context.</em></h1>
 <p class="lead">Hold one branch pair in view. See whether a repeat and a coexisting connection touch the same position or different ones, and when the evidence leaves the question open.</p>
-<p class="study-links"><a class="theory-link" href="#lab">Compare the examples</a> · <a href="#method">Read what the algorithm compares</a> · <a href="#parallel-worked">Try four equivalent positions</a> · <a href="#boundary-worked">Test a day boundary</a></p></section>
+<p class="study-links"><a class="theory-link" href="#lab">Compare the examples</a> · <a href="#method">Read what the algorithm compares</a> · <a href="#parallel-worked">Try four equivalent positions</a> · <a href="#boundary-worked">Test a day boundary</a> · <a href="#shared-observation-lab">Compare one observation clock</a></p></section>
 <section id="lab" aria-labelledby="lab-title">
 <h2 id="lab-title">Compare two charts.</h2>
 <p class="study-note">Both starting examples have a Myo–Yu clash between month and day. In Chart A the repeat and a connecting rule both attach to the month; in Chart B they attach to different positions. Use the named examples, or enter dates for either chart to try your own comparison.</p>
@@ -38,6 +38,20 @@
 <p id="boundary-filter-status" role="status"></p>
 <div class="study-grid" id="boundary-policy-result" aria-live="polite"></div></details></details>
 </details>
+<details class="study-custom" id="shared-observation-lab"><summary>Compare both charts at one observation clock</summary>
+<p>The observation has its own time zone and day boundary. The two birth records stay as entered. Each chart is compared independently to the same Seun, Wolun and Ilun, not to the other person’s choices or events.</p>
+<form id="timing-shared-form">
+<fieldset><legend>Observation clock</legend>
+<label>Date <input type="date" name="date" required></label>
+<label>Time <input type="time" name="time"><small>Leave blank to use local noon.</small></label>
+<label>Observation time zone <select name="zone"></select></label>
+<label>Day boundary <select name="dayRule"><option value="midnight">Midnight</option><option value="late-rat">23:00</option></select></label>
+<label>Repeated time <select name="fold"><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label>
+<button type="submit">Compare at this clock</button></fieldset>
+<p id="shared-observation-error" role="alert" hidden></p></form>
+<p id="shared-observation-context" role="status"></p>
+<div id="shared-observation-result" class="study-observation"></div>
+</details>
 <section class="split study-method" id="two-chart-worked"><div><p class="kicker">WORKED CROSS-CHART EXAMPLE</p><h2>Change the question,<br>not the people.</h2></div><div>
 <p>Use the March 24 and March 12, 1994 examples for Charts A and B. In <a href="#shared-position-lab">the cross-chart comparison</a>, choose <b>A Month</b> and <b>B Day</b>. Myo faces Yu, so the comparison records a Six Clash. Choose <b>A Year</b> and <b>B Year</b> instead: Sul faces Sul, and the selected pair has no supported match. Nothing about either chart changed.</p>
 <p>Now use the unknown-hour example for B and select <b>B Hour</b>. The result is withheld. That is different from comparing two known signs and finding no match. Leaving an answer open preserves an important distinction: the tool does not turn missing information into a negative judgment.</p>
@@ -62,4 +76,4 @@
 <p>The branch relationships are traditional; the grouping of evidence and the choice of question are an experimental Jeong Engine method. This profile omits season strength, stem effects, hidden interactions, luck cycles and empirical forecasting. Its question is for reflection, not a judgment about the people represented by a chart. Choosing shared work or close relationships changes only the wording of the question; the branch rules and any reason to withhold it remain the same.</p>
 <p class="ref"><a href="natal-interactions.html">Natal interaction rules</a> · <a href="calculator.html">Full calculator</a></p></div></section>
 </main><footer><div class="wrap footer"><b>Jeong Engine</b><p>Show the evidence. Leave the judgment open.</p><a href="theory.html?topic=studies#chapter-heading">Other studies and sources</a></div></footer>
-<script src="clash-context.bundle.js?v=1ebfa770f0d6" defer></script></body></html>
+<script src="clash-context.bundle.js?v=2b0cf757574d" defer></script></body></html>

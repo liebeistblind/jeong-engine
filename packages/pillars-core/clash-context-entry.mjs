@@ -1,4 +1,4 @@
-import {chart,ZONES,compareSharedPositions,compareParallelPositions,compareDayBoundaryPolicies} from './index.mjs';
+import {chart,ZONES,compareSharedPositions,compareParallelPositions,compareDayBoundaryPolicies,compareChartsAtObservation} from './index.mjs';
 import {studyClashContext,compareUnknownHourBranches} from './clash-context.mjs';
 import {CLASH_PRESETS,readClashPresetSearch,encodeClashPresetSearch} from './clash-context-presets.mjs';
 import {CLASH_LENS_LABELS,readClashLens,reflectionForClash} from './clash-context-lenses.mjs';
@@ -215,6 +215,66 @@ function renderDayBoundary(){
   boundaryResult.append(card);
  }
 }
+const observationLab=document.querySelector('#shared-observation-lab');
+const observationForm=document.querySelector('#timing-shared-form');
+const observationContext=document.querySelector('#shared-observation-context');
+const observationError=document.querySelector('#shared-observation-error');
+const observationResult=document.querySelector('#shared-observation-result');
+for(const zone of ZONES){
+ const option=el('option',zone);option.value=zone;observationForm.elements.zone.append(option);
+}
+let currentObservation=null;
+const useRecords=()=>[customCharts.A??CLASH_PRESETS[first.value],customCharts.B??CLASH_PRESETS[second.value]];
+const observationLabels={seun:'Seun · solar year',wolun:'Wolun · solar month',ilun:'Ilun · day'};
+function renderSharedObservation(){
+ if(!observationLab.open)return;
+ observationResult.replaceChildren();
+ observationError.hidden=true;
+ observationError.textContent='';
+ observationContext.textContent='';
+ if(!currentObservation)return;
+ let result;
+ try{result=compareChartsAtObservation(...useRecords(),currentObservation);}
+ catch(error){
+  observationError.textContent=error.message||'Check the birth records or observation clock.';
+  observationError.hidden=false;return;
+ }
+ const {timing}=result;
+ observationContext.textContent='Shared observation: '+timing.zone+' · '+timing.observationUtc
+  +(timing.timeMode==='local-noon'?' · Local noon (time not entered)':'');
+ for(const [name,label] of Object.entries(observationLabels)){
+  const layer=el('section');layer.id='shared-observation-'+name;layer.className='study-timing-layer';
+  const heading=el('h3',label+' · '+timing[name].pillar.pillar);
+  layer.append(heading);
+  const grid=el('div');grid.className='study-grid';
+  for(const side of ['a','b']){
+   const card=el('article');card.className='study-card chart-'+side;
+   card.append(el('h4','Chart '+side.toUpperCase()));
+   const rows=el('dl');
+   for(const [position,row] of Object.entries(result[side].layers[name])){
+    const title=el('dt',position[0].toUpperCase()+position.slice(1)+(row.natalPillar?' · '+row.natalPillar.pillar:''));
+    const note=row.status==='withheld'?'Withheld: candidates disagree':row.status==='unknown'?'Unknown position'
+     :row.status==='no-supported-match'?'No supported match':row.relations.map(rule=>
+      rule.label+' ('+rule.natalSign+' / '+rule.periodSign+')').join('; ');
+    rows.append(title,el('dd',note));
+   }
+   card.append(rows);grid.append(card);
+  }
+  layer.append(grid);observationResult.append(layer);
+ }
+}
+observationForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ currentObservation=Object.fromEntries(new FormData(observationForm));
+ renderSharedObservation();
+});
+observationForm.addEventListener('input',()=>{
+ if(!currentObservation)return;
+ currentObservation=null;
+ renderSharedObservation();
+ observationContext.textContent='Observation edited. Compare again to see the new evidence.';
+});
+observationLab.addEventListener('toggle',renderSharedObservation);
 boundaryLab.addEventListener('toggle',renderDayBoundary);
 boundaryTarget.addEventListener('change',renderDayBoundary);
 boundaryChangesOnly.addEventListener('change',renderDayBoundary);
@@ -228,6 +288,7 @@ function render(){
  renderSelectedPair();
  renderParallel();
  renderDayBoundary();
+ renderSharedObservation();
  updateWorkedLink();
  syncCustomStatus();
  if(customCharts.A||customCharts.B){
@@ -248,6 +309,7 @@ function revealLinkedComparison(){
   '#shared-position-lab':pairLab,
   '#parallel-position-lab':parallelLab,
   '#boundary-policy-lab':boundaryLab,
+  '#shared-observation-lab':observationLab,
  }[location.hash];
  for(let detail=panel;detail;detail=detail.parentElement.closest('details'))detail.open=true;
 }

@@ -10,3 +10,7 @@
 #boundary-policy-lab .study-filter{display:flex;align-items:center;gap:.6rem;min-block-size:40px;margin:.5rem 0;line-height:1.35;cursor:pointer}
 #boundary-policy-lab .study-filter input{inline-size:1rem;block-size:1rem;min-block-size:0;padding:0;margin:0;flex:none;accent-color:var(--moss)}
 #boundary-filter-status{margin:.45rem 0;color:var(--muted);font-size:.92rem}
+#shared-observation-lab{margin-block:20px}.study-observation{display:grid;gap:1rem}
+.study-timing-layer h3{font-size:1.15rem;margin:.3rem 0 .65rem;color:var(--moss)}
+.study-timing-layer .study-card h4{border:0;margin:0 0 .6rem;padding:0}
+#shared-observation-context{overflow-wrap:anywhere}.study #shared-observation-error{color:var(--accent)}
