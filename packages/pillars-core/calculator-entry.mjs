@@ -1,4 +1,4 @@
-import { chart,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeRelationship} from './relationship-analysis.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
@@ -2259,6 +2259,37 @@ function renderEnteredSolarTransitions(transitions,zone){
  });
  return panel;
 }
+function renderDaeunClockOptions(birth,observationUtc,direction){
+ const panel=node('details',null,'tg-trace');panel.id='daeun-observation-clock-options';
+ panel.append(node('summary','Check which Daeun could apply without a birth time'));
+ const content=node('div');panel.append(content);
+ const labels={'before-birth':'Observation before birth','before-first':'Before the first modeled decade','after-coverage':'Beyond the ten modeled decades'};
+ panel.addEventListener('toggle',()=>{
+  if(!panel.open||content.childElementCount)return;
+  try{
+   const result=daeunObservationPossibilities(birth,observationUtc,direction);
+   content.append(node('p','Direction checked: '+(direction==='forward'?'Forward.':'Reverse.'),'marker-lens'));
+   if(!result?.options.length){
+    content.append(node('p','No supported birth clock is available to check for this date.','marker-lens'));
+    return;
+   }
+   content.append(node('p',result.status==='same-modeled-outcome'?
+    'All supported birth times give the same modeled result at this observation. The birth time and exact decade dates are still unknown.':
+    'The modeled result can differ with the birth time. These results are possibilities, not probabilities.','marker-lens'));
+   const list=node('ul');
+   for(const row of result.options){
+    const label=row.status==='active'?'Period '+row.order+' ('+row.pillar+')':labels[row.status];
+    const item=node('li','Natal month '+row.month+': '+label+'.');
+    item.dataset.daeunPossibleState=row.status;
+    list.append(item);
+   }
+   content.append(list,node('p','The selected Daeun reference remains separate. This check does not choose a birth time or change the other timing layers.','marker-lens'));
+  }catch{
+   content.append(node('p','The possible Daeun periods could not be checked for this observation.','marker-lens'));
+  }
+ });
+ return panel;
+}
 const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function resetTimingAnalysis(){
@@ -2281,7 +2312,8 @@ analysisForm.addEventListener('submit',event=>{
  if(!dailyCalendarContext?.chartInput)return;
  try{
   const {date,time,fold,direction,order}=Object.fromEntries(new FormData(analysisForm));
-  const reading=analyzeTimingLayers(dailyCalendarContext.chartInput,{date,time,fold},
+  const birth=dailyCalendarContext.chartInput;
+  const reading=analyzeTimingLayers(birth,{date,time,fold},
    direction?{direction,order:Number(order)}:{});
   const {utc,zone,timeMode}=reading.observation;
   analysisStatus.textContent='Observation: '+date+' '+(timeMode==='local-noon'?'12:00 (local noon)':time)+
@@ -2295,6 +2327,7 @@ analysisForm.addEventListener('submit',event=>{
    const value=node('dd',name+reference);
    appendTimingRoles(value,layer);
    appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod,layer.observationWindow);
+   if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
   analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
