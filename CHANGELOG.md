@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.0 — Nakjeonggwan
+
+- Expose the fixed day-stem roster and the natal position of each match, without an accident or timing forecast.
+
 ## 0.44.0 — Gwan-gwi Hakgwan
 
 - Keep the fixed Korean Gwan-gwi Hakgwan rule and two teaching comparisons independent, with a single target per roster.

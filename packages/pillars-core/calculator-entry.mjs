@@ -263,6 +263,7 @@ function renderDayStemMarkers(markers){
    bokseong:['Bokseong · Fortune Star','bokseong.html','福星貴人'],
    cheongwan:['Cheongwan · Heavenly Officer','cheongwan.html','天官貴人'],
    'gwan-gwi-hakgwan':['Gwan-gwi Hakgwan · Study and Office','gwan-gwi-hakgwan.html','官貴學館'],
+   nakjeonggwan:['Nakjeonggwan · Well-Gate Marker','nakjeonggwan.html','落井關'],
    geollok:['Geollok · Established Role','geollok.html','建祿'],
    taeguk:['Taeguk · Great Pivot','taeguk.html','太極貴人'],
    mungok:['Mungok · Literary Expression','mungok.html','文曲貴人'],

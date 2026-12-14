@@ -23,7 +23,7 @@ import {pillarPairMarkersForChart} from './pillar-pair-markers.mjs';
 export {BAEKHO_PROFILE,GWAEGANG_PROFILE,GWAEGANG_DAY_COMPARISON,HYEONCHIM_PROFILE,HYEONCHIM_SIGN_COMPARISON,HYOSIN_PROFILE,HYOSIN_RESOURCE_COMPARISON,HYOSIN_DAY_INDIRECT_PROFILE,YANGCHA_PROFILE,EUMCHAK_PROFILE,GORAN_PROFILE,MYEONGYE_PROFILE} from './pillar-pair-markers.mjs';
 import {monthBranchMarkersForChart} from './month-branch-markers.mjs';
 export {cheondeokFor,CHEONDEOK_PROFILE,woldeokFor,WOLDEOK_PROFILE,cheonuiFor,CHEONUI_PROFILE} from './month-branch-markers.mjs';
-export {cheoneulFor,CHEONEUL_PROFILE,munchangFor,MUNCHANG_PROFILE,hakdangFor,HAKDANG_PROFILE,mungokFor,MUNGOK_PROFILE,taegukFor,TAEGUK_PROFILE,geollokFor,GEOLLOK_PROFILE,geumyeoFor,GEUMYEO_PROFILE,hongyeomFor,HONGYEOM_PROFILE,yanginFor,YANGIN_PROFILE,YIN_CAPPING_PROFILE,cheonjuFor,CHEONJU_PROFILE,amrokFor,AMROK_PROFILE,hyeoprokFor,HYEOPROK_PROFILE,binFor,BIN_PROFILE,guginFor,GUGIN_PROFILE,bokseongFor,BOKSEONG_PROFILE,cheongwanFor,CHEONGWAN_PROFILE,gwanGwiHakgwanFor,GWAN_GWI_HAKGWAN_PROFILES} from './day-stem-markers.mjs';
+export {cheoneulFor,CHEONEUL_PROFILE,munchangFor,MUNCHANG_PROFILE,hakdangFor,HAKDANG_PROFILE,mungokFor,MUNGOK_PROFILE,taegukFor,TAEGUK_PROFILE,geollokFor,GEOLLOK_PROFILE,geumyeoFor,GEUMYEO_PROFILE,hongyeomFor,HONGYEOM_PROFILE,yanginFor,YANGIN_PROFILE,YIN_CAPPING_PROFILE,cheonjuFor,CHEONJU_PROFILE,amrokFor,AMROK_PROFILE,hyeoprokFor,HYEOPROK_PROFILE,binFor,BIN_PROFILE,guginFor,GUGIN_PROFILE,bokseongFor,BOKSEONG_PROFILE,cheongwanFor,CHEONGWAN_PROFILE,gwanGwiHakgwanFor,GWAN_GWI_HAKGWAN_PROFILES,nakjeonggwanFor,NAKJEONGGWAN_PROFILE} from './day-stem-markers.mjs';
 const DAY=86400000, MIN=60000;
 const mod=(a,n)=>(a%n+n)%n;
 const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],['Jeong','丁','Fire'],['Mu','戊','Earth'],['Gi','己','Earth'],['Gyeong','庚','Metal'],['Sin','辛','Metal'],['Im','壬','Water'],['Gye','癸','Water']];
@@ -207,7 +207,7 @@ export function chart(input){
   const annualYear=seunYear===''?null:Number(seunYear);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.44.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  const base={version:'0.45.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
   if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(null,daeunDirection,null,null),seun:seunLayer(null,annualYear),note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);

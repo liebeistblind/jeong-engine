@@ -182,13 +182,24 @@ export function gwanGwiHakgwanFor(stem,profile=GWAN_GWI_HAKGWAN_PROFILES.fixed){
  if(!roster)throw new RangeError('Unknown Gwan-gwi Hakgwan profile: '+profile);
  return {id:'gwan-gwi-hakgwan',profile,anchor:{position:'day',stem},branches:[roster[index]]};
 }
+export const NAKJEONGGWAN_PROFILE='kr-nakjeonggwan-day-stem-fixed@1';
+const nakjeonggwanTargets=new Map([
+ ['Gap','Sa'],['Eul','Ja'],['Byeong','Sin'],['Jeong','Sul'],['Mu','Myo'],
+ ['Gi','Sa'],['Gyeong','Ja'],['Sin','Sin'],['Im','Sul'],['Gye','Myo'],
+]);
+export function nakjeonggwanFor(stem){
+ const target=nakjeonggwanTargets.get(stem);
+ if(!target)throw Error('Unknown day stem: '+stem);
+ return {id:'nakjeonggwan',profile:NAKJEONGGWAN_PROFILE,anchor:{position:'day',stem},branches:[target]};
+}
+
 function markerAtPositions(marker,pillars){
  return {...marker,byPillar:Object.fromEntries(Object.entries(pillars).map(([position,p])=>
    [position,p?{branch:p.branch,match:marker.branches.includes(p.branch)}:null]))};
 }
 
 export function dayStemMarkersForChart(pillars){
- return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem),binFor(pillars.day.stem),guginFor(pillars.day.stem),bokseongFor(pillars.day.stem),cheongwanFor(pillars.day.stem),gwanGwiHakgwanFor(pillars.day.stem)].map(marker=>{
+ return [cheoneulFor(pillars.day.stem),munchangFor(pillars.day.stem),hakdangFor(pillars.day.stem),mungokFor(pillars.day.stem),taegukFor(pillars.day.stem),geollokFor(pillars.day.stem),geumyeoFor(pillars.day.stem),hongyeomFor(pillars.day.stem),yanginFor(pillars.day.stem),cheonjuFor(pillars.day.stem),amrokFor(pillars.day.stem),hyeoprokFor(pillars.day.stem),binFor(pillars.day.stem),guginFor(pillars.day.stem),bokseongFor(pillars.day.stem),cheongwanFor(pillars.day.stem),gwanGwiHakgwanFor(pillars.day.stem),nakjeonggwanFor(pillars.day.stem)].map(marker=>{
   const result=markerAtPositions(marker,pillars);
   if(marker.id==='gwan-gwi-hakgwan'){
    result.comparisons=[GWAN_GWI_HAKGWAN_PROFILES.readingEarthHae,GWAN_GWI_HAKGWAN_PROFILES.readingEarthSin]
