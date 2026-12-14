@@ -36,3 +36,30 @@ test('Two real synthetic charts give the same temperature in reverse order, inde
  assert.equal(r.temperature.known,32);
  assert.equal(analyzeRelationship(a,{...b,birthTime:''}).temperature.complete,false);
 });
+
+test('Mixed temperature distinguishes one branch pair, different axes, and separate positions',()=>{
+ const a={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const run=birthDate=>analyzeRelationship(a,{...a,birthDate}).temperature;
+ const same=run('1994-05-10');
+ assert.equal(same.tone,'mixed');
+ assert.equal(same.mixedLocations.status,'co-located');
+ assert.deepEqual(same.mixedLocations.atSameAxis.map(x=>[x.aPosition,x.bPosition,x.axis]),[['hour','day','branch']]);
+ assert.deepEqual(same.mixedLocations.atSameAxis[0].warmth.map(x=>x.id),['six-harmony']);
+ assert.deepEqual(same.mixedLocations.atSameAxis[0].adjustment.map(x=>x.id),['six-break','punishment-pair']);
+ assert.deepEqual(same.mixedLocations.acrossAxes,[]);
+ const cross=run('1994-01-01');
+ assert.equal(cross.tone,'mixed');
+ assert.deepEqual(cross.mixedLocations.atSameAxis,[]);
+ assert.deepEqual(cross.mixedLocations.acrossAxes.map(x=>[x.aPosition,x.bPosition]),[['day','day'],['hour','year']]);
+ const apart=run('1994-02-10');
+ assert.equal(apart.tone,'mixed');
+ assert.deepEqual(apart.mixedLocations,{status:'different-position-pairs',atSameAxis:[],acrossAxes:[]});
+ const both=run('1994-01-10');
+ assert.equal(both.mixedLocations.atSameAxis.length,1);
+ assert.equal(both.mixedLocations.acrossAxes.length,1);
+ const missing=analyzeRelationship(a,{...a,birthDate:'1994-05-10',birthTime:''}).temperature;
+ assert.equal(missing.complete,false);
+ const reversed=analyzeRelationship({...a,birthDate:'1994-05-10'},a).temperature;
+ const pair=reverse=>reverse.mixedLocations.atSameAxis.map(x=>[x.bPosition,x.aPosition,x.signB,x.signA]);
+ assert.deepEqual(pair(reversed),same.mixedLocations.atSameAxis.map(x=>[x.aPosition,x.bPosition,x.signA,x.signB]));
+});
