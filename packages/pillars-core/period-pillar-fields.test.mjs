@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareDaeunDirections,chart,natalBasicsFor,natalMarkerIndexFor,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
+import {compareDaeunDirections,chart,natalBasicsFor,natalMarkerIndexFor,dailyCalendarFor,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,daeunCountedYearView,chartAtDaeunYear,periodPillarFields,tenGodFor,twelveSpiritFor,twelveStageFor,TWELVE_STAGES_PROFILES} from './index.mjs';
 
 test('Ilun names the actual natal anchors, period hidden roles and both stage conventions',()=>{
  const c=chart({birthDate:'1994-03-18',birthTime:'10:10',ilunDate:'2024-03-05',zone:'Asia/Seoul'});
@@ -237,4 +237,25 @@ test('Unknown Day anchors do not suppress independent Year and fixed Dohwa or Ye
  assert.equal(winter.yeokma.targets.dayStemBranches,null);
  assert.deepEqual(winter.yeokma.byPillar.month.reasons,['fixed-opening-branch']);
  assert.ok(natalMarkerIndexFor(winter).byPillar.month.some(x=>x.id==='yeokma'));
+});
+
+
+test('One calendar observation selects the correct three timing layers across an Ipchun cutover',()=>{
+ const input={birthDate:'1994-03-18',birthTime:'10:10',dayRule:'midnight',seunYear:2021,wolunYear:2020,wolunOrdinal:4,ilunDate:'2023-01-03',ilunTime:'22:10'};
+ for(const [zone,expectedYear,expectedMonth] of [['Asia/Seoul',2023,12],['America/New_York',2024,1]]){
+  const calendar=dailyCalendarFor({year:2024,month:2,zone,dayRule:input.dayRule});
+  const day=calendar.days.find(row=>row.date==='2024-02-04');
+  const result=alignedNatalPeriodsForCalendarDay({...input,zone},calendar,day);
+  assert.equal(result.seun.year,expectedYear);
+  assert.equal(result.wolun.ordinal,expectedMonth);
+  assert.equal(result.ilun.pillar.pillar,day.pillar.pillar);
+  assert.equal(result.observationUtc,day.observationUtc);
+  assert.equal(result.input.ilunTime,'12:00');
+  assert.equal(result.input.ilunFold,'');
+  assert.equal(result.input.birthDate,input.birthDate);
+  assert.throws(()=>alignedNatalPeriodsForCalendarDay({...input,zone},calendar,{...day}),/Choose a calendar day/);
+ }
+ assert.equal(input.seunYear,2021);
+ assert.equal(input.wolunOrdinal,4);
+ assert.equal(input.ilunTime,'22:10');
 });

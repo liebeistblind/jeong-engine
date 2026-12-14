@@ -572,7 +572,7 @@ export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight
 }
 
 /** Open the recorded chart at a selected calendar cell's explicit local-noon instant. */
-export function chartAtCalendarDay(chartInput,calendar,day){
+function calendarDayInput(chartInput,calendar,day){
  if(calendar?.profile!==DAILY_CALENDAR_PROFILE||calendar.referenceTime!=='12:00'||
     day?.status!=='computed'||!calendar.days.includes(day)){
   fail('Choose a calendar day with a unique local noon.');
@@ -580,12 +580,24 @@ export function chartAtCalendarDay(chartInput,calendar,day){
  if(chartInput?.zone!==calendar.zone||chartInput?.dayRule!==calendar.dayRule){
   fail('Recalculate the chart in this calendar zone before opening Ilun.');
  }
- const input={...chartInput,ilunDate:day.date,ilunTime:'12:00',ilunFold:''};
+  return {...chartInput,ilunDate:day.date,ilunTime:'12:00',ilunFold:''};
+}
+
+export function chartAtCalendarDay(chartInput,calendar,day){
+ const input=calendarDayInput(chartInput,calendar,day);
  const result=chart(input);
  if(result.ilun?.observationUtc!==day.observationUtc){
   fail('The calendar and observation clocks do not agree.');
  }
  return {input,ilun:result.ilun};
+}
+
+/** Anchor Seun, Wolun, and Ilun to one selected calendar cell, not three manual dates. */
+export function alignedNatalPeriodsForCalendarDay(chartInput,calendar,day){
+ const input=calendarDayInput(chartInput,calendar,day);
+ const result=alignedNatalPeriods(input);
+ if(result.observationUtc!==day.observationUtc)fail('The calendar and observation clocks do not agree.');
+ return {...result,input:{...input,seunYear:result.seun.year,wolunYear:result.wolun.cycleYear,wolunOrdinal:result.wolun.ordinal}};
 }
 
 /** Locate all three observation periods on one recorded civil clock. */
