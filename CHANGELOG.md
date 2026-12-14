@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.0 — Dohwa evidence
+
+- Show the distinct day-group, year-group, stem and fixed-branch reasons for Peach Blossom matches without treating them as scores.
+
 ## 0.33.0 — Gugin
 
 - Trace the State Seal roster as four branch steps back from fixed Geollok, separate from Ten Gods.
