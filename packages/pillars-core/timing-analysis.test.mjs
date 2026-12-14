@@ -91,7 +91,8 @@ test('The timing bounds distinguish estimated decades from observed solar and ci
  const r=analyzeTimingLayers(birth,input,{direction:'forward',order:3});
  const {daeun,seun,wolun,ilun}=r.layers;
  assert.equal(daeun.bounds.kind,'modeled-age');
- assert.equal(daeun.bounds.endAgeYearsExclusive,daeun.bounds.startAgeYears+10);
+ const next=analyzeTimingLayers(birth,input,{direction:'forward',order:4}).layers.daeun;
+ assert.equal(daeun.bounds.endAgeYearsExclusive,next.bounds.startAgeYears);
  assert.equal(seun.bounds.kind,'solar-term-interval');
  assert.equal(seun.bounds.endExclusiveUtc,wolun.bounds.endExclusiveUtc);
  for(const annualOrMonthly of [seun,wolun]){
@@ -468,4 +469,29 @@ test('Daily comparisons change their solar branch at the term without advancing 
  assert.deepEqual(annualAfter.seun.observed,{seun:'Jin',ilun:'Sul'});
  assert.deepEqual(annualBefore.wolun.observed,{wolun:'Chuk',ilun:'Sul'});
  assert.deepEqual(annualAfter.wolun.observed,{wolun:'In',ilun:'Sul'});
+});
+
+test('The observation calendar window uses the modeled active decade and its integer-millisecond edges',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const at=(date,order=1,birth=input)=>analyzeTimingLayers(birth,{date,time:'12:00'},{direction:'forward',order}).layers.daeun;
+ const current=at('2024-07-18'),d=current.observationPeriod,w=current.observationWindow;
+ assert.equal(w.kind,'modeled-elapsed-window');
+ assert.equal(w.order,3);
+ assert.deepEqual(at('2024-07-18',4).observationWindow,w);
+ assert.equal(w.yearDays,365.2425);
+ const origin=Date.parse('1998-03-18T01:10:00.000Z'),yearMs=w.yearDays*86400000;
+ const ageAt=t=>(t-origin)/yearMs;
+ assert.ok(ageAt(Date.parse(w.startUtc))>=d.startAgeYears);
+ assert.ok(ageAt(Date.parse(w.startUtc)-1)<d.startAgeYears);
+ assert.ok(ageAt(Date.parse(w.endExclusiveUtc))>=d.endAgeYearsExclusive);
+ assert.ok(ageAt(Date.parse(w.endExclusiveUtc)-1)<d.endAgeYearsExclusive);
+ assert.ok(Date.parse(w.startUtc)<Date.parse('2024-07-18T03:00:00.000Z'));
+ assert.ok(Date.parse(w.endExclusiveUtc)>Date.parse('2024-07-18T03:00:00.000Z'));
+ const previous=at('2014-07-18').observationWindow,future=at('2034-07-18').observationWindow;
+ assert.equal(previous.endExclusiveUtc,w.startUtc);
+ assert.equal(future.startUtc,w.endExclusiveUtc);
+ assert.equal(at('2024-07-18',1,{...input,birthTime:''}).observationWindow,null);
+ assert.equal(at('1998-03-18').observationWindow,null);
+ assert.equal(at('1997-07-18').observationWindow,null);
+ assert.equal(analyzeTimingLayers(input,{date:'2024-07-18'}).layers.daeun.observationWindow,null);
 });

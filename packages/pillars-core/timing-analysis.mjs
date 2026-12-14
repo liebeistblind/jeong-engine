@@ -176,7 +176,10 @@ function branchGroupTransition(anchors,before,after){
 function daeunReferenceBounds(daeun,period){
  if(!period)return null;
  const start=period.startsAtAgeYears;
- if(Number.isFinite(start))return {kind:'modeled-age',startAgeYears:start,endAgeYearsExclusive:start+10};
+ if(Number.isFinite(start)){
+  const next=daeun.periods[period.order]?.startsAtAgeYears??daeun.periods[0].startsAtAgeYears+10*daeun.periods.length;
+  return {kind:'modeled-age',startAgeYears:start,endAgeYearsExclusive:next};
+ }
  const range=daeun.firstAgeRange;
  if(!range)return {kind:'sequence-only'};
  const offset=(period.order-1)*10;
@@ -185,12 +188,26 @@ function daeunReferenceBounds(daeun,period){
 }
 
 // Keep this modeling scale separate from legal/civil birthday age and Gregorian year labels.
-const elapsedYearMs=365.2425*86400000;
+const elapsedYearDays=365.2425;
+const elapsedYearMs=elapsedYearDays*86400000;
+function observationCalendarWindow(period,birthUtc){
+ if(!birthUtc||period?.status!=='active')return null;
+ const origin=Date.parse(birthUtc);
+ const boundary=age=>{
+  // Match the age comparison on integer-millisecond instants, including rounding.
+  let elapsed=Math.ceil(age*elapsedYearMs);
+  if((elapsed-1)/elapsedYearMs>=age)elapsed--;
+  if(elapsed/elapsedYearMs<age)elapsed++;
+  return new Date(origin+elapsed).toISOString();
+ };
+ return {kind:'modeled-elapsed-window',order:period.order,yearDays:elapsedYearDays,
+  startUtc:boundary(period.startAgeYears),endExclusiveUtc:boundary(period.endAgeYearsExclusive)};
+}
 function daeunObservationFit(bounds,birthUtc,observationUtc){
  if(!bounds)return null;
  if(!birthUtc||bounds.kind!=='modeled-age')return {status:'withheld',modeledAgeYears:null};
  const age=(Date.parse(observationUtc)-Date.parse(birthUtc))/elapsedYearMs;
- const common={modeledAgeYears:age,yearDays:365.2425};
+ const common={modeledAgeYears:age,yearDays:elapsedYearDays};
  if(age<0)return {...common,status:'before-birth'};
  if(age<bounds.startAgeYears)return {...common,status:'before-reference'};
  if(age>=bounds.endAgeYearsExclusive)return {...common,status:'after-reference'};
@@ -342,7 +359,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const layers={
   daeun:{
    status:!selected?'not-selected':chosen?'selected-reference':'withheld',
-   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,
+   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:observationCalendarWindow(observationPeriod,reading.birthClock?.utc),
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{
