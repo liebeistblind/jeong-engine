@@ -1,9 +1,19 @@
-import {alignedNatalPeriods,chart} from './index.mjs';
+import {alignedNatalPeriods,chart,hiddenStemsFor,tenGodFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
 const positions=['year','month','day','hour'];
 const axes=['stem','branch'];
+
+function timingRoleTrace(reading,period){
+ const candidate=reading.candidateAgreement?.signs?.day?.stem;
+ const dayStem=reading.pillars?.day?.stem??candidate?.value??null;
+ const principal=hiddenStemsFor(period.branch).find(row=>row.role==='principal');
+ const base={dayStem,visibleStem:period.stem,principalStem:principal?.stem??null,visible:null,principal:null};
+ if(!dayStem)return {...base,status:candidate?.status==='ambiguous'?'ambiguous-day-stem':'unknown-day-stem'};
+ return {...base,status:'confirmed-day-stem',visible:tenGodFor(dayStem,period.stem),
+  principal:principal?tenGodFor(dayStem,principal.stem):null};
+}
 
 function compareAxis(reading,position,axis,period){
  const pillar=reading.pillars?.[position];
@@ -56,12 +66,12 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   daeun:{
    status:!selected?'not-selected':chosen?'selected-reference':'withheld',
    direction:direction||null,order,pillar:chosen?.pillar??null,
-   positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null,
+   positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{
    const period=timing[level];
    return [level,{status:'at-observation',pillar:period.pillar,
-    positions:timingPeriodEvidenceFor(reading,period.pillar)}];
+    positions:timingPeriodEvidenceFor(reading,period.pillar),roleTrace:timingRoleTrace(reading,period.pillar)}];
   })),
  };
  const byPosition=Object.fromEntries(positions.map(position=>[position,

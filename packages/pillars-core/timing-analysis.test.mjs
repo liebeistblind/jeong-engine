@@ -64,3 +64,24 @@ test('A repeated exact branch pair is not confused with the same label on a diff
   {observed:'Jin',levels:['seun','wolun']},{observed:'Sin',levels:['ilun']},
  ]);
 });
+
+test('Timing roles stay anchored to the natal Day Stem across all four layers',()=>{
+ const r=analyzeTimingLayers(birth,{date,time:'17:26'},{direction:'forward',order:3});
+ const trace=Object.values(r.layers).map(({roleTrace:t})=>[t.dayStem,t.visibleStem,t.visible.id,t.principalStem,t.principal.id]);
+ assert.deepEqual(trace,[
+  ['Gye','Gyeong','direct-resource','Jeong','indirect-wealth'],
+  ['Gye','Gye','peer','Eul','eating-god'],
+  ['Gye','Eul','eating-god','Gi','seven-killings'],
+  ['Gye','Mu','direct-officer','Mu','direct-officer'],
+ ]);
+});
+test('An unsettled Day Stem withholds the timing role, not the observed stems',()=>{
+ const result=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},{date,time:'17:26'});
+ assert.equal(result.layers.daeun.roleTrace,null);
+ assert.deepEqual(result.layers.seun.roleTrace,{
+  dayStem:null,visibleStem:'Gye',principalStem:'Eul',visible:null,principal:null,status:'ambiguous-day-stem',
+ });
+ const known=analyzeTimingLayers({...birth,birthTime:''},{date,time:'17:26'});
+ assert.equal(known.layers.seun.roleTrace.status,'confirmed-day-stem');
+ assert.equal(known.layers.seun.roleTrace.visible.id,'peer');
+});
