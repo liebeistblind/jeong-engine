@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.78.0 · Inspect the birth-chart evidence of a chosen Daeun order
+
+- Open any month-confirmed row to compare its natal evidence under Forward and Reverse, without assigning a preferred direction. Conditional sequences with a disputed natal month still withhold natal matches.
+- Matched timing rules link to the relevant lookup table in a separate tab. The worked case distinguishes a detected pair from a complete punishment trio.
+
 ## 0.77.0 · Compare Forward and Reverse Daeun from the same birth input
 
 - Compare both directions without choosing one as the reading. Each column keeps its own boundary and estimated age for the same sequence order.

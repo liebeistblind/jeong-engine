@@ -157,6 +157,10 @@ The comparisons member groups same-position evidence within each shared observat
 
 An individual withheld row may carry distinct candidates and candidateBoundaries. The boundary record names the solar term or 23:00 day convention, keeps its UTC instant, and states the birth zone. It is not the shared observation instant. Neither calendar metadata nor candidate labels settle the comparison. An unknown hour has empty candidate and boundary arrays.
 
+### Compare the two Daeun directions from the same input
+
+Call compareDaeunDirections(birth) with the birth input and its calendar convention already selected. The result keeps two independent sequences. Rows line up by sequence order, and each direction retains its own term, estimated age and eligible natal rules. A missing birth time can give a shared anchor with an age range rather than an exact age. Where the birth month itself can change, the conditional arrays share only matched clock intervals and withhold natal comparisons. No favorable direction or outcome is selected.
+
 ### Read the Gongmang block explicitly
 
 Each Gongmang view includes blockPairs, the ten stem–branch pairings in order, alongside the anchor's zero-based step and the two branches not used by that block. The year and day remain separate references, even when they point to the same block. A match does not remove a branch or change the chart.
