@@ -33,3 +33,20 @@ test('Cheonbok compares the period branches, not the period stems or a separate 
  assert.equal(unresolved.seun.cheonbok,null);
  assert.deepEqual(unresolved.daeun.periods,[]);
 });
+
+test('An agreed day stem permits Cheonbok without settling the entire birth chart',()=>{
+ const input={birthDate:'1998-03-06',zone:'Asia/Seoul',seunYear:2017,
+  wolunYear:2024,wolunOrdinal:12,ilunDate:'2024-03-05'};
+ const c=chart(input);
+ assert.equal(c.pillars,null);
+ assert.equal(c.candidateAgreement.statuses.month,'ambiguous');
+ const timed=chart({...input,birthTime:'12:00'});
+ for(const layer of ['seun','wolun','ilun']){
+  assert.equal(c[layer].cheonbok,null);
+  assert.deepEqual(c[layer].confirmedCheonbok,timed[layer].cheonbok);
+  assert.equal(timed[layer].confirmedCheonbok,undefined);
+ }
+ const dayDisputed=chart({...input,dayRule:'late-rat'});
+ assert.equal(dayDisputed.candidateAgreement.signs.day.stem.status,'ambiguous');
+ for(const layer of ['seun','wolun','ilun'])assert.equal(dayDisputed[layer].confirmedCheonbok,null);
+});

@@ -312,7 +312,9 @@ export function chart(input){
     function partialOverlay(overlay,signKey){
       if(!overlay||!candidateAgreement)return overlay;
       const comparable=Object.fromEntries(Object.entries(candidateAgreement.pillars).filter(([,value])=>value!==null));
+      const dayStem=candidateAgreement.signs.day.stem.value;
       return {...overlay,confirmedByPillar:periodRelations(comparable,overlay.pillar,signKey),
+        confirmedCheonbok:dayStem?cheonbokFor(dayStem,overlay.pillar.branch):null,
         positionStatus:candidateAgreement.statuses};
     }
     const confirmedNatalInteractions=candidateAgreement
