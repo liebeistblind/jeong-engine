@@ -395,3 +395,26 @@ test('Daeun group checks use the modeled decade at the observation, not the sele
  assert.equal(compare('1998-08-18').longFlow.observedDaeunGroups.status,'before-first');
  assert.equal(analyzeTimingLayers(birth,{date:'2024-07-18'}).longFlow.observedDaeunGroups.status,'not-selected');
 });
+
+test('All twelve solar-month endpoints align both anchors throughout representative years',()=>{
+ // Use day 18 so calendar month inputs do not land on their solar entry boundaries.
+ const years=[1902,1958,1988,1994,2024,2099];
+ for(const year of years)for(let month=1;month<=12;month++){
+  const date=year+'-'+String(month).padStart(2,'0')+'-18';
+  const r=analyzeTimingLayers(birth,{date,time:'12:00'});
+  const next=r.nextSolarTransitions;
+  const monthly=next.wolun.concurrentSolarTransition;
+  if(next.wolun.status==='compared'){
+   assert.equal(monthly.before.wolun,next.wolun.before.branch,date);
+   assert.equal(monthly.after.wolun,next.wolun.after.branch,date);
+   assert.equal(monthly.before.seun,next.wolun.annualContext.before.branch,date);
+   assert.equal(monthly.after.seun,next.wolun.annualContext.after.branch,date);
+   if(next.seun.atUtc===next.wolun.atUtc)assert.deepEqual(monthly,next.seun.concurrentSolarTransition,date);
+  }else assert.equal(monthly,undefined,date);
+  if(next.seun.status==='compared'){
+   const annual=next.seun.concurrentSolarTransition;
+   assert.deepEqual(annual.before,{seun:next.seun.before.branch,wolun:'Chuk'},date);
+   assert.deepEqual(annual.after,{seun:next.seun.after.branch,wolun:'In'},date);
+  }
+ }
+});
