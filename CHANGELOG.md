@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.57.0 · Confirmed natal interactions
+
+- An unresolved birth date can still show natal relations among positions shared by every candidate. It explicitly withholds all other positions and makes no claim about the full chart.
+
 ## 0.56.0 · Compare only confirmed natal positions
 
 - If birth time leaves several charts possible, the Seun, Wolun and Ilun results compare only whole natal pillars that agree across every candidate. Unsupported positions remain visibly withheld.

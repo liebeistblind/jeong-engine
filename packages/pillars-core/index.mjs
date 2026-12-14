@@ -286,7 +286,7 @@ export function chart(input){
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.56.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
+  const base={version:'0.57.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives,unknownClock:selection.unknownClock??null};
   if(!selection.pillars){
     const candidateAgreement=commonNatalPositions(selection.candidates);
     function partialOverlay(overlay,signKey){
@@ -295,7 +295,9 @@ export function chart(input){
       return {...overlay,confirmedByPillar:periodRelations(comparable,overlay.pillar,signKey),
         positionStatus:candidateAgreement.statuses};
     }
-    return {...base,candidateAgreement,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
+    const confirmedNatalInteractions=candidateAgreement
+      ?{...natalInteractionsForChart(candidateAgreement.pillars),positionStatus:candidateAgreement.statuses}:null;
+    return {...base,candidateAgreement,confirmedNatalInteractions,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(commonDaeunAnchor(selection.candidates),daeunDirection,null,null),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold)),note:'Birth time is unknown and more than one chart is possible.'};
   }
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);

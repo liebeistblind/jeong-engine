@@ -33,3 +33,23 @@ for(const [birthDate,dayRule,statuses,clocks] of cases){
   assert.equal(chart({...input,birthTime:'12:00'}).candidateAgreement,undefined);
  });
 }
+
+test('Natal interactions among unanimous positions are separated from the full natal scan',()=>{
+ for(const [birthDate,dayRule,statuses,clocks] of cases){
+  const input={birthDate,dayRule,zone:'Asia/Seoul'};
+  const r=chart(input), partial=r.confirmedNatalInteractions;
+  assert.equal(r.natalInteractions,null);
+  const confirmed=Object.keys(statuses).filter(p=>statuses[p]==='confirmed');
+  const pinned={...statuses};
+  assert.deepEqual(partial.positionStatus,pinned);
+  assert.deepEqual(partial.unknownPositions,Object.keys(statuses).filter(p=>!confirmed.includes(p)));
+  for(const birthTime of clocks){
+   const known=chart({...input,birthTime});
+   const within=known.natalInteractions.events.filter(e=>e.participants.every(p=>confirmed.includes(p.position)));
+   assert.deepEqual(partial.events,within);
+   assert.equal(known.confirmedNatalInteractions,undefined);
+  }
+ }
+ const worked=chart({birthDate:'1994-03-18',dayRule:'late-rat'});
+ assert.deepEqual(worked.confirmedNatalInteractions.events.map(e=>e.id),['six-harmony']);
+});

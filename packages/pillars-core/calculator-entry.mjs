@@ -151,7 +151,21 @@ stageProfile.addEventListener('change',renderStages);
 
 function renderInteractions(info){
  const counts=get('interaction-count'), area=get('interaction-results');
- counts.textContent=info.events.length+' matches in known positions.'+(info.unknownPositions.length?' Birth hour unknown; no hour relations were evaluated.':'');
+ if(info.positionStatus){
+  const confirmed=Object.keys(info.positionStatus).filter(p=>info.positionStatus[p]==='confirmed');
+  const ambiguous=Object.keys(info.positionStatus).filter(p=>info.positionStatus[p]==='ambiguous');
+  get('interactions-layer').hidden=false;
+  counts.textContent='Confirmed across every candidate: '+(confirmed.join(', ')||'none')+'.'+
+   (ambiguous.length?' Candidates disagree: '+ambiguous.join(', ')+'.':'')+
+   (info.positionStatus.hour==='unknown'?' Birth hour unknown.':'');
+  if(confirmed.length<2){
+   counts.textContent+=' Fewer than two positions are confirmed, so no natal pair can be compared.';
+   return;
+  }
+  counts.textContent+=' '+info.events.length+' matches within those confirmed positions only.';
+ }else{
+  counts.textContent=info.events.length+' matches in known positions.'+(info.unknownPositions.length?' Birth hour unknown; no hour relations were evaluated.':'');
+ }
  for(const [title,predicate] of [
   ['Visible stem pairs',e=>e.kind==='stem'&&e.participants.length===2],['Branch pairs',e=>e.kind==='branch'&&e.participants.length===2&&e.category!=='symbolic-marker'],
   ['Complete branch groups',e=>e.kind==='branch'&&e.participants.length===3],
@@ -584,7 +598,7 @@ function update(){
   if(!result.pillars){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);renderDaeun(result.daeun,result.zone);renderSeun(result.seun,result.zone);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,input);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
