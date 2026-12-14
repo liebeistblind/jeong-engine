@@ -84,3 +84,26 @@ test('An earlier end label only works when the resolved instant really comes lat
  assert.equal(ordinary.window.clockIssue,'clock-order');
  assert.equal(ordinary.fit.status,'confirm-clock');
 });
+
+test('Identical repeated clock labels can bracket a solar month cutover',()=>{
+ const row=when('2009-04-05',{time:'02:04',windowEnd:'02:04',zone:'Australia/Adelaide',fold:'earlier',endFold:'later'});
+ assert.equal(row.utc,'2009-04-04T15:34:00.000Z');
+ assert.equal(row.window.utc,'2009-04-04T16:34:00.000Z');
+ assert.equal(row.window.elapsedMinutes,60);
+ assert.equal(row.window.wallMinutes,0);
+ assert.equal(row.window.status,'different-at-endpoints');
+ assert.deepEqual(row.window.changed.map(({level,before,after})=>({level,before,after})),[{level:'wolun',before:'Jeong Myo',after:'Mu Jin'}]);
+ const boundary=row.window.changed[0].boundary;
+ assert.equal(boundary.name,'Clear and Bright');
+ assert.ok(Date.parse(row.utc)<Date.parse(boundary.utc)&&Date.parse(boundary.utc)<=Date.parse(row.window.utc));
+});
+
+test('Explicit occurrences resolve dates separately within one planning range',()=>{
+ const {rows}=reviewCandidateDates(birth,{start:'2024-11-02',end:'2024-11-04',zone:'America/New_York',
+  time:'01:55',windowEnd:'01:05',fold:'earlier',endFold:'later',preferredWeekdays:[0,1,6]});
+ assert.deepEqual(rows.map(row=>[row.date,row.fit.status,row.window.elapsedMinutes,row.window.clockIssue]),[
+  ['2024-11-02','confirm-clock',null,'clock-order'],
+  ['2024-11-03','preferred-fit',10,null],
+  ['2024-11-04','confirm-clock',null,'clock-order'],
+ ]);
+});
