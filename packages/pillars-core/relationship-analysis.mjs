@@ -53,8 +53,9 @@ function crossChartBranchGroups(base,other){
    if(rule.category!=='structural-relation')continue;
    const status=natalSigns.has(contributes.sign)?'already-in-base':
     unsettled.base.length?'base-completeness-unknown':'other-chart-provides-branch';
-   const key=rule.id+':'+rule.signs.join('/')+':'+contributes.sign;
-   const group=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,contributedSign:contributes.sign,status,evidence:[]};
+   const key=rule.id+':'+rule.signs.join('/');
+   const group=groups.get(key)??{id:rule.id,label:rule.label,signs:rule.signs,contributedSigns:[],status,evidence:[]};
+   if(!group.contributedSigns.includes(contributes.sign))group.contributedSigns.push(contributes.sign);
    group.evidence.push({base:pair,other:contributes});groups.set(key,group);
   }
  }

@@ -66,10 +66,10 @@ test('A cross-chart trio keeps the two birth anchors and the other chart contrib
  const b={...a,birthDate:'1994-03-18',birthTime:'08:10'};
  const grouped=analyzeRelationship(a,b).branchGroups;
  assert.deepEqual(grouped.aWithB.groups,[{
-  id:'seasonal-meeting',label:'Seasonal meeting',signs:['In','Myo','Jin'],contributedSign:'Jin',status:'other-chart-provides-branch',
+  id:'seasonal-meeting',label:'Seasonal meeting',signs:['In','Myo','Jin'],contributedSigns:['Jin'],status:'other-chart-provides-branch',
   evidence:[{base:[{position:'year',sign:'In'},{position:'month',sign:'Myo'}],other:{position:'hour',sign:'Jin'}}],
  }]);
- assert.equal(grouped.bWithA.groups[0].contributedSign,'In');
+ assert.deepEqual(grouped.bWithA.groups[0].contributedSigns,['In']);
  assert.equal(grouped.bWithA.groups[0].evidence.length,2);
  assert.deepEqual(analyzeRelationship(b,a).branchGroups.bWithA,grouped.aWithB);
  const unknownBase=analyzeRelationship({...a,birthTime:''},b).branchGroups.aWithB;
@@ -79,6 +79,11 @@ test('A cross-chart trio keeps the two birth anchors and the other chart contrib
  assert.deepEqual(unknownOther.groups,[]);
  assert.equal(unknownOther.unsettled.other[0].position,'hour');
  const already=analyzeRelationship({...a,birthTime:'08:10'},b).branchGroups.aWithB;
- assert.equal(already.groups.find(x=>x.contributedSign==='Jin').status,'already-in-base');
+ const existing=already.groups.filter(x=>x.id==='seasonal-meeting');
+ assert.equal(existing.length,1);
+ assert.equal(existing[0].status,'already-in-base');
+ assert.deepEqual([...existing[0].contributedSigns].sort(),['Jin','Myo']);
+ assert.ok(existing[0].evidence.some(x=>x.other.position==='hour'&&x.other.sign==='Jin'));
+ assert.ok(existing[0].evidence.some(x=>x.other.position==='month'&&x.other.sign==='Myo'));
  assert.equal(analyzeRelationship(a,{...b,birthDate:'1994-05-10',birthTime:'10:10'}).branchGroups.aWithB.groups[0].id,'punishment-trio');
 });

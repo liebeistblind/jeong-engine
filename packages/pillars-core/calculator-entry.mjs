@@ -2130,6 +2130,40 @@ function showRelationshipTemperature(value){
  card.append(details);return card;
 }
 
+function showCrossChartBranchGroups(groups){
+ const details=node('details',null,'tg-trace');details.id='cross-chart-branch-groups';
+ details.append(node('summary','How three-branch groups appear across the two charts'));
+ details.append(node('p','Check two birth branches in one chart and a third branch in the other. The two directions are separate views of the inputs; they are not added to the temperature or treated as evidence of an outcome.','marker-lens'));
+ const state={
+  'already-in-base':'All three branches are already present in the base chart.',
+  'base-completeness-unknown':'An unsettled branch could already complete this group in the base chart.',
+  'other-chart-provides-branch':'The other chart supplies a branch not present in the base chart.',
+ };
+ for(const [key,base,other] of [['aWithB','A','B'],['bWithA','B','A']]){
+  const source=groups[key],block=node('div');block.dataset.crossChartBranchGroup=key;
+  block.append(node('h4','Chart '+base+' as the base; Chart '+other+' as the other chart'));
+  if(!source.groups.length)block.append(node('p','No supported group among the confirmed branches.','marker-lens'));
+  if(source.groups.length){
+   const list=node('ul');
+   for(const group of source.groups){
+    const item=node('li');item.dataset.crossChartGroupStatus=group.status;
+    const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
+    item.append(link,': '+group.signs.join(' / ')+'. '+state[group.status]);
+    for(const {base:pair,other:one} of group.evidence){
+     const path=pair.map(x=>positionName(x.position)+' '+x.sign).join(' + ');
+     item.append(node('p','Chart '+base+' '+path+'; Chart '+other+' '+positionName(one.position)+' '+one.sign+'.','marker-lens'));
+    }
+    list.append(item);
+   }
+   block.append(list);
+  }
+  const pending=[...source.unsettled.base.map(x=>base+' '+positionName(x.position)),...source.unsettled.other.map(x=>other+' '+positionName(x.position))];
+  if(pending.length)block.append(node('p','Unsettled branches not used: '+pending.join(', ')+'.','marker-lens'));
+  details.append(block);
+ }
+ return details;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
@@ -2151,7 +2185,7 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  relationshipResults.append(more,reflection);
+  relationshipResults.append(more,showCrossChartBranchGroups(r.branchGroups),reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 
