@@ -1741,6 +1741,8 @@ function renderLongRolePatterns(view){
  const details=node('details',null,'tg-trace');details.id='long-flow-role-patterns';
  details.append(node('summary','Where Ten Gods repeat across longer periods'));
  details.append(node('p','Compare the visible stem with other visible stems, and the principal hidden stem with other principal hidden stems. A repeat is not a stronger result. Ilun is not included.','marker-lens'));
+ const lesson=node('a','See a worked example across longer periods','theory-link');lesson.href='seun.html#role-patterns';
+ const lessonLine=node('p');lessonLine.append(lesson);details.append(lessonLine);
  if(view.available.length<2){
   details.append(node('p','At least two comparable periods are needed. No role is assumed when the birth Day Stem is unresolved.'));
   return details;
