@@ -58,7 +58,7 @@ const example = chart({ birthDate: '1994-03-18', birthTime: '10:10', zone: 'Asia
 console.log(example.pillars.day.pillar, example.pillars.day.characters);
 ```
 
-Supported `chart()` inputs: Gregorian civil date, 1901–2099; seven named time zones; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld; if a boundary changes the possible chart, the engine returns alternatives rather than guessing. For a recorded Korean lunar date, run the separate [Korean lunar date converter](#korean-lunar-date-converter) first, then pass the converted Gregorian date to `chart()`. Apparent solar time correction is not applied. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
+Supported `chart()` inputs: Gregorian civil date, 1901–2099; ten named time zones, including Kolkata, Kathmandu and Adelaide; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld; if a boundary changes the possible chart, the engine returns alternatives rather than guessing. For a recorded Korean lunar date, run the separate [Korean lunar date converter](#korean-lunar-date-converter) first, then pass the converted Gregorian date to `chart()`. Apparent solar time correction is not applied. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
 
 ### Calendar sources and checks
 
@@ -77,3 +77,10 @@ Run `npm run build` here to regenerate both browser bundles; Astronomy Engine's 
 `koreanLunarToGregorian("2020-04-01", {leap: true})` returns `2020-05-23`, while the regular fourth month begins on April 23. This API uses the runtime’s Korean Dangi civil calendar with an explicit leap-month flag. It rejects missing days and does not use the browser locale, device zone, or the selected birth zone to choose the Gregorian date. Call the chart engine with the returned Gregorian date and the recorded local time separately.
 
 The converter accepts related lunar years 1901–2050. It is checked against individual published dates, not a complete official almanac replacement. Verification examples include the [2020 Korean almanac](https://astro.kasi.re.kr/file/astro_almanac_pdf/20200624134708539.pdf#page=8) and the [2023 calendar](https://astro.kasi.re.kr/kor/life/post/calendarData?search_year=2023).
+
+
+### Fractional offsets and daylight-saving checks
+
+The time-zone choices use IANA identifiers, as implemented by the browser or Node runtime. Kolkata and Kathmandu exercise half-hour and quarter-hour offsets. The Adelaide tests cover both UTC instants of a repeated autumn clock time and reject the nonexistent spring time. Calendar tests check the same Ipchun instant on both sides of each local fractional-offset minute. These are known civil-clock cases, not a guarantee of second-level fidelity for every historic local time.
+
+Reference: [IANA Asia time-zone rules](https://github.com/eggert/tz/blob/main/asia) and the [South Australia daylight-saving rule](https://governmentgazette.sa.gov.au/2024/July/2024_053.pdf#page=9).

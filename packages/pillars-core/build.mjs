@@ -19,7 +19,14 @@ const assetTags=Array.from(calculatorHtml.matchAll(calculatorAsset));
 if(assetTags.length!==1)throw Error('Calculator page needs exactly one versioned bundle link');
 const calculatorFingerprint=createHash('sha256').update(bundle).digest('hex').slice(0,12);
 await writeFile(calculatorPage,calculatorHtml.replace(calculatorAsset,'src="calculator.bundle.js?v='+calculatorFingerprint+'"'));
-await writeFile(new URL('../../docs/clash-context.bundle.js',import.meta.url),await buildClashContext());
+const labBundle=await buildClashContext();
+await writeFile(new URL('../../docs/clash-context.bundle.js',import.meta.url),labBundle);
+const labPage=new URL('../../docs/clash-context.html',import.meta.url);
+const labHtml=await readFile(labPage,'utf8');
+const labAsset=/src="clash-context\.bundle\.js\?v=[a-z0-9]+"/g;
+if(Array.from(labHtml.matchAll(labAsset)).length!==1)throw Error('Lab page needs exactly one versioned bundle link');
+const labFingerprint=createHash('sha256').update(labBundle).digest('hex').slice(0,12);
+await writeFile(labPage,labHtml.replace(labAsset,'src="clash-context.bundle.js?v='+labFingerprint+'"'));
 
 // Keep the public reference table synchronized with the same lookup as the calculator.
 const page = new URL('../../docs/hidden-stems.html', import.meta.url);

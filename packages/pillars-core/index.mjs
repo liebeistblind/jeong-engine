@@ -31,7 +31,7 @@ const mod=(a,n)=>(a%n+n)%n;
 const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],['Jeong','丁','Fire'],['Mu','戊','Earth'],['Gi','己','Earth'],['Gyeong','庚','Metal'],['Sin','辛','Metal'],['Im','壬','Water'],['Gye','癸','Water']];
 const BRANCHES=[['Ja','子','Water'],['Chuk','丑','Earth'],['In','寅','Wood'],['Myo','卯','Wood'],['Jin','辰','Earth'],['Sa','巳','Fire'],['O','午','Fire'],['Mi','未','Earth'],['Sin','申','Metal'],['Yu','酉','Metal'],['Sul','戌','Earth'],['Hae','亥','Water']];
 const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Bright','Start of Summer','Grain in Ear','Minor Heat','Start of Autumn','White Dew','Cold Dew','Start of Winter','Major Snow'];
-export const ZONES=['Asia/Seoul','Asia/Tokyo','Asia/Shanghai','Europe/London','America/New_York','America/Los_Angeles','UTC'];
+export const ZONES=['Asia/Seoul','Asia/Tokyo','Asia/Shanghai','Asia/Kolkata','Asia/Kathmandu','Australia/Adelaide','Europe/London','America/New_York','America/Los_Angeles','UTC'];
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})]));
 const termCache=new Map();
 export class ChartInputError extends Error {}
@@ -259,7 +259,7 @@ export function chart(input){
   const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule),alternatives:[]}:noTime(birthDate,zone,dayRule);
-  const base={version:'0.49.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
+  const base={version:'0.50.0',calendar:'Gregorian',zone,dayRule,alternatives:selection.alternatives};
   if(!selection.pillars) return {...base,pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:null,yeokma:null,cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunLayer(null,daeunDirection,null,null),seun:seunLayer(null,annualYear),wolun:monthlyOverlay(null,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold),note:'Birth time is unknown and more than one chart is possible.'};
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
