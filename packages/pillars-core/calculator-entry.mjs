@@ -2523,14 +2523,24 @@ dateReviewForm.addEventListener('input',()=>{
  }
 });
 
-function endOfDateTrace(clock,window){
+function endOfDateTrace(clock,row){
+ const window=row.window;
  const p=node('p',null,'marker-lens');
  const start=clock.reference;
  const end=window.time;
  p.textContent='Clock window: '+start+' to '+end+' local time';
  if(window.elapsedMinutes!==null){
+  const offset=new Intl.DateTimeFormat('en-GB',{timeZone:clock.zone,hour:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+  const label=(instant,occurrence)=>{
+   const gmt=offset.formatToParts(new Date(instant)).find(x=>x.type==='timeZoneName')?.value??'';
+   return (occurrence?occurrence+' occurrence, ':'')+gmt;
+  };
+  if(row.selectedOccurrence||window.selectedOccurrence)
+   p.append(' (start: '+label(row.utc,row.selectedOccurrence)+'; end: '+label(window.utc,window.selectedOccurrence)+')');
   p.append(' · '+window.elapsedMinutes+' elapsed minutes.');
-  if(window.wallMinutes!==window.elapsedMinutes){
+  if(window.wallMinutes<=0){
+   p.append(' The clock moved back between these two instants.');
+  }else if(window.wallMinutes!==window.elapsedMinutes){
    p.append(' The clock labels look '+window.wallMinutes+' minutes apart. Check the actual time available.');
   }
  }else p.append(' · End time needs confirmation.');
@@ -2651,9 +2661,9 @@ dateReviewForm.addEventListener('submit',event=>{
  if(!a)return;
  try{
   const fields=new FormData(dateReviewForm);
-  const {unavailableDateList,...candidateFields}=Object.fromEntries(fields);
+  const {unavailableDateList,endFold,...candidateFields}=Object.fromEntries(fields);
   const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
-  const opts={...candidateFields,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
+  const opts={...candidateFields,endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
   const r=reviewCandidateDates(a,opts);
   const clock=r.clock;
   const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
@@ -2671,7 +2681,7 @@ dateReviewForm.addEventListener('submit',event=>{
    const suffix=' · '+dateFitLabels[row.fit.status];
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
    detail.append(dateFitTrace(row));
-   if(row.window)detail.append(endOfDateTrace(clock,row.window));
+   if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
    if(row.status==='reviewed'){
     detail.open=first;first=false;
