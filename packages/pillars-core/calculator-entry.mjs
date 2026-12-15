@@ -2223,6 +2223,36 @@ function renderLongFlow(view){
  if(view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
+function renderSolarOutlookTransition(view){
+ const block=node('section');block.dataset.solarOutlook=view.status;
+ block.append(node('h4','What comes into focus?'));
+ if(view.status!=='compared'){
+  block.append(node('p','No outlook comparison without a confirmed birth Day Stem. The calendar boundary is still shown.','marker-lens'));
+  return block;
+ }
+ const humanSlot=slot=>slot==='visible'?'visible stem':'principal hidden stem';
+ const rows=[['retained','Stays in focus'],['onlyAfter','Appears after the boundary'],['onlyBefore','Present before the boundary']];
+ for(const [key,label] of rows){
+  if(!view[key].length)continue;
+  const list=node('ul');list.dataset.solarOutlookLane=key;
+  for(const r of view[key]){
+   const li=node('li');li.append(node('b',r.label),': ');
+   if(key==='retained'){
+    const names=trace=>trace.map(x=>humanSlot(x.slot)+' ('+x.role+')').join(' and ');
+    li.append(names(r.before)+' → '+names(r.after)+'.');
+   }else{
+    li.append(r.basis.map(x=>humanSlot(x.slot)+' ('+x.role+')').join(' and ')+'.');
+    if(key==='onlyAfter')li.append(node('p',r.opportunity+' '+r.caution,'marker-lens'));
+   }
+   list.append(li);
+  }
+  block.append(node('h5',label),list);
+ }
+ if(view.withheldSlots.length)block.append(node('p','Not compared: '+view.withheldSlots.map(humanSlot).join(' and ')+'. Changes refer only to the slots verified on both sides.','marker-lens'));
+ block.append(node('p','An emphasis is a traditional reading of the checked roles, not an event predicted for the minute of the boundary.','marker-lens'));
+ return block;
+}
+
 function renderSolarRoleTransition(view){
  const section=node('div');section.dataset.solarRoleTransition=view.status;
  section.append(node('h4','Ten Gods: what changes?'));
@@ -2337,7 +2367,7 @@ function renderSolarTransitions(transitions,zone,{entered=false}={}){
      'The next annual pillar is outside the supported range.';
    details.append(node('p',text,'marker-lens'));
   }
-  details.append(renderSolarRoleTransition(result.roleTransition),renderSolarTrioChanges(result.branchGroupTransition));
+  details.append(renderSolarOutlookTransition(result.outlookTransition),renderSolarRoleTransition(result.roleTransition),renderSolarTrioChanges(result.branchGroupTransition));
   if(!sharedBoundary||level==='wolun')details.append(renderConcurrentSolarTransition(result.concurrentSolarTransition));
   else details.append(node('p','The joint year and month comparison is shown once under the Wolun boundary.','marker-lens'));
   const lanes={retained:[],onlyBefore:[],onlyAfter:[]},unknown=[];

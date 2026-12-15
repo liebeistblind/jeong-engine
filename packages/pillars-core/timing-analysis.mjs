@@ -1,7 +1,7 @@
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
-import {timingOutlookFor} from './timing-outlook.mjs';
+import {timingOutlookBoundaryFor,timingOutlookFor} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
@@ -316,8 +316,9 @@ function solarTransitionAt(reading,anchors,level,atUtc,beforeClock,afterClock){
   status:beforeClock.seun.year===afterClock.seun.year?'unchanged':'changes-together',
   before:beforeClock.seun.pillar,after:afterClock.seun.pillar,
  }:null;
+ const roleTransition=solarRoleTransition(reading,a.pillar,b.pillar);
  return {status:'compared',atUtc,before:a.pillar,after:b.pillar,positions:changes,annualContext,
-  roleTransition:solarRoleTransition(reading,a.pillar,b.pillar),
+  roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition),
   branchGroupTransition:branchGroupTransition(anchors,a.pillar,b.pillar),
   concurrentSolarTransition:concurrentSolarTransition(anchors,beforeClock,afterClock)};
 }

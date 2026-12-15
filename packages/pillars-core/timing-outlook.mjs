@@ -62,6 +62,34 @@ function between(first,second){
  });
 }
 
+/** Compare the support for each broad theme on two sides of a known solar boundary. */
+export function timingOutlookBoundaryFor(roleTransition){
+ if(roleTransition?.status!=='compared'){
+  return {status:roleTransition?.status??'unavailable',onlyBefore:null,onlyAfter:null,retained:null,withheldSlots:null};
+ }
+ const sides={before:new Map(),after:new Map()};
+ const withheldSlots=[];
+ for(const slot of slots){
+  const pair=roleTransition.slots[slot];
+  if(!pair?.before||!pair?.after){withheldSlots.push(slot);continue;}
+  for(const [side,table] of Object.entries(sides)){
+   const role=pair[side],theme=themes[role.relation];
+   if(!theme)continue;
+   const row=table.get(theme.id)??{...theme,basis:[]};
+   row.basis.push({slot,role:role.label,roleId:role.id,stem:role.stem});
+   table.set(theme.id,row);
+  }
+ }
+ const {before,after}=sides;
+ return {status:'compared',onlyBefore:[...before].filter(([id])=>!after.has(id)).map(([,row])=>row),
+  onlyAfter:[...after].filter(([id])=>!before.has(id)).map(([,row])=>row),
+  retained:[...before].filter(([id])=>after.has(id)).map(([id,row])=>{
+   const right=after.get(id);
+   return {id,label:row.label,before:row.basis,after:right.basis,
+    sameSlots:row.basis.length===right.basis.length&&row.basis.every((x,i)=>x.slot===right.basis[i].slot)};
+  }),withheldSlots};
+}
+
 /** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
 export function timingOutlookFor(layers,activeDaeun){
  const at=Object.fromEntries(levels.map(level=>[level,outlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
