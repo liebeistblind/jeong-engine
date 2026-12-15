@@ -2226,7 +2226,7 @@ function showTimingCueOverlap(overlap){
  return box;
 }
 
-function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge){
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2260,7 +2260,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    details.append(note);
   }
   if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
-  if(level==='ilun')details.append(renderIlunOutlookTransitions(ilunTransitions,zone));
+  if(level==='ilun')details.append(renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow));
   if(!row.emphases.length)details.append(node('p',withheld[row.status]??'No confirmed role interpretation at this observation.','marker-lens'));
   for(const item of row.emphases){
    const region=node('section');region.dataset.outlookEmphasis=item.id;
@@ -2376,12 +2376,21 @@ function renderDaeunOutlookTransitions(view,zone){
  return box;
 }
 
-function renderIlunOutlookTransitions(view,zone){
+function renderIlunOutlookTransitions(view,zone,window){
  const box=node('details',null,'tg-trace');box.dataset.ilunOutlook='true';
  const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
  const rule=view.next.dayRule==='late-rat'?'Late Rat (23:00)':'Midnight (00:00)';
  box.append(node('summary','How the day changes'),
   node('p','Using '+rule+' on the observation clock in '+zone+'. Birth longitude correction does not move this cutoff.','marker-lens'));
+ if(window){
+  const hours=Math.floor(window.elapsedMs/3600000),minutes=Math.floor(window.elapsedMs/60000)%60,seconds=window.elapsedMs%60000/1000;
+  const units=[[hours,'hour'],[minutes,'minute'],[seconds,'second']].filter(([n])=>n>0);
+  const duration=units.map(([n,name])=>n+' '+name+(n===1?'':'s')).join(' ');
+  const note=node('p','Elapsed between the two checked cutoffs: '+duration+'.','marker-lens');
+  note.dataset.ilunElapsedMs=window.elapsedMs;
+  if(window.elapsedMs!==86400000)note.append(' A change in the local clock makes this interval different from 24 hours.');
+  box.append(note);
+ }
  const withheld={'clock-gap':'This local cutoff did not occur. No exact before/after comparison is shown.',
   'clock-repeated':'This local cutoff occurred twice. No single instant is selected.',
   'outside-supported-range':'The adjacent day is outside the supported calendar.',
@@ -2733,7 +2742,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){

@@ -387,6 +387,14 @@ function ilunOutlookTransitions(reading,observation,zone,dayRule){
  }));
 }
 
+function resolvedIlunWindow(transitions){
+ const {entered,next}=transitions;
+ if(entered.status!=='resolved'||next.status!=='resolved'||entered.after.pillar!==next.before.pillar)return null;
+ const elapsedMs=Date.parse(next.atUtc)-Date.parse(entered.atUtc);
+ if(!Number.isFinite(elapsedMs)||elapsedMs<=0)return null;
+ return {startUtc:entered.atUtc,endExclusiveUtc:next.atUtc,elapsedMs};
+}
+
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
 export function analyzeTimingLayers(birth,observation,{direction='',order=null}={}){
  if(!observation?.date)throw RangeError('Choose an observation date.');
@@ -447,7 +455,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
- },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),ilunTransitions,daeunTransitions,boundaryTimeline,
+ },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,

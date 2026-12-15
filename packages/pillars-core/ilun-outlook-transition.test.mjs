@@ -42,3 +42,15 @@ test('An absent or repeated named cutoff is not reported as a unique transition'
  assert.equal(repeated.next.before,null);
  assert.equal(ilunClockBoundaries({date:'2099-12-31',zone:'UTC'}).next.status,'outside-supported-range');
 });
+
+test('The observed day reports elapsed clock time only between two resolved cutoffs',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const at=(date,zone,dayRule='midnight')=>analyzeTimingLayers({...birth,dayRule},{date,zone});
+ const a=at('2024-03-10','America/New_York'),b=at('2024-11-03','America/New_York');
+ assert.deepEqual(a.ilunWindow,{startUtc:'2024-03-10T05:00:00.000Z',endExclusiveUtc:'2024-03-11T04:00:00.000Z',elapsedMs:23*3600000});
+ assert.equal(b.ilunWindow.elapsedMs,25*3600000);
+ assert.equal(at('2024-03-10','Asia/Seoul').ilunWindow.elapsedMs,24*3600000);
+ assert.equal(at('1986-01-01','Asia/Kathmandu').ilunWindow,null);
+ assert.equal(at('2018-02-17','America/Sao_Paulo','late-rat').ilunWindow,null);
+ assert.equal(at('2099-12-31','UTC').ilunWindow,null);
+});
