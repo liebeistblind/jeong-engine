@@ -695,3 +695,44 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }
+
+export const FEASIBLE_TIMING_ROLE_COMPARISON_PROFILE='jeong-conditional-timing-role-observations@1';
+
+/** The two observations are evaluated against each actual feasible Day Stem,
+ * without selecting a birth clock or pretending to confirm an active decade.
+ */
+export function compareFeasibleTimingRoleObservations(birth,first,second){
+ const profile=FEASIBLE_TIMING_ROLE_COMPARISON_PROFILE;
+ const natal=chart(birth);
+ if(birth.birthTime||natal.pillars?.day?.stem||natal.candidateAgreement?.signs?.day?.stem?.value)
+  return {profile,status:'confirmed-day-stem',charts:null,options:[]};
+ const coverage=natalClockCoverageFor(birth);
+ const stems=new Set(coverage.charts.map(candidate=>candidate.day.stem));
+ const hinted=natal.candidateAgreement?.signs;
+ const consistent=coverage.charts.every(candidate=>['year','month','day'].every(position=>['stem','branch'].every(axis=>{
+  const known=hinted?.[position]?.[axis]?.value;
+  return !known||candidate[position][axis]===known;
+ })));
+ if(!stems.size||!consistent)return {profile,status:'withheld',charts:null,options:[]};
+ const dayRule=birth.dayRule??'midnight';
+ const at=(input)=>timingAt({...input,zone:input?.zone||natal.zone,dayRule,allowPartialSolarRange:true});
+ const a=at(first),b=at(second);
+ if(Date.parse(a.observationUtc)>Date.parse(b.observationUtc))throw RangeError('The second observation cannot precede the first.');
+ const levels=['seun','wolun','ilun'];
+ const calc=(clock,stem)=>Object.fromEntries(levels.map(level=>{
+  const p=clock[level]?.pillar;
+  const view=p?timingOutlookForLayer(level,{status:'at-observation',pillar:p,roleTrace:timingRoleTrace({pillars:{day:{stem}}},p)}):null;
+  return [level,view?.emphases??null];
+ }));
+ const options=[...stems].map(dayStem=>{
+  const before=calc(a,dayStem),after=calc(b,dayStem);
+  return {dayStem,before,after,changes:Object.fromEntries(levels.map(level=>{
+   if(!before[level]||!after[level])return [level,null];
+   const summary=(source)=>Object.fromEntries(source.flatMap(theme=>theme.basis.map(piece=>[piece.slot,piece.roleId])));
+   const x=summary(before[level]),y=summary(after[level]);
+   return [level,['visible','principal'].filter(slot=>x[slot]&&y[slot]&&x[slot]!==y[slot])];
+  }))};
+ });
+ return {profile,status:'conditional',charts:coverage.charts.length,clockBasis:coverage.clockBasis,options,
+  coverage:{daeun:'birth-time-required',before:a.observationUtc,after:b.observationUtc}};
+}
