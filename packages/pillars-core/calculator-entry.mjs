@@ -2230,6 +2230,9 @@ function renderDaeunOutlookTransitions(view,zone){
  const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
  box.append(node('summary','How this decade changes'),
   node('p','Based on the decade containing the observation, not the selected reference. Dates are shown in '+zone+' on the elapsed-time model.','marker-lens'));
+ const lesson=node('a','Work through a modeled decade change','theory-link');
+ lesson.href='daeun.html#modeled-outlook-transition';
+ box.append(lesson);
  for(const [key,title] of [['next','Next modeled transition'],['entered','How this decade began']]){
   const boundary=view[key],panel=node('section');panel.dataset.daeunTransition=key;
   panel.append(node('h4',title));
