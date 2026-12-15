@@ -14,18 +14,19 @@ test('Result teaching links point to the exact worked chapter sections',async()=
  }
 });
 
-test('The worked chapters can return to their own calculator results',async()=>{
- const calc=await read('calculator.html');
- for(const [page,anchors] of [
-  ['ilun.html',['ilun-layer','daily-calendar-layer']],
-  ['relationship-temperature.html',['relationship-panel']],
-  ['daeun.html',['layered-timing-panel']],
-  ['wolun.html',['layered-timing-panel']],
+test('The worked chapters go directly to the tool that owns their results',async()=>{
+ for(const [page,tool,anchors] of [
+  ['ilun.html','calculator.html',['ilun-layer','daily-calendar-layer']],
+  ['ilun.html','timing.html',['layered-timing-panel']],
+  ['relationship-temperature.html','relationship.html',['relationship-panel']],
+  ['daeun.html','timing.html',['layered-timing-panel']],
+  ['wolun.html','timing.html',['layered-timing-panel']],
+  ['date-review-guide.html','date-selection.html',['date-review-panel']],
  ]){
-  const source=await read(page);
+  const [source,destination]=await Promise.all([read(page),read(tool)]);
   for(const id of anchors){
-   assert.ok(source.includes('href="calculator.html#'+id+'"'));
-   assert.equal(calc.split('id="'+id+'"').length-1,1,'Missing or repeated calculator anchor: '+id);
+   assert.ok(source.includes('href="'+tool+'#'+id+'"'),page+' does not link to '+tool+'#'+id);
+   assert.equal(destination.split('id="'+id+'"').length-1,1,'Missing or repeated destination: '+id);
   }
  }
 });
@@ -58,13 +59,13 @@ test('The Daeun worked example keeps the age-matched decade distinct from the ch
 });
 
 test('The longer-flow lesson links both Ten Gods examples and the timing comparison',async()=>{
- const [lesson,gods,calc]=await Promise.all([read('seun.html'),read('ten-gods.html'),read('calculator.html')]);
+ const [lesson,gods,timing]=await Promise.all([read('seun.html'),read('ten-gods.html'),read('timing.html')]);
  const worked=lesson.split('id="role-patterns"')[1]?.split('</section>')[0]??'';
  assert.match(worked,/both give/);
  assert.match(worked,/Earth restrains Water/);
  assert.match(worked,/not a same-placement repeat/);
- assert.ok(worked.includes('href="calculator.html#layered-timing-panel"'));
- assert.ok(calc.includes('id="layered-timing-panel"'));
+ assert.ok(worked.includes('href="timing.html#layered-timing-panel"'));
+ assert.ok(timing.includes('id="layered-timing-panel"'));
  for(const id of ['direct-officer','seven-killings']){
   assert.ok(worked.includes('href="ten-gods.html#'+id+'"'));
   assert.equal(gods.split('id="'+id+'"').length-1,1);
