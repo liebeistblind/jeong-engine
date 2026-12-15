@@ -280,6 +280,26 @@ function compareDateCueCoverage(first,second){
  return {firstUnchecked:a.unchecked,secondUnchecked:b.unchecked,cues};
 }
 
+// Both reviewed windows are half-open. Sum disjoint elapsed visits without
+// treating the two end times, the net pillar change or the wall clock as duration.
+function occupiedElapsedByPillar(snapshot){
+ if(!snapshot)return null;
+ const first=Date.parse(snapshot.start.utc),end=Date.parse(snapshot.finish.utc);
+ if(!(end>first)||Date.parse(snapshot.lastOccupied.utc)!==end-1)return null;
+ const dayEdges=snapshot.cutovers.filter(edge=>edge.levels.includes('ilun'));
+ const elapsed=new Map();
+ let sign=snapshot.start.pillars.ilun,from=first;
+ const add=(key,ms)=>elapsed.set(key,(elapsed.get(key)??0)+ms);
+ for(const edge of dayEdges){
+  const at=Date.parse(edge.utc);
+  if(!(at>from&&at<end)||edge.before.pillars.ilun!==sign||!edge.after.pillars.ilun)return null;
+  add(sign,at-from);sign=edge.after.pillars.ilun;from=at;
+ }
+ if(!sign||snapshot.lastOccupied.pillars.ilun!==sign)return null;
+ add(sign,end-from);
+ return {elapsedMs:end-first,byPillar:[...elapsed].map(([pillar,elapsedMs])=>({pillar,elapsedMs}))};
+}
+
 /** Compare witnessed time inside two scheduled windows, not their excluded finishes. */
 function compareOccupiedDays(first,second){
  if(!first.window&&!second.window)return null;
@@ -313,7 +333,11 @@ function compareOccupiedDays(first,second){
    a.status==='checked'?'witnessed-in-second-only':'first-window-unchecked';
   return {pillar,status,firstVisits,secondVisits};
  });
- return {first:a,second:b,observed};
+ const elapsed={
+  first:occupiedElapsedByPillar(first.window?.occupiedContext),
+  second:occupiedElapsedByPillar(second.window?.occupiedContext),
+ };
+ return {first:a,second:b,observed,elapsed};
 }
 
 /** Compare only rows produced by one review: same birth position and clock convention.
