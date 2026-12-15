@@ -54,3 +54,18 @@ test('The observed day reports elapsed clock time only between two resolved cuto
  assert.equal(at('2018-02-17','America/Sao_Paulo','late-rat').ilunWindow,null);
  assert.equal(at('2099-12-31','UTC').ilunWindow,null);
 });
+test('A daily cutoff separates an exact branch loss from a clash at a different natal location',()=>{
+ const date='2026-06-03',birth={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const first=analyzeTimingLayers(birth,{date,time:'12:00'}).ilunTransitions.next;
+ const entered=analyzeTimingLayers(birth,{date:'2026-06-04',time:'00:00'}).ilunTransitions.entered;
+ assert.deepEqual(first.positions,entered.positions);
+ const evidence=({id,natal,observed})=>[id,natal,observed];
+ assert.deepEqual(first.positions.year.branch.onlyBefore.map(evidence),[
+  ['six-clash','In','Sin'],['punishment-pair','In','Sin'],
+ ]);
+ assert.deepEqual(first.positions.month.branch.onlyAfter.map(evidence),[['six-clash','Myo','Yu']]);
+ assert.deepEqual(first.positions.hour.branch.onlyAfter.map(evidence),[['half-combination','Sa','Yu']]);
+ assert.deepEqual(analyzeTimingLayers({...birth,birthTime:''},{date}).ilunTransitions.next.positions.hour.branch,{status:'unknown'});
+ const gap=analyzeTimingLayers(birth,{date:'1986-01-01',time:'12:00',zone:'Asia/Kathmandu'}).ilunTransitions.entered;
+ assert.equal(gap.status,'clock-gap');assert.equal(gap.positions,null);
+});

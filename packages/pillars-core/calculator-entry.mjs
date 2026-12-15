@@ -2430,6 +2430,34 @@ function renderLongFlow(view){
  if(view.observedDaeunGroups&&view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
+function renderStructuralPeriodChanges(positions,level){
+ const details=node('details',null,'tg-trace');details.dataset.structuralPeriodChanges=level;
+ details.append(node('summary','Which birth-sign pairings change?'),
+  node('p','Compare the exact rule and pair of signs. A rule with a different observed sign is a new pairing, not retained evidence.','marker-lens'));
+ const lanes={retained:[],onlyBefore:[],onlyAfter:[]},withheld=[];
+ for(const [position,axes] of Object.entries(positions))for(const [axis,row] of Object.entries(axes)){
+  if(row.status!=='checked'){withheld.push(positionName(position)+' '+axis);continue;}
+  for(const key of Object.keys(lanes))for(const match of row[key])lanes[key].push({position,axis,...match});
+ }
+ for(const [key,label] of [['retained','Same pairing on both sides'],['onlyBefore','Only before the cutoff'],['onlyAfter','Only after the cutoff']]){
+  const section=node('section');section.dataset.periodPairLane=key;section.append(node('h5',label));
+  if(!lanes[key].length)section.append(node('p','No supported match among the checked signs.','marker-lens'));
+  else{
+   const list=node('ul');
+   for(const row of lanes[key]){
+    const link=node('a',row.label,'theory-link');link.href='natal-interactions.html#'+row.id;
+    const li=node('li');li.dataset.periodStructuralRule=row.id;
+    li.append(positionName(row.position)+' '+row.axis+': '+row.natal+' with '+row.observed+'; ',link);
+    list.append(li);
+   }
+   section.append(list);
+  }
+  details.append(section);
+ }
+ if(withheld.length)details.append(node('p','Not checked: '+withheld.join(', ')+'.','marker-lens'));
+ return details;
+}
+
 function renderDaeunOutlookTransitions(view,zone){
  const box=node('details',null,'tg-trace');box.dataset.daeunOutlook='compared';
  const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
@@ -2448,7 +2476,7 @@ function renderDaeunOutlookTransitions(view,zone){
    const b=boundary.before,c=boundary.after;
    const details=node('details',null,'tg-trace'),summary=node('summary');
    summary.append('Period '+b.order+' ('+b.pillar.pillar+') to '+c.order+' ('+c.pillar.pillar+') on ',stamp);
-   details.append(summary,renderOutlookTransition(boundary.outlookTransition,'daeun'));
+   details.append(summary,renderOutlookTransition(boundary.outlookTransition,'daeun'),renderStructuralPeriodChanges(boundary.positions,'daeun'));
    panel.append(details);
   }
   box.append(panel);
@@ -2487,7 +2515,7 @@ function renderIlunOutlookTransitions(view,zone,window){
    const stamp=node('time',when.format(new Date(boundary.atUtc)));stamp.dateTime=boundary.atUtc;
    const trace=node('details',null,'tg-trace'),summary=node('summary');
    summary.append(boundary.before.pillar+' to '+boundary.after.pillar+' on ',stamp);
-   trace.append(summary,renderOutlookTransition(boundary.outlookTransition,'ilun'));
+   trace.append(summary,renderOutlookTransition(boundary.outlookTransition,'ilun'),renderStructuralPeriodChanges(boundary.positions,'ilun'));
    panel.append(trace);
   }
   box.append(panel);

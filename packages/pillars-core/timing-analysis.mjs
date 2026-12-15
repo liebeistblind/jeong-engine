@@ -281,6 +281,12 @@ function structuralChange(before,after){
   onlyBefore:a.filter(x=>!atB.has(key(x))),onlyAfter:b.filter(x=>!atA.has(key(x)))};
 }
 
+function structuralPeriodChange(reading,before,after){
+ const first=timingPeriodEvidenceFor(reading,before),second=timingPeriodEvidenceFor(reading,after);
+ return Object.fromEntries(positions.map(position=>[position,
+  Object.fromEntries(axes.map(axis=>[axis,structuralChange(first[position][axis],second[position][axis])]))]));
+}
+
 /** Compare like-for-like role slots against the same confirmed natal Day Stem. */
 function periodRoleTransition(reading,before,after){
  const a=timingRoleTrace(reading,before),b=timingRoleTrace(reading,after);
@@ -320,9 +326,7 @@ function solarTransitionAt(reading,anchors,level,atUtc,beforeClock,afterClock){
  if(beforeClock.wolun.endExclusiveUtc!==atUtc||afterClock.wolun.startUtc!==atUtc){
   throw Error('Inconsistent month alignment at '+level+' boundary.');
  }
- const first=timingPeriodEvidenceFor(reading,a.pillar),second=timingPeriodEvidenceFor(reading,b.pillar);
- const changes=Object.fromEntries(positions.map(position=>[position,
-  Object.fromEntries(axes.map(axis=>[axis,structuralChange(first[position][axis],second[position][axis])]))]));
+ const changes=structuralPeriodChange(reading,a.pillar,b.pillar);
  const annualContext=level==='wolun'?{
   status:beforeClock.seun.year===afterClock.seun.year?'unchanged':'changes-together',
   before:beforeClock.seun.pillar,after:afterClock.seun.pillar,
@@ -373,7 +377,7 @@ function observedDaeunTransitions(reading,period,window,direction){
  const compare=(a,b,atUtc)=>{
   const roleTransition=periodRoleTransition(reading,a.pillar,b.pillar);
   return {atUtc,before:{order:a.order,pillar:a.pillar},after:{order:b.order,pillar:b.pillar},
-   roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition)};
+   positions:structuralPeriodChange(reading,a.pillar,b.pillar),roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition)};
  };
  return {status:'compared',entered:index>0?compare(periods[index-1],period,window.startUtc):null,
   next:index<periods.length-1?compare(period,periods[index+1],window.endExclusiveUtc):null};
@@ -382,9 +386,10 @@ function observedDaeunTransitions(reading,period,window,direction){
 function ilunOutlookTransitions(reading,observation,zone,dayRule){
  const boundaries=ilunClockBoundaries({...observation,zone,dayRule});
  return Object.fromEntries(Object.entries(boundaries).map(([side,row])=>{
-  if(row.status!=='resolved')return [side,{...row,roleTransition:null,outlookTransition:null}];
+  if(row.status!=='resolved')return [side,{...row,positions:null,roleTransition:null,outlookTransition:null}];
   const roleTransition=periodRoleTransition(reading,row.before,row.after);
-  return [side,{...row,roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition)}];
+  const positions=structuralPeriodChange(reading,row.before,row.after);
+  return [side,{...row,positions,roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition)}];
  }));
 }
 

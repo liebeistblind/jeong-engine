@@ -80,3 +80,15 @@ test('Known Daeun coverage edges give an instant without inventing adjacent evid
   assert.equal(at(old,'1979-01-01').layers.daeun.coverageEdge,null);
  }
 });
+test('Only the modeled decade boundary compares exact natal pairings',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const at={date:'2026-06-03',time:'12:00'};
+ const first=analyzeTimingLayers(input,at,{direction:'forward',order:2}).daeunTransitions.next;
+ const laterReference=analyzeTimingLayers(input,at,{direction:'forward',order:9}).daeunTransitions.next;
+ assert.deepEqual(first,laterReference);
+ assert.deepEqual([first.before.order,first.after.order],[3,4]);
+ assert.deepEqual(first.positions.day.branch.onlyBefore.map(v=>[v.natal,v.observed,v.id]),[['Ja','O','six-clash']]);
+ assert.deepEqual(first.positions.day.branch.onlyAfter.map(v=>[v.natal,v.observed,v.id]),[['Ja','Mi','six-harm']]);
+ assert.deepEqual(first.positions.day.branch.retained,[]);
+ assert.equal(analyzeTimingLayers({...input,birthTime:''},at,{direction:'forward',order:2}).daeunTransitions.next,null);
+});
