@@ -16,6 +16,20 @@ test('A resolved daily cutoff can remove contrasts without changing a longer hor
  ]);
  assert.deepEqual(v.after.contrasts,[]);
 });
+test('A daily cutoff can flip a reading or preserve the reading with different evidence at the same place',()=>{
+ const next=date=>analyzeTimingLayers(input,{date,time:'12:00'},{direction:'forward'}).ilunTransitions.next.structuralContextTransition;
+ const july=next('2024-07-18');
+ const ja=july.changes.find(row=>row.position==='day'&&row.natal==='Ja');
+ assert.equal(ja.status,'changes-reading');
+ assert.equal(ja.before,'daily-friction-longer-coordination');
+ assert.equal(ja.after,'daily-coordination-longer-friction');
+ assert.ok(july.changes.some(row=>row.position==='month'&&row.status==='removed'));
+ assert.ok(july.changes.some(row=>row.position==='year'&&row.status==='added'));
+ const june=next('2026-06-05');
+ const myo=june.changes.find(row=>row.position==='month'&&row.natal==='Myo');
+ assert.equal(myo.status,'same-reading-new-evidence');
+ assert.equal(myo.before,myo.after);
+});
 test('Daily comparison with no recorded birth time does not treat the decade as stable',()=>{
  const {ilunTransitions}=analyzeTimingLayers({...input,birthTime:''},observation,{direction:'forward'});
  const v=ilunTransitions.entered.structuralContextTransition;

@@ -415,6 +415,26 @@ export function timingCutoffCoverageFor(before,after){
  return {status:changed.length?'changes-together':withheld.length?'partially-checked':'daily-only',unchanged,changed,withheld};
 }
 
+function compareStructuralContextSides(before,after){
+ const key=({position,axis,natal})=>JSON.stringify([position,axis,natal]);
+ const map=places=>new Map(places.map(place=>[key(place),place]));
+ const a=map(before),b=map(after),rows=[];
+ const evidence=place=>place.contrasts.map(({daily,longer})=>JSON.stringify([
+  [daily.lane,daily.id,daily.observed],
+  longer.map(row=>JSON.stringify([row.lane,row.id,row.observed,[...row.levels].sort()])).sort(),
+ ])).sort().join('|');
+ for(const [id,x] of a){
+  const y=b.get(id);
+  const {position,axis,natal}=x;
+  rows.push({position,axis,natal,before:x.reading,after:y?.reading??null,status:!y?'removed':
+   x.reading!==y.reading?'changes-reading':evidence(x)!==evidence(y)?'same-reading-new-evidence':'unchanged'});
+ }
+ for(const [id,y] of b)if(!a.has(id))rows.push({
+  position:y.position,axis:y.axis,natal:y.natal,before:null,after:y.reading,status:'added',
+ });
+ return rows;
+}
+
 function ilunStructuralContextTransition(reading,{atUtc,before,after}){
  const edge=Date.parse(atUtc);
  const birth=Date.parse(reading.birthClock?.utc);
@@ -431,7 +451,8 @@ function ilunStructuralContextTransition(reading,{atUtc,before,after}){
   return {basis,pillars,contrasts:structuralContextContrasts(at,nativeRelations)};
  };
  const a=snapshot(edge-1,before),b=snapshot(edge,after);
- return {coverage:timingCutoffCoverageFor(a.basis,b.basis),before:{...a,utc:new Date(edge-1).toISOString()},after:{...b,utc:atUtc}};
+ return {coverage:timingCutoffCoverageFor(a.basis,b.basis),changes:compareStructuralContextSides(a.contrasts,b.contrasts),
+  before:{...a,utc:new Date(edge-1).toISOString()},after:{...b,utc:atUtc}};
 }
 
 function ilunOutlookTransitions(reading,observation,zone,dayRule){

@@ -2642,6 +2642,26 @@ function renderIlunContextAtCutoff(view){
  if(changed.length)block.append(node('p','Also changes here: '+names(changed)+'. Do not attribute the whole change to Ilun alone.'));
  if(unchanged.length)block.append(node('p','Same on both sides: '+names(unchanged)+'.'));
  if(withheld.length)block.append(node('p','Not confirmed on both sides: '+names(withheld)+'. A missing layer is not assumed stable.','marker-lens'));
+ const changedReads=view.changes.filter(row=>row.status!=='unchanged');
+ if(changedReads.length){
+  const changes=node('ul');changes.dataset.ilunContextChanges='';
+  const read={
+   'mixed-day':'mixed daily cues',
+   'daily-friction-longer-coordination':'daily friction with longer coordination',
+   'daily-coordination-longer-friction':'daily coordination with longer friction',
+  };
+  const descriptions={
+   'added':x=>'A contrast appears: '+read[x.after]+'.',
+   'removed':x=>'The contrast no longer appears among the checked layers.',
+   'changes-reading':x=>'Changes from '+read[x.before]+' to '+read[x.after]+'.',
+   'same-reading-new-evidence':x=>'The broad reading stays the same, but the matching signs, rules or periods change.',
+  };
+  for(const row of changedReads){
+   const item=node('li',positionName(row.position)+' '+row.axis+' '+row.natal+': '+descriptions[row.status](row));
+   item.dataset.ilunContextChange=row.status;changes.append(item);
+  }
+  block.append(changes);
+ }
  const sides=node('div',null,'hidden-pillars');
  for(const [key,title] of [['before','Just before'],['after','At the cutoff']]){
   const state=view[key],part=node('section',null,'hidden-card');
