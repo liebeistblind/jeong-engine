@@ -74,3 +74,16 @@ test('The beginner guide lists only sounds the experiment actually classifies',(
  guide[0].symbols.length=0;
  assert.deepEqual(supportedNamingOnsets()[0].symbols.length,3);
 });
+
+test('An optional additional name is read in the declared order without joining sound and meaning',()=>{
+ const given={kind:'given',onsets:['k'],meaning:{label:'new growth',phase:'Wood'}};
+ const extra={kind:'additional',onsets:['s'],meaning:{label:'flow',phase:'Water'}};
+ const family={kind:'family',onsets:['m']};
+ const earlier=reviewNamingParts([given,extra,family]),later=reviewNamingParts([family,given,extra]);
+ assert.deepEqual(earlier.sounds.entries.map(x=>x.kind),['given','additional','family']);
+ assert.deepEqual(later.sounds.entries.map(x=>x.kind),['family','given','additional']);
+ assert.deepEqual(earlier.sounds.adjacent.map(x=>x.relation),['reverse-restraint','reverse-generation']);
+ assert.deepEqual(later.sounds.adjacent.map(x=>x.relation),['reverse-restraint','reverse-restraint']);
+ assert.deepEqual(earlier.meanings.adjacent.map(x=>x.relation),['reverse-generation','unresolved']);
+ assert.deepEqual(later.meanings.adjacent.map(x=>x.relation),['unresolved','reverse-generation']);
+});

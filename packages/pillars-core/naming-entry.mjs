@@ -5,7 +5,7 @@ const result=document.getElementById('naming-result'),status=document.getElement
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const label=(text,field)=>{const group=el('label',text);group.append(field);return group;};
 const phases=['Wood','Fire','Earth','Metal','Water'];
-for(const [key,title] of [['given','Given name'],['family','Family name']]){
+for(const [key,title] of [['given','Given name'],['family','Family name'],['additional','Additional name']]){
  const part=el('fieldset');part.className='naming-part';part.append(el('legend',title));
  for(const [id,text,hint] of [['name','Name','Optional label'],['sounds','IPA onsets','k m'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
   const input=el('input');input.name=key+'-'+id;input.placeholder=hint;input.maxLength=80;
@@ -14,7 +14,13 @@ for(const [key,title] of [['given','Given name'],['family','Family name']]){
  const phase=el('select');phase.name=key+'-phase';
  for(const value of ['',...phases]){const option=el('option',value||'No phase selected');option.value=value;phase.append(option);}
  part.append(label('Phase you associate with that meaning',phase));
- document.getElementById('naming-parts').append(part);
+ const parts=document.getElementById('naming-parts');
+ if(key==='additional'){
+  const extra=el('details');extra.className='tg-trace';extra.id='naming-additional-part';
+  extra.append(el('summary','Include an additional name (optional)'),
+   el('p','If supplied, this part goes immediately after the given name in the spoken order you select.'),part);
+  parts.append(extra);
+ }else parts.append(part);
 }
 const human=value=>value?.replaceAll('-',' ')??'unresolved';
 const soundGuide=el('details');soundGuide.id='naming-sound-guide';soundGuide.className='tg-trace';
@@ -82,7 +88,7 @@ form.addEventListener('submit',event=>{
  event.preventDefault();result.replaceChildren();status.textContent='';
  try{
   const data=new FormData(form);const get=key=>String(data.get(key)??'').trim();
-  const keys=get('order')==='family-first'?['family','given']:['given','family'];
+  const keys=get('order')==='family-first'?['family','given','additional']:['given','additional','family'];
   const parts=[],primary=[],alternate=[];
   let hasAlternative=false;
   for(const kind of keys){
