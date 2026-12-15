@@ -1,4 +1,4 @@
-import {describeChapter,matchesChapter,topicLabels,topicFromSearch,withChapterTopic} from './theory-search.mjs?v=3';
+import {describeChapter,matchesChapter,topicLabels,topicFromSearch,withChapterTopic} from './theory-search.mjs?v=4';
 
 const form=document.querySelector('#theory-filter');
 const query=document.querySelector('#chapter-query');

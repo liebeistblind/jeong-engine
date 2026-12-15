@@ -8,10 +8,10 @@ export const topicLabels=Object.freeze({
 });
 
 const routes=Object.freeze({
- foundations:['reading','yin-yang','polarity-phases','stems','branches','hidden-stems'],
+ foundations:['reading','yin-yang','polarity-phases','stems','branches','hidden-stems','day-pillar-directory'],
  relationships:['ten-gods','twelve-spirits','twelve-stages','natal-interactions','void-branches'],
  timing:['daeun','seun','wolun','ilun','cheonbok'],
- studies:['gap','library','clash-context'],
+ studies:['gap','library','clash-context','day-pillar-studies'],
  markers:[
   'cheoneul','munchang','hakdang','mungok','taeguk','geollok','geumyeo','hongyeom',
   'cheondeok','woldeok','yangin','baekho','gwaegang','hyeonchim','cheonui','cheonju',
@@ -21,6 +21,8 @@ const routes=Object.freeze({
 });
 const topicFor=new Map(Object.entries(routes).flatMap(([topic,slugs])=>slugs.map(slug=>[slug,topic])));
 const aliases=Object.freeze({
+ 'day-pillar-directory':'ilju ganji sixty cycle 60 pairs 일주 간지 六十干支',
+ 'day-pillar-studies':'ilju gap in gapin same day season 일주 갑인 甲寅',
  'void-branches':'gongmang 공망 空亡',
  'hidden-stems':'jijanggan 지장간 地藏干',
  'twelve-stages':'12 stages 12운성 십이운성 sibiunseong 十二運星',

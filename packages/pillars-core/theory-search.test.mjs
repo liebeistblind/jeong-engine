@@ -57,3 +57,11 @@ test('Named markers can be found by the characters printed in their own chapter'
  assert.deepEqual(search('관귀학관','markers'),['gwan-gwi-hakgwan']);
  assert.deepEqual(search('천복귀인','timing'),['cheonbok']);
 });
+
+test('The Day Pillar directory and worked chapter sit in distinct search subjects',()=>{
+ assert.deepEqual(search('ilju','foundations'),['day-pillar-directory']);
+ assert.deepEqual(search('ilju','studies'),['day-pillar-studies']);
+ assert.ok(search('gap in','studies').includes('day-pillar-studies'));
+ assert.deepEqual(search('甲寅','studies'),['day-pillar-studies']);
+ assert.deepEqual(search('ilju','timing'),[]);
+});
