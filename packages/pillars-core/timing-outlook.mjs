@@ -134,10 +134,30 @@ function returningThemes(at){
  return found;
 }
 
+/** Only reuse an identical checked structural rule, natal location and ordered sign pair. */
+function dailyStructuralEchoes(at){
+ const kinds=['coordination','adjustment'];
+ const evidence=row=>kinds.flatMap(lane=>row.structure?.[lane]??[]);
+ const key=row=>JSON.stringify([row.position,row.axis,row.natal,row.observed,row.id]);
+ const longer=new Map();
+ const horizons=levels.slice(0,-1);
+ for(const level of horizons)for(const row of evidence(at[level])){
+  const group=longer.get(key(row))??new Set();
+  group.add(level);longer.set(key(row),group);
+ }
+ const matches=[];
+ for(const row of evidence(at.ilun)){
+  const horizons=longer.get(key(row));
+  if(horizons)matches.push({...row,levels:[...horizons]});
+ }
+ return {matches,withheldLevels:horizons.filter(level=>!at[level].structure||at[level].structure.withheld>0),
+  dailyWithheld:!at.ilun.structure||at.ilun.structure.withheld>0};
+}
+
 /** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
 export function timingOutlookFor(layers,activeDaeun){
  const at=Object.fromEntries(levels.map(level=>[level,timingOutlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
- return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),
+ return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),dailyStructuralEchoes:dailyStructuralEchoes(at),
   comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)},
  crossSlotThemes:{decadeToYear:crossSlotThemes(at.daeun,at.seun),yearToMonth:crossSlotThemes(at.seun,at.wolun),monthToDay:crossSlotThemes(at.wolun,at.ilun)}};
 }

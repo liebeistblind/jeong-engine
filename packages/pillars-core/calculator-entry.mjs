@@ -2383,7 +2383,26 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
   }
   contrasts.append(list);
  }
- box.append(contrasts,renderTimingBoundaryTimeline(boundaryTimeline,zone));return box;
+ box.append(contrasts);
+ const echoes=view.dailyStructuralEchoes;
+ const everyday=node('details',null,'tg-trace');everyday.dataset.dailyStructuralEchoes='';
+ everyday.append(node('summary','Which daily cues repeat in a longer period?'),
+  node('p','A repeat uses the same rule, birth location and pair of signs at this observation. It does not add weight or measure how long the pattern lasts.','marker-lens'));
+ if(echoes.matches.length){
+  const list=node('ul');
+  for(const row of echoes.matches){
+   const item=node('li');item.dataset.dailyStructuralEcho=row.id;
+   const link=node('a',row.label,'theory-link');link.href='natal-interactions.html#'+row.id;
+   item.append(positionName(row.position)+' '+row.axis+': '+row.natal+' with '+row.observed+'; ',link,
+    '. Also checked in '+row.levels.map(level=>timingLabels[level]).join(', ')+'.');
+   list.append(item);
+  }
+  everyday.append(list);
+ }else everyday.append(node('p','No exact repeat in the checked signs.'));
+ if(echoes.dailyWithheld)everyday.append(node('p','Some daily positions were not checked.','marker-lens'));
+ if(echoes.withheldLevels.length)everyday.append(node('p','Some evidence is unavailable in: '+
+  echoes.withheldLevels.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
+ box.append(everyday,renderTimingBoundaryTimeline(boundaryTimeline,zone));return box;
 }
 
 function renderLongFlow(view){

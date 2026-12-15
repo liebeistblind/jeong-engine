@@ -86,3 +86,21 @@ test('The same checked Hour branch can carry both lanes without doubling the loc
  assert.ok(partial.withheld>0);
  assert.ok(!partial.overlap.some(x=>x.position==='hour'));
 });
+
+test('Illuminating a daily match does not invent a repeat from a different natal location or the chosen decade reference',()=>{
+ const event={date:'2024-07-18',time:'12:00'};
+ const summary=(input,order)=>analyzeTimingLayers(input,event,{direction:'forward',order}).outlook.dailyStructuralEchoes;
+ const first=summary(birth,1),other=summary(birth,9);
+ assert.deepEqual(first,other);
+ assert.deepEqual(first.matches.map(({position,axis,natal,observed,id,levels})=>[position,axis,natal,observed,id,levels]),[
+  ['month','branch','Myo','Mi','half-combination',['wolun']],
+  ['day','branch','Ja','Mi','six-harm',['wolun']],
+ ]);
+ assert.equal(first.dailyWithheld,false);
+ const partial=summary({...birth,birthTime:''},1);
+ assert.equal(partial.dailyWithheld,true);
+ assert.ok(partial.withheldLevels.includes('daeun'));
+ assert.ok(partial.matches.every(x=>x.position!=='hour'&&!x.levels.includes('daeun')));
+ const noExactPair=source().outlook.dailyStructuralEchoes;
+ assert.deepEqual(noExactPair.matches,[]);
+});
