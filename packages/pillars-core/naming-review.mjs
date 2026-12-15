@@ -101,12 +101,19 @@ export function compareNamingPronunciations(parts,pronunciations){
   throw RangeError('Give two to eight spoken alternatives, each with a syllable list for every part.');
  const meanings=reviewNamingParts(parts).meanings;
  const variants=pronunciations.map(row=>reviewNamingParts(parts.map((part,i)=>({kind:part.kind,onsets:row[i]}))).sounds);
- const byBoundary=variants.map(sound=>sound.adjacent.filter(edge=>edge.acrossNameParts));
+ const byBoundary=variants.map(({entries,adjacent})=>adjacent.filter(edge=>edge.acrossNameParts)
+  .map(edge=>({relation:edge.relation,phases:edge.relation==='unresolved'?null:[entries[edge.from].phase,entries[edge.to].phase]})));
  const boundaries=parts.slice(1).map((part,i)=>{
-  const relations=byBoundary.map(edges=>edges[i].relation);
+  const checked=byBoundary.map(edges=>edges[i]);
+  const relations=checked.map(row=>row.relation);
   const known=[...new Set(relations.filter(relation=>relation!=='unresolved'))];
-  const status=known.length>1?'differs':relations.includes('unresolved')?'unresolved':'stable';
-  return {fromPart:i,toPart:i+1,status,stableRelation:status==='stable'?known[0]:null,relations};
+  const phasePairs=checked.map(row=>row.phases);
+  const uniquePairs=new Set(phasePairs.flatMap(pair=>pair?[JSON.stringify(pair)]:[])).size;
+  const partial=phasePairs.includes(null);
+  const status=known.length>1?'differs':partial?'unresolved':'stable';
+  const pairStatus=known.length>1?'different-flow':partial?
+   uniquePairs>1?'different-pairs-with-gap':'unresolved':uniquePairs>1?'same-flow-different-phases':'same-phase-pair';
+  return {fromPart:i,toPart:i+1,status,stableRelation:status==='stable'?known[0]:null,relations,phasePairs,pairStatus};
  });
  return {profile:NAMING_REVIEW_PROFILE,experimental:true,meanings,variants,boundaries};
 }

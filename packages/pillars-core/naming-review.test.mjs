@@ -44,7 +44,7 @@ test('Pronunciation alternatives compare the same part boundaries without aligni
  const same=compareNamingPronunciations(parts,[[['k'],['m']],[['s','g'],['m']]]);
  assert.equal(same.experimental,true);
  assert.deepEqual(same.boundaries,[{fromPart:0,toPart:1,status:'stable',stableRelation:'forward-restraint',
-  relations:['forward-restraint','forward-restraint']}]);
+  relations:['forward-restraint','forward-restraint'],phasePairs:[['Wood','Earth'],['Wood','Earth']],pairStatus:'same-phase-pair'}]);
  assert.equal(same.variants[1].entries.length,3);
  assert.equal(same.meanings.entries[0].phase,'Wood');
  const contrast=compareNamingPronunciations(parts,[[['k'],['m']],[['s'],['m']],[[''],['m']]]);
@@ -54,6 +54,23 @@ test('Pronunciation alternatives compare the same part boundaries without aligni
  const unresolved=compareNamingPronunciations(parts,[[['k'],['m']],[[null],['m']]]);
  assert.equal(unresolved.boundaries[0].status,'unresolved');
  assert.throws(()=>compareNamingPronunciations(parts,[[['k']],[['m']]]),/every part/);
+});
+
+test('Equal naming flow need not use the same ordered phase pair',()=>{
+ const parts=[{kind:'given',meaning:{label:'one selected meaning',phase:'Earth'}},{kind:'family'}];
+ const compare=alternatives=>compareNamingPronunciations(parts,alternatives);
+ const generation=compare([[['k'],['n']],[['h'],['k']]]);
+ const edge=generation.boundaries[0];
+ assert.equal(edge.status,'stable');
+ assert.equal(edge.stableRelation,'forward-generation');
+ assert.equal(edge.pairStatus,'same-flow-different-phases');
+ assert.deepEqual(edge.phasePairs,[['Wood','Fire'],['Water','Wood']]);
+ assert.equal(generation.meanings.entries[0].phase,'Earth');
+ const partial=compare([[['k'],['n']],[['h'],['k']],[[null],['k']]]).boundaries[0];
+ assert.equal(partial.pairStatus,'different-pairs-with-gap');
+ assert.equal(partial.stableRelation,null);
+ assert.deepEqual(partial.phasePairs,[['Wood','Fire'],['Water','Wood'],null]);
+ assert.equal(compare([[['h'],['k']],[['k'],['h']]]).boundaries[0].pairStatus,'different-flow');
 });
 
 test('Whitespace and pasted commas never invent a vowel-only syllable',()=>{
