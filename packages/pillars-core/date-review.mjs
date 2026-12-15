@@ -1,3 +1,4 @@
+import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
 import {chart,civilClockAt,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
@@ -100,6 +101,17 @@ function summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd){
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
+function occupiedTimingContext(reading,position,clock,startUtc,endUtc){
+ const start=Date.parse(startUtc),finish=Date.parse(endUtc);
+ if(!reading||!Number.isFinite(start)||!Number.isFinite(finish)||finish<=start)return null;
+ const sample=ms=>{
+  const day=ilunPillarAtInstant(ms,clock),{seun,wolun}=solarTimingAtInstant(ms);
+  return {utc:new Date(ms).toISOString(),pillars:{ilun:day.pillar,seun:seun?.pillar.pillar??null,wolun:wolun?.pillar.pillar??null},
+   dayEvidence:timingPeriodEvidenceFor(reading,day)[position]};
+ };
+ return {start:sample(start),lastOccupied:sample(finish-1),finish:sample(finish)};
+}
+
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
   fold='',position='day',purpose='meeting',availability='any',readyFrom='',readyTime='',readyFold='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes='',endDayOffset=0,viewerZone='',viewerStartFrom='',viewerStartUntil='',viewerEndFrom='',viewerEndUntil=''}=options;
@@ -179,17 +191,20 @@ export function reviewCandidateDates(birth,options={}){
    return {layer:{pillar,evidence:positions[position]},outlook:timingOutlookForLayer(level,{pillar,positions,roleTrace,status:'at-candidate'})};
   };
   const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
+  const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc);
+  const contextualWindow=compareDateWindow(date,clock,timing,window);
+  const reviewedWindow=occupiedContext?{...contextualWindow,occupiedContext}:contextualWindow;
   if(!timing.seun){
    const {layer,outlook}=readLevel('ilun',timing.ilun.pillar);
    return {...dated,status:'partial-timing',reason:'solar-cycle-range',
-    layers:{ilun:layer},saju:{day:outlook,month:null,year:null},window:compareDateWindow(date,clock,timing,window)};
+    layers:{ilun:layer},saju:{day:outlook,month:null,year:null},window:reviewedWindow};
   }
   const layers={},saju={};
   for(const [level,key] of [['seun','year'],['wolun','month'],['ilun','day']]){
    const {layer,outlook}=readLevel(level,timing[level].pillar);
    layers[level]=layer;saju[key]=outlook;
   }
-  return {...dated,status:'reviewed',layers,saju,window:compareDateWindow(date,clock,timing,window)};
+  return {...dated,status:'reviewed',layers,saju,window:reviewedWindow};
  });
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
  for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);

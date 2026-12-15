@@ -975,6 +975,14 @@ function confirmedPeriodAnchors(agreement){
  return {dayStem:signs.day.stem.value,dayBranch:signs.day.branch.value,yearBranch:signs.year.branch.value,monthBranch:signs.month.branch.value};
 }
 
+/** Locate the day pillar at an exact recorded instant using the selected clock convention. */
+export function ilunPillarAtInstant(ms,{zone='Asia/Seoul',dayRule='midnight'}={}){
+ if(!['midnight','late-rat'].includes(dayRule))fail('Use a supported day boundary.');
+ const {date,time}=civilClockAt(ms,zone);
+ const i=dayIndex(Date.parse(date+'T'+time+'Z'),dayRule);
+ return pair(i%10,i%12);
+}
+
 /** Resolve a deliberate local-noon reading of the civil day at a known instant. */
 export function todayIlunAt(instantMs,{zone='Asia/Seoul',dayRule='midnight'}={}){
  const date=civilDateAt(instantMs,zone);
