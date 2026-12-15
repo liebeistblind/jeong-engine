@@ -200,3 +200,14 @@ test('The two-window lesson exposes four hypothetical pairings without resolving
  assert.equal(row.fit.status,'confirm-clock');
  assert.deepEqual(row.repeatedWindowPairs.map(x=>x.elapsedMinutes),[15,75,null,15]);
 });
+
+test('Seoul practice shows which hypothetical window reaches the minimum without choosing a clock',()=>{
+ const sample=workedDateExample('?example=date-selection-seoul-minimum&minimumMinutes=1&fold=earlier');
+ assert.equal(sample.birthDate,undefined);
+ assert.equal(sample.minimumMinutes,30);
+ assert.equal(sample.fold,'');
+ assert.equal(sample.endFold,'');
+ const row=reviewCandidateDates(null,sample).rows[0];
+ assert.equal(row.window,null);
+ assert.equal(row.fit.status,'confirm-clock');
+});

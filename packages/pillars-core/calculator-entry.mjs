@@ -4314,7 +4314,8 @@ if(toolView==='calendar')loadWorkedCalendarExample();
 if(toolView==='date-selection'){
  const example=workedDateExample(location.search);
  if(example){
-  const repeatedBoth=example.lesson==='repeated-window-choices';
+  const seoulMinimum=example.lesson==='seoul-clock-minimum';
+  const repeatedBoth=seoulMinimum||example.lesson==='repeated-window-choices';
   const scheduleOnly=repeatedBoth||example.lesson==='repeated-start-preview';
   if(example.birthDate)fillSyntheticBirth(example.birthDate,example.birthTime,example);
   const plan=dateReviewForm.elements;
@@ -4324,8 +4325,10 @@ if(toolView==='date-selection'){
    plan.windowEnd.value=example.windowEnd;plan.fold.value=example.fold;plan.endFold.value=example.endFold;
    dateReviewZoneIsSeparate=true;
   }
+  if(seoulMinimum)plan.minimumMinutes.value=String(example.minimumMinutes);
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
-  const cue=node('p',repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
+  const cue=node('p',seoulMinimum?'Seoul practice window loaded without a birth chart. Review candidate dates to see which possible interval meets 30 minutes. Neither clock is selected. ':
+   repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
    scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
    'Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
   cue.id='worked-date-example';

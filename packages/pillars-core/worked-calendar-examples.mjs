@@ -80,8 +80,12 @@ const dateRepeatStart=Object.freeze({
  time:'01:30',windowEnd:'01:45',fold:'',endFold:'earlier',lesson:'repeated-start-preview',
 });
 const dateRepeatBoth=Object.freeze({...dateRepeatStart,endFold:'',lesson:'repeated-window-choices'});
+const dateSeoulMinimum=Object.freeze({
+ start:'1954-03-20',end:'1954-03-20',zone:'Asia/Seoul',time:'23:35',windowEnd:'23:50',
+ fold:'',endFold:'',minimumMinutes:30,lesson:'seoul-clock-minimum',
+});
 const dateExamples=new Map([['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
- ['date-selection-repeated-both',dateRepeatBoth]]);
+ ['date-selection-repeated-both',dateRepeatBoth],['date-selection-seoul-minimum',dateSeoulMinimum]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */
 export function workedDateExample(search=''){
