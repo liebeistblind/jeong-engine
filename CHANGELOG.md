@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.115.0 - Distinguish repeated evidence from similar results
+
+- Timing: read the birth-sign positions and matched rules on separate sides of a cutoff. Replay both sides of Ipchun, when the year and month change together, and see which exact stem, role, or position still supports a retained theme. A similar rule across Ilun and a longer layer is not an exact repeat when one sign differs. A theme can share one stem position across adjacent horizons but owe a second position to just one of them.
+- Relationship: keep conditional readings apart from the confirmed comparison. Check whether two rules occur in the same supported pattern. When distinct whole sign pairs reproduce the same pattern, inspect a second example without inferring a birth time. Equal counts can also arise from different positions and rules.
+- Date selection: compare both repeated times in a worked Seoul window. Each usable clock pair checks its own elapsed duration and earliest ready time. The summary distinguishes whether each condition can be met separately and whether the same interval satisfies both. Neither occurrence is chosen for the reader; a possible interval is not a shortlist recommendation.
+- Synthetic replay fixtures preserve which timing evidence overlaps, which relationship rules can coexist, and which different signs reproduce the same condition. They are not observations of people or outcomes.
+- Naming: contrast a confirmed absence with an unresolved birth hour; compare two meanings for Hazel without changing its declared sounds. The selected meanings are symbolic inputs, not inferred facts or a name grade.
+
 ## 0.114.0 - Locate the evidence behind a comparison
 
 - In Naming, expand a recorded phase to find the visible stem or branch and the exact checked hidden stem slot that supplied it. Unresolved positions remain unchecked; finding a position does not decide which phase a person needs. Distinguish generation or restraint along the spoken order from the same relations pointing back to an earlier sound.
