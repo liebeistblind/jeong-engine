@@ -201,3 +201,16 @@ test('An overnight Late Rat window can contain one cutoff plus another at its ex
  assert.deepEqual(inside.window.changed[0].earlierBoundaries,row.window.changed[0].earlierBoundaries);
  assert.equal(inside.window.changed[0].boundaryPosition,'within');
 });
+test('Local noon is a comparison reference, not an assumed event start',()=>{
+ const date='2024-02-04',options={start:date,end:date,zone:'Asia/Seoul'};
+ const chart={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'};
+ for(const birth of [null,chart]){
+  const noon=reviewCandidateDates(birth,options);
+  assert.equal(noon.clock.timeMode,'local-noon');
+  assert.equal(noon.rows[0].window,null);
+  assert.throws(()=>reviewCandidateDates(birth,{...options,windowEnd:'13:00'}),/Enter a start time before adding an end time/);
+  const window=reviewCandidateDates(birth,{...options,time:'12:00',windowEnd:'13:00'});
+  assert.equal(window.clock.timeMode,'entered');
+  assert.equal(window.rows[0].window.elapsedMinutes,60);
+ }
+});

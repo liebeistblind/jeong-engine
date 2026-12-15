@@ -54,6 +54,7 @@ export function reviewCandidateDates(birth,options={}){
  const ready=resolvePlannerReadyClock({date:plan.readyFrom,time:readyTime,fold:readyFold,zone});
  if(ready)plan.readyClock=ready;
  if(plan.minimumMinutes!==null&&(!time||!windowEnd))throw RangeError('Enter a start and end time to check the minimum duration.');
+ if(windowEnd&&!time)throw RangeError('Enter a start time before adding an end time. Leave both blank for a local-noon comparison.');
  if(windowEnd!==''){
   const startMs=readCivil(start,reference),endMs=readCivil(start,windowEnd);
   if(endDayOffset===0&&endMs<=startMs&&!(fold==='earlier'&&endFold==='later'))throw RangeError('Choose an end time on the same date after the start time.');
