@@ -923,6 +923,10 @@ function daeunPossibleAge(range,order=1){
  return 'Possible start age: '+low+'–'+high+' years';
 }
 
+function daeunTheoryValue(value,anchor){
+ const link=node('a',String(value),'theory-link');link.href='daeun.html#'+anchor;return link;
+}
+
 function renderDaeunAlternatives(info,zone,slot){
  if(!info.conditionalSequences?.length)return;
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
@@ -935,7 +939,10 @@ function renderDaeunAlternatives(info,zone,slot){
   const group=node('details',null,'hidden-card daeun-alternative');
   const when=alternative.condition==='before'?'Before the solar term':'At or after the solar term';
   group.append(node('summary',when+' · '+alternative.monthPillar));
-  if(alternative.direction)group.append(node('p',alternative.yearStemPolarity+' year stem: '+(alternative.direction==='forward'?'Forward':'Reverse')+'.','marker-lens'));
+  if(alternative.direction){
+   const basis=node('p',alternative.yearStemPolarity+' year stem: ','marker-lens');
+   basis.append(daeunTheoryValue(alternative.direction==='forward'?'Forward':'Reverse','direction'),' ('+alternative.yearStem+').');group.append(basis);
+  }
   group.append(node('p','Selectable clocks: '+show(alternative.firstClockUtc)+' to '+show(alternative.lastClockUtc)+'.','marker-lens'));
   group.append(node('p','Age boundary: '+alternative.firstAgeRange.boundary.name+
    ' ('+show(alternative.firstAgeRange.boundary.utc)+').','marker-lens'));
@@ -1180,11 +1187,26 @@ function renderDaeunCountedYears(info,input,slot){
  table.append(head,body);details.append(table,daeunYearPicker(info,input,view.years));slot.append(details);
 }
 
-function renderDaeun(info,zone,input,studyOnly){
+function renderDaeun(info,zone,input,studyOnly,year){
  if(!info&&!studyOnly)return;
  renderDaeunDirectionStudy(input,zone,studyOnly);
- if(input.daeunSex&&!input.daeunDirection) get('daeun-directions').prepend(node('p',
-  'Traditional direction uses the birth-year stem and the selected sex. Yang-year male and Yin-year female run forward; Yin-year male and Yang-year female run reverse.','period-coverage-note'));
+ if(!studyOnly){
+  const basis=node('p',null,'period-coverage-note');
+  basis.dataset.daeunDirectionBasis='true';
+  const alternatives=[...new Set(info.conditionalSequences?.map(row=>row.direction).filter(Boolean))];
+  const selected=info.direction??(alternatives.length===1?alternatives[0]:null);
+  const sex=input.daeunSex==='male'?'Male':'Female';
+  if(selected){
+   const direction=daeunTheoryValue(selected==='forward'?'Forward':'Reverse','direction');
+   if(input.daeunDirection)basis.append('Manual selection: ',direction,'. This overrides the traditional direction rule.');
+   else if(year)basis.append('Traditional direction: '+year.stem+' ('+year.stemPolarity+' birth-year stem) + '+sex+' gives ',direction,'.');
+   else basis.append('The traditional direction shared by all shown conditions is ',direction,'.');
+   basis.append(selected==='forward'?' The sequence advances from the birth month; the distance is measured to the next solar-month boundary.':' The sequence steps back from the birth month; the distance is measured from the previous solar-month boundary.');
+  }else{
+   basis.append('The selected '+sex+' category uses the birth-year stem. No single ',daeunTheoryValue('direction','direction'),' is selected; check the conditions below.');
+  }
+  get('daeun-directions').prepend(basis);
+ }
  if(studyOnly){
   get('daeun-context').textContent='The same birth information is used for both directions. Neither direction is selected as the reading.';
   get('daeun-layer').hidden=false;
@@ -4480,7 +4502,7 @@ function update({skipBirth=false}={}){
    }
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -4505,7 +4527,7 @@ function update({skipBirth=false}={}){
   renderDayStemMarkers(result.dayStemMarkers);
   renderMonthBranchMarkers(result.monthBranchMarkers);
   renderPillarPairMarkers(result.pillarPairMarkers);
-  renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly);
+  renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year);
   renderSeun(result.seun,result.zone,chartInput);
   renderWolun(result.wolun,result.zone);
   renderIlun(result.ilun,chartInput);

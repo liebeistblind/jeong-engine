@@ -397,7 +397,7 @@ function daeunWithUnknownClock(selection,date,zone,dayRule,direction,agreement,s
   return [{condition:i===0?'before':'on-or-after',monthPillar:result.monthPillar,
    firstClockUtc:new Date(edges[0]).toISOString(),lastClockUtc:new Date(edges[1]).toISOString(),
    firstAgeRange:result.firstAgeRange,periods:result.periods,
-   ...(sex?{direction:localDirection,yearStemPolarity:stemDetails(year.stem).polarity}:{})}];
+   ...(sex?{direction:localDirection,yearStem:year.stem,yearStemPolarity:year.stemPolarity}:{})}];
  });
  return conditionalSequences.length?{...shared,cutover:{name:term.name,utc:term.atUtc},conditionalSequences}:shared;
 }
