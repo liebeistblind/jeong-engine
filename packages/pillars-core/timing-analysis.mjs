@@ -279,7 +279,7 @@ function structuralChange(before,after){
 }
 
 /** Compare like-for-like role slots against the same confirmed natal Day Stem. */
-function solarRoleTransition(reading,before,after){
+function periodRoleTransition(reading,before,after){
  const a=timingRoleTrace(reading,before),b=timingRoleTrace(reading,after);
  if(!a.dayStem)return {status:a.status,dayStem:null,slots:null};
  return {status:'compared',dayStem:a.dayStem,slots:Object.fromEntries(['visible','principal'].map(slot=>{
@@ -316,7 +316,7 @@ function solarTransitionAt(reading,anchors,level,atUtc,beforeClock,afterClock){
   status:beforeClock.seun.year===afterClock.seun.year?'unchanged':'changes-together',
   before:beforeClock.seun.pillar,after:afterClock.seun.pillar,
  }:null;
- const roleTransition=solarRoleTransition(reading,a.pillar,b.pillar);
+ const roleTransition=periodRoleTransition(reading,a.pillar,b.pillar);
  return {status:'compared',atUtc,before:a.pillar,after:b.pillar,positions:changes,annualContext,
   roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition),
   branchGroupTransition:branchGroupTransition(anchors,a.pillar,b.pillar),
@@ -351,6 +351,21 @@ function enteredSolarTransitions(input,reading,current,anchors){
    {seun:current.seun,wolun:wolunFor(current.seun.year,1)}),
   wolun:solarTransitionAt(reading,anchors,'wolun',current.wolun.startUtc,previousMonth,current),
  };
+}
+
+/** Only compare adjacent orders from the active observation's modeled interval. */
+function observedDaeunTransitions(reading,period,window,direction){
+ const withheld=status=>({status,entered:null,next:null});
+ if(!window)return withheld(period?.status??(direction?'birth-time-required':'not-selected'));
+ const periods=reading.daeun.periods;
+ const index=periods.findIndex(row=>row.order===period.order);
+ const compare=(a,b,atUtc)=>{
+  const roleTransition=periodRoleTransition(reading,a.pillar,b.pillar);
+  return {atUtc,before:{order:a.order,pillar:a.pillar},after:{order:b.order,pillar:b.pillar},
+   roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition)};
+ };
+ return {status:'compared',entered:index>0?compare(periods[index-1],period,window.startUtc):null,
+  next:index<periods.length-1?compare(period,periods[index+1],window.endExclusiveUtc):null};
 }
 
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
@@ -400,5 +415,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors),enteredSolarTransitions:enteredSolarTransitions(input,reading,timing,branchAnchors)};
+ },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),daeunTransitions:observedDaeunTransitions(reading,observationPeriod,layers.daeun.observationWindow,direction),longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors),enteredSolarTransitions:enteredSolarTransitions(input,reading,timing,branchAnchors)};
 }
