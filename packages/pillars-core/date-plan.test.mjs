@@ -178,3 +178,22 @@ test('A repeated clock within the same local date does not create a previous-dat
  assert.equal(r.fit.status,'possible');
  assert.deepEqual(r.fit.needs,[]);
 });
+
+test('A hard weekday restriction applies to every occupied date, but not the excluded end',()=>{
+ for(const [date,availability] of [['2024-03-08','weekdays'],['2024-03-10','weekend']]){
+  const options={start:date,end:date,time:'23:30',windowEnd:'00:30',endDayOffset:1,availability};
+  const after=reviewCandidateDates(birth,options).rows[0];
+  const boundary=reviewCandidateDates(birth,{...options,windowEnd:'00:00'}).rows[0];
+  assert.equal(after.fit.status,'outside-plan');
+  assert.deepEqual(after.fit.needs.map(x=>x.id),['availability-end-date']);
+  assert.equal(boundary.fit.status,'possible');
+  assert.equal(boundary.window.occupiesEndDate,false);
+  assert.deepEqual(after.layers,boundary.layers);
+ }
+ const rollback=reviewCandidateDates(null,{
+  start:'2010-11-07',end:'2010-11-07',zone:'America/St_Johns',time:'00:00',windowEnd:'00:00',
+  fold:'earlier',endFold:'later',availability:'weekend',
+ }).rows[0];
+ assert.equal(rollback.window.rollbackDate,'2010-11-06');
+ assert.equal(rollback.fit.status,'possible');
+});

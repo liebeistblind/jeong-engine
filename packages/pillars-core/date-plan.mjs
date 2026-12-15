@@ -1,6 +1,6 @@
 import {readCivil} from './index.mjs';
 
-export const DATE_PLAN_PROFILE='jeong-date-plan-fit@2';
+export const DATE_PLAN_PROFILE='jeong-date-plan-fit@3';
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const CHECKLIST=Object.freeze({
  conversation:Object.freeze(['Confirm both people can talk without being rushed.', 'Choose a private setting with a way to pause.', 'Keep another time available if either person wants more time.']),
@@ -35,11 +35,15 @@ export function checklistForDatePurpose(purpose){
  return [...CHECKLIST[purpose]];
 }
 
-export function assessDateFit(plan,date,weekday){
+function outsideWeekdayAvailability(availability,weekday){
  const weekend=weekday===0||weekday===6;
+ return availability==='weekdays'&&weekend || availability==='weekend'&&!weekend;
+}
+
+export function assessDateFit(plan,date,weekday){
  const needs=[];
  const reasons=[];
- if(plan.availability==='weekdays'&&weekend || plan.availability==='weekend'&&!weekend){
+ if(outsideWeekdayAvailability(plan.availability,weekday)){
   needs.push({id:'availability',text:'Outside your chosen days of the week.'});
  }else if(plan.availability!=='any'){
   reasons.push({id:'availability',text:plan.availability==='weekdays'?'Fits your Monday–Friday availability.':'Fits your weekend availability.'});
@@ -72,15 +76,22 @@ export function dateFitAtClock(fit,clockStatus){
 }
 
 
-/** A blackout covers time spent on that date, not an end exactly when it begins. */
+/** Hard availability covers occupied local dates, not an end exactly at the start of a date. */
 export function dateFitForWindowDates(fit,plan,date,window){
  if(window?.status!=='checked')return fit;
  const needs=[];
- if(window.rollbackDate&&plan.unavailableDates.includes(window.rollbackDate)){
-  needs.push({id:'unavailable-rollback-date',text:'The clock moves back into '+window.rollbackDate+', which is marked unavailable.'});
+ const occupied=[];
+ if(window.rollbackDate){
+  occupied.push({date:window.rollbackDate,kind:'rollback',text:'The clock moves back into '+window.rollbackDate});
  }
- if(window.date!==date&&window.occupiesEndDate&&plan.unavailableDates.includes(window.date)){
-  needs.push({id:'unavailable-end-date',text:'This window continues into '+window.date+', which is marked unavailable.'});
+ if(window.date!==date&&window.occupiesEndDate&&!occupied.some(day=>day.date===window.date)){
+  occupied.push({date:window.date,kind:'end',text:'This window continues into '+window.date});
+ }
+ for(const day of occupied){
+  if(plan.unavailableDates.includes(day.date))needs.push({id:'unavailable-'+day.kind+'-date',text:day.text+', which is marked unavailable.'});
+  else if(outsideWeekdayAvailability(plan.availability,new Date(readCivil(day.date)).getUTCDay())){
+   needs.push({id:'availability-'+day.kind+'-date',text:day.text+', outside your chosen days of the week.'});
+  }
  }
  return needs.length?{...fit,status:'outside-plan',needs:[...fit.needs,...needs]}:fit;
 }
