@@ -1,4 +1,4 @@
-export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@1';
+export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@2';
 
 const cuePrompts=Object.freeze({
  'stem-combination':'Name one decision or task that would benefit from working together.',
@@ -15,13 +15,29 @@ const cuePrompts=Object.freeze({
 const firstPositions=['day','month','hour','year'];
 const compare=(a,b)=>a===b?0:a<b?-1:1;
 const rank=row=>[row.aPosition,row.bPosition].filter(x=>x==='day').length*-1;
-const order=(a,b)=>rank(a)-rank(b)||
- compare([firstPositions.indexOf(a.aPosition),firstPositions.indexOf(a.bPosition),a.axis,a.id].join(':'),
-         [firstPositions.indexOf(b.aPosition),firstPositions.indexOf(b.bPosition),b.axis,b.id].join(':'));
+function chartKey(pairs,side){
+ const signatures=new Map();
+ const sidePosition=side==='left'?'aPosition':'bPosition';
+ for(const pair of pairs){
+  const position=pair[sidePosition];
+  if(!signatures.has(position))signatures.set(position,[pair.stem?.[side]??null,pair.branch?.[side]??null]);
+ }
+ return JSON.stringify(firstPositions.map(position=>signatures.get(position)??null));
+}
+
+function orderFor(pairs){
+ const aFirst=compare(chartKey(pairs,'left'),chartKey(pairs,'right'))<=0;
+ const key=row=>{
+  const a=firstPositions.indexOf(row.aPosition),b=firstPositions.indexOf(row.bPosition);
+  return [Math.min(a,b),Math.max(a,b),row.axis??'',row.id??'',aFirst?a:b].join(':');
+ };
+ return (a,b)=>rank(a)-rank(b)||compare(key(a),key(b));
+}
 const cite=(aPosition,bPosition,axis,signs,rule)=>({aPosition,bPosition,axis,signs,id:rule.id,label:rule.label,prompt:cuePrompts[rule.id]});
 
 /** Pick traceable illustrations, never the strongest matches or predictions. */
-export function relationshipReading({temperature,birthClocks,reflection}){
+export function relationshipReading({temperature,birthClocks,reflection,pairs=[]}){
+ const order=orderFor(pairs);
  const selections={};
  for(const lane of ['warmth','adjustment']){
   const rows=temperature.cues[lane].flatMap(row=>row.positions.map(item=>cite(item.a,item.b,row.axis,row.signs,row)));
