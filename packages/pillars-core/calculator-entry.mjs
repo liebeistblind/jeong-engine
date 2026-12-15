@@ -3263,6 +3263,43 @@ function renderPersonalTimingCutovers(view,zone){
  return details;
 }
 
+function renderNatalRoleChanges(view){
+ const items=[];
+ const hiddenPositions=new Set(),unavailable=new Set();
+ const kinds={exact:'Exact Ten God',sameDirection:'Same Five-Phase direction, different Ten God','no-match':'No matching Ten God'};
+ for(const [level,layer] of Object.entries(view?.at??{}))for(const [slot,row] of Object.entries(layer.slots)){
+  if(row.status==='withheld'){unavailable.add(timingLabels[level]);continue;}
+  const changed=row.locations.filter(location=>{
+   if(location.status==='withheld')hiddenPositions.add(positionName(location.position));
+   return ['added','removed','changed-kind'].includes(location.status);
+  });
+  if(changed.length)items.push({level,slot,row,changed});
+ }
+ if(!items.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.natalRoleChanges='';
+ panel.append(node('summary','Which birth-chart roles explain the changes?'),
+  node('p','A broader theme can stay the same even when its basis in the birth chart changes. Compare the exact Ten God with a different Ten God in the same Five-Phase direction.','marker-lens'));
+ for(const {level,slot,row,changed} of items){
+  const card=node('div');card.dataset.natalRolePeriod=level;card.dataset.natalRoleSlot=slot;
+  const title=node('p',timingLabels[level]+' '+(slot==='visible'?'visible stem':'principal hidden stem')+': ','marker-lens');
+  for(const [index,id] of [row.beforeRole,row.afterRole].entries()){
+   const label=id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+   const role=node('a',label,'theory-link');role.href='ten-gods.html#'+id;
+   if(index)title.append(' → ');
+   title.append(role);
+  }
+  const list=node('ul');
+  for(const {position,slot:natalSlot,before,after,status} of changed){
+   const line=node('li',positionName(position)+' '+(natalSlot==='visible'?'visible stem':'principal hidden stem')+': '+kinds[before]+' → '+kinds[after]);
+   line.dataset.natalRolePosition=position;line.dataset.change=status;list.append(line);
+  }
+  card.append(title,list);panel.append(card);
+ }
+ if(hiddenPositions.size)panel.append(node('p','Unconfirmed birth positions not included: '+[...hiddenPositions].join(', ')+'.','marker-lens'));
+ if(unavailable.size)panel.append(node('p','Timing roles not checked on both dates: '+[...unavailable].join(', ')+'.','marker-lens'));
+ return panel;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -3336,6 +3373,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
     }
     themes.append(detail);
    }
+   const roleChanges=renderNatalRoleChanges(view.natalRoleChanges);
+   if(roleChanges)themes.append(roleChanges);
    const structural=node('section',null,'hidden-card');
    structural.append(personalTimingStructuralPanel(view.structural));
    results.append(themes,structural);
