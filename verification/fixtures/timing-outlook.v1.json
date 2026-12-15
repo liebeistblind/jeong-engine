@@ -19,6 +19,16 @@
       "retained":[]
     }
   },
+  "dailyRepeatContrast": {
+    "birth":{"birthDate":"1998-03-18","birthTime":"10:10","zone":"Asia/Seoul","dayRule":"midnight"},
+    "reference":{"direction":"forward","order":1},
+    "samePairAt":{"date":"2024-07-18","time":"12:00"},
+    "otherDate":{"date":"2026-06-12","time":"12:00"},
+    "matches":[
+      {"position":"month","axis":"branch","natal":"Myo","observed":"Mi","rule":"half-combination","levels":["wolun"]},
+      {"position":"day","axis":"branch","natal":"Ja","observed":"Mi","rule":"six-harm","levels":["wolun"]}
+    ]
+  },
   "cases": [
     {
       "id":"before-ipchun",

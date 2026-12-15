@@ -4,6 +4,15 @@
   "scope": "Synthetic model replays only; no observations of real relationships.",
   "base": {"birthDate":"2000-01-07","birthTime":"12:00","zone":"UTC","dayRule":"midnight"},
   "scoreFields": ["confirmed","minimum","maximum"],
+  "jointLocationContrast": {
+    "a":{"birthDate":"2024-03-10","birthTime":"","zone":"America/New_York","dayRule":"midnight"},
+    "b":{"birthDate":"2024-11-03","birthTime":"","zone":"America/New_York","dayRule":"midnight"},
+    "counts":{"warmth":3,"adjustment":5,"both":0},
+    "changedLocations":[
+      {"positionA":"hour","positionB":"hour","axis":"branch","first":"adjustment","alternate":"none"},
+      {"positionA":"month","positionB":"hour","axis":"branch","first":"none","alternate":"adjustment"}
+    ]
+  },
   "cases": [
     {
       "id":"complete-two-tracks",

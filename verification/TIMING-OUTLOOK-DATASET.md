@@ -13,3 +13,7 @@ These rows let other researchers reproduce the rule behavior and look for counte
 Each replay records two independent comparisons alongside its four layer summaries. `expectedCrossSlot` lists a theme that is present in adjacent horizons through different stem positions. `expectedReturning` lists a theme supported in two non-adjacent horizons, the intervening horizons that were checked without finding it, and the exact role IDs and slots at both ends.
 
 Before Ipchun, allocation appears in the decade and month, not in the checked year. After Ipchun it appears in the decade and year through different slots. The unresolved birth-clock replay supports neither claim. These are four concurrent layers at one observation, not a forecast that a topic will disappear and then return over time.
+
+## Exact daily overlaps
+
+`dailyRepeatContrast` is a separate synthetic July observation in Seoul. Ilun and Wolun repeat two rules with the same observed branch and the same checked natal locations. The June counterexample has recurring rules among the longer layers but no exact Ilun repeat. Replaying July without the birth time also checks that a missing Hour or decade is marked as incomplete, rather than guessed. These are concurrent matches, not accumulated weight.

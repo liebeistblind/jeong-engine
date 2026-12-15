@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {analyzeRelationship} from './relationship-analysis.mjs';
+import {analyzeRelationship,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
 const data=JSON.parse(readFileSync(new URL('../../verification/fixtures/relationship-cues.v1.json',import.meta.url),'utf8'));
 const range=({confirmed,min,max})=>[confirmed,min,max];
 test('Versioned synthetic relationship replays preserve counts, bounds, and shared-axis evidence',()=>{
@@ -19,4 +19,19 @@ test('Versioned synthetic relationship replays preserve counts, bounds, and shar
   if(q.sharedAxis)assert.ok(f.mixedLocations.atSameAxis.some(row=>row.aPosition===q.sharedAxis.a&&
    row.bPosition===q.sharedAxis.b&&row.axis===q.sharedAxis.axis&&row.signA===q.sharedAxis.signA&&row.signB===q.sharedAxis.signB),q.id);
  }
+});
+
+test('The equal-count case replays both whole location footprints',()=>{
+ const {a,b,counts,changedLocations}=data.jointLocationContrast;
+ const r=relationshipCuePossibilities(a,b,{includeExamples:true,includeAlternateLocations:true});
+ const index=r.outcomes.findIndex(x=>Object.keys(counts).every(k=>x[k]===counts[k]));
+ assert.ok(index>=0&&r.alternateLocations[index]);
+ const footprint=x=>new Map(relationshipCueExampleLocations(x).map(row=>[[row.aPosition,row.bPosition,row.axis].join('/'),row.track]));
+ const first=footprint(r.examples[index]),alternate=footprint(r.alternateLocations[index]);
+ const changes=[...new Set([...first.keys(),...alternate.keys()])].flatMap(key=>{
+  const [positionA,positionB,axis]=key.split('/');
+  const one=first.get(key)??'none',two=alternate.get(key)??'none';
+  return one===two?[]:[{positionA,positionB,axis,first:one,alternate:two}];
+ });
+ assert.deepEqual(changes,changedLocations);
 });

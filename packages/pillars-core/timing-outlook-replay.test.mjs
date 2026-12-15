@@ -40,3 +40,14 @@ test('Versioned synthetic timing research rows replay without substituting birth
  assert.equal(unknown.outlook.at.wolun.emphases.length,0);
  assert.equal(before.outlook.at.ilun.pillar.pillar,after.outlook.at.ilun.pillar.pillar);
 });
+
+test('The daily co-occurrence fixture separates exact repeats from similar longer-term rules',()=>{
+ const {birth,reference,samePairAt,otherDate,matches}=data.dailyRepeatContrast;
+ const replay=(input,when)=>analyzeTimingLayers(input,when,reference).outlook.dailyStructuralEchoes;
+ const actual=replay(birth,samePairAt);
+ assert.deepEqual(actual.matches.map(({position,axis,natal,observed,id:rule,levels})=>({position,axis,natal,observed,rule,levels})),matches);
+ assert.deepEqual(replay(birth,otherDate).matches,[]);
+ const uncertain=replay({...birth,birthTime:''},samePairAt);
+ assert.equal(uncertain.dailyWithheld,true);
+ assert.ok(uncertain.withheldLevels.includes('daeun'));
+});
