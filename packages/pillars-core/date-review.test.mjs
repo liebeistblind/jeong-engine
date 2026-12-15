@@ -66,3 +66,23 @@ test('Outside a solar cycle keep exact day and schedule comparisons without inve
  assert.equal(practical.rows[0].status,'reviewed');
  assert.deepEqual(partial.fit,practical.rows[0].fit);
 });
+test('Repeated local start and finish offsets are shown without selecting a window',()=>{
+ const date='2024-11-03',zone='America/New_York';
+ const offsets=row=>row.repeatedLocalClocks.choices.map(x=>[x.occurrence,x.offsetSeconds]);
+ const start=reviewCandidateDates(null,one(date,{zone,time:'01:15'})).rows[0];
+ assert.equal(start.reason,'clock-ambiguous');
+ assert.equal(start.utc,null);
+ assert.equal(start.repeatedLocalClocks.endpoint,'start');
+ assert.deepEqual(offsets(start),[['earlier',-14400],['later',-18000]]);
+ const end=reviewCandidateDates(birth,one(date,{zone,time:'00:30',windowEnd:'01:30',endFold:''})).rows[0];
+ assert.equal(end.window.clockIssue,'end-clock-ambiguous');
+ assert.equal(end.window.utc,null);
+ assert.equal(end.repeatedLocalClocks.endpoint,'end');
+ assert.deepEqual(offsets(end),offsets(start));
+ const selected=reviewCandidateDates(null,one(date,{zone,time:'00:30',windowEnd:'01:30',endFold:'later'})).rows[0];
+ assert.equal(selected.window.elapsedMinutes,120);
+ assert.equal(selected.repeatedLocalClocks,undefined);
+ const skipped=reviewCandidateDates(null,one('2024-03-10',{zone,time:'02:30'})).rows[0];
+ assert.equal(skipped.reason,'clock-gap');
+ assert.equal(skipped.repeatedLocalClocks,undefined);
+});

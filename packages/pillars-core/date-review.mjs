@@ -35,6 +35,14 @@ export function dateShortlistLane(row){
  return start&&end?'viewer-both':start?'viewer-start':end?'viewer-end':row.fit.status;
 }
 
+/** Describe the two selectable local occurrences, without choosing a window or a date. */
+function repeatedLocalClocks(endpoint,clocks,zone){
+ if(clocks.length<2)return null;
+ return {endpoint,choices:[['earlier',clocks[0]],['later',clocks.at(-1)]].map(([occurrence,ms])=>({
+  occurrence,...civilClockAt(ms,zone),
+ }))};
+}
+
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
@@ -73,7 +81,8 @@ export function reviewCandidateDates(birth,options={}){
   if(fit.status==='outside-plan')return {...base,status:'excluded',reason:fit.needs[0].id};
   const clocks=utcOptions(date,reference,zone);
   const clockIssue=!clocks.length?'clock-gap':clocks.length>1&&!fold?'clock-ambiguous':null;
-  if(clockIssue)return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue)};
+  if(clockIssue)return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
+   ...(clockIssue==='clock-ambiguous'?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone)}:{})};
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   fit=dateFitForClockReadiness(fit,ready,utc);
   if(fit.status==='outside-plan')return {...base,utc,status:'excluded',reason:fit.needs[0].id,fit,
@@ -85,7 +94,9 @@ export function reviewCandidateDates(birth,options={}){
    start:civilClockAt(Date.parse(utc),viewerZone),
    end:window?.utc?civilClockAt(Date.parse(window.utc),viewerZone):null,
   }:null;
-  const dated={...base,utc,viewerClock,
+  const finishChoices=window?.clockIssue==='end-clock-ambiguous'?
+   repeatedLocalClocks('end',utcOptions(window.date,window.time,zone),zone):null;
+  const dated={...base,utc,viewerClock,...(finishChoices?{repeatedLocalClocks:finishChoices}:{}),
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   if(!reading)return {...dated,status:'reviewed'};

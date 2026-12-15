@@ -3743,6 +3743,15 @@ function dateFitTrace(row){
  const list=node('ul');
  for(const fact of [...row.fit.needs,...row.fit.reasons])list.append(node('li',fact.text));
  section.append(list);
+ if(row.repeatedLocalClocks){
+  const {endpoint,choices}=row.repeatedLocalClocks;
+  const repeats=node('div',null,'marker-lens');repeats.dataset.dateRepeatedClock=endpoint;
+  repeats.append(node('p',endpoint==='start'?'The local start has two occurrences:':'The local finish has two occurrences:'));
+  const choicesList=node('ul');
+  for(const choice of choices)choicesList.append(node('li',(choice.occurrence==='earlier'?'Earlier':'Later')+': '+dateClockLabel(choice)));
+  repeats.append(choicesList,node('p','Choose one in the time options. These are clock labels, not available appointments.'));
+  section.append(repeats);
+ }
  return section;
 }
 
