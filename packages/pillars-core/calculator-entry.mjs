@@ -3110,7 +3110,8 @@ function relationshipClockBlockerText(blockers=[]){
  }).join(' ');
 }
 
-function showJointRelationshipCues(a,b){
+function showJointRelationshipCues(a,b,confirmedPairs){
+ const confirmedByPosition=new Map(confirmedPairs.map(pair=>[pair.aPosition+'/'+pair.bPosition,pair]));
  const detail=node('details',null,'tg-trace');detail.id='relationship-joint-cues';
  const trigger=node('button','Compare counts together');trigger.type='button';
  const result=node('div');result.setAttribute('aria-live','polite');
@@ -3153,11 +3154,25 @@ function showJointRelationshipCues(a,b){
           return;
          }
          checks.append(node('p','Count each position and axis once in each applicable track, even if several rules match. A location can contribute to both tracks.','marker-lens'));
+         const sources=trace.map(check=>{
+          const original=confirmedByPosition.get(check.aPosition+'/'+check.bPosition)?.[check.axis];
+          return [check,[
+           ...(original?.left===check.leftSign?[]:['Chart A '+positionName(check.aPosition)+' '+check.axis]),
+           ...(original?.right===check.rightSign?[]:['Chart B '+positionName(check.bPosition)+' '+check.axis]),
+          ]];
+         });
+         const known=sources.filter(([,dependent])=>!dependent.length).length;
+         const split=node('p',known+' already confirmed; '+(sources.length-known)+' depend on the example’s unconfirmed signs.','marker-lens');
+         split.dataset.jointCueSourceSplit='';
+         checks.append(split);
          const list=node('ul');
-         for(const check of trace){
+         for(const [check,dependent] of sources){
           const item=node('li');item.dataset.jointCueLocation=check.track;
+          item.dataset.jointCueSource=dependent.length?'example-only':'confirmed';
           item.append(node('strong','A '+positionName(check.aPosition)+' '+check.leftSign+
            ' / B '+positionName(check.bPosition)+' '+check.rightSign+' ('+check.axis+')'));
+          if(dependent.length)item.append(node('p','Depends on '+dependent.join(' and ')+'.','marker-lens'));
+          else item.append(node('p','Already confirmed in both birth charts.','marker-lens'));
           if(check.warmth.length)item.append(node('p','Warmth: '+check.warmth.map(rule=>rule.label).join(', ')+'.','marker-lens'));
           if(check.adjustment.length)item.append(node('p','Adjustment: '+check.adjustment.map(rule=>rule.label).join(', ')+'.','marker-lens'));
           list.append(item);
@@ -3205,7 +3220,7 @@ function showJointRelationshipCues(a,b){
  return detail;
 }
 
-function showRelationshipTemperature(value,a,b){
+function showRelationshipTemperature(value,a,b,confirmedPairs){
  const card=node('section',null,'hidden-card');card.id='relationship-temperature-result';
  const title=node('h3','Relationship temperature');title.id='relationship-temperature-title';
  card.setAttribute('aria-labelledby',title.id);
@@ -3243,7 +3258,7 @@ function showRelationshipTemperature(value,a,b){
  const mixed=showMixedRelationshipLocations(value.mixedLocations,value.crossPairAnchors);
  if(mixed)card.append(mixed);
  card.append(showRelationshipCueCoverage(value.cueCoverage));
- if(!value.complete)card.append(showJointRelationshipCues(a,b));
+ if(!value.complete)card.append(showJointRelationshipCues(a,b,confirmedPairs));
  card.append(details);return card;
 }
 
@@ -3496,7 +3511,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
    relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature),evidence);
   }
-  evidence.append(showRelationshipTemperature(r.temperature,a,b),node('h3','Day Stem roles in both directions'));
+  evidence.append(showRelationshipTemperature(r.temperature,a,b,r.pairs),node('h3','Day Stem roles in both directions'));
   const bridge=displayRelationshipPhaseBridge(r.roles);
   if(bridge)evidence.append(bridge);
   evidence.append(displayRelationshipRoles(r.roles),
