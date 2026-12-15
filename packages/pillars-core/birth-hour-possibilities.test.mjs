@@ -75,3 +75,29 @@ test('One Hour Pillar can straddle Ipchun while Year and Month are unresolved',(
  assert.equal(chart(natal).pillars,null);
  assert.ok(birthHourPossibilitiesFor(sample('2000-01-07')).candidates.every(c=>c.varyingPillars.length===0));
 });
+
+test('Seoul standard-time rollback is not a DST event and only the selected clock basis changes Late Rat results',()=>{
+ // IANA Asia/Seoul standard offsets: https://github.com/eggert/tz/blob/main/asia#L2577-L2582
+ const natal={...sample('1954-03-20','Asia/Seoul','late-rat'),birthTime:'23:30'};
+ const sides=['earlier','later'];
+ const civil=sides.map(fold=>chart({...natal,fold}));
+ assert.deepEqual(civil.map(x=>[x.birthClock.utcOffsetSeconds,x.birthClock.utc,x.pillars.day.pillar,x.pillars.hour.pillar]),[
+  [32400,'1954-03-20T14:30:00.000Z','Byeong Ja','Mu Ja'],
+  [30600,'1954-03-20T15:00:00.000Z','Byeong Ja','Mu Ja'],
+ ]);
+ assert.ok(civil.every(x=>x.note.includes('No longitude adjustment')));
+ const solar={...natal,birthLongitude:126.978};
+ const resolved=sides.map(fold=>chart({...solar,fold}));
+ assert.deepEqual(resolved.map(x=>[x.birthClock.pillarReferenceTime,x.pillars.day.pillar,x.pillars.hour.pillar]),[
+  ['1954-03-20T22:57:55','Eul Hae','Jeong Hae'],['1954-03-20T23:27:55','Byeong Ja','Mu Ja'],
+ ]);
+ assert.ok(resolved.every((x,i)=>x.note.startsWith('Mean solar time applied')&&
+  x.pillars.year.pillar===civil[i].pillars.year.pillar&&x.pillars.month.pillar===civil[i].pillars.month.pillar));
+ const unknown={...solar,birthTime:''};
+ assert.equal(chart(unknown).birthClock.utc,null);
+ assert.deepEqual(all(birthHourPossibilitiesFor(unknown)).filter(x=>x.fold)
+  .map(x=>[x.first,x.last,x.fold,x.offsetSeconds,x.pillars.hour.pillar]).sort(),[
+  ['23:30','23:32','earlier',32400,'Jeong Hae'],['23:30','23:59','later',30600,'Mu Ja'],
+  ['23:33','23:59','earlier',32400,'Mu Ja'],
+ ]);
+});
