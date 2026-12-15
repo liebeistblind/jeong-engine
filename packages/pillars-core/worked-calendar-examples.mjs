@@ -33,7 +33,10 @@ const clockChange=date=>Object.freeze({
 });
 const daeunUnknownClock=date=>Object.freeze({birthDate:'1998-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',
  observationDate:date,observationTime:'12:00',direction:'forward',order:2,lesson:'daeun-unknown-clock'});
+const midnightPair=(observationDate,observationTime)=>Object.freeze({...mixedCues,observationDate,observationTime,lesson:'ilun-pair-cutoff'});
 const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles],
+ ['timing-ilun-pairs-before',midnightPair('2026-06-03','23:59')],
+ ['timing-ilun-pairs-at',midnightPair('2026-06-04','00:00')],
  ['timing-daeun-unknown-march',daeunUnknownClock('2024-03-10')],
  ['timing-daeun-unknown-july',daeunUnknownClock('2024-07-18')],
  ['timing-unknown-hour-counts',Object.freeze({...mixedCues,birthTime:'',lesson:'ilun-possible-totals'})],

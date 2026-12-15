@@ -176,3 +176,17 @@ test('Unknown-Hour practice keeps the birth time blank despite supplied query da
  assert.deepEqual(r.dailyActivationPossibilities.counts,[2,3]);
  assert.ok(r.dailyActivationExamples.find(x=>x.count===3).alternative);
 });
+
+test('Both worked Midnight links point to the same structural comparison at one exact boundary',()=>{
+ const run=id=>{
+  const {observationDate:date,observationTime:time,lesson,...birth}=workedTimingExample('?example='+id+'&birthDate=1901-01-01');
+  assert.equal(lesson,'ilun-pair-cutoff');
+  assert.equal(birth.birthTime,'10:10');
+  assert.equal(birth.dayRule,'midnight');
+  return analyzeTimingLayers(birth,{date,time});
+ };
+ const before=run('timing-ilun-pairs-before'),at=run('timing-ilun-pairs-at');
+ assert.equal(before.ilunTransitions.next.atUtc,'2026-06-03T15:00:00.000Z');
+ assert.deepEqual(before.ilunTransitions.next,at.ilunTransitions.entered);
+ assert.equal(before.ilunTransitions.next.positions.month.branch.onlyAfter[0].id,'six-clash');
+});
