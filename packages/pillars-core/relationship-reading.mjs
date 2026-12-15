@@ -1,4 +1,4 @@
-export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@4';
+export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@5';
 
 const cuePrompts=Object.freeze({
  'stem-combination':'Name one decision or task that would benefit from working together.',
@@ -20,6 +20,15 @@ const pairedCueQuestions=Object.freeze({
  partners:'Think of one way you offer help. What feels welcome to both of you, and when would each of you rather be asked before the other steps in?',
  mentoring:'Name one kind of feedback that helps. Which part should stay available, and where could the learner try a different approach or say no?',
  care:'What kind of help is genuinely useful in one situation, and what limit would let both people keep offering or receiving it without pressure?',
+});
+const acrossAxesQuestions=Object.freeze({
+ communication:'Pick one exchange. What did you agree on in words, and what practical expectation would you check separately?',
+ collaboration:'Pick a shared task. What are you already aligned on, and what would you settle separately about availability, tools or responsibility?',
+ friends:'Pick a plan you both liked. What made it appealing, and which practical detail would you confirm before making the next plan?',
+ family:'Choose a family plan you both support. Which parts do you agree on, and what unspoken limit might change how you carry it out?',
+ partners:'Name one decision you agree on. Would it help to discuss timing, privacy or support separately from the decision itself?',
+ mentoring:'Agree on one learning goal. What does each of you need to check separately about feedback, practice time or independence?',
+ care:'Think of one kind of help you both welcome. What separate agreement about time or consent would make it easier in practice?',
 });
 const firstPositions=['day','month','hour','year'];
 const compare=(a,b)=>a===b?0:a<b?-1:1;
@@ -94,10 +103,12 @@ export function relationshipReading({temperature,birthClocks,reflection,pairs=[]
  }));
  const possible=Object.entries(birthClocks).filter(([,clock])=>clock?.status!=='resolved').map(([key])=>key);
  const {known,total,withheld}=temperature.cueCoverage;
- // The prompt becomes specific only when both kinds of cue arise at the same confirmed sign comparison.
+ // Shared positions can connect two distinct checks, not make them one sign rule.
  const contextPrompt=connection==='same-axis'&&Object.hasOwn(pairedCueQuestions,reflection.id)?
   {basis:'same-sign-pair',question:pairedCueQuestions[reflection.id]}:
-  {basis:'chosen-context',question:reflection.prompt};
+  connection==='same-position-pair'&&Object.hasOwn(acrossAxesQuestions,reflection.id)?
+   {basis:'same-positions-different-axes',question:acrossAxesQuestions[reflection.id]}:
+   {basis:'chosen-context',question:reflection.prompt};
  return {profile:RELATIONSHIP_READING_PROFILE,connection,examples:selections,companionRules,context:reflection,contextPrompt,
   scope:{known,total,withheld,unresolvedClocks:possible}};
 }

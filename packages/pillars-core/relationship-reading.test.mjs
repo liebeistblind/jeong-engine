@@ -83,3 +83,18 @@ test('A same-sign overlap gives a context-specific question without altering cue
  assert.equal(separate.contextPrompt.basis,'chosen-context');
  assert.equal(separate.contextPrompt.question,separate.context.prompt);
 });
+
+
+test('A stem and branch at the same positions give two separate conversation checks',()=>{
+ const b={...a,birthDate:'1994-01-01'};
+ const collab=review(b,'collaboration'),family=review(b,'family');
+ assert.equal(collab.contextPrompt.basis,'same-positions-different-axes');
+ assert.match(collab.contextPrompt.question,/settle separately about availability/);
+ assert.match(family.contextPrompt.question,/unspoken limit/);
+ assert.deepEqual(collab.examples,family.examples);
+ assert.notEqual(collab.examples.warmth.axis,collab.examples.adjustment.axis);
+ for(const lane of ['warmth','adjustment'])assert.deepEqual(
+  [collab.examples[lane].aPosition,collab.examples[lane].bPosition],['day','day']);
+ assert.equal(relationshipReading(analyzeRelationship(b,a,'family')).contextPrompt.question,family.contextPrompt.question);
+ assert.deepEqual(analyzeRelationship(a,b,'collaboration').temperature,analyzeRelationship(a,b,'family').temperature);
+});
