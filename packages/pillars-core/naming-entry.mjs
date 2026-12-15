@@ -282,6 +282,10 @@ function renderNamingChartComparison(view,parts){
     el('li','With the Month Branch: '+describeNamingLink(row.phase,view.monthBranch,row.monthBranchRelation)),
     el('li',row.visibleInChart.length?row.phase+' already appears in confirmed signs: '+row.visibleInChart.map(s=>positionLabel(s.position)+' '+s.axis+' '+s.sign).join(', ')+'.':
      row.phase+' does not appear in the confirmed visible signs. This is not proof that the chart needs it.'));
+   if(row.hiddenInChart.length)detail.append(el('li','Confirmed hidden stems also contain '+row.phase+': '+
+    row.hiddenInChart.map(s=>positionLabel(s.position)+' '+s.stem+' ('+s.role+')').join(', ')+'.'));
+   else if(view.hiddenPositionsChecked)detail.append(el('li','No '+row.phase+' was found in the '+view.hiddenPositionsChecked+
+    ' checked branch'+(view.hiddenPositionsChecked===1?' roster.':' rosters.')));
    item.append(detail);list.append(item);
   }
   box.append(list);

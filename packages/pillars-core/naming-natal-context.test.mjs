@@ -47,3 +47,16 @@ test('An explicitly converted Korean lunar date uses the same civil chart',()=>{
  assert.equal(converted,'2024-02-10');
  assert.deepEqual(namingNatalContext({...seoul,birthDate:converted}),namingNatalContext({...seoul,birthDate:'2024-02-10'}));
 });
+
+test('A name phase absent from visible signs can still occur in confirmed hidden stems',()=>{
+ const chosen=reviewNamingParts([{kind:'given',onsets:['s']}]);
+ const full=namingComparisonToNatal(namingNatalContext(seoul),chosen);
+ assert.equal(full.hiddenPositionsChecked,4);
+ assert.deepEqual(full.sounds[0].visibleInChart,[]);
+ assert.deepEqual(full.sounds[0].hiddenInChart,[
+  {position:'year',stem:'Sin',role:'carryover'},{position:'hour',stem:'Gyeong',role:'intermediate'},
+ ]);
+ const partial=namingComparisonToNatal(namingNatalContext({...seoul,birthTime:''}),chosen);
+ assert.equal(partial.chartStatus,'partial');
+ assert.deepEqual(partial.sounds[0].hiddenInChart,[{position:'year',stem:'Sin',role:'carryover'}]);
+});

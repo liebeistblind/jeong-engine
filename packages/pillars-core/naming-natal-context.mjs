@@ -1,7 +1,7 @@
 import {chart,natalBasicsFor} from './index.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
 
-export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@1';
+export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@2';
 const phases=['Wood','Fire','Earth','Metal','Water'];
 
 /** Keep the signs the birth calculation actually confirmed. No missing sign is guessed. */
@@ -19,9 +19,12 @@ export function namingNatalContext(input){
  });
  const visibleLocations=Object.fromEntries(phases.map(phase=>[phase,positions.flatMap(row=>
   ['stem','branch'].flatMap(axis=>row[axis]?.phase===phase?[{position:row.position,axis,sign:row[axis].sign}]:[]))]));
+ const hiddenLocations=Object.fromEntries(phases.map(phase=>[phase,evidence.flatMap(row=>
+  (row.hiddenStems??[]).filter(stem=>stem.element===phase).map(stem=>({position:row.position,stem:stem.stem,role:stem.role})))]));
+ const hiddenPositionsChecked=evidence.filter(row=>Array.isArray(row.hiddenStems)).length;
  const confirmedSigns=Object.values(visibleLocations).reduce((total,entries)=>total+entries.length,0);
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',
-  dayStem,monthBranch,positions,confirmedSigns,totalSigns:8,visibleLocations};
+  dayStem,monthBranch,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked};
 }
 
 /** Compare only recorded name phases against separate birth anchors; never rank a name. */
@@ -32,9 +35,9 @@ export function namingComparisonToNatal(natal,review){
    phase,sourceStatus:row.status,
    dayStemRelation:phase&&natal.dayStem?namingPhaseRelation(phase,natal.dayStem.phase):null,
    monthBranchRelation:phase&&natal.monthBranch?namingPhaseRelation(phase,natal.monthBranch.phase):null,
-   visibleInChart:phase?natal.visibleLocations[phase]:null};
+   visibleInChart:phase?natal.visibleLocations[phase]:null,hiddenInChart:phase?natal.hiddenLocations[phase]:null};
  };
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,chartStatus:natal.status,dayStem:natal.dayStem,monthBranch:natal.monthBranch,
-  confirmedSigns:natal.confirmedSigns,totalSigns:natal.totalSigns,
+  confirmedSigns:natal.confirmedSigns,totalSigns:natal.totalSigns,hiddenPositionsChecked:natal.hiddenPositionsChecked,
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align)};
 }
