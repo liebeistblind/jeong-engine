@@ -1,7 +1,7 @@
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
-import {chart,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,natalClockCoverageFor,tenGodFor,timingAt,wolunFor} from './index.mjs';
+import {chart,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
-import {timingOutlookBoundaryFor,timingOutlookFor} from './timing-outlook.mjs';
+import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 import {dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
@@ -403,13 +403,44 @@ function observedDaeunTransitions(reading,period,window,direction){
   next:index<periods.length-1?compare(period,periods[index+1],window.endExclusiveUtc):null};
 }
 
+/** Separate stable longer horizons, simultaneous changes and missing periods. */
+export function timingCutoffCoverageFor(before,after){
+ const horizonLevels=['daeun','seun','wolun'];
+ const unchanged=[],changed=[],withheld=[];
+ for(const level of horizonLevels){
+  if(!before[level]||!after[level])withheld.push(level);
+  else if(before[level]===after[level])unchanged.push(level);
+  else changed.push(level);
+ }
+ return {status:changed.length?'changes-together':withheld.length?'partially-checked':'daily-only',unchanged,changed,withheld};
+}
+
+function ilunStructuralContextTransition(reading,{atUtc,before,after}){
+ const edge=Date.parse(atUtc);
+ const birth=Date.parse(reading.birthClock?.utc);
+ const nativeRelations=reading.natalInteractions??reading.confirmedNatalInteractions;
+ const snapshot=(ms,day)=>{
+  const {seun,wolun}=solarTimingAtInstant(ms);
+  const decade=reading.daeun&&Number.isFinite(birth)&&ms>=birth
+   ?daeunPeriodAtAge(reading.daeun,(ms-birth)/DAEUN_ELAPSED_YEAR_MS):null;
+  const pillars={daeun:decade?.pillar??null,seun:seun?.pillar??null,wolun:wolun?.pillar??null,ilun:day};
+  const basis={daeun:decade?.status==='active'?String(decade.order):null,seun:seun?.startUtc??null,wolun:wolun?.startUtc??null};
+  const at=Object.fromEntries(Object.entries(pillars).map(([key,pillar])=>[key,timingOutlookForLayer(key,{
+   pillar,positions:pillar?timingPeriodEvidenceFor(reading,pillar):null,status:pillar?'checked':'unavailable',
+  })]));
+  return {basis,pillars,contrasts:structuralContextContrasts(at,nativeRelations)};
+ };
+ const a=snapshot(edge-1,before),b=snapshot(edge,after);
+ return {coverage:timingCutoffCoverageFor(a.basis,b.basis),before:{...a,utc:new Date(edge-1).toISOString()},after:{...b,utc:atUtc}};
+}
+
 function ilunOutlookTransitions(reading,observation,zone,dayRule){
  const boundaries=ilunClockBoundaries({...observation,zone,dayRule});
  return Object.fromEntries(Object.entries(boundaries).map(([side,row])=>{
   if(row.status!=='resolved')return [side,{...row,positions:null,roleTransition:null,outlookTransition:null}];
   const roleTransition=periodRoleTransition(reading,row.before,row.after);
   const positions=structuralPeriodChange(reading,row.before,row.after);
-  return [side,{...row,positions,roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition)}];
+  return [side,{...row,positions,roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition),structuralContextTransition:ilunStructuralContextTransition(reading,row)}];
  }));
 }
 

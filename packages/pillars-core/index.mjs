@@ -796,18 +796,21 @@ export function alignedNatalPeriodsForCalendarDay(chartInput,calendar,day){
  return {...result,input:{...input,seunYear:result.seun.year,wolunYear:result.wolun.cycleYear,wolunOrdinal:result.wolun.ordinal}};
 }
 
+/** Resolve solar periods at an exact instant, including milliseconds on either side of a term. */
+export function solarTimingAtInstant(at){
+ if(!Number.isFinite(at)||Math.abs(at)>8.64e15-DAY)fail('Use a valid observation instant.');
+ const {prev}=around(at);
+ if(prev.cycleYear<1901||prev.cycleYear>2099)return {seun:null,wolun:null};
+ const {year,pillar,startUtc,endExclusiveUtc}=seunLayer(null,prev.cycleYear);
+ return {seun:{year,pillar,startUtc,endExclusiveUtc},wolun:wolunFor(prev.cycleYear,prev.index+1)};
+}
+
 /** Locate all three observation periods on one recorded civil clock. */
 export function timingAt({date,time='',zone='Asia/Seoul',dayRule='midnight',fold='',allowPartialSolarRange=false}={}){
  const ilun=ilunFor(date,time,zone,dayRule,fold);
- const at=Date.parse(ilun.observationUtc);
- const {prev}=around(at);
- if(prev.cycleYear<1901||prev.cycleYear>2099){
-  if(allowPartialSolarRange===true)return {observationUtc:ilun.observationUtc,zone,timeMode:ilun.timeMode,seun:null,wolun:null,ilun};
-  fail('Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.');
- }
- const {year,pillar,startUtc,endExclusiveUtc}=seunLayer(null,prev.cycleYear);
- return {observationUtc:ilun.observationUtc,zone,timeMode:ilun.timeMode,
-  seun:{year,pillar,startUtc,endExclusiveUtc},wolun:wolunFor(prev.cycleYear,prev.index+1),ilun};
+ const {seun,wolun}=solarTimingAtInstant(Date.parse(ilun.observationUtc));
+ if(!seun&&allowPartialSolarRange!==true)fail('Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.');
+ return {observationUtc:ilun.observationUtc,zone,timeMode:ilun.timeMode,seun,wolun,ilun};
 }
 
 /** Compare the annual and solar-month periods that contain the selected Ilun clock. */

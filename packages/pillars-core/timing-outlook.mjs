@@ -184,7 +184,7 @@ function dailyStructuralEchoes(at){
 }
 
 /** Pair a daily cue with a different-sign cue only at the same confirmed natal anchor. */
-function structuralContextContrasts(at,natal){
+export function structuralContextContrasts(at,natal){
  const lanes=['coordination','adjustment'];
  const horizonLevels=levels.slice(0,-1);
  const location=({position,axis,natal})=>JSON.stringify([position,axis,natal]);
