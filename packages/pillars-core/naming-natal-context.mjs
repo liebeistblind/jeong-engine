@@ -1,8 +1,36 @@
-import {chart,natalBasicsFor} from './index.mjs';
+import {chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor} from './index.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
 
 export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@3';
+export const NAMING_PHASE_CLOCK_PROFILE='jeong-naming-feasible-phase-presence@1';
 const phases=['Wood','Fire','Earth','Metal','Water'];
+
+// Compare complete possible charts and preserve confirmed evidence as a separate layer.
+function namingPhaseClockCoverage(input,known){
+ const {charts,clockBasis}=natalClockCoverageFor(input);
+ const staysKnown=record=>known.every(row=>['stem','branch'].every(axis=>
+  !row[axis]||record[row.position]?.[axis]===row[axis].sign));
+ const base={profile:NAMING_PHASE_CLOCK_PROFILE,clockBasis};
+ if(!charts.length||!charts.every(staysKnown))
+  return {...base,status:'withheld',reason:charts.length?'confirmed-signs-disagree':'no-supported-clock'};
+ const checked=charts.map(record=>{
+  const basics=natalBasicsFor({pillars:record});
+  return {
+   chart:Object.fromEntries(basics.map(({position,pillar})=>[position,pillar.pillar])),
+   visible:new Set(basics.flatMap(({stem,branch})=>[stem.element,branch.element])),
+   hidden:new Set(basics.flatMap(({branch})=>hiddenStemsFor(branch.branch).map(stem=>stem.element))),
+  };
+ });
+ const byPhase=Object.fromEntries(phases.map(phase=>{
+  const groups=new Map();
+  for(const row of checked){
+   const state=row.visible.has(phase)?'visible':row.hidden.has(phase)?'hidden-only':'not-found';
+   if(!groups.has(state))groups.set(state,{state,example:row.chart});
+  }
+  return [phase,[...groups.values()]];
+ }));
+ return {...base,status:'checked',byPhase};
+}
 
 /** Keep the signs the birth calculation actually confirmed. No missing sign is guessed. */
 export function namingNatalContext(input){
@@ -33,7 +61,8 @@ export function namingNatalContext(input){
  const hiddenPositionsChecked=evidence.filter(row=>Array.isArray(row.hiddenStems)).length;
  const confirmedSigns=Object.values(visibleLocations).reduce((total,entries)=>total+entries.length,0);
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',
-  dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked};
+  dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked,
+  ...(input.birthTime?{}:{phaseClockCoverage:namingPhaseClockCoverage(input,positions)})};
 }
 
 /** Compare only recorded name phases against separate birth anchors; never rank a name. */
@@ -48,6 +77,7 @@ export function namingComparisonToNatal(natal,review){
  };
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,chartStatus:natal.status,dayStem:natal.dayStem,monthBranch:natal.monthBranch,birthBasis:natal.birthBasis,
   confirmedSigns:natal.confirmedSigns,totalSigns:natal.totalSigns,hiddenPositionsChecked:natal.hiddenPositionsChecked,
+  ...(natal.phaseClockCoverage?{phaseClockCoverage:natal.phaseClockCoverage}:{}),
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align)};
 }
 
