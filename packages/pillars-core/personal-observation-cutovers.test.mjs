@@ -32,3 +32,21 @@ test('A skipped local cutover stays withheld rather than inventing a midnight tr
  assert.equal(v.cutovers.groups.some(row=>row.events.some(event=>event.level==='ilun')),false);
  assert.equal(v.layers.ilun.periodStatus,'changed-signs');
 });
+
+test('Modeled Daeun coverage edges stay separate from changes between two decades',()=>{
+ const clock=date=>({date});
+ const first=compare(birth,clock('1994-03-19'),clock('2024-01-01'),{direction:'forward'});
+ assert.equal(first.cutovers.daeunCoverageEdges.length,1);
+ const [started]=first.cutovers.daeunCoverageEdges;
+ assert.equal(started.kind,'first-start');
+ assert.deepEqual(started.witnessedBy,['first']);
+ assert.ok(Date.parse(started.utc)>Date.parse(first.before.utc)&&Date.parse(started.utc)<=Date.parse(first.after.utc));
+ const paired=compare(birth,clock('1994-03-19'),clock('2002-01-01'),{direction:'forward'});
+ assert.deepEqual(paired.cutovers.daeunCoverageEdges,[{...started,witnessedBy:['first','second']}]);
+ assert.ok(!paired.cutovers.groups.some(group=>group.utc===started.utc&&group.events.some(e=>e.level==='daeun')));
+ const end=compare(birth,clock('2095-01-01'),clock('2099-12-01'),{direction:'reverse'});
+ assert.equal(end.cutovers.daeunCoverageEdges[0].kind,'coverage-end');
+ assert.deepEqual(end.cutovers.daeunCoverageEdges[0].witnessedBy,['first','second']);
+ const noClock=compare({...birth,birthTime:''},clock('1994-03-19'),clock('2024-01-01'),{direction:'forward'});
+ assert.deepEqual(noClock.cutovers.daeunCoverageEdges,[]);
+});

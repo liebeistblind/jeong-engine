@@ -596,6 +596,28 @@ export function analyzeTimingLayers(birth,observation,{direction:requestedDirect
 
 export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@3';
 
+/** An edge of the modeled coverage is not a transition between two
+ * observed pillars. Keep it separate and deduplicate matching endpoint reports. */
+function knownDaeunCoverageEdges(first,second,start,end){
+ const collected=new Map();
+ for(const [side,view] of [['first',first],['second',second]]){
+  const {coverageEdge,observationWindow}=view.layers.daeun;
+  const candidates=[coverageEdge,
+   ...(observationWindow?.order===1?[{kind:'first-start',utc:observationWindow.startUtc}]:[]),
+   ...(observationWindow?.order===10?[{kind:'coverage-end',utc:observationWindow.endExclusiveUtc}]:[])];
+  for(const edge of candidates){
+   if(!edge?.utc)continue;
+   const at=Date.parse(edge.utc);
+   if(!(at>start&&at<=end))continue;
+   const key=edge.kind+':'+edge.utc;
+   const row=collected.get(key)??{...edge,witnessedBy:[]};
+   if(!row.witnessedBy.includes(side))row.witnessedBy.push(side);
+   collected.set(key,row);
+  }
+ }
+ return [...collected.values()].sort((a,b)=>Date.parse(a.utc)-Date.parse(b.utc));
+}
+
 // The first observation's next boundary and the second's most recently entered
 // boundary can be independently verified. This is not an enumeration of all
 // intervening changes, particularly across long intervals or local clock gaps.
@@ -620,7 +642,7 @@ function knownPersonalCutoversBetween(first,second){
    }
   }
  }
- return {scope:'endpoint-adjacent-only',status,groups:[...events.entries()].sort(([a],[b])=>a-b)
+ return {scope:'endpoint-adjacent-only',status,daeunCoverageEdges:knownDaeunCoverageEdges(first,second,a,b),groups:[...events.entries()].sort(([a],[b])=>a-b)
   .map(([,value])=>({utc:value.utc,events:[...value.events.values()]}))};
 }
 
