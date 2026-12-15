@@ -625,3 +625,20 @@ test('One Ilun observation distinguishes exact modeled counts from the partial e
  const bad={...candidate,year:{...candidate.year,stem:candidate.year.stem==='Gap'?'Eul':'Gap'}};
  assert.equal(dailyCountsAcrossCivilCandidates(reading.dailyActivation,[candidate,bad],day),null);
 });
+
+test('A possible daily total can be replayed from the confirmed count and one set of missing signs',()=>{
+ const birth={birthDate:'1998-03-18',zone:'Asia/Seoul',dayRule:'midnight'};
+ const observation={date:'2026-06-03',time:'13:00',zone:'America/New_York'};
+ const reading=analyzeTimingLayers(birth,observation);
+ const {dailyActivation:known,dailyActivationExamples:examples}=reading;
+ assert.equal(known.score,null);
+ assert.equal(known.activated,2);
+ assert.deepEqual(examples.map(r=>r.count),[2,3]);
+ for(const {count,checks} of examples){
+  assert.deepEqual(checks.map(row=>[row.position,row.axis]),[['hour','stem'],['hour','branch']]);
+  assert.equal(known.activated+checks.filter(row=>row.status==='active').length,count);
+  assert.ok(checks.every(row=>row.natal&&!Object.hasOwn(row,'birthTime')));
+ }
+ assert.equal(analyzeTimingLayers({...birth,birthLongitude:130},observation).dailyActivationExamples,null);
+ assert.equal(analyzeTimingLayers({...birth,birthTime:'10:10'},observation).dailyActivationExamples,null);
+});

@@ -40,17 +40,25 @@ export function dailySignalFor(natal,period){
 }
 
 /** Enumerate whole civil-clock candidates without assuming unsettled signs vary independently. */
-export function dailyCountsAcrossCivilCandidates(known,candidates,period){
+export function dailyCountsAcrossCivilCandidates(known,candidates,period,{includeExamples=false}={}){
  if(known?.status!=='partial'||!candidates?.length||!period?.stem||!period?.branch)return null;
- const counts=new Set();
+ const counts=new Set(),examples=includeExamples?new Map():null;
+ const withheld=new Set(known.checks.filter(row=>row.status==='withheld').map(row=>row.position+'/'+row.axis));
  for(const candidate of candidates){
   if(known.checks.some(row=>row.natal&&candidate?.[row.position]?.[row.axis]!==row.natal))return null;
-  const {score}=dailySignalFor(candidate,period);
+  const {score,checks}=dailySignalFor(candidate,period);
   if(score===null)return null;
   counts.add(score);
+  if(examples){
+   const rows=checks.filter(row=>withheld.has(row.position+'/'+row.axis));
+   const key=rows.map(row=>row.natal).join('/');
+   if(!examples.has(score)||examples.get(score).key>key)examples.set(score,{key,rows});
+  }
  }
+ const ordered=[...counts].sort((a,b)=>a-b);
  return {profile:'jeong-ilun-civil-candidate-counts@1',
-  clockBasis:'civil',distinctCharts:candidates.length,counts:[...counts].sort((a,b)=>a-b)};
+  clockBasis:'civil',distinctCharts:candidates.length,counts:ordered,
+  ...(examples?{examples:ordered.map(count=>({count,checks:examples.get(count).rows}))}:{})};
 }
 
 /** A change in confirmed matched locations; not a change in the odds of a good outcome. */

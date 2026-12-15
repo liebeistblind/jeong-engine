@@ -2231,7 +2231,7 @@ function showTimingCueOverlap(overlap){
  return box;
 }
 
-function renderObservedIlunActivation(signal,possibilities){
+function renderObservedIlunActivation(signal,possibilities,examples){
  const box=node('div');box.id='timing-observed-ilun-activation';box.dataset.activationStatus=signal.status;
  box.append(node('h4','Daily activation at this observation'));
  const headline=signal.status==='complete'?signal.score+' of '+signal.possible+' locations have a structural match.':
@@ -2243,6 +2243,23 @@ function renderObservedIlunActivation(signal,possibilities){
   const line=node('p','Possible totals across the recorded birth-time candidates: '+
    new Intl.ListFormat('en',{type:'disjunction'}).format(possibilities.counts.map(String))+' out of '+signal.possible+'. No birth time is selected.','marker-lens');
   line.dataset.dailyActivationPossibilities='';box.append(line);
+  if(examples?.length){
+   const explain=node('details',null,'tg-trace');explain.dataset.dailyCandidateChecks='';
+   explain.append(node('summary','See an example of how each count occurs'),
+    node('p','These possible birth signs fill only the unconfirmed locations. The confirmed count above stays the same. No birth time is chosen.','marker-lens'));
+   for(const example of examples){
+    const group=node('section');group.dataset.dailyCandidateTotal=String(example.count);
+    group.append(node('h5','Example with '+example.count+' of '+signal.possible+' matched locations'));
+    const rows=node('ul');
+    for(const row of example.checks){
+     const label=positionName(row.position)+' '+row.axis+': '+row.natal+' with '+row.observed;
+     const outcome=row.status==='active'?row.matches.map(r=>r.label).join(', '):'No supported structural match';
+     const item=node('li',label+' — '+outcome+'.');item.dataset.dailyCandidateMatch=row.status;rows.append(item);
+    }
+    group.append(rows);explain.append(group);
+   }
+   box.append(explain);
+  }
  }
  if(signal.activated){
   const {coordinationOnly,adjustmentOnly,both,otherOnly}=signal.footprint;
@@ -2254,7 +2271,7 @@ function renderObservedIlunActivation(signal,possibilities){
  const note=node('p','This counts checked rule matches, not how good the day will be. ','marker-lens');
  note.append(link);box.append(note);return box;
 }
-function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities){
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities,dailyActivationExamples){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2288,7 +2305,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    details.append(note);
   }
   if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
-  if(level==='ilun')details.append(renderObservedIlunActivation(dailyActivation,dailyActivationPossibilities),renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow));
+  if(level==='ilun')details.append(renderObservedIlunActivation(dailyActivation,dailyActivationPossibilities,dailyActivationExamples),renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow));
   if(!row.emphases.length)details.append(node('p',withheld[row.status]??'No confirmed role interpretation at this observation.','marker-lens'));
   for(const item of row.emphases){
    const region=node('section');region.dataset.outlookEmphasis=item.id;
@@ -2776,7 +2793,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
