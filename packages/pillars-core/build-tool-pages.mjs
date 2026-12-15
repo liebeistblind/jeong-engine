@@ -3,7 +3,8 @@ import {readFile,writeFile} from 'node:fs/promises';
 /** Build focused entry pages from the same calculator shell, not forked rule code. */
 export async function buildToolPages(docs,{write=true}={}){
  const template=await readFile(new URL('calculator.html',docs),'utf8');
- const tools=[{name:'relationship',title:'Relationship comparison',heading:'Relationship comparison.',intro:'Enter two birth dates in this workspace. Start with Chart A, then compare it with Chart B to see shared patterns, differences and what remains unknown.'}];
+ const tools=[{name:'relationship',title:'Relationship comparison',heading:'Relationship comparison.',intro:'Enter two birth dates in this workspace. Start with Chart A, then compare it with Chart B to see shared patterns, differences and what remains unknown.',setup:'Chart A',action:'Calculate Chart A',setupPrompt:'Enter a birth date to calculate Chart A.'},
+  {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Find dates that meet your plan first. Check availability, time zones and duration; add a birth chart only if you also want to see the traditional timing evidence.',setup:'Optional birth chart',action:'Add birth chart',setupPrompt:'You can compare dates without entering a birth date.'}];
  const pages={};
  for(const tool of tools){
   const intro=/<h1>Four Pillars <em>Calculator\.<\/em><\/h1><p>[^<]+<\/p>/;
@@ -14,10 +15,10 @@ export async function buildToolPages(docs,{write=true}={}){
    .replace(/<meta name="description" content="[^"]+">/,'<meta name="description" content="'+tool.intro+'">')
    .replace(intro,'<h1>'+tool.heading+'</h1><p>'+tool.intro+'</p>')
    .replace('href="calculator.html" aria-current="page"','href="calculator.html"')
-   .replace('href="relationship.html">','href="relationship.html" aria-current="page">')
-   .replace('<button type="submit" disabled>Calculate pillars</button>','<button type="submit" disabled>Calculate Chart A</button>')
-   .replace('If no chart appears, reload this page with JavaScript enabled.','Enter a birth date to calculate Chart A.')
-   .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">Chart A</h2>')
+   .replace('href="'+tool.name+'.html">','href="'+tool.name+'.html" aria-current="page">')
+   .replace('<button type="submit" disabled>Calculate pillars</button>','<button type="submit" disabled>'+tool.action+'</button>')
+   .replace('If no chart appears, reload this page with JavaScript enabled.',tool.setupPrompt)
+   .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">'+tool.setup+'</h2>')
    .replace('required value="1994-03-18"','required value=""').replace('value="10:10" placeholder="HH:MM, optional"','value="" placeholder="HH:MM, optional"');
   pages[tool.name]=html;
   if(write)await writeFile(new URL(tool.name+'.html',docs),html);

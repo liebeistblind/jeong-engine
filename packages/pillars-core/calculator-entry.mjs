@@ -3457,8 +3457,8 @@ function showViewerDateClock(clock,row){
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
  clearDateReview();
- const a=dailyCalendarContext?.chartInput;
- if(!a)return;
+ const a=dailyCalendarContext?.chartInput??null;
+ if(!a&&toolView!=='date-selection')return;
  try{
   const fields=new FormData(dateReviewForm);
   const {unavailableDateList,endFold,endDayOffset,...candidateFields}=Object.fromEntries(fields);
@@ -3470,6 +3470,7 @@ dateReviewForm.addEventListener('submit',event=>{
   dateReviewStatus.textContent=reviewed+' of '+r.rows.length+' dates checked at '+clock.reference+
    (clock.timeMode==='local-noon'?' (local noon)':'')+' in '+clock.zone+
    '. Day boundary: '+(clock.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.';
+  if(r.mode==='schedule-only')dateReviewStatus.textContent+=' Schedule checks only; no birth chart is attached.';
   const prompt=node('aside',null,'hidden-card');
   prompt.append(node('h3',r.purpose.label),node('p',r.purpose.question));
   const checks=node('ul');for(const item of r.purpose.checklist)checks.append(node('li',item));
@@ -3489,8 +3490,8 @@ dateReviewForm.addEventListener('submit',event=>{
    if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
-   if(row.status==='reviewed'){
-    detail.open=first;first=false;
+   if(row.status==='reviewed'){detail.open=first;first=false;}
+   if(row.status==='reviewed'&&row.layers){
     const tradition=node('details',null,'tg-trace');
     tradition.append(node('summary','Traditional timing evidence'),
      node('p','Reference: '+row.utc.replace('T',' ').replace('.000Z',' UTC')+
@@ -3684,13 +3685,20 @@ function loadWorkedCalendarExample(){
 get('birth-calendar').addEventListener('change',syncCalendarInput);
 loadWorkedCalendarExample();
 syncCalendarInput();
-form.addEventListener('submit',event=>{event.preventDefault();update();});
+form.addEventListener('submit',event=>{
+ event.preventDefault();update();
+ if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;}
+});
 form.querySelector('button[type="submit"]').disabled=false;
 if(toolView==='relationship'&&!get('birth-date').value){
  relationshipPanel.hidden=false;relationshipPanel.open=true;
  get('relationship-chart-a').textContent='Enter and calculate Chart A to begin.';
+}else if(toolView==='date-selection'&&!get('birth-date').value){
+ dateReviewPanel.hidden=false;dateReviewPanel.open=true;
+ dateReviewForm.elements.zone.value=form.elements.zone.value;
 }else{
  update();
  if(toolView==='relationship')relationshipPanel.open=true;
+ if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;}
  expandAnalysisTarget(location.hash,{scroll:true});
 }

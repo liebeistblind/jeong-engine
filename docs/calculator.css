@@ -64,3 +64,6 @@
 .relationship-reading-cards .marker-lens{margin-top:.6rem;font-size:.78rem}
 .relationship-reading-prompt{border-inline-start:3px solid var(--accent);padding:.4rem .8rem;margin-block:.9rem}
 #relationship-evidence-details{margin-top:.7rem}
+[data-tool-view="date-selection"] .calc-results>:not(#date-review-panel):not(.result-head){display:none}
+[data-tool-view="date-selection"] .result-head>:not(#calc-status){display:none}
+[data-tool-view="date-selection"] #date-review-panel{margin:0}

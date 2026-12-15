@@ -52,7 +52,7 @@ export function reviewCandidateDates(birth,options={}){
  const dates=candidateDates(start,end,reference);
  utcOptions('2000-01-01','12:00',zone);
  const {birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude}=birth??{};
- const reading=chart({birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude});
+ const reading=birth?chart({birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude}):null;
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
   let fit=assessDateFit(plan,date,weekday);
@@ -77,6 +77,7 @@ export function reviewCandidateDates(birth,options={}){
   const dated={...base,utc,viewerClock,
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
+  if(!reading)return {...dated,status:'reviewed'};
   let timing;
   try{timing=timingAt({date,time,zone,dayRule,fold});}
   catch(error){
@@ -88,6 +89,6 @@ export function reviewCandidateDates(birth,options={}){
   }]));
   return {...dated,status:'reviewed',layers,window:compareDateWindow(date,clock,timing,window)};
  });
- return {profile:DATE_REVIEW_PROFILE,purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
+ return {profile:DATE_REVIEW_PROFILE,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
   clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),...(visitorEnd?{viewerEndWindow:visitorEnd}:{}),timeMode:time?'entered':'local-noon'},rows};
 }
