@@ -1,5 +1,21 @@
 import {readFile,writeFile} from 'node:fs/promises';
 
+// Dedicated forms must start blank even if the calculator's worked defaults change.
+export function blankToolBirthInputs(html){
+ for(const id of ['birth-date','birth-time']){
+  const input=new RegExp('<input\\b(?=[^>]*\\sid="'+id+'")[^>]*>','g');
+  let count=0;
+  html=html.replace(input,tag=>{
+   count++;
+   const value=/\svalue="[^"]*"/g;
+   if([...tag.matchAll(value)].length!==1)throw Error('Expected one input default for '+id);
+   return tag.replace(value,' value=""');
+  });
+  if(count!==1)throw Error('Expected one date or clock input: '+id);
+ }
+ return html;
+}
+
 /** Build focused entry pages from the same calculator shell, not forked rule code. */
 export async function buildToolPages(docs,{write=true}={}){
  const template=await readFile(new URL('calculator.html',docs),'utf8');
@@ -19,8 +35,8 @@ export async function buildToolPages(docs,{write=true}={}){
    .replace('href="'+tool.name+'.html">','href="'+tool.name+'.html" aria-current="page">')
    .replace('<button type="submit" disabled>Calculate pillars</button>','<button type="submit" disabled>'+tool.action+'</button>')
    .replace('If no chart appears, reload this page with JavaScript enabled.',tool.setupPrompt)
-   .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">'+tool.setup+'</h2>')
-   .replace('required value="1994-03-18"','required value=""').replace('value="10:10" placeholder="HH:MM, optional"','value="" placeholder="HH:MM, optional"');
+   .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">'+tool.setup+'</h2>');
+  html=blankToolBirthInputs(html);
   if(tool.name==='date-selection'){
    const help=/<p>Find dates with fewer scheduling obstacles[^<]+<a href="date-review-guide\.html">See worked examples<\/a>\.<\/p>/;
    if(!help.test(html))throw Error('Date-review help marker changed');

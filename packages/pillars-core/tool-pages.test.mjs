@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {buildToolPages} from './build-tool-pages.mjs';
+import {blankToolBirthInputs,buildToolPages} from './build-tool-pages.mjs';
 
 test('Dedicated tool route is generated from the same pinned calculator shell without example birth data',async()=>{
  const docs=new URL('../../docs/',import.meta.url);
@@ -10,7 +10,7 @@ test('Dedicated tool route is generated from the same pinned calculator shell wi
   const tracked=(await readFile(new URL(name+'.html',docs),'utf8')).replace(/\r\n/g,'\n');
   assert.equal(html.replace(/\r\n/g,'\n'),tracked);
   assert.ok(html.includes('data-tool-view="'+name+'"'));
-  assert.doesNotMatch(html,/id="birth-date"[^>]*value="\d/);
+  for(const id of ['birth-date','birth-time'])assert.match(html,new RegExp('id="'+id+'"[^>]*value=""'));
   if(name!=='timing')assert.match(html,new RegExp('href="'+name+'\\.html" aria-current="page"'));
  }
 });
@@ -26,4 +26,11 @@ test('Date selection distinguishes personal chart evidence from scheduling and l
  assert.equal(guide.split('id="natal-comparison"').length-1,1);
  assert.match(guide,/href="date-selection[.]html#date-review-panel"/);
  for(const view of [timing,relationship])assert.doesNotMatch(view,/href="date-review-guide[.]html#natal-comparison"/);
+});
+
+test('Changing calendar sample dates and field order cannot seed the independent tools',()=>{
+ const html='<input value="1984-09-03" id="birth-date"><input id="birth-time" value="23:59"><input id="other" value="12:34">';
+ assert.equal(blankToolBirthInputs(html),'<input value="" id="birth-date"><input id="birth-time" value=""><input id="other" value="12:34">');
+ assert.throws(()=>blankToolBirthInputs(html.replace('id="birth-time"','id="different"')),/birth-time/);
+ assert.throws(()=>blankToolBirthInputs(html.replace('value="23:59"','')),/birth-time/);
 });
