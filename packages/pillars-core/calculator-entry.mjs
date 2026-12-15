@@ -4721,6 +4721,43 @@ function appendRelationshipRoleChange(row,change){
  row.append(line);
 }
 
+function showJointRelationshipRoleChange(view){
+ const pairLabels={
+  'same-role-same-basis':'Same role and same stem basis',
+  'same-role-different-basis':'Same role, different stem bases',
+  'same-relation-different-role':'Same Five-Phase relation, different Ten Gods',
+  'different-relation':'Different Five-Phase relations',
+  withheld:'One or both roles are not available',
+ };
+ const changeLabels={
+  'pair-relation-changed':'The relationship between the two roles changes.',
+  'same-pair-relation-new-evidence':'The comparison keeps the same kind of match, but the stem or role evidence changes.',
+  'same-pair-relation-and-evidence':'The two roles and their stem evidence stay the same.',
+  withheld:'The pair comparison is incomplete. The available evidence stays visible.',
+ };
+ const panel=node('details',null,'tg-trace');panel.dataset.jointRelationshipRoleChange=view.status;
+ panel.append(node('summary','Compare both roles across the dates'),node('p',changeLabels[view.status],'marker-lens'));
+ for(const [side,label] of [['before','First observation'],['after','Later observation']]){
+  const comparison=view[side],group=node('section');group.dataset.jointRoleDate=side;
+  group.append(node('h5',label+': '+pairLabels[comparison.status]));
+  const list=node('ul');
+  for(const [person,title] of [['a','Chart A'],['b','Chart B']]){
+   const source=comparison[person],line=node('li',title+': ');line.dataset.jointRolePerson=person;
+   if(!source.role)line.append('Role withheld.');
+   else{
+    const text=source.role.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
+    const theory=node('a',text,'theory-link');theory.href='ten-gods.html#'+source.role;
+    line.append(source.anchor+' reads '+source.stem+' as ',theory,'.');
+   }
+   list.append(line);
+  }
+  group.append(list);panel.append(group);
+ }
+ const link=node('a','See a worked example across two dates','theory-link');
+ link.href='relationship-temperature.html#two-date-pair-bases';panel.append(link);
+ return panel;
+}
+
 function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
@@ -4780,7 +4817,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
      if(item.status!=='unchanged'||role.status!=='same-ten-god')appendRelationshipRoleChange(row,role);
      data.append(row);
     }
-    card.append(data);results.append(card);
+    card.append(data,showJointRelationshipRoleChange(layer.jointRoleChange));results.append(card);
    }
   }catch(error){status.textContent=error.message;}
  });
