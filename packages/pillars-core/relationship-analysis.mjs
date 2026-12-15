@@ -51,6 +51,7 @@ function relationshipChart(record){
  const reading=chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude});
  const natal=reading.natalInteractions??reading.confirmedNatalInteractions;
  return {positions:natalBasicsFor(reading),clock:reading.birthClock,
+  natalMarkers:natal?.events.filter(row=>row.category==='symbolic-marker')??[],
   natalContext:{checked:natal?.events.filter(row=>row.category==='structural-relation')??[],withheld:natal?.unknownPositions??[]}};
 }
 
@@ -391,12 +392,12 @@ function possibleNatalPair(group,pillars){
  return matched;
 }
 
-function relationshipPairOrigins(pairs,first,second,birthInputs){
+function relationshipPairOrigins(pairs,first,second,birthInputs,clocks,family='structural'){
  const key=(axis,id,signs)=>JSON.stringify([axis,id,[...signs].sort()]);
  const charts={a:first,b:second};
  const indexes=Object.fromEntries(Object.entries(charts).map(([person,chart])=>{
   const byRule=new Map();
-  for(const row of chart.natalContext.checked){
+  for(const row of family==='symbolic'?chart.natalMarkers:chart.natalContext.checked){
    if(row.participants.length!==2)continue;
    const id=key(row.kind,row.id,row.participants.map(item=>item.sign));
    const refs=byRule.get(id)??[];
@@ -406,7 +407,6 @@ function relationshipPairOrigins(pairs,first,second,birthInputs){
  }));
  const groups=new Map();
  const chartsByPerson={a:first,b:second};
- const clocks=new Map();
  function withPossibleClocks(person,group){
   const input=birthInputs[person];
   if(input.birthTime)return null;
@@ -425,7 +425,7 @@ function relationshipPairOrigins(pairs,first,second,birthInputs){
  }
  for(const {aPosition,bPosition,...pair} of pairs)for(const axis of pairAxes){
   const {left,right,structural}=pair[axis];
-  for(const rule of structural){
+  for(const rule of family==='symbolic'?pair[axis].symbolic:structural){
    const signs=[left,right].sort(),id=key(axis,rule.id,signs);
    const group=groups.get(id)??{axis,id:rule.id,label:rule.label,signs,cross:[]};
    group.cross.push({a:{position:aPosition,sign:left},b:{position:bPosition,sign:right}});groups.set(id,group);
@@ -479,9 +479,9 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   aPosition:first.position,bPosition:second.position,
   stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
  })));
- const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a);
+ const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a),clocks=new Map(),birthInputs={a:birthA,b:birthB};
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,{a:birthA,b:birthB}),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks),markerPairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks,'symbolic'),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
 }
 
 export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@2';
