@@ -3963,6 +3963,30 @@ form.addEventListener('submit',event=>{
  if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
  if(toolView==='relationship'){relationshipPanel.hidden=false;relationshipPanel.open=true;}
 });
+if(toolView==='relationship'){
+ const swap=get('relationship-swap');
+ if(swap){
+  const first={calendar:get('birth-calendar'),date:get('birth-date'),time:get('birth-time'),
+   leap:get('birth-lunar-leap'),zone:form.elements.zone,fold:form.elements.fold,
+   dayRule:form.elements.dayRule,birthLongitude:form.elements.birthLongitude};
+  const updateSwap=()=>{swap.disabled=!(first.date.value.trim()&&relationFields.date.value.trim());};
+  for(const input of [form,relationshipForm])input.addEventListener('input',updateSwap);
+  updateSwap();
+  swap.addEventListener('click',()=>{
+   if(swap.disabled)return;
+   for(const [key,a] of Object.entries(first)){
+    const b=relationFields[key],field=key==='leap'?'checked':'value';
+    [a[field],b[field]]=[b[field],a[field]];
+   }
+   syncCalendarInput();
+   form.dispatchEvent(new Event('input',{bubbles:true}));
+   relationshipForm.dispatchEvent(new Event('input',{bubbles:true}));
+   form.requestSubmit();
+   relationshipStatus.textContent=dailyCalendarContext?.chartInput?
+    'Charts swapped. Compare again to see the roles in the new order.':'Charts swapped. Check the new Chart A before comparing.';
+  });
+ }
+}
 if(toolView==='relationship'||toolView==='timing'){
  form.addEventListener('input',()=>{
   if(!dailyCalendarContext?.chartInput)return;

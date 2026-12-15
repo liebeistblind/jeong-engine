@@ -37,6 +37,9 @@ export async function buildToolPages(docs,{write=true}={}){
    .replace('If no chart appears, reload this page with JavaScript enabled.',tool.setupPrompt)
    .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">'+tool.setup+'</h2>');
   if(tool.name==='relationship'){
+   const compare='<button type="submit">Compare two charts</button>';
+   if(!html.includes(compare))throw Error('Relationship compare control marker changed');
+   html=html.replace(compare,compare+'<button type="button" id="relationship-swap" disabled>Swap charts A and B</button>');
    const summary='<p>'+tool.intro+'</p>';
    html=html.replace(summary,summary+'<p class="marker-lens"><a class="theory-link" href="relationship.html?example=relationship-two-cues#relationship-panel" target="_blank" rel="noopener">Try a sample comparison</a> (opens in a new tab). No birth details needed.</p>');
   }

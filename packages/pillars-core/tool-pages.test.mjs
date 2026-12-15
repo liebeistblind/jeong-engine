@@ -45,5 +45,7 @@ test('Relationship offers an opt-in fictional comparison in a separate tab',asyn
  const {relationship,timing,'date-selection':dates}=await buildToolPages(docs,{write:false});
  assert.match(relationship,/<a class="theory-link" href="relationship[.]html\?example=relationship-two-cues#relationship-panel" target="_blank" rel="noopener">Try a sample comparison<\/a>/);
  assert.match(relationship,/opens in a new tab[)]\. No birth details needed/);
+ assert.match(relationship,/<button type="button" id="relationship-swap" disabled>Swap charts A and B<\/button>/);
+ for(const other of [timing,dates])assert.doesNotMatch(other,/id="relationship-swap"/);
  for(const other of [timing,dates])assert.doesNotMatch(other,/example=relationship-two-cues/);
 });
