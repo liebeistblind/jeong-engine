@@ -377,6 +377,45 @@ export function relationshipConditionalRoles(birthA,birthB,{direction,position}=
  return {...base,status:labels.size===1?'same-roles-across-supported-signs':'different-supported-roles',examples:results};
 }
 
+/** Keep the exact rule and unordered sign pair together. The same structural
+ * match may already belong to either birth chart, or be observable only across
+ * the two charts. Unchecked birth signs are not evidence of novelty. */
+function relationshipPairOrigins(pairs,first,second){
+ const key=(axis,id,signs)=>JSON.stringify([axis,id,[...signs].sort()]);
+ const charts={a:first,b:second};
+ const indexes=Object.fromEntries(Object.entries(charts).map(([person,chart])=>{
+  const byRule=new Map();
+  for(const row of chart.natalContext.checked){
+   if(row.participants.length!==2)continue;
+   const id=key(row.kind,row.id,row.participants.map(item=>item.sign));
+   const refs=byRule.get(id)??[];
+   refs.push(row.participants.map(({position,sign})=>({position,sign})));byRule.set(id,refs);
+  }
+  return [person,byRule];
+ }));
+ const groups=new Map();
+ for(const {aPosition,bPosition,...pair} of pairs)for(const axis of pairAxes){
+  const {left,right,structural}=pair[axis];
+  for(const rule of structural){
+   const signs=[left,right].sort(),id=key(axis,rule.id,signs);
+   const group=groups.get(id)??{axis,id:rule.id,label:rule.label,signs,cross:[]};
+   group.cross.push({a:{position:aPosition,sign:left},b:{position:bPosition,sign:right}});groups.set(id,group);
+  }
+ }
+ return [...groups.entries()].map(([id,group])=>{
+  const natal=Object.fromEntries(Object.entries(charts).map(([person,chart])=>{
+   const positions=indexes[person].get(id)??[];
+   const unchecked=chart.positions.filter(position=>!position[group.axis]?.[group.axis]).map(position=>position.position);
+   return [person,{status:positions.length?'observed':unchecked.length?'unchecked':'not-observed',positions,unchecked}];
+  }));
+  const known=['a','b'].filter(person=>natal[person].status==='observed');
+  const complete=Object.values(natal).every(value=>value.status!=='unchecked');
+  const status=known.length===2?'already-in-both':known.length?'already-in-'+known[0]:
+   complete?'cross-chart-only':'natal-origin-unresolved';
+  return {...group,natal,status};
+ });
+}
+
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
@@ -390,7 +429,7 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
  })));
  const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a);
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
 }
 
 export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@2';
