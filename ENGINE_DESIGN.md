@@ -57,6 +57,16 @@ The engine does not select a canned reading from a zodiac sign. It compares a sp
 
 For a minimal replay, the synthetic chart dated **1994-03-18 10:10 in Asia/Seoul** has the same annual Direct Officer parallel and Six Clash at its Year branch on both **2024-07-05** and **2024-07-07**. On July 7 the month adds a different Ten God in the same Five-Phase direction at that position, accompanied by a different pair of structural rules. Changing the birth hour alone can also change the supporting natal positions without changing broad daily themes. Regression fixtures test both cases, an unconfirmed birth hour, and an unrelated rule at another birth position that must not be joined. These are repeatable tests of the model, not evidence about future outcomes.
 
+### Replay the three comparison tools from Node
+
+From a checkout with the package dependencies installed, run:
+
+~~~sh
+node packages/pillars-core/examples/compare-personal-evidence.mjs
+~~~
+
+The synthetic example emits JSON without reading personal data. It shows a daily Ten God and sign-rule change at one birth position, a new observation-specific group that requires the active decade and month, an unchanged relationship Ten God after the original sign-rule match ends, and a date's added monthly evidence without a change to practical fit.
+
 ## Updating a rule or fixing a calculation
 
 1. **Describe the change.** Cite the passage or reference value, pin the affected profile, and classify the change as correction, alternate school, editorial revision, or research hypothesis.
