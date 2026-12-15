@@ -4263,6 +4263,47 @@ function endOfDateTrace(clock,row){
  return p;
 }
 
+function dateOccupiedTimingEvidence(samples,zone){
+ if(!samples)return null;
+ const rows=[['start','Start',samples.start],['last','Last included instant',samples.lastOccupied],['finish','Finish (not included)',samples.finish]];
+ const levels=['ilun','seun','wolun'].filter(level=>new Set(rows.map(([, ,value])=>value.pillars[level]).filter(Boolean)).size>1);
+ if(!levels.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.dateOccupiedEvidence='';
+ details.append(node('summary','Which timing signs are inside the window?'));
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ const list=node('ul');
+ for(const [key,label,sample] of rows){
+  const row=node('li',label+': ');row.dataset.dateOccupiedSample=key;
+  const stamp=node('time',fmt.format(new Date(sample.utc)));stamp.dateTime=sample.utc;row.append(stamp);
+  for(const level of levels){
+   const line=node('p',timingLabels[level]+': '+(sample.pillars[level]??'Not available'),'marker-lens');line.dataset.dateOccupiedLevel=level;row.append(line);
+  }
+  if(levels.includes('ilun')){
+   const matches=Object.values(sample.dayEvidence).flatMap(axis=>axis.matches??[]);
+   if(matches.length){
+    const rules=node('p','Selected birth position / Ilun: ','marker-lens');
+    for(const [i,match] of matches.entries()){
+     const link=node('a',match.label,'theory-link');link.href='natal-interactions.html#'+match.id;
+     if(i)rules.append(' / ');rules.append(link);
+    }
+    row.append(rules);
+   }else if(Object.values(sample.dayEvidence).some(axis=>['unknown','ambiguous'].includes(axis.status))){
+    row.append(node('p','Some day comparisons need a confirmed birth sign.','marker-lens'));
+   }else row.append(node('p','No traditional match at the selected birth position.','marker-lens'));
+  }
+  list.append(row);
+ }
+ const atFinish=levels.filter(level=>samples.lastOccupied.pillars[level]&&samples.finish.pillars[level]&&
+  samples.lastOccupied.pillars[level]!==samples.finish.pillars[level]);
+ if(atFinish.length)details.append(node('p',atFinish.map(level=>timingLabels[level]).join(' and ')+
+  ' differs at the finish, which is outside the scheduled window.','marker-lens'));
+ const lesson=node('a','Compare midnight with one minute after','theory-link');lesson.href='date-review-guide.html#occupied-window-evidence';
+ const line=node('p');line.append(lesson);
+ details.append(list,node('p','These are timestamp samples, not a verdict about the whole window. They do not change schedule fit.','marker-lens'),line);
+ return details;
+}
+
 function dateEndpointEvidence(window,zone){
  const view=node('div',null,'date-endpoint-evidence');
  const limited=!!window.dayEndpoints;
@@ -4305,6 +4346,8 @@ function dateEndpointEvidence(window,zone){
  }else if(window.status==='unresolved'){
   view.append(node('p','No end-of-window comparison until the clock time is resolved.','marker-lens'));
  }else view.append(node('p','Traditional timing cannot be compared at both ends of this window.','marker-lens'));
+ const occupied=dateOccupiedTimingEvidence(window.occupiedContext,zone);
+ if(occupied)view.append(occupied);
  return view;
 }
 
