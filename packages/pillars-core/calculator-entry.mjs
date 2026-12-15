@@ -3531,6 +3531,34 @@ function renderContextualRoleChanges(view){
  return panel;
 }
 
+function renderSharedBirthRouteChecks(view){
+ if(view?.status!=='checked')return null;
+ const groups=view.groups.filter(group=>group.jointCoverage.eachButSeparate);
+ if(!groups.length)return null;
+ const details=node('details',null,'tg-trace');
+ details.dataset.sharedBirthRouteChecks='';
+ details.append(node('summary','Possible on both dates, but not in one birth chart'),
+  node('p','Each date can complete one of these groups under a different possible birth time. No single checked birth chart supports both. This comparison does not choose a birth time.','marker-lens'));
+ const list=node('ul');
+ for(const group of groups){
+  const item=node('li');item.dataset.separateChartRoute=group.signs.join('/');
+  const link=node('a',group.label,'theory-link');
+  link.href='natal-interactions.html#'+group.id;
+  item.append(link,' ('+group.signs.join(' / ')+')');
+  const labels=node('ul');
+  for(const [side,label] of [['before','First observation'],['after','Later observation']]){
+   const routeText=[...new Set((group[side]??[]).flatMap(pattern=>pattern.routes.filter(route=>route.length)
+    .map(route=>route.map(({level,sign})=>timingLabels[level]+' '+sign).join(' + '))))];
+   if(routeText.length)labels.append(node('li',label+': '+routeText.join(' or ')));
+  }
+  item.append(labels);list.append(item);
+ }
+ const guide=node('a','See the two-date example','theory-link');
+ guide.href='wolun.html#two-date-branch-route-coverage';
+ details.append(list,guide);
+ return details;
+}
+
 function renderObservedBranchGroupChanges(view){
  const labels={yearAndMonth:'Seun and Wolun',decadeAndYear:'Daeun and Seun',decadeAndMonth:'Daeun and Wolun',
   yearAndDay:'Seun and Ilun',monthAndDay:'Wolun and Ilun'};
@@ -3694,6 +3722,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(paired)structural.append(paired);
    const branchGroups=renderObservedBranchGroupChanges(view.branchGroupChanges);
    if(branchGroups)structural.append(branchGroups);
+   const sharedBirthRoutes=renderSharedBirthRouteChecks(view.branchRoutesAcrossObservations);
+   if(sharedBirthRoutes)structural.append(sharedBirthRoutes);
    results.append(themes,structural);
   }catch(error){status.textContent=error.message;}
  });
