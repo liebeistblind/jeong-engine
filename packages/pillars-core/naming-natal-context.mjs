@@ -50,3 +50,16 @@ export function namingComparisonToNatal(natal,review){
   confirmedSigns:natal.confirmedSigns,totalSigns:natal.totalSigns,hiddenPositionsChecked:natal.hiddenPositionsChecked,
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align)};
 }
+
+/** Contrast recorded evidence only. Keep sound, meaning and alternative readings separate. */
+export function keptNamePhaseContrast(entries){
+ return ['sounds','meanings'].map(channel=>{
+  const sets=entries.map(entry=>new Set((entry.view?.[channel]??[]).map(row=>row.phase).filter(phase=>phases.includes(phase))));
+  const comparable=sets.flatMap((set,i)=>set.size?[i]:[]);
+  const skipped=sets.flatMap((set,i)=>set.size?[]:[i]);
+  if(comparable.length<2)return {channel,comparable,skipped,shared:[],only:[]};
+  return {channel,comparable,skipped,shared:phases.filter(phase=>comparable.every(i=>sets[i].has(phase))),
+   only:comparable.map(index=>({index,phases:phases.filter(phase=>sets[index].has(phase)&&comparable.every(i=>i===index||!sets[i].has(phase)))}))
+    .filter(row=>row.phases.length)};
+ });
+}

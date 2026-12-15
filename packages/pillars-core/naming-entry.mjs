@@ -2,7 +2,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {koreanLunarToGregorian} from './index.mjs';
-import {namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
 import {namingChartContrast} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
@@ -369,15 +369,37 @@ sample.addEventListener('toggle',()=>{
  sample.append(description,chooser,sampleResult);
  show(examples[0]);
 });
+function showHeldPhaseContrast(){
+ const detail=el('details');detail.className='tg-trace';detail.dataset.namingHeldContrast='';
+ detail.append(el('summary','What is shared or different?'));
+ const option=i=>'Option '+(i+1)+' ('+heldNames[i].name+')';
+ for(const {channel,comparable,skipped,shared,only} of keptNamePhaseContrast(heldNames)){
+  const box=el('section');box.dataset.namingContrastChannel=channel;
+  box.append(el('h4',channel==='sounds'?'Mapped sound phases':'Chosen meaning phases'));
+  if(comparable.length>=2){
+   box.append(el('p',shared.length?'Shared by the checked options: '+shared.join(', ')+'.':'No recorded phase is shared by all checked options.'));
+   if(only.length){
+    const list=el('ul');
+    for(const entry of only)list.append(el('li','Recorded only for '+option(entry.index)+': '+entry.phases.join(', ')+'.'));
+    box.append(list);
+   }
+  }else box.append(el('p','At least two options need recorded phases for this comparison.'));
+  if(skipped.length)box.append(el('p','Not compared here: '+skipped.map(option).join('; ')+'.','marker-lens'));
+  detail.append(box);
+ }
+ detail.append(el('p','An unrecorded or unmapped sound is not treated as a missing phase in the name. Alternative pronunciations stay in their own cards.','marker-lens'));
+ return detail;
+}
 function renderHeldNames(){
  held.replaceChildren();
  held.hidden=!heldNames.length||practiceMode||!natal;
  if(held.hidden)return;
  held.append(el('h3','Names kept for this chart'),el('p','These comparisons stay on this page and are cleared when the birth chart changes. No name is ranked.','marker-lens'));
+ if(heldNames.length>1)held.append(showHeldPhaseContrast());
  const cards=el('div');cards.className='naming-held-grid';
  heldNames.forEach((entry,index)=>{
   const card=el('article');card.dataset.namingHeldName='';
-  const title=el('h4',entry.name);title.tabIndex=-1;
+  const title=el('h4','Option '+(index+1)+': '+entry.name);title.tabIndex=-1;
   card.append(title);
   for(const [label,rows] of [['Sounds',entry.view.sounds],['Meaning',entry.view.meanings],['Other pronunciation',entry.otherRows??[]]]){
    const phases=[...new Map(rows.filter(row=>row.phase).map(row=>[row.phase,row])).values()];

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chart,natalBasicsFor,koreanLunarToGregorian} from './index.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
-import {namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
 
 const seoul={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const review=reviewNamingParts([{kind:'given',onsets:['m','f',null],meaning:{label:'Quiet care',phase:'Wood'}}]);
@@ -79,4 +79,18 @@ test('The same Day Stem and visible phase counts can have different Month roots'
  assert.equal(uncertain.birthBasis.monthToDay,null);
  assert.equal(uncertain.birthBasis.monthRootStatus,'withheld');
  assert.deepEqual(uncertain.birthBasis.monthPrincipal,{stem:'Eul',phase:'Wood'});
+});
+
+test('Kept name contrast compares only recorded phases and never mixes meanings or pronunciation alternatives',()=>{
+ const row=phase=>({phase});
+ const candidate=(sounds,meanings,other)=>({view:{sounds:sounds.map(row),meanings:meanings.map(row)},otherRows:other.map(row)});
+ const [sounds,meanings]=keptNamePhaseContrast([
+  candidate(['Earth','Metal',null],['Water'],['Fire']),
+  candidate(['Earth','Fire'],[],['Metal']),
+  candidate([null],['Water','Wood'],[]),
+ ]);
+ assert.deepEqual(sounds,{channel:'sounds',comparable:[0,1],skipped:[2],shared:['Earth'],
+  only:[{index:0,phases:['Metal']},{index:1,phases:['Fire']}]});
+ assert.deepEqual(meanings,{channel:'meanings',comparable:[0,2],skipped:[1],shared:['Water'],only:[{index:2,phases:['Wood']}]});
+ assert.deepEqual(keptNamePhaseContrast([candidate([],['Water'],[])])[1].only,[]);
 });
