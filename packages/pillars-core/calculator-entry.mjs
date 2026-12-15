@@ -3816,7 +3816,10 @@ dateReviewForm.addEventListener('submit',event=>{
   if(dedicated&&personal)dateReviewResults.append(node('h3','Saju comparison first'),
    node('p','Compare the birth chart with candidate dates. Practical availability is shown separately. Chart cues are not used to rank the dates.','marker-lens'));
   else dateReviewResults.append(datePlanSummary(r),prompt);
-  let first=true;
+  const evaluated=row=>row.status==='reviewed'||row.status==='partial-timing';
+  const feasible=row=>evaluated(row)&&['preferred-fit','possible'].includes(dateShortlistLane(row));
+  // Keep calendar order; choose the default disclosure by scheduling constraints only.
+  const initial=(dedicated?r.rows.find(feasible):null)??r.rows.find(evaluated);
   for(const row of r.rows){
    const detail=node('details',null,'tg-trace date-review-day');
    detail.dataset.dateReview=row.date;detail.id='date-plan-'+row.date;
@@ -3828,7 +3831,7 @@ dateReviewForm.addEventListener('submit',event=>{
    if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
-   if(row.status==='reviewed'||row.status==='partial-timing'){detail.open=first;first=false;}
+   detail.open=row===initial;
    if(row.layers){
     const tradition=node('details',null,'tg-trace');
     tradition.append(node('summary','Traditional timing evidence'),
