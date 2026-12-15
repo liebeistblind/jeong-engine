@@ -566,6 +566,17 @@ function relationshipObservedCueRoles(axis,original,observed){
   originalRelation:role.relation,observedRelation:current.relation,observedRole:current.id};
 }
 
+/** Compare role labels while retaining the two independent natal anchors. */
+function observedRolesBetweenPeople({a,b}){
+ const basis=row=>({anchor:row.anchor,stem:row.observedStem??null,
+  role:row.observedRole,relation:row.observedRelation??null,availability:row.status});
+ const left=basis(a),right=basis(b);
+ const status=!left.role||!right.role?'withheld':
+  left.role===right.role?(left.anchor===right.anchor&&left.stem===right.stem?'same-role-same-basis':'same-role-different-basis'):
+  left.relation===right.relation?'same-relation-different-role':'different-relation';
+ return {slot:a.slot,status,a:left,b:right};
+}
+
 /** Recheck a confirmed cross-chart cue against one shared observation clock,
  * separately at each person's own natal position. Never modify the natal result.
  */
@@ -603,7 +614,8 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
   a:relationshipObservedCueRoles(axis,analysis.rolePositions.aFromB[bPosition],a),
   b:relationshipObservedCueRoles(axis,analysis.rolePositions.bFromA[aPosition],b),
  }]));
- return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers,cueRoleTiming,cueCoverage:{a:relationshipTimingCueCoverage(layers,'a'),b:relationshipTimingCueCoverage(layers,'b')}};
+ const roleBetweenPeople=Object.fromEntries(Object.entries(cueRoleTiming).map(([level,roles])=>[level,observedRolesBetweenPeople(roles)]));
+ return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers,cueRoleTiming,roleBetweenPeople,cueCoverage:{a:relationshipTimingCueCoverage(layers,'a'),b:relationshipTimingCueCoverage(layers,'b')}};
 }
 
 
