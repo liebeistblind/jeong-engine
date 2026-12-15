@@ -2409,7 +2409,38 @@ function renderLongerStructuralContrasts(view){
  return panel;
 }
 
-function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities,dailyActivationExamples){
+function renderContextualRolePairs(view){
+ const groups=Object.entries(view??{}).filter(([,items])=>items?.length);
+ if(!groups.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.timingContextualRolePairs='';
+ panel.append(node('summary','Read Ten Gods alongside structural rules'),
+  node('p','At the same birth position, a familiar Ten God can coincide with a clash or another relationship between signs. The two observations explain different parts of the reading.','marker-lens'));
+ for(const [level,items] of groups){
+  const block=node('div');block.dataset.contextualRolePeriod=level;
+  block.append(node('h5',timingLabels[level]));
+  const list=node('ul');
+  for(const item of items){
+   const row=node('li',positionName(item.position)+' '+item.axis+': ');row.dataset.contextualRolePosition=item.position;row.dataset.roleBasis=item.basis;
+   const roleLink=id=>{
+    const label=id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+    const link=node('a',label,'theory-link');link.href='ten-gods.html#'+id;return link;
+   };
+   if(item.basis==='exact')row.append('Same Ten God, ',roleLink(item.role.observed));
+   else row.append('Same Five-Phase direction, different roles: birth ',roleLink(item.role.natal),' / period ',roleLink(item.role.observed));
+   row.append('. '+item.signs.natal+' and '+item.signs.observed+': ');
+   for(const [index,cue] of item.structural.entries()){
+    const rule=node('a',cue.label,'theory-link');rule.href='natal-interactions.html#'+cue.id;
+    if(index)row.append(', ');
+    row.append(rule);
+   }
+   row.append('.');list.append(row);
+  }
+  block.append(list);panel.append(block);
+ }
+ return panel;
+}
+
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities,dailyActivationExamples,contextualRolePairs){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2614,6 +2645,8 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
   echoes.withheldLevels.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
  const longer=renderLongerStructuralContrasts(view.longerStructuralContrasts);
  if(longer)box.append(longer);
+ const linkedRoles=renderContextualRolePairs(contextualRolePairs);
+ if(linkedRoles)box.append(linkedRoles);
  box.append(everyday,renderTimingBoundaryTimeline(boundaryTimeline,zone));return box;
 }
 
@@ -3444,7 +3477,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples),renderPersonalTimingComparison(birth,{date,time,fold,zone},direction),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs),renderPersonalTimingComparison(birth,{date,time,fold,zone},direction),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
