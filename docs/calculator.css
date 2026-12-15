@@ -116,6 +116,10 @@
  .calc-panel #chart-form{align-items:start;row-gap:.5rem}
  .calc-panel #chart-form>label{grid-row:span 3;grid-template-rows:subgrid;gap:inherit}
  .calc-panel #chart-form>label>small{margin:0}
+ .calc-panel #chart-form>.birth-time-field{display:grid;grid-row:span 3;grid-template-rows:subgrid;gap:inherit;min-width:0}
+ .calc-panel .birth-time-field>.birth-time-input{grid-row:span 2;grid-template-rows:subgrid;gap:inherit}
+ .calc-panel .birth-time-hints{min-width:0}
+ .calc-panel #chart-form :is(#birth-calendar,#birth-date,#birth-time,#birth-time-zone){box-sizing:border-box;height:41px}
  .calc-panel #chart-form>#birth-lunar-options:not([hidden]){grid-column:1/-1}
 }
 @media(max-width:500px){
