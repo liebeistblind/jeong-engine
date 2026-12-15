@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.121.0 - Trace chart evidence across calendar boundaries
+
+- Timing distinguishes entry into and exit from the modeled decade sequence from a transition between two known decade pillars. When comparing two observations for a birth with no recorded clock, pair both outcomes by the same feasible birth instant. If Ipchun divides the possible birth year, show the feasible traditional directions without assigning a clock or a probability. The active decade contributes to longer-flow evidence alongside the year and month, independently of any selected reference decade.
+- Relationship calculation details show whether the exact pair of signs and rule seen across two charts is already present in either natal chart. Keep every checked pillar position and withhold a cross-only conclusion when an unchecked birth hour could still change it. For an unrecorded hour, show example compatible Hour Pillars for that exact pair without choosing a time. The relationship temperature stays unchanged.
+- Date selection shows natal evidence on both sides of a checked solar-term boundary. A shared year and month cutover is one instant, but the two pillar changes and their rule matches remain separate. Neither rule presence nor an unknown hour changes scheduling fit.
+
 ## 0.120.0 - Explain what was checked on each observation
 
 - Timing can derive an active decade from the confirmed birth-year stem and the selected traditional rule input. A missing birth clock or an unsettled year at Ipchun never selects a decade. When comparing two observations, distinguish before the first modeled decade, a deliberate skip, an unresolved birth clock, and a period outside the supported range. Align the observation inputs without shifting a column when the sample notice appears.
