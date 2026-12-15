@@ -1,4 +1,4 @@
-import { chart,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities} from './relationship-analysis.mjs';
@@ -31,6 +31,14 @@ function node(tag, text, cls){
  if(cls)el.className=cls;
  return el;
 }
+function dayCycleLink(stem,branch){
+ const reference=dayPillarReferenceFor(stem,branch);
+ if(!reference)return null;
+ const link=node('a','Cycle '+reference.ordinal+'/60','day-cycle-link');
+ link.href='day-pillar-studies.html#sixty-cycle';
+ link.setAttribute('aria-label',reference.pillar+', pair '+reference.ordinal+' of 60: how the cycle works');
+ return link;
+}
 function card(key,p){
  const h=node('article',null,'pillar-card '+key);
  const title=node('h3',null,'title'), position=node('a',key);
@@ -45,6 +53,8 @@ function card(key,p){
    a.setAttribute('aria-label','Read about '+label+' (the '+key+' '+type+')');
    refs.append(a);
   }
+  const dayReference=key==='day'?dayCycleLink(p.stem,p.branch):null;
+  if(dayReference)refs.append(dayReference);
   const g=node('p',p.characters,'ideographs');g.lang='zh-Hant';
   h.append(g,node('p',p.stemPolarity+' '+p.stemElement+' · '+p.branchPolarity+' '+p.branchElement,'detail'),refs);
  }
@@ -3241,6 +3251,14 @@ function update(){
   get('birth-time').value=input.birthTime;
   status.textContent=result.note;
   if(!result.pillars){
+   const day=result.candidateAgreement?.signs.day;
+   const dayReference=day?.stem.status==='confirmed'&&day?.branch.status==='confirmed'
+    ?dayCycleLink(day.stem.value,day.branch.value):null;
+   if(dayReference){
+    const confirmed=node('p',null,'pillar-refs');
+    confirmed.append('Confirmed Day Pillar: '+day.stem.value+' '+day.branch.value+'.',dayReference);
+    pills.append(confirmed);
+   }
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
    pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);return;
