@@ -4556,6 +4556,24 @@ function showRepeatedRelationshipTimingCues(view){
  return panel;
 }
 
+function appendRelationshipRoleChange(row,change){
+ if(!['same-ten-god','same-phase-direction','different-phase-direction'].includes(change.status))return;
+ const roleLink=id=>{
+  const name=id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+  const link=node('a',name,'theory-link');link.href='ten-gods.html#'+id;
+  return link;
+ };
+ const line=node('span');line.dataset.relationshipRoleChange=change.status;
+ line.append(' '+(change.before.slot==='visible'?'Visible stem':'Principal hidden stem')+': ');
+ if(change.status==='same-ten-god'){
+  line.append(roleLink(change.before.observedRole),' on both dates.');
+ }else{
+  line.append(roleLink(change.before.observedRole),' to ',roleLink(change.after.observedRole),
+   change.status==='same-phase-direction'?' (same Five-Phase direction).':' (different Five-Phase direction).');
+ }
+ row.append(line);
+}
+
 function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
@@ -4611,6 +4629,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
       });
       row.append(' '+summaries.join('; ')+'.');
      }else if(item.before.observed||item.after.observed)row.append(' Period sign: '+(item.before.observed??'not checked')+' / '+(item.after.observed??'not checked')+'.');
+     const role=layer.roleChanges[person];
+     if(item.status!=='unchanged'||role.status!=='same-ten-god')appendRelationshipRoleChange(row,role);
      data.append(row);
     }
     card.append(data);results.append(card);
