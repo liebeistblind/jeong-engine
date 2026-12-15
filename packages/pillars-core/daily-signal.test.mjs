@@ -135,3 +135,14 @@ test('Individually complete charts do not yield a full delta on different natal 
  assert.equal(alternate.shared.checked,7);
  assert.equal(alternate.changedAtBoth.length,0);
 });
+
+test('The active locations split into exclusive rule groups without filling an unknown Hour',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',ilunDate:'2026-06-03'};
+ const full=chart(input).ilun.signal;
+ assert.deepEqual(full.footprint,{coordinationOnly:1,adjustmentOnly:1,both:1,otherOnly:0});
+ assert.equal(Object.values(full.footprint).reduce((total,value)=>total+value,0),full.score);
+ const partial=chart({...input,birthTime:''}).ilun.signal;
+ assert.equal(partial.score,null);
+ assert.equal(partial.activated,2);
+ assert.deepEqual(partial.footprint,{coordinationOnly:1,adjustmentOnly:1,both:0,otherOnly:0});
+});

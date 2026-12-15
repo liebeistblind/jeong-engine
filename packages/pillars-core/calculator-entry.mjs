@@ -1736,6 +1736,13 @@ function renderDailySignal(signal,slot){
   card.append(node('p','Overall score withheld; some birth signs are unresolved.','marker-lens'),
    node('p','Bounds: '+min+' to '+max+' of '+signal.possible+' possible matched locations. No missing signs were filled in.','marker-lens'));
  }
+ if(signal.activated){
+  const {coordinationOnly,adjustmentOnly,both,otherOnly}=signal.footprint;
+  const parts=[coordinationOnly+' coordination only',adjustmentOnly+' adjustment only',both+' with both'];
+  if(otherOnly)parts.push(otherOnly+' with other structural matches only');
+  const line=node('p','Among the confirmed matched locations: '+parts.join('; ')+'. A location with both still counts once.','marker-lens');
+  line.dataset.dailyCueFootprint='true';card.append(line);
+ }
  const lesson=node('a','See how two days can have the same score','theory-link');
  lesson.href='ilun.html#activation-score';
  card.append(lesson);

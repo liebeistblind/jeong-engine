@@ -1,4 +1,5 @@
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
+import {timingCueLane} from './timing-outlook.mjs';
 
 export const DAILY_SIGNAL_PROFILE='jeong-ilun-visible-activation@1';
 const positions=['year','month','day','hour'];
@@ -25,7 +26,14 @@ export function dailySignalFor(natal,period){
    .map(({id,label})=>({id,label}));
   return {position,axis,natal:left,observed:right,status:matches.length?'active':'no-supported-match',matches};
  }));
- return {profile:DAILY_SIGNAL_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,...summarizeDailyChecks(checks),checks};
+ const footprint={coordinationOnly:0,adjustmentOnly:0,both:0,otherOnly:0};
+ for(const row of checks){
+  if(row.status!=='active')continue;
+  const lanes=new Set(row.matches.map(rule=>timingCueLane(rule.id)));
+  const coordination=lanes.has('coordination'),adjustment=lanes.has('adjustment');
+  footprint[coordination?(adjustment?'both':'coordinationOnly'):(adjustment?'adjustmentOnly':'otherOnly')]++;
+ }
+ return {profile:DAILY_SIGNAL_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,...summarizeDailyChecks(checks),footprint,checks};
 }
 
 /** A change in confirmed matched locations; not a change in the odds of a good outcome. */

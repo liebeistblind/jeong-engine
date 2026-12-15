@@ -18,6 +18,10 @@ const horizon={
 const coordination=new Set(['stem-combination','six-harmony','half-combination']);
 const adjustment=new Set(['stem-clash','six-clash','six-harm','six-break','mutual-punishment','self-punishment','punishment-pair']);
 
+export function timingCueLane(ruleId){
+ return coordination.has(ruleId)?'coordination':adjustment.has(ruleId)?'adjustment':'other';
+}
+
 function structuralChecks(positions){
  if(!positions)return null;
  const groups={coordination:[],adjustment:[],other:[]};
@@ -26,7 +30,7 @@ function structuralChecks(positions){
   if(row.status==='ambiguous'||row.status==='unknown'){withheld++;continue;}
   checked++;
   for(const m of row.matches){
-   const group=coordination.has(m.id)?'coordination':adjustment.has(m.id)?'adjustment':'other';
+   const group=timingCueLane(m.id);
    groups[group].push({position,axis,natal:row.natal,observed:row.observed,id:m.id,label:m.label,category:m.category});
   }
  }
