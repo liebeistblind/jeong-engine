@@ -1,7 +1,7 @@
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
-import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities} from './relationship-analysis.mjs';
+import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
@@ -4136,6 +4136,67 @@ function showRelationshipReading(view,temperature,births){
  block.append(prompt);return block;
 }
 
+function showRelationshipTiming(pairs,birthA,birthB){
+ const cues=pairs.flatMap(pair=>['stem','branch'].flatMap(axis=>pair[axis].structural.map(rule=>({
+  aPosition:pair.aPosition,bPosition:pair.bPosition,axis,ruleId:rule.id,label:rule.label,
+  left:pair[axis].left,right:pair[axis].right,
+ }))));
+ if(!cues.length)return null;
+ const scope=node('details',null,'calendar-trace');scope.id='relationship-timing-context';
+ scope.append(node('summary','Check a relationship cue on a date'),
+  node('p','This compares one confirmed birth-chart cue with the same observation clock for both people. It does not change the relationship temperature.','marker-lens'));
+ const guide=node('a','See how the same two charts read on two different dates','theory-link');
+ guide.href='relationship-temperature.html#shared-observation';
+ const intro=node('p');intro.append(guide);scope.append(intro);
+ const form=node('form',null,'endpoint-controls analysis-controls');
+ const cue=node('select');cue.name='cue';cue.required=true;
+ for(const [i,item] of cues.entries()){
+  const option=node('option',item.label+' | A '+positionName(item.aPosition)+' '+item.left+' / B '+positionName(item.bPosition)+' '+item.right);
+  option.value=String(i);cue.append(option);
+ }
+ const date=node('input');date.type='date';date.name='date';date.required=true;
+ const time=node('input');time.type='time';time.name='time';
+ const zone=relationshipForm.elements.zone.cloneNode(true);zone.removeAttribute('id');zone.value=birthA.zone;zone.name='zone';
+ const fold=node('select');fold.name='fold';
+ for(const [value,label] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
+  const item=node('option',label);item.value=value;fold.append(item);
+ }
+ for(const [title,field] of [['Confirmed cue',cue],['Observation date',date],['Observation time (local noon if blank)',time],['Shared time zone',zone],['Repeated time',fold]]){
+  const label=node('label',title);label.append(field);form.append(label);
+ }
+ const submit=node('button','Check this date');submit.type='submit';form.append(submit);
+ const status=node('p',null,'marker-lens');status.setAttribute('role','status');
+ const results=node('div',null,'hidden-pillars');
+ scope.append(form,status,results);
+ form.addEventListener('input',()=>{status.textContent='';results.replaceChildren();});
+ form.addEventListener('submit',event=>{
+  event.preventDefault();results.replaceChildren();status.textContent='';
+  const picked=cues[Number(cue.value)];if(!picked)return;
+  try{
+   const result=relationshipTimingContext(birthA,birthB,{...picked,
+    observation:{date:date.value,time:time.value,zone:zone.value,fold:fold.value}});
+   if(result.status!=='compared'){status.textContent='This cue does not have two confirmed birth signs.';return;}
+   status.textContent='One observation in '+result.observation.zone+' using the midnight day boundary.';
+   const descriptions={'same-sign-and-rule':'The period repeats the other person’s sign and the selected rule.',
+    'same-rule-different-sign':'The selected rule recurs with a different sign.',
+    'different-rule':'A different traditional rule matches here.',
+    'no-supported-match':'No supported match at this position.',
+    'period-unavailable':'This period is not available for the observation.'};
+   for(const [level,row] of Object.entries(result.layers)){
+    const card=node('section',null,'hidden-card');card.dataset.relationshipObservationLayer=level;
+    card.append(node('h4',timingLabels[level]+': '+(row.pillar??'Not available')));
+    for(const [key,person] of [['a','Chart A'],['b','Chart B']]){
+     const trace=row[key],line=node('p',person+' '+positionName(trace.position)+' '+trace.natal+
+      (trace.observed?' / period '+trace.observed+'. ':'. ')+descriptions[trace.status],'marker-lens');
+     line.dataset.relationshipObservationPerson=key;line.dataset.match=trace.status;card.append(line);
+    }
+    results.append(card);
+   }
+  }catch(error){status.textContent=error.message;}
+ });
+ return scope;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
@@ -4156,7 +4217,9 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b}),evidence);
+   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b}));
+   const observation=showRelationshipTiming(r.pairs,a,b);if(observation)relationshipResults.append(observation);
+   relationshipResults.append(evidence);
   }
   evidence.append(showRelationshipTemperature(r.temperature,a,b,r.pairs),node('h3','Day Stem roles in both directions'));
   const bridge=displayRelationshipPhaseBridge(r.roles);
