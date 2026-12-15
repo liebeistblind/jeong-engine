@@ -3079,6 +3079,20 @@ function showConditionalRoleOptions(positions,birthA,birthB){
    status.textContent=view.status==='same-roles-across-supported-signs'?'The supported signs give the same two role labels. No birth sign is confirmed by this check.':
     'Supported signs give different role labels. The confirmed reading remains unchanged.';
    const list=node('ul');
+   const filterbar=node('div',null,'date-field-grid');
+   const filters={};
+   for(const [key,title] of [['visible','Visible stem role'],['hidden','Principal hidden stem role']]){
+    const options=new Map(view.examples.flatMap(row=>row[key]?[[row[key].id,row[key].label]]:[]));
+    if(options.size<2)continue;
+    const label=node('label',title+' '),control=node('select');control.setAttribute('aria-label',title);
+    const any=node('option','Any');any.value='';control.append(any);
+    for(const [id,text] of [...options].sort((a,b)=>a[1].localeCompare(b[1]))){
+     const option=node('option',text);option.value=id;control.append(option);
+    }
+    label.append(control);filterbar.append(label);filters[key]=control;
+   }
+   const fit=node('p',null,'marker-lens');fit.setAttribute('role','status');fit.dataset.relationshipConditionalRoleFit='';
+   if(filterbar.childElementCount)results.append(filterbar,fit);
    for(const row of view.examples){
     const item=node('li');item.dataset.relationshipConditionalRole='';
     item.append(node('strong','Reference Day Stem '+row.anchor+' / target '+row.stem+' '+row.branch));
@@ -3090,6 +3104,20 @@ function showConditionalRoleOptions(positions,birthA,birthB){
     list.append(item);
    }
    results.append(list);
+   if(filterbar.childElementCount){
+    const update=()=>{
+     let visible=0;
+     for(const [i,row] of view.examples.entries()){
+      const show=Object.entries(filters).every(([key,control])=>!control.value||row[key]?.id===control.value);
+      list.children[i].hidden=!show;if(show)visible++;
+     }
+     list.hidden=!visible;
+     fit.textContent=visible?'Showing '+visible+' of '+view.examples.length+' supported sign rows.':
+      'No supported reference and target pillar give both selected roles together.';
+    };
+    for(const control of Object.values(filters))control.addEventListener('change',update);
+    update();
+   }
   }catch{status.textContent='The missing signs cannot be compared with these settings.';}
  });
  return detail;
