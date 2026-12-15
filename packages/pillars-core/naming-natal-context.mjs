@@ -71,6 +71,7 @@ export function namingComparisonToNatal(natal,review){
   const phase=row.phase;
   return {part:row.part,...(Number.isInteger(row.syllable)?{syllable:row.syllable}:{}),
    phase,sourceStatus:row.status,
+   ...(Number.isInteger(row.syllable)?{declaredOnset:row.symbol??null}:{declaredMeaning:row.label??null}),
    dayStemRelation:phase&&natal.dayStem?namingPhaseRelation(phase,natal.dayStem.phase):null,
    monthBranchRelation:phase&&natal.monthBranch?namingPhaseRelation(phase,natal.monthBranch.phase):null,
    visibleInChart:phase?natal.visibleLocations[phase]:null,hiddenInChart:phase?natal.hiddenLocations[phase]:null};
@@ -79,6 +80,14 @@ export function namingComparisonToNatal(natal,review){
   confirmedSigns:natal.confirmedSigns,totalSigns:natal.totalSigns,hiddenPositionsChecked:natal.hiddenPositionsChecked,
   ...(natal.phaseClockCoverage?{phaseClockCoverage:natal.phaseClockCoverage}:{}),
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align)};
+}
+
+/** Distinguish actual declared inputs, even when their derived phase rows match. */
+export function keptNamingEvidenceKey(parts,view,otherRows){
+ const source=rows=>rows.map(({part,syllable,phase,sourceStatus,declaredOnset,declaredMeaning})=>
+  [part,syllable??null,phase,sourceStatus,declaredOnset??null,declaredMeaning??null]);
+ return JSON.stringify([parts.map(({kind,label})=>[kind,label]),source(view.sounds),source(view.meanings),
+  otherRows?source(otherRows):null]);
 }
 
 /** Contrast recorded evidence only. Keep sound, meaning and alternative readings separate. */
