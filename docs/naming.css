@@ -9,3 +9,21 @@
 #naming-form details[open]>summary{margin-bottom:.45rem}
 #naming-form details[open]>label+label{margin-top:.45rem}
 #naming-form :is(select,input,button,summary):focus-visible{outline:2px solid #fff5cf;outline-offset:2px}
+
+#naming-birth-step{margin-bottom:.7rem}
+#naming-birth-step>summary{font-size:1rem;font-weight:750;margin-bottom:.7rem}
+#naming-birth-form{grid-template-columns:minmax(0,1fr)}
+#naming-birth-form details label{margin-top:.55rem}
+#naming-birth-form [type=checkbox]{width:auto;min-height:auto;margin:0}
+#naming-birth-form #naming-leap-option:not([hidden]){display:flex;align-items:center;gap:.45rem}
+#naming-birth-form :is(input,select,button,summary):focus-visible,#naming-birth-step>summary:focus-visible,#naming-practice-mode:focus-visible{outline:2px solid #fff5cf;outline-offset:2px}
+#naming-birth-step[hidden],#naming-birth-form [hidden],#naming-form[hidden],#naming-chart-result[hidden]{display:none}
+#naming-practice-mode{width:auto;min-height:36px;font-size:.8rem;margin-bottom:.9rem;color:inherit;background:transparent;border-color:#c8cebf}
+#naming-practice-mode:not(:disabled):hover{background:#f8f4eb;color:var(--ink)}
+#naming-chart-result{margin-bottom:1.2rem;padding:1rem}
+#naming-chart-result h2{font-size:1.3rem}
+#naming-chart-result dl,.naming-chart-comparison dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.45rem .7rem}
+#naming-chart-result dd,.naming-chart-comparison dd{margin:0;overflow-wrap:anywhere}
+.naming-chart-comparison{margin-bottom:1rem;padding-bottom:.8rem;border-bottom:1px solid var(--rule)}
+
+#main[data-naming-mode=natal] :is(#naming-try-example,#naming-pronunciation-example){display:none}

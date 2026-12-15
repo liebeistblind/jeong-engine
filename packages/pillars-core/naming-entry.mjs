@@ -1,5 +1,8 @@
 import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets} from './naming-review.mjs';
 import {namingSoundChoices} from './naming-sound-choices.mjs';
+import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
+import {koreanLunarToGregorian} from './index.mjs';
+import {namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
 
 const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
@@ -7,6 +10,84 @@ const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textCo
 const label=(text,field)=>{const group=el('label',text);group.append(field);return group;};
 const namingPartLabels={given:'Given name',family:'Family name',additional:'Additional name'};
 const phases=['Wood','Fire','Earth','Metal','Water'];
+const birthForm=document.getElementById('naming-birth-form');
+const birthStep=document.getElementById('naming-birth-step');
+const birthStatus=document.getElementById('naming-birth-status');
+const chartResult=document.getElementById('naming-chart-result');
+const chartSummary=document.getElementById('naming-chart-summary');
+const modeButton=document.getElementById('naming-practice-mode');
+const scope=document.getElementById('naming-comparison-scope');
+const entryTitle=document.getElementById('naming-entry-title');
+const positionLabel=p=>p[0].toUpperCase()+p.slice(1);
+let natal=null,practiceMode=false;
+
+function showNamingMode(){
+ document.getElementById('main').dataset.namingMode=practiceMode?'practice':'natal';
+ birthStep.hidden=practiceMode;
+ form.hidden=!practiceMode&&!natal;
+ chartResult.hidden=practiceMode||!natal;
+ modeButton.textContent=practiceMode?'Back to birth chart':'Try without a birth chart';
+ entryTitle.textContent=practiceMode?'Try a name':'2. Compare a name';
+ scope.textContent=practiceMode?'Name-only practice. These results are not compared with a birth chart.':
+  natal?'Only the confirmed chart signs are used below.':'Calculate a birth chart to compare a name with its confirmed signs.';
+}
+for(const {label,locations} of CHART_ZONE_GROUPS){
+ const group=el('optgroup');group.label=label;
+ for(const {value,city} of locations){
+  const option=el('option',city);option.value=value;group.append(option);
+ }
+ birthForm.elements.zone.append(group);
+}
+birthForm.elements.zone.value=DEFAULT_CHART_ZONE;
+modeButton.addEventListener('click',()=>{
+ practiceMode=!practiceMode;
+ status.textContent='';result.replaceChildren();
+ showNamingMode();
+ if(practiceMode||natal)entryTitle.focus();
+ else {birthStep.open=true;birthForm.elements.date.focus();}
+});
+birthForm.elements.calendar.addEventListener('change',()=>{
+ const lunar=birthForm.elements.calendar.value==='korean-lunar';
+ document.getElementById('naming-leap-option').hidden=!lunar;
+ if(!lunar)birthForm.elements.leap.checked=false;
+});
+function changeBirthEntry(){
+ if(!natal)return;
+ natal=null;chartResult.replaceChildren();result.replaceChildren();status.textContent='';
+ chartSummary.textContent='1. Calculate the birth chart';
+ birthStatus.textContent='Birth details changed. Calculate again to compare the name.';
+ showNamingMode();
+}
+birthForm.addEventListener('input',changeBirthEntry);
+birthForm.addEventListener('change',changeBirthEntry);
+function chartSign(sign){return sign?sign.sign+' '+sign.character+' ('+sign.phase+')':'Not confirmed';}
+function renderNamingBirthChart(){
+ chartResult.replaceChildren(el('h2','Your birth chart'));
+ const list=el('dl');
+ for(const item of natal.positions){
+  list.append(el('dt',positionLabel(item.position)),el('dd',chartSign(item.stem)+' / '+chartSign(item.branch)));
+ }
+ chartResult.append(list,el('p',natal.confirmedSigns+' of '+natal.totalSigns+' visible signs confirmed. This is not a strength count.'));
+}
+birthForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ result.replaceChildren();chartResult.replaceChildren();status.textContent='';natal=null;
+ try{
+  const data=new FormData(birthForm),date=String(data.get('date'));
+  const birthDate=data.get('calendar')==='korean-lunar'?koreanLunarToGregorian(date,{leap:data.has('leap')}).gregorian:date;
+  natal=namingNatalContext({birthDate,birthTime:data.get('time'),zone:data.get('zone'),dayRule:data.get('dayRule'),fold:data.get('fold')});
+  birthStatus.textContent='Birth chart calculated.';
+  chartSummary.textContent='1. Birth chart calculated (edit)';
+  renderNamingBirthChart();
+  birthStep.open=false;
+  showNamingMode();entryTitle.focus();
+ }catch(error){
+  birthStatus.textContent=error.message;showNamingMode();birthStatus.scrollIntoView({block:'nearest'});
+ }
+});
+birthForm.querySelector('button[type=submit]').disabled=false;
+modeButton.disabled=false;
+showNamingMode();
 const meaningExamples=[
  ['Wood','Growth or renewal'],['Fire','Warmth or expression'],['Earth','Stability or care'],
  ['Metal','Clarity or precision'],['Water','Adaptability or depth'],
@@ -109,7 +190,7 @@ quickExample.addEventListener('click',()=>{
  form.elements['given-name'].value='Mina';picker.first.value='m';picker.addRow().value='n';
  form.requestSubmit();
 });
-const practice=action('Load a pronunciation example');
+const practice=action('Load a pronunciation example');practice.id='naming-pronunciation-example';
 practice.addEventListener('click',()=>{
  if(preserveNamingInputs())return;
  const example={
@@ -174,6 +255,41 @@ function listRows(section,label,rows,adjacent,parts){
  }
  section.append(el('p','Read each pair in the order you chose:'),sequence);
 }
+function describeNamingLink(name,anchor,relation){
+ if(!relation||!anchor)return 'Not compared; one phase is not confirmed.';
+ return phaseDirection({phase:name},{phase:anchor.phase},relation);
+}
+function renderNamingChartComparison(view,parts){
+ const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
+ box.append(el('h3','Name with your birth chart'));
+ const anchors=el('dl');
+ anchors.append(el('dt','Day Stem'),el('dd',view.dayStem?view.dayStem.stem+' '+view.dayStem.character+' ('+view.dayStem.phase+')':'Not confirmed'));
+ anchors.append(el('dt','Month Branch'),el('dd',view.monthBranch?view.monthBranch.branch+' '+view.monthBranch.character+' ('+view.monthBranch.phase+')':'Not confirmed'));
+ box.append(anchors);
+ if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));
+ for(const [heading,rows] of [['Sound phases',view.sounds],['Meaning phases',view.meanings]]){
+  const known=rows.filter(r=>r.phase);
+  if(!known.length)continue;
+  box.append(el('h4',heading));
+  const list=el('ul');
+  for(const row of known){
+   const part=parts[row.part].label;
+   const caption=Number.isInteger(row.syllable)?part+', syllable '+(row.syllable+1):part;
+   const item=el('li');item.dataset.namingChartPhase=row.phase;
+   item.append(el('strong',caption+' ('+row.phase+')'));
+   const detail=el('ul');
+   detail.append(el('li','With the Day Stem: '+describeNamingLink(row.phase,view.dayStem,row.dayStemRelation)),
+    el('li','With the Month Branch: '+describeNamingLink(row.phase,view.monthBranch,row.monthBranchRelation)),
+    el('li',row.visibleInChart.length?row.phase+' already appears in confirmed signs: '+row.visibleInChart.map(s=>positionLabel(s.position)+' '+s.axis+' '+s.sign).join(', ')+'.':
+     row.phase+' does not appear in the confirmed visible signs. This is not proof that the chart needs it.'));
+   item.append(detail);list.append(item);
+  }
+  box.append(list);
+ }
+ if(![...view.sounds,...view.meanings].some(row=>row.phase))box.append(el('p','No name phase was established for comparison.'));
+ box.append(el('p','These are rule-based relationships to two chart anchors, not a favorable-element determination or a name recommendation.'));
+ return box;
+}
 function focusNamingProblem(kind,name,message){
  const field=form.elements[kind+'-'+name];
  for(let parent=field.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
@@ -184,6 +300,7 @@ function focusNamingProblem(kind,name,message){
 }
 form.addEventListener('submit',event=>{
  event.preventDefault();result.replaceChildren();status.textContent='';
+ if(!practiceMode&&!natal){status.textContent='Calculate a birth chart first.';return;}
  form.querySelectorAll('[aria-invalid]').forEach(clearNamingProblem);
  try{
   const data=new FormData(form);const get=key=>String(data.get(key)??'').trim();
@@ -218,6 +335,7 @@ form.addEventListener('submit',event=>{
   const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));
   status.textContent='Compared '+parts.map(p=>p.label).join(' ')+' using only the details you entered.';
   const card=el('section');card.className='hidden-card';
+  if(!practiceMode&&natal)card.append(renderNamingChartComparison(namingComparisonToNatal(natal,review),parts));
   if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
   if(parts.some(part=>part.meaning))listRows(card,'Chosen meanings',review.meanings.entries,review.meanings.adjacent,parts);
   if(!hasPrimary)card.append(el('p','No first sounds entered. This result uses meaning only.'));
