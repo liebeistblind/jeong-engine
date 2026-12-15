@@ -1,3 +1,5 @@
+import {timingCueLane} from './timing-outlook.mjs';
+
 export const TIMING_NATAL_ROLE_CONTEXT_PROFILE='jeong-observed-role-natal-context@1';
 const levels=['daeun','seun','wolun','ilun'];
 const positions=['year','month','day','hour'];
@@ -20,6 +22,29 @@ function contextFor(observed,table){
   checked,exact,sameDirection,withheld};
 }
 
+
+/** Link exact or related Ten Gods to a structural rule only if both are
+ * confirmed in the same period, natal position and corresponding sign axis.
+ * A principal hidden stem belongs to the branch; do not attach a stem rule to it.
+ */
+function roleStructureLocations(view,positions){
+ const results=[];
+ for(const slot of slots){
+  const row=view[slot],axis=slot==='visible'?'stem':'branch';
+  if(!row)continue;
+  for(const basis of ['exact','sameDirection'])for(const natal of row[basis]){
+   if(natal.slot!==slot)continue;
+   const signs=positions?.[natal.position]?.[axis];
+   if(!signs?.natal||['ambiguous','unknown'].includes(signs.status))continue;
+   const matches=signs.matches.filter(m=>m.category==='structural-relation').map(({id,label})=>({id,label,lane:timingCueLane(id)}));
+   if(!matches.length)continue;
+   results.push({position:natal.position,slot,axis,basis,role:{observed:row.roleId,natal:natal.roleId,observedStem:row.stem,natalStem:natal.stem},
+    signs:{natal:signs.natal,observed:signs.observed},structural:matches});
+  }
+ }
+ return results;
+}
+
 /** Keep current timing role and natal precedent separate for future narration.
  * A confirmed-only natal chart supplies only its known slots. A manually
  * selected Daeun reference must not be supplied as the active Daeun layer.
@@ -35,7 +60,12 @@ export function timingNatalRoleContextFor(reading,layers,activeDaeun){
   const [visible,principal]=slots.map(slot=>contextFor(trace[slot],natal.byPillar));
   return [level,{status:(visible||principal)?'context-available':'no-observed-role',visible,principal}];
  }));
- return {profile:TIMING_NATAL_ROLE_CONTEXT_PROFILE,at};
+ const contextualRolePairs=Object.fromEntries(levels.map(level=>{
+  const layer=level==='daeun'?activeDaeun:layers[level];
+  const view=at[level];
+  return [level,view.status==='context-available'&&layer?.positions?roleStructureLocations(view,layer.positions):null];
+ }));
+ return {profile:TIMING_NATAL_ROLE_CONTEXT_PROFILE,at,contextualRolePairs};
 }
 
 /** Explain evidence changes per period slot without using unchecked natal positions as negatives. */
