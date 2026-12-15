@@ -4601,7 +4601,16 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
     for(const person of ['a','b']){
      const item=layer[person];
      const row=node('li',ref(person)+': '+readings[item.status]+'.');row.dataset.relationshipDeltaSide=person;row.dataset.change=item.status;
-     if(item.before.observed||item.after.observed)row.append(' Period sign: '+(item.before.observed??'not checked')+' / '+(item.after.observed??'not checked')+'.');
+     if(layer.periods){
+      const summaries=Object.entries(layer.periods).map(([when,models])=>{
+       const model=models[person],label=when==='before'?'First':'Later';
+       row.dataset[when==='before'?'firstDecadeStatus':'laterDecadeStatus']=model.status;
+       const reason=model.status==='direction-not-selected'?'not included in this comparison':
+        describeComparisonPeriod({reason:model.status},null);
+       return label+': '+(model.status==='active'?'decade '+model.order+', '+model.pillar:reason);
+      });
+      row.append(' '+summaries.join('; ')+'.');
+     }else if(item.before.observed||item.after.observed)row.append(' Period sign: '+(item.before.observed??'not checked')+' / '+(item.after.observed??'not checked')+'.');
      data.append(row);
     }
     card.append(data);results.append(card);
