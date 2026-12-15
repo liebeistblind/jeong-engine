@@ -767,8 +767,12 @@ form.addEventListener('submit',event=>{
     entries,edges:adjacent.filter(edge=>edge.acrossNameParts),
    }));
    for(const [index,edge] of alternatives.boundaries.entries()){
-    const row=el('li',parts[edge.fromPart].label+' to '+parts[edge.toPart].label+': '+
-     (edge.stableRelation?'same phase relation in both ('+human(edge.stableRelation)+')':edge.status==='differs'?'relation changes between these pronunciations':'not enough evidence to compare'));
+    const description=edge.pairStatus==='same-phase-pair'?'same phase pair and relation in both ('+human(edge.stableRelation)+')':
+     edge.pairStatus==='same-flow-different-phases'?'same kind of flow ('+human(edge.stableRelation)+'), but the phases change':
+     edge.pairStatus==='different-flow'?'relation changes between these pronunciations':
+     edge.pairStatus==='different-pairs-with-gap'?'checked phase pairs differ; some pronunciation evidence is missing':'not enough evidence to compare';
+    const row=el('li',parts[edge.fromPart].label+' to '+parts[edge.toPart].label+': '+description);
+    row.dataset.namingBoundaryPair=edge.pairStatus;
     for(const [n,{entries,edges}] of variants.entries()){
      const {from,to,relation}=edges[index];
      const note=el('p',(n===0?'First pronunciation: ':'Other pronunciation: ')+phaseDirection(entries[from],entries[to],relation));
