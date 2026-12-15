@@ -101,7 +101,7 @@ function summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd){
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
-function occupiedTimingContext(reading,position,clock,startUtc,endUtc){
+function occupiedTimingContext(reading,position,clock,startUtc,endUtc,checkedChanges=[]){
  const start=Date.parse(startUtc),finish=Date.parse(endUtc);
  if(!reading||!Number.isFinite(start)||!Number.isFinite(finish)||finish<=start)return null;
  const sample=ms=>{
@@ -109,7 +109,24 @@ function occupiedTimingContext(reading,position,clock,startUtc,endUtc){
   return {utc:new Date(ms).toISOString(),pillars:{ilun:day.pillar,seun:seun?.pillar.pillar??null,wolun:wolun?.pillar.pillar??null},
    dayEvidence:timingPeriodEvidenceFor(reading,day)[position]};
  };
- return {start:sample(start),lastOccupied:sample(finish-1),finish:sample(finish)};
+ const byUtc=new Map();
+ for(const change of checkedChanges){
+  const points=[...(change.earlierBoundaries??[]),...(change.boundary?[change.boundary]:[])];
+  for(const point of points){
+   const ms=Date.parse(point.utc);
+   // A boundary at the finish is never part of the window, while one exactly
+   // at the start has no earlier side in that window.
+   if(!Number.isFinite(ms)||ms<=start||ms>=finish)continue;
+   const item=byUtc.get(ms)??{utc:point.utc,names:new Set(),levels:new Set()};
+   item.names.add(point.name);item.levels.add(change.level);byUtc.set(ms,item);
+  }
+ }
+ const cutovers=[...byUtc].sort(([a],[b])=>a-b).flatMap(([ms,event])=>{
+  const before=sample(ms-1),after=sample(ms);
+  const levels=[...event.levels].filter(level=>before.pillars[level]&&after.pillars[level]&&before.pillars[level]!==after.pillars[level]);
+  return levels.length?[{utc:event.utc,names:[...event.names],levels,before,after}]:[];
+ });
+ return {start:sample(start),lastOccupied:sample(finish-1),finish:sample(finish),cutovers};
 }
 
 export function reviewCandidateDates(birth,options={}){
@@ -191,8 +208,8 @@ export function reviewCandidateDates(birth,options={}){
    return {layer:{pillar,evidence:positions[position]},outlook:timingOutlookForLayer(level,{pillar,positions,roleTrace,status:'at-candidate'})};
   };
   const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
-  const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc);
   const contextualWindow=compareDateWindow(date,clock,timing,window);
+  const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc,contextualWindow?.changed);
   const reviewedWindow=occupiedContext?{...contextualWindow,occupiedContext}:contextualWindow;
   if(!timing.seun){
    const {layer,outlook}=readLevel('ilun',timing.ilun.pillar);
