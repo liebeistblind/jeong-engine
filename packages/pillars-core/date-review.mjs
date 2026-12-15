@@ -60,7 +60,7 @@ function resolvedFinishForStartOptions(date,options){
 }
 
 /** Keep the start and finish on the same hypothetical UTC interval; select neither. */
-function repeatedWindowPairs(starts,finishes,zone,{minimumMinutes,ready,viewerZone}){
+function repeatedWindowPairs(starts,finishes,zone,{minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}){
  if(starts.length<2||finishes.length<2)return null;
  const choices=clocks=>[['earlier',clocks[0]],['later',clocks.at(-1)]];
  return choices(starts).flatMap(([startOccurrence,start])=>choices(finishes).map(([endOccurrence,end])=>{
@@ -69,11 +69,14 @@ function repeatedWindowPairs(starts,finishes,zone,{minimumMinutes,ready,viewerZo
   const readyCheck=elapsedMinutes!==null?dateReadyThreshold(ready,new Date(start).toISOString()):null;
   const viewerClock=viewerZone&&elapsedMinutes!==null?
    {zone:viewerZone,start:civilClockAt(start,viewerZone),end:civilClockAt(end,viewerZone)}:null;
+  const viewerStartCheck=viewerClock?viewerStartFits(visitorWindow,viewerClock.start):null;
+  const viewerEndCheck=viewerClock?viewerEndFits(visitorEnd,viewerClock.end):null;
   return {
    start:{occurrence:startOccurrence,...civilClockAt(start,zone)},
    end:{occurrence:endOccurrence,...civilClockAt(end,zone)},
    elapsedMinutes,...(durationCheck?{durationCheck}:{}),...(readyCheck?{readyCheck}:{}),
    ...(viewerClock?{viewerClock}:{}),
+   ...(viewerStartCheck?{viewerStartCheck}:{}),...(viewerEndCheck?{viewerEndCheck}:{}),
   };
  }));
 }
@@ -86,6 +89,14 @@ function summarizeRepeatedPairPlan(alternatives,{minimumMinutes,ready}){
  const durationCount=usable.filter(row=>row.durationCheck?.status==='meets-minimum').length;
  const both=usable.filter(row=>row.readyCheck?.status==='at-or-after-ready'&&row.durationCheck?.status==='meets-minimum').length;
  return {usable:usable.length,ready:readyCount,duration:durationCount,both};
+}
+
+/** Compare two optional viewer windows on each single hypothetical interval, without choosing it. */
+function summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd){
+ if(!alternatives||!visitorWindow||!visitorEnd)return null;
+ const usable=alternatives.filter(row=>row.viewerClock);
+ const count=usable.filter(row=>row.viewerStartCheck?.status==='inside-start-window'&&row.viewerEndCheck?.status==='inside-end-window').length;
+ return {usable:usable.length,both:count};
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
@@ -138,11 +149,13 @@ export function reviewCandidateDates(birth,options={}){
   if(clockIssue){
    const finish={windowEnd,zone,endFold,endDayOffset};
    const ambiguous=clockIssue==='clock-ambiguous';
-   const alternatives=ambiguous&&!endFold?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,{minimumMinutes:plan.minimumMinutes,ready,viewerZone}):null;
+   const alternatives=ambiguous&&!endFold?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,{minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}):null;
    const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
+   const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
    return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
     ...(ambiguous?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone,resolvedFinishForStartOptions(date,finish))}:{}),
-    ...(alternatives?{repeatedWindowPairs:alternatives}:{}),...(repeatedPairPlan?{repeatedPairPlan}:{})};
+    ...(alternatives?{repeatedWindowPairs:alternatives}:{}),...(repeatedPairPlan?{repeatedPairPlan}:{}),
+    ...(repeatedViewerWindows?{repeatedViewerWindows}:{})};
   }
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   fit=dateFitForClockReadiness(fit,ready,utc);

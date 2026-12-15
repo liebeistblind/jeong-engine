@@ -207,3 +207,20 @@ test('Separate second-zone labels cannot turn an impossible New York rollback pa
   ]);
  }
 });
+
+test('Both second-zone windows must be satisfied by the same feasible rollback interval',()=>{
+ const date='2024-11-03';
+ const input={zone:'America/New_York',viewerZone:'Asia/Seoul',time:'01:30',windowEnd:'01:45',
+  viewerStartFrom:'15:25',viewerStartUntil:'15:35',viewerEndFrom:'14:40',viewerEndUntil:'14:50'};
+ const miss=reviewCandidateDates(null,one(date,input)).rows[0];
+ const hit=reviewCandidateDates(null,one(date,{...input,viewerEndFrom:'15:40',viewerEndUntil:'15:50'})).rows[0];
+ assert.deepEqual(miss.repeatedViewerWindows,{usable:3,both:0});
+ assert.deepEqual(hit.repeatedViewerWindows,{usable:3,both:1});
+ assert.equal(miss.repeatedWindowPairs[2].viewerStartCheck,undefined);
+ assert.equal(miss.repeatedWindowPairs[2].viewerEndCheck,undefined);
+ assert.equal(hit.repeatedWindowPairs[3].viewerStartCheck.status,'inside-start-window');
+ assert.equal(hit.repeatedWindowPairs[3].viewerEndCheck.status,'inside-end-window');
+ for(const row of [miss,hit]){
+  assert.equal(row.fit.status,'confirm-clock');assert.equal(row.utc,null);assert.equal(row.window,null);assert.equal(row.viewerClock,null);
+ }
+});

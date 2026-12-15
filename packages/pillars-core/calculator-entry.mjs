@@ -4131,9 +4131,15 @@ function dateFitTrace(row){
     'No possible interval meets the minimum duration.';
    const summary=node('p',text,'marker-lens');summary.dataset.dateRepeatedPairPlan='';options.append(summary);
   }
+  if(row.repeatedViewerWindows){
+   const {usable,both}=row.repeatedViewerWindows;
+   const summary=node('p',both?'Both second-zone windows are met in '+both+' of '+usable+' possible intervals.':
+    'No single possible interval meets both second-zone windows.','marker-lens');
+   summary.dataset.dateRepeatedViewerWindows='';options.append(summary);
+  }
   const list=node('ul');
   const caption=clock=>(clock.occurrence==='earlier'?'Earlier':'Later')+' '+dateClockLabel(clock);
-  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock} of row.repeatedWindowPairs){
+  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck} of row.repeatedWindowPairs){
    const item=node('li','Start: '+caption(start)+'; finish: '+caption(end)+'. ');
    item.dataset.dateRepeatedPair=start.occurrence+'-'+end.occurrence;
    item.append(elapsedMinutes===null?'No window: the finish does not follow the start.':'Elapsed: '+elapsedMinutes+' minutes.');
@@ -4150,6 +4156,12 @@ function dateFitTrace(row){
    if(viewerClock){
     const possible=node('p','Possible window in '+viewerClock.zone+': '+dateClockLabel(viewerClock.start)+' to '+dateClockLabel(viewerClock.end)+'.','marker-lens');
     possible.dataset.datePairViewerClock=viewerClock.zone;item.append(possible);
+    for(const [endpoint,check] of [['start',viewerStartCheck],['end',viewerEndCheck]]){
+     if(!check)continue;
+     const inside=check.status==='inside-'+endpoint+'-window';
+     const line=node('p','Second-zone '+endpoint+': '+(inside?'inside':'outside')+' your requested window.','marker-lens');
+     line.dataset.datePairViewerCheck=endpoint;line.dataset.windowFit=check.status;item.append(line);
+    }
    }
    list.append(item);
   }
