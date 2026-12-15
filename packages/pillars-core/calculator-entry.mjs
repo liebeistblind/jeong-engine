@@ -1216,7 +1216,7 @@ function renderDaeun(info,zone,input,studyOnly){
    const selected=info.periods.find(p=>String(p.order)===choice.value);
    if(selected)selectTimingDaeunReference(info.direction,selected.order);
   });
-  controls.append(useReference);
+  if(toolView==='timing')controls.append(useReference);
   const view=node('div',null,'hidden-pillars daeun-period-detail');
   view.setAttribute('role','region');
   view.setAttribute('aria-label','Selected Daeun comparison');
@@ -1756,7 +1756,7 @@ function renderIlun(info,input){
  const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
  get('ilun-context').textContent=info.pillar.pillar+' · '+info.date+' '+info.time+' ('+info.zone+') · '+boundary+
   (info.timeMode==='local-noon'?' · Local noon used because no time was entered.':'.');
- renderDailySignal(info.signal,get('ilun-pillar-fields'));
+ if(toolView==='timing')renderDailySignal(info.signal,get('ilun-pillar-fields'));
  renderObservedPillarFields(info.pillar,info.fields,get('ilun-pillar-fields'));
  const related=get('ilun-aligned-periods');
  related.hidden=false;
@@ -1768,14 +1768,15 @@ function renderIlun(info,input){
   };
   add('Seun cycle '+when.seun.year,when.seun.pillar.pillar);
   add('Wolun month '+when.wolun.ordinal,when.wolun.pillar.pillar+' · '+when.wolun.startTerm+' → '+when.wolun.endTerm);
-  related.append(container,node('p','These are the intervals containing the Ilun observation above. They do not replace manual Seun or Wolun selections.'),alignedNatalComparison(input));
+  related.append(container,node('p','These are the intervals containing the Ilun observation above. They do not replace manual Seun or Wolun selections.'));
+  if(toolView==='timing')related.append(alignedNatalComparison(input));
  } catch (error) {
   related.append(node('p','The year and month for this observation are unavailable: '+error.message));
  }
  const slot=get('ilun-periods');
  renderPeriodCheonbok(info,get('ilun-marker'));
  renderPeriodRows(info,slot,'daily','periodSign');
- get('ilun-endpoint-study').append(timingEndpointComparison(input));
+ if(toolView==='timing')get('ilun-endpoint-study').append(timingEndpointComparison(input));
  get('ilun-layer').hidden=false;
 }
 
@@ -3535,7 +3536,6 @@ function expandAnalysisTarget(hash,{focus=false,scroll=false}={}){
  if(focus)target.querySelector('summary').focus({preventScroll:true});
  if(scroll)target.scrollIntoView({block:'start'});
 }
-const relationshipJump=get('relationship-jump');
 function followAnalysisLink(event){
  const href=event.target.closest('a')?.getAttribute('href');
  if(!analysisTargets.has(href)||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
@@ -3544,11 +3544,25 @@ function followAnalysisLink(event){
  expandAnalysisTarget(href,{focus:true,scroll:true});
 }
 analysisTools.addEventListener('click',followAnalysisLink);
-relationshipJump.addEventListener('click',followAnalysisLink);
-window.addEventListener('hashchange',()=>expandAnalysisTarget(location.hash,{scroll:true}));
+const movedCalculatorSections=new Map([
+ ['#relationship-panel','relationship.html#relationship-panel'],
+ ['#date-review-panel','date-selection.html#date-review-panel'],
+ ['#layered-timing-panel','timing.html#layered-timing-panel'],
+ ['#ilun-endpoint-study','timing.html#ilun-endpoint-study'],
+ ['#ilun-activation','timing.html#ilun-activation'],
+]);
+function forwardOldCalculatorLink(){
+ const moved=toolView==='calendar'&&movedCalculatorSections.get(location.hash);
+ if(!moved)return false;
+ location.replace(new URL(moved,location.href));
+ return true;
+}
+window.addEventListener('hashchange',()=>{
+ if(!forwardOldCalculatorLink())expandAnalysisTarget(location.hash,{scroll:true});
+});
 
 function update(){
- analysisTools.hidden=true;relationshipJump.hidden=true;
+ analysisTools.hidden=true;
  dateReviewPanel.hidden=true;clearDateReview();
  relationshipPanel.hidden=true;resetRelationship();
  analysisPanel.hidden=true;resetTimingAnalysis();
@@ -3603,12 +3617,11 @@ function update(){
   renderNatalBasics(result);
   const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
   dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput};
-  analysisPanel.hidden=false;
+  analysisPanel.hidden=toolView!=='timing';
   get('relationship-chart-a').textContent='Chart A: '+chartInput.birthDate+' in '+result.zone+' (last calculated).';
-  relationshipPanel.hidden=false;
+  relationshipPanel.hidden=toolView!=='relationship';
   if(!dateReviewZoneIsSeparate)dateReviewForm.elements.zone.value=result.zone;
-  dateReviewPanel.hidden=false;
-  analysisTools.hidden=false;relationshipJump.hidden=false;
+  dateReviewPanel.hidden=toolView!=='date-selection';
   if(dailyBirthDate!==chartInput.birthDate||!dailyMonth.value){dailyBirthDate=chartInput.birthDate;dailyMonth.value=chartInput.birthDate.slice(0,7);dailySelectedDate=null;}
   showDailyCalendar();get('daily-calendar-layer').hidden=false;
   get('birth-date').value=input.birthDate;
@@ -3691,7 +3704,9 @@ form.addEventListener('submit',event=>{
  if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
 });
 form.querySelector('button[type="submit"]').disabled=false;
-if(toolView==='relationship'&&!get('birth-date').value){
+if(forwardOldCalculatorLink()){
+ // Canonical route opens with blank inputs; private birth details are never transferred.
+}else if(toolView==='relationship'&&!get('birth-date').value){
  relationshipPanel.hidden=false;relationshipPanel.open=true;
  get('relationship-chart-a').textContent='Enter and calculate Chart A to begin.';
 }else if(toolView==='date-selection'&&!get('birth-date').value){
