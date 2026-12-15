@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {namingChartContrast} from './naming-chart-contrast.mjs';
+import {namingChartContrast,namingFitExamples} from './naming-chart-contrast.mjs';
 test('One declared name, two fictional birth charts, and two different anchor checks',()=>{
  const {name,examples:[a,b]}=namingChartContrast();
  assert.equal(name,'Mina');
@@ -11,4 +11,14 @@ test('One declared name, two fictional birth charts, and two different anchor ch
  assert.deepEqual([a.view.dayStem.phase,b.view.dayStem.phase],['Water','Fire']);
  assert.deepEqual([a.view.monthBranch.phase,b.view.monthBranch.phase],['Wood','Fire']);
  assert.deepEqual([a.view.sounds[0].dayStemRelation,b.view.sounds[0].dayStemRelation],['forward-restraint','reverse-generation']);
+});
+
+test('Familiar names differ for one stated goal, not a universal grade',()=>{
+ const {birth,dayStem,monthBranch,candidates:[a,b]}=namingFitExamples();
+ assert.equal(birth.birthDate,'1994-03-18');
+ assert.deepEqual([dayStem.phase,monthBranch.phase],['Water','Wood']);
+ assert.deepEqual([a.name,a.row.phase,a.row.dayStemRelation,a.row.monthBranchRelation,a.meetsExampleGoal],
+  ['Sam','Metal','forward-generation','forward-restraint',true]);
+ assert.deepEqual([b.name,b.row.phase,b.row.dayStemRelation,b.row.monthBranchRelation,b.meetsExampleGoal],
+  ['Max','Earth','forward-restraint','reverse-restraint',false]);
 });

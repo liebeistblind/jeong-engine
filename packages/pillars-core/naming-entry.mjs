@@ -3,7 +3,7 @@ import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
 import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
-import {namingChartContrast} from './naming-chart-contrast.mjs';
+import {namingChartContrast,namingFitExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
@@ -413,6 +413,24 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  box.append(el('p','These are rule-based relationships to two chart anchors, not a favorable-element determination or a name recommendation.'));
  return box;
 }
+const fitSample=document.getElementById('naming-fit-examples');
+fitSample.addEventListener('toggle',()=>{
+ if(!fitSample.open||fitSample.childElementCount>1)return;
+ const {birth,dayStem,monthBranch,candidates}=namingFitExamples();
+ fitSample.append(el('p','Fictional chart: '+birth.birthDate+' at '+birth.birthTime+' in Seoul. Day Stem: '+dayStem.phase+'; Month Branch: '+monthBranch.phase+'.'),
+  el('p','Try one narrow goal: a name sound phase that generates the Day Stem phase in this model. These examples use sound only, without guessing a meaning.'));
+ const rows=el('ul');
+ for(const {name,sound,row,meetsExampleGoal} of candidates){
+  const item=el('li');
+  item.dataset.namingFitExample=name.toLowerCase();
+  item.append(el('strong',name+' · '+sound+' · '+row.phase),
+   el('p',meetsExampleGoal?'Fits this example goal.':'Does not fit this example goal.'),
+   el('p','Day Stem: '+describeNamingLink(row.phase,dayStem,row.dayStemRelation)),
+   el('p','Month Branch: '+describeNamingLink(row.phase,monthBranch,row.monthBranchRelation)));
+  rows.append(item);
+ }
+ fitSample.append(rows,el('p','Notice that Sam fits the Day Stem goal but also restrains the Month Branch. Meeting one goal is not a verdict on the name. A different chart or goal can change the comparison.'));
+});
 const sample=document.getElementById('naming-chart-contrast');
 sample.addEventListener('toggle',()=>{
  if(!sample.open||sample.childElementCount>1)return;
