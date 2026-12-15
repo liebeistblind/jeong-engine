@@ -3269,7 +3269,7 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
  return details;
 }
 
-function showRelationshipReading(view){
+function showRelationshipReading(view,temperature){
  const block=node('section',null,'relationship-reading');block.id='relationship-reading';
  const {examples,scope,context,connection}=view;
  const both=examples.warmth&&examples.adjustment;
@@ -3279,6 +3279,14 @@ function showRelationshipReading(view){
   connection==='same-position-pair'?'The same two pillars suggest different questions in their stems and branches.':
   both?'The two examples come from different chart positions. Keep those situations separate.':
   'Use this as a way to think about the relationship, not as a description of either person.'));
+ const labels={mixed:'Mixed cues', 'warm-cues':'Warmth cues', 'adjustment-cues':'Adjustment cues',
+  quiet:'No supported cues',unresolved:'Still open'};
+ const tone=node('p',null,'marker-lens');
+ tone.dataset.relationshipOverviewTemperature=temperature.tone;
+ tone.append(node('strong','Relationship temperature: '+labels[temperature.tone]+'.'),
+  temperature.complete?' Based on the checked rules, not a compatibility grade.':
+   ' '+temperature.known+' of '+temperature.total+' sign checks resolved. Unchecked is not a negative result.');
+ block.append(tone);
  const cards=node('div',null,'relationship-reading-cards');
  for(const [lane,label,empty] of [['warmth','Where cooperation may come easier','No cooperation cue in the confirmed checks.'],
      ['adjustment','Where to leave room for adjustment','No adjustment cue in the confirmed checks.']]){
@@ -3326,7 +3334,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(showRelationshipReading(relationshipReading(r)),evidence);
+   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature),evidence);
   }
   evidence.append(showRelationshipTemperature(r.temperature,a,b),node('h3','Day Stem roles in both directions'));
   const bridge=displayRelationshipPhaseBridge(r.roles);
