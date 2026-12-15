@@ -67,6 +67,26 @@ node packages/pillars-core/examples/compare-personal-evidence.mjs
 
 The synthetic example emits JSON without reading personal data. It shows a daily Ten God and sign-rule change at one birth position, a new observation-specific group that requires the active decade and month, an unchanged relationship Ten God after the original sign-rule match ends, and a date's added monthly evidence without a change to practical fit.
 
+### Request a birth-year decade direction
+
+Timing accepts an explicit `direction: 'birth-rule'` option when the supplied birth record also contains a traditional `daeunSex` rule input. This is not a substitute for an unknown birth clock. The result separates the confirmed year-stem rule from the active decade. The explicit `forward` and `reverse` modes still use the selected direction; leaving the option absent still skips the decade.
+
+~~~js
+import { analyzeTimingLayers } from './packages/pillars-core/timing-analysis.mjs';
+
+const birth = {
+  birthDate: '1994-03-18',
+  birthTime: '10:10',
+  zone: 'Asia/Seoul',
+  daeunSex: 'male',
+};
+const observation = { date: '2024-07-07', zone: 'Asia/Seoul' };
+const { layers } = analyzeTimingLayers(birth, observation, { direction: 'birth-rule' });
+console.log(layers.daeun.directionBasis, layers.daeun.observationPeriod);
+~~~
+
+If the local birth date spans Ipchun and the birth clock is unknown, the result can show the available year stems and their opposite directions without choosing either one. If the direction is common to all possible charts, it can still be known while the active decade is withheld. In the Relationship API, `daeunDirections.a` and `daeunDirections.b` opt in independently and each rule input belongs to its own chart. A manual direction or an unavailable clock in one chart does not change the other chart.
+
 ## Updating a rule or fixing a calculation
 
 1. **Describe the change.** Cite the passage or reference value, pin the affected profile, and classify the change as correction, alternate school, editorial revision, or research hypothesis.
