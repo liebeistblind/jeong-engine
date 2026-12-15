@@ -52,3 +52,34 @@ test('Past and future traces align around each of the twelve starts, including m
   assert.equal(result.roleTransition.status,'ambiguous-day-stem');
  }
 });
+
+test('A joint annual/monthly boundary returns personal role evidence rather than a calendar-only label',()=>{
+ const get=(natal,observation)=>analyzeTimingLayers(natal,observation).enteredSolarTransitions.wolun;
+ const date={date:'2024-02-04',time:'17:28'};
+ const first=get(birth,date).annualMonthlyRoleContext;
+ const second=get({...birth,birthDate:'1994-03-19'},date).annualMonthlyRoleContext;
+ assert.equal(first.dayStem,'Gye');
+ assert.equal(second.dayStem,'Gap');
+ assert.equal(first.slots.visible.change,'relation-basis-changed');
+ assert.deepEqual(first.slots.visible.changedHorizons,['seun','wolun']);
+ assert.equal(first.slots.visible.after.roles.seun.stem,second.slots.visible.after.roles.seun.stem);
+ assert.equal(first.slots.visible.after.roles.seun.id,'hurting-officer');
+ assert.equal(second.slots.visible.after.roles.seun.id,'peer');
+ assert.notDeepEqual(first.slots.principal.after.roles,second.slots.principal.after.roles);
+ const unsettled=get({...birth,birthTime:'',dayRule:'late-rat'},date).annualMonthlyRoleContext;
+ assert.deepEqual(unsettled,{status:'ambiguous-day-stem',dayStem:null,slots:null});
+});
+
+test('An isolated monthly shift can change exact evidence without changing its wider relation',()=>{
+ const view=analyzeTimingLayers(birth,{date:'2024-07-18',time:'12:00'}).enteredSolarTransitions.wolun;
+ assert.equal(view.annualContext.status,'unchanged');
+ const {visible,principal}=view.annualMonthlyRoleContext.slots;
+ assert.deepEqual(visible.changedHorizons,['wolun']);
+ assert.deepEqual(visible.before.roles.seun,visible.after.roles.seun);
+ assert.equal(visible.before.roles.wolun.id,'direct-resource');
+ assert.equal(visible.after.roles.wolun.id,'indirect-resource');
+ assert.equal(visible.change,'exact-role-basis-changed');
+ assert.equal(principal.before.status,'different-relations');
+ assert.equal(principal.after.status,'same-relation');
+ assert.equal(principal.change,'alignment-changed');
+});

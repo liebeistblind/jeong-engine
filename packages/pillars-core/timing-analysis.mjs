@@ -6,7 +6,7 @@ import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 import {dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
 
-export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@5';
+export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@6';
 const positions=['year','month','day','hour'];
 const axes=['stem','branch'];
 
@@ -338,6 +338,36 @@ function concurrentSolarTransition(anchors,beforeLayers,afterLayers){
  };
 }
 
+// Compare exactly the same stem slot in the two solar horizons. A retained
+// relation can be supported by a different Ten God; do not equate that with
+// either a repeated exact role or a change of the broader relation.
+function annualMonthlyRoleContext(reading,before,after){
+ const get=(clock)=>Object.fromEntries(['seun','wolun'].map(level=>[level,timingRoleTrace(reading,clock[level].pillar)]));
+ const a=get(before),b=get(after);
+ const {dayStem,status}=a.seun;
+ if(!dayStem)return {status,dayStem:null,slots:null};
+ const describe=(pair,slot)=>{
+  const roles=Object.fromEntries(['seun','wolun'].map(level=>{
+   const role=pair[level][slot];
+   return [level,role?{id:role.id,relation:role.relation,stem:role.target.stem}:null];
+  }));
+  const {seun,wolun}=roles;
+  if(!seun||!wolun)return {status:'unavailable',roles};
+  return {status:seun.id===wolun.id?'same-role':seun.relation===wolun.relation?'same-relation':'different-relations',roles};
+ };
+ const slots=Object.fromEntries(['visible','principal'].map(slot=>{
+  const first=describe(a,slot),second=describe(b,slot);
+  const changedHorizons=['seun','wolun'].filter(level=>first.roles[level]?.id!==second.roles[level]?.id);
+  const compare=({roles},field)=>['seun','wolun'].map(level=>roles[level]?.[field]);
+  const changesInRelations=compare(first,'relation').some((value,index)=>value!==compare(second,'relation')[index]);
+  const change=first.status==='unavailable'||second.status==='unavailable'?'unavailable':
+   first.status!==second.status?'alignment-changed':changesInRelations?'relation-basis-changed':
+   changedHorizons.length?'exact-role-basis-changed':'retained';
+  return [slot,{before:first,after:second,changedHorizons,change}];
+ }));
+ return {status:'compared',dayStem,slots};
+}
+
 /** Compare the chronologically earlier and later sides of one solar boundary. */
 function solarTransitionAt(reading,anchors,level,atUtc,beforeClock,afterClock){
  const a=beforeClock?.[level],b=afterClock?.[level];
@@ -354,6 +384,7 @@ function solarTransitionAt(reading,anchors,level,atUtc,beforeClock,afterClock){
  const roleTransition=periodRoleTransition(reading,a.pillar,b.pillar);
  return {status:'compared',atUtc,before:a.pillar,after:b.pillar,positions:changes,annualContext,
   roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition),
+  annualMonthlyRoleContext:annualMonthlyRoleContext(reading,beforeClock,afterClock),
   branchGroupTransition:branchGroupTransition(anchors,a.pillar,b.pillar),
   concurrentSolarTransition:concurrentSolarTransition(anchors,beforeClock,afterClock)};
 }
