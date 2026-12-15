@@ -5854,6 +5854,46 @@ function showPairedOccupiedDays(view,zone){
  return details;
 }
 
+function showOccupiedSolarPeriods(view){
+ if(!view)return null;
+ const scope=Object.keys(view.levels).filter(level=>{
+  const row=view.levels[level];
+  return view.changesInside.includes(level)||Boolean(row.first.elapsed)!==Boolean(row.second.elapsed);
+ });
+ if(!scope.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.pairedSolarElapsed='';
+ details.append(node('summary','How long each solar pillar is in effect'),
+  node('p','Seun and Wolun describe the same elapsed window at different scales. Do not add their durations together. The finish is excluded.','marker-lens'));
+ const reasons={
+  'outside-supported-range':'Solar timing is outside the supported range.',
+  'clock-unresolved':'The finish clock is unresolved.',
+  'start-clock-unresolved':'The start clock is unresolved.',
+  'outside-plan':'The date is outside the plan.',
+  'not-checked':'A completed window was not checked.',
+  'transition-unresolved':'The change within the window was not resolved.',
+ };
+ const clip=ms=>ms%60000===0?(ms/60000)+' min':(ms/1000)+' sec';
+ for(const level of scope){
+  const group=node('section');group.dataset.pairedSolarLevel=level;
+  group.append(node('h5',timingLabels[level]));
+  for(const [side,label] of [['first','First window'],['second','Second window']]){
+   const data=view.levels[level][side],block=node('div');block.dataset.pairedSolarSide=side;
+   block.append(node('p',label,'marker-lens'));
+   if(!data.elapsed){block.append(node('p',reasons[data.status],'marker-lens'));group.append(block);continue;}
+   const list=node('ul');
+   for(const {pillar,elapsedMs} of data.elapsed.byPillar){
+    const item=node('li',pillar+': '+clip(elapsedMs));
+    item.dataset.solarElapsedPillar=pillar;item.dataset.elapsedMs=String(elapsedMs);list.append(item);
+   }
+   block.append(list);group.append(block);
+  }
+  details.append(group);
+ }
+ const guide=node('a','Compare a window that crosses Start of Spring','theory-link');
+ guide.href='date-review-guide.html#solar-duration-by-pillar';
+ details.append(guide);return details;
+}
+
 function showPairedDateRules(review){
  const options=review.rows.filter(row=>row.layers);
  if(options.length<2)return null;
@@ -5884,6 +5924,7 @@ function showPairedDateRules(review){
    const scaleEvidence=showPairedDateCueScales(pair.cueCoverage);
    if(scaleEvidence)output.append(scaleEvidence);
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
+   const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
     card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
