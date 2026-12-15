@@ -1,3 +1,4 @@
+import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
 import {chart,civilClockAt,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
@@ -205,7 +206,10 @@ export function reviewCandidateDates(birth,options={}){
   if(!reading)return {...dated,status:'reviewed'};
   const readLevel=(level,pillar)=>{
    const positions=timingPeriodEvidenceFor(reading,pillar),roleTrace=timingRoleTrace(reading,pillar);
-   return {layer:{pillar,evidence:positions[position]},outlook:timingOutlookForLayer(level,{pillar,positions,roleTrace,status:'at-candidate'})};
+   const active={pillar,positions,roleTrace,status:'at-candidate'};
+   const rolePairs=timingNatalRoleContextFor(reading,{[level]:active},null).contextualRolePairs[level];
+   const contextualRoles=rolePairs?.filter(pair=>pair.position===position)??null;
+   return {layer:{pillar,evidence:positions[position],contextualRoles},outlook:timingOutlookForLayer(level,active)};
   };
   const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
   const contextualWindow=compareDateWindow(date,clock,timing,window);
