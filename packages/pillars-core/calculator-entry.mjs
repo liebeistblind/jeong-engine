@@ -191,7 +191,13 @@ function renderBirthHourPossibilities(chartInput){
    if(result.clockBasis==='mean-solar')output.append(node('p','The declared longitude applies to these hypothetical clocks, not to the unresolved birth chart.','marker-lens'));
    for(const candidate of result.candidates){
     const group=node('details',null,'tg-trace');group.dataset.hourCandidate=candidate.hour.pillar;
-    group.append(node('summary',candidate.hour.pillar+' · '+candidate.windows.length+(candidate.windows.length===1?' clock window':' clock windows')));
+    const summary=node('summary',candidate.hour.pillar+' · '+candidate.windows.length+(candidate.windows.length===1?' clock window':' clock windows'));
+    if(candidate.varyingPillars.length){
+     const names=candidate.varyingPillars.map(key=>key[0].toUpperCase()+key.slice(1));
+     const label=new Intl.ListFormat('en').format(names)+(names.length===1?' Pillar varies':' Pillars vary');
+     summary.append(' (',node('span',label), ')');
+    }
+    group.append(summary);
     const windows=node('ul');
     for(const row of candidate.windows){
      const li=node('li');

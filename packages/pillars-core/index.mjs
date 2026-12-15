@@ -1017,7 +1017,10 @@ export function birthHourPossibilitiesFor(input){
   candidates.set(hour.pillar,candidate);
  }
  return {profile:'jeong-feasible-birth-hour@1',date:place.birthDate,zone:place.zone??'Asia/Seoul',
-  clockBasis,validLabels,occurrences,candidates:[...candidates.values()]};
+  clockBasis,validLabels,occurrences,candidates:[...candidates.values()].map(candidate=>({
+   ...candidate,
+   varyingPillars:['year','month','day'].filter(level=>new Set(candidate.windows.map(row=>row.pillars[level].pillar)).size>1),
+  }))};
 }
 
 export function chart(input){

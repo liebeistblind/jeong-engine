@@ -63,3 +63,15 @@ test('Lord Howe has a half-hour repeated window and a half-hour skipped window',
  assert.throws(()=>chart({...sample('2024-10-06',zone),birthTime:'02:15'}),/did not occur/);
  assert.doesNotThrow(()=>chart({...sample('2024-10-06',zone),birthTime:'02:30'}));
 });
+
+test('One Hour Pillar can straddle Ipchun while Year and Month are unresolved',()=>{
+ const natal=sample('2027-02-04');
+ const result=birthHourPossibilitiesFor(natal);
+ const chuk=result.candidates.find(c=>c.hour.pillar==='Eul Chuk');
+ assert.deepEqual(chuk.varyingPillars,['year','month']);
+ assert.deepEqual(chuk.windows.map(({first,last,pillars})=>[first,last,pillars.year.pillar,pillars.month.pillar]),[
+  ['01:00','01:46','Byeong O','Sin Chuk'],['01:47','02:59','Jeong Mi','Im In'],
+ ]);
+ assert.equal(chart(natal).pillars,null);
+ assert.ok(birthHourPossibilitiesFor(sample('2000-01-07')).candidates.every(c=>c.varyingPillars.length===0));
+});
