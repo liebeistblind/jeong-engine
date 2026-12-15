@@ -4,6 +4,11 @@ import {timingCueLane} from './timing-outlook.mjs';
 export const DAILY_SIGNAL_PROFILE='jeong-ilun-visible-activation@1';
 const positions=['year','month','day','hour'];
 const axes=['stem','branch'];
+function activeCueGroup(matches){
+ const lanes=new Set(matches.map(rule=>timingCueLane(rule.id)));
+ const coordination=lanes.has('coordination'),adjustment=lanes.has('adjustment');
+ return coordination?(adjustment?'both':'coordinationOnly'):(adjustment?'adjustmentOnly':'otherOnly');
+}
 
 /** Summarize known inputs without assigning a value to an unknown check. */
 export function summarizeDailyChecks(checks){
@@ -29,9 +34,7 @@ export function dailySignalFor(natal,period){
  const footprint={coordinationOnly:0,adjustmentOnly:0,both:0,otherOnly:0};
  for(const row of checks){
   if(row.status!=='active')continue;
-  const lanes=new Set(row.matches.map(rule=>timingCueLane(rule.id)));
-  const coordination=lanes.has('coordination'),adjustment=lanes.has('adjustment');
-  footprint[coordination?(adjustment?'both':'coordinationOnly'):(adjustment?'adjustmentOnly':'otherOnly')]++;
+  footprint[activeCueGroup(row.matches)]++;
  }
  return {profile:DAILY_SIGNAL_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,...summarizeDailyChecks(checks),footprint,checks};
 }
@@ -53,7 +56,9 @@ export function compareDailySignals(a,b){
    const changedRules=beforeIds.join('/')!==afterIds.join('/');
    if(changedRules||row.observed!==other.observed){
     const evidence=entry=>({natal:entry.natal,observed:entry.observed,rules:entry.matches});
-    changedAtBoth.push({position,axis,changedRules,a:evidence(row),b:evidence(other)});
+    const a=activeCueGroup(row.matches),b=activeCueGroup(other.matches);
+    changedAtBoth.push({position,axis,changedRules,a:evidence(row),b:evidence(other),
+     ...(a===b?{}:{cueGroupChange:{a,b}})});
    }
   }
   return {position,axis,status:first?(second?'at-both':'only-a'):(second?'only-b':'neither')};

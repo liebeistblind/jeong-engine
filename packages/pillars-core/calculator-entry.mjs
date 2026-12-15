@@ -1501,6 +1501,11 @@ function dailySignalChange(view){
   for(const p of view.changedAtBoth){
    const row=node('li',positionName(p.position)+' '+p.axis+(p.changedRules?' has different matching rules.':' has different signs under the same rule.'));
    row.dataset.sameLocation=p.position+'-'+p.axis;
+   if(p.cueGroupChange){
+    const labels={coordinationOnly:'coordination only',adjustmentOnly:'adjustment only',
+     both:'coordination and adjustment together',otherOnly:'other structural evidence only'};
+    row.append(node('p','A: '+labels[p.cueGroupChange.a]+'; B: '+labels[p.cueGroupChange.b]+'. This location still counts once at each observation.','marker-lens'));
+   }
    for(const [slot,item] of [['A',p.a],['B',p.b]]){
     const line=node('p',slot+': '+item.natal+' / '+item.observed+'; ','marker-lens');
     for(const [i,rule] of item.rules.entries()){

@@ -146,3 +146,18 @@ test('The active locations split into exclusive rule groups without filling an u
  assert.equal(partial.activated,2);
  assert.deepEqual(partial.footprint,{coordinationOnly:1,adjustmentOnly:1,both:0,otherOnly:0});
 });
+
+test('Daily endpoints can change cue group without changing the active positions or their count',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const observe=date=>({date:'2024-02-'+date});
+ const view=(a,b,timed=birth)=>compareTimingEndpoints(timed,observe(a),observe(b)).dailySignal;
+ const change=(r,position)=>r.changedAtBoth.find(row=>row.position===position)?.cueGroupChange;
+ const r=view('01','10');
+ assert.equal(r.delta,0);
+ assert.deepEqual(r.shared,{checked:8,matchedA:3,matchedB:3,both:3,onlyA:0,onlyB:0,neither:5});
+ assert.equal(change(r,'year'),undefined);
+ assert.deepEqual(change(r,'month'),{a:'coordinationOnly',b:'adjustmentOnly'});
+ assert.deepEqual(change(view('10','01'),'month'),{a:'adjustmentOnly',b:'coordinationOnly'});
+ assert.deepEqual(change(view('02','20'),'hour'),{a:'both',b:'adjustmentOnly'});
+ assert.equal(change(view('02','20',{...birth,birthTime:''}),'hour'),undefined);
+});
