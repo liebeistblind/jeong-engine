@@ -5,6 +5,20 @@ export const RELATIONSHIP_CUE_COVERAGE_PROFILE='jeong-pair-axis-cue-coverage@1';
 const warmth=new Set(['stem-combination','six-harmony','half-combination']);
 const adjustment=new Set(['stem-clash','six-clash','six-harm','six-break','mutual-punishment','self-punishment','punishment-pair']);
 
+const cueLane=id=>warmth.has(id)?'warmth':adjustment.has(id)?'adjustment':null;
+
+/** Compact lane flags for the same roster used by the confirmed reading. */
+export function relationshipCueFlags(structural){
+ let flags=0;
+ for(const {id} of structural){
+  const lane=cueLane(id);
+  if(lane==='warmth')flags|=1;
+  if(lane==='adjustment')flags|=2;
+  if(flags===3)break;
+ }
+ return flags;
+}
+
 /** Localize mixed evidence without changing temperature or making a weighted judgment. */
 function mixedLocations(pairs){
  const atSameAxis=[],acrossAxes=[];
@@ -45,7 +59,7 @@ export function relationshipTemperature(pairs){
   known++;
   const active=new Set();
   for(const {id,label} of row.structural){
-   const lane=warmth.has(id)?'warmth':adjustment.has(id)?'adjustment':null;
+   const lane=cueLane(id);
    if(!lane)continue;
    active.add(lane);
    const key=JSON.stringify([axis,id,...[row.left,row.right].sort()]);

@@ -63,3 +63,15 @@ test('Two unresolved clocks retain valid whole charts across a spring gap and a 
  assert.ok(!expected.has(text({warmth:8,adjustment:11,both:0})));
  assert.deepEqual(new Set(relationshipCuePossibilities(first,second).outcomes.map(text)),expected);
 });
+
+test('Two Late Rat clocks use the same count roster and retain each simultaneous cue once',()=>{
+ const first={birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const second={...first,birthDate:'1994-05-10'};
+ const result=relationshipCuePossibilities(first,second);
+ const hours=[...Array.from({length:12},(_,i)=>String(i*2).padStart(2,'0')+':00'),'23:20'];
+ const expected=new Set(hours.flatMap(x=>hours.map(y=>text(tuple(coverage({...first,birthTime:x},{...second,birthTime:y}))))));
+ assert.equal(result.outcomes.length,57);
+ assert.ok(result.outcomes.some(row=>row.both>0));
+ assert.deepEqual(new Set(result.outcomes.map(text)),expected);
+ assert.deepEqual(relationshipCuePossibilities(second,first),result);
+});

@@ -3,7 +3,7 @@ import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {NATAL_INTERACTION_PROFILE,hiddenCombinationEvidence,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 
-import {relationshipTemperature} from './relationship-temperature.mjs';
+import {relationshipCueFlags,relationshipTemperature} from './relationship-temperature.mjs';
 
 export const RELATIONSHIP_PROFILE='jeong-interpersonal-evidence@1';
 const lenses=Object.freeze({
@@ -198,16 +198,24 @@ export function relationshipCuePossibilities(birthA,birthB){
  if(!a||!b)return {...base,status:'clock-coverage-unavailable',outcomes:[],blockers};
  const outcomes=new Map();
  const cache=new Map();
- const checked=(x,y,axis)=>{
-  const key=JSON.stringify([axis,x[axis][axis],y[axis][axis]]);
-  if(!cache.has(key))cache.set(key,visiblePart(x,y,axis));
-  return cache.get(key);
+ const flagsAt=(x,y,axis)=>{
+  const key=axis+':'+x[axis][axis]+':'+y[axis][axis];
+  let flags=cache.get(key);
+  if(flags===undefined){
+   flags=relationshipCueFlags(visiblePart(x,y,axis).structural);
+   cache.set(key,flags);
+  }
+  return flags;
  };
  for(const x of a)for(const y of b){
-  const pairs=x.flatMap(first=>y.map(second=>({aPosition:first.position,bPosition:second.position,
-   stem:checked(first,second,'stem'),branch:checked(first,second,'branch')})));
-  const {cueCoverage}=relationshipTemperature(pairs);
-  const tuple={warmth:cueCoverage.warmth.confirmed,adjustment:cueCoverage.adjustment.confirmed,both:cueCoverage.bothConfirmed};
+  // Count each position/axis once. Detailed cue traces are needed only for the confirmed reading.
+  const tuple={warmth:0,adjustment:0,both:0};
+  for(const first of x)for(const second of y)for(const axis of pairAxes){
+   const flags=flagsAt(first,second,axis);
+   if(flags&1)tuple.warmth++;
+   if(flags&2)tuple.adjustment++;
+   if(flags===3)tuple.both++;
+  }
   outcomes.set(JSON.stringify(tuple),tuple);
  }
  const sorted=[...outcomes.values()].sort((a,b)=>a.warmth-b.warmth||a.adjustment-b.adjustment||a.both-b.both);
