@@ -3,6 +3,16 @@ import {natalInteractionRulesFor} from './natal-interactions.mjs';
 const positions=['year','month','day','hour'];
 const horizonOrder=['daeun','seun','wolun','ilun'];
 
+/** Empty outer array: not established. An empty assignment: already natal. */
+export function observedBranchAssignments(signs,natalSigns,available){
+ const sources=horizonOrder.flatMap(level=>available[level]?[{level,sign:available[level]}]:[]);
+ let routes=[[]];
+ for(const sign of signs.filter(sign=>!natalSigns.has(sign))){
+  routes=routes.flatMap(route=>sources.filter(source=>source.sign===sign).map(source=>[...route,source]));
+ }
+ return routes.map(route=>route.sort((a,b)=>horizonOrder.indexOf(a.level)-horizonOrder.indexOf(b.level)));
+}
+
 /** A route assigns one real, simultaneously observed layer to each missing sign.
  * Duplicate observed signs are interchangeable sources, not two missing signs.
  */
@@ -32,11 +42,7 @@ export function minimumObservedBranchRoutes(known,candidates,observed){
  const groupPatterns=group=>{
   const patterns=new Map();
   for(const natalSigns of candidateSigns){
-   let routes=[[]];
-   for(const sign of group.signs.filter(sign=>!natalSigns.has(sign))){
-    routes=routes.flatMap(route=>sources.filter(source=>source.sign===sign).map(source=>[...route,source]));
-   }
-   const pattern=routes.length?routes.map(route=>route.sort((a,b)=>horizonOrder.indexOf(a.level)-horizonOrder.indexOf(b.level))):[];
+   const pattern=observedBranchAssignments(group.signs,natalSigns,available);
    const key=JSON.stringify(pattern);
    if(!patterns.has(key))patterns.set(key,{status:pattern.length===0?'not-established':pattern[0].length===0?'already-natal':'observed-routes',routes:pattern});
   }
