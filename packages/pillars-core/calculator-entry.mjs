@@ -5141,7 +5141,14 @@ function dateEndpointEvidence(window,zone){
  }else if(window.status==='unresolved'){
   view.append(node('p','No end-of-window comparison until the clock time is resolved.','marker-lens'));
  }else view.append(node('p','Traditional timing cannot be compared at both ends of this window.','marker-lens'));
- const occupied=dateOccupiedTimingEvidence(window.occupiedContext,zone);
+ const samples=window.occupiedContext;
+ const returningDay=samples&&samples.start.pillars.ilun===samples.finish.pillars.ilun&&
+  samples.cutovers.some(point=>point.levels.includes('ilun'));
+ if(returningDay){
+  const note=node('p','The day pillar matches at the two endpoints but changes inside the window. The boundary details below show the intermediate day.','marker-lens');
+  note.dataset.dateInternalDayChange='';const guide=node('a','Work through a returning day pillar','theory-link');guide.href='date-review-guide.html#returning-day-pillar';note.append(' ',guide);view.append(note);
+ }
+ const occupied=dateOccupiedTimingEvidence(samples,zone);
  if(occupied)view.append(occupied);
  if(window.occupiedContext?.cutovers?.length)view.append(renderDateWindowLocalCutovers(window.occupiedContext.cutovers,zone));
  return view;
