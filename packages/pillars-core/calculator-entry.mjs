@@ -1,7 +1,7 @@
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
-import {analyzeRelationship,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
+import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
@@ -4858,6 +4858,46 @@ function showRelationshipTiming(pairs,birthA,birthB){
  return scope;
 }
 
+function conditionalPairWindow(order,current){
+ const other=order.filter(candidate=>candidate!==current&&['a','b'].some(person=>
+  current.natal[person].possibility?.supported.length&&candidate.natal[person].possibility?.supported.length));
+ if(!other.length)return null;
+ const detail=node('details',null,'tg-trace');detail.dataset.relationshipJointOrigins='';
+ detail.append(node('summary','Could two pairs appear in the same possible birth chart?'));
+ const select=node('select');select.name='jointPairOrigin';
+ const label=node('label','Second conditional pair ','marker-select');label.append(select);
+ const placeholder=node('option','Choose another pair');placeholder.value='';select.append(placeholder);
+ for(const [i,row] of other.entries()){
+  const option=node('option',row.label+' | '+row.signs.join(' / '));option.value=String(i);select.append(option);
+ }
+ const result=node('div');
+ select.addEventListener('change',()=>{
+  result.replaceChildren();
+  if(select.value==='')return;
+  const both=compareConditionalPairOrigins(order,current,other[Number(select.value)]);
+  for(const [person,title] of [['a','Chart A'],['b','Chart B']]){
+   const {status,witnesses}=both[person];
+   if(status==='not-compared')continue;
+   const sentences={
+    'shared-natal-candidate':'Both pairs can appear in the same modeled birth chart.',
+    'separate-natal-candidates':'Each pair is individually possible, but no single modeled birth chart contains both.',
+    'one-pair-not-modeled':'At least one pair is absent from the modeled birth charts.',
+   };
+   const line=node('p',title+': '+sentences[status],'marker-lens');
+   line.dataset.jointPairSide=person;line.dataset.jointPairStatus=status;
+   if(witnesses.length){
+    const w=witnesses[0].pillars;
+    line.append(' One possible chart: '+Object.entries(w).map(([name,value])=>positionName(name)+' '+value).join(', ')+'.');
+   }
+   result.append(line);
+  }
+  result.append(node('p','No birth time was chosen. This check does not change the relationship temperature.','marker-lens'));
+ });
+ const guide=node('a','See when two possible pairs cannot coexist','theory-link');
+ guide.href='relationship-temperature.html#joint-natal-pairs';
+ const line=node('p');line.append(guide);detail.append(label,result,line);return detail;
+}
+
 function showRelationshipPairOrigins(groups){
  if(!groups.length)return null;
  const details=node('details',null,'tg-trace');details.dataset.relationshipPairOrigins='';
@@ -4906,6 +4946,7 @@ function showRelationshipPairOrigins(groups){
    seen.append(node('li','Chart A '+positionName(a.position)+' '+a.sign+' / Chart B '+positionName(b.position)+' '+b.sign));
   }
   body.append(node('p','Checked cross-chart positions:','marker-lens'),seen);
+  const joint=conditionalPairWindow(order,current);if(joint)body.append(joint);
  };
  select.addEventListener('change',render);render();
  details.append(caption,body);return details;
