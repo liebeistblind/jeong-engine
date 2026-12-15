@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.116.0 - Explain Daeun direction and weigh timing context
+
+- Set Daeun direction with the selected sex and the birth-year stem, without changing the natal pillars. Use manual direction or compare both when needed. On an unresolved boundary date, keep each year, month, direction and age range with its possible birth interval. Use an explicit unknown birth-time choice without guessing the Hour Pillar; birth time and time zone remain aligned at tablet widths.
+- Open the theory directly from Forward, Reverse, the Korean counted starting number and the separate elapsed start age. Carry the confirmed chart direction into Timing without inventing a decade when the natal month is unconfirmed.
+- Compare a daily cue with a longer period at the same confirmed natal position. Keep an immediate friction and a longer coordination cue separate, and distinguish both from relationships already present at birth. The same pair in two periods is one checked pattern, not two independent reasons.
+- In Relationship, compare which Ten Gods can occur together in one supported birth chart. Try a worked example where one possible reference Day Stem changes the reading of an otherwise unchanged target pair.
+- For repeated clocks in Date selection, project only valid whole intervals in a second time zone and check both selected windows against the same interval. No clock occurrence or real-world result is assumed.
+
 ## 0.115.0 - Distinguish repeated evidence from similar results
 
 - Timing: read the birth-sign positions and matched rules on separate sides of a cutoff. Replay both sides of Ipchun, when the year and month change together, and see which exact stem, role, or position still supports a retained theme. A similar rule across Ilun and a longer layer is not an exact repeat when one sign differs. A theme can share one stem position across adjacent horizons but owe a second position to just one of them.
