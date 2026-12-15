@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {chart as compareActivationChart} from './index.mjs';
 import assert from 'node:assert/strict';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
@@ -582,4 +583,21 @@ test('The observed decade does not count as an additional sign when its branch i
   id:'punishment-trio',label:'Complete punishment trio',signs:['In','Sa','Sin'],status:'one-modeled-layer-suffices',
   addedBy:['wolun'],neededPeriodSigns:{minimum:1,maximum:1},anchors:[{position:'month',sign:'In'}],
  });
+});
+
+test('Layered timing gives the same daily activation as the overlay for the same observed day pillar',()=>{
+ const birth={birthDate:'1998-03-18',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const date='2026-06-03',time='13:00';
+ for(const birthTime of ['10:10','']){
+  const record={...birth,birthTime};
+  const timing=analyzeTimingLayers(record,{date,time,zone:'America/New_York'});
+  const src=compareActivationChart({...record,ilunDate:date,ilunTime:time});
+  assert.equal(timing.layers.ilun.pillar.pillar,src.ilun.pillar.pillar);
+  assert.deepEqual(timing.dailyActivation,src.ilun.signal);
+  assert.equal(timing.dailyActivation.score===null,birthTime==='');
+  assert.equal(timing.dailyActivation.checks.length,8);
+ }
+ const edge=analyzeTimingLayers({...birth,birthTime:'10:10'},{date:'1901-01-01',time:'12:00'});
+ assert.equal(edge.solarCoverage,'outside-supported-range');
+ assert.equal(edge.dailyActivation.possible,8);
 });

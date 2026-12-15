@@ -2230,7 +2230,25 @@ function showTimingCueOverlap(overlap){
  return box;
 }
 
-function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow){
+function renderObservedIlunActivation(signal){
+ const box=node('div');box.id='timing-observed-ilun-activation';box.dataset.activationStatus=signal.status;
+ box.append(node('h4','Daily activation at this observation'));
+ const headline=signal.status==='complete'?signal.score+' of '+signal.possible+' locations have a structural match.':
+  signal.status==='partial'?signal.activated+' matched among '+signal.confirmed+' of '+signal.possible+
+   ' locations checked. The full count is withheld.':
+   'No confirmed birth signs are available for an activation count.';
+ box.append(node('p',headline));
+ if(signal.activated){
+  const {coordinationOnly,adjustmentOnly,both,otherOnly}=signal.footprint;
+  const items=[coordinationOnly+' coordination only',adjustmentOnly+' adjustment only',both+' with both'];
+  if(otherOnly)items.push(otherOnly+' with other structural matches only');
+  box.append(node('p',items.join('; ')+'. An overlapping location counts once.','marker-lens'));
+ }
+ const link=node('a','How the daily count works','theory-link');link.href='ilun.html#activation-score';
+ const note=node('p','This counts checked rule matches, not how good the day will be. ','marker-lens');
+ note.append(link);box.append(note);return box;
+}
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2264,7 +2282,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    details.append(note);
   }
   if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
-  if(level==='ilun')details.append(renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow));
+  if(level==='ilun')details.append(renderObservedIlunActivation(dailyActivation),renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow));
   if(!row.emphases.length)details.append(node('p',withheld[row.status]??'No confirmed role interpretation at this observation.','marker-lens'));
   for(const item of row.emphases){
    const region=node('section');region.dataset.outlookEmphasis=item.id;
@@ -2721,7 +2739,7 @@ analysisForm.addEventListener('submit',event=>{
   const offset=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:zone,timeZoneName:'shortOffset'})
    .formatToParts(new Date(utc)).find(part=>part.type==='timeZoneName')?.value;
   analysisStatus.textContent='Observation: '+date+' '+(timeMode==='local-noon'?'12:00 (local noon)':time)+
-   ' in '+zone+(offset?' ('+offset+')':'')+' ('+utc.replace('T',' ').replace('.000Z',' UTC')+'). This is not a forecast or a score.';
+   ' in '+zone+(offset?' ('+offset+')':'')+' ('+utc.replace('T',' ').replace('.000Z',' UTC')+'). The daily count describes rule evidence, not a forecast.';
   const pillars=node('dl',null,'birth-date-pair');
   for(const [level,layer] of Object.entries(reading.layers)){
    const title=timingLabels[level];
@@ -2749,7 +2767,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
