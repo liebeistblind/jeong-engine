@@ -3077,12 +3077,38 @@ function showJointRelationshipCues(a,b){
    }else{
     result.append(node('p',view.status==='same-counts-for-all'?'Every checked clock combination gives these same counts.':'Each row is possible on its own. Do not combine the highest values from different rows.','marker-lens'));
     const list=node('ul');
-    for(const row of view.outcomes){
-     const li=node('li',row.warmth+' warmth / '+row.adjustment+' adjustment ('+row.both+' counted in both)');
-     li.dataset.jointCueCounts=[row.warmth,row.adjustment,row.both].join('/');
-     list.append(li);
+    const render=rows=>{
+     list.replaceChildren(...rows.map(row=>{
+      const li=node('li',row.warmth+' warmth / '+row.adjustment+' adjustment ('+row.both+' counted in both)');
+      li.dataset.jointCueCounts=[row.warmth,row.adjustment,row.both].join('/');
+      return li;
+     }));
+     list.hidden=!rows.length;
+    };
+    if(view.outcomes.length>1){
+     result.removeAttribute('aria-live');
+     const filters=node('div',null,'date-field-grid');
+     const status=node('p',null,'marker-lens');status.setAttribute('role','status');
+     const selects={};
+     for(const [key,title] of [['warmth','Warmth checks'],['adjustment','Adjustment checks']]){
+      const label=node('label',title+' '),select=node('select');
+      const all=node('option','Any count');all.value='';select.append(all);
+      for(const number of [...new Set(view.outcomes.map(row=>row[key]))].sort((a,b)=>a-b)){
+       const option=node('option',String(number));option.value=String(number);select.append(option);
+      }
+      select.dataset.jointCueFilter=key;label.append(select);filters.append(label);selects[key]=select;
+     }
+     const apply=()=>{
+      const rows=view.outcomes.filter(row=>Object.entries(selects).every(([key,select])=>select.value===''||row[key]===Number(select.value)));
+      render(rows);
+      status.textContent=rows.length?'Showing '+rows.length+' of '+view.outcomes.length+' supported count combinations.':
+       'No checked chart pair gives both selected counts together. Each count may still occur on its own.';
+     };
+     for(const select of Object.values(selects))select.addEventListener('change',apply);
+     result.append(filters,status,list);apply();
+    }else{
+     render(view.outcomes);result.append(list);
     }
-    result.append(list);
    }
   }catch{
    result.append(node('p','These counts could not be checked. The confirmed comparison above is unchanged.','marker-lens'));
