@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.107.0 - Keep tools aligned and comparisons tied to the right inputs
+
+- Keep the same menu across the tools, Theory, Library, and chapters. Align form controls and card text when labels or titles wrap.
+- Put the main date-range controls first, with date-window and availability options available separately. Keep calendar overlays out of date and relationship setup.
+- Keep relationship examples consistent when the two charts swap. Directional Ten Gods still change sides.
+- Editing birth details clears the old comparison until a new chart is calculated. A date schedule can still be checked without birth details.
+- Compare timing in a separately selected time zone without changing the birth coordinates. Show the civil offset when a clock label repeats.
+
 ## 0.106.0 - Separate chart calculation, relationships, date selection, and naming
 
 - Open four dedicated tools directly. The Calculator displays the birth chart and calendrical periods; timing interpretation has its own workspace and the previous analysis links still open the corresponding tool.
