@@ -4227,6 +4227,21 @@ function showRelationshipTiming(pairs,birthA,birthB){
  for(const [title,field] of [['Confirmed cue',cue],['Observation date',date],['Observation time (local noon if blank)',time],['Shared time zone',zone],['Repeated time',fold]]){
   const label=node('label',title);label.append(field);form.append(label);
  }
+ const directionFields=node('details',null,'tg-trace');
+ directionFields.append(node('summary','Add each person’s Daeun (optional)'));
+ directionFields.append(node('p','Select each direction independently. The engine uses the decade active at the observation; it does not choose a direction or an unknown birth time.','marker-lens'));
+ const directions={};
+ for(const [key,person] of [['a','Chart A'],['b','Chart B']]){
+  const select=node('select');select.name='observationDaeun'+key.toUpperCase();
+  for(const [value,text] of [['','Do not include'],['forward','Forward'],['reverse','Reverse']]){
+   const opt=node('option',text);opt.value=value;select.append(opt);
+  }
+  const label=node('label',person+' Daeun direction');label.append(select);directionFields.append(label);directions[key]=select;
+ }
+ const decadeLesson=node('a','See one person’s decade change while the other is withheld','theory-link');
+ decadeLesson.href='relationship-temperature.html#separate-daeun';
+ const decadeGuide=node('p');decadeGuide.append(decadeLesson);directionFields.append(decadeGuide);
+ form.append(directionFields);
  const submit=node('button','Check this date');submit.type='submit';form.append(submit);
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');
@@ -4236,7 +4251,8 @@ function showRelationshipTiming(pairs,birthA,birthB){
   event.preventDefault();results.replaceChildren();status.textContent='';
   const picked=cues[Number(cue.value)];if(!picked)return;
   try{
-   const result=relationshipTimingContext(birthA,birthB,{...picked,
+   const daeunDirections=directions.a.value||directions.b.value?{a:directions.a.value,b:directions.b.value}:undefined;
+   const result=relationshipTimingContext(birthA,birthB,{...picked,daeunDirections,
     observation:{date:date.value,time:time.value,zone:zone.value,fold:fold.value}});
    if(result.status!=='compared'){status.textContent='This cue does not have two confirmed birth signs.';return;}
    status.textContent='One observation in '+result.observation.zone+' using the midnight day boundary.';
@@ -4247,10 +4263,28 @@ function showRelationshipTiming(pairs,birthA,birthB){
     'period-unavailable':'This period is not available for the observation.'};
    for(const [level,row] of Object.entries(result.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipObservationLayer=level;
-    card.append(node('h4',timingLabels[level]+': '+(row.pillar??'Not available')));
+    card.append(node('h4',level==='daeun'?'Daeun: two separate decade sequences':timingLabels[level]+': '+(row.pillar??'Not available')));
     for(const [key,person] of [['a','Chart A'],['b','Chart B']]){
      const trace=row[key],line=node('p',person+' '+positionName(trace.position)+' '+trace.natal+
       (trace.observed?' / period '+trace.observed+'. ':'. ')+descriptions[trace.status],'marker-lens');
+     if(level==='daeun'){
+      const model=row.periods[key];
+      const states={'direction-not-selected':'Direction not selected.','birth-time-required':'Birth time not confirmed.',
+       'before-birth':'Observation is before birth.','before-first':'Observation is before the first modeled decade.',
+       'after-coverage':'Observation is beyond the modeled decades.'};
+      const detail=node('p',person+': '+(model.status==='active'?
+       'decade '+model.order+' ('+model.direction+'), '+model.pillar+'.':states[model.status]),'marker-lens');
+      detail.dataset.observationDaeunStatus=model.status;card.append(detail);
+      if(model.window){
+       const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:result.observation.zone,day:'numeric',month:'short',year:'numeric'});
+       const interval=node('p','Modeled span: ','marker-lens');
+       for(const [index,instant] of [model.window.startUtc,model.window.endExclusiveUtc].entries()){
+        const stamp=node('time',fmt.format(new Date(instant)));stamp.dateTime=instant;
+        if(index)interval.append(' until ');interval.append(stamp);
+       }
+       interval.append(' (end not included).');card.append(interval);
+      }
+     }
      line.dataset.relationshipObservationPerson=key;line.dataset.match=trace.status;card.append(line);
     }
     results.append(card);
