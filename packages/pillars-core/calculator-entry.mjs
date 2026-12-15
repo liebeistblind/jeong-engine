@@ -4768,6 +4768,39 @@ function showRelationshipReading(view,temperature,births){
  block.append(prompt);return block;
 }
 
+function showRelationshipDaeunBoundaries(view,zone){
+ if(!view||(!view.events.length&&!Object.values(view.sides).some(side=>side.status==='multiple-periods-between')))return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.relationshipDaeunBoundaries='';
+ panel.append(node('summary','When did each modeled decade change?'),
+  node('p','These are calendar boundaries for each birth chart. They are not dates of predicted relationship events.','marker-lens'));
+ const formatter=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const who=person=>person==='a'?'Chart A':'Chart B';
+ if(view.events.length){
+  const list=node('ol');
+  for(const event of view.events){
+   const entry=node('li');entry.dataset.relationshipDaeunBoundary='';
+   const time=node('time',formatter.format(new Date(event.utc)));time.dateTime=event.utc;
+   entry.append(time);
+   for(const change of event.changes){
+    const text=change.kind==='entered-coverage'?'first modeled decade begins: '+change.later:
+     change.kind==='left-coverage'?'modeled sequence ends after '+change.earlier:
+     change.earlier+' to '+change.later;
+    const line=node('p',who(change.person)+': '+text+'.','marker-lens');
+    line.dataset.relationshipDaeunBoundaryKind=change.kind;entry.append(line);
+   }
+   list.append(entry);
+  }
+  panel.append(list);
+ }
+ for(const [person,side] of Object.entries(view.sides)){
+  if(side.status==='multiple-periods-between')panel.append(node('p',who(person)+': '+side.orderSpan+' decade transitions separate these endpoints; they are not given individual dates here.','marker-lens'));
+  if(side.status==='withheld')panel.append(node('p',who(person)+': a boundary cannot be confirmed from these two observations.','marker-lens'));
+ }
+ const guide=node('a','See an example with two different decade dates','theory-link');
+ guide.href='relationship-temperature.html#separate-decade-boundaries';
+ panel.append(guide);return panel;
+}
+
 function showExactRelationshipScaleAlignment(view){
  if(!view||![view.before,view.after].some(x=>x.checked==='same-period-level'||x.checked==='different-checked-levels'))return null;
  const details=node('details',null,'tg-trace');
@@ -4924,6 +4957,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const alignment=showExactRelationshipScaleAlignment(view.exactScaleAlignment);
    if(repeated)results.append(repeated);
    if(alignment)results.append(alignment);
+   const boundaries=showRelationshipDaeunBoundaries(view.daeunBoundaries,view.before.zone);
+   if(boundaries)results.append(boundaries);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
     card.dataset.relationshipExactChange=layer.exactBothSides.scope;card.append(node('h4',timingLabels[level]));
