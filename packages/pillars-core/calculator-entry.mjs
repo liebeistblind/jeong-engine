@@ -1,4 +1,4 @@
-import { chart,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities} from './relationship-analysis.mjs';
@@ -171,6 +171,39 @@ function renderBirthClockFields(info,rows,dateLabel='Recorded local date'){
 function renderBirthClock(info){
  renderBirthClockFields(info,get('birth-clock-fields'));
  get('birth-clock-trace').hidden=false;
+}
+
+function renderBirthHourPossibilities(chartInput){
+ if(chartInput.birthTime)return;
+ const controls=node('details',null,'calendar-trace');controls.id='birth-hour-possibilities';
+ controls.append(node('summary','Show possible Hour Pillars'));
+ const output=node('div');
+ controls.append(output);
+ controls.addEventListener('toggle',()=>{
+  if(!controls.open||output.childNodes.length)return;
+  try{
+   const result=birthHourPossibilitiesFor(chartInput);
+   output.append(node('p',result.candidates.length+' Hour Pillar candidates. None is assigned to the birth chart.','marker-lens'));
+   output.append(node('p','Times are recorded local minute labels in '+result.zone+'. Both endpoints are included.'));
+   if(result.validLabels<1440)output.append(node('p',(1440-result.validLabels)+' clock-minute labels did not occur on this date.','marker-lens'));
+   if(result.occurrences>result.validLabels)output.append(node('p','Repeated local minutes retain the earlier and later occurrences separately.','marker-lens'));
+   if(result.clockBasis==='mean-solar')output.append(node('p','The declared longitude applies to these hypothetical clocks, not to the unresolved birth chart.','marker-lens'));
+   for(const candidate of result.candidates){
+    const group=node('details',null,'tg-trace');group.dataset.hourCandidate=candidate.hour.pillar;
+    group.append(node('summary',candidate.hour.pillar+' · '+candidate.windows.length+(candidate.windows.length===1?' clock window':' clock windows')));
+    const windows=node('ul');
+    for(const row of candidate.windows){
+     const li=node('li');
+     const clock=row.first===row.last?row.first:row.first+'–'+row.last;
+     li.append(node('span',clock+(row.fold?' · '+row.fold+' occurrence':''),'hour-window-label'));
+     li.append(node('p','Year '+row.pillars.year.pillar+' · Month '+row.pillars.month.pillar+' · Day '+row.pillars.day.pillar+'.','marker-lens'));
+     windows.append(li);
+    }
+    group.append(windows);output.append(group);
+   }
+  }catch(error){output.append(node('p',error.message||'Candidate hour windows are unavailable.','marker-lens'));}
+ });
+ get('birth-clock-trace').after(controls);
 }
 
 const dailyMonth=get('daily-calendar-month');
@@ -3258,6 +3291,7 @@ function update(){
  const pills=get('pillars'),status=get('calc-status'),distribution=get('distribution');
  const trace=get("calendar-trace"); trace.hidden=true;
  get('birth-clock-trace').hidden=true;get('birth-clock-fields').replaceChildren();
+ get('birth-hour-possibilities')?.remove();
  get('daily-calendar-layer').hidden=true;dailyCalendarContext=null;
  get('natal-basic-panel').hidden=true;get('natal-basic-summary').replaceChildren();
  const lunarTrace=get('lunar-conversion');lunarTrace.hidden=true;lunarTrace.textContent='';
@@ -3301,6 +3335,7 @@ function update(){
   lunarTrace.replaceChildren(dates);
   lunarTrace.hidden=false;
   renderBirthClock(result.birthClock);
+  renderBirthHourPossibilities(chartInput);
   renderNatalBasics(result);
   const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
   dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput};
