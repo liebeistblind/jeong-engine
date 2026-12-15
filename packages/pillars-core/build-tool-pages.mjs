@@ -4,7 +4,8 @@ import {readFile,writeFile} from 'node:fs/promises';
 export async function buildToolPages(docs,{write=true}={}){
  const template=await readFile(new URL('calculator.html',docs),'utf8');
  const tools=[{name:'relationship',title:'Relationship comparison',heading:'Relationship comparison.',intro:'Enter two birth dates in this workspace. Start with Chart A, then compare it with Chart B to see shared patterns, differences and what remains unknown.',setup:'Chart A',action:'Calculate Chart A',setupPrompt:'Enter a birth date to calculate Chart A.'},
-  {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Find dates that meet your plan first. Check availability, time zones and duration; add a birth chart only if you also want to see the traditional timing evidence.',setup:'Optional birth chart',action:'Add birth chart',setupPrompt:'You can compare dates without entering a birth date.'}];
+  {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Find dates that meet your plan first. Check availability, time zones and duration; add a birth chart only if you also want to see the traditional timing evidence.',setup:'Optional birth chart',action:'Add birth chart',setupPrompt:'You can compare dates without entering a birth date.'},
+  {name:'timing',title:'Timing interpretation',heading:'Timing interpretation.',intro:'Compare decade, annual, monthly and daily cycles against one birth chart. See what changes at each boundary and what cannot be read from the available signs.',setup:'Birth chart for timing',action:'Calculate timing chart',setupPrompt:'Enter a birth date to compare the timing layers.'}];
  const pages={};
  for(const tool of tools){
   const intro=/<h1>Four Pillars <em>Calculator\.<\/em><\/h1><p>[^<]+<\/p>/;

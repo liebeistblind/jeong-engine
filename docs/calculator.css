@@ -73,3 +73,6 @@
 .naming-part legend{font-size:.87rem;font-weight:750}
 #naming-result .hidden-card{padding:1rem;overflow-wrap:anywhere}
 .site nav[aria-label="Main"]{flex-wrap:wrap}
+[data-tool-view="timing"] .calc-results>:not(#layered-timing-panel):not(.result-head):not(#daeun-layer):not(#seun-layer):not(#wolun-layer):not(#ilun-layer):not(#daily-calendar-layer){display:none}
+[data-tool-view="timing"] .result-head>:not(#calc-status){display:none}
+[data-tool-view="timing"] #layered-timing-panel{margin:0}

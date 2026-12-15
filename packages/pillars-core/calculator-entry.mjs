@@ -2578,7 +2578,7 @@ analysisForm.addEventListener('input',()=>{
 analysisForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetTimingAnalysis();
- if(!dailyCalendarContext?.chartInput)return;
+ if(!dailyCalendarContext?.chartInput){analysisStatus.textContent='Calculate a birth chart before interpreting timing.';get('birth-date').focus();return;}
  try{
   const {date,time,fold,direction,order}=Object.fromEntries(new FormData(analysisForm));
   const birth=dailyCalendarContext.chartInput;
@@ -3688,6 +3688,7 @@ syncCalendarInput();
 form.addEventListener('submit',event=>{
  event.preventDefault();update();
  if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;}
+ if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
 });
 form.querySelector('button[type="submit"]').disabled=false;
 if(toolView==='relationship'&&!get('birth-date').value){
@@ -3696,8 +3697,11 @@ if(toolView==='relationship'&&!get('birth-date').value){
 }else if(toolView==='date-selection'&&!get('birth-date').value){
  dateReviewPanel.hidden=false;dateReviewPanel.open=true;
  dateReviewForm.elements.zone.value=form.elements.zone.value;
+}else if(toolView==='timing'&&!get('birth-date').value){
+ analysisPanel.hidden=false;analysisPanel.open=true;
 }else{
  update();
+ if(toolView==='timing')analysisPanel.open=true;
  if(toolView==='relationship')relationshipPanel.open=true;
  if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;}
  expandAnalysisTarget(location.hash,{scroll:true});
