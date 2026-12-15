@@ -52,13 +52,19 @@ export function dailyCountsAcrossCivilCandidates(known,candidates,period,{includ
   if(examples){
    const rows=checks.filter(row=>withheld.has(row.position+'/'+row.axis));
    const key=rows.map(row=>row.natal).join('/');
-   if(!examples.has(score)||examples.get(score).key>key)examples.set(score,{key,rows});
+   const activeSlots=rows.map(row=>row.status==='active'?'1':'0').join('');
+   if(!examples.has(score))examples.set(score,new Map());
+   const patterns=examples.get(score);
+   if(!patterns.has(activeSlots)||patterns.get(activeSlots).key>key)patterns.set(activeSlots,{key,rows});
   }
  }
  const ordered=[...counts].sort((a,b)=>a-b);
  return {profile:'jeong-ilun-civil-candidate-counts@1',
   clockBasis:'civil',distinctCharts:candidates.length,counts:ordered,
-  ...(examples?{examples:ordered.map(count=>({count,checks:examples.get(count).rows}))}:{})};
+  ...(examples?{examples:ordered.map(count=>{
+   const [first,alternative]=[...examples.get(count).values()].sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
+   return {count,checks:first.rows,...(alternative?{alternative:alternative.rows}:{})};
+  })}:{})};
 }
 
 /** A change in confirmed matched locations; not a change in the odds of a good outcome. */

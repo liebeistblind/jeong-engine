@@ -2250,13 +2250,26 @@ function renderObservedIlunActivation(signal,possibilities,examples){
    for(const example of examples){
     const group=node('section');group.dataset.dailyCandidateTotal=String(example.count);
     group.append(node('h5','Example with '+example.count+' of '+signal.possible+' matched locations'));
-    const rows=node('ul');
-    for(const row of example.checks){
-     const label=positionName(row.position)+' '+row.axis+': '+row.natal+' with '+row.observed;
-     const outcome=row.status==='active'?row.matches.map(r=>r.label).join(', '):'No supported structural match';
-     const item=node('li',label+' — '+outcome+'.');item.dataset.dailyCandidateMatch=row.status;rows.append(item);
+    const describe=(entries,alternate=false)=>{
+     const rows=node('ul');
+     for(const row of entries){
+      const label=positionName(row.position)+' '+row.axis+': '+row.natal+' with '+row.observed;
+      const outcome=row.status==='active'?row.matches.map(r=>r.label).join(', '):'No supported structural match';
+      const item=node('li',label+' — '+outcome+'.');
+      item.dataset[alternate?'dailyAlternativeMatch':'dailyCandidateMatch']=row.status;
+      rows.append(item);
+     }
+     return rows;
+    };
+    group.append(describe(example.checks));
+    if(example.alternative){
+     const different=node('details',null,'tg-trace');different.dataset.dailyAlternativeExample='';
+     different.append(node('summary','Same total, different matched locations'),
+      node('p','This separate possible chart gives the same count but matches a different location. Do not combine signs from the two examples.','marker-lens'),
+      describe(example.alternative,true));
+     group.append(different);
     }
-    group.append(rows);explain.append(group);
+    explain.append(group);
    }
    box.append(explain);
   }

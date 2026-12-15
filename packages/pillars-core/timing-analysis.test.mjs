@@ -642,3 +642,16 @@ test('A possible daily total can be replayed from the confirmed count and one se
  assert.equal(analyzeTimingLayers({...birth,birthLongitude:130},observation).dailyActivationExamples,null);
  assert.equal(analyzeTimingLayers({...birth,birthTime:'10:10'},observation).dailyActivationExamples,null);
 });
+
+test('The same possible Ilun total can come from different withheld locations',()=>{
+ const birth={birthDate:'1998-03-18',zone:'Asia/Seoul',dayRule:'midnight'};
+ const observation={date:'2026-06-03',time:'12:00',zone:'Asia/Seoul'};
+ const {dailyActivation,dailyActivationExamples:cases}=analyzeTimingLayers(birth,observation);
+ assert.equal(dailyActivation.score,null);
+ const active=rows=>rows.filter(row=>row.status==='active').map(({position,axis})=>position+'/'+axis);
+ assert.equal(cases.find(row=>row.count===2).alternative,undefined);
+ const three=cases.find(row=>row.count===3);
+ assert.deepEqual([active(three.checks)[0],active(three.alternative)[0]].sort(),['hour/branch','hour/stem']);
+ assert.equal(three.checks.length,2);
+ assert.equal(three.alternative.length,2);
+});
