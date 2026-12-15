@@ -45,6 +45,9 @@ export async function buildToolPages(docs,{write=true}={}){
   }
   html=blankToolBirthInputs(html);
   if(tool.name!=='timing'){
+   const daeunSex=/<label id="daeun-sex-field">.*?<\/label>/;
+   if(!daeunSex.test(html))throw Error('Daeun sex field marker changed');
+   html=html.replace(daeunSex,'');
    for(const id of ['daeun-options','seun-options','wolun-options','ilun-options']){
     const overlay='<details id="'+id+'">';
     if(!html.includes(overlay))throw Error('Calendar overlay marker changed: '+id);

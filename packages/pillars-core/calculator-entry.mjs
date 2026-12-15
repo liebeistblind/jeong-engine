@@ -935,6 +935,7 @@ function renderDaeunAlternatives(info,zone,slot){
   const group=node('details',null,'hidden-card daeun-alternative');
   const when=alternative.condition==='before'?'Before the solar term':'At or after the solar term';
   group.append(node('summary',when+' · '+alternative.monthPillar));
+  if(alternative.direction)group.append(node('p',alternative.yearStemPolarity+' year stem: '+(alternative.direction==='forward'?'Forward':'Reverse')+'.','marker-lens'));
   group.append(node('p','Selectable clocks: '+show(alternative.firstClockUtc)+' to '+show(alternative.lastClockUtc)+'.','marker-lens'));
   group.append(node('p','Age boundary: '+alternative.firstAgeRange.boundary.name+
    ' ('+show(alternative.firstAgeRange.boundary.utc)+').','marker-lens'));
@@ -1182,6 +1183,8 @@ function renderDaeunCountedYears(info,input,slot){
 function renderDaeun(info,zone,input,studyOnly){
  if(!info&&!studyOnly)return;
  renderDaeunDirectionStudy(input,zone,studyOnly);
+ if(input.daeunSex&&!input.daeunDirection) get('daeun-directions').prepend(node('p',
+  'Traditional direction uses the birth-year stem and the selected sex. Yang-year male and Yin-year female run forward; Yin-year male and Yang-year female run reverse.','period-coverage-note'));
  if(studyOnly){
   get('daeun-context').textContent='The same birth information is used for both directions. Neither direction is selected as the reading.';
   get('daeun-layer').hidden=false;
@@ -4426,7 +4429,7 @@ function update({skipBirth=false}={}){
    ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
   const chartInput={...input,birthDate:conversion?.gregorian??input.birthDate};
   const compareDaeunOnly=input.daeunDirection==='compare';
-  if(compareDaeunOnly)chartInput.daeunDirection='';
+  if(compareDaeunOnly){chartInput.daeunDirection='';chartInput.daeunSex='';}
   const result=chart(chartInput);
   const dates=node('dl',null,'birth-date-pair');
   const lunarLabel=node('dd');
