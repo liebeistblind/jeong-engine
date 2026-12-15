@@ -7,6 +7,7 @@ import {chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,i
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
+import {minimumObservedBranchRoutes} from './timing-branch-routes.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 import {dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
 
@@ -641,7 +642,10 @@ export function analyzeTimingLayers(birth,observation,{direction:requestedDirect
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
-  observedDaeunGroups:solarAvailable?observedDaeunBranchGroups(layers,branchAnchors):null},
+  observedDaeunGroups:solarAvailable?observedDaeunBranchGroups(layers,branchAnchors):null,
+  observedBranchRoutes:minimumObservedBranchRoutes(branchAnchors.known,
+   branchAnchors.unsettled.length?(getCandidates()??[]):[reading.pillars],
+   Object.fromEntries(Object.entries({...observedLongerLayers,ilun:layers.ilun}).map(([level,view])=>[level,view.pillar?.branch??null])))},
  dailySolarGroups:solarAvailable?dailySolarBranchGroups(layers,branchAnchors,getCandidates):null,
  nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
