@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.103.0 - Keep possible evidence tied to the same clock
+
+- In Daeun, an unknown birth time can still allow one or several modeled periods at the same observation. Keep outcomes with different natal anchors or orders separate, even when their pillar labels are the same.
+- Show early and late limits for an attainable Daeun period as paired start and end dates. Each pair comes from one compatible birth time; it is not an assigned birth time or a prediction.
+- For one unsettled relationship pair, inspect which visible structural stem and branch rules can occur together. Keep the confirmed comparison and its temperature unchanged.
+- Follow the 2027 Seoul lesson through Ipchun and Seollal using labeled calculator examples. The Korean lunar date and the solar Year and Month boundaries remain separate.
+
 ## 0.102.0 - See which comparisons a missing clock still allows
 
 - In timing analysis, show which named periods could supply a missing branch when the birth time is unknown. Keep combinations that require the same possible birth clock separate from combinations that cannot coexist.
