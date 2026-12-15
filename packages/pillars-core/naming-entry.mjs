@@ -461,7 +461,7 @@ flowSample.addEventListener('toggle',()=>{
  const {birth,samples}=namingFlowExamples();
  flowSample.append(el('p','One fictional chart: '+birth.birthDate+' at '+birth.birthTime+' in Seoul. Read the sound phases in spoken order, one adjacent pair at a time. The last sound does not loop back to the first. The listed onsets are declared for these examples, not guessed from spelling.'));
  const labels={generation:'Generation',restraint:'Restraint',mixed:'Mixed generation and restraint',phase:'Same phase repeated',unresolved:'Incomplete sound evidence'};
- const examplePicker=el('section');examplePicker.className='hidden-card';
+ const examplePicker=el('div');examplePicker.className='hidden-card naming-example-personal';
  const picker=el('select');picker.id='naming-example-for-chart';picker.setAttribute('aria-label','Example name');
  for(const [i,sample] of samples.entries()){
   const option=el('option',sample.name);option.value=String(i);picker.append(option);
@@ -487,10 +487,13 @@ flowSample.addEventListener('toggle',()=>{
   sampleChartEvidence.append(el('p','Your written names and kept comparisons have not been changed.'));
   sampleChartNotice.textContent='Compared '+sample.name+' with your current chart.';
  });
+ const controls=el('div');controls.className='naming-example-controls';
+ controls.append(label('Example name',picker),compareExample);
  examplePicker.append(el('h4','Try an example against your own chart'),
   el('p','Use the same declared sounds with your chart. This does not fill or replace the name form.'),
-  label('Example name',picker),compareExample,sampleChartNotice,sampleChartEvidence);
- flowSample.append(examplePicker);
+  controls,sampleChartNotice,sampleChartEvidence);
+ const examples=el('div');examples.className='naming-example-grid';
+ flowSample.append(examplePicker,examples);
  for(const sample of samples){
   const section=el('section');section.className='hidden-card';section.dataset.namingFlowExample=sample.type;
   section.append(el('h4',sample.name+' · '+labels[sample.type]),
@@ -500,7 +503,7 @@ flowSample.addEventListener('toggle',()=>{
    directions.append(el('li',phaseDirection(sample.sequence[i],sample.sequence[i+1],relation)));
   }
   section.append(el('h5','Within the spoken name'),directions,el('h5','In this example birth chart'),namingPresenceList(sample.presence));
-  flowSample.append(section);
+  examples.append(section);
  }
  flowSample.append(el('p','These are different patterns, not grades. For Sam Holt, Water appears in the sound sequence but not in the confirmed chart; Metal is already present in hidden stems even though it is not visible.'));
 });

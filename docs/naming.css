@@ -42,3 +42,25 @@
 .naming-held-grid h5{margin:.35rem 0}
 .naming-held-grid ul{padding-inline-start:1rem;margin:.2rem 0 .65rem;font-size:.83rem}
 [data-keep-naming-comparison],.naming-held-grid button{font:inherit;font-size:.85rem;padding:.45rem .65rem;border:1px solid var(--rule);border-radius:5px;background:#fff;color:var(--ink);cursor:pointer}
+
+#naming-flow-examples{margin-top:1rem;padding:.65rem 0}
+#naming-flow-examples>summary{font-weight:700}
+#naming-flow-examples>p{margin:.55rem 0;max-width:68ch}
+#naming-flow-examples .hidden-card{min-width:0;padding:.85rem;overflow-wrap:anywhere}
+.naming-example-personal,.naming-example-grid{margin:.75rem 0}
+.naming-example-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem}
+.naming-example-grid :is(h4,h5),.naming-example-personal :is(h4,h5){margin:0 0 .4rem;line-height:1.3}
+.naming-example-grid p,.naming-example-personal p{margin:.25rem 0 .55rem;font-size:.88rem}
+.naming-example-grid li{font-size:.86rem}
+.naming-example-grid ul,.naming-example-personal ul{padding-inline-start:1.15rem;margin:.25rem 0 .65rem}
+.naming-example-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.55rem;margin:.6rem 0 .35rem}
+.naming-example-controls label{display:grid;gap:.32rem;font-size:.82rem;font-weight:700;max-width:100%}
+.naming-example-controls :is(select,button){font:inherit;min-height:44px;border:1px solid var(--rule);border-radius:6px;padding:.45rem .7rem;max-width:100%}
+.naming-example-controls select{background:#fff;color:var(--ink);min-width:min(10rem,100%)}
+.naming-example-controls button{background:var(--moss);color:#fff;font-size:.85rem;cursor:pointer;text-align:left}
+.naming-example-controls button:hover{text-decoration:underline}
+.naming-example-controls :is(select,button):focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.naming-example-personal [role=status]:empty{margin:0}
+#naming-example-personal-evidence:not(:empty){margin-top:.7rem;padding-top:.65rem;border-top:1px solid var(--rule)}
+@media (min-width:980px){.naming-example-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media (max-width:680px){.naming-example-controls :is(label,button){width:100%}}
