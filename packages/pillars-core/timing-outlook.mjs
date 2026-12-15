@@ -97,8 +97,18 @@ export function timingOutlookBoundaryFor(roleTransition){
   onlyAfter:[...after].filter(([id])=>!before.has(id)).map(([,row])=>row),
   retained:[...before].filter(([id])=>after.has(id)).map(([id,row])=>{
    const right=after.get(id);
+   const beforeSlots=new Set(row.basis.map(x=>x.slot)),afterSlots=new Set(right.basis.map(x=>x.slot));
+   const kept=[],changed=[];
+   for(const first of row.basis){
+    const second=right.basis.find(x=>x.slot===first.slot);
+    if(!second)continue;
+    if(first.roleId===second.roleId&&first.stem===second.stem)kept.push(first);
+    else changed.push({slot:first.slot,before:first,after:second});
+   }
    return {id,label:row.label,before:row.basis,after:right.basis,
-    sameSlots:row.basis.length===right.basis.length&&row.basis.every((x,i)=>x.slot===right.basis[i].slot)};
+    sameSlots:beforeSlots.size===afterSlots.size&&[...beforeSlots].every(slot=>afterSlots.has(slot)),
+    basisChange:{kept,changed,removed:row.basis.filter(x=>!afterSlots.has(x.slot)),
+     added:right.basis.filter(x=>!beforeSlots.has(x.slot))}};
   }),withheldSlots};
 }
 

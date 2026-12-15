@@ -15,6 +15,9 @@ test('The modeled Ipchun transition holds the annual output emphasis and adds re
  assert.deepEqual(retained[0].before.map(x=>x.slot),['visible','principal']);
  assert.deepEqual(retained[0].after.map(x=>x.slot),['visible']);
  assert.equal(retained[0].sameSlots,false);
+ assert.deepEqual(retained[0].basisChange.changed.map(x=>[x.slot,x.before.stem,x.after.stem]),[['visible','Byeong','Jeong']]);
+ assert.deepEqual(retained[0].basisChange.removed.map(x=>[x.slot,x.stem]),[['principal','Jeong']]);
+ assert.deepEqual(retained[0].basisChange.kept,[]);
  assert.deepEqual(ids(onlyAfter),['allocation']);
  assert.deepEqual(ids(onlyBefore),[]);
  assert.deepEqual(ids(prior.nextSolarTransitions.wolun.outlookTransition.onlyBefore),['constraints','allocation']);
@@ -45,4 +48,18 @@ test('Year and month cutovers keep changed pairings with their own horizon and s
  const month=summarizeStructuralCutover(partial.nextSolarTransitions.wolun.positions);
  assert.ok(!month.sameRuleDifferentPair.some(x=>x.id==='stem-combination'));
  assert.ok(month.withheld.some(row=>row.position==='hour'&&row.axis==='stem'));
+});
+
+test('The same retained theme can keep exact evidence or change its role in the same slot',()=>{
+ const role=(id,stem)=>({relation:'day-generates-target',id,label:id,stem});
+ const unchanged=role('eating-god','Byeong');
+ const a=role('eating-god','Byeong'),b=role('hurting-officer','Jeong');
+ const row=timingOutlookBoundaryFor({status:'compared',slots:{
+  visible:{before:a,after:b},principal:{before:unchanged,after:unchanged},
+ }}).retained[0];
+ assert.equal(row.sameSlots,true);
+ assert.deepEqual(row.basisChange.kept.map(x=>x.slot),['principal']);
+ assert.deepEqual(row.basisChange.changed.map(x=>[x.slot,x.before.roleId,x.after.roleId]),[['visible','eating-god','hurting-officer']]);
+ assert.deepEqual(row.basisChange.added,[]);
+ assert.deepEqual(row.basisChange.removed,[]);
 });

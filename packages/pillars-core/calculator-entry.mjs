@@ -2579,6 +2579,19 @@ function renderOutlookTransition(view,kind='solar'){
    if(key==='retained'){
     const names=trace=>trace.map(x=>humanSlot(x.slot)+' ('+x.role+')').join(' and ');
     li.append(names(r.before)+' → '+names(r.after)+'.');
+    const {kept,changed,removed,added}=r.basisChange;
+    const describe=x=>humanSlot(x.slot)+' '+x.stem+' ('+x.role+')';
+    const evidence=[
+     ...kept.map(x=>['kept','Same evidence: '+describe(x)+'.']),
+     ...changed.map(x=>['changed','Same place, different evidence: '+describe(x.before)+' → '+describe(x.after)+'.']),
+     ...removed.map(x=>['removed','No longer supports this theme: '+describe(x)+'.']),
+     ...added.map(x=>['added','New support for this theme: '+describe(x)+'.']),
+    ];
+    const trace=node('ul');
+    for(const [kind,text] of evidence){
+     const row=node('li',text,'marker-lens');row.dataset.outlookBasisChange=kind;trace.append(row);
+    }
+    li.append(trace);
    }else{
     li.append(r.basis.map(x=>humanSlot(x.slot)+' ('+x.role+')').join(' and ')+'.');
     if(key==='onlyAfter')li.append(node('p',r.opportunity+' '+r.caution,'marker-lens'));
