@@ -5884,6 +5884,32 @@ function showPairedOccupiedDays(view,zone){
  return details;
 }
 
+function showConcurrentDateWindows(view,zone){
+ if(!view||![view.first,view.second].some(side=>side.changed.includes('ilun')&&side.changed.some(level=>level!=='ilun')))return null;
+ const details=node('details',null,'tg-trace');details.dataset.concurrentDateWindows='';
+ details.append(node('summary','See the day, month and year together'),
+  node('p','Each row shows the pillars that were in effect together during one part of the booked window. The finish itself is not included.','marker-lens'));
+ const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ for(const [side,name] of [['first','First window'],['second','Second window']]){
+  const data=view[side],group=node('section');group.dataset.concurrentDateSide=side;
+  group.append(node('h5',name));
+  if(!data.slices.length){group.append(node('p','A completed window was not checked.','marker-lens'));details.append(group);continue;}
+  const list=node('ol');
+  for(const row of data.slices){
+   const item=node('li');item.dataset.concurrentDateLevels=row.changes.join(',');
+   const formattedTime=utc=>{const time=node('time',format.format(new Date(utc)));time.dateTime=utc;return time;};
+   item.append(formattedTime(row.startUtc),' to ',formattedTime(row.endExclusiveUtc),node('p',
+    Object.entries(row.pillars).map(([level,pillar])=>timingLabels[level]+': '+(pillar??'not checked')).join('; '),'marker-lens'));
+   if(row.changes.length)item.append(node('p','Changes here: '+row.changes.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
+   list.append(item);
+  }
+  group.append(list);details.append(group);
+ }
+ const guide=node('a','See a window with two different changes','theory-link');
+ guide.href='date-review-guide.html#concurrent-window-periods';
+ details.append(guide);return details;
+}
+
 function showOccupiedSolarPeriods(view){
  if(!view)return null;
  const scope=Object.keys(view.levels).filter(level=>{
@@ -5955,6 +5981,7 @@ function showPairedDateRules(review){
    if(scaleEvidence)output.append(scaleEvidence);
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
+   const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone);if(concurrent)output.append(concurrent);
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
     card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
