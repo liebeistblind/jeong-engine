@@ -70,3 +70,19 @@ test('Second-zone output preserves historical seconds and works when the chosen 
  });
  assert.equal(same.window.elapsedMinutes,45);
 });
+
+test('Dates outside both second-zone windows count once, after organizer checks',()=>{
+ const options={start:'2024-02-01',end:'2024-02-02',time:'00:30',windowEnd:'01:15',
+  zone:'Asia/Seoul',viewerZone:'America/New_York',viewerStartFrom:'12:00',viewerStartUntil:'14:00',
+  viewerEndFrom:'12:00',viewerEndUntil:'14:00',unavailableDates:['2024-02-02']};
+ const withBirth=reviewCandidateDates(birth,options);
+ const schedule=reviewCandidateDates(null,options);
+ assert.deepEqual(withBirth.shortlist,schedule.shortlist);
+ assert.deepEqual(Object.values(schedule.shortlist).flat().sort(),['2024-02-01','2024-02-02']);
+ assert.deepEqual(schedule.shortlist['viewer-both'],['2024-02-01']);
+ assert.deepEqual(schedule.shortlist['outside-plan'],['2024-02-02']);
+ assert.deepEqual(schedule.shortlist['viewer-start'],[]);
+ assert.deepEqual(schedule.shortlist['viewer-end'],[]);
+ assert.equal(withBirth.rows[0].fit.status,'possible');
+ assert.ok(withBirth.rows[0].saju.day.pillar);
+});

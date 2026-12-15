@@ -1,5 +1,5 @@
 import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
-import {reviewCandidateDates} from './date-review.mjs';
+import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading} from './relationship-reading.mjs';
@@ -3404,16 +3404,14 @@ function datePlanSummary(r){
   example.href='date-review-guide.html#minimum-duration';
   threshold.append(' ',example);wrap.append(threshold);
  }
- const startMismatch=row=>row.viewerStartFit?.status==='outside-start-window';
- const endMismatch=row=>row.viewerEndFit?.status==='outside-end-window';
- const secondZoneMismatch=row=>startMismatch(row)||endMismatch(row);
- const preferred=r.rows.filter(row=>row.fit.status==='preferred-fit'&&!secondZoneMismatch(row));
- const available=r.rows.filter(row=>row.fit.status==='possible'&&!secondZoneMismatch(row));
- const clock=r.rows.filter(row=>row.fit.status==='confirm-clock').length;
- const outside=r.rows.filter(row=>row.fit.status==='outside-plan').length;
+ const {shortlist}=r;
+ const preferred=r.rows.filter(row=>shortlist['preferred-fit'].includes(row.date));
+ const available=r.rows.filter(row=>shortlist.possible.includes(row.date));
+ const clock=shortlist['confirm-clock'].length,outside=shortlist['outside-plan'].length;
  const countText=[preferred.length+' match your preferences',available.length+' other workable',clock+' need a time check',outside+' outside your plan'];
- if(r.clock.viewerStartWindow)countText.push(r.rows.filter(row=>['preferred-fit','possible'].includes(row.fit.status)&&startMismatch(row)).length+' start outside the second-zone window');
- if(r.clock.viewerEndWindow)countText.push(r.rows.filter(row=>['preferred-fit','possible'].includes(row.fit.status)&&endMismatch(row)).length+' end outside the second-zone window');
+ if(r.clock.viewerStartWindow&&(!shortlist['viewer-both'].length||shortlist['viewer-start'].length))countText.push(shortlist['viewer-start'].length+' start outside the second-zone window');
+ if(r.clock.viewerEndWindow&&(!shortlist['viewer-both'].length||shortlist['viewer-end'].length))countText.push(shortlist['viewer-end'].length+' end outside the second-zone window');
+ if(shortlist['viewer-both'].length)countText.push(shortlist['viewer-both'].length+' outside both second-zone windows');
  wrap.append(node('p',countText.join(' · '),'marker-lens'));
  const mixed=preferred.length>0&&available.length>0;
  for(const [heading,picks,isPreferred] of [
@@ -3446,11 +3444,17 @@ function datePlanSummary(r){
  return wrap;
 }
 
+function dateShortlistLabel(row){
+ const lane=dateShortlistLane(row);
+ return ({'viewer-start':'Outside the second-zone start window','viewer-end':'Outside the second-zone end window',
+  'viewer-both':'Outside the second-zone start and end windows'})[lane]??dateFitLabels[lane];
+}
+
 function dateFitTrace(row){
  const section=node('section',null,'date-fit-trace');
- section.append(node('h4',dateFitLabels[row.fit.status]));
+ section.append(node('h4',dateShortlistLabel(row)));
  if(!row.fit.reasons.length&&!row.fit.needs.length){
-  section.append(node('p','No additional scheduling preference was specified.','marker-lens'));
+  section.append(node('p',dateShortlistLane(row).startsWith('viewer-')?'See the second-zone clock check below.':'No additional scheduling preference was specified.','marker-lens'));
   return section;
  }
  if(row.excludedStartClock){
@@ -3584,11 +3588,7 @@ dateReviewForm.addEventListener('submit',event=>{
   for(const row of r.rows){
    const detail=node('details',null,'tg-trace date-review-day');
    detail.dataset.dateReview=row.date;detail.id='date-plan-'+row.date;
-   const startOutside=row.viewerStartFit?.status==='outside-start-window';
-   const endOutside=row.viewerEndFit?.status==='outside-end-window';
-   const label=['preferred-fit','possible'].includes(row.fit.status)&&(startOutside||endOutside)
-    ?'Outside the second-zone '+(startOutside&&endOutside?'start and end windows':startOutside?'start window':'end window')
-    :dateFitLabels[row.fit.status];
+   const label=dateShortlistLabel(row);
    const suffix=' · '+label;
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
    if(dedicated&&row.saju)detail.append(dateSajuReading(row.saju,clock));

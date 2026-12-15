@@ -26,6 +26,15 @@ function candidateDates(start,end,reference){
  return Array.from({length:count},(_,index)=>new Date(first+index*DAY));
 }
 
+const shortlistLanes=['preferred-fit','possible','confirm-clock','outside-plan','viewer-start','viewer-end','viewer-both'];
+
+/** Practical buckets are exclusive. A second-zone check never changes the natal reading. */
+export function dateShortlistLane(row){
+ if(row.fit.status==='confirm-clock'||row.fit.status==='outside-plan')return row.fit.status;
+ const start=row.viewerStartFit?.status==='outside-start-window',end=row.viewerEndFit?.status==='outside-end-window';
+ return start&&end?'viewer-both':start?'viewer-start':end?'viewer-end':row.fit.status;
+}
+
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
@@ -97,6 +106,8 @@ export function reviewCandidateDates(birth,options={}){
   const saju={day:reviewFor('ilun'),month:reviewFor('wolun'),year:reviewFor('seun')};
   return {...dated,status:'reviewed',layers,saju,window:compareDateWindow(date,clock,timing,window)};
  });
- return {profile:DATE_REVIEW_PROFILE,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
+ const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
+ for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);
+ return {profile:DATE_REVIEW_PROFILE,shortlist,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
   clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),...(visitorEnd?{viewerEndWindow:visitorEnd}:{}),timeMode:time?'entered':'local-noon'},rows};
 }
