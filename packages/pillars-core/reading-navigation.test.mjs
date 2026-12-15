@@ -7,7 +7,7 @@ const read=path=>readFile(new URL(path,site),'utf8');
 
 test('Result teaching links point to the exact worked chapter sections',async()=>{
  const script=await read('calculator.bundle.js');
- for(const [path,anchor] of [['ilun.html','activation-score'],['hidden-stems.html','month-principal-context'],['ilun.html','changed-rule-evidence'],['relationship-temperature.html','worked'],['relationship-temperature.html','mixed-locations'],['relationship-temperature.html','day-role-sources'],['relationship-temperature.html','cross-chart-groups'],['daeun.html','observation-reference'],['wolun.html','next-boundary'],['wolun.html','trio-at-boundary'],['seun.html','role-patterns'],['natal-interactions.html','timing-trios']]){
+ for(const [path,anchor] of [['ilun.html','activation-score'],['hidden-stems.html','month-principal-context'],['ilun.html','changed-rule-evidence'],['relationship-temperature.html','worked'],['relationship-temperature.html','chart-order'],['relationship-temperature.html','mixed-locations'],['relationship-temperature.html','day-role-sources'],['relationship-temperature.html','cross-chart-groups'],['daeun.html','observation-reference'],['wolun.html','next-boundary'],['wolun.html','trio-at-boundary'],['seun.html','role-patterns'],['natal-interactions.html','timing-trios']]){
   assert.ok(script.includes(path+'#'+anchor),'Missing link from bundled UI to '+path);
   const chapter=await read(path);
   assert.equal(chapter.split('id="'+anchor+'"').length-1,1,'Missing or repeated chapter fragment');

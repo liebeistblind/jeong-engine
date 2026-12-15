@@ -3188,6 +3188,9 @@ relationshipForm.addEventListener('submit',event=>{
   if(dedicated){
    evidence.id='relationship-evidence-details';
    evidence.append(node('summary','Show the calculation details'));
+   const guide=node('a','What stays the same if you swap the charts?','theory-link');
+   guide.href='relationship-temperature.html#chart-order';
+   const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
    relationshipResults.append(showRelationshipReading(relationshipReading(r)),evidence);
   }
   evidence.append(showRelationshipTemperature(r.temperature,a,b),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
