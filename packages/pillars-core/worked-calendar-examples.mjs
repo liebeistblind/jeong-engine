@@ -34,7 +34,13 @@ const clockChange=date=>Object.freeze({
 const daeunUnknownClock=date=>Object.freeze({birthDate:'1998-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',
  observationDate:date,observationTime:'12:00',direction:'forward',order:2,lesson:'daeun-unknown-clock'});
 const midnightPair=(observationDate,observationTime)=>Object.freeze({...mixedCues,observationDate,observationTime,lesson:'ilun-pair-cutoff'});
+const ipchunOutlook=observationTime=>Object.freeze({
+ birthDate:'2000-01-07',birthTime:'12:00',zone:'UTC',dayRule:'midnight',
+ observationDate:'2027-02-04',observationTime,observationZone:'UTC',lesson:'ipchun-outlook',
+});
 const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles],
+ ['timing-ipchun-outlook-before',ipchunOutlook('01:40')],
+ ['timing-ipchun-outlook-after',ipchunOutlook('01:52')],
  ['timing-ilun-pairs-before',midnightPair('2026-06-03','23:59')],
  ['timing-ilun-pairs-at',midnightPair('2026-06-04','00:00')],
  ['timing-daeun-unknown-march',daeunUnknownClock('2024-03-10')],

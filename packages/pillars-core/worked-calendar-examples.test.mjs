@@ -211,3 +211,18 @@ test('Seoul practice shows which hypothetical window reaches the minimum without
  assert.equal(row.window,null);
  assert.equal(row.fit.status,'confirm-clock');
 });
+
+test('The Ipchun outlook lesson replays one shared boundary with distinct yearly and monthly evidence',()=>{
+ const run=id=>{
+  const q=workedTimingExample('?example=timing-ipchun-outlook-'+id+'&observationTime=07%3A00');
+  return analyzeTimingLayers(q,{date:q.observationDate,time:q.observationTime,zone:q.observationZone});
+ };
+ const before=run('before').nextSolarTransitions,after=run('after').enteredSolarTransitions;
+ assert.equal(before.seun.atUtc,before.wolun.atUtc);
+ for(const level of ['seun','wolun']){
+  assert.equal(before[level].atUtc,after[level].atUtc);
+  assert.deepEqual(before[level].outlookTransition,after[level].outlookTransition);
+ }
+ assert.deepEqual(before.seun.outlookTransition.onlyAfter.map(x=>x.id),['allocation']);
+ assert.deepEqual(before.wolun.outlookTransition.onlyAfter.map(x=>x.id),['support','shared-capacity']);
+});

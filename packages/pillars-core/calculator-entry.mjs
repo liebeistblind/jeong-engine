@@ -4381,18 +4381,20 @@ if(toolView==='timing'){
   const unknownHour=example.lesson==='ilun-possible-totals';
   const unknownDaeun=example.lesson==='daeun-unknown-clock';
   const pairCutoff=example.lesson==='ilun-pair-cutoff';
+  const ipchun=example.lesson==='ipchun-outlook';
   const cue=node('p',unknownHour?'Practice chart loaded with birth time blank. Compare timing layers, then open the Ilun examples for possible counts. ':
    unknownDaeun?'Practice chart loaded with birth time blank and Forward period 2 as a reference. Compare timing layers, then check which Daeun could apply. ':
    pairCutoff?'Practice chart and Seoul observation loaded. Compare timing layers, then open How the day changes under Ilun. ':
+   ipchun?'Practice chart and UTC observation loaded. Compare timing layers, then open the next boundary or the one just entered. ':
    'Practice inputs loaded. Select Compare timing layers to see what each rule contributes. ','marker-lens');
   cue.id='worked-timing-example';
   const trio=example.lesson==='retained-solar-trio',clock=example.lesson==='ilun-clock-duration';
   const lesson=node('a',trio?'Return to the solar group example':clock?'Return to the clock-change example':
    unknownHour?'Return to the possible-count example':unknownDaeun?'Return to the possible-period example':
-   pairCutoff?'Return to the Midnight pairing example':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
+   pairCutoff?'Return to the Midnight pairing example':ipchun?'Return to the Ipchun outlook example':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
   lesson.href=trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
    unknownHour?'ilun.html#same-total-unknown-hour':unknownDaeun?'daeun.html#unknown-clock-observation':
-   pairCutoff?'ilun.html#midnight-pair-cutoff':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
+   pairCutoff?'ilun.html#midnight-pair-cutoff':ipchun?'seun.html#ipchun-outlook':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);
   for(const element of [form,analysisForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
  }
