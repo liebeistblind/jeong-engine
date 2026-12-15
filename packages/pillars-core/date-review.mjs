@@ -125,7 +125,14 @@ function occupiedTimingContext(reading,position,clock,startUtc,endUtc,checkedCha
  const cutovers=[...byUtc].sort(([a],[b])=>a-b).flatMap(([ms,event])=>{
   const before=sample(ms-1),after=sample(ms);
   const levels=[...event.levels].filter(level=>before.pillars[level]&&after.pillars[level]&&before.pillars[level]!==after.pillars[level]);
-  return levels.length?[{utc:event.utc,names:[...event.names],levels,before,after}]:[];
+  if(!levels.length)return [];
+  const beforeSolar=solarTimingAtInstant(ms-1),afterSolar=solarTimingAtInstant(ms);
+  const solarEvidence=Object.fromEntries(levels.filter(level=>level!=='ilun').map(level=>[level,{
+   before:timingPeriodEvidenceFor(reading,beforeSolar[level].pillar)[position],
+   after:timingPeriodEvidenceFor(reading,afterSolar[level].pillar)[position],
+  }]));
+  return [{utc:event.utc,names:[...event.names],levels,before,after,
+   ...(Object.keys(solarEvidence).length?{solarEvidence}:{})}];
  });
  return {start:sample(start),lastOccupied:sample(finish-1),finish:sample(finish),cutovers};
 }
