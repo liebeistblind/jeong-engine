@@ -3227,7 +3227,9 @@ function showViewerDateClock(clock,row){
    status==='outside-start-window'?'The start is outside the second-zone window.':'Second-zone start not confirmed.');
   check.dataset.viewerStartFit=status;
   check.append(' Local starts: '+w.from+' to before '+w.until+(w.overnight?' (overnight).':'.')+' The end is not checked here.');
-  section.append(check);
+  const study=node('a','Try a second-zone start window','theory-link');
+  study.href='date-review-guide.html#second-zone-start-window';
+  section.append(check,study);
  }
  const example=node('a','See why the local date or offset can change','theory-link');
  example.href='date-review-guide.html#second-time-zone';
