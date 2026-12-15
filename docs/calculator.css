@@ -130,3 +130,7 @@
 }
 :is(#relationship-form #relationship-swap,#layered-timing-form #timing-use-today){background:transparent;border-color:var(--rule);color:var(--moss)}
 #relationship-form #relationship-swap:disabled{opacity:.55;cursor:not-allowed}
+.period-evidence-side{margin:.3rem 0 .55rem}
+.period-evidence-side dt{font-weight:600;font-size:.78rem;color:var(--muted)}
+.period-evidence-side dd{margin:.1rem 0 0;font-size:.88rem;overflow-wrap:anywhere}
+@media(max-width:500px){.period-evidence-side{display:grid;grid-template-columns:minmax(5.2rem,.45fr) minmax(0,1fr);column-gap:.35rem;margin:.12rem 0}.period-evidence-side dd{margin:0}}

@@ -2439,7 +2439,15 @@ function renderChangedRulePairs(groups){
  for(const group of groups){
   const item=node('li');
   const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
-  item.append(link,'; before: '+group.before.map(pairing).join(', ')+'; after: '+group.after.map(pairing).join(', ')+'.');
+  const grid=node('div',null,'date-field-grid');
+  grid.dataset.structuralRuleSides='';
+  for(const [side,label] of [['before','Before cutoff'],['after','After cutoff']]){
+   const summary=node('dl',null,'period-evidence-side');
+   summary.dataset.structuralRuleSide=side;
+   summary.append(node('dt',label),node('dd',group[side].map(pairing).join('; ')));
+   grid.append(summary);
+  }
+  item.append(link,grid);
   item.dataset.structuralChangedRule=group.id;
   list.append(item);
  }
