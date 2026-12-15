@@ -2,7 +2,7 @@ import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBa
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
-import {relationshipReading} from './relationship-reading.mjs';
+import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
@@ -2689,6 +2689,18 @@ relationshipForm.addEventListener('input',()=>{
  }
 });
 
+function displayRelationshipPhaseBridge(roles){
+ const bridge=visibleDayPhaseBridge(roles);
+ if(!bridge)return null;
+ const line=node('p',null,'marker-lens');
+ line.id='relationship-phase-direction';
+ const term=x=>x.phase+' ('+x.stem+', Chart '+x.chart+')';
+ const phrase=bridge.kind==='same-phase'?'Both visible Day Stems are '+bridge.a.phase+'.':
+  term(bridge.from)+(bridge.kind==='generation'?' generates ':' restrains ')+term(bridge.to)+'.';
+ line.append(phrase,' The labels below use opposite reference stems, not separate compatibility judgments.');
+ return line;
+}
+
 function displayRelationshipRoles(roles){
  const block=node('div',null,'hidden-pillars');
  for(const [key,title] of [['aFromB','B viewed from A'],['bFromA','A viewed from B']]){
@@ -3238,7 +3250,10 @@ relationshipForm.addEventListener('submit',event=>{
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
    relationshipResults.append(showRelationshipReading(relationshipReading(r)),evidence);
   }
-  evidence.append(showRelationshipTemperature(r.temperature,a,b),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
+  evidence.append(showRelationshipTemperature(r.temperature,a,b),node('h3','Day Stem roles in both directions'));
+  const bridge=displayRelationshipPhaseBridge(r.roles);
+  if(bridge)evidence.append(bridge);
+  evidence.append(displayRelationshipRoles(r.roles),
    node('p','These traditional labels describe calculated stem roles, not personality or likely events.','marker-lens'));
   const roleLesson=node('a','Compare the two role sources in a worked example','theory-link');
   roleLesson.href='relationship-temperature.html#day-role-sources';

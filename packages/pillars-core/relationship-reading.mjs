@@ -35,6 +35,22 @@ function orderFor(pairs){
 }
 const cite=(aPosition,bPosition,axis,signs,rule)=>({aPosition,bPosition,axis,signs,id:rule.id,label:rule.label,prompt:cuePrompts[rule.id]});
 
+/** Describe the visible Day Stem operation once, independently of who is listed first. */
+export function visibleDayPhaseBridge(roles){
+ const first=roles?.aFromB?.role,reverse=roles?.bFromA?.role;
+ if(!first||!reverse)return null;
+ const a={chart:'A',stem:first.day.stem,phase:first.day.element};
+ const b={chart:'B',stem:reverse.day.stem,phase:reverse.day.element};
+ if(first.relation==='same-phase')return {kind:'same-phase',a,b};
+ switch(first.relation){
+  case 'day-generates-target':return {kind:'generation',from:a,to:b};
+  case 'target-generates-day':return {kind:'generation',from:b,to:a};
+  case 'day-restrains-target':return {kind:'restraint',from:a,to:b};
+  case 'target-restrains-day':return {kind:'restraint',from:b,to:a};
+  default:return null;
+ }
+}
+
 /** Pick traceable illustrations, never the strongest matches or predictions. */
 export function relationshipReading({temperature,birthClocks,reflection,pairs=[]}){
  const order=orderFor(pairs);

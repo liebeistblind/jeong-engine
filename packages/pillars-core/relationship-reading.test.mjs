@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {analyzeRelationship} from './relationship-analysis.mjs';
-import {relationshipReading} from './relationship-reading.mjs';
+import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 
 const a={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const review=(b,lens='communication')=>relationshipReading(analyzeRelationship(a,b,lens));
@@ -29,4 +29,15 @@ test('Unknown clocks remain withheld and no matching pattern generates no fictio
  assert.ok(r.scope.withheld>0);
  const quiet=relationshipReading({temperature:{cues:{warmth:[],adjustment:[]},mixedLocations:{atSameAxis:[],acrossAxes:[]},cueCoverage:r.scope},birthClocks:{a:{status:'resolved'},b:{status:'unknown-time'}},reflection:r.context});
  assert.deepEqual(quiet.examples,{warmth:null,adjustment:null});
+});
+
+test('Reciprocal Day roles share one directional operation across a chart swap',()=>{
+ const b={...a,birthDate:'1994-05-10'};
+ const first=visibleDayPhaseBridge(analyzeRelationship(a,b).roles);
+ assert.deepEqual(first,{kind:'restraint',from:{chart:'A',stem:'Gye',phase:'Water'},to:{chart:'B',stem:'Byeong',phase:'Fire'}});
+ assert.deepEqual(visibleDayPhaseBridge(analyzeRelationship(b,a).roles),
+  {kind:'restraint',from:{...first.from,chart:'B'},to:{...first.to,chart:'A'}});
+ assert.equal(visibleDayPhaseBridge(analyzeRelationship(a,a).roles).kind,'same-phase');
+ const missing={...b,birthTime:'',dayRule:'late-rat'};
+ assert.equal(visibleDayPhaseBridge(analyzeRelationship(a,missing).roles),null);
 });
