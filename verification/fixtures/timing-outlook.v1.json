@@ -37,6 +37,30 @@
     ],
     "partialSupport":{"theme":"output","relation":"yearToMonth","shared":[["principal","Jeong","Byeong"]],"firstOnly":[["visible","Byeong"]],"secondOnly":[]}
   },
+  "dailyCutoffContextContrast": {
+    "birth":{"birthDate":"1998-03-18","birthTime":"10:10","zone":"Asia/Seoul","dayRule":"midnight"},
+    "reference":{"direction":"forward"},
+    "pairedCutoff": {
+      "views":[["2026-06-03","23:59","next"],["2026-06-04","00:00","entered"]],
+      "cutoffUtc":"2026-06-03T15:00:00.000Z",
+      "longerUnchanged":["daeun","seun","wolun"],
+      "longerWithoutHour":["seun","wolun"],
+      "withheldWithoutHour":["daeun"],
+      "changedPositions":[["day","branch","Ja","removed"],["year","branch","In","removed"]]
+    },
+    "readingFlip": {
+      "view":["2024-07-18","12:00","next"],
+      "position":"day",
+      "natal":"Ja",
+      "transition":["daily-friction-longer-coordination","daily-coordination-longer-friction"]
+    },
+    "sameReadingDifferentEvidence": {
+      "view":["2026-06-05","12:00","next"],
+      "position":"month",
+      "natal":"Myo",
+      "reading":"daily-coordination-longer-friction"
+    }
+  },
   "cases": [
     {
       "id":"before-ipchun",

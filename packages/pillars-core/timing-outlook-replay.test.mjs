@@ -70,3 +70,23 @@ test('Synthetic replay identifies a similar rule and shared stem position withou
   assert.equal(out.dailyStructuralEchoes.dailyWithheld,!birthTime);
  }
 });
+
+test('Synthetic daily cutoff replays distinguish a lost cue, a flipped reading and changed basis',()=>{
+ const {birth,reference,pairedCutoff,readingFlip,sameReadingDifferentEvidence}=data.dailyCutoffContextContrast;
+ const observe=([date,time,side],overrides={})=>analyzeTimingLayers({...birth,...overrides},{date,time},reference)
+  .ilunTransitions[side].structuralContextTransition;
+ const [next,entered]=pairedCutoff.views.map(x=>observe(x));
+ assert.deepEqual(next,entered);
+ assert.equal(entered.after.utc,pairedCutoff.cutoffUtc);
+ assert.deepEqual(entered.coverage.unchanged,pairedCutoff.longerUnchanged);
+ assert.deepEqual(entered.changes.map(x=>[x.position,x.axis,x.natal,x.status]),pairedCutoff.changedPositions);
+ const incomplete=observe(pairedCutoff.views[1],{birthTime:''});
+ assert.deepEqual(incomplete.coverage.unchanged,pairedCutoff.longerWithoutHour);
+ assert.deepEqual(incomplete.coverage.withheld,pairedCutoff.withheldWithoutHour);
+ const at=(test,status)=>observe(test.view).changes.find(row=>row.position===test.position&&row.natal===test.natal&&row.status===status);
+ const flipped=at(readingFlip,'changes-reading');
+ assert.deepEqual([flipped.before,flipped.after],readingFlip.transition);
+ const carried=at(sameReadingDifferentEvidence,'same-reading-new-evidence');
+ assert.equal(carried.before,sameReadingDifferentEvidence.reading);
+ assert.equal(carried.after,carried.before);
+});

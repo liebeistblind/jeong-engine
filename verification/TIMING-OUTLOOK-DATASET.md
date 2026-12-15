@@ -21,3 +21,9 @@ Before Ipchun, allocation appears in the decade and month, not in the checked ye
 ## Similar rules and partially shared support
 
 `similarDailyEvidence` uses the same synthetic Seoul birth chart as the July repeat, with a June 3, 2026 observation. Daily Sin and monthly Sa both contribute a punishment-trio pair against Year In, but the replay must not count them as an exact repeat. The year and month use their principal hidden stems to support the same output theme, but those stems differ, and only the year also supports that theme through its visible stem. They are concurrent horizons, not events or confidence weights. Removing the birth hour must leave the established year-anchor comparison intact and disclose the missing coverage.
+
+## Exact daily boundary and longer context
+
+`dailyCutoffContextContrast` keeps the same fictional chart. It reads one Midnight boundary from both observation sides. The dated day changes at the boundary while the confirmed decade, year and month stay fixed; leaving the birth time blank still retains the checked solar periods but withholds the modeled decade.
+
+A separate July replay changes the direction of the interpretation at natal Day Ja even though the natal position and longer periods are unchanged. A June replay retains an interpretation at natal Month Myo but changes the rule evidence supporting it. These are assertions about rule behavior, not retrospective outcome labels or accuracy measurements.
