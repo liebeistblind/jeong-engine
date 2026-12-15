@@ -2,7 +2,7 @@ import {chart,civilClockAt,readCivil,timingAt,utcOptions,ZONES} from './index.mj
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
 
-import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWindowDates,checklistForDatePurpose} from './date-plan.mjs';
+import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWindowDates,checklistForDatePurpose,dateDurationThreshold} from './date-plan.mjs';
 
 import {resolvePlannerReadyClock,dateFitForClockReadiness} from './date-ready-clock.mjs';
 
@@ -60,14 +60,18 @@ function resolvedFinishForStartOptions(date,options){
 }
 
 /** Keep the start and finish on the same hypothetical UTC interval; select neither. */
-function repeatedWindowPairs(starts,finishes,zone){
+function repeatedWindowPairs(starts,finishes,zone,minimumMinutes){
  if(starts.length<2||finishes.length<2)return null;
  const choices=clocks=>[['earlier',clocks[0]],['later',clocks.at(-1)]];
- return choices(starts).flatMap(([startOccurrence,start])=>choices(finishes).map(([endOccurrence,end])=>({
-  start:{occurrence:startOccurrence,...civilClockAt(start,zone)},
-  end:{occurrence:endOccurrence,...civilClockAt(end,zone)},
-  elapsedMinutes:end>start?(end-start)/60000:null,
- })));
+ return choices(starts).flatMap(([startOccurrence,start])=>choices(finishes).map(([endOccurrence,end])=>{
+  const elapsedMinutes=end>start?(end-start)/60000:null;
+  const durationCheck=dateDurationThreshold(minimumMinutes,elapsedMinutes);
+  return {
+   start:{occurrence:startOccurrence,...civilClockAt(start,zone)},
+   end:{occurrence:endOccurrence,...civilClockAt(end,zone)},
+   elapsedMinutes,...(durationCheck?{durationCheck}:{}),
+  };
+ }));
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
@@ -120,7 +124,7 @@ export function reviewCandidateDates(birth,options={}){
   if(clockIssue){
    const finish={windowEnd,zone,endFold,endDayOffset};
    const ambiguous=clockIssue==='clock-ambiguous';
-   const alternatives=ambiguous&&!endFold?repeatedWindowPairs(clocks,finishOptions(date,finish),zone):null;
+   const alternatives=ambiguous&&!endFold?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,plan.minimumMinutes):null;
    return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
     ...(ambiguous?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone,resolvedFinishForStartOptions(date,finish))}:{}),
     ...(alternatives?{repeatedWindowPairs:alternatives}:{})};

@@ -3918,10 +3918,15 @@ function dateFitTrace(row){
   options.append(node('summary','Compare both repeated times'));
   const list=node('ul');
   const caption=clock=>(clock.occurrence==='earlier'?'Earlier':'Later')+' '+dateClockLabel(clock);
-  for(const {start,end,elapsedMinutes} of row.repeatedWindowPairs){
+  for(const {start,end,elapsedMinutes,durationCheck} of row.repeatedWindowPairs){
    const item=node('li','Start: '+caption(start)+'; finish: '+caption(end)+'. ');
    item.dataset.dateRepeatedPair=start.occurrence+'-'+end.occurrence;
    item.append(elapsedMinutes===null?'No window: the finish does not follow the start.':'Elapsed: '+elapsedMinutes+' minutes.');
+   if(durationCheck){
+    const threshold=node('p',(durationCheck.status==='meets-minimum'?'Meets':'Below')+' the minimum of '+durationCheck.requiredMinutes+' elapsed minutes.','marker-lens');
+    threshold.dataset.datePairDurationCheck=durationCheck.status;
+    item.append(threshold);
+   }
    list.append(item);
   }
   options.append(list,node('p','These are clock possibilities only. No start or finish was selected and scheduling constraints still need to be checked.','marker-lens'));

@@ -96,9 +96,16 @@ export function dateFitForWindowDates(fit,plan,date,window){
  return needs.length?{...fit,status:'outside-plan',needs:[...fit.needs,...needs]}:fit;
 }
 /** Duration is a practical condition, based on resolved instants only. */
+/** Check only elapsed duration, independently of clock selection or other requirements. */
+export function dateDurationThreshold(required,elapsed){
+ if(!Number.isFinite(required)||!Number.isFinite(elapsed))return null;
+ return {requiredMinutes:required,status:elapsed>=required?'meets-minimum':'below-minimum'};
+}
+
 export function dateFitForDuration(fit,required,elapsed){
- if(required===null||!Number.isFinite(elapsed)||fit.status==='outside-plan'||fit.status==='confirm-clock')return fit;
- if(elapsed<required){
+ const threshold=dateDurationThreshold(required,elapsed);
+ if(!threshold||fit.status==='outside-plan'||fit.status==='confirm-clock')return fit;
+ if(threshold.status==='below-minimum'){
   return {...fit,status:'outside-plan',needs:[...fit.needs,{id:'duration-short',
    text:'Only '+elapsed+' elapsed minutes are available; you need at least '+required+'.'}]};
  }

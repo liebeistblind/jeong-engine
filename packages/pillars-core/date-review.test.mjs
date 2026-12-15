@@ -145,3 +145,20 @@ test('Joint repeated window alternatives match explicit instants without using b
  assert.equal(reviewCandidateDates(null,one(date,{...choices,fold:'earlier',endFold:'later'})).rows[0].window.elapsedMinutes,60);
  assert.equal(reviewCandidateDates(null,one(date,{...choices,windowEnd:'02:20'})).rows[0].repeatedWindowPairs,undefined);
 });
+
+test('A repeated Seoul window can meet a duration minimum without becoming a selected date',()=>{
+ const date='1954-03-20',zone='Asia/Seoul',base={zone,time:'23:35',windowEnd:'23:50',fold:'',endFold:''};
+ const active=reviewCandidateDates(null,one(date,{...base,minimumMinutes:30}));
+ const row=active.rows[0];
+ assert.equal(active.mode,'schedule-only');
+ assert.equal(row.fit.status,'confirm-clock');
+ assert.deepEqual(active.shortlist['confirm-clock'],[date]);
+ assert.deepEqual(active.shortlist['preferred-fit'],[]);
+ assert.equal(row.window,null);assert.equal(row.utc,null);
+ assert.deepEqual(row.repeatedWindowPairs.map(x=>[x.elapsedMinutes,x.durationCheck?.status??null]),[
+  [15,'below-minimum'],[45,'meets-minimum'],[null,null],[15,'below-minimum'],
+ ]);
+ const equal=reviewCandidateDates(null,one(date,{...base,minimumMinutes:45})).rows[0];
+ assert.equal(equal.repeatedWindowPairs[1].durationCheck.status,'meets-minimum');
+ assert.ok(reviewCandidateDates(null,one(date,base)).rows[0].repeatedWindowPairs.every(x=>!x.durationCheck));
+});
