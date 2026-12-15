@@ -235,6 +235,30 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
   })}:{})};
 }
 
+/** Replay the individual checks behind one opt-in example, not the original confirmed comparison. */
+export function relationshipCueExampleLocations(example){
+ const ordered=rows=>{
+  if(!Array.isArray(rows)||rows.length!==pairPositions.length)throw RangeError('Supply four positions per example chart.');
+  return pairPositions.map(position=>{
+   const row=rows.find(entry=>entry?.position===position);
+   if(!row||typeof row.stem!=='string'||!row.stem||typeof row.branch!=='string'||!row.branch)
+    throw RangeError('Supply both signs at each example position.');
+   return row;
+  });
+ };
+ const a=ordered(example?.a),b=ordered(example?.b);
+ return a.flatMap(left=>b.flatMap(right=>pairAxes.flatMap(axis=>{
+  const leftSign=left[axis],rightSign=right[axis];
+  const rules=natalInteractionRulesFor(axis,leftSign,rightSign)
+   .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination');
+  const flags=relationshipCueFlags(rules);
+  if(!flags)return [];
+  const names=lane=>rules.filter(rule=>relationshipCueFlags([rule])===lane).map(({id,label})=>({id,label}));
+  return [{aPosition:left.position,bPosition:right.position,axis,leftSign,rightSign,
+   warmth:names(1),adjustment:names(2),track:flags===3?'both':flags===1?'warmth':'adjustment'}];
+ })));
+}
+
 /** Compare one missing visible pair without assigning a clock, score or temperature. */
 export function relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition}={}){
  if(!pairPositions.includes(aPosition)||!pairPositions.includes(bPosition)){

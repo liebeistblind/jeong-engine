@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {relationshipCueFlags} from './relationship-temperature.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {chart,utcOptions,natalClockCoverageFor} from './index.mjs';
-import {relationshipCuePossibilities,analyzeRelationship} from './relationship-analysis.mjs';
+import {relationshipCuePossibilities,relationshipCueExampleLocations,analyzeRelationship} from './relationship-analysis.mjs';
 
 const a={birthDate:'1998-03-18',zone:'Asia/Seoul'};
 const b={birthDate:'1994-03-18',zone:'Asia/Seoul',birthTime:'10:10'};
@@ -108,4 +108,24 @@ test('An optional sign-only example reproduces each joint count without changing
   for(const r of [...example.a,...example.b])assert.deepEqual(Object.keys(r),['position','stem','branch']);
  }
  assert.equal(relationshipCuePossibilities({...a,birthLongitude:0},b,{includeExamples:true}).examples,undefined);
+});
+
+test('Witness rule locations reconstruct each supported row without double-counting within a track',()=>{
+ const first={birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const second={...first,birthDate:'1994-05-10'};
+ const {outcomes,examples}=relationshipCuePossibilities(first,second,{includeExamples:true});
+ let foundCompound=false;
+ for(const [i,example] of examples.entries()){
+  const rows=relationshipCueExampleLocations(example);
+  assert.equal(new Set(rows.map(r=>r.aPosition+'/'+r.bPosition+'/'+r.axis)).size,rows.length);
+  assert.deepEqual({
+   warmth:rows.filter(r=>r.warmth.length).length,adjustment:rows.filter(r=>r.adjustment.length).length,
+   both:rows.filter(r=>r.track==='both').length,
+  },outcomes[i]);
+  foundCompound||=rows.some(r=>r.warmth.length+r.adjustment.length>1);
+  assert.ok(rows.every(r=>example.a.some(p=>p.position===r.aPosition&&p[r.axis]===r.leftSign)));
+  assert.ok(rows.every(r=>example.b.some(p=>p.position===r.bPosition&&p[r.axis]===r.rightSign)));
+ }
+ assert.ok(foundCompound);
+ assert.throws(()=>relationshipCueExampleLocations({a:[],b:[]}),/four positions/);
 });

@@ -1,7 +1,7 @@
 import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
-import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
+import {analyzeRelationship,relationshipPairPossibilities,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
@@ -3126,6 +3126,28 @@ function showJointRelationshipCues(a,b){
          for(const sign of signs)values.append(node('dt',positionName(sign.position)),node('dd',sign.stem+' '+sign.branch));
          details.append(values);
         }
+        const checks=node('details',null,'tg-trace');checks.dataset.jointCueTrace='';
+        checks.append(node('summary','See where these counts come from'));
+        checks.addEventListener('toggle',()=>{
+         if(!checks.open||checks.childElementCount>1)return;
+         const trace=relationshipCueExampleLocations(pair);
+         if(!trace.length){
+          checks.append(node('p','No sign location in this example contributes either kind of cue.','marker-lens'));
+          return;
+         }
+         checks.append(node('p','Count each position and axis once in each applicable track, even if several rules match. A location can contribute to both tracks.','marker-lens'));
+         const list=node('ul');
+         for(const check of trace){
+          const item=node('li');item.dataset.jointCueLocation=check.track;
+          item.append(node('strong','A '+positionName(check.aPosition)+' '+check.leftSign+
+           ' / B '+positionName(check.bPosition)+' '+check.rightSign+' ('+check.axis+')'));
+          if(check.warmth.length)item.append(node('p','Warmth: '+check.warmth.map(rule=>rule.label).join(', ')+'.','marker-lens'));
+          if(check.adjustment.length)item.append(node('p','Adjustment: '+check.adjustment.map(rule=>rule.label).join(', ')+'.','marker-lens'));
+          list.append(item);
+         }
+         checks.append(list);
+        });
+        details.append(checks);
        });
        li.append(details);
       }
