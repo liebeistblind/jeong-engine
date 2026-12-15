@@ -3,6 +3,7 @@ import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {koreanLunarToGregorian} from './index.mjs';
 import {namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
+import {namingChartContrast} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
@@ -295,6 +296,39 @@ function renderNamingChartComparison(view,parts){
  box.append(el('p','These are rule-based relationships to two chart anchors, not a favorable-element determination or a name recommendation.'));
  return box;
 }
+const sample=document.getElementById('naming-chart-contrast');
+sample.addEventListener('toggle',()=>{
+ if(!sample.open||sample.childElementCount>1)return;
+ const {name,examples}=namingChartContrast();
+ const description=el('p','The declared sounds m (Earth) and n (Fire) stay the same. Only the fictional birth chart changes. Your own form is not changed.','marker-lens');
+ const chooser=el('div');chooser.className='naming-sound-actions';chooser.setAttribute('role','group');chooser.setAttribute('aria-label','Fictional birth charts');
+ const sampleResult=el('div');sampleResult.className='hidden-card';sampleResult.setAttribute('aria-live','polite');
+ const buttons=examples.map(example=>{
+  const button=action(example.label);chooser.append(button);
+  button.addEventListener('click',()=>show(example));
+  return button;
+ });
+ function show(example){
+  buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(examples[i]===example)));
+  const {view,birth}=example;
+  const title=el('h4',name+' with '+example.label);
+  const confirmed=el('p',birth.birthDate+' at '+birth.birthTime+' in '+birth.zone+
+   ' · Day Stem '+view.dayStem.stem+' ('+view.dayStem.phase+')'+
+   ' · Month Branch '+view.monthBranch.branch+' ('+view.monthBranch.phase+').','marker-lens');
+  const list=el('ul');
+  for(const row of view.sounds){
+   const item=el('li');item.dataset.namingContrastPhase=row.phase;
+   item.append(el('strong','Syllable '+(row.syllable+1)+' · '+row.phase));
+   item.append(el('p','Day Stem: '+describeNamingLink(row.phase,view.dayStem,row.dayStemRelation)),
+    el('p','Month Branch: '+describeNamingLink(row.phase,view.monthBranch,row.monthBranchRelation)));
+   list.append(item);
+  }
+  sampleResult.dataset.namingContrastChart=example.id;
+  sampleResult.replaceChildren(title,confirmed,list,el('p','These differences explain the comparison. Neither chart gives the name a grade.','marker-lens'));
+ }
+ sample.append(description,chooser,sampleResult);
+ show(examples[0]);
+});
 function focusNamingProblem(kind,name,message){
  const field=form.elements[kind+'-'+name];
  for(let parent=field.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;

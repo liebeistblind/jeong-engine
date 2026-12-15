@@ -27,3 +27,10 @@
 .naming-chart-comparison{margin-bottom:1rem;padding-bottom:.8rem;border-bottom:1px solid var(--rule)}
 
 #main[data-naming-mode=natal] :is(#naming-try-example,#naming-pronunciation-example){display:none}
+
+#naming-chart-contrast{margin-top:1rem;padding:.55rem 0}
+#naming-chart-contrast .naming-sound-actions{margin-bottom:.65rem}
+#naming-chart-contrast button{font:inherit;font-size:.85rem;padding:.45rem .65rem;border:1px solid var(--rule);border-radius:5px;background:white;color:var(--ink);cursor:pointer}
+#naming-chart-contrast button[aria-pressed=true]{background:var(--moss);color:#fff}
+#naming-chart-contrast .hidden-card{padding:.85rem 1rem}
+#naming-chart-contrast li p{margin:.1rem 0 .4rem}
