@@ -37,6 +37,19 @@ test('Ipchun with an unknown birth clock retains direction per possible birth-ye
  }
 });
 
+test('a cutover outside Ipchun retains its known direction without choosing a month',()=>{
+ const input={birthDate:'2024-03-05',zone:'Asia/Seoul',birthTime:''};
+ for(const [daeunSex,direction] of [['male','forward'],['female','reverse']]){
+  const {daeun}=chart({...input,daeunSex});
+  assert.equal(daeun.direction,direction);
+  assert.equal(daeun.status,'chart-unresolved');
+  assert.equal(daeun.periods.length,0);
+  assert.equal(daeun.conditionalSequences.length,2);
+  assert.ok(daeun.conditionalSequences.every(row=>row.direction===direction));
+  assert.notEqual(daeun.conditionalSequences[0].monthPillar,daeun.conditionalSequences[1].monthPillar);
+ }
+});
+
 test('an unresolved day stem away from Ipchun does not block the known Daeun direction',()=>{
  const result=chart({...birth,birthTime:'',dayRule:'late-rat',daeunSex:'male'});
  assert.equal(result.pillars,null);

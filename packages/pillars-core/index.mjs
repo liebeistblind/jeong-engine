@@ -399,7 +399,9 @@ function daeunWithUnknownClock(selection,date,zone,dayRule,direction,agreement,s
    firstAgeRange:result.firstAgeRange,periods:result.periods,
    ...(sex?{direction:localDirection,yearStem:year.stem,yearStemPolarity:year.stemPolarity}:{})}];
  });
- return conditionalSequences.length?{...shared,cutover:{name:term.name,utc:term.atUtc},conditionalSequences}:shared;
+ const directions=sex?new Set(conditionalSequences.map(row=>row.direction)):null;
+ const commonDirection=directions?.size===1?[...directions][0]:shared.direction;
+ return conditionalSequences.length?{...shared,direction:commonDirection,cutover:{name:term.name,utc:term.atUtc},conditionalSequences}:shared;
 }
 
 const countedDaeunAge=years=>Math.max(1,Math.floor(years));

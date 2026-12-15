@@ -2961,11 +2961,23 @@ analysisForm.addEventListener('submit',event=>{
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const value=node('dd',name+reference);
    if(level==='daeun'&&!directionChoice){
-    if(direction)value.append(node('p','Using the birth-chart direction: '+(direction==='forward'?'Forward':'Reverse')+'.','marker-lens'));
+    if(direction){
+     const note=node('p','Using the birth-chart direction: ','marker-lens');
+     note.append(daeunTheoryValue(direction==='forward'?'Forward':'Reverse','direction'),'.');value.append(note);
+     if(birthDaeun?.status==='chart-unresolved'){
+      const conditional=node('p','Direction is known, but the birth-month pillar is not. See ','marker-lens');
+      const link=node('a','the conditional decade sequences','theory-link');link.href='#daeun-layer';
+      conditional.append(link,'.');value.append(conditional);
+     }
+    }
     else if(birthDaeun?.conditionalSequences?.length){
      const note=node('p','No single birth-chart direction was selected. See the birth conditions in ','marker-lens');
      const link=node('a','the Daeun decade sequence');link.href='#daeun-layer';note.append(link,'.');value.append(note);
     }
+   }
+   if(level==='daeun'&&['forward','reverse'].includes(directionChoice)){
+    const note=node('p','Manual timing direction: ','marker-lens');
+    note.append(daeunTheoryValue(direction==='forward'?'Forward':'Reverse','direction'),'.');value.append(note);
    }
    appendTimingRoles(value,layer);
    appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod,layer.observationWindow);
