@@ -580,7 +580,36 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
 
-export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@2';
+export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@3';
+
+// The first observation's next boundary and the second's most recently entered
+// boundary can be independently verified. This is not an enumeration of all
+// intervening changes, particularly across long intervals or local clock gaps.
+function knownPersonalCutoversBetween(first,second){
+ const a=Date.parse(first.observation.utc),b=Date.parse(second.observation.utc);
+ const horizons=['daeun','seun','wolun','ilun'];
+ const events=new Map();
+ const status=Object.fromEntries(horizons.map(level=>[level,{firstNext:null,secondEntered:null}]));
+ for(const [key,timeline,side] of [['firstNext',first.boundaryTimeline,'next'],['secondEntered',second.boundaryTimeline,'entered']]){
+  for(const row of timeline.withheld.filter(row=>row.side===side))status[row.level][key]={
+   status:'withheld',reason:row.reason,local:row.local,
+  };
+  for(const group of timeline.groups.filter(row=>row.side===side)){
+   const time=Date.parse(group.utc),inside=time>a&&time<=b;
+   for(const event of group.events){
+    status[event.level][key]={status:inside?'in-interval':'outside-interval',utc:group.utc};
+    if(!inside)continue;
+    const stamp=events.get(time)??{utc:group.utc,events:new Map()};
+    const index=JSON.stringify([event.level,event.before?.pillar,event.after?.pillar]);
+    const existing=stamp.events.get(index)??{...event,witnessedBy:[]};
+    existing.witnessedBy.push(key);stamp.events.set(index,existing);events.set(time,stamp);
+   }
+  }
+ }
+ return {scope:'endpoint-adjacent-only',status,groups:[...events.entries()].sort(([a],[b])=>a-b)
+  .map(([,value])=>({utc:value.utc,events:[...value.events.values()]}))};
+}
+
 
 function personalStructuralChanges(first,second){
  const horizons=['daeun','seun','wolun','ilun'];
@@ -691,7 +720,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
    checked('before')?'only-after':'seen-after-other-side-partial';
   return {id,label:(first[0]??second[0]).themeLabel,status,before:first,after:second,removed,added};
  });
- return {profile,before:a.observation,after:b.observation,layers,themes,structural:personalStructuralChanges(a,b),
+ return {profile,before:a.observation,after:b.observation,layers,themes,structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }
