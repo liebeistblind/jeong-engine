@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chart,hiddenStemsFor,tenGodFor} from './index.mjs';
+import {relationshipPairPossibilities} from './relationship-analysis.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
@@ -60,6 +61,18 @@ test('Relationship practice uses two fixed synthetic inputs and rejects ambiguou
  assert.equal(workedTimingExample('?example=relationship-two-cues'),null);
  assert.equal(workedRelationshipExample('?example=relationship-two-cues&example=relationship-two-cues'),null);
  assert.equal(workedRelationshipExample('?example=timing-mixed-cues'),null);
+});
+
+test('Conditional pair practice leaves only A time unknown and cannot read personal fields from its link',()=>{
+ const sample=workedRelationshipExample('?example=relationship-conditional-pair&aTime=07:10&bTime=13:10&zone=UTC');
+ assert.deepEqual(sample,{aDate:'1998-03-18',bDate:'1994-03-18',aTime:'',bTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',lesson:'conditional-pairs'});
+ const {aDate,bDate,aTime,bTime,zone,dayRule}=sample;
+ const result=relationshipPairPossibilities({birthDate:aDate,birthTime:aTime,zone,dayRule},
+  {birthDate:bDate,birthTime:bTime,zone,dayRule},{aPosition:'hour',bPosition:'day'});
+ assert.deepEqual(result.existing,{stem:'withheld',branch:'withheld'});
+ const kinds=result.outcomes.map(row=>['stem','branch'].map(axis=>row[axis].map(rule=>rule.id).join('+')).join('|'));
+ for(const pattern of ['stem-combination|six-harm','|six-harmony','|'])assert.ok(kinds.includes(pattern));
+ assert.ok(!kinds.includes('stem-combination|six-harmony'));
 });
 
 test('Date selection keeps a fixed fictional chart and range distinct from schedule input',()=>{
