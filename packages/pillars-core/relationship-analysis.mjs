@@ -1,4 +1,5 @@
-import {chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,tenGodFor,timingAt} from './index.mjs';
+import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
+import {chart,daeunPeriodAtAge,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,tenGodFor,timingAt} from './index.mjs';
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {NATAL_INTERACTION_PROFILE,hiddenCombinationEvidence,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
@@ -391,7 +392,7 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
 }
 
-export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@1';
+export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@2';
 
 function relationshipPeriodContext(axis,position,natal,other,ruleId,period){
  if(!period)return {position,natal,observed:null,status:'period-unavailable'};
@@ -403,10 +404,29 @@ function relationshipPeriodContext(axis,position,natal,other,ruleId,period){
  return {position,natal,observed,status,rules:rules.map(({id,label})=>({id,label}))};
 }
 
+// An explicit direction is independent for each person. No reference decade is
+// substituted for a missing direction, an unconfirmed birth clock, or a date
+// outside the person's modeled periods.
+function relationshipDaeunAt(birth,direction,utc){
+ const withheld=status=>({status,direction:direction||null,order:null,pillar:null,window:null});
+ if(!direction)return withheld('direction-not-selected');
+ if(!birth.birthTime)return withheld('birth-time-required');
+ const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth;
+ const reading=chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude,daeunDirection:direction});
+ const birthUtc=Date.parse(reading.birthClock?.utc);
+ if(!Number.isFinite(birthUtc))return withheld('birth-time-required');
+ const age=(Date.parse(utc)-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
+ if(age<0)return withheld('before-birth');
+ const period=daeunPeriodAtAge(reading.daeun,age);
+ return period.status==='active'?{...period,direction,window:modeledDaeunCalendarWindow(period,birthUtc)}:withheld(period.status);
+}
+
 /** Recheck a confirmed cross-chart cue against one shared observation clock,
  * separately at each person's own natal position. Never modify the natal result.
  */
-export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axis,ruleId,observation}={}){
+export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axis,ruleId,observation,daeunDirections}={}){
+ const aDirection=daeunDirections?.a??'',bDirection=daeunDirections?.b??'';
+ if (![aDirection,bDirection].every(direction=>['','forward','reverse'].includes(direction)))throw RangeError('Choose a valid Daeun direction for each chart.');
  const positions=['year','month','day','hour'];
  if(!positions.includes(aPosition)||!positions.includes(bPosition)||!['stem','branch'].includes(axis)||
   typeof ruleId!=='string'||!ruleId)throw RangeError('Select a rule and its two birth positions.');
@@ -424,5 +444,13 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
    a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,timing[level]),
    b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,timing[level])},
  ]));
+ if(daeunDirections){
+  const a=relationshipDaeunAt(birthA,aDirection,timing.observationUtc);
+  const b=relationshipDaeunAt(birthB,bDirection,timing.observationUtc);
+  const meta=({status,direction,order,pillar,window})=>({status,direction,order,pillar:pillar?.pillar??null,window});
+  layers.daeun={periods:{a:meta(a),b:meta(b)},
+   a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,a.pillar?a:null),
+   b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,b.pillar?b:null)};
+ }
  return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers};
 }
