@@ -226,3 +226,16 @@ test('The Ipchun outlook lesson replays one shared boundary with distinct yearly
  assert.deepEqual(before.seun.outlookTransition.onlyAfter.map(x=>x.id),['allocation']);
  assert.deepEqual(before.wolun.outlookTransition.onlyAfter.map(x=>x.id),['support','shared-capacity']);
 });
+
+test('The daily worked links preserve the birth chart and distinguish present but different rules from exact repeats',()=>{
+ const outcomes=id=>{
+  const q=workedTimingExample('?example='+id);
+  const cues=analyzeTimingLayers(q,{date:q.observationDate,time:q.observationTime}).outlook.dailyStructuralEchoes;
+  return [q.birthDate,q.birthTime,cues];
+ };
+ const [date,time,sim]=outcomes('timing-daily-similar-rule');
+ const [sameDate,sameTime,exact]=outcomes('timing-daily-exact-repeat');
+ assert.deepEqual([date,time],[sameDate,sameTime]);
+ assert.deepEqual([sim.matches.length,sim.differentPairs[0].id], [0,'punishment-pair']);
+ assert.deepEqual(exact.matches.map(row=>row.observed),['Mi','Mi']);
+});
