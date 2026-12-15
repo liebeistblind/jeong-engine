@@ -3102,16 +3102,33 @@ function showJointRelationshipCues(a,b){
   trigger,result);
  trigger.addEventListener('click',()=>{
   try{
-   const view=relationshipCuePossibilities(a,b);
+   const view=relationshipCuePossibilities(a,b,{includeExamples:true});
    if(!view.outcomes.length){
     result.append(node('p',(relationshipClockBlockerText(view.blockers)||'The missing clock cannot be compared under these inputs.')+' The confirmed cues above are unchanged.','marker-lens'));
    }else{
     result.append(node('p',view.status==='same-counts-for-all'?'Every checked clock combination gives these same counts.':'Each row is possible on its own. Do not combine the highest values from different rows.','marker-lens'));
     const list=node('ul');
+    const examples=new Map(view.outcomes.map((row,i)=>[row,view.examples?.[i]]));
     const render=rows=>{
      list.replaceChildren(...rows.map(row=>{
       const li=node('li',row.warmth+' warmth / '+row.adjustment+' adjustment ('+row.both+' counted in both)');
       li.dataset.jointCueCounts=[row.warmth,row.adjustment,row.both].join('/');
+      const pair=examples.get(row);
+      if(pair){
+       const details=node('details',null,'tg-trace');details.dataset.jointCueSigns='';
+       details.append(node('summary','See one possible pair of charts'));
+       details.addEventListener('toggle',()=>{
+        if(!details.open||details.childElementCount>1)return;
+        details.append(node('p','These signs are one way the checks can occur together. They do not identify either birth time or change the confirmed comparison.','marker-lens'));
+        for(const [heading,signs] of [['Chart A',pair.a],['Chart B',pair.b]]){
+         details.append(node('h5',heading));
+         const values=node('dl',null,'birth-date-pair');
+         for(const sign of signs)values.append(node('dt',positionName(sign.position)),node('dd',sign.stem+' '+sign.branch));
+         details.append(values);
+        }
+       });
+       li.append(details);
+      }
       return li;
      }));
      list.hidden=!rows.length;

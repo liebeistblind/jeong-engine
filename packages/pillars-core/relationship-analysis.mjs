@@ -187,7 +187,7 @@ function fullChartCandidates(birth,reading,chartId,blockers){
 }
 
 /** Whole chart pairs give jointly attainable counts, not weights or probabilities. */
-export function relationshipCuePossibilities(birthA,birthB){
+export function relationshipCuePossibilities(birthA,birthB,{includeExamples=false}={}){
  const left=relationshipChart(birthA),right=relationshipChart(birthB);
  const base={profile:RELATIONSHIP_JOINT_CUE_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE};
  if(left.clock?.status==='resolved'&&right.clock?.status==='resolved'){
@@ -197,6 +197,10 @@ export function relationshipCuePossibilities(birthA,birthB){
  const a=fullChartCandidates(birthA,left,'A',blockers),b=fullChartCandidates(birthB,right,'B',blockers);
  if(!a||!b)return {...base,status:'clock-coverage-unavailable',outcomes:[],blockers};
  const outcomes=new Map();
+ const examples=includeExamples?new Map():null;
+ const present=rows=>rows.map(({position,stem,branch})=>({position,stem:stem.stem,branch:branch.branch}));
+ const signature=rows=>rows.map(({stem,branch})=>stem.stem+' '+branch.branch).join('/');
+ const order=examples?new Map([...a,...b].map(rows=>[rows,signature(rows)])):null;
  const cache=new Map();
  const flagsAt=(x,y,axis)=>{
   const key=axis+':'+x[axis][axis]+':'+y[axis][axis];
@@ -216,10 +220,19 @@ export function relationshipCuePossibilities(birthA,birthB){
    if(flags&2)tuple.adjustment++;
    if(flags===3)tuple.both++;
   }
-  outcomes.set(JSON.stringify(tuple),tuple);
+  const key=JSON.stringify(tuple);
+  outcomes.set(key,tuple);
+  if(examples){
+   const pairKey=[order.get(x),order.get(y)].sort().join(' | ');
+   if(!examples.has(key)||examples.get(key).pairKey>pairKey)examples.set(key,{pairKey,a:x,b:y});
+  }
  }
  const sorted=[...outcomes.values()].sort((a,b)=>a.warmth-b.warmth||a.adjustment-b.adjustment||a.both-b.both);
- return {...base,status:sorted.length===1?'same-counts-for-all':'multiple-counts',outcomes:sorted};
+ return {...base,status:sorted.length===1?'same-counts-for-all':'multiple-counts',outcomes:sorted,
+  ...(examples?{examples:sorted.map(tuple=>{
+   const {a,b}=examples.get(JSON.stringify(tuple));
+   return {a:present(a),b:present(b)};
+  })}:{})};
 }
 
 /** Compare one missing visible pair without assigning a clock, score or temperature. */

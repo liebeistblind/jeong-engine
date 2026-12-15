@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {chart,utcOptions} from './index.mjs';
+import {relationshipCueFlags} from './relationship-temperature.mjs';
+import {natalInteractionRulesFor} from './natal-interactions.mjs';
+import {chart,utcOptions,natalClockCoverageFor} from './index.mjs';
 import {relationshipCuePossibilities,analyzeRelationship} from './relationship-analysis.mjs';
 
 const a={birthDate:'1998-03-18',zone:'Asia/Seoul'};
@@ -74,4 +76,36 @@ test('Two Late Rat clocks use the same count roster and retain each simultaneous
  assert.ok(result.outcomes.some(row=>row.both>0));
  assert.deepEqual(new Set(result.outcomes.map(text)),expected);
  assert.deepEqual(relationshipCuePossibilities(second,first),result);
+});
+
+test('An optional sign-only example reproduces each joint count without changing the default API',()=>{
+ const base={zone:'Asia/Seoul',dayRule:'late-rat'};
+ const first={...base,birthDate:'1994-03-18'},second={...base,birthDate:'1994-05-10'};
+ const enabled=relationshipCuePossibilities(first,second,{includeExamples:true});
+ const disabled=relationshipCuePossibilities(first,second);
+ const reversed=relationshipCuePossibilities(second,first,{includeExamples:true});
+ const {examples,...ordinary}=enabled;
+ assert.deepEqual(ordinary,disabled);
+ assert.equal(examples.length,57);
+ const positions=['year','month','day','hour'],axes=['stem','branch'];
+ const declared=record=>natalClockCoverageFor(record).charts.map(chart=>positions.map(position=>({position,stem:chart[position].stem,branch:chart[position].branch})));
+ const possibleA=declared(first),possibleB=declared(second);
+ const tally=({a,b})=>{
+  const sum={warmth:0,adjustment:0,both:0};
+  for(const l of a)for(const r of b)for(const axis of axes){
+   const flag=relationshipCueFlags(natalInteractionRulesFor(axis,l[axis],r[axis]).filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination'));
+   if(flag&1)sum.warmth++;
+   if(flag&2)sum.adjustment++;
+   if(flag===3)sum.both++;
+  }
+  return sum;
+ };
+ for(const [i,example] of examples.entries()){
+  assert.deepEqual(tally(example),disabled.outcomes[i]);
+  assert.ok(possibleA.some(candidate=>text(candidate)===text(example.a)));
+  assert.ok(possibleB.some(candidate=>text(candidate)===text(example.b)));
+  assert.deepEqual([example.a,example.b],[reversed.examples[i].b,reversed.examples[i].a]);
+  for(const r of [...example.a,...example.b])assert.deepEqual(Object.keys(r),['position','stem','branch']);
+ }
+ assert.equal(relationshipCuePossibilities({...a,birthLongitude:0},b,{includeExamples:true}).examples,undefined);
 });
