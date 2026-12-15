@@ -4988,6 +4988,24 @@ function renderDateWindowLocalCutovers(section,zone){
    row.dataset.occupiedWindowLevel=level;changes.append(row);
   }
   group.append(changes);
+  for(const [level,checked] of Object.entries(entry.solarEvidence??{})){
+   const trace=node('div');trace.dataset.occupiedWindowSolarEvidence=level;
+   trace.append(node('h6',timingLabels[level]+' rules at the selected birth position'));
+   for(const [side,caption] of [['before','Just before'],['after','At the boundary']]){
+    const rows=Object.values(checked[side]),line=node('p',caption+': ','marker-lens');
+    line.dataset.occupiedWindowSolarSide=side;
+    const unknown=rows.some(axis=>['unknown','ambiguous'].includes(axis.status));
+    const matches=rows.flatMap(axis=>axis.matches??[]);
+    for(const [i,match] of matches.entries()){
+     if(i)line.append(' / ');
+     const link=node('a',match.label,'theory-link');link.href='natal-interactions.html#'+match.id;line.append(link);
+    }
+    if(unknown)line.append(matches.length?' Some birth signs are not confirmed.':'Birth sign not confirmed.');
+    else if(!matches.length)line.append('No traditional match at the selected birth position.');
+    trace.append(line);
+   }
+   group.append(trace);
+  }
   if(entry.levels.includes('ilun')){
    for(const [side,caption] of [['before','Just before'],['after','At the boundary']]){
     const evidence=Object.values(entry[side].dayEvidence),line=node('p',caption+': ','marker-lens');
