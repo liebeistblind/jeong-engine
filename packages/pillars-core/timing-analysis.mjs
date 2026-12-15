@@ -1,3 +1,4 @@
+import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
 import {chart,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
@@ -571,7 +572,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
- },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),daeunTransitions,boundaryTimeline,
+ },layers,byPosition,natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
