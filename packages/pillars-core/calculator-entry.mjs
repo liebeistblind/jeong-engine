@@ -1,7 +1,7 @@
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
-import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
+import {analyzeRelationship,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
@@ -4279,6 +4279,59 @@ function showRelationshipReading(view,temperature,births){
  block.append(prompt);return block;
 }
 
+function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections){
+ const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
+ details.append(node('summary','Check what changes on a later date'),
+  node('p','Keep both birth charts, the chosen rule and the shared time zone. Compare one person’s evidence only against that same person’s evidence at the first observation.','marker-lens'));
+ const link=node('a','See an example where the exact match changes sides','theory-link');link.href='relationship-temperature.html#two-observations';
+ const intro=node('p');intro.append(link);details.append(intro);
+ const controls=node('form',null,'endpoint-controls analysis-controls');
+ const date=node('input');date.type='date';date.name='laterRelationshipDate';date.required=true;date.min=first.date;
+ const time=node('input');time.type='time';time.name='laterRelationshipTime';
+ const fold=node('select');fold.name='laterRelationshipFold';
+ for(const [value,text] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
+  const option=node('option',text);option.value=value;fold.append(option);
+ }
+ for(const [caption,input] of [['Later observation date',date],['Later local time (noon if blank)',time],['Repeated later time',fold]]){
+  const label=node('label',caption);label.append(input);controls.append(label);
+ }
+ const button=node('button','Compare relationship dates');button.type='submit';controls.append(button);
+ const status=node('p',null,'marker-lens');status.setAttribute('role','status');
+ const results=node('div',null,'hidden-pillars');details.append(controls,status,results);
+ controls.addEventListener('input',()=>{status.textContent='';results.replaceChildren();});
+ controls.addEventListener('submit',event=>{
+  event.preventDefault();status.textContent='';results.replaceChildren();
+  try{
+   const next={date:date.value,time:time.value,fold:fold.value,zone:first.zone};
+   const view=compareRelationshipTimingObservations(birthA,birthB,{...cue,first,second:next,daeunDirections});
+   status.textContent='Compared '+first.date+' with '+next.date+' in '+first.zone+'. The natal comparison is unchanged.';
+   const readings={unchanged:'Same checked evidence',withheld:'Period not available at both times',
+    'exact-match-ended':'Exact other-chart sign match no longer appears',
+    'exact-match-appeared':'Exact other-chart sign match now appears',
+    'same-rule-other-sign-appeared':'The same rule now appears with a different sign',
+    'same-rule-other-sign-ended':'The same rule no longer appears with that different sign',
+    'observed-evidence-changed':'Observed evidence changes'};
+   for(const [level,layer] of Object.entries(view.layers)){
+    const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
+    card.dataset.relationshipExactChange=layer.exactBothSides.scope;card.append(node('h4',timingLabels[level]));
+    const ref=person=>person==='a'?'Chart A':'Chart B';
+    if(layer.exactBothSides.scope==='switches-confirmed-side'){
+     card.append(node('p','The exact match appears on '+ref(layer.exactBothSides.before[0])+' first, then on '+ref(layer.exactBothSides.after[0])+'.','marker-lens'));
+    }
+    const data=node('ul');
+    for(const person of ['a','b']){
+     const item=layer[person];
+     const row=node('li',ref(person)+': '+readings[item.status]+'.');row.dataset.relationshipDeltaSide=person;row.dataset.change=item.status;
+     if(item.before.observed||item.after.observed)row.append(' Period sign: '+(item.before.observed??'not checked')+' / '+(item.after.observed??'not checked')+'.');
+     data.append(row);
+    }
+    card.append(data);results.append(card);
+   }
+  }catch(error){status.textContent=error.message;}
+ });
+ return details;
+}
+
 function showRelationshipTiming(pairs,birthA,birthB){
  const cues=pairs.flatMap(pair=>['stem','branch'].flatMap(axis=>pair[axis].structural.map(rule=>({
   aPosition:pair.aPosition,bPosition:pair.bPosition,axis,ruleId:rule.id,label:rule.label,
@@ -4332,8 +4385,8 @@ function showRelationshipTiming(pairs,birthA,birthB){
   const picked=cues[Number(cue.value)];if(!picked)return;
   try{
    const daeunDirections=directions.a.value||directions.b.value?{a:directions.a.value,b:directions.b.value}:undefined;
-   const result=relationshipTimingContext(birthA,birthB,{...picked,daeunDirections,
-    observation:{date:date.value,time:time.value,zone:zone.value,fold:fold.value}});
+   const observation={date:date.value,time:time.value,zone:zone.value,fold:fold.value};
+   const result=relationshipTimingContext(birthA,birthB,{...picked,daeunDirections,observation});
    if(result.status!=='compared'){status.textContent='This cue does not have two confirmed birth signs.';return;}
    status.textContent='One observation in '+result.observation.zone+' using the midnight day boundary.';
    const descriptions={'same-sign-and-rule':'The period repeats the other person’s sign and the selected rule.',
@@ -4369,6 +4422,7 @@ function showRelationshipTiming(pairs,birthA,birthB){
     }
     results.append(card);
    }
+   results.append(showRelationshipObservationDelta(birthA,birthB,observation,picked,daeunDirections));
   }catch(error){status.textContent=error.message;}
  });
  return scope;
