@@ -577,6 +577,22 @@ function observedRolesBetweenPeople({a,b}){
  return {slot:a.slot,status,a:left,b:right};
 }
 
+const observationScales=['daeun','seun','wolun','ilun'];
+
+function relationshipExactScaleAlignment(coverage){
+ const a=coverage.a.exact.flatMap(entry=>entry.levels);
+ const b=coverage.b.exact.flatMap(entry=>entry.levels);
+ const aLevels=observationScales.filter(level=>a.includes(level));
+ const bLevels=observationScales.filter(level=>b.includes(level));
+ const shared=aLevels.filter(level=>bLevels.includes(level));
+ const missing=side=>observationScales.filter(level=>coverage[side].withheld.includes(level)||coverage[side].notRequested.includes(level));
+ const missingA=missing('a'),missingB=missing('b');
+ const checked=aLevels.length&&bLevels.length?shared.length?'same-period-level':'different-checked-levels':
+  aLevels.length||bLevels.length?'one-side-in-checked-periods':'neither-side-in-checked-periods';
+ return {checked,coverage:missingA.length||missingB.length?'partial':'all-periods-checked',shared,
+  a:{levels:aLevels,missing:missingA},b:{levels:bLevels,missing:missingB}};
+}
+
 /** Recheck a confirmed cross-chart cue against one shared observation clock,
  * separately at each person's own natal position. Never modify the natal result.
  */
@@ -615,7 +631,8 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
   b:relationshipObservedCueRoles(axis,analysis.rolePositions.bFromA[aPosition],b),
  }]));
  const roleBetweenPeople=Object.fromEntries(Object.entries(cueRoleTiming).map(([level,roles])=>[level,observedRolesBetweenPeople(roles)]));
- return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers,cueRoleTiming,roleBetweenPeople,cueCoverage:{a:relationshipTimingCueCoverage(layers,'a'),b:relationshipTimingCueCoverage(layers,'b')}};
+ const cueCoverage={a:relationshipTimingCueCoverage(layers,'a'),b:relationshipTimingCueCoverage(layers,'b')};
+ return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers,cueRoleTiming,roleBetweenPeople,cueCoverage,exactScaleAlignment:relationshipExactScaleAlignment(cueCoverage)};
 }
 
 
@@ -677,5 +694,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
    exactBothSides:{before,after,scope:moved?'switches-confirmed-side':checked?'no-confirmed-switch':'not-fully-checked'},
    periods:level==='daeun'?{before:left.periods,after:right.periods}:null}];
  }));
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
