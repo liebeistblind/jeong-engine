@@ -282,20 +282,21 @@ function compareDateCueCoverage(first,second){
 
 // Both reviewed windows are half-open. Sum disjoint elapsed visits without
 // treating the two end times, the net pillar change or the wall clock as duration.
-function occupiedElapsedByPillar(snapshot){
+function occupiedElapsedByPillar(snapshot,level='ilun'){
  if(!snapshot)return null;
  const first=Date.parse(snapshot.start.utc),end=Date.parse(snapshot.finish.utc);
  if(!(end>first)||Date.parse(snapshot.lastOccupied.utc)!==end-1)return null;
- const dayEdges=snapshot.cutovers.filter(edge=>edge.levels.includes('ilun'));
+ const boundaries=snapshot.cutovers.filter(edge=>edge.levels.includes(level));
  const elapsed=new Map();
- let sign=snapshot.start.pillars.ilun,from=first;
+ let sign=snapshot.start.pillars[level],from=first;
+ if(!sign)return null;
  const add=(key,ms)=>elapsed.set(key,(elapsed.get(key)??0)+ms);
- for(const edge of dayEdges){
+ for(const edge of boundaries){
   const at=Date.parse(edge.utc);
-  if(!(at>from&&at<end)||edge.before.pillars.ilun!==sign||!edge.after.pillars.ilun)return null;
-  add(sign,at-from);sign=edge.after.pillars.ilun;from=at;
+  if(!(at>from&&at<end)||edge.before.pillars[level]!==sign||!edge.after.pillars[level])return null;
+  add(sign,at-from);sign=edge.after.pillars[level];from=at;
  }
- if(!sign||snapshot.lastOccupied.pillars.ilun!==sign)return null;
+ if(!sign||snapshot.lastOccupied.pillars[level]!==sign)return null;
  add(sign,end-from);
  return {elapsedMs:end-first,byPillar:[...elapsed].map(([pillar,elapsedMs])=>({pillar,elapsedMs}))};
 }
@@ -340,6 +341,22 @@ function compareOccupiedDays(first,second){
  return {first:a,second:b,observed,elapsed};
 }
 
+function compareOccupiedSolarPeriods(first,second){
+ if(!first.window&&!second.window)return null;
+ const levels=Object.fromEntries(['seun','wolun'].map(level=>{
+  const measure=row=>{
+   const snapshot=row.window?.occupiedContext;
+   if(!snapshot)return {status:row.status==='excluded'?'outside-plan':row.window?.clockIssue?'clock-unresolved':row.reason==='clock-gap'||row.reason==='clock-ambiguous'?'start-clock-unresolved':'not-checked',elapsed:null};
+   const elapsed=occupiedElapsedByPillar(snapshot,level);
+   if(elapsed)return {status:'checked',elapsed};
+   return {status:!snapshot.start.pillars[level]||!snapshot.lastOccupied.pillars[level]?'outside-supported-range':'transition-unresolved',elapsed:null};
+  };
+  return [level,{first:measure(first),second:measure(second)}];
+ }));
+ const changesInside=Object.keys(levels).filter(level=>['first','second'].some(side=>levels[level][side].elapsed?.byPillar.length>1));
+ return {levels,changesInside};
+}
+
 /** Compare only rows produced by one review: same birth position and clock convention.
  * Unreviewed candidates never acquire a traditional match or a negative match.
  */
@@ -374,5 +391,5 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
    stem:meet(a?.evidence.stem,b?.evidence.stem),branch:meet(a?.evidence.branch,b?.evidence.branch)}];
  }));
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
- return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second)};
+ return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second)};
 }
