@@ -158,3 +158,18 @@ test('An overnight end uses its own Seun and Wolun as well as its Ilun',()=>{
  assert.equal(regions[0].boundary.utc,'2024-02-04T08:26:49.630Z');
  assert.equal(regions[2].boundary.utc,'2024-02-03T15:00:00.000Z');
 });
+
+test('The right endpoint can show a new pillar without the booked interval crossing the boundary',()=>{
+ const date='2024-03-05',base={time:'22:59',dayRule:'late-rat'};
+ const atEnd=when(date,{...base,windowEnd:'23:00'});
+ const inside=when(date,{...base,windowEnd:'23:01'});
+ assert.equal(atEnd.window.status,'different-at-endpoints');
+ assert.equal(atEnd.window.changed[0].boundaryPosition,'at-end');
+ assert.equal(atEnd.window.changed[0].boundary.utc,atEnd.window.utc);
+ assert.equal(atEnd.window.elapsedMinutes,1);
+ assert.equal(inside.window.changed[0].boundaryPosition,'within');
+ assert.equal(atEnd.fit.status,inside.fit.status);
+ const midnight=when(date,{time:'23:59',windowEnd:'00:00',endDayOffset:1});
+ assert.equal(midnight.window.occupiesEndDate,false);
+ assert.equal(midnight.window.changed[0].boundaryPosition,'at-end');
+});

@@ -55,7 +55,10 @@ export function compareDateWindow(date,clock,start,end){
  if(!start)return {...end,status:'timing-unavailable'};
  const changed=levels.flatMap(level=>{
   const before=start[level].pillar.pillar,after=finish[level].pillar.pillar;
-  return before===after?[]:[{level,before,after,boundary:checkedBoundary(level,date,clock,start,finish)}];
+  if(before===after)return [];
+  const boundary=checkedBoundary(level,date,clock,start,finish);
+  const boundaryPosition=!boundary?null:boundary.utc===end.utc?'at-end':'within';
+  return [{level,before,after,boundary,boundaryPosition}];
  });
  return {...end,status:changed.length?'different-at-endpoints':'same-at-endpoints',changed};
 }

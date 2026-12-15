@@ -3363,9 +3363,9 @@ function dateEndpointEvidence(window,zone){
   for(const r of window.changed)list.append(node('li',timingLabels[r.level]+': '+r.before+' → '+r.after));
   view.append(list);
   const cutovers=new Map();
-  for(const {boundary,level} of window.changed){
+  for(const {boundary,level,boundaryPosition} of window.changed){
    if(!boundary)continue;
-   const entry=cutovers.get(boundary.utc)??{...boundary,levels:[]};
+   const entry=cutovers.get(boundary.utc)??{...boundary,boundaryPosition,levels:[]};
    entry.levels.push(timingLabels[level]);cutovers.set(boundary.utc,entry);
   }
   if(cutovers.size){
@@ -3375,7 +3375,9 @@ function dateEndpointEvidence(window,zone){
    for(const boundary of [...cutovers.values()].sort((a,b)=>a.utc.localeCompare(b.utc))){
     const item=node('li',boundary.name+' ('+boundary.levels.join(' and ')+'): ');
     const stamp=node('time',fmt.format(new Date(boundary.utc)));
-    stamp.dateTime=boundary.utc;item.append(stamp);times.append(item);
+    stamp.dateTime=boundary.utc;item.append(stamp);
+    if(boundary.boundaryPosition==='at-end')item.append(' (at the end, not during the scheduled window)');
+    times.append(item);
    }
    view.append(times);
   }
