@@ -141,3 +141,33 @@ export function namingJointPhasePresence(view,rows){
  const jointVisible=separatelyVisible.length>1&&records.some(row=>separatelyVisible.every(phase=>row.states[phase]==='visible'));
  return {selected,variable,separatelyVisible,jointVisible,records};
 }
+
+/** Compare each declared meaning only with sound evidence for that same part.
+ * Keep pronunciation paths separate, and keep unclassified syllables unknown. */
+export function namingPartSoundMeaning(view,alternateRows=null){
+ const sources=[{kind:'primary',sounds:view.sounds},
+  ...(Array.isArray(alternateRows)?[{kind:'alternate',sounds:alternateRows}]:[])];
+ return view.meanings.filter(row=>phases.includes(row.phase)).map(meaning=>{
+  const channels=sources.map(({kind,sounds})=>{
+   const rows=sounds.filter(row=>row.part===meaning.part);
+   const byPhase=new Map();
+   const unclassified=[];
+   for(const row of rows){
+    if(!phases.includes(row.phase)){
+     unclassified.push({syllable:row.syllable,status:row.sourceStatus});
+     continue;
+    }
+    const items=byPhase.get(row.phase)??[];
+    items.push(row.syllable);
+    byPhase.set(row.phase,items);
+   }
+   const checked=[...byPhase].map(([phase,syllables])=>({phase,syllables,relation:namingPhaseRelation(phase,meaning.phase)}));
+   const overlap=byPhase.has(meaning.phase);
+   const status=!checked.length?'no-classified-sounds':overlap?
+    (checked.length>1?'meaning-and-other-sound-phases':'same-checked-phase'):
+    'different-checked-phases';
+   return {kind,status,checked,unclassified};
+  });
+  return {part:meaning.part,meaning:meaning.declaredMeaning,phase:meaning.phase,channels};
+ });
+}
