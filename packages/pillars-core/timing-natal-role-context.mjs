@@ -92,3 +92,27 @@ export function compareTimingNatalRoleContexts(first,second){
  }));
  return {profile:TIMING_NATAL_ROLE_CONTEXT_PROFILE,at};
 }
+
+
+/** Track whether a role-and-rule conjunction remains at a position, not
+ * whether an isolated natal role or a structural event has disappeared. */
+export function compareContextualRolePairs(first,second){
+ const key=row=>row.position+':'+row.slot;
+ const roles=role=>[role.observed,role.natal,role.observedStem,role.natalStem].join(':');
+ const signs=row=>[row.signs.natal,row.signs.observed,...row.structural.map(r=>r.id).sort()].join(':');
+ return Object.fromEntries(levels.map(level=>{
+  const a=first.contextualRolePairs[level],b=second.contextualRolePairs[level];
+  if(!a||!b)return [level,{status:'withheld',before:a,after:b,delta:null}];
+  const early=new Map(a.map(row=>[key(row),row])),later=new Map(b.map(row=>[key(row),row]));
+  const delta=[...new Set([...early.keys(),...later.keys()])].map(location=>{
+   const x=early.get(location)??null,y=later.get(location)??null;
+   const roleChanged=x&&y?roles(x.role)!==roles(y.role):null;
+   const structuralChanged=x&&y?signs(x)!==signs(y):null;
+   const status=!x?'new-paired-evidence':!y?'paired-evidence-no-longer-shared':
+    roleChanged||structuralChanged?'paired-basis-changed':'same-paired-evidence';
+   const {position,slot}=x??y;
+   return {position,slot,status,before:x,after:y,roleChanged,structuralChanged};
+  });
+  return [level,{status:'compared',before:a,after:b,delta}];
+ }));
+}
