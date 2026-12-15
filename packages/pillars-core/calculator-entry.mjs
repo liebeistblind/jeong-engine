@@ -3817,8 +3817,9 @@ function dateFitTrace(row){
   const choicesList=node('ul');
   for(const choice of choices){
    const item=node('li');item.append(node('span',(choice.occurrence==='earlier'?'Earlier':'Later')+': '+dateClockLabel(choice)));
-   if(choice.startsBeforeFinish===false)item.append(' — not after the selected start');
-   else if(choice.elapsedMinutes!=null)item.append(' — '+choice.elapsedMinutes+' minutes after the selected start');
+   if(choice.startsBeforeFinish===false)item.append(endpoint==='start'?' — not before the selected finish':' — not after the selected start');
+   else if(choice.elapsedMinutes!=null)item.append(' — '+choice.elapsedMinutes+
+    (endpoint==='start'?' minutes until the selected finish':' minutes after the selected start'));
    choicesList.append(item);
   }
   repeats.append(choicesList,node('p','Choose one in the time options. This clock preview does not check all scheduling constraints.'));

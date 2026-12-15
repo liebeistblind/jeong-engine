@@ -36,15 +36,24 @@ export function dateShortlistLane(row){
 }
 
 /** Describe the two selectable local occurrences, without choosing a window or a date. */
-function repeatedLocalClocks(endpoint,clocks,zone,chosenStart=null){
+function repeatedLocalClocks(endpoint,clocks,zone,chosenOther=null){
  if(clocks.length<2)return null;
  return {endpoint,choices:[['earlier',clocks[0]],['later',clocks.at(-1)]].map(([occurrence,ms])=>{
-  const withStart=endpoint==='end'&&Number.isFinite(chosenStart);
-  return {occurrence,...civilClockAt(ms,zone),...(withStart?{
-   startsBeforeFinish:ms>chosenStart,
-   elapsedMinutes:ms>chosenStart?(ms-chosenStart)/60000:null,
+  const elapsed=endpoint==='end'?ms-chosenOther:chosenOther-ms;
+  return {occurrence,...civilClockAt(ms,zone),...(Number.isFinite(chosenOther)?{
+   startsBeforeFinish:elapsed>0,
+   elapsedMinutes:elapsed>0?elapsed/60000:null,
   }:{})};
  })};
+}
+
+function resolvedFinishForStartOptions(date,{windowEnd,zone,endFold,endDayOffset}){
+ if(!windowEnd)return null;
+ const endDate=new Date(readCivil(date)+endDayOffset*DAY).toISOString().slice(0,10);
+ if(endDate>'2099-12-31')return null;
+ const finishes=utcOptions(endDate,windowEnd,zone);
+ if(!finishes.length||finishes.length>1&&!endFold)return null;
+ return endFold==='later'?finishes.at(-1):finishes[0];
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
@@ -95,7 +104,8 @@ export function reviewCandidateDates(birth,options={}){
   const clocks=utcOptions(date,reference,zone);
   const clockIssue=!clocks.length?'clock-gap':clocks.length>1&&!fold?'clock-ambiguous':null;
   if(clockIssue)return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
-   ...(clockIssue==='clock-ambiguous'?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone)}:{})};
+   ...(clockIssue==='clock-ambiguous'?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone,
+    resolvedFinishForStartOptions(date,{windowEnd,zone,endFold,endDayOffset}))}:{})};
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   fit=dateFitForClockReadiness(fit,ready,utc);
   if(fit.status==='outside-plan')return {...base,utc,status:'excluded',reason:fit.needs[0].id,fit,
