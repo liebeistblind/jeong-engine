@@ -4516,6 +4516,13 @@ function update({skipBirth=false}={}){
   }
  }
 }
+const birthTimeUnknown=get('birth-time-unknown');
+function syncBirthTimeUnknown(){
+ const time=get('birth-time');
+ time.disabled=birthTimeUnknown.checked;
+ if(birthTimeUnknown.checked)time.value='';
+}
+birthTimeUnknown.addEventListener('change',syncBirthTimeUnknown);
 function syncCalendarInput(){
  const lunar=get('birth-calendar').value==='korean-lunar';
  get('birth-lunar-options').hidden=!lunar;
@@ -4631,6 +4638,7 @@ if(toolView==='timing'){
   for(const element of [form,analysisForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
  }
 }
+syncBirthTimeUnknown();
 syncCalendarInput();
 form.addEventListener('submit',event=>{
  event.preventDefault();update();
@@ -4656,6 +4664,8 @@ if(toolView==='relationship'){
     const b=relationFields[key],field=key==='leap'?'checked':'value';
     [a[field],b[field]]=[b[field],a[field]];
    }
+   birthTimeUnknown.checked=false;
+   syncBirthTimeUnknown();
    syncCalendarInput();
    form.dispatchEvent(new Event('input',{bubbles:true}));
    relationshipForm.dispatchEvent(new Event('input',{bubbles:true}));
@@ -4691,6 +4701,7 @@ if(toolView==='date-selection'){
  clear.addEventListener('click',()=>{
   const hadReview=dateReviewResults.childElementCount>0;
   form.reset();
+  syncBirthTimeUnknown();
   syncCalendarInput();
   update({skipBirth:true});
   dateChartNeedsUpdate=false;
