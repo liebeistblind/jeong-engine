@@ -387,7 +387,9 @@ function showNamingBirthBasis(view,{beforeName=false}={}){
  evidence.append(lesson,el('p','This records the Month evidence before the name is added. It does not measure overall strength or decide what is favorable.'));
  return evidence;
 }
-function namingPresenceList(rows){
+function namingPresenceList(rows,evidenceRows=[]){
+ const firstByPhase=new Map();
+ for(const row of evidenceRows)if(row.phase&&!firstByPhase.has(row.phase))firstByPhase.set(row.phase,row);
  const list=el('ul');
  for(const {phase,visible,hidden,status} of rows){
   const text=status==='visible'?visible+' visible; '+hidden+' in checked hidden-stem slots.':
@@ -397,6 +399,21 @@ function namingPresenceList(rows){
   const item=el('li');
   item.dataset.namingPresence=status;item.dataset.namingPresencePhase=phase;
   item.append(el('strong',phase+': '),el('span',text));
+  const evidence=firstByPhase.get(phase);
+  if(evidence&&(evidence.visibleInChart.length||evidence.hiddenInChart.length)){
+   const spots=details('Where '+phase+' appears');
+   spots.dataset.namingPresenceLocations=phase;
+   const list=el('ul');
+   for(const {position,axis,sign} of evidence.visibleInChart){
+    const place=el('li',positionLabel(position)+' '+axis+': '+sign);
+    place.dataset.namingPresenceLocation='visible';list.append(place);
+   }
+   for(const {position,stem,role} of evidence.hiddenInChart){
+    const place=el('li',positionLabel(position)+' hidden stem: '+stem+' ('+role+' slot)');
+    place.dataset.namingPresenceLocation='hidden';list.append(place);
+   }
+   spots.append(list);item.append(spots);
+  }
   list.append(item);
  }
  return list;
@@ -404,11 +421,11 @@ function namingPresenceList(rows){
 function namingPersonalPresence(view,alternateRows){
  const groups=[['Sound',view.sounds],['Chosen meaning',view.meanings]];
  if(alternateRows)groups.splice(1,0,['Other pronunciation',alternateRows]);
- const compared=groups.map(([label,rows])=>[label,summarizeNamingPhasePresence(view,rows)]).filter(([,rows])=>rows.length);
+ const compared=groups.map(([label,evidence])=>[label,summarizeNamingPhasePresence(view,evidence),evidence]).filter(([,rows])=>rows.length);
  if(!compared.length)return null;
  const detail=details('Which name phases are already in this chart?');
  detail.dataset.namingPersonalPresence='';
- for(const [label,rows] of compared)detail.append(el('h4',label),namingPresenceList(rows));
+ for(const [label,rows,evidence] of compared)detail.append(el('h4',label),namingPresenceList(rows,evidence));
  detail.append(el('p','A phase not found in the chart is not automatically needed or favorable.'));
  return detail;
 }
@@ -483,7 +500,7 @@ flowSample.addEventListener('toggle',()=>{
   const view=namingComparisonToNatal(natal,sample.review);
   const presence=summarizeNamingPhasePresence(view,view.sounds);
   const title=el('h5',sample.name+' in your current birth chart');
-  sampleChartEvidence.append(title,presence.length?namingPresenceList(presence):el('p','No sound phase can be checked for this example.'));
+  sampleChartEvidence.append(title,presence.length?namingPresenceList(presence,view.sounds):el('p','No sound phase can be checked for this example.'));
   sampleChartEvidence.append(el('p','Your written names and kept comparisons have not been changed.'));
   sampleChartNotice.textContent='Compared '+sample.name+' with your current chart.';
  });
