@@ -1,4 +1,4 @@
-import {chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,tenGodFor} from './index.mjs';
+import {chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,tenGodFor,timingAt} from './index.mjs';
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {NATAL_INTERACTION_PROFILE,hiddenCombinationEvidence,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
@@ -389,4 +389,40 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
  const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a);
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
   reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
+}
+
+export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@1';
+
+function relationshipPeriodContext(axis,position,natal,other,ruleId,period){
+ if(!period)return {position,natal,observed:null,status:'period-unavailable'};
+ const observed=period.pillar[axis];
+ const rules=natalInteractionRulesFor(axis,natal,observed).filter(x=>x.category==='structural-relation'&&x.id!=='hidden-combination');
+ const repeat=rules.some(rule=>rule.id===ruleId);
+ const status=repeat?(observed===other?'same-sign-and-rule':'same-rule-different-sign'):
+  rules.length?'different-rule':'no-supported-match';
+ return {position,natal,observed,status,rules:rules.map(({id,label})=>({id,label}))};
+}
+
+/** Recheck a confirmed cross-chart cue against one shared observation clock,
+ * separately at each person's own natal position. Never modify the natal result.
+ */
+export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axis,ruleId,observation}={}){
+ const positions=['year','month','day','hour'];
+ if(!positions.includes(aPosition)||!positions.includes(bPosition)||!['stem','branch'].includes(axis)||
+  typeof ruleId!=='string'||!ruleId)throw RangeError('Select a rule and its two birth positions.');
+ const identity={aPosition,bPosition,axis,ruleId};
+ const profile=RELATIONSHIP_TIMING_CONTEXT_PROFILE;
+ const cross=analyzeRelationship(birthA,birthB).pairs.find(row=>row.aPosition===aPosition&&row.bPosition===bPosition)[axis];
+ const cue={...identity,aSign:cross.left,bSign:cross.right};
+ if(cross.status==='withheld')return {profile,cue,status:'birth-sign-unresolved',observation:null,layers:null};
+ if(!cross.structural.some(row=>row.id===ruleId))return {profile,cue,status:'no-confirmed-cross-cue',observation:null,layers:null};
+ if(!observation?.date||!observation.zone)throw RangeError('Choose an observation date and time zone.');
+ const dayRule=observation.dayRule??'midnight';
+ const timing=timingAt({...observation,dayRule,allowPartialSolarRange:true});
+ const layers=Object.fromEntries(['seun','wolun','ilun'].map(level=>[
+  level,{pillar:timing[level]?.pillar.pillar??null,
+   a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,timing[level]),
+   b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,timing[level])},
+ ]));
+ return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers};
 }
