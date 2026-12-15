@@ -5704,10 +5704,29 @@ function showPairedOccupiedDays(view,zone){
   'first-window-unchecked':'Seen in the second window; first window evidence unavailable',
   'second-window-unchecked':'Seen in the first window; second window evidence unavailable',
  };
+ const elapsedLabel=ms=>ms===null?'elapsed time not checked':ms===0?'not occupied':
+  ms%60000===0?(ms/60000)+' min':(ms/1000)+' sec';
+ const elapsedByName=(side,pillar)=>{
+  const tally=view.elapsed?.[side];
+  return tally?tally.byPillar.find(row=>row.pillar===pillar)?.elapsedMs??0:null;
+ };
  const list=node('ul');
  for(const row of view.observed){
   const item=node('li',row.pillar+': '+states[row.status]+'.');item.dataset.pairedOccupiedPillar=row.pillar;
-  item.dataset.pairedOccupiedStatus=row.status;list.append(item);
+  item.dataset.pairedOccupiedStatus=row.status;
+  if(view.elapsed?.first||view.elapsed?.second){
+   const line=node('p',null,'marker-lens');
+   for(const [side,name] of [['first','First window'],['second','Second window']]){
+    const elapsed=elapsedByName(side,row.pillar);
+    const segment=node('span',name+': '+elapsedLabel(elapsed));
+    segment.dataset.pairedOccupiedElapsed=side;
+    if(elapsed!==null)segment.dataset.elapsedMs=String(elapsed);
+    if(line.childElementCount)line.append(' / ');
+    line.append(segment);
+   }
+   item.append(line);
+  }
+  list.append(item);
  }
  details.append(list);
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',
