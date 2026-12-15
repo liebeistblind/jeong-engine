@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.119.0 - Trace personal timing and relationship evidence
+
+- Timing links each reading to confirmed natal Ten Gods, separately for a visible stem and a principal hidden stem. Compare which positions support a theme on both dates and which have changed. An unknown position is not a negative match.
+- Compare coordination and adjustment rules in the active decade, solar year, and solar month at the same birth sign. A familiar Ten God and a structural clash can both be observed; neither cancels the other. A reference decade does not replace the active period. A two-date comparison names when this pairing changes at a particular natal position. It also shows when two active periods supply signs for a group at one birth branch, without claiming the natal group has changed.
+- Relationship groups repeated observed signs by person across timing scales. The same Ten God can be observed even when the other chart’s sign and selected rule do not repeat. Neither changes the natal relationship temperature.
+- Date selection distinguishes an absent daily repeat from a sign pair that is still observed in the year or month. The selected natal position can also show its matching Ten God and sign rule together. Scheduling fit and ordering stay independent of those rule matches.
+
 ## 0.118.0 - Compare evidence across two observations
 
 - In Timing, compare the active Daeun, solar year, solar month and Ilun at two clocks against the same birth chart. Distinguish a changed theme from changed evidence for a retained theme. Check the same natal position across all periods without counting repeated name matches as separate conclusions. Ordinary boundary checks mark confirmed instants nearest the selected observations but do not invent skipped local times.
