@@ -4829,6 +4829,21 @@ function showRelationshipPairOrigins(groups){
     if(evidence.unchecked.length)line.append(' Other birth positions remain unchecked.');
    }else line.append(evidence.status==='unchecked'?'No confirmed occurrence; some birth positions remain unchecked.':'Not found among the confirmed birth signs.');
    body.append(line);
+   if(evidence.possibility){
+    const {status,supported}=evidence.possibility;
+    const caption={
+     'no-modeled-chart':'None of the modeled birth charts contain this exact pair.',
+     'all-modeled-charts':'Every modeled birth chart contains this pair, though its positions can depend on birth time.',
+     'some-modeled-charts':'Some modeled birth charts contain this pair; others do not.'
+    }[status];
+    const note=node('p',label+': '+caption,'marker-lens');note.dataset.natalPairPossibleSide=person;
+    if(status==='some-modeled-charts'){
+     const hours=[...new Set(supported.map(row=>row.pillars.hour))];
+     note.append(' Example compatible Hour Pillars: '+hours.slice(0,3).join(', ')+
+      (hours.length>3?' and others.':'.')+' No birth hour is selected.');
+    }
+    body.append(note);
+   }
   }
   const seen=node('ul');
   for(const {a,b} of current.cross){
