@@ -69,3 +69,17 @@ test('Companion rules stay local for a cross-axis illustration and separate illu
   }
  }
 });
+
+test('A same-sign overlap gives a context-specific question without altering cues or temperature',()=>{
+ const b={...a,birthDate:'1994-05-10'};
+ const collab=review(b,'collaboration'),family=review(b,'family');
+ assert.equal(collab.contextPrompt.basis,'same-sign-pair');
+ assert.match(collab.contextPrompt.question,/handoff/);
+ assert.match(family.contextPrompt.question,/family routine/);
+ assert.deepEqual(collab.examples,family.examples);
+ assert.deepEqual(collab.companionRules,family.companionRules);
+ assert.deepEqual(analyzeRelationship(a,b,'collaboration').temperature,analyzeRelationship(a,b,'family').temperature);
+ const separate=review({...a,birthDate:'1994-02-12'},'collaboration');
+ assert.equal(separate.contextPrompt.basis,'chosen-context');
+ assert.equal(separate.contextPrompt.question,separate.context.prompt);
+});

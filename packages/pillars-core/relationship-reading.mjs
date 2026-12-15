@@ -1,4 +1,4 @@
-export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@3';
+export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@4';
 
 const cuePrompts=Object.freeze({
  'stem-combination':'Name one decision or task that would benefit from working together.',
@@ -11,6 +11,15 @@ const cuePrompts=Object.freeze({
  'mutual-punishment':'Notice which repeated response keeps the disagreement going.',
  'self-punishment':'Ask what each of you can do differently if the same pattern keeps returning.',
  'punishment-pair':'Agree on a way to interrupt a recurring disagreement without blaming the other person.',
+});
+const pairedCueQuestions=Object.freeze({
+ communication:'Think of one exchange that partly worked. What wording helped you understand each other, and which part would you ask about instead of interpreting it?',
+ collaboration:'Pick a shared handoff. Which part works well enough to keep, and who makes the final call if the deadline or plan changes?',
+ friends:'Name one routine you both enjoy. How could each person ask for a change without losing the part you want to keep?',
+ family:'Which part of one family routine feels supportive, and how could someone ask to opt out of another part without having to justify themselves?',
+ partners:'Think of one way you offer help. What feels welcome to both of you, and when would each of you rather be asked before the other steps in?',
+ mentoring:'Name one kind of feedback that helps. Which part should stay available, and where could the learner try a different approach or say no?',
+ care:'What kind of help is genuinely useful in one situation, and what limit would let both people keep offering or receiving it without pressure?',
 });
 const firstPositions=['day','month','hour','year'];
 const compare=(a,b)=>a===b?0:a<b?-1:1;
@@ -85,6 +94,10 @@ export function relationshipReading({temperature,birthClocks,reflection,pairs=[]
  }));
  const possible=Object.entries(birthClocks).filter(([,clock])=>clock?.status!=='resolved').map(([key])=>key);
  const {known,total,withheld}=temperature.cueCoverage;
- return {profile:RELATIONSHIP_READING_PROFILE,connection,examples:selections,companionRules,context:reflection,
+ // The prompt becomes specific only when both kinds of cue arise at the same confirmed sign comparison.
+ const contextPrompt=connection==='same-axis'&&Object.hasOwn(pairedCueQuestions,reflection.id)?
+  {basis:'same-sign-pair',question:pairedCueQuestions[reflection.id]}:
+  {basis:'chosen-context',question:reflection.prompt};
+ return {profile:RELATIONSHIP_READING_PROFILE,connection,examples:selections,companionRules,context:reflection,contextPrompt,
   scope:{known,total,withheld,unresolvedClocks:possible}};
 }

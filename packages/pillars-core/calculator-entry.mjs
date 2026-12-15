@@ -3369,7 +3369,7 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
 
 function showRelationshipReading(view,temperature){
  const block=node('section',null,'relationship-reading');block.id='relationship-reading';
- const {examples,scope,context,connection}=view;
+ const {examples,scope,context,contextPrompt,connection}=view;
  const both=examples.warmth&&examples.adjustment;
  const title=both?'Read the connection and the friction together':examples.warmth?'Start with what can work together':
   examples.adjustment?'Start with what may need coordination':scope.withheld?'Some parts of this comparison are still open':'No lead pattern in the checks made';
@@ -3408,7 +3408,8 @@ function showRelationshipReading(view,temperature){
  block.append(cards,node('p',scope.withheld?scope.withheld+' of '+scope.total+
   ' comparisons are withheld. Other cues may appear when birth-time information is available.':
   'All '+scope.total+' position checks were available. The examples are not rankings, probabilities or a compatibility grade.','marker-lens'));
- const prompt=node('aside',null,'relationship-reading-prompt');prompt.append(node('h3',context.label+': one question to ask'),node('p',context.prompt));
+ const prompt=node('aside',null,'relationship-reading-prompt');prompt.dataset.relationshipPromptBasis=contextPrompt.basis;
+ prompt.append(node('h3',context.label+': one question to ask'),node('p',contextPrompt.question));
  block.append(prompt);return block;
 }
 
