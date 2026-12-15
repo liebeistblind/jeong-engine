@@ -2134,7 +2134,7 @@ function renderObservedDaeunGroups(view){
  return details;
 }
 
-function renderTimingOutlook(view,zone,daeunTransitions){
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2158,6 +2158,7 @@ function renderTimingOutlook(view,zone,daeunTransitions){
    details.append(node('p',(level==='daeun'?'Modeled active decade: ':'Solar interval: ')+show(row.bounds.startUtc)+' to '+show(row.bounds.endExclusiveUtc)+' (end excluded).','marker-lens'));
   }
   if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
+  if(level==='ilun')details.append(renderIlunOutlookTransitions(ilunTransitions,zone));
   if(!row.emphases.length)details.append(node('p',withheld[row.status]??'No confirmed role interpretation at this observation.','marker-lens'));
   for(const item of row.emphases){
    const region=node('section');region.dataset.outlookEmphasis=item.id;
@@ -2247,8 +2248,36 @@ function renderDaeunOutlookTransitions(view,zone){
  return box;
 }
 
+function renderIlunOutlookTransitions(view,zone){
+ const box=node('details',null,'tg-trace');box.dataset.ilunOutlook='true';
+ const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
+ const rule=view.next.dayRule==='late-rat'?'Late Rat (23:00)':'Midnight (00:00)';
+ box.append(node('summary','How the day changes'),
+  node('p','Using '+rule+' on the observation clock in '+zone+'. Birth longitude correction does not move this cutoff.','marker-lens'));
+ const withheld={'clock-gap':'This local cutoff did not occur. No exact before/after comparison is shown.',
+  'clock-repeated':'This local cutoff occurred twice. No single instant is selected.',
+  'outside-supported-range':'The adjacent day is outside the supported calendar.',
+  'non-adjacent':'A unique adjacent pillar change could not be confirmed.'};
+ for(const [key,title] of [['next','Next day-rule cutoff'],['entered','Cutoff for the current day pillar']]){
+  const boundary=view[key],panel=node('section');panel.dataset.ilunTransition=key;
+  panel.append(node('h4',title));
+  if(!boundary.atUtc){
+   panel.append(node('p',boundary.date+' at '+boundary.time+': '+(withheld[boundary.status]??withheld['non-adjacent']),'marker-lens'));
+  }else{
+   const stamp=node('time',when.format(new Date(boundary.atUtc)));stamp.dateTime=boundary.atUtc;
+   const trace=node('details',null,'tg-trace'),summary=node('summary');
+   summary.append(boundary.before.pillar+' to '+boundary.after.pillar+' on ',stamp);
+   trace.append(summary,renderOutlookTransition(boundary.outlookTransition,'ilun'));
+   panel.append(trace);
+  }
+  box.append(panel);
+ }
+ return box;
+}
+
 function renderOutlookTransition(view,kind='solar'){
  const block=node('section');if(kind==='solar')block.dataset.solarOutlook=view.status;
+ else if(kind==='ilun')block.dataset.ilunOutlookTransition=view.status;
  else block.dataset.daeunOutlookTransition=view.status;
  block.append(node('h4','What comes into focus?'));
  if(view.status!=='compared'){
@@ -2260,6 +2289,7 @@ function renderOutlookTransition(view,kind='solar'){
  for(const [key,label] of rows){
   if(!view[key].length)continue;
   const list=node('ul');if(kind==='solar')list.dataset.solarOutlookLane=key;
+  else if(kind==='ilun')list.dataset.ilunOutlookLane=key;
   else list.dataset.daeunOutlookLane=key;
   for(const r of view[key]){
    const li=node('li');li.append(node('b',r.label),': ');
@@ -2524,7 +2554,7 @@ analysisForm.addEventListener('submit',event=>{
    if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions),pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions),pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));
