@@ -5,6 +5,16 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.110.0 - Clarify modeled timing and show its supporting evidence
+
+- In Ilun, show the elapsed span between two verified cutoffs rather than assuming a 24-hour day. Add practice links for the shorter and longer New York clock-change days.
+- Show which natal branch anchors a retained solar trio on each side of a term, even when the same year still supplies the missing sign. Replay the same change from two practice dates.
+- Show the first or final modeled Daeun instant when the observation is outside the active sequence. Keep this separate from a comparison of adjacent decades and withhold the instant when the birth clock is unknown. For a checked three-branch group, name the particular branches supplied by the observed periods that were not already confirmed at birth.
+- In Seun, distinguish between viewing one instant in two time zones and comparing different local noons around Ipchun. Describe the observed decade without implying a comparison reference was selected.
+- Show qualitative Relationship temperature alongside the examples without requiring the calculation details to be opened. Keep every supported companion cue on the same sign and position pair, including examples drawn from different chart positions. Filter the jointly possible cue counts without combining unpaired results or recalculating the relationship.
+- Open a fictional date review separately so an in-progress plan stays intact. Require an entered start whenever an end is supplied; local noon is a comparison reference, not an inferred appointment time. Keep the time zone of a reviewed plan when a birth chart is added or edited. Check weekday availability across occupied local dates without treating a finish at midnight as time spent on the following day.
+- In experimental Naming, show the phase direction for each declared pronunciation at the name-part boundary without altering the separate meaning notes. Optionally include an additional name in the selected spoken order.
+
 ## 0.109.0 - Keep partial timing clear and make chart comparisons easier
 
 - In Timing, preserve the observed day and its rule trace when the solar year and month are outside the supported range. Keep the absent solar comparisons separate from known nonmatches.
