@@ -4385,6 +4385,41 @@ function showRelationshipReading(view,temperature,births){
  block.append(prompt);return block;
 }
 
+function showRepeatedRelationshipTimingCues(view){
+ if(!view)return null;
+ const scales=groups=>groups.some(group=>group.levels.length>1);
+ const labels={a:'Chart A',b:'Chart B'};
+ const people=Object.keys(labels).filter(person=>['before','after'].some(side=>{
+  const entry=view[side][person];
+  return scales(entry.exact)||scales(entry.alternateSign);
+ }));
+ if(!people.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.repeatedRelationshipTimingCues='';
+ panel.append(node('summary','Which signs repeat across timing periods?'),
+  node('p','One sign can repeat at several scales for the same person. These are repeated appearances of the same sign, not separate votes about the relationship.','marker-lens'));
+ for(const person of people){
+  const block=node('div');block.dataset.repeatedRelationshipPerson=person;
+  block.append(node('h5',labels[person]));
+  for(const [side,label] of [['before','First date'],['after','Later date']]){
+   const row=view[side][person];
+   const list=node('ul');list.dataset.repeatedRelationshipSide=side;
+   const groups=[...row.exact,...row.alternateSign];
+   for(const item of groups){
+    const kind=item.match==='same-sign-and-rule'?'Exact sign and rule':'Same rule, different sign';
+    list.append(node('li',item.observed+': '+kind+' in '+item.levels.map(level=>timingLabels[level]).join(', ')+'.'));
+   }
+   if(row.withheld.length||row.notRequested.length){
+    const gaps=[...row.withheld,...row.notRequested].map(level=>timingLabels[level]);
+    list.append(node('li','Not checked: '+gaps.join(', ')+'.'));
+   }
+   if(!groups.length)list.append(node('li','No instance of this rule in the checked periods.'));
+   block.append(node('p',label,'marker-lens'),list);
+  }
+  panel.append(block);
+ }
+ return panel;
+}
+
 function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
@@ -4417,6 +4452,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
     'same-rule-other-sign-appeared':'The same rule now appears with a different sign',
     'same-rule-other-sign-ended':'The same rule no longer appears with that different sign',
     'observed-evidence-changed':'Observed evidence changes'};
+   const repeated=showRepeatedRelationshipTimingCues(view.cueCoverage);
+   if(repeated)results.append(repeated);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
     card.dataset.relationshipExactChange=layer.exactBothSides.scope;card.append(node('h4',timingLabels[level]));
