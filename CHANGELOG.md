@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.120.0 - Explain what was checked on each observation
+
+- Timing can derive an active decade from the confirmed birth-year stem and the selected traditional rule input. A missing birth clock or an unsettled year at Ipchun never selects a decade. When comparing two observations, distinguish before the first modeled decade, a deliberate skip, an unresolved birth clock, and a period outside the supported range. Align the observation inputs without shifting a column when the sample notice appears.
+- Relationship tracks each person's decade separately at each observation. Compare the selected sign and rule separately from the Ten God: a branch match can end while its principal hidden stem still yields the same Ten God. None of these observations changes the natal relationship temperature.
+- Date selection preserves a checked first or second candidate when the other falls outside the supported solar-term range. This neither invents a difference nor changes scheduling fit.
+
 ## 0.119.0 - Trace personal timing and relationship evidence
 
 - Timing links each reading to confirmed natal Ten Gods, separately for a visible stem and a principal hidden stem. Compare which positions support a theme on both dates and which have changed. An unknown position is not a negative match.
