@@ -3523,7 +3523,7 @@ dateReviewForm.addEventListener('submit',event=>{
   const checks=node('ul');for(const item of r.purpose.checklist)checks.append(node('li',item));
   prompt.append(checks);
   if(dedicated&&personal)dateReviewResults.append(node('h3','Saju comparison first'),
-   node('p','Compare the birth chart with candidate dates. Practical availability is shown separately; a workable date is not automatically the best traditional match.','marker-lens'));
+   node('p','Compare the birth chart with candidate dates. Practical availability is shown separately. Chart cues are not used to rank the dates.','marker-lens'));
   else dateReviewResults.append(datePlanSummary(r),prompt);
   let first=true;
   for(const row of r.rows){
@@ -3616,7 +3616,7 @@ window.addEventListener('hashchange',()=>{
  if(!forwardOldCalculatorLink())expandAnalysisTarget(location.hash,{scroll:true});
 });
 
-function update(){
+function update({skipBirth=false}={}){
  analysisTools.hidden=true;
  dateReviewPanel.hidden=true;clearDateReview();
  relationshipPanel.hidden=true;resetRelationship();
@@ -3643,6 +3643,7 @@ function update(){
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();get('daeun-directions').replaceChildren();
  resetSeunResult();resetWolunResult();resetIlunResult();
+ if(skipBirth){status.textContent='No birth chart is attached.';return;}
  try{
   const input=Object.fromEntries(new FormData(form));
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
@@ -3758,6 +3759,20 @@ form.addEventListener('submit',event=>{
  if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;}
  if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
 });
+if(toolView==='date-selection'){
+ const clear=get('clear-date-birth');
+ clear.disabled=false;
+ clear.addEventListener('click',()=>{
+  const hadReview=dateReviewResults.childElementCount>0;
+  form.reset();
+  syncCalendarInput();
+  update({skipBirth:true});
+  dateReviewPanel.hidden=false;
+  dateReviewPanel.open=true;
+  if(hadReview)dateReviewForm.requestSubmit();
+  else dateReviewStatus.textContent='No birth chart is attached. You can still compare schedules.';
+ });
+}
 form.querySelector('button[type="submit"]').disabled=false;
 if(forwardOldCalculatorLink()){
  // Canonical route opens with blank inputs; private birth details are never transferred.

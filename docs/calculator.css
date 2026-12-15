@@ -81,3 +81,5 @@
 .date-saju-evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem}
 .date-saju-evidence>section{border:1px solid var(--rule);border-radius:.35rem;padding:.55rem;background:var(--sheet)}
 .date-saju-reading ul{padding-inline-start:1.15rem;font-size:.83rem}
+
+.calc-panel #clear-date-birth{background:transparent;color:#f8f4eb;border-color:#aeb8a4;font-weight:600}.calc-panel #clear-date-birth:not(:disabled):hover{background:#f8f4eb;color:var(--ink)}.calc-panel #clear-date-birth:focus-visible{outline:2px solid #f8f4eb;outline-offset:2px}
