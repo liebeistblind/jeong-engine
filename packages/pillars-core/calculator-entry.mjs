@@ -1,5 +1,5 @@
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
-import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
+import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
@@ -4895,6 +4895,64 @@ function dateSajuReading(value,clock){
  box.append(dates);return box;
 }
 
+function showPairedDateRules(review){
+ const options=review.rows.filter(row=>row.layers);
+ if(options.length<2)return null;
+ const scope=node('details',null,'calendar-trace');scope.id='paired-date-rules';
+ scope.append(node('summary','Compare the chart evidence on two dates'),
+  node('p','Both dates use the same birth position and observation clock settings. This does not change scheduling fit or rank either date.','marker-lens'));
+ const link=node('a','Read a worked pair comparison','theory-link');link.href='date-review-guide.html#paired-date-evidence';
+ const intro=node('p');intro.append(link);scope.append(intro);
+ const controls=node('form',null,'endpoint-controls analysis-controls');
+ const selects=['First date','Second date'].map((label,index)=>{
+  const select=node('select');select.name=index?'pairDateSecond':'pairDateFirst';select.required=true;
+  const blank=node('option','Choose a date');blank.value='';select.append(blank);
+  for(const row of options){
+   const option=node('option',row.date);option.value=row.date;select.append(option);
+  }
+  const title=node('label',label);title.append(select);controls.append(title);return select;
+ });
+ const button=node('button','Compare the checked rules');button.type='submit';controls.append(button);
+ const status=node('p',null,'marker-lens');status.setAttribute('role','status');
+ const output=node('div',null,'hidden-pillars');
+ scope.append(controls,status,output);
+ controls.addEventListener('input',()=>{output.replaceChildren();status.textContent='';});
+ controls.addEventListener('submit',event=>{
+  event.preventDefault();output.replaceChildren();status.textContent='';
+  try{
+   const pair=compareReviewedDateEvidence(review,...selects.map(item=>item.value));
+   status.textContent=pair.first.date+' and '+pair.second.date+'. Birth position: '+positionName(pair.position)+'.';
+   for(const [level,view] of Object.entries(pair.layers)){
+    const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
+    card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
+    for(const axis of ['stem','branch']){
+     const trace=view[axis],group=node('div');group.dataset.pairedDateAxis=axis;group.dataset.coverage=trace.status;
+     group.append(node('h5',positionName(axis)));
+     if(trace.status!=='checked'){
+      group.append(node('p',trace.status==='unconfirmed-birth-sign'?'Birth sign not confirmed for this position.':'A timing period was not available on both dates.','marker-lens'));
+     }else{
+      const buckets=[['shared','Same sign pair on both dates'],['firstOnly','Evidence on the first date'],['secondOnly','Evidence on the second date']];
+      const list=node('ul');
+      for(const [bucket,caption] of buckets)for(const row of trace[bucket]){
+       const item=node('li',caption+': '+row.natal+' with '+row.observed+'; ');item.dataset.datePairRelation=bucket;
+       const cite=node('a',row.label,'theory-link');cite.href='natal-interactions.html#'+row.id;item.append(cite);list.append(item);
+      }
+      for(const row of trace.sameRuleDifferentSign){
+       const item=node('li',row.label+': same rule, different period sign ('+row.first+' / '+row.second+').');
+       item.dataset.datePairRelation='same-rule-different-sign';list.append(item);
+      }
+      if(list.childElementCount)group.append(list);
+      else group.append(node('p','No supported match at either checked observation.','marker-lens'));
+     }
+     card.append(group);
+    }
+    output.append(card);
+   }
+  }catch(error){status.textContent=error.message;}
+ });
+ return scope;
+}
+
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
  clearDateReview();
@@ -4924,6 +4982,10 @@ dateReviewForm.addEventListener('submit',event=>{
   if(dedicated&&personal)dateReviewResults.append(node('h3','Saju comparison first'),
    node('p','Compare the birth chart with candidate dates. Practical availability is shown separately. Chart cues are not used to rank the dates.','marker-lens'));
   else dateReviewResults.append(datePlanSummary(r),prompt);
+  if(dedicated&&personal){
+   const compare=showPairedDateRules(r);
+   if(compare)dateReviewResults.append(compare);
+  }
   const evaluated=row=>row.status==='reviewed'||row.status==='partial-timing';
   const feasible=row=>evaluated(row)&&['preferred-fit','possible'].includes(dateShortlistLane(row));
   // Keep calendar order; choose the default disclosure by scheduling constraints only.
