@@ -3939,7 +3939,16 @@ function showNatalRelationshipPrecedent(view){
     const list=node('ul');
     for(const rule of row.rules){
      const li=node('li',rule.participants.map(x=>positionName(x.position)+' '+x.sign).join(' / ')+': ');
-     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;li.append(link);list.append(li);
+     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;li.append(link);
+     const sameLocation=(a,b)=>a.id===b.id&&a.participants.length===b.participants.length&&
+      a.participants.every((p,i)=>p.position===b.participants[i].position&&p.sign===b.participants[i].sign);
+     const relations=lanes.flatMap(lane=>view.natalPrecedent[lane][chart].rules.filter(other=>sameLocation(rule,other)).map(other=>other.relationToCue));
+     if(relations.includes('same-rule-same-signs')){
+      li.dataset.relationshipNatalRelation='same-signs';li.append(' · Same checked rule and signs.');
+     }else if(relations.includes('same-rule-different-signs')){
+      li.dataset.relationshipNatalRelation='different-signs';li.append(' · Same rule, different sign pair.');
+     }
+     list.append(li);
     }
     part.append(list);
    }else part.append(node('p',row.withheld.length?'No matching natal relation in the confirmed positions.':'No matching natal relation at this sign on the same axis.','marker-lens'));

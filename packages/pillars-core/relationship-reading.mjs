@@ -71,11 +71,15 @@ export function visibleDayPhaseBridge(roles){
 
 function natalContextFor(item,baseline){
  if(!item||!baseline)return null;
+ const signature=signs=>JSON.stringify([...signs].sort());
+ const selected=signature(item.signs);
  const side=(chart,position,sign)=>({
   position,sign,withheld:baseline[chart].withheld,
   rules:baseline[chart].checked.filter(row=>row.kind===item.axis&&
    row.participants.some(p=>p.position===position&&p.sign===sign)).map(row=>({
     id:row.id,label:row.label,participants:row.participants,
+    relationToCue:row.id!==item.id?'other-rule':
+     signature(row.participants.map(p=>p.sign))===selected?'same-rule-same-signs':'same-rule-different-signs',
    })),
  });
  return {a:side('a',item.aPosition,item.signs[0]),b:side('b',item.bPosition,item.signs[1])};

@@ -18,6 +18,18 @@ test('A cross-chart illustration keeps confirmed natal context on each chart and
   assert.deepEqual(read(a,b,'family').natalPrecedent[lane],result.natalPrecedent[lane]);
  }
 });
+test('A natal rule with a different pair of signs is not an exact echo of the cross-chart cue',()=>{
+ const x={...a,birthDate:'1994-01-07'};
+ const v=relationshipReading(analyzeRelationship(a,x));
+ assert.deepEqual([v.examples.warmth.id,v.examples.warmth.signs],['half-combination',['Sa','Yu']]);
+ const row=v.natalPrecedent.warmth.b.rules.find(x=>x.id==='half-combination');
+ assert.deepEqual(row.participants.map(p=>p.sign),['Yu','Chuk']);
+ assert.equal(row.relationToCue,'same-rule-different-signs');
+ const same=relationshipReading(analyzeRelationship(a,b)).natalPrecedent.warmth.b.rules;
+ assert.equal(same.filter(r=>r.relationToCue==='same-rule-same-signs').length,2);
+ assert.ok(same.filter(r=>r.id!=='six-harmony').every(r=>r.relationToCue==='other-rule'));
+});
+
 test('Removing one birth hour keeps the known natal pair without treating the unchecked pair as absent',()=>{
  const view=relationshipReading(analyzeRelationship(a,{...b,birthTime:''}));
  const partial=view.natalPrecedent.adjustment.b;
