@@ -41,3 +41,14 @@ test('Reciprocal Day roles share one directional operation across a chart swap',
  const missing={...b,birthTime:'',dayRule:'late-rat'};
  assert.equal(visibleDayPhaseBridge(analyzeRelationship(a,missing).roles),null);
 });
+
+test('A relationship illustration keeps other rules from that same exact pair, not unrelated cues',()=>{
+ const b={...a,birthDate:'1994-05-10'};
+ const first=review(b),swapped=relationshipReading(analyzeRelationship(b,a));
+ const expected={warmth:[],adjustment:[{id:'punishment-pair',label:'Pair within a punishment trio'}]};
+ assert.deepEqual(first.companionRules,expected);
+ assert.deepEqual(swapped.companionRules,expected);
+ assert.equal(first.examples.adjustment.id,'six-break');
+ assert.equal(swapped.examples.adjustment.bPosition,first.examples.adjustment.aPosition);
+ assert.deepEqual(review({...a,birthDate:'1994-02-10'}).companionRules,{warmth:[],adjustment:[]});
+});

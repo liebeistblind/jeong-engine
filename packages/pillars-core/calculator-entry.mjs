@@ -3252,6 +3252,15 @@ function showRelationshipReading(view){
   if(item){
    const basis=node('p',item.label+' · '+item.signs.join(' / ')+' · ','marker-lens');
    basis.append(relationshipPairLink(item.aPosition,item.bPosition));card.append(basis);
+   const companions=view.companionRules[lane];
+   if(companions.length){
+    const note=node('p','Also at this same position: ','marker-lens');
+    for(const [i,rule] of companions.entries()){
+     if(i)note.append('; ');
+     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;note.append(link);
+    }
+    note.append('.');card.append(note);
+   }
   }
   cards.append(card);
  }
