@@ -3222,10 +3222,12 @@ relationshipForm.addEventListener('submit',event=>{
 
 const dateReviewPanel=get('date-review-panel');
 const dateChartMode=get('date-chart-mode');
+let dateChartNeedsUpdate=false;
 function describeDateChartMode(){
  if(!dateChartMode)return;
  const chart=dailyCalendarContext?.chartInput;
- dateChartMode.textContent=chart?'Saju comparison active. The last calculated birth chart will be used.':
+ dateChartMode.textContent=dateChartNeedsUpdate?'Schedule only until you add the edited birth chart.':
+  chart?'Saju comparison active. The last calculated birth chart will be used.':
   'Schedule only. Add a birth chart to use Saju.';
 }
 
@@ -3528,7 +3530,7 @@ function dateSajuReading(value,clock){
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
  clearDateReview();
- const a=dailyCalendarContext?.chartInput??null;
+ const a=dateChartNeedsUpdate?null:(dailyCalendarContext?.chartInput??null);
  if(!a&&toolView!=='date-selection')return;
  try{
   const fields=new FormData(dateReviewForm);
@@ -3781,10 +3783,20 @@ if(toolView==='calendar')loadWorkedCalendarExample();
 syncCalendarInput();
 form.addEventListener('submit',event=>{
  event.preventDefault();update();
- if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;describeDateChartMode();}
+ if(toolView==='date-selection'){
+  dateChartNeedsUpdate=!dailyCalendarContext?.chartInput&&!!get('birth-date').value.trim();
+  dateReviewPanel.hidden=false;dateReviewPanel.open=true;describeDateChartMode();
+ }
  if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
 });
 if(toolView==='date-selection'){
+ form.addEventListener('input',()=>{
+  const needsUpdate=!!dailyCalendarContext?.chartInput||!!get('birth-date').value.trim();
+  if(dateChartNeedsUpdate===needsUpdate)return;
+  dateChartNeedsUpdate=needsUpdate;
+  if(dailyCalendarContext?.chartInput)clearDateReview();
+  describeDateChartMode();
+ });
  const clear=get('clear-date-birth');
  clear.disabled=false;
  clear.addEventListener('click',()=>{
@@ -3792,6 +3804,7 @@ if(toolView==='date-selection'){
   form.reset();
   syncCalendarInput();
   update({skipBirth:true});
+  dateChartNeedsUpdate=false;
   describeDateChartMode();
   dateReviewPanel.hidden=false;
   dateReviewPanel.open=true;
