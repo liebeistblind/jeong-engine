@@ -1,6 +1,6 @@
 # Engine design and update policy
 
-**Status: proposed contract.** This is a design for future implementation, not an API that ships with the founding brief.
+**Status: implemented foundations, evolving contracts.** The current calendar and interpretation modules live in `packages/pillars-core/`. The worked output surfaces below are implemented; the longer-term repository and profile split remain design targets.
 
 ## Layer boundaries
 
@@ -44,6 +44,19 @@ Example result envelope (illustrative):
 }
 ```
 
+## Evidence returned by the comparison engine
+
+The engine does not select a canned reading from a zodiac sign. It compares a specific natal chart against the active timing signs, then returns the relationships that a reading can cite. The visible stem and the principal hidden stem remain different pieces of evidence.
+
+| Entry point | Inspectable comparison | What remains separate |
+|---|---|---|
+| `analyzeTimingLayers` | `natalRoleContext.at` ties each observed Ten God to tested natal positions. `contextualRolePairs` joins a Ten God match and a structural rule only at the same position and corresponding sign axis. | Exact Ten God versus different Ten God in the same Five-Phase direction; selected reference Daeun versus the active decade. |
+| `comparePersonalTimingObservations` | `natalRoleChanges` records retained, added, removed, changed-kind and withheld evidence per period and natal position. | A repeated theme does not imply the same supporting roles; a withheld slot never implies disappearance. |
+| `compareRelationshipTimingObservations` | `cueCoverage.before` and `cueCoverage.after` record which periods carry the same signs for each chart separately. | A sign repeated at three scales is still one sign. A different sign satisfying the same rule is not an exact repeat. The natal relationship reading is unchanged. |
+| `compareReviewedDateEvidence` | `cueCoverage` names the timing scales where the same checked sign-and-rule pair is still observed across both candidates. | Office hours, travel and other scheduling constraints are evaluated separately. An excluded date or an unavailable period does not disprove a traditional match. |
+
+For a minimal replay, the synthetic chart dated **1994-03-18 10:10 in Asia/Seoul** has the same annual Direct Officer parallel and Six Clash at its Year branch on both **2024-07-05** and **2024-07-07**. On July 7 the month adds a different Ten God in the same Five-Phase direction at that position, accompanied by a different pair of structural rules. Changing the birth hour alone can also change the supporting natal positions without changing broad daily themes. Regression fixtures test both cases, an unconfirmed birth hour, and an unrelated rule at another birth position that must not be joined. These are repeatable tests of the model, not evidence about future outcomes.
+
 ## Updating a rule or fixing a calculation
 
 1. **Describe the change.** Cite the passage or reference value, pin the affected profile, and classify the change as correction, alternate school, editorial revision, or research hypothesis.
@@ -66,4 +79,4 @@ Example result envelope (illustrative):
 - `packages/calendar/`, `packages/rules/`, `packages/timing/` — versioned implementations
 - `fixtures/` — synthetic and reference cases with provenance; no private user data
 
-Only the public documentation and roadmap exist at this stage. The paths under `packages/` and `fixtures/` describe the target structure.
+This is the target split, not the current tree. The working modules are in `packages/pillars-core/`, regression and research fixtures in `verification/fixtures/`, and public guides in `docs/`.
