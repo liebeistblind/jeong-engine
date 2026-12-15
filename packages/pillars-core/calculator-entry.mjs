@@ -3134,6 +3134,41 @@ get('timing-use-today')?.addEventListener('click',()=>{
  analysisStatus.textContent='Observation date set to '+localDate+' in '+zone+'. '+
   (fields.time.value?'The entered time was kept.':'With no time entered, the comparison uses local noon.');
 });
+function personalTimingStructuralPanel(view){
+ const panel=node('details',null,'tg-trace');panel.dataset.personalStructuralDelta='';
+ const changes=view.groups.filter(group=>Object.values(group.byLevel).some(row=>['only-before','only-after','same-rule-different-sign'].includes(row.status)));
+ panel.append(node('summary','What changed against the birth chart? ('+changes.length+')'),
+  node('p','A rule is compared at the same birth position and sign. Seeing that exact pattern in another period does not replace the missing evidence or count as an extra result.','marker-lens'));
+ const withheld=Object.entries(view.coverage).flatMap(([side,value])=>value.withheld.length?
+  [(side==='before'?'First':'Later')+': '+value.withheld.map(level=>timingLabels[level]).join(', ')]:[]);
+ if(withheld.length)panel.append(node('p','Periods not checked: '+withheld.join('; ')+'.','marker-lens'));
+ if(view.uncheckedBirth.length)panel.append(node('p','Unresolved birth signs: '+view.uncheckedBirth.map(row=>positionName(row.position)+' '+row.axis).join(', ')+'.','marker-lens'));
+ if(!changes.length){panel.append(node('p','No change to a checked rule was found. Missing evidence is not a no-match result.','marker-lens'));return panel;}
+ const states={'same-sign-pair':'Same checked sign pair','same-rule-different-sign':'Same rule, new observed sign',
+  'only-before':'Match only at the first observation','only-after':'Match only at the later observation',
+  'no-match-in-checked-periods':'No match at either observation','unchecked':'Not checked on both dates'};
+ for(const group of changes){
+  const detail=node('details',null,'tg-trace');detail.dataset.personalStructuralRule=group.id;detail.dataset.natalPosition=group.position;detail.dataset.natalAxis=group.axis;
+  detail.append(node('summary',positionName(group.position)+' '+group.axis+' '+group.natal+': '+group.label));
+  const link=node('a','Read the rule','theory-link');link.href='natal-interactions.html#'+group.id;
+  const guide=node('p');guide.append(link);detail.append(guide);
+  const rows=node('ul');
+  for(const [level,source] of Object.entries(group.byLevel)){
+   const line=node('li',timingLabels[level]+': '+states[source.status]+'.');line.dataset.structuralTimingLevel=level;line.dataset.change=source.status;
+   if(source.before)line.append(' First: '+group.natal+' with '+source.before+'.');
+   if(source.after)line.append(' Later: '+group.natal+' with '+source.after+'.');
+   rows.append(line);
+  }
+  for(const row of group.sameSignsDifferentLevels){
+   const change=[row.lost.length?'no longer in '+row.lost.map(level=>timingLabels[level]).join(' and '):'',
+    row.gained.length?'now also in '+row.gained.map(level=>timingLabels[level]).join(' and '):''].filter(Boolean);
+   if(change.length)detail.append(node('p','The pair with '+row.observed+' still appears, but is '+change.join('; ')+'.','marker-lens'));
+  }
+  detail.append(rows);panel.append(detail);
+ }
+ return panel;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -3191,7 +3226,9 @@ function renderPersonalTimingComparison(birth,baseline,direction){
     }
     themes.append(detail);
    }
-   results.append(themes);
+   const structural=node('section',null,'hidden-card');
+   structural.append(personalTimingStructuralPanel(view.structural));
+   results.append(themes,structural);
   }catch(error){status.textContent=error.message;}
  });
  return box;
