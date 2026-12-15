@@ -699,6 +699,33 @@ function knownPersonalCutoversBetween(first,second){
 }
 
 
+// Unlike endpoint-adjacent events, scan the short intervening span itself.
+const MAX_ILUN_CUTOVER_HOURS=72;
+function checkedIlunChangesBetween(first,second){
+ const start=Date.parse(first.observation.utc),end=Date.parse(second.observation.utc);
+ const base={startUtc:first.observation.utc,endUtc:second.observation.utc,maxHours:MAX_ILUN_CUTOVER_HOURS};
+ if(first.observation.timeMode!=='entered'||second.observation.timeMode!=='entered')
+  return {...base,status:'withheld',reason:'observation-time-not-entered'};
+ if(end-start>MAX_ILUN_CUTOVER_HOURS*3600000)
+  return {...base,status:'withheld',reason:'span-too-long'};
+ const clock={zone:first.observation.zone,dayRule:first.observation.dayRule};
+ const boundaryDates=[start,end].map(ms=>civilClockAt(ms,clock.zone).date);
+ if(boundaryDates.some(date=>date<'1901-01-01'||date>'2099-12-31'))
+  return {...base,status:'withheld',reason:'civil-date-out-of-range'};
+ const pillarAt=ms=>ilunPillarAtInstant(ms,clock).pillar;
+ const startPillar=pillarAt(start),endPillar=pillarAt(end);
+ if(startPillar!==first.layers.ilun.pillar?.pillar||endPillar!==second.layers.ilun.pillar?.pillar)
+  return {...base,status:'withheld',reason:'observation-evidence-disagrees'};
+ const events=observedIlunCutovers(clock,start,end).map(mark=>{
+  const t=Date.parse(mark.utc);
+  return {...mark,before:pillarAt(t-1),after:pillarAt(t)};
+ });
+ const continuous=events.every((event,i)=>event.before===(events[i-1]?.after??startPillar))&&
+  (events.at(-1)?.after??startPillar)===endPillar;
+ if(!continuous)return {...base,status:'withheld',reason:'interval-evidence-disagrees'};
+ return {...base,status:'checked',startPillar,endPillar,events};
+}
+
 function personalStructuralChanges(first,second){
  const horizons=['daeun','seun','wolun','ilun'];
  const seens={before:first.outlook.at,after:second.outlook.at};
@@ -821,6 +848,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   return {id,label:(first[0]??second[0]).themeLabel,status,before:first,after:second,removed,added};
  });
  return {profile,before:a.observation,after:b.observation,layers,themes,natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
+  ilunBetween:checkedIlunChangesBetween(a,b),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }
