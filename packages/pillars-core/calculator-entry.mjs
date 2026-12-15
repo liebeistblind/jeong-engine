@@ -4738,6 +4738,36 @@ function showRelationshipReading(view,temperature,births){
  block.append(prompt);return block;
 }
 
+function showExactRelationshipScaleAlignment(view){
+ if(!view||![view.before,view.after].some(x=>x.checked==='same-period-level'||x.checked==='different-checked-levels'))return null;
+ const details=node('details',null,'tg-trace');
+ details.dataset.exactRelationshipScaleAlignment='';
+ details.append(node('summary','Do the exact matches fall in the same period?'));
+ const descriptions={
+  'same-period-level':'Both charts have an exact match at the same level. Two Daeun matches can still come from different individual decades.',
+  'different-checked-levels':'Both charts have an exact match, but in different checked periods.',
+  'one-side-in-checked-periods':'An exact match appears for one chart in the checked periods.',
+  'neither-side-in-checked-periods':'No exact match appears in the checked periods.',
+ };
+ for(const [side,label] of [['before','First observation'],['after','Later observation']]){
+  const viewSide=view[side];
+  const block=node('section');block.dataset.exactRelationshipScaleSide=side;block.dataset.exactRelationshipScaleStatus=viewSide.checked;
+  block.append(node('h5',label),node('p',descriptions[viewSide.checked],'marker-lens'));
+  const list=node('ul');
+  for(const [key,chartLabel] of [['a','Chart A'],['b','Chart B']]){
+   const {levels,missing}=viewSide[key];
+   const matched=levels.length?'exact match in '+levels.map(level=>timingLabels[level]).join(', '):'no exact match in checked periods';
+   const tail=missing.length?'; not checked: '+missing.map(level=>timingLabels[level]).join(', '):'';
+   list.append(node('li',chartLabel+': '+matched+tail+'.'));
+  }
+  block.append(list);details.append(block);
+ }
+ const guide=node('a','See why the period matters','theory-link');
+ guide.href='relationship-temperature.html#paired-exact-period-levels';
+ details.append(guide);
+ return details;
+}
+
 function showRepeatedRelationshipTimingCues(view){
  if(!view)return null;
  const scales=groups=>groups.some(group=>group.levels.length>1);
@@ -4861,7 +4891,9 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
     'same-rule-other-sign-ended':'The same rule no longer appears with that different sign',
     'observed-evidence-changed':'Observed evidence changes'};
    const repeated=showRepeatedRelationshipTimingCues(view.cueCoverage);
+   const alignment=showExactRelationshipScaleAlignment(view.exactScaleAlignment);
    if(repeated)results.append(repeated);
+   if(alignment)results.append(alignment);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
     card.dataset.relationshipExactChange=layer.exactBothSides.scope;card.append(node('h4',timingLabels[level]));
