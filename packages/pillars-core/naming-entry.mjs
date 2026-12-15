@@ -560,6 +560,8 @@ function renderHeldNames(){
    }
    card.append(el('h5',label),list);
   }
+  const presence=namingPersonalPresence(entry.view,entry.otherRows);
+  if(presence)card.append(presence);
   const remove=action('Remove');remove.setAttribute('aria-label','Remove '+entry.name+' from this comparison');
   remove.addEventListener('click',()=>{
    heldNames.splice(index,1);renderHeldNames();
