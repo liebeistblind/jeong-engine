@@ -2,7 +2,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
@@ -677,6 +677,24 @@ function showHeldPhaseContrast(){
  detail.append(el('p','An unrecorded or unmapped sound is not treated as a missing phase in the name. Alternative pronunciations stay in their own cards.','marker-lens'));
  return detail;
 }
+function showHeldNamingInputs(entry){
+ const panel=details('See the exact inputs kept');
+ panel.dataset.namingKeptInputs='';
+ const labels=['First pronunciation','Chosen meanings','Other pronunciation'];
+ for(const [i,rows] of [entry.view.sounds,entry.view.meanings,entry.otherRows??[]].entries()){
+  if(!rows.length)continue;
+  const list=el('ul');
+  for(const row of rows){
+   const syllable=Number.isInteger(row.syllable)?', syllable '+(row.syllable+1):'';
+   const input=i===1?(row.declaredMeaning??'Not entered'):
+    row.sourceStatus==='no-consonant-onset'?'No initial consonant':
+    row.declaredOnset?'/'+row.declaredOnset+'/'+(row.sourceStatus==='outside-profile'?' (outside this profile)':''):'Not entered';
+   list.append(el('li',entry.parts[row.part].label+syllable+': '+input));
+  }
+  panel.append(el('h5',labels[i]),list);
+ }
+ return panel;
+}
 function renderHeldNames(){
  held.replaceChildren();
  held.hidden=!heldNames.length||practiceMode||!natal;
@@ -687,7 +705,7 @@ function renderHeldNames(){
  heldNames.forEach((entry,index)=>{
   const card=el('article');card.dataset.namingHeldName='';
   const title=el('h4','Option '+(index+1)+': '+entry.name);title.tabIndex=-1;
-  card.append(title);
+  card.append(title,showHeldNamingInputs(entry));
   for(const [label,rows,pattern] of [['Sounds',entry.view.sounds,entry.flows.sound],['Meaning',entry.view.meanings,entry.flows.meaning],['Other pronunciation',entry.otherRows??[],entry.flows.other]]){
    const phases=[...new Map(rows.filter(row=>row.phase).map(row=>[row.phase,row])).values()];
    if(!phases.length)continue;
@@ -722,7 +740,7 @@ function holdNamingComparison(card,view,otherRows,parts,flows){
  if(![...view.sounds,...view.meanings,...(otherRows??[])].some(row=>row.phase))return;
  const current=natal;
  const name=parts.map(p=>p.label).join(' ');
- const key=JSON.stringify([name,view.sounds,view.meanings,otherRows]);
+ const key=keptNamingEvidenceKey(parts,view,otherRows);
  const add=action('Keep this name for comparison');add.dataset.keepNamingComparison='';
  card.append(add);
  add.addEventListener('click',()=>{
@@ -733,7 +751,7 @@ function holdNamingComparison(card,view,otherRows,parts,flows){
   if(heldNames.length>=heldLimit){
    heldStatus.textContent='Keep up to three names. Remove one before adding another.';return;
   }
-  heldNames.push({key,name,view,otherRows,flows});renderHeldNames();
+  heldNames.push({key,name,parts,view,otherRows,flows});renderHeldNames();
   heldStatus.textContent=name+' kept with this chart.';
  });
 }
