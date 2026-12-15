@@ -1,17 +1,11 @@
 import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets} from './naming-review.mjs';
+import {namingSoundChoices} from './naming-sound-choices.mjs';
 
 const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const label=(text,field)=>{const group=el('label',text);group.append(field);return group;};
 const phases=['Wood','Fire','Earth','Metal','Water'];
-const soundChoices=[
- ['b','B as in bat'],['d','D as in dog'],['g','G as in go'],['h','H as in hat'],
- ['k','K as in kite'],['l','L as in leaf'],['m','M as in map'],['n','N as in net'],
- ['p','P as in pen'],['s','S as in sun'],['t','T as in top'],['z','Z as in zoo'],
- ['\u2205','Starts with a vowel, like apple'],['other','Another sound, like R in red or F in fan'],
- ['?','I am not sure'],
-];
 const pickers=new Map();
 function action(text){const button=el('button',text);button.type='button';return button;}
 function details(text){
@@ -36,8 +30,13 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  function addRow(showFocus=false){
   const index=rows.childElementCount+1;
   const select=el('select');
-  for(const [value,text] of [['','Choose a first sound'],...soundChoices]){
-   const option=el('option',text);option.value=value;select.append(option);
+  select.append(el('option','Choose a first sound'));select.options[0].value='';
+  for(const {label:caption,options} of namingSoundChoices){
+   const group=el('optgroup');group.label=caption;
+   for(const [value,text] of options){
+    const option=el('option',text);option.value=value;group.append(option);
+   }
+   select.append(group);
   }
   const caption=index===1?'First sound':'First sound of syllable '+index;
   select.setAttribute('aria-label',caption);
@@ -128,8 +127,11 @@ function phaseDirection(a,b,relation){
 function listRows(section,label,rows,adjacent){
  section.append(el('h3',label));
  const list=el('ul');
+ const chosenLabels=new Map(namingSoundChoices[1].options);
  for(const row of rows){
-  const input=(row.symbol==='other'?'Another sound':row.symbol)??row.label??(row.status==='no-consonant-onset'?'No consonant':'Not supplied');
+  const choice=chosenLabels.get(row.symbol);
+  const declared=choice&&row.symbol!=='other'?choice+' ('+row.symbol+')':choice??row.symbol;
+  const input=declared??row.label??(row.status==='no-consonant-onset'?'No consonant':'Not supplied');
   list.append(el('li',human(row.kind)+': '+input+' · '+(row.phase??human(row.status))));
  }
  section.append(list);
