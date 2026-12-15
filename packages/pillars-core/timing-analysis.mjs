@@ -4,9 +4,9 @@ import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-intera
 import {timingOutlookBoundaryFor,timingOutlookFor} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
-import {dailySignalFor} from './daily-signal.mjs';
+import {dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
 
-export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@4';
+export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@5';
 const positions=['year','month','day','hour'];
 const axes=['stem','branch'];
 
@@ -450,6 +450,8 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const observedBirthSigns=Object.fromEntries(positions.map(position=>[position,
   Object.fromEntries(axes.map(axis=>[axis,layers.ilun.positions[position][axis].natal]))]));
  const dailyActivation=dailySignalFor(observedBirthSigns,layers.ilun.pillar);
+ const dailyActivationPossibilities=dailyActivation.status==='partial'?
+  dailyCountsAcrossCivilCandidates(dailyActivation,getCandidates(),layers.ilun.pillar):null;
  const ilunTransitions=ilunOutlookTransitions(reading,observation,observationZone,reading.dayRule);
  const daeunTransitions=observedDaeunTransitions(reading,observationPeriod,layers.daeun.observationWindow,direction);
  const unavailable=Object.fromEntries(['seun','wolun'].map(level=>[level,{status:'outside-supported-range',atUtc:null,before:null,after:null,positions:null}]));
@@ -459,7 +461,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
- },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),dailyActivation,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),daeunTransitions,boundaryTimeline,
+ },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),dailyActivation,dailyActivationPossibilities,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,

@@ -1,6 +1,7 @@
 import test from 'node:test';
-import {chart as compareActivationChart} from './index.mjs';
+import {chart as compareActivationChart,natalClockCoverageFor} from './index.mjs';
 import assert from 'node:assert/strict';
+import {dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const date='2024-02-04';
@@ -600,4 +601,27 @@ test('Layered timing gives the same daily activation as the overlay for the same
  const edge=analyzeTimingLayers({...birth,birthTime:'10:10'},{date:'1901-01-01',time:'12:00'});
  assert.equal(edge.solarCoverage,'outside-supported-range');
  assert.equal(edge.dailyActivation.possible,8);
+});
+
+test('One Ilun observation distinguishes exact modeled counts from the partial envelope',()=>{
+ const birth={birthDate:'1998-03-18',zone:'Asia/Seoul',dayRule:'midnight'};
+ const observation={date:'2026-06-03',time:'13:00',zone:'America/New_York'};
+ const reading=analyzeTimingLayers(birth,observation);
+ const day=reading.layers.ilun.pillar,coverage=natalClockCoverageFor(birth);
+ const oracle=[...new Set(coverage.charts.map(candidate=>dailySignalFor(candidate,day).score))].sort((a,b)=>a-b);
+ assert.deepEqual(reading.dailyActivation.possibleScoreRange,{min:2,max:4});
+ assert.equal(reading.dailyActivation.score,null);
+ assert.deepEqual(oracle,[2,3]);
+ assert.deepEqual(reading.dailyActivationPossibilities,{
+  profile:'jeong-ilun-civil-candidate-counts@1',clockBasis:'civil',distinctCharts:12,counts:oracle,
+ });
+ assert.equal(analyzeTimingLayers({...birth,birthTime:'10:10'},observation).dailyActivationPossibilities,null);
+ assert.equal(analyzeTimingLayers({...birth,birthLongitude:130},observation).dailyActivationPossibilities,null);
+ const late=analyzeTimingLayers({...birth,dayRule:'late-rat'},observation);
+ assert.equal(late.dailyActivation.confirmed,4);
+ assert.deepEqual(late.dailyActivation.possibleScoreRange,{min:1,max:5});
+ assert.deepEqual(late.dailyActivationPossibilities.counts,oracle);
+ const [candidate]=coverage.charts;
+ const bad={...candidate,year:{...candidate.year,stem:candidate.year.stem==='Gap'?'Eul':'Gap'}};
+ assert.equal(dailyCountsAcrossCivilCandidates(reading.dailyActivation,[candidate,bad],day),null);
 });

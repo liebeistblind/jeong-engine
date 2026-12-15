@@ -39,6 +39,20 @@ export function dailySignalFor(natal,period){
  return {profile:DAILY_SIGNAL_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,...summarizeDailyChecks(checks),footprint,checks};
 }
 
+/** Enumerate whole civil-clock candidates without assuming unsettled signs vary independently. */
+export function dailyCountsAcrossCivilCandidates(known,candidates,period){
+ if(known?.status!=='partial'||!candidates?.length||!period?.stem||!period?.branch)return null;
+ const counts=new Set();
+ for(const candidate of candidates){
+  if(known.checks.some(row=>row.natal&&candidate?.[row.position]?.[row.axis]!==row.natal))return null;
+  const {score}=dailySignalFor(candidate,period);
+  if(score===null)return null;
+  counts.add(score);
+ }
+ return {profile:'jeong-ilun-civil-candidate-counts@1',
+  clockBasis:'civil',distinctCharts:candidates.length,counts:[...counts].sort((a,b)=>a-b)};
+}
+
 /** A change in confirmed matched locations; not a change in the odds of a good outcome. */
 export function compareDailySignals(a,b){
  const summary=({score,activated,confirmed,possible,possibleScoreRange})=>({score,activated,confirmed,possible,possibleScoreRange});

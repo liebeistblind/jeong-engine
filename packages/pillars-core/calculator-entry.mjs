@@ -2231,7 +2231,7 @@ function showTimingCueOverlap(overlap){
  return box;
 }
 
-function renderObservedIlunActivation(signal){
+function renderObservedIlunActivation(signal,possibilities){
  const box=node('div');box.id='timing-observed-ilun-activation';box.dataset.activationStatus=signal.status;
  box.append(node('h4','Daily activation at this observation'));
  const headline=signal.status==='complete'?signal.score+' of '+signal.possible+' locations have a structural match.':
@@ -2239,6 +2239,11 @@ function renderObservedIlunActivation(signal){
    ' locations checked. The full count is withheld.':
    'No confirmed birth signs are available for an activation count.';
  box.append(node('p',headline));
+ if(possibilities){
+  const line=node('p','Possible totals across the recorded birth-time candidates: '+
+   new Intl.ListFormat('en',{type:'disjunction'}).format(possibilities.counts.map(String))+' out of '+signal.possible+'. No birth time is selected.','marker-lens');
+  line.dataset.dailyActivationPossibilities='';box.append(line);
+ }
  if(signal.activated){
   const {coordinationOnly,adjustmentOnly,both,otherOnly}=signal.footprint;
   const items=[coordinationOnly+' coordination only',adjustmentOnly+' adjustment only',both+' with both'];
@@ -2249,7 +2254,7 @@ function renderObservedIlunActivation(signal){
  const note=node('p','This counts checked rule matches, not how good the day will be. ','marker-lens');
  note.append(link);box.append(note);return box;
 }
-function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation){
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2283,7 +2288,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    details.append(note);
   }
   if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
-  if(level==='ilun')details.append(renderObservedIlunActivation(dailyActivation),renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow));
+  if(level==='ilun')details.append(renderObservedIlunActivation(dailyActivation,dailyActivationPossibilities),renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow));
   if(!row.emphases.length)details.append(node('p',withheld[row.status]??'No confirmed role interpretation at this observation.','marker-lens'));
   for(const item of row.emphases){
    const region=node('section');region.dataset.outlookEmphasis=item.id;
@@ -2771,7 +2776,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
