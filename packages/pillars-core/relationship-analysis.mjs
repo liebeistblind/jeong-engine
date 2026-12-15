@@ -444,6 +444,25 @@ function relationshipTimingCueCoverage(layers,person){
   !checked.length?'withheld':withheld.length?'not-seen-in-partial-coverage':'not-seen-in-checked-levels'};
 }
 
+
+/** Compare the role of the other chart's actual cue sign with the role of
+ * the observed timing sign, from one person's own confirmed Day Stem.
+ * Sharing a Ten God does not make two different branch signs an exact match.
+ */
+function relationshipObservedCueRoles(axis,original,observed){
+ const anchor=original?.anchor??null;
+ const role=axis==='stem'?original?.role:original?.principal?.role;
+ const base={anchor,slot:axis==='stem'?'visible':'principal',originalRole:role?.id??null};
+ if(!anchor||!role)return {...base,status:'birth-role-unavailable',observedRole:null};
+ if(!observed?.observed)return {...base,status:'period-unavailable',observedRole:null};
+ const stem=axis==='stem'?observed.observed:hiddenStemsFor(observed.observed).find(x=>x.role==='principal')?.stem;
+ if(!stem)return {...base,status:'period-role-unavailable',observedRole:null};
+ const current=tenGodFor(anchor,stem);
+ const status=role.id===current.id?'same-ten-god':role.relation===current.relation?'same-phase-direction':'different-phase-direction';
+ return {...base,status,originalStem:role.target.stem,observedStem:stem,
+  originalRelation:role.relation,observedRelation:current.relation,observedRole:current.id};
+}
+
 /** Recheck a confirmed cross-chart cue against one shared observation clock,
  * separately at each person's own natal position. Never modify the natal result.
  */
@@ -455,7 +474,8 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
   typeof ruleId!=='string'||!ruleId)throw RangeError('Select a rule and its two birth positions.');
  const identity={aPosition,bPosition,axis,ruleId};
  const profile=RELATIONSHIP_TIMING_CONTEXT_PROFILE;
- const cross=analyzeRelationship(birthA,birthB).pairs.find(row=>row.aPosition===aPosition&&row.bPosition===bPosition)[axis];
+ const analysis=analyzeRelationship(birthA,birthB);
+ const cross=analysis.pairs.find(row=>row.aPosition===aPosition&&row.bPosition===bPosition)[axis];
  const cue={...identity,aSign:cross.left,bSign:cross.right};
  if(cross.status==='withheld')return {profile,cue,status:'birth-sign-unresolved',observation:null,layers:null};
  if(!cross.structural.some(row=>row.id===ruleId))return {profile,cue,status:'no-confirmed-cross-cue',observation:null,layers:null};
@@ -475,7 +495,11 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
    a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,a.pillar?a:null),
    b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,b.pillar?b:null)};
  }
- return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers,cueCoverage:{a:relationshipTimingCueCoverage(layers,'a'),b:relationshipTimingCueCoverage(layers,'b')}};
+ const cueRoleTiming=Object.fromEntries(Object.entries(layers).map(([level,{a,b}])=>[level,{
+  a:relationshipObservedCueRoles(axis,analysis.rolePositions.aFromB[bPosition],a),
+  b:relationshipObservedCueRoles(axis,analysis.rolePositions.bFromA[aPosition],b),
+ }]));
+ return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers,cueRoleTiming,cueCoverage:{a:relationshipTimingCueCoverage(layers,'a'),b:relationshipTimingCueCoverage(layers,'b')}};
 }
 
 
@@ -515,5 +539,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
    exactBothSides:{before,after,scope:moved?'switches-confirmed-side':checked?'no-confirmed-switch':'not-fully-checked'},
    periods:level==='daeun'?{before:left.periods,after:right.periods}:null}];
  }));
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage}};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
