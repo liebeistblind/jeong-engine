@@ -69,10 +69,17 @@ export function visibleDayPhaseBridge(roles){
  }
 }
 
-function natalContextFor(item,baseline){
+function selectedPair(pairs,a,b,axis){
+ const row=pairs.find(row=>row.aPosition===a&&row.bPosition===b)?.[axis];
+ return row?.left&&row?.right?[row.left,row.right]:null;
+}
+
+function natalContextFor(item,baseline,pairs){
  if(!item||!baseline)return null;
+ const signs=selectedPair(pairs,item.aPosition,item.bPosition,item.axis);
+ if(!signs)return null;
  const signature=signs=>JSON.stringify([...signs].sort());
- const selected=signature(item.signs);
+ const selected=signature(signs);
  const side=(chart,position,sign)=>({
   position,sign,withheld:baseline[chart].withheld,
   rules:baseline[chart].checked.filter(row=>row.kind===item.axis&&
@@ -82,7 +89,7 @@ function natalContextFor(item,baseline){
      signature(row.participants.map(p=>p.sign))===selected?'same-rule-same-signs':'same-rule-different-signs',
    })),
  });
- return {a:side('a',item.aPosition,item.signs[0]),b:side('b',item.bPosition,item.signs[1])};
+ return {a:side('a',item.aPosition,signs[0]),b:side('b',item.bPosition,signs[1])};
 }
 
 /** Pick traceable illustrations, never the strongest matches or predictions. */
@@ -90,7 +97,8 @@ export function relationshipReading({temperature,birthClocks,reflection,pairs=[]
  const order=orderFor(pairs);
  const selections={};
  for(const lane of ['warmth','adjustment']){
-  const rows=temperature.cues[lane].flatMap(row=>row.positions.map(item=>cite(item.a,item.b,row.axis,row.signs,row)));
+  const rows=temperature.cues[lane].flatMap(row=>row.positions.map(item=>
+   cite(item.a,item.b,row.axis,selectedPair(pairs,item.a,item.b,row.axis)??row.signs,row)));
   selections[lane]=rows.sort(order)[0]??null;
  }
  const mixed=temperature.mixedLocations;
@@ -125,7 +133,7 @@ export function relationshipReading({temperature,birthClocks,reflection,pairs=[]
   connection==='same-position-pair'&&Object.hasOwn(acrossAxesQuestions,reflection.id)?
    {basis:'same-positions-different-axes',question:acrossAxesQuestions[reflection.id]}:
    {basis:'chosen-context',question:reflection.prompt};
- const natalPrecedent=Object.fromEntries(Object.entries(selections).map(([lane,item])=>[lane,natalContextFor(item,natalContext)]));
+ const natalPrecedent=Object.fromEntries(Object.entries(selections).map(([lane,item])=>[lane,natalContextFor(item,natalContext,pairs)]));
  return {profile:RELATIONSHIP_READING_PROFILE,connection,examples:selections,companionRules,natalPrecedent,context:reflection,contextPrompt,
   scope:{known,total,withheld,unresolvedClocks:possible}};
 }

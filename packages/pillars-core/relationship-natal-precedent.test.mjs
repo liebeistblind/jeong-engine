@@ -30,6 +30,22 @@ test('A natal rule with a different pair of signs is not an exact echo of the cr
  assert.ok(same.filter(r=>r.id!=='six-harmony').every(r=>r.relationToCue==='other-rule'));
 });
 
+test('Lexicographic cue grouping does not swap the actual A and B signs',()=>{
+ const second={...a,birthDate:'1994-02-05'};
+ const original=analyzeRelationship(a,second);
+ const view=relationshipReading(original);
+ assert.equal(view.connection,'separate-or-single');
+ const sample=view.examples.adjustment;
+ assert.deepEqual([sample.aPosition,sample.bPosition,sample.axis,sample.signs],['hour','month','branch',['Sa','In']]);
+ const {a:left,b:right}=view.natalPrecedent.adjustment;
+ assert.deepEqual([left.position,left.sign,left.rules],['hour','Sa',[]]);
+ assert.equal(right.sign,'In');
+ assert.ok(right.rules.some(x=>x.id==='punishment-pair'&&x.relationToCue==='same-rule-same-signs'));
+ const swap=relationshipReading(analyzeRelationship(second,a));
+ assert.deepEqual(swap.examples.adjustment.signs,['In','Sa']);
+ assert.deepEqual(swap.natalPrecedent.adjustment,{a:right,b:left});
+});
+
 test('Removing one birth hour keeps the known natal pair without treating the unchecked pair as absent',()=>{
  const view=relationshipReading(analyzeRelationship(a,{...b,birthTime:''}));
  const partial=view.natalPrecedent.adjustment.b;
