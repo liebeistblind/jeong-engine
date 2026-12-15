@@ -4898,14 +4898,15 @@ function conditionalPairWindow(order,current){
  const line=node('p');line.append(guide);detail.append(label,result,line);return detail;
 }
 
-function showRelationshipPairOrigins(groups){
+function showRelationshipPairOrigins(groups,{symbolic=false}={}){
  if(!groups.length)return null;
- const details=node('details',null,'tg-trace');details.dataset.relationshipPairOrigins='';
- details.append(node('summary','Where do the same sign pairs already appear?'),
-  node('p','A rule can already link the same two signs within one birth chart. Repeated locations describe where that pair appears, not extra weight or a change to the relationship temperature.','marker-lens'));
- const select=node('select');select.name='pairOrigin';
- const caption=node('label','Structural rule and sign pair ','marker-select');caption.append(select);
- const body=node('div');body.dataset.relationshipPairOriginResult='';
+ const details=node('details',null,'tg-trace');details.dataset[symbolic?'symbolicPairOrigins':'relationshipPairOrigins']='';
+ details.append(node('summary',symbolic?'Where do the same symbolic markers already appear?':'Where do the same sign pairs already appear?'),
+  node('p',symbolic?'Wonjin, Gwimun and other symbolic checks are listed separately. They do not contribute to the relationship temperature or describe anyone’s character.':
+   'A rule can already link the same two signs within one birth chart. Repeated locations describe where that pair appears, not extra weight or a change to the relationship temperature.','marker-lens'));
+ const select=node('select');select.name=symbolic?'markerOrigin':'pairOrigin';
+ const caption=node('label',symbolic?'Symbolic rule and sign pair ':'Structural rule and sign pair ','marker-select');caption.append(select);
+ const body=node('div');body.dataset[symbolic?'symbolicPairOriginResult':'relationshipPairOriginResult']='';
  const order=[...groups].sort((a,b)=>a.label.localeCompare(b.label)||a.signs.join(' ').localeCompare(b.signs.join(' ')));
  for(const [i,item] of order.entries()){
   const option=node('option',item.label+' | '+item.signs.join(' / '));option.value=String(i);select.append(option);
@@ -4946,10 +4947,15 @@ function showRelationshipPairOrigins(groups){
    seen.append(node('li','Chart A '+positionName(a.position)+' '+a.sign+' / Chart B '+positionName(b.position)+' '+b.sign));
   }
   body.append(node('p','Checked cross-chart positions:','marker-lens'),seen);
-  const joint=conditionalPairWindow(order,current);if(joint)body.append(joint);
+  if(!symbolic){const joint=conditionalPairWindow(order,current);if(joint)body.append(joint);}
  };
  select.addEventListener('change',render);render();
- details.append(caption,body);return details;
+ details.append(caption,body);
+ if(symbolic){
+  const guide=node('a','See how two symbolic rules can use the same signs','theory-link');
+  guide.href='relationship-temperature.html#symbolic-pair-origins';const line=node('p');line.append(guide);details.append(line);
+ }
+ return details;
 }
 
 relationshipForm.addEventListener('submit',event=>{
@@ -4997,6 +5003,8 @@ relationshipForm.addEventListener('submit',event=>{
   evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));
   const pairOrigins=showRelationshipPairOrigins(r.pairOrigins);
   if(pairOrigins)evidence.append(pairOrigins);
+  const markerOrigins=showRelationshipPairOrigins(r.markerPairOrigins,{symbolic:true});
+  if(markerOrigins)evidence.append(markerOrigins);
   if(!dedicated)evidence.append(reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
