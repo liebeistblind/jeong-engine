@@ -682,6 +682,16 @@ function personalStructuralChanges(first,second){
 }
 
 
+const unmodeledTimingPeriodStates=new Set(['before-birth','before-first','after-coverage']);
+
+/** Period availability depends on a computed pillar, not on the separate
+ * availability of a confirmed natal Day Stem for interpretation. */
+function observationPeriodCoverage(view){
+ if(view.pillar)return {state:'available',reason:null};
+ return {state:unmodeledTimingPeriodStates.has(view.status)?'outside-modeled-period':
+  view.status==='not-selected'?'not-selected':'unresolved',reason:view.status};
+}
+
 /** Compare two actual clocks against the same input chart. Each slot remains
  * attached to its one period. A missing slot is not evidence of disappearance.
  */
@@ -708,8 +718,9 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   }));
   const intervalStatus=before.bounds&&after.bounds?
    (JSON.stringify(before.bounds)===JSON.stringify(after.bounds)?'same-window':'different-windows'):'withheld';
+  const periodCoverage={before:observationPeriodCoverage(before),after:observationPeriodCoverage(after)};
   return [level,{periodStatus,intervalStatus,beforePillar:before.pillar?.pillar??null,
-   afterPillar:after.pillar?.pillar??null,beforeStatus:before.status,afterStatus:after.status,slots}];
+   afterPillar:after.pillar?.pillar??null,beforeStatus:before.status,afterStatus:after.status,periodCoverage,slots}];
  }));
  const mapFor=side=>{
   const byTheme=new Map();
