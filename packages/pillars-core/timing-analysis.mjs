@@ -1,3 +1,4 @@
+import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
 import {compareContextualRolePairs,compareTimingNatalRoleContexts,timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
@@ -163,7 +164,7 @@ function dailySolarBranchGroups(layers,anchors,getCandidates){
 function observedDaeunBranchGroups(layers,anchors){
  const {direction,order,observationPeriod}=layers.daeun;
  const base={direction,referenceOrder:order,period:null,comparisons:null};
- if(!direction)return {...base,status:'not-selected'};
+ if(!direction)return {...base,status:layers.daeun.directionBasis?.status==='unresolved'?'birth-rule-unresolved':'not-selected'};
  if(!observationPeriod||observationPeriod.status!=='active')return {...base,status:observationPeriod?.status??'birth-time-required'};
  const period={order:observationPeriod.order,branch:observationPeriod.pillar.branch};
  const comparisons=Object.fromEntries(['seun','wolun'].map(level=>[level,
@@ -507,15 +508,25 @@ function resolvedIlunWindow(transitions){
 }
 
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
-export function analyzeTimingLayers(birth,observation,{direction='',order=null}={}){
+export function analyzeTimingLayers(birth,observation,{direction:requestedDirection='',order=null}={}){
  if(!observation?.date)throw RangeError('Choose an observation date.');
- const directed=['forward','reverse'].includes(direction);
- if(direction!==''&&!directed||order!==null&&(!directed||!Number.isInteger(order)||order<1||order>10)){
+ const birthRule=requestedDirection==='birth-rule';
+ const manual=['forward','reverse'].includes(requestedDirection);
+ if(requestedDirection!==''&&!manual&&!birthRule||
+  order!==null&&(!(manual||birthRule)||!Number.isInteger(order)||order<1||order>10)){
   throw RangeError('Choose a valid Daeun direction and an order from 1 to 10 if you include a reference.');
  }
- const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth??{};
+ const {birthDate,birthTime,zone,dayRule,fold,birthLongitude,daeunSex}=birth??{};
+ if(birthRule)requireDaeunBirthRuleSex(daeunSex);
  const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
- const reading=chart({...input,daeunDirection:direction});
+ const reading=chart({...input,...(birthRule?{daeunSex}:{daeunDirection:requestedDirection})});
+ const direction=birthRule?(reading.daeun?.direction??''):requestedDirection;
+ const directed=['forward','reverse'].includes(direction);
+ const directionUnavailable=birthRule&&!directed;
+ if(order!==null&&birthRule&&(!directed||reading.daeun?.status==='chart-unresolved')){
+  throw RangeError('Resolve the birth month and Daeun direction before choosing a reference period.');
+ }
+ const directionBasis=birthRule?daeunBirthRuleBasis(reading,daeunSex):null;
  const branchAnchors=timingBranchAnchors(reading);
  // Lazy and shared by the current-observation comparisons only. The untimed chart
  // does not apply longitude correction, so do not mix it with corrected candidates.
@@ -537,8 +548,8 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   (age<0?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtAge(reading.daeun,age)):null;
  const layers={
   daeun:{
-   status:!directed?'not-selected':order===null?'observation-only':chosen?'selected-reference':'withheld',
-   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:modeledDaeunCalendarWindow(observationPeriod,Date.parse(reading.birthClock?.utc)),
+   status:!directed?(directionUnavailable?'birth-rule-unresolved':'not-selected'):order===null?'observation-only':chosen?'selected-reference':'withheld',
+   direction:direction||null,...(directionBasis?{directionBasis}:{}),order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:modeledDaeunCalendarWindow(observationPeriod,Date.parse(reading.birthClock?.utc)),
    coverageEdge:modeledDaeunCoverageEdge(observationPeriod,Date.parse(birthUtc)),
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
@@ -554,7 +565,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const activeDaeun=observationPeriod?.status==='active'
   ?{status:'at-observation',pillar:observationPeriod.pillar,bounds:layers.daeun.observationWindow,
    roleTrace:timingRoleTrace(reading,observationPeriod.pillar),positions:timingPeriodEvidenceFor(reading,observationPeriod.pillar)}
-  :{status:observationPeriod?.status??(direction?'birth-time-required':'not-selected')};
+  : {status:observationPeriod?.status??(direction?'birth-time-required':directionUnavailable?'birth-rule-unresolved':'not-selected')};
  const byPosition=Object.fromEntries(positions.map(position=>[position,
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  const observedBirthSigns=Object.fromEntries(positions.map(position=>[position,
@@ -565,7 +576,8 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const {examples:dailyActivationExamples,...dailyCandidateCounts}=dailyCandidates??{};
  const dailyActivationPossibilities=dailyCandidates?dailyCandidateCounts:null;
  const ilunTransitions=ilunOutlookTransitions(reading,observation,observationZone,reading.dayRule);
- const daeunTransitions=observedDaeunTransitions(reading,observationPeriod,layers.daeun.observationWindow,direction);
+ const daeunTransitions=directionUnavailable?{status:'birth-rule-unresolved',entered:null,next:null}:
+  observedDaeunTransitions(reading,observationPeriod,layers.daeun.observationWindow,direction);
  const unavailable=Object.fromEntries(['seun','wolun'].map(level=>[level,{status:'outside-supported-range',atUtc:null,before:null,after:null,positions:null}]));
  const solar=solarAvailable?
   {next:nextSolarTransitions(input,reading,timing,branchAnchors),entered:enteredSolarTransitions(input,reading,timing,branchAnchors)}:
