@@ -628,6 +628,16 @@ function compareObservedCueRoles(before,after){
   before.observedRelation===after.observedRelation?'same-phase-direction':'different-phase-direction',before,after};
 }
 
+function compareObservedRolesBetweenPeople(before,after){
+ const checked=before.status!=='withheld'&&after.status!=='withheld';
+ const evidence=row=>[row.anchor,row.stem,row.role,row.relation];
+ const changedSides=['a','b'].filter(side=>before[side].role&&after[side].role&&
+  evidence(before[side]).some((value,index)=>value!==evidence(after[side])[index]));
+ const status=!checked?'withheld':before.status!==after.status?'pair-relation-changed':
+  changedSides.length?'same-pair-relation-new-evidence':'same-pair-relation-and-evidence';
+ return {status,changedSides,before,after};
+}
+
 export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';
 
 /** Keep each side attached to its own confirmed position across two shared clocks. */
@@ -663,6 +673,7 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   const roleChanges=Object.fromEntries(['a','b'].map(person=>[person,
    compareObservedCueRoles(a.cueRoleTiming[level][person],b.cueRoleTiming[level][person])]));
   return [level,{coverage,a:personDelta(left.a,right.a),b:personDelta(left.b,right.b),roleChanges,
+   jointRoleChange:compareObservedRolesBetweenPeople(a.roleBetweenPeople[level],b.roleBetweenPeople[level]),
    exactBothSides:{before,after,scope:moved?'switches-confirmed-side':checked?'no-confirmed-switch':'not-fully-checked'},
    periods:level==='daeun'?{before:left.periods,after:right.periods}:null}];
  }));
