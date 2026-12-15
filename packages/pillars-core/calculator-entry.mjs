@@ -2134,9 +2134,12 @@ function renderObservedDaeunGroups(view){
  }
  const p=node('p','In the selected '+view.direction+' sequence, modeled decade '+view.period.order+' supplies '+view.period.branch+'.','marker-lens');
  p.dataset.observedDaeunPeriod=view.period.order;details.append(p);
- details.append(node('p',view.period.order!==view.referenceOrder?
-  'The chosen reference remains decade '+view.referenceOrder+' and is not used here.':
-  'The chosen reference is the same decade. These are observed-period comparisons.','marker-lens'));
+ const referenceNote=view.referenceOrder==null?
+  'No comparison decade was selected. Only the modeled decade at the observation is used here.':
+  view.period.order!==view.referenceOrder?
+   'The chosen reference remains decade '+view.referenceOrder+' and is not used here.':
+   'The chosen reference is the same decade. These are observed-period comparisons.';
+ details.append(node('p',referenceNote,'marker-lens'));
  const states={'already-natal':'Already present at birth.',
   'one-modeled-layer-suffices':'One of the two periods supplies the missing branch.',
   'both-modeled-layers-needed':'Both periods supply different branches missing at birth.',

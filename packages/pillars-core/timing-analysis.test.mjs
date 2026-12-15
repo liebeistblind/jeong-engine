@@ -554,6 +554,8 @@ test('A direction alone locates the active decade without adding a reference to 
  assert.deepEqual(directed.outlook.at.daeun,reference.outlook.at.daeun);
  assert.equal(directed.byPosition.day.stem.checks.daeun,undefined);
  assert.equal(directed.longFlow.observedDaeunGroups.period.order,3);
+ assert.equal(directed.longFlow.observedDaeunGroups.referenceOrder,null);
+ assert.equal(reference.longFlow.observedDaeunGroups.referenceOrder,2);
  const untimed=analyzeTimingLayers({...birth,birthTime:''},observation,{direction:'forward'});
  assert.equal(untimed.outlook.at.daeun.status,'birth-time-required');
  assert.equal(untimed.layers.daeun.observationPeriod,null);
