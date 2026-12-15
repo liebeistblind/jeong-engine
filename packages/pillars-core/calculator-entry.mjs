@@ -2279,6 +2279,8 @@ function renderDaeunWindowLimits({earliest,latest},zone){
   details.append(block);
  }
  details.append(node('p','Each start and end comes from the same compatible birth time. Dates are shown to the minute in '+zone+'. The end is the instant the modeled period stops applying.','marker-lens'));
+ const example=node('a','See why the start and end must stay together','theory-link');example.href='daeun.html#paired-clock-windows';
+ const note=node('p');note.append(example);details.append(note);
  return details;
 }
 function renderDaeunClockOptions(birth,observationUtc,direction){
