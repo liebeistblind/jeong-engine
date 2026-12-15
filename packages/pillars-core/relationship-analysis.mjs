@@ -465,6 +465,8 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
  const base={profile,cue:a.cue};
  if(a.status!=='compared')return {...base,status:a.status,before:null,after:null,layers:null};
  const b=relationshipTimingContext(birthA,birthB,{...cue,observation:second});
+ if(a.observation.zone!==b.observation.zone||a.observation.dayRule!==b.observation.dayRule)
+  throw RangeError('Use the same observation time zone and day boundary for the two dates.');
  if(Date.parse(a.observation.utc)>Date.parse(b.observation.utc))throw RangeError('Choose the earlier observation first.');
  const exact='same-sign-and-rule',similar='same-rule-different-sign';
  const personDelta=(x,y)=>{

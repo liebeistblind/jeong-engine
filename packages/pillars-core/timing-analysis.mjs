@@ -675,6 +675,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const profile=PERSONAL_TIMING_COMPARISON_PROFILE;
  const a=analyzeTimingLayers(birth,first,{direction,order});
  const b=analyzeTimingLayers(birth,second,{direction,order});
+ if(a.observation.zone!==b.observation.zone)throw RangeError('Use one observation time zone for this timing comparison.');
  if(Date.parse(a.observation.utc)>Date.parse(b.observation.utc))throw RangeError('The second observation cannot precede the first.');
  const horizons=['daeun','seun','wolun','ilun'];
  const slotNames=['visible','principal'];
@@ -746,6 +747,7 @@ export function compareFeasibleTimingRoleObservations(birth,first,second){
  const dayRule=birth.dayRule??'midnight';
  const at=(input)=>timingAt({...input,zone:input?.zone||natal.zone,dayRule,allowPartialSolarRange:true});
  const a=at(first),b=at(second);
+ if(a.zone!==b.zone)throw RangeError('Use one observation time zone for this timing comparison.');
  if(Date.parse(a.observationUtc)>Date.parse(b.observationUtc))throw RangeError('The second observation cannot precede the first.');
  const levels=['seun','wolun','ilun'];
  const calc=(clock,stem)=>Object.fromEntries(levels.map(level=>{
