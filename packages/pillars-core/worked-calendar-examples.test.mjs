@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chart,hiddenStemsFor,tenGodFor} from './index.mjs';
-import {workedCalendarExample,workedTimingExample} from './worked-calendar-examples.mjs';
+import {workedCalendarExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 
 test('Only links to a single named calendar lesson can prefill the calculator',()=>{
  assert.deepEqual(workedCalendarExample('?example=2027-before-ipchun&birthDate=1901-01-01'),{calendar:'gregorian',date:'2027-02-04',time:'10:40'});
@@ -50,4 +50,12 @@ test('Only the named Timing lesson fills its fictional birth chart and observati
  assert.equal(workedTimingExample('?example=timing-mixed-cues&example=timing-mixed-cues'),null);
  assert.equal(workedTimingExample('?example=2027-seollal'),null);
  assert.equal(workedCalendarExample('?example=timing-mixed-cues'),null);
+});
+
+test('Relationship practice uses two fixed synthetic inputs and rejects ambiguous or unrelated selections',()=>{
+ const sample=workedRelationshipExample('?example=relationship-two-cues&aDate=1901-01-01&time=00:00');
+ assert.deepEqual(sample,{aDate:'1994-03-09',bDate:'1994-03-25',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight'});
+ assert.equal(workedTimingExample('?example=relationship-two-cues'),null);
+ assert.equal(workedRelationshipExample('?example=relationship-two-cues&example=relationship-two-cues'),null);
+ assert.equal(workedRelationshipExample('?example=timing-mixed-cues'),null);
 });

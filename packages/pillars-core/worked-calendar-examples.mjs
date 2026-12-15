@@ -24,3 +24,13 @@ export function workedTimingExample(search=''){
  const ids=new URLSearchParams(search).getAll('example');
  return ids.length===1&&ids[0]==='timing-mixed-cues'?mixedCues:null;
 }
+
+const relationshipCues=Object.freeze({
+ aDate:'1994-03-09',bDate:'1994-03-25',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+});
+
+/** Predefined teaching charts, separate from the calendar and Timing presets. */
+export function workedRelationshipExample(search=''){
+ const ids=new URLSearchParams(search).getAll('example');
+ return ids.length===1&&ids[0]==='relationship-two-cues'?relationshipCues:null;
+}

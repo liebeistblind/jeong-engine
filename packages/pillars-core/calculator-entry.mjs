@@ -1,6 +1,6 @@
 import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
-import {workedCalendarExample,workedTimingExample} from './worked-calendar-examples.mjs';
+import {workedCalendarExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
@@ -3866,6 +3866,24 @@ function loadWorkedCalendarExample(){
 }
 get('birth-calendar').addEventListener('change',syncCalendarInput);
 if(toolView==='calendar')loadWorkedCalendarExample();
+if(toolView==='relationship'){
+ const example=workedRelationshipExample(location.search);
+ if(example){
+  get('birth-date').value=example.aDate;
+  get('birth-time').value=example.time;
+  form.elements.zone.value=example.zone;
+  form.elements.dayRule.value=example.dayRule;
+  relationFields.date.value=example.bDate;
+  relationFields.time.value=example.time;
+  relationFields.zone.value=example.zone;
+  relationFields.dayRule.value=example.dayRule;
+  const cue=node('p','Practice charts loaded. Select Compare two charts to see both cues. ','marker-lens');
+  cue.id='worked-relationship-example';
+  const lesson=node('a','Return to the relationship example','theory-link');lesson.href='relationship-temperature.html#worked';
+  cue.append(lesson);relationshipForm.prepend(cue);
+  for(const element of [form,relationshipForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
+ }
+}
 if(toolView==='timing'){
  const example=workedTimingExample(location.search);
  if(example){
