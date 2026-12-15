@@ -211,3 +211,42 @@ export function reviewCandidateDates(birth,options={}){
  return {profile:DATE_REVIEW_PROFILE,shortlist,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
   clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),...(visitorEnd?{viewerEndWindow:visitorEnd}:{}),timeMode:time?'entered':'local-noon'},rows};
 }
+
+
+export const DATE_REVIEW_COMPARISON_PROFILE='jeong-paired-date-evidence@1';
+
+/** Compare only rows produced by one review: same birth position and clock convention.
+ * Unreviewed candidates never acquire a traditional match or a negative match.
+ */
+export function compareReviewedDateEvidence(review,firstDate,secondDate){
+ if(firstDate===secondDate)throw RangeError('Choose two different reviewed dates.');
+ const first=review?.rows?.find(row=>row.date===firstDate),second=review?.rows?.find(row=>row.date===secondDate);
+ if(!first||!second)throw RangeError('Both dates must belong to the same review.');
+ const profile=DATE_REVIEW_COMPARISON_PROFILE;
+ const minimal=row=>({date:row.date,utc:row.utc,status:row.status,reason:row.reason??null,planStatus:row.fit.status});
+ const base={profile,position:review.position,mode:review.mode,first:minimal(first),second:minimal(second)};
+ if(review.mode!=='with-birth-evidence')return {...base,status:'schedule-only',layers:null};
+ const key=row=>JSON.stringify([row.id,row.category,row.natal,row.observed]);
+ const meet=(a,b)=>{
+  if(!a||!b)return {status:'period-not-available',first:null,second:null,shared:[],firstOnly:[],secondOnly:[],sameRuleDifferentSign:[]};
+  const snapshot=row=>({status:row.status,natal:row.natal??null,observed:row.observed,
+   matches:row.matches.map(rule=>({...rule,natal:row.natal,observed:row.observed}))});
+  const left=snapshot(a),right=snapshot(b);
+  if(!left.natal||!right.natal||left.natal!==right.natal)return {status:'unconfirmed-birth-sign',
+   first:left,second:right,shared:[],firstOnly:[],secondOnly:[],sameRuleDifferentSign:[]};
+  const firstKeys=new Set(left.matches.map(key)),secondKeys=new Set(right.matches.map(key));
+  const firstOnly=left.matches.filter(item=>!secondKeys.has(key(item))),secondOnly=right.matches.filter(item=>!firstKeys.has(key(item)));
+  const sameRuleDifferentSign=[];
+  for(const early of firstOnly)for(const late of secondOnly)if(early.id===late.id&&early.category===late.category)
+   sameRuleDifferentSign.push({id:early.id,label:early.label,first:early.observed,second:late.observed});
+  return {status:'checked',first:left,second:right,shared:left.matches.filter(item=>secondKeys.has(key(item))),
+   firstOnly,secondOnly,sameRuleDifferentSign};
+ };
+ const layers=Object.fromEntries(['seun','wolun','ilun'].map(level=>{
+  const a=first.layers?.[level],b=second.layers?.[level];
+  return [level,{firstPillar:a?.pillar.pillar??null,secondPillar:b?.pillar.pillar??null,
+   stem:meet(a?.evidence.stem,b?.evidence.stem),branch:meet(a?.evidence.branch,b?.evidence.branch)}];
+ }));
+ const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
+ return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers};
+}
