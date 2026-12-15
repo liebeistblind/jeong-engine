@@ -34,3 +34,20 @@ test('Chart reversal swaps role directions; unresolved Day Stem withholds only t
  assert.equal(role.cueRoleTiming.ilun.a.observedRole,null);
  assert.notEqual(role.cueRoleTiming.ilun.b.status,'birth-role-unavailable');
 });
+
+test('Pair comparison separates an unchanged Ten God, a changed Ten God in one direction, and withheld evidence',()=>{
+ const two=(date,other=b,settings={})=>compare(a,other,{...cue,first:when('2024-07-09'),second:when(date),...settings});
+ const stable=two('2024-07-15');
+ assert.equal(stable.layers.ilun.a.status,'exact-match-ended');
+ assert.equal(stable.layers.ilun.roleChanges.a.status,'same-ten-god');
+ assert.equal(stable.layers.ilun.roleChanges.a.after.observedRole,'indirect-wealth');
+ const near=two('2024-07-12');
+ assert.equal(near.layers.ilun.roleChanges.a.status,'same-phase-direction');
+ assert.equal(near.layers.ilun.roleChanges.a.after.observedRole,'direct-wealth');
+ assert.equal(two('2024-07-13').layers.ilun.roleChanges.a.status,'different-phase-direction');
+ const withOne=two('2024-07-15',b,{daeunDirections:{a:'forward',b:''}});
+ assert.notEqual(withOne.layers.daeun.roleChanges.a.status,'withheld');
+ assert.equal(withOne.layers.daeun.roleChanges.b.status,'withheld');
+ assert.equal(withOne.layers.daeun.roleChanges.b.after.status,'period-unavailable');
+ assert.equal(withOne.layers.daeun.roleChanges.b.after.observedRole,null);
+});

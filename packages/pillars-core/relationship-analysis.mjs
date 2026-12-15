@@ -516,6 +516,15 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
 }
 
 
+function compareObservedCueRoles(before,after){
+ if(!before.anchor||!after.anchor||!before.observedRole||!after.observedRole)
+  return {status:'withheld',before,after};
+ if(before.anchor!==after.anchor||before.originalRole!==after.originalRole)
+  return {status:'different-birth-basis',before,after};
+ return {status:before.observedRole===after.observedRole?'same-ten-god':
+  before.observedRelation===after.observedRelation?'same-phase-direction':'different-phase-direction',before,after};
+}
+
 export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';
 
 /** Keep each side attached to its own confirmed position across two shared clocks. */
@@ -548,7 +557,9 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   const checked=[left.a,left.b,right.a,right.b].every(row=>row.status!=='period-unavailable');
   const moved=checked&&before.length===1&&after.length===1&&before[0]!==after[0];
   const coverage=checked?'compared':'partial';
-  return [level,{coverage,a:personDelta(left.a,right.a),b:personDelta(left.b,right.b),
+  const roleChanges=Object.fromEntries(['a','b'].map(person=>[person,
+   compareObservedCueRoles(a.cueRoleTiming[level][person],b.cueRoleTiming[level][person])]));
+  return [level,{coverage,a:personDelta(left.a,right.a),b:personDelta(left.b,right.b),roleChanges,
    exactBothSides:{before,after,scope:moved?'switches-confirmed-side':checked?'no-confirmed-switch':'not-fully-checked'},
    periods:level==='daeun'?{before:left.periods,after:right.periods}:null}];
  }));
