@@ -2,7 +2,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPartSoundMeaning,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
@@ -497,6 +497,37 @@ function showJointNamingPhaseCoverage(view,alternateRows){
  const guide=el('a','See an example with two phases');guide.href='hidden-stems.html#naming-joint-phase-presence';
  guide.className='theory-link';panel.append(guide);return panel;
 }
+function showPartSoundMeaning(view,parts,alternateRows){
+ const rows=namingPartSoundMeaning(view,alternateRows);
+ if(!rows.length)return null;
+ const panel=details('Where do sound and meaning agree?');panel.dataset.namingPartSoundMeaning='';
+ panel.append(el('p','This compares the sounds and your chosen meaning within each name part. It does not decide which pronunciation or name fits better.','marker-lens'));
+ const statuses={'same-checked-phase':'The checked sounds share the chosen meaning phase.',
+  'meaning-and-other-sound-phases':'One checked sound phase matches the meaning, and another differs.',
+  'different-checked-phases':'The checked sound phases differ from the chosen meaning phase.',
+  'no-classified-sounds':'No sound in this part can be classified from the recorded inputs.'};
+ for(const row of rows){
+  const section=el('section');section.dataset.namingSoundMeaningPart=row.part;
+  section.append(el('h4',parts[row.part].label),el('p','Chosen meaning: '+row.meaning+' ('+row.phase+').','marker-lens'));
+  for(const track of row.channels){
+   const block=el('div');block.dataset.namingSoundMeaningTrack=track.kind;block.dataset.namingSoundMeaningStatus=track.status;
+   block.append(el('h5',track.kind==='primary'?'Sound':'Other pronunciation'),el('p',statuses[track.status],'marker-lens'));
+   const list=el('ul');
+   for(const {phase,syllables,relation} of track.checked){
+    const text={'same-phase':'both use '+row.phase,'forward-generation':phase+' generates the meaning phase '+row.phase,
+     'reverse-generation':row.phase+' generates the sound phase '+phase,'forward-restraint':phase+' restrains the meaning phase '+row.phase,
+     'reverse-restraint':row.phase+' restrains the sound phase '+phase}[relation];
+    list.append(el('li',(syllables.length===1?'Syllable ':'Syllables ')+syllables.map(x=>x+1).join(', ')+': '+text+'.'));
+   }
+   for(const item of track.unclassified)list.append(el('li','Syllable '+(item.syllable+1)+': not classified ('+human(item.status)+').'));
+   if(list.childElementCount)block.append(list);
+   section.append(block);
+  }
+  panel.append(section);
+ }
+ const guide=el('a','See the Sunny example');guide.href='naming.html#meaning-and-sound-within-part';guide.className='theory-link';
+ panel.append(guide);return panel;
+}
 function renderNamingChartComparison(view,parts,alternateRows=null){
  const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
  box.append(el('h3','Name with your birth chart'));
@@ -510,6 +541,8 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  if(clockCoverage)box.append(clockCoverage);
  const jointCoverage=showJointNamingPhaseCoverage(view,alternateRows);
  if(jointCoverage)box.append(jointCoverage);
+ const soundMeaning=showPartSoundMeaning(view,parts,alternateRows);
+ if(soundMeaning)box.append(soundMeaning);
  if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));
  const groups=[['primary','Sound phases',view.sounds],['meaning','Meaning phases',view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate','Other pronunciation with this chart',alternateRows]);
