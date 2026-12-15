@@ -140,6 +140,8 @@
 
 /* At very narrow widths, a long daily field label must not set the width of the whole Timing grid. */
 @media(max-width:280px){
+ /* Preserve the native select arrow and avoid widening the scrollable page. */
+ [data-tool-view="timing"] #layered-timing-form select{padding:revert}
  :is([data-tool-view="timing"],[data-tool-view="relationship"]) .workbench{grid-template-columns:minmax(0,1fr)}
  [data-tool-view="timing"] #ilun-layer .birth-date-pair{grid-template-columns:minmax(0,1fr)}
  [data-tool-view="timing"] #ilun-layer .birth-date-pair dt{overflow-wrap:anywhere}
