@@ -2651,6 +2651,43 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
  box.append(everyday,renderTimingBoundaryTimeline(boundaryTimeline,zone));return box;
 }
 
+function renderObservedDecadeRoleContrast(view){
+ if(!view.decade)return null;
+ const details=node('details',null,'tg-trace');details.dataset.observedDecadeRoleContrast='';
+ details.append(node('summary','How the active decade compares with the year and month'),
+  node('p','Compare the same position against the birth Day Stem. A matching role in one position does not make the whole period match. A chosen reference decade does not affect this check.','marker-lens'));
+ const state={
+  'same-ten-god':'Same Ten God',
+  'same-phase-relation':'Same Five-Phase relation, different Ten Gods',
+  'different-phase-relation':'Different Five-Phase relations',
+  withheld:'Not enough confirmed evidence to compare',
+ };
+ const label={visible:'Visible stem',principal:'Principal hidden stem'};
+ const attachRole=(item,period,role)=>{
+  item.append(period+': ');
+  if(!role){item.append('not available');return;}
+  const link=node('a',role.label,'theory-link');link.href='ten-gods.html#'+role.id;
+  item.append(role.stem+' ('+role.phase+', '+role.polarity+'), ',link);
+ };
+ for(const [level,entry] of Object.entries(view.periods)){
+  const group=node('div');group.dataset.observedDecadeRoleHorizon=level;
+  group.append(node('h4',timingLabels[level]+(entry.pillar?' '+entry.pillar:'')));
+  const list=node('ul');
+  for(const [slot,row] of Object.entries(entry.slots)){
+   const item=node('li',label[slot]+': '+state[row.status]+'. ');item.dataset.decadeRoleSlot=slot;
+   item.dataset.decadeRoleStatus=row.status;
+   if(row.decade||row.observed){
+    attachRole(item,'Active Daeun',row.decade);item.append('; ');attachRole(item,timingLabels[level],row.observed);
+   }
+   list.append(item);
+  }
+  group.append(list);details.append(group);
+ }
+ const guide=node('a','Compare two years against one active decade','theory-link');
+ guide.href='seun.html#observed-decade-role-trace';const line=node('p');line.append(guide);details.append(line);
+ return details;
+}
+
 function renderLongFlow(view){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
@@ -2691,6 +2728,8 @@ function renderLongFlow(view){
  block.append(renderLongBranchGroups(view.branchGroups));
  if(view.concurrentSolarGroups)block.append(renderConcurrentSolarGroups(view.concurrentSolarGroups));
  if(view.observedDaeunGroups&&view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
+ const roleContrast=renderObservedDecadeRoleContrast(at.decadeRoles);
+ if(roleContrast)block.append(roleContrast);
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 function renderChangedRulePairs(groups){
