@@ -655,6 +655,38 @@ function compareObservedRolesBetweenPeople(before,after){
  return {status,changedSides,before,after};
 }
 
+/** Endpoints must bracket an exact modeled boundary: the first instant is
+ * excluded and a change at the later observation is included. */
+function compareRelationshipDaeunBoundaries(before,after,firstUtc,secondUtc){
+ const start=Date.parse(firstUtc),finish=Date.parse(secondUtc);
+ const between=utc=>{const ts=Date.parse(utc);return ts>start&&ts<=finish;};
+ const sides={},events=new Map();
+ for(const person of ['a','b']){
+  const left=before[person],right=after[person];
+  const model={status:'withheld',first:left.status,later:right.status,orderSpan:null};
+  const entry=(status,utc)=>{model.status=status;model.utc=utc;
+   const check=events.get(utc)??{utc,changes:[]};
+   check.changes.push({person,kind:status,earlier:left.pillar??null,later:right.pillar??null});
+   events.set(utc,check);
+  };
+  if(left.direction&&left.direction===right.direction){
+   if(left.status==='active'&&right.status==='active'){
+    model.orderSpan=right.order-left.order;
+    if(!model.orderSpan&&left.window?.startUtc===right.window?.startUtc)model.status='same-modeled-period';
+    else if(model.orderSpan===1&&left.window?.endExclusiveUtc===right.window?.startUtc&&between(right.window.startUtc)){
+     entry('changed-period',right.window.startUtc);
+    }else if(model.orderSpan>1)model.status='multiple-periods-between';
+   }else if(['before-birth','before-first'].includes(left.status)&&right.status==='active'&&right.order===1&&between(right.window?.startUtc)){
+    entry('entered-coverage',right.window.startUtc);
+   }else if(left.status==='active'&&left.order===10&&right.status==='after-coverage'&&between(left.window?.endExclusiveUtc)){
+    entry('left-coverage',left.window.endExclusiveUtc);
+   }
+  }
+  sides[person]=model;
+ }
+ return {sides,events:[...events.values()].sort((a,b)=>Date.parse(a.utc)-Date.parse(b.utc))};
+}
+
 export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';
 
 /** Keep each side attached to its own confirmed position across two shared clocks. */
@@ -694,5 +726,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
    exactBothSides:{before,after,scope:moved?'switches-confirmed-side':checked?'no-confirmed-switch':'not-fully-checked'},
    periods:level==='daeun'?{before:left.periods,after:right.periods}:null}];
  }));
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries:layers.daeun?compareRelationshipDaeunBoundaries(layers.daeun.periods.before,layers.daeun.periods.after,a.observation.utc,b.observation.utc):null,cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
