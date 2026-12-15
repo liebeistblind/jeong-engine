@@ -12,6 +12,19 @@ test('Versioned synthetic timing research rows replay without substituting birth
   assert.deepEqual(compact(outputs[i].outlook.at),f.expected,f.id);
  }
  const [before,after,unknown]=outputs;
+ const shape=({onlyBefore,onlyAfter,retained})=>({
+  beforeOnly:onlyBefore.map(x=>x.id),afterOnly:onlyAfter.map(x=>x.id),
+  retained:retained.map(x=>({id:x.id,beforeSlots:x.before.map(v=>v.slot),afterSlots:x.after.map(v=>v.slot)})),
+ });
+ for(const [level,expected] of Object.entries(data.ipchunOutlookChange)){
+  const a=before.nextSolarTransitions[level].outlookTransition;
+  const b=after.enteredSolarTransitions[level].outlookTransition;
+  assert.deepEqual(shape(a),expected,level+' future boundary');
+  assert.deepEqual(shape(b),expected,level+' entered boundary');
+  const unset=unknown.enteredSolarTransitions[level].outlookTransition;
+  assert.equal(unset.status,'ambiguous-day-stem');
+  assert.equal(unset.onlyAfter,null);
+ }
  const cutover=after.outlook.at.seun.bounds.startUtc;
  assert.equal(before.outlook.at.seun.bounds.endExclusiveUtc,cutover);
  assert.equal(after.outlook.at.wolun.bounds.startUtc,cutover);

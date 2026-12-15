@@ -6,6 +6,19 @@
   "birth": {"birthDate":"2000-01-07","birthTime":"12:00","zone":"UTC","dayRule":"midnight"},
   "observationDate": "2027-02-04",
   "referenceDaeun": {"direction":"forward","order":1},
+  "boundaryConfidence": "Model cutover; no observed event outcome",
+  "ipchunOutlookChange": {
+    "seun":{
+      "beforeOnly":[],
+      "afterOnly":["allocation"],
+      "retained":[{"id":"output","beforeSlots":["visible","principal"],"afterSlots":["visible"]}]
+    },
+    "wolun":{
+      "beforeOnly":["constraints","allocation"],
+      "afterOnly":["support","shared-capacity"],
+      "retained":[]
+    }
+  },
   "cases": [
     {
       "id":"before-ipchun",
