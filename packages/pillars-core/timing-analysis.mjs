@@ -1,5 +1,5 @@
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
-import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
+import {chart,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,natalClockCoverageFor,tenGodFor,timingAt,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingOutlookBoundaryFor,timingOutlookFor} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
@@ -397,7 +397,8 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   if(birthTime||birthLongitude!=null&&birthLongitude!=='')return civilCandidates=null;
   return civilCandidates=natalClockCoverageFor(input).charts;
  };
- const timing=alignedNatalPeriods({...input,ilunDate:observation.date,ilunTime:observation.time??'',ilunFold:observation.fold??''});
+ const observationZone=observation.zone||reading.zone;
+ const timing=timingAt({date:observation.date,time:observation.time??'',zone:observationZone,dayRule:reading.dayRule,fold:observation.fold??''});
  const chosen=reading.daeun?.periods.find(r=>r.order===order);
  const chosenBounds=daeunReferenceBounds(reading.daeun,chosen);
  const observationFit=daeunObservationFit(chosenBounds,reading.birthClock?.utc,timing.observationUtc);
@@ -423,11 +424,11 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   :{status:observationPeriod?.status??(direction?'birth-time-required':'not-selected')};
  const byPosition=Object.fromEntries(positions.map(position=>[position,
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
- const ilunTransitions=ilunOutlookTransitions(reading,observation,reading.zone,reading.dayRule);
+ const ilunTransitions=ilunOutlookTransitions(reading,observation,observationZone,reading.dayRule);
  const daeunTransitions=observedDaeunTransitions(reading,observationPeriod,layers.daeun.observationWindow,direction);
  const solar={next:nextSolarTransitions(input,reading,timing,branchAnchors),entered:enteredSolarTransitions(input,reading,timing,branchAnchors)};
  const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
-  utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
+  utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
  },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),ilunTransitions,daeunTransitions,boundaryTimeline,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
