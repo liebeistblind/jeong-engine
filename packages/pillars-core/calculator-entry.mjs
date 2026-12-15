@@ -3961,9 +3961,15 @@ if(toolView==='timing'){
   fillSyntheticBirth(example.birthDate,example.birthTime,example);
   analysisForm.elements.date.value=example.observationDate;
   analysisForm.elements.time.value=example.observationTime;
+  if(example.direction){
+   const fields=analysisForm.elements;
+   fields.direction.value=example.direction;
+   fields.order.disabled=false;fields.order.required=true;fields.order.value=String(example.order);
+  }
   const cue=node('p','Practice inputs loaded. Select Compare timing layers to see what each rule contributes. ','marker-lens');
   cue.id='worked-timing-example';
-  const lesson=node('a','Return to the daily example','theory-link');lesson.href='ilun.html#same-pair-cues';
+  const lesson=node('a',example.direction?'Return to the annual example':'Return to the daily example','theory-link');
+  lesson.href=example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);
   for(const element of [form,analysisForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
  }

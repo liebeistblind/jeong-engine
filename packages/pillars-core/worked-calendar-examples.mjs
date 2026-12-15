@@ -19,10 +19,16 @@ const mixedCues=Object.freeze({
  observationDate:'2026-06-03',observationTime:'12:00',
 });
 
+const annualRoles=Object.freeze({
+ birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ observationDate:'2024-04-14',observationTime:'10:00',direction:'forward',order:2,
+});
+const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles]]);
+
 /** Predefined, fictional chart inputs only. Query strings never supply these fields. */
 export function workedTimingExample(search=''){
  const ids=new URLSearchParams(search).getAll('example');
- return ids.length===1&&ids[0]==='timing-mixed-cues'?mixedCues:null;
+ return ids.length===1?timingExamples.get(ids[0])??null:null;
 }
 
 const relationshipCues=Object.freeze({

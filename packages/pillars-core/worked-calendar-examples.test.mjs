@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chart,hiddenStemsFor,tenGodFor} from './index.mjs';
+import {analyzeTimingLayers} from './timing-analysis.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 
 test('Only links to a single named calendar lesson can prefill the calculator',()=>{
@@ -66,4 +67,19 @@ test('Date selection keeps a fixed fictional chart and range distinct from sched
   start:'2027-02-01',end:'2027-02-03',time:'12:00'});
  assert.equal(workedDateExample('?example=date-selection-natal-cues&example=relationship-two-cues'),null);
  assert.equal(workedDateExample('?example=timing-mixed-cues'),null);
+});
+
+test('The annual role lesson distinguishes its selected reference from the observed decade',()=>{
+ const sample=workedTimingExample('?example=timing-annual-roles&direction=reverse&order=9');
+ const {observationDate:date,observationTime:time,direction,order,...birth}=sample;
+ assert.deepEqual([direction,order],['forward',2]);
+ const result=analyzeTimingLayers(birth,{date,time},{direction,order});
+ assert.equal(result.layers.daeun.pillar.pillar,'Gi Sa');
+ assert.equal(result.layers.daeun.observationPeriod.pillar.pillar,'Gyeong O');
+ assert.equal(result.layers.daeun.observationPeriod.order,3);
+ assert.ok(result.longFlow.rolePatterns.sameRole.some(({slot,evidence})=>slot==='principal'&&
+  evidence.map(row=>row.level+':'+row.roleId).join(',')==='seun:direct-officer,wolun:direct-officer'));
+ assert.ok(result.longFlow.rolePatterns.sameRelation.some(({slot,evidence})=>slot==='visible'&&
+  evidence.map(row=>row.level+':'+row.roleId).join(',')==='daeun:seven-killings,wolun:direct-officer'));
+ assert.equal(workedTimingExample('?example=timing-annual-roles&example=timing-mixed-cues'),null);
 });
