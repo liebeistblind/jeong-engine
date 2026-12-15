@@ -2633,6 +2633,38 @@ function renderDaeunOutlookTransitions(view,zone){
  return box;
 }
 
+function renderIlunContextAtCutoff(view){
+ if(!view||!(view.before.contrasts.length||view.after.contrasts.length||view.coverage.changed.length))return null;
+ const block=node('details',null,'tg-trace');block.dataset.ilunStructuralContext=view.coverage.status;
+ block.append(node('summary','Do the longer periods change at this cutoff?'));
+ const names=rows=>rows.map(level=>timingLabels[level]).join(', ');
+ const {changed,unchanged,withheld}=view.coverage;
+ if(changed.length)block.append(node('p','Also changes here: '+names(changed)+'. Do not attribute the whole change to Ilun alone.'));
+ if(unchanged.length)block.append(node('p','Same on both sides: '+names(unchanged)+'.'));
+ if(withheld.length)block.append(node('p','Not confirmed on both sides: '+names(withheld)+'. A missing layer is not assumed stable.','marker-lens'));
+ const sides=node('div',null,'hidden-pillars');
+ for(const [key,title] of [['before','Just before'],['after','At the cutoff']]){
+  const state=view[key],part=node('section',null,'hidden-card');
+  part.dataset.ilunContextSide=key;
+  part.append(node('h5',title+' · '+state.pillars.ilun.pillar));
+  if(!state.contrasts.length)part.append(node('p','No contrasting pair at the same natal sign among the checked layers.','marker-lens'));
+  else{
+   const list=node('ul');
+   for(const place of state.contrasts)for(const {daily,longer} of place.contrasts){
+    const item=node('li',positionName(place.position)+' '+place.axis+' '+place.natal+': Ilun '+daily.observed+' (');
+    const link=node('a',daily.label,'theory-link');link.href='natal-interactions.html#'+daily.id;
+    item.append(link,') compared with '+longer.map(row=>names(row.levels)+' '+row.observed+' ('+row.label+')').join('; ')+'.');
+    list.append(item);
+   }
+   part.append(list);
+  }
+  sides.append(part);
+ }
+ const foot=node('p',null,'marker-lens');
+ const guide=node('a','See how the two instants are compared','theory-link');guide.href='ilun.html#structural-context-contrast';foot.append(guide);
+ block.append(sides,foot);return block;
+}
+
 function renderIlunOutlookTransitions(view,zone,window){
  const box=node('details',null,'tg-trace');box.dataset.ilunOutlook='true';
  const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
@@ -2665,6 +2697,8 @@ function renderIlunOutlookTransitions(view,zone,window){
    const trace=node('details',null,'tg-trace'),summary=node('summary');
    summary.append(boundary.before.pillar+' to '+boundary.after.pillar+' on ',stamp);
    trace.append(summary,renderOutlookTransition(boundary.outlookTransition,'ilun'),renderStructuralPeriodChanges(boundary.positions,'ilun'));
+   const context=renderIlunContextAtCutoff(boundary.structuralContextTransition);
+   if(context)trace.append(context);
    panel.append(trace);
   }
   box.append(panel);
