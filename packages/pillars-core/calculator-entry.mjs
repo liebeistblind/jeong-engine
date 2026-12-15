@@ -3410,6 +3410,19 @@ function renderObservedBranchGroupChanges(view){
  return panel;
 }
 
+const missingComparisonPeriod={
+ 'before-birth':'before the recorded birth',
+ 'before-first':'before the first modeled decade',
+ 'after-coverage':'beyond the last modeled decade',
+ 'not-selected':'not included in this comparison',
+ 'birth-time-required':'birth time needed to locate the active decade',
+ 'birth-rule-unresolved':'birth-year direction unresolved',
+ 'outside-supported-range':'outside the supported solar-term range',
+};
+function describeComparisonPeriod(record,pillar){
+ return pillar??missingComparisonPeriod[record.reason]??'active period unavailable';
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -3447,8 +3460,11 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const list=node('ul');
    for(const [level,row] of Object.entries(view.layers)){
     const line=node('li',timingLabels[level]+': ');line.dataset.personalTimingHorizon=level;line.dataset.change=row.periodStatus;
-    if(row.periodStatus==='withheld')line.append('The active period could not be checked on both dates.');
-    else line.append(row.beforePillar+' / '+row.afterPillar+'. '+(row.periodStatus==='changed-signs'?'Signs changed.':
+    if(row.periodStatus==='withheld'){
+     const first=describeComparisonPeriod(row.periodCoverage.before,row.beforePillar);
+     const later=describeComparisonPeriod(row.periodCoverage.after,row.afterPillar);
+     line.append('First: '+first+'; later: '+later+'.');
+    }else line.append(row.beforePillar+' / '+row.afterPillar+'. '+(row.periodStatus==='changed-signs'?'Signs changed.':
      row.intervalStatus==='different-windows'?'Same signs in different windows.':'Same signs.'));
     list.append(line);
    }
