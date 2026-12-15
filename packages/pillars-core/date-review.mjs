@@ -232,6 +232,43 @@ export function reviewCandidateDates(birth,options={}){
 
 export const DATE_REVIEW_COMPARISON_PROFILE='jeong-paired-date-evidence@1';
 
+
+/** Keep an unchanged sign/rule pair intact across timing levels. Refusing a
+ * practical schedule does not prove absence of a chart match on that date. */
+function compareDateCueCoverage(first,second){
+ const levels=['seun','wolun','ilun'],axes=['stem','branch'];
+ const sideFor=candidate=>{
+  const evidence=new Map(),unchecked=[];
+  for(const level of levels)for(const axis of axes){
+   const row=candidate.layers?.[level]?.evidence?.[axis];
+   if(!row?.natal){unchecked.push({level,axis});continue;}
+   for(const rule of row.matches){
+    const key=JSON.stringify([axis,rule.id,rule.category,row.natal,row.observed]);
+    const previous=evidence.get(key)??{axis,id:rule.id,category:rule.category,label:rule.label,natal:row.natal,observed:row.observed,levels:[]};
+    previous.levels.push(level);
+    evidence.set(key,previous);
+   }
+  }
+  return {evidence,unchecked};
+ };
+ const a=sideFor(first),b=sideFor(second);
+ const cues=[...new Set([...a.evidence.keys(),...b.evidence.keys()])].map(key=>{
+  const left=a.evidence.get(key),right=b.evidence.get(key);
+  const {axis,id,category,label,natal,observed}=left??right;
+  const firstLevels=left?.levels??[],secondLevels=right?.levels??[];
+  const uncheckedFirst=a.unchecked.filter(x=>x.axis===axis).map(x=>x.level);
+  const uncheckedSecond=b.unchecked.filter(x=>x.axis===axis).map(x=>x.level);
+  const difference=firstLevels.some(l=>!secondLevels.includes(l)&&!uncheckedSecond.includes(l))||
+   secondLevels.some(l=>!firstLevels.includes(l)&&!uncheckedFirst.includes(l));
+  const status=left&&right?(difference?'retained-levels-changed':
+   uncheckedFirst.length||uncheckedSecond.length?'retained-partial':'retained'):
+   left?(uncheckedSecond.length?'first-observed-second-partial':'first-only'):
+    (uncheckedFirst.length?'second-observed-first-partial':'second-only');
+  return {axis,id,category,label,natal,observed,status,firstLevels,secondLevels,uncheckedFirst,uncheckedSecond};
+ });
+ return {firstUnchecked:a.unchecked,secondUnchecked:b.unchecked,cues};
+}
+
 /** Compare only rows produced by one review: same birth position and clock convention.
  * Unreviewed candidates never acquire a traditional match or a negative match.
  */
@@ -265,5 +302,5 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
    stem:meet(a?.evidence.stem,b?.evidence.stem),branch:meet(a?.evidence.branch,b?.evidence.branch)}];
  }));
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
- return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers};
+ return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second)};
 }
