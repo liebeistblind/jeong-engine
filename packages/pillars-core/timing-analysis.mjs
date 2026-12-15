@@ -85,6 +85,28 @@ function longerRolePatterns(layers){
  return {sameRole,sameRelation,available,withheld};
 }
 
+/** Compare each shorter horizon with the decade actually covering the observation.
+ * A reference column never substitutes for a missing decade or natal Day Stem. */
+function observedDecadeRoles(layers){
+ const decade=layers.daeun,anchor=decade.roleTrace?.dayStem??null;
+ const describe=role=>role?{id:role.id,label:role.label,relation:role.relation,stem:role.target.stem,
+  phase:role.target.element,polarity:role.target.polarity}:null;
+ const periods=Object.fromEntries(['seun','wolun'].map(level=>{
+  const shorter=layers[level];
+  const slots=Object.fromEntries(['visible','principal'].map(slot=>{
+   const from=describe(decade.roleTrace?.[slot]),to=describe(shorter.roleTrace?.[slot]);
+   const status=!from||!to?'withheld':from.id===to.id?'same-ten-god':
+    from.relation===to.relation?'same-phase-relation':'different-phase-relation';
+   const reason=status!=='withheld'?null:!decade.pillar?decade.status:
+    !shorter.pillar?shorter.status:!anchor?'birth-day-stem-unresolved':'role-unavailable';
+   return [slot,{status,reason,decade:from,observed:to}];
+  }));
+  return [level,{pillar:shorter.pillar?.pillar??null,slots}];
+ }));
+ return {status:!decade.pillar?decade.status:!anchor?'birth-day-stem-unresolved':'checked',
+  anchor,decade:decade.pillar?.pillar??null,periods};
+}
+
 function timingBranchAnchors(reading){
  const known=[],unsettled=[];
  for(const position of positions){
@@ -573,7 +595,8 @@ export function analyzeTimingLayers(birth,observation,{direction:requestedDirect
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(observedLongerLayers,position,axis)]))]));
  const observedLongFlow={decade:{status:activeDaeun.status,order:observationPeriod?.order??null,
   pillar:activeDaeun.pillar?.pillar??null,bounds:activeDaeun.bounds??null},
-  ...summarizeLongFlow(observedLongerPositions,observedLongerLayers)};
+  ...summarizeLongFlow(observedLongerPositions,observedLongerLayers),
+  decadeRoles:observedDecadeRoles(observedLongerLayers)};
  const observedBirthSigns=Object.fromEntries(positions.map(position=>[position,
   Object.fromEntries(axes.map(axis=>[axis,layers.ilun.positions[position][axis].natal]))]));
  const dailyActivation=dailySignalFor(observedBirthSigns,layers.ilun.pillar);
