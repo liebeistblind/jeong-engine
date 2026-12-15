@@ -3,7 +3,7 @@ import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
-import {analyzeTimingLayers,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
+import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
@@ -3169,6 +3169,42 @@ function personalTimingStructuralPanel(view){
  return panel;
 }
 
+function renderFeasibleTimingRoles(reading){
+ if(reading.status!=='conditional')return null;
+ const root=node('details',null,'tg-trace');root.dataset.feasibleTimingRoles='';
+ root.append(node('summary','What could change if the birth time is unknown?'),
+  node('p','These are Day Stems found in '+reading.charts+' feasible birth charts. The two dates are compared separately for each possible Day Stem, without choosing a birth time or an active Daeun.','marker-lens'));
+ const lesson=node('a','Read the unknown-clock example','theory-link');lesson.href='wolun.html#timing-observations-unknown-clock';
+ const guide=node('p');guide.append(lesson);root.append(guide);
+ for(const option of reading.options){
+  const assumption=node('details',null,'tg-trace');assumption.dataset.feasibleTimingDayStem=option.dayStem;
+  assumption.append(node('summary','If the birth Day Stem is '+option.dayStem));
+  for(const level of ['seun','wolun','ilun']){
+   const block=node('section');block.dataset.feasibleTimingLevel=level;
+   block.append(node('h4',timingLabels[level]));
+   for(const [key,label] of [['before','First observation'],['after','Later observation']]){
+    const row=node('p',label+': ','marker-lens');row.dataset.feasibleTimingSide=key;
+    const emphasis=option[key][level];
+    if(!emphasis)row.append('Period unavailable.');
+    else for(const [i,theme] of emphasis.entries()){
+     if(i)row.append('; ');
+     row.append(theme.label+' (');
+     for(const [j,source] of theme.basis.entries()){
+      if(j)row.append(', ');
+      const link=node('a',source.role,'theory-link');link.href='ten-gods.html#'+source.roleId;
+      row.append(link);
+     }
+     row.append(')');
+    }
+    block.append(row);
+   }
+   assumption.append(block);
+  }
+  root.append(assumption);
+ }
+ return root;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -3211,7 +3247,14 @@ function renderPersonalTimingComparison(birth,baseline,direction){
     'seen-before-other-side-partial':'Seen at the first observation; the later evidence is incomplete.',
     'seen-after-other-side-partial':'Seen at the later observation; the first evidence is incomplete.'};
    const themes=node('section',null,'hidden-card');themes.append(node('h4','What changed in the interpretation?'));
-   if(!view.themes.length)themes.append(node('p','There is not enough confirmed Day Stem evidence to compare themes.','marker-lens'));
+   if(!view.themes.length){
+    themes.append(node('p','There is not enough confirmed Day Stem evidence to compare themes.','marker-lens'));
+    if(!birth.birthTime){
+     const choices=renderFeasibleTimingRoles(compareFeasibleTimingRoleObservations(birth,baseline,
+      {date:date.value,time:time.value,fold:fold.value,zone:baseline.zone}));
+     if(choices)themes.append(choices);
+    }
+   }
    for(const theme of view.themes){
     const detail=node('details',null,'tg-trace');detail.dataset.personalTimingTheme=theme.id;detail.dataset.change=theme.status;
     detail.append(node('summary',theme.label),node('p',descriptions[theme.status],'marker-lens'));
