@@ -1,4 +1,4 @@
-import {chart,hiddenStemsFor,natalBasicsFor,tenGodFor} from './index.mjs';
+import {chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,tenGodFor} from './index.mjs';
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {NATAL_INTERACTION_PROFILE,hiddenCombinationEvidence,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
@@ -137,6 +137,54 @@ function pairCoverage(pairs){
  }
  return {total:pairs.length,categories};
 }
+export const RELATIONSHIP_PAIR_POSSIBILITY_PROFILE='jeong-conditional-structural-pair@1';
+const pairPositions=['year','month','day','hour'];
+const pairAxes=['stem','branch'];
+
+function possibleFullPositions(birth,reading,position){
+ const confirmed=row=>Object.fromEntries(pairAxes.map(axis=>[axis,row[axis]?.[axis]??null]));
+ const row=reading.positions.find(p=>p.position===position);
+ const current=confirmed(row);
+ if(current.stem&&current.branch)return [current];
+ const clocks=natalClockCoverageFor(birth).charts;
+ // Do not reinterpret a confirmed sign using another clock convention.
+ const anchors=reading.positions.map(p=>[p.position,confirmed(p)]);
+ if(!clocks.length||clocks.some(record=>anchors.some(([key,signs])=>
+  pairAxes.some(axis=>signs[axis]&&record[key]?.[axis]!==signs[axis]))))return null;
+ const unique=new Map();
+ for(const record of clocks){
+  const candidate=record[position];
+  if(!candidate?.stem||!candidate?.branch)return null;
+  unique.set(JSON.stringify([candidate.stem,candidate.branch]),candidate);
+ }
+ return [...unique.values()];
+}
+
+/** Compare one missing visible pair without assigning a clock, score or temperature. */
+export function relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition}={}){
+ if(!pairPositions.includes(aPosition)||!pairPositions.includes(bPosition)){
+  throw RangeError('Choose a supported position from each chart.');
+ }
+ const left=relationshipChart(birthA),right=relationshipChart(birthB);
+ const first=left.positions.find(p=>p.position===aPosition),second=right.positions.find(p=>p.position===bPosition);
+ const existing=Object.fromEntries(pairAxes.map(axis=>[axis,visiblePart(first,second,axis).status]));
+ const base={profile:RELATIONSHIP_PAIR_POSSIBILITY_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,aPosition,bPosition,existing};
+ if(pairAxes.every(axis=>existing[axis]!=='withheld'))return {...base,status:'already-checked',outcomes:[]};
+ const a=possibleFullPositions(birthA,left,aPosition),b=possibleFullPositions(birthB,right,bPosition);
+ if(!a||!b)return {...base,status:'clock-coverage-unavailable',outcomes:[]};
+ const results=new Map();
+ for(const x of a)for(const y of b){
+  // Both axes use the same candidate position from each chart, not independent signs.
+  const result=Object.fromEntries(pairAxes.map(axis=>[axis,natalInteractionRulesFor(axis,x[axis],y[axis])
+   .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination')
+   .map(({id,label})=>({id,label})).sort((u,v)=>u.id.localeCompare(v.id))]));
+  const key=JSON.stringify(pairAxes.map(axis=>result[axis].map(rule=>rule.id)));
+  results.set(key,result);
+ }
+ const outcomes=[...results.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,result])=>result);
+ return {...base,status:outcomes.length===1?'same-pattern-for-all':'multiple-patterns',outcomes};
+}
+
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
