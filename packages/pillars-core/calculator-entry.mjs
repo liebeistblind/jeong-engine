@@ -5130,6 +5130,25 @@ function dateSajuReading(value,clock){
  box.append(dates);return box;
 }
 
+function showPairedDateCueScales(view){
+ const changed=view?.cues.filter(cue=>cue.status==='retained-levels-changed')??[];
+ if(!changed.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.pairedDateCueScales='';
+ panel.append(node('summary','Same chart cue, different timing periods'),
+  node('p','A day-level match can stop while the same sign pair is still present in the month or year. This changes the chart evidence, not the scheduling fit.','marker-lens'));
+ const list=node('ul');
+ for(const cue of changed){
+  const item=node('li',positionName(cue.axis)+' '+cue.natal+' with '+cue.observed+': ');
+  item.dataset.pairedCueRule=cue.id;item.dataset.pairedCueSign=cue.observed;
+  const link=node('a',cue.label,'theory-link');link.href='natal-interactions.html#'+cue.id;
+  item.append(link, ' / First date: '+cue.firstLevels.map(l=>timingLabels[l]).join(', ')+
+   '. Second date: '+cue.secondLevels.map(l=>timingLabels[l]).join(', ')+'.');
+  if(cue.uncheckedFirst.length||cue.uncheckedSecond.length)item.append(' Some periods could not be checked.');
+  list.append(item);
+ }
+ panel.append(list);return panel;
+}
+
 function showPairedDateRules(review){
  const options=review.rows.filter(row=>row.layers);
  if(options.length<2)return null;
@@ -5157,6 +5176,8 @@ function showPairedDateRules(review){
   try{
    const pair=compareReviewedDateEvidence(review,...selects.map(item=>item.value));
    status.textContent=pair.first.date+' and '+pair.second.date+'. Birth position: '+positionName(pair.position)+'.';
+   const scaleEvidence=showPairedDateCueScales(pair.cueCoverage);
+   if(scaleEvidence)output.append(scaleEvidence);
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
     card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
