@@ -1,5 +1,6 @@
 import {chart,civilClockAt,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
-import {timingPeriodEvidenceFor} from './timing-analysis.mjs';
+import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
+import {timingOutlookForLayer} from './timing-outlook.mjs';
 
 import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWindowDates,checklistForDatePurpose} from './date-plan.mjs';
 
@@ -84,10 +85,17 @@ export function reviewCandidateDates(birth,options={}){
    if(error.message!=='Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.')throw error;
    return {...dated,status:'unavailable',reason:'solar-cycle-range',window:compareDateWindow(date,clock,null,window)};
   }
-  const layers=Object.fromEntries(['seun','wolun','ilun'].map(level=>[level,{
-   pillar:timing[level].pillar,evidence:timingPeriodEvidenceFor(reading,timing[level].pillar)[position],
+  const evidence=Object.fromEntries(['seun','wolun','ilun'].map(level=>[level,
+   timingPeriodEvidenceFor(reading,timing[level].pillar)]));
+  const layers=Object.fromEntries(Object.entries(evidence).map(([level,rows])=>[level,{
+   pillar:timing[level].pillar,evidence:rows[position],
   }]));
-  return {...dated,status:'reviewed',layers,window:compareDateWindow(date,clock,timing,window)};
+  const reviewFor=level=>{
+   const pillar=timing[level].pillar,roleTrace=timingRoleTrace(reading,pillar);
+   return timingOutlookForLayer(level,{pillar,positions:evidence[level],roleTrace,status:'at-candidate'});
+  };
+  const saju={day:reviewFor('ilun'),month:reviewFor('wolun'),year:reviewFor('seun')};
+  return {...dated,status:'reviewed',layers,saju,window:compareDateWindow(date,clock,timing,window)};
  });
  return {profile:DATE_REVIEW_PROFILE,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
   clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),...(visitorEnd?{viewerEndWindow:visitorEnd}:{}),timeMode:time?'entered':'local-noon'},rows};

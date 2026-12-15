@@ -9,7 +9,7 @@ export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
 const positions=['year','month','day','hour'];
 const axes=['stem','branch'];
 
-function timingRoleTrace(reading,period){
+export function timingRoleTrace(reading,period){
  const candidate=reading.candidateAgreement?.signs?.day?.stem;
  const dayStem=reading.pillars?.day?.stem??candidate?.value??null;
  const principal=hiddenStemsFor(period.branch).find(row=>row.role==='principal');

@@ -34,7 +34,7 @@ function structuralChecks(positions){
   groups.coordination.length?'coordination-only':groups.adjustment.length?'adjustment-only':checked?'neither-in-checked-signs':'withheld'};
 }
 
-function outlookForLayer(level,layer){
+export function timingOutlookForLayer(level,layer){
  const base={level,horizon:horizon[level],status:layer.status,pillar:layer.pillar??null,bounds:layer.bounds??null,
   mode:'unavailable',emphases:[],structure:structuralChecks(layer.positions)};
  if(!layer.pillar)return base;
@@ -92,7 +92,7 @@ export function timingOutlookBoundaryFor(roleTransition){
 
 /** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
 export function timingOutlookFor(layers,activeDaeun){
- const at=Object.fromEntries(levels.map(level=>[level,outlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
+ const at=Object.fromEntries(levels.map(level=>[level,timingOutlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
  return {profile:TIMING_OUTLOOK_PROFILE,at,
   comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)}};
 }
