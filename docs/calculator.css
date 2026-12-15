@@ -76,3 +76,8 @@
 [data-tool-view="timing"] .calc-results>:not(#layered-timing-panel):not(.result-head):not(#daeun-layer):not(#seun-layer):not(#wolun-layer):not(#ilun-layer):not(#daily-calendar-layer){display:none}
 [data-tool-view="timing"] .result-head>:not(#calc-status){display:none}
 [data-tool-view="timing"] #layered-timing-panel{margin:0}
+.date-saju-reading{border:1px solid var(--rule);border-radius:.45rem;padding:.8rem;margin:.7rem 0;background:var(--paper)}
+.date-saju-reading h4,.date-saju-reading h5{margin:.1rem 0 .5rem}
+.date-saju-evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem}
+.date-saju-evidence>section{border:1px solid var(--rule);border-radius:.35rem;padding:.55rem;background:var(--sheet)}
+.date-saju-reading ul{padding-inline-start:1.15rem;font-size:.83rem}

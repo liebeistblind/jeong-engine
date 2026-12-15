@@ -3455,6 +3455,50 @@ function showViewerDateClock(clock,row){
  return section;
 }
 
+function dateSajuReading(value,clock){
+ const box=node('section',null,'date-saju-reading');box.dataset.dateSajuReading='true';
+ const day=value.day,checks=day.structure;
+ box.append(node('h4','Birth chart × '+day.pillar.pillar+' day'),
+  node('p','Checked at '+clock.reference+' local time in '+clock.zone+'. The reading applies to this observation, not the entire day.','marker-lens'));
+ const roleList=node('ul');roleList.dataset.dateSajuRoles='true';
+ const anchor=day.emphases.flatMap(item=>item.basis).find(row=>row.dayStem)?.dayStem;
+ if(anchor)box.append(node('p','Birth Day Stem: '+anchor+'. The roles below compare it with the candidate day.'));
+ for(const item of day.emphases)for(const role of item.basis){
+  const line=node('li',(role.slot==='visible'?'Visible stem ':'Principal hidden stem ')+role.observedStem+': ');
+  const link=node('a',role.role,'theory-link');link.href='ten-gods.html#'+role.roleId;
+  line.append(link,' · '+item.label+'.');roleList.append(line);
+ }
+ if(roleList.childElementCount)box.append(roleList);
+ else box.append(node('p','Day Stem roles are withheld because the birth Day Stem is not confirmed.','marker-lens'));
+ const grid=node('div',null,'date-saju-evidence');
+ for(const [key,label] of [['coordination','Where the signs connect'],['adjustment','Where the signs pull differently']]){
+  const section=node('section');section.dataset.dateSajuLane=key;
+  section.append(node('h5',label));
+  const matches=checks[key];
+  if(!matches.length){section.append(node('p','No matching cue among the confirmed checks.'));grid.append(section);continue;}
+  const list=node('ul');
+  const show=(set,into)=>set.forEach(row=>{
+   const line=node('li',positionName(row.position)+' '+row.axis+' '+row.natal+' / '+row.observed+': ');
+   const link=node('a',row.label,'theory-link');link.href='natal-interactions.html#'+row.id;
+   line.append(link);into.append(line);
+  });
+  show(matches.slice(0,2),list);section.append(list);
+  if(matches.length>2){
+   const more=node('details',null,'tg-trace'),rest=node('ul');
+   more.append(node('summary','See the other '+(matches.length-2)+' matches'));show(matches.slice(2),rest);more.append(rest);section.append(more);
+  }
+  grid.append(section);
+ }
+ box.append(grid,node('p',checks.withheld?checks.withheld+' chart checks were withheld. Neither checked lane cancels the other.':'These are traditional chart relationships, not a rating or a prediction.','marker-lens'));
+ const dates=node('details',null,'tg-trace');
+ dates.append(node('summary','See the month and year context'));
+ for(const [label,row] of [['Solar month',value.month],['Solar year',value.year]]){
+  const terms=row.emphases.map(x=>x.label).join(' / ');
+  dates.append(node('p',label+': '+row.pillar.pillar+(terms?' · '+terms:'')));
+ }
+ box.append(dates);return box;
+}
+
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
  clearDateReview();
@@ -3468,14 +3512,18 @@ dateReviewForm.addEventListener('submit',event=>{
   const r=reviewCandidateDates(a,opts);
   const clock=r.clock;
   const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
+  const personal=r.mode==='with-birth-evidence',dedicated=toolView==='date-selection';
   dateReviewStatus.textContent=reviewed+' of '+r.rows.length+' dates checked at '+clock.reference+
-   (clock.timeMode==='local-noon'?' (local noon)':'')+' in '+clock.zone+
-   '. Day boundary: '+(clock.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.';
-  if(r.mode==='schedule-only')dateReviewStatus.textContent+=' Schedule checks only; no birth chart is attached.';
+   (clock.timeMode==='local-noon'?' (local noon)':'')+' in '+clock.zone+'. '+
+   (personal?'Day boundary: '+(clock.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.':
+    'Schedule checks only; no birth chart is attached.');
   const prompt=node('aside',null,'hidden-card');
   prompt.append(node('h3',r.purpose.label),node('p',r.purpose.question));
   const checks=node('ul');for(const item of r.purpose.checklist)checks.append(node('li',item));
-  prompt.append(checks);dateReviewResults.append(datePlanSummary(r),prompt);
+  prompt.append(checks);
+  if(dedicated&&personal)dateReviewResults.append(node('h3','Saju comparison first'),
+   node('p','Compare the birth chart with candidate dates. Practical availability is shown separately; a workable date is not automatically the best traditional match.','marker-lens'));
+  else dateReviewResults.append(datePlanSummary(r),prompt);
   let first=true;
   for(const row of r.rows){
    const detail=node('details',null,'tg-trace date-review-day');
@@ -3487,6 +3535,7 @@ dateReviewForm.addEventListener('submit',event=>{
     :dateFitLabels[row.fit.status];
    const suffix=' · '+label;
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
+   if(dedicated&&row.saju)detail.append(dateSajuReading(row.saju,clock));
    detail.append(dateFitTrace(row));
    if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
@@ -3509,6 +3558,11 @@ dateReviewForm.addEventListener('submit',event=>{
     tradition.append(list);detail.append(tradition);
    }
    dateReviewResults.append(detail);
+  }
+  if(dedicated&&personal){
+   const practical=node('details',null,'calendar-trace');practical.open=true;
+   practical.append(node('summary','Scheduling constraints'),datePlanSummary(r),prompt);
+   dateReviewResults.append(practical);
   }
  }catch(error){dateReviewStatus.textContent=error.message;}
 });
