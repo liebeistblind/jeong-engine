@@ -253,3 +253,19 @@ test('The conditional reference lesson changes only Chart A’s possible anchor,
   ['Eul','Gye','Myo','indirect-resource','peer'],
  ]);
 });
+
+test('Worked cutoff lessons include a direction without substituting a reference decade',()=>{
+ for(const [id,date,natal,status] of [
+  ['timing-cutoff-reading-change','2024-07-18','Ja','changes-reading'],
+  ['timing-cutoff-evidence-change','2026-06-05','Myo','same-reading-new-evidence'],
+ ]){
+  const sample=workedTimingExample('?example='+id+'&direction=reverse&order=9&observationDate=1901-01-01');
+  assert.equal(sample.observationDate,date);
+  assert.equal(sample.direction,'forward');
+  assert.equal(sample.order,undefined);
+  const result=analyzeTimingLayers(sample,{date,time:sample.observationTime},{direction:sample.direction});
+  assert.equal(result.layers.daeun.status,'observation-only');
+  const change=result.ilunTransitions.next.structuralContextTransition;
+  assert.ok(change.changes.some(row=>row.natal===natal&&row.status===status));
+ }
+});

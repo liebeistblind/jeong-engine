@@ -39,9 +39,12 @@ const ipchunOutlook=observationTime=>Object.freeze({
  observationDate:'2027-02-04',observationTime,observationZone:'UTC',lesson:'ipchun-outlook',
 });
 const dailyEcho=observationDate=>Object.freeze({...mixedCues,observationDate,lesson:'daily-exact-or-similar'});
+const dailyContextCutoff=observationDate=>Object.freeze({...mixedCues,observationDate,direction:'forward',lesson:'ilun-context-cutoff'});
 const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles],
  ['timing-daily-similar-rule',dailyEcho('2026-06-03')],
  ['timing-daily-exact-repeat',dailyEcho('2024-07-18')],
+ ['timing-cutoff-reading-change',dailyContextCutoff('2024-07-18')],
+ ['timing-cutoff-evidence-change',dailyContextCutoff('2026-06-05')],
  ['timing-ipchun-outlook-before',ipchunOutlook('01:40')],
  ['timing-ipchun-outlook-after',ipchunOutlook('01:52')],
  ['timing-ilun-pairs-before',midnightPair('2026-06-03','23:59')],
