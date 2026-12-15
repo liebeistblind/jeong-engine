@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {chart,solarTerms} from '../packages/pillars-core/index.mjs';
+import {chart,dayPillarReferenceAt,dayPillarReferenceFor,solarTerms} from '../packages/pillars-core/index.mjs';
 
 const here=fileURLToPath(new URL('.',import.meta.url));
 const proof=spawnSync('lean',['--run','CalendarCycle.lean'],{cwd:here,encoding:'utf8',timeout:60000});
@@ -21,6 +21,21 @@ assert.equal(ref.size,1500);
 const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
 const branches='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
 const pair=p=>[stems.indexOf(p.stem),branches.indexOf(p.branch)];
+// The formal cycle enumerates pairs only once; use its output as an independent inverse lookup.
+const cycleByPair=new Map();
+for(let i=0;i<60;i++){
+ const expected=ref.get('cycle:'+i);
+ const row=dayPillarReferenceAt(i+1);
+ assert.deepEqual(pair(row),expected,'Directory position '+(i+1));
+ assert.equal(row.id,'day-pair-'+String(i+1).padStart(2,'0'));
+ assert.ok(!cycleByPair.has(expected.join(':')),'Nonunique Lean cycle pair');
+ cycleByPair.set(expected.join(':'),i+1);
+}
+for(const [s,stem] of stems.entries())for(const [b,branch] of branches.entries()){
+ const expected=cycleByPair.get([s,b].join(':'))??null;
+ const result=dayPillarReferenceFor(stem,branch);
+ assert.equal(result?.ordinal??null,expected,stem+' '+branch);
+}
 const isoDay=at=>new Date(at).toISOString().slice(0,10);
 const DAY=86400000, anchor=Date.UTC(2000,0,7);
 
@@ -71,4 +86,5 @@ for(let stem=0;stem<10;stem++){
 assert.equal(daeunAnchors.size,60);
 console.log('Daeun agrees on ten periods in each direction for all sixty month anchors (1,200 comparisons).');
 console.log('Lean and Pillars Core agree on 60 year pairs, 60 day pairs, 120 solar-month mappings and 120 double-hour mappings.');
+console.log('Day Pillar reference agrees on sixty cycle positions, sixty legal reverse lookups and sixty excluded pairs.');
 console.log('518,400 is the product of legal structural choices, not a tested count of civil birth instants.');
