@@ -4030,6 +4030,16 @@ function dateFitTrace(row){
  if(row.repeatedWindowPairs){
   const options=node('details',null,'tg-trace');options.dataset.dateRepeatedPairPreview='';
   options.append(node('summary','Compare both repeated times'));
+  const plan=row.repeatedPairPlan;
+  if(plan){
+   const text=plan.both?'Both conditions met in '+plan.both+' of '+plan.usable+' possible intervals.':
+    !plan.usable?'None of the possible clock pairs gives a positive interval.':
+    plan.ready&&plan.duration?'Readiness and duration can each be met, but not by the same possible interval.':
+    !plan.ready&&!plan.duration?'No possible interval meets the ready time or the minimum duration.':
+    !plan.ready?'No possible interval starts at or after your earliest ready time.':
+    'No possible interval meets the minimum duration.';
+   const summary=node('p',text,'marker-lens');summary.dataset.dateRepeatedPairPlan='';options.append(summary);
+  }
   const list=node('ul');
   const caption=clock=>(clock.occurrence==='earlier'?'Earlier':'Later')+' '+dateClockLabel(clock);
   for(const {start,end,elapsedMinutes,durationCheck,readyCheck} of row.repeatedWindowPairs){

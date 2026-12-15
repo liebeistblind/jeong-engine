@@ -173,6 +173,11 @@ test('Each feasible repeated-clock pair checks readiness against its own start, 
  assert.deepEqual(row.repeatedWindowPairs.map(x=>[x.elapsedMinutes,x.durationCheck?.status??null,x.readyCheck?.status??null]),[
   [15,'below-minimum','before-ready'],[45,'meets-minimum','before-ready'],[null,null,null],[15,'below-minimum','at-or-after-ready'],
  ]);
+ assert.deepEqual(row.repeatedPairPlan,{usable:3,ready:1,duration:1,both:0});
  const equal=reviewCandidateDates(null,one(date,{...input,readyTime:'23:35'})).rows[0];
  assert.equal(equal.repeatedWindowPairs[1].readyCheck.status,'at-or-after-ready');
+ assert.deepEqual(equal.repeatedPairPlan,{usable:3,ready:3,duration:1,both:1});
+ assert.equal(equal.fit.status,'confirm-clock');
+ const noReady=reviewCandidateDates(null,one(date,{...input,readyTime:''})).rows[0];
+ assert.equal(noReady.repeatedPairPlan,undefined);
 });

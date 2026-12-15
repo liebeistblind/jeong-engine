@@ -75,6 +75,16 @@ function repeatedWindowPairs(starts,finishes,zone,{minimumMinutes,ready}){
  }));
 }
 
+/** Summarize declared readiness and duration together, not the full plan or the Saju reading. */
+function summarizeRepeatedPairPlan(alternatives,{minimumMinutes,ready}){
+ if(!alternatives||minimumMinutes===null||!ready)return null;
+ const usable=alternatives.filter(row=>row.elapsedMinutes!==null);
+ const readyCount=usable.filter(row=>row.readyCheck?.status==='at-or-after-ready').length;
+ const durationCount=usable.filter(row=>row.durationCheck?.status==='meets-minimum').length;
+ const both=usable.filter(row=>row.readyCheck?.status==='at-or-after-ready'&&row.durationCheck?.status==='meets-minimum').length;
+ return {usable:usable.length,ready:readyCount,duration:durationCount,both};
+}
+
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
@@ -126,9 +136,10 @@ export function reviewCandidateDates(birth,options={}){
    const finish={windowEnd,zone,endFold,endDayOffset};
    const ambiguous=clockIssue==='clock-ambiguous';
    const alternatives=ambiguous&&!endFold?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,{minimumMinutes:plan.minimumMinutes,ready}):null;
+   const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
    return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
     ...(ambiguous?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone,resolvedFinishForStartOptions(date,finish))}:{}),
-    ...(alternatives?{repeatedWindowPairs:alternatives}:{})};
+    ...(alternatives?{repeatedWindowPairs:alternatives}:{}),...(repeatedPairPlan?{repeatedPairPlan}:{})};
   }
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   fit=dateFitForClockReadiness(fit,ready,utc);
