@@ -3738,6 +3738,8 @@ dateReviewForm.addEventListener('submit',event=>{
   const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
   const opts={...candidateFields,endDayOffset:Number(endDayOffset),endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
   const r=reviewCandidateDates(a,opts);
+  // A reviewed schedule already uses the displayed clock, even if it was the default.
+  if(toolView==='date-selection')dateReviewZoneIsSeparate=true;
   const clock=r.clock;
   const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
   const partial=r.rows.filter(row=>row.status==='partial-timing').length;
