@@ -4852,10 +4852,44 @@ function showRelationshipTiming(pairs,birthA,birthB){
     }
     results.append(card);
    }
+   const pairedRoles=showRelationshipObservedRolesBetweenPeople(result.roleBetweenPeople);if(pairedRoles)results.append(pairedRoles);
    results.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections));
   }catch(error){status.textContent=error.message;}
  });
  return scope;
+}
+
+function showRelationshipObservedRolesBetweenPeople(levels){
+ if(!levels||!Object.keys(levels).length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.rolesBetweenPeople='';
+ details.append(node('summary','Compare the two charts’ roles on this date'),
+  node('p','Read each period from the person’s own birth Day Stem. Matching roles do not imply the charts or people are alike. This does not change the baseline temperature.','marker-lens'));
+ const states={
+  'same-role-same-basis':'Same role and same stem basis',
+  'same-role-different-basis':'Same role, different stem bases',
+  'same-relation-different-role':'Same Five-Phase relation, different Ten Gods',
+  'different-relation':'Different Five-Phase relations',
+  withheld:'One or both roles are not available',
+ };
+ for(const [level,view] of Object.entries(levels)){
+  const section=node('div');section.dataset.observedRoleBetweenLevel=level;section.dataset.observedRoleBetweenStatus=view.status;
+  section.append(node('h5',timingLabels[level]+': '+states[view.status]),
+   node('p',view.slot==='visible'?'Visible stem check':'Principal hidden stem check','marker-lens'));
+  const lines=node('ul');
+  for(const [key,label] of [['a','Chart A'],['b','Chart B']]){
+   const role=view[key],line=node('li',label+': ');line.dataset.observedRoleBetweenSide=key;
+   if(role.role){
+    const title=role.role.split('-').map(part=>part[0].toUpperCase()+part.slice(1)).join(' ');
+    const cite=node('a',title,'theory-link');cite.href='ten-gods.html#'+role.role;
+    line.append(role.anchor+' reads '+role.stem+' as ',cite,'.');
+   }else line.append('Role withheld.');
+   lines.append(line);
+  }
+  section.append(lines);details.append(section);
+ }
+ const guide=node('a','See why the same timing sign can give two roles','theory-link');
+ guide.href='relationship-temperature.html#observed-roles-across-charts';const line=node('p');line.append(guide);details.append(line);
+ return details;
 }
 
 function conditionalPairWindow(order,current){
