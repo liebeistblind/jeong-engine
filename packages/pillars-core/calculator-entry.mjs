@@ -3752,7 +3752,7 @@ function loadWorkedCalendarExample(){
  form.addEventListener('input',()=>{cue.hidden=true;},{once:true});
 }
 get('birth-calendar').addEventListener('change',syncCalendarInput);
-loadWorkedCalendarExample();
+if(toolView==='calendar')loadWorkedCalendarExample();
 syncCalendarInput();
 form.addEventListener('submit',event=>{
  event.preventDefault();update();
