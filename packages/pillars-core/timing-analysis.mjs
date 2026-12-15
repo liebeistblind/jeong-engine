@@ -8,6 +8,7 @@ import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-intera
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 import {minimumObservedBranchRoutes} from './timing-branch-routes.mjs';
+import {compareObservedBranchRoutes} from './timing-branch-route-change.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 import {dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
 
@@ -797,6 +798,19 @@ function observationPeriodCoverage(view){
   view.status==='not-selected'?'not-selected':'unresolved',reason:view.status};
 }
 
+function compareKnownBranchRoutesAcrossClocks(birth,before,after){
+ const first=before.longFlow.observedBranchRoutes;
+ const second=after.longFlow.observedBranchRoutes;
+ if(first?.status!=='checked'||second?.status!=='checked')return {status:'withheld',groups:[]};
+ const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth;
+ const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
+ const reading=chart(input);
+ const {known,unsettled}=timingBranchAnchors(reading);
+ if(unsettled.length&&(birthTime||birthLongitude!=null&&birthLongitude!==''))return {status:'withheld',groups:[]};
+ const candidates=unsettled.length?natalClockCoverageFor(input).charts:[reading.pillars];
+ return compareObservedBranchRoutes(known,candidates,first.available,second.available);
+}
+
 /** Compare two actual clocks against the same input chart. Each slot remains
  * attached to its one period. A missing slot is not evidence of disappearance.
  */
@@ -852,6 +866,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   return {id,label:(first[0]??second[0]).themeLabel,status,before:first,after:second,removed,added};
  });
  return {profile,before:a.observation,after:b.observation,layers,themes,natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
+  branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(birth,a,b),
   ilunBetween:checkedIlunChangesBetween(a,b),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
