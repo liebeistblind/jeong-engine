@@ -39,3 +39,11 @@ test('Changing calendar sample dates and field order cannot seed the independent
  assert.throws(()=>blankToolBirthInputs(html.replace('id="birth-time"','id="different"')),/birth-time/);
  assert.throws(()=>blankToolBirthInputs(html.replace('value="23:59"','')),/birth-time/);
 });
+
+test('Relationship offers an opt-in fictional comparison in a separate tab',async()=>{
+ const docs=new URL('../../docs/',import.meta.url);
+ const {relationship,timing,'date-selection':dates}=await buildToolPages(docs,{write:false});
+ assert.match(relationship,/<a class="theory-link" href="relationship[.]html\?example=relationship-two-cues#relationship-panel" target="_blank" rel="noopener">Try a sample comparison<\/a>/);
+ assert.match(relationship,/opens in a new tab[)]\. No birth details needed/);
+ for(const other of [timing,dates])assert.doesNotMatch(other,/example=relationship-two-cues/);
+});

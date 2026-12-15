@@ -36,6 +36,10 @@ export async function buildToolPages(docs,{write=true}={}){
    .replace('<button type="submit" disabled>Calculate pillars</button>','<button type="submit" disabled>'+tool.action+'</button>')
    .replace('If no chart appears, reload this page with JavaScript enabled.',tool.setupPrompt)
    .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">'+tool.setup+'</h2>');
+  if(tool.name==='relationship'){
+   const summary='<p>'+tool.intro+'</p>';
+   html=html.replace(summary,summary+'<p class="marker-lens"><a class="theory-link" href="relationship.html?example=relationship-two-cues#relationship-panel" target="_blank" rel="noopener">Try a sample comparison</a> (opens in a new tab). No birth details needed.</p>');
+  }
   html=blankToolBirthInputs(html);
   if(tool.name!=='timing'){
    for(const id of ['daeun-options','seun-options','wolun-options','ilun-options']){
