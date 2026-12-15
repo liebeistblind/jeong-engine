@@ -568,6 +568,12 @@ export function analyzeTimingLayers(birth,observation,{direction:requestedDirect
   : {status:observationPeriod?.status??(direction?'birth-time-required':directionUnavailable?'birth-rule-unresolved':'not-selected')};
  const byPosition=Object.fromEntries(positions.map(position=>[position,
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
+ const observedLongerLayers={daeun:activeDaeun,seun:layers.seun,wolun:layers.wolun};
+ const observedLongerPositions=Object.fromEntries(positions.map(position=>[position,
+  Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(observedLongerLayers,position,axis)]))]));
+ const observedLongFlow={decade:{status:activeDaeun.status,order:observationPeriod?.order??null,
+  pillar:activeDaeun.pillar?.pillar??null,bounds:activeDaeun.bounds??null},
+  ...summarizeLongFlow(observedLongerPositions,observedLongerLayers)};
  const observedBirthSigns=Object.fromEntries(positions.map(position=>[position,
   Object.fromEntries(axes.map(axis=>[axis,layers.ilun.positions[position][axis].natal]))]));
  const dailyActivation=dailySignalFor(observedBirthSigns,layers.ilun.pillar);
@@ -587,7 +593,7 @@ export function analyzeTimingLayers(birth,observation,{direction:requestedDirect
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
  },layers,byPosition,natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
- longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
+ longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
   observedDaeunGroups:solarAvailable?observedDaeunBranchGroups(layers,branchAnchors):null},
  dailySolarGroups:solarAvailable?dailySolarBranchGroups(layers,branchAnchors,getCandidates):null,
