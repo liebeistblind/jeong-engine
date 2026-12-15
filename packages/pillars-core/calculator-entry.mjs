@@ -3418,14 +3418,20 @@ function dateEndpointEvidence(window,zone){
   for(const r of window.changed)list.append(node('li',timingLabels[r.level]+': '+r.before+' → '+r.after));
   view.append(list);
   const cutovers=new Map();
-  for(const {boundary,level,boundaryPosition} of window.changed){
-   if(!boundary)continue;
-   const entry=cutovers.get(boundary.utc)??{...boundary,boundaryPosition,levels:[]};
-   entry.levels.push(timingLabels[level]);cutovers.set(boundary.utc,entry);
+  for(const {boundary,level,boundaryPosition,earlierBoundaries=[]} of window.changed){
+   const points=earlierBoundaries.map(point=>({point,position:'within'}));
+   if(boundary)points.push({point:boundary,position:boundaryPosition});
+   for(const {point,position} of points){
+    const entry=cutovers.get(point.utc)??{...point,boundaryPosition:position,levels:[]};
+    entry.levels.push(timingLabels[level]);cutovers.set(point.utc,entry);
+   }
   }
   if(cutovers.size){
+   const civilDate=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'short',day:'numeric'});
+   const dates=new Set([...cutovers.values()].map(({utc})=>civilDate.format(new Date(utc))));
    const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',
-    second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+    second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset',
+    ...(dates.size>1?{year:'numeric',month:'short',day:'numeric'}:{})});
    const times=node('ul',null,'date-window-boundaries');
    for(const boundary of [...cutovers.values()].sort((a,b)=>a.utc.localeCompare(b.utc))){
     const item=node('li',boundary.name+' ('+boundary.levels.join(' and ')+'): ');

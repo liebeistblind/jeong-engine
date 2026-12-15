@@ -29,18 +29,20 @@ export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},
   elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(endDate,windowEnd)-readCivil(date,time))/60000};
 }
 
-function checkedBoundary(level,date,clock,start,finish){
+function checkedBoundaries(level,clock,start,finish){
  const within=ms=>ms>Date.parse(start.observationUtc)&&ms<=Date.parse(finish.observationUtc);
  if(level==='ilun'){
   const late=clock.dayRule==='late-rat',threshold=late?'23:00':'00:00';
-  const endDay=readCivil(finish.ilun.date);
-  const localDate=new Date(late&&finish.ilun.time<threshold?endDay-DAY:endDay).toISOString().slice(0,10);
-  if(localDate<'1901-01-01')return null;
-  const matches=utcOptions(localDate,threshold,clock.zone);
-  return matches.length===1&&within(matches[0])?{kind:'civil',name:late?'Late Rat':'Local midnight',utc:new Date(matches[0]).toISOString()}:null;
+  const boundaries=[];
+  for(let day=readCivil(start.ilun.date);day<=readCivil(finish.ilun.date);day+=DAY){
+   const localDate=new Date(day).toISOString().slice(0,10);
+   const clocks=utcOptions(localDate,threshold,clock.zone);
+   if(clocks.length===1&&within(clocks[0]))boundaries.push({kind:'civil',name:late?'Late Rat':'Local midnight',utc:new Date(clocks[0]).toISOString()});
+  }
+  return boundaries.sort((a,b)=>a.utc.localeCompare(b.utc));
  }
  const {startUtc,startTerm}=finish[level];
- return within(Date.parse(startUtc))?{kind:'solar-term',name:startTerm??'Start of Spring',utc:startUtc}:null;
+ return within(Date.parse(startUtc))?[{kind:'solar-term',name:startTerm??'Start of Spring',utc:startUtc}]:[];
 }
 
 /** Show agreement or disagreement at two timestamps, not an assumption about the whole day. */
@@ -52,9 +54,11 @@ export function compareDateWindow(date,clock,start,end){
  const changed=available.flatMap(level=>{
   const before=start[level].pillar.pillar,after=finish[level].pillar.pillar;
   if(before===after)return [];
-  const boundary=checkedBoundary(level,date,clock,start,finish);
+  const boundaries=checkedBoundaries(level,clock,start,finish);
+  const boundary=boundaries.at(-1)??null;
   const boundaryPosition=!boundary?null:boundary.utc===end.utc?'at-end':'within';
-  return [{level,before,after,boundary,boundaryPosition}];
+  return [{level,before,after,boundary,boundaryPosition,
+   ...(boundaries.length>1?{earlierBoundaries:boundaries.slice(0,-1)}:{})}];
  });
  if(available.length!==levels.length)return {...end,status:'timing-unavailable',changed,
   dayEndpoints:{before:start.ilun.pillar.pillar,after:finish.ilun.pillar.pillar}};

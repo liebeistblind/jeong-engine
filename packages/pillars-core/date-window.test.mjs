@@ -188,3 +188,16 @@ test('A pre-range Late Rat window retains the confirmed day cutover without inve
  assert.deepEqual(unchanged.window.changed,[]);
  assert.deepEqual(unchanged.window.dayEndpoints,{before:'Im Ja',after:'Im Ja'});
 });
+test('An overnight Late Rat window can contain one cutoff plus another at its excluded end',()=>{
+ const opts={time:'22:59',windowEnd:'23:00',endDayOffset:1,dayRule:'late-rat',zone:'UTC'};
+ const row=when('2024-03-05',opts);
+ assert.equal(row.fit.status,'possible');
+ assert.equal(row.window.elapsedMinutes,1441);
+ assert.deepEqual(row.window.changed.map(r=>r.level),['ilun']);
+ assert.deepEqual(row.window.changed[0].earlierBoundaries,[{kind:'civil',name:'Late Rat',utc:'2024-03-05T23:00:00.000Z'}]);
+ assert.equal(row.window.changed[0].boundary.utc,'2024-03-06T23:00:00.000Z');
+ assert.equal(row.window.changed[0].boundaryPosition,'at-end');
+ const inside=when('2024-03-05',{...opts,windowEnd:'23:01'});
+ assert.deepEqual(inside.window.changed[0].earlierBoundaries,row.window.changed[0].earlierBoundaries);
+ assert.equal(inside.window.changed[0].boundaryPosition,'within');
+});
