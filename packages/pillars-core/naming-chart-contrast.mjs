@@ -51,5 +51,13 @@ export function namingFlowExamples(){
   const {type}=summarizeNamingSequence(edges);
   return {name,sequence,edges,type,review,presence:summarizeNamingPhasePresence(view,view.sounds)};
  });
- return {birth,samples};
+ const comparisonSample=samples[0];
+ const unknownBirth={...birth,birthTime:''};
+ const unknown=namingComparisonToNatal(namingNatalContext(unknownBirth),comparisonSample.review);
+ const hourContrast={
+  name:comparisonSample.name,known:comparisonSample.presence,
+  unknown:summarizeNamingPhasePresence(unknown,unknown.sounds),
+  knownRosters:natal.hiddenPositionsChecked,unknownRosters:unknown.hiddenPositionsChecked,
+ };
+ return {birth,samples,hourContrast};
 }

@@ -487,7 +487,7 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
 const flowSample=document.getElementById('naming-flow-examples');
 flowSample.addEventListener('toggle',()=>{
  if(!flowSample.open||flowSample.childElementCount>1)return;
- const {birth,samples}=namingFlowExamples();
+ const {birth,samples,hourContrast}=namingFlowExamples();
  flowSample.append(el('p','One fictional chart: '+birth.birthDate+' at '+birth.birthTime+' in Seoul. Read the sound phases in spoken order, one adjacent pair at a time. The last sound does not loop back to the first. The listed onsets are declared for these examples, not guessed from spelling.'));
  const labels={generation:'Generation',restraint:'Restraint',mixed:'Mixed generation and restraint',phase:'Same phase repeated',unresolved:'Incomplete sound evidence'};
  const examplePicker=el('div');examplePicker.className='hidden-card naming-example-personal';
@@ -537,7 +537,20 @@ flowSample.addEventListener('toggle',()=>{
   section.append(el('h5','In this example birth chart'),namingPresenceList(sample.presence));
   examples.append(section);
  }
- flowSample.append(el('p','These are different patterns, not grades. For Sam Holt, Water appears in the sound sequence but not in the confirmed chart; Metal is already present in hidden stems even though it is not visible.'));
+ const clock=el('details');clock.className='hidden-card';clock.id='naming-example-hour-contrast';
+ clock.append(el('summary','Sam Holt: What if the birth hour is unknown?'),
+  el('p','Keep the same name, declared sounds, date and city. Withhold the birth time in the second chart. The name still has the same sound sequence; the chart no longer confirms every place to check.'));
+ const sides=el('div');sides.className='naming-example-grid';
+ for(const [key,title,rows,rosters] of [
+  ['known','Birth hour supplied',hourContrast.known,hourContrast.knownRosters],
+  ['unknown','Birth hour withheld',hourContrast.unknown,hourContrast.unknownRosters],
+ ]){
+  const side=el('section');side.dataset.namingExampleHour=key;
+  side.append(el('h5',title),el('p',rosters+' of 4 hidden-stem rosters checked.'),namingPresenceList(rows));
+  sides.append(side);
+ }
+ clock.append(sides,el('p','Nothing is inferred about which phase the missing hour actually contains.'));
+ flowSample.append(clock,el('p','These are different patterns, not grades. For Sam Holt, Water appears in the sound sequence but not in the fully specified example chart; Metal is present in hidden stems even though it is not visible.'));
 });
 function revealLinkedNameFlows(){
  if(location.hash==='#naming-flow-examples')flowSample.open=true;

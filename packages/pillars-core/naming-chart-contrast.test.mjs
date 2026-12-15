@@ -37,3 +37,15 @@ test('Worked names distinguish generation, restraint, mixed, reverse, repeated, 
   {phase:'Water',visible:0,hidden:0,status:'not-found'},
  ]);
 });
+
+test('Withholding the example birth hour changes absence into unknown without hiding confirmed Metal',()=>{
+ const {hourContrast:x}=namingFlowExamples();
+ assert.equal(x.name,'Sam Holt');
+ assert.deepEqual([x.knownRosters,x.unknownRosters],[4,3]);
+ assert.deepEqual(x.known.map(row=>[row.phase,row.hidden,row.status]),[
+  ['Metal',3,'hidden-only'],['Water',0,'not-found'],
+ ]);
+ assert.deepEqual(x.unknown.map(row=>[row.phase,row.hidden,row.status]),[
+  ['Metal',2,'hidden-only'],['Water',0,'unconfirmed'],
+ ]);
+});
