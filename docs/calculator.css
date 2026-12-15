@@ -120,3 +120,10 @@
 @media(max-width:500px){
  .calc-panel #chart-form{grid-template-columns:minmax(0,1fr)}
 }
+
+/* At very narrow widths, a long daily field label must not set the width of the whole Timing grid. */
+@media(max-width:280px){
+ [data-tool-view="timing"] .workbench{grid-template-columns:minmax(0,1fr)}
+ [data-tool-view="timing"] #ilun-layer .birth-date-pair{grid-template-columns:minmax(0,1fr)}
+ [data-tool-view="timing"] #ilun-layer .birth-date-pair dt{overflow-wrap:anywhere}
+}
