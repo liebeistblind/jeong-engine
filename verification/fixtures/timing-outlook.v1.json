@@ -29,6 +29,14 @@
       {"position":"day","axis":"branch","natal":"Ja","observed":"Mi","rule":"six-harm","levels":["wolun"]}
     ]
   },
+  "similarDailyEvidence": {
+    "observation":{"date":"2026-06-03","time":"12:00"},
+    "exactRepeats": [],
+    "changedPairs":[
+      {"position":"year","axis":"branch","natal":"In","observed":"Sin","rule":"punishment-pair","alternatives":[{"observed":"Sa","levels":["wolun"]}]}
+    ],
+    "partialSupport":{"theme":"output","relation":"yearToMonth","shared":[["principal","Jeong","Byeong"]],"firstOnly":[["visible","Byeong"]],"secondOnly":[]}
+  },
   "cases": [
     {
       "id":"before-ipchun",

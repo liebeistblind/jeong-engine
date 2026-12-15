@@ -1,6 +1,6 @@
 # Timing outlook replay set
 
-The [versioned fixture](fixtures/timing-outlook.v1.json) contains three synthetic model replays. The nominal birth date is the cycle anchor used in the calendar checks, not a person's record. Times are UTC. The two timed observations bracket the engine's 2027 Ipchun cutover; the third reuses the later observation and withholds the birth time under the Late Rat convention.
+The [versioned fixture](fixtures/timing-outlook.v1.json) contains three synthetic model replays. The nominal birth date is the cycle anchor used in the calendar checks, not a person's record. The three main boundary replays use UTC. The separate daily and horizon contrasts below use Seoul civil time. The two timed observations bracket the engine's 2027 Ipchun cutover; the third reuses the later observation and withholds the birth time under the Late Rat convention.
 
 Run `node --test packages/pillars-core/timing-outlook-replay.test.mjs` from the repository root to compare expected and calculated results.
 
@@ -17,3 +17,7 @@ Before Ipchun, allocation appears in the decade and month, not in the checked ye
 ## Exact daily overlaps
 
 `dailyRepeatContrast` is a separate synthetic July observation in Seoul. Ilun and Wolun repeat two rules with the same observed branch and the same checked natal locations. The June counterexample has recurring rules among the longer layers but no exact Ilun repeat. Replaying July without the birth time also checks that a missing Hour or decade is marked as incomplete, rather than guessed. These are concurrent matches, not accumulated weight.
+
+## Similar rules and partially shared support
+
+`similarDailyEvidence` uses the same synthetic Seoul birth chart as the July repeat, with a June 3, 2026 observation. Daily Sin and monthly Sa both contribute a punishment-trio pair against Year In, but the replay must not count them as an exact repeat. The year and month use their principal hidden stems to support the same output theme, but those stems differ, and only the year also supports that theme through its visible stem. They are concurrent horizons, not events or confidence weights. Removing the birth hour must leave the established year-anchor comparison intact and disclose the missing coverage.

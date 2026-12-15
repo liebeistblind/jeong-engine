@@ -51,3 +51,22 @@ test('The daily co-occurrence fixture separates exact repeats from similar longe
  assert.equal(uncertain.dailyWithheld,true);
  assert.ok(uncertain.withheldLevels.includes('daeun'));
 });
+
+test('Synthetic replay identifies a similar rule and shared stem position without falsely repeating the signs',()=>{
+ const {birth,reference}=data.dailyRepeatContrast;
+ const {observation,exactRepeats,changedPairs,partialSupport}=data.similarDailyEvidence;
+ const replay=input=>analyzeTimingLayers(input,observation,reference).outlook;
+ for(const birthTime of [birth.birthTime,'']){
+  const out=replay({...birth,birthTime});
+  assert.deepEqual(out.dailyStructuralEchoes.matches,exactRepeats);
+  assert.deepEqual(out.dailyStructuralEchoes.differentPairs.map(({position,axis,natal,observed,id:rule,alternatives})=>
+   ({position,axis,natal,observed,rule,alternatives})),changedPairs);
+  const {theme,relation,shared,firstOnly,secondOnly}=partialSupport;
+  const row=out.partialSlotThemes[relation].find(x=>x.id===theme);
+  const one=x=>[x.slot,x.observedStem];
+  assert.deepEqual(row.shared.map(({slot,first,second})=>[slot,first.observedStem,second.observedStem]),shared);
+  assert.deepEqual(row.firstOnly.map(one),firstOnly);
+  assert.deepEqual(row.secondOnly.map(one),secondOnly);
+  assert.equal(out.dailyStructuralEchoes.dailyWithheld,!birthTime);
+ }
+});
