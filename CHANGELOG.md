@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.113.0 - Explain name flows and show what is confirmed
+
+- Work through familiar English names with generation, restraint, mixed, reverse, repeated and unclassified sound patterns. Compare adjacent syllables in spoken order, independently of any chosen meaning or alternative pronunciation. These are examples under the experimental mapping, not a grade for a name. Open them directly from the Naming overview without entering birth details, or compare their declared sounds with your current birth chart without changing any entered or kept name.
+- Compare each recorded name phase with visible signs and checked hidden stems from the same birth chart. Distinguish hidden-only evidence, absence from the fully checked chart and uncertainty when birth positions are unresolved. See the chart evidence before entering a name, and open the same phase evidence and spoken-flow summary inside each kept option.
+- Review the birth time used for Naming. For a repeated local clock, show both offsets without choosing one. Confirming an unchanged birth form keeps the existing comparison; genuinely changing birth details invalidates it.
+- In Relationship witnesses, distinguish confirmed comparisons from checks that depend on the hypothetical signs shown for the example. In Timing, show how the same Ilun total can use different Hour locations; the linked practice leaves birth time blank. In Date selection, either repeated endpoint can show elapsed time once the other is resolved, including when a real rollback makes a finish with an earlier clock label occur later. A worked schedule-only example loads the clock choices without filling a birth chart.
+
 ## 0.112.0 - Start Naming with the birth chart and make comparisons traceable
 
 - Calculate a Korean Saju birth chart before comparing a name. Name-only practice remains separate. Compare declared sound and meaning phases with the confirmed Day Stem and Month Branch, and distinguish visible signs from hidden-stem evidence and Month rooting. Do not infer overall strength or choose a favorable element.
