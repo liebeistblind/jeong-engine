@@ -2262,6 +2262,19 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    contrasts.append(node('p','A theme can carry through a different stem position. This does not count it twice.','marker-lens'),themes);
   }
  }
+ if(view.returningThemes.length){
+  const shortNames={daeun:'Decade',seun:'Year',wolun:'Month',ilun:'Day'},list=node('ul');
+  contrasts.append(node('h4','Themes at separated horizons'),
+   node('p','These horizons describe the same observation. A theme can appear in two layers without appearing in the checked layers between them.','marker-lens'));
+  const roleText=items=>items.map(x=>x.observedStem+' ('+x.role+')').join(', ');
+  for(const row of view.returningThemes){
+   const item=node('li');item.dataset.outlookReturningTheme=row.id;
+   item.append(node('strong',row.label+': '),
+    shortNames[row.firstLevel]+' '+roleText(row.first)+'; '+shortNames[row.secondLevel]+' '+roleText(row.second)+'. Not found in the checked '+row.between.map(key=>shortNames[key].toLowerCase()).join(' and ')+' roles.');
+   list.append(item);
+  }
+  contrasts.append(list);
+ }
  box.append(contrasts,renderTimingBoundaryTimeline(boundaryTimeline,zone));return box;
 }
 

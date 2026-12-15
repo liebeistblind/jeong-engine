@@ -100,10 +100,32 @@ function crossSlotThemes(first,second){
   return [{id:a.id,label:a.label,first:a.basis,second:b.basis}];
  });
 }
+/** A theme can appear at separated horizons without an unbroken reading between them. */
+function returningThemes(at){
+ const found=[],last=new Map();
+ levels.forEach((level,i)=>{
+  for(const theme of at[level].emphases){
+   const previous=last.get(theme.id);
+   if(previous&&i-previous.i>1){
+    const between=levels.slice(previous.i+1,i);
+    const anchor=theme.basis[0]?.dayStem;
+    const complete=row=>row.status==='read-at-observation'&&
+     new Set(row.emphases.flatMap(x=>x.basis.filter(b=>b.dayStem===anchor).map(b=>b.slot))).size===slots.length;
+    if(anchor&&previous.theme.basis.every(b=>b.dayStem===anchor)&&between.every(k=>complete(at[k]))){
+     found.push({id:theme.id,label:theme.label,firstLevel:levels[previous.i],secondLevel:level,between,
+      first:previous.theme.basis,second:theme.basis});
+    }
+   }
+   last.set(theme.id,{i,theme});
+  }
+ });
+ return found;
+}
+
 /** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
 export function timingOutlookFor(layers,activeDaeun){
  const at=Object.fromEntries(levels.map(level=>[level,timingOutlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
- return {profile:TIMING_OUTLOOK_PROFILE,at,
+ return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),
   comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)},
  crossSlotThemes:{decadeToYear:crossSlotThemes(at.daeun,at.seun),yearToMonth:crossSlotThemes(at.seun,at.wolun),monthToDay:crossSlotThemes(at.wolun,at.ilun)}};
 }

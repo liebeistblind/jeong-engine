@@ -60,3 +60,16 @@ test('A theme can recur from month to day only through a different evidence slot
  const unknown=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},event).outlook;
  assert.deepEqual(unknown.crossSlotThemes,{decadeToYear:[],yearToMonth:[],monthToDay:[]});
 });
+
+test('A theme appears at separated horizons only when the horizons between them were checked',()=>{
+ const event={...observed,date:'2026-06-02'};
+ const {outlook}=analyzeTimingLayers(birth,event,{direction:'forward',order:1});
+ const row=outlook.returningThemes.find(x=>x.id==='allocation');
+ assert.ok(row);
+ assert.deepEqual([row.firstLevel,row.secondLevel,row.between],['daeun','ilun',['seun','wolun']]);
+ assert.ok(!outlook.returningThemes.some(x=>x.id==='output'));
+ assert.ok(row.first.every(x=>x.dayStem==='Gap')&&row.second.every(x=>x.dayStem==='Gap'));
+ assert.ok(!analyzeTimingLayers(birth,event).outlook.returningThemes.some(x=>x.firstLevel==='daeun'));
+ const no=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},event).outlook;
+ assert.deepEqual(no.returningThemes,[]);
+});
