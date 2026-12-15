@@ -2656,22 +2656,39 @@ function renderLongFlow(view){
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
  block.setAttribute('aria-labelledby',title.id);
  block.append(title);
- if(view.withheld.includes('daeun'))block.append(node('p','No Daeun reference is included in this comparison.','marker-lens'));
- block.append(node('p',view.recurring.length?'Some of the same birth-sign patterns repeat across the longer periods.':'No exact repeating structural pair among the available longer periods.'));
- const details=node('details',null,'tg-trace');details.append(node('summary','See the longer-flow patterns'));
- for(const [key,label] of [['recurring','Same pair, more than one horizon'],['differentPairs','Same rule, different signs'],['singleHorizon','One horizon only']]){
-  details.append(node('h4',label));
-  if(!view[key].length){details.append(node('p','None among the confirmed checks.'));continue;}
-  const list=node('ul');
-  for(const item of view[key]){
-   const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;
-   const row=node('li');row.append(positionName(item.position)+' '+item.axis+': ',link,'; '+
-    item.evidence.map(x=>item.natal+' with '+x.observed+' ('+x.levels.map(l=>timingLabels[l]).join(', ')+')').join('; '));list.append(row);
+ const at=view.atObservation;
+ const observed=at.decade;
+ const observedName=observed.pillar?'Active Daeun '+observed.order+' ('+observed.pillar+')':
+  ({'before-first':'Before the first modeled decade','before-birth':'Observation is before birth',
+    'after-coverage':'After the modeled decades','birth-time-required':'No active decade without a birth clock',
+    'birth-rule-unresolved':'The traditional Daeun direction is unresolved',
+    'not-selected':'No Daeun direction selected'})[observed.status]??'Active Daeun not available';
+ const observedLine=node('p',observedName+'.','marker-lens');
+ observedLine.dataset.observedLongFlowDecade=observed.status;
+ block.append(observedLine);
+ block.append(node('p',at.recurring.length?'Some of the same birth-sign patterns repeat across the observed longer periods.':'No exact repeating structural pair among the available observed longer periods.'));
+ function patternDetails(flow,label,mode){
+  const details=node('details',null,'tg-trace');details.dataset.longFlowBasis=mode;
+  details.append(node('summary',label));
+  for(const [key,heading] of [['recurring','Same pair, more than one horizon'],['differentPairs','Same rule, different signs'],['singleHorizon','One horizon only']]){
+   details.append(node('h4',heading));
+   if(!flow[key].length){details.append(node('p','None among the confirmed checks.'));continue;}
+   const list=node('ul');
+   for(const item of flow[key]){
+    const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;
+    const row=node('li');row.append(positionName(item.position)+' '+item.axis+': ',link,'; '+
+     item.evidence.map(x=>item.natal+' with '+x.observed+' ('+x.levels.map(l=>timingLabels[l]).join(', ')+')').join('; '));list.append(row);
+   }
+   details.append(list);
   }
-  details.append(list);
+  details.append(node('p','Repeating a pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
+  return details;
  }
- details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
- block.append(details,renderLongBranchGroups(view.branchGroups));
+ block.append(patternDetails(at,'See the longer-flow patterns','observation'));
+ if(view.available.includes('daeun')&&view.referenceOrder!==observed.order){
+  block.append(patternDetails(view,'See patterns with the selected reference decade','reference'));
+ }
+ block.append(renderLongBranchGroups(view.branchGroups));
  if(view.concurrentSolarGroups)block.append(renderConcurrentSolarGroups(view.concurrentSolarGroups));
  if(view.observedDaeunGroups&&view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
