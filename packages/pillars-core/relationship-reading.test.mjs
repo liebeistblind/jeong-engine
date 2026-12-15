@@ -52,3 +52,20 @@ test('A relationship illustration keeps other rules from that same exact pair, n
  assert.equal(swapped.examples.adjustment.bPosition,first.examples.adjustment.aPosition);
  assert.deepEqual(review({...a,birthDate:'1994-02-10'}).companionRules,{warmth:[],adjustment:[]});
 });
+test('Companion rules stay local for a cross-axis illustration and separate illustrations',()=>{
+ for(const [date,connection,main,companion] of [
+  ['1994-01-16','same-position-pair','six-harm','punishment-pair'],
+  ['1994-02-05','separate-or-single','punishment-pair','six-harm'],
+ ]){
+  const b={...a,birthDate:date};
+  const profiles=[analyzeRelationship(a,b),analyzeRelationship(b,a)];
+  for(const reading of profiles){
+   const view=relationshipReading(reading);
+   assert.equal(view.connection,connection);
+   assert.equal(view.examples.adjustment.id,main);
+   assert.equal(view.examples.adjustment.axis,'branch');
+   assert.deepEqual(view.companionRules.adjustment.map(rule=>rule.id),[companion]);
+   assert.deepEqual(view.companionRules.warmth,[]);
+  }
+ }
+});

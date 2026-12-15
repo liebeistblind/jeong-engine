@@ -1,4 +1,4 @@
-export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@2';
+export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@3';
 
 const cuePrompts=Object.freeze({
  'stem-combination':'Name one decision or task that would benefit from working together.',
@@ -54,7 +54,7 @@ export function visibleDayPhaseBridge(roles){
 /** Pick traceable illustrations, never the strongest matches or predictions. */
 export function relationshipReading({temperature,birthClocks,reflection,pairs=[]}){
  const order=orderFor(pairs);
- const selections={},companionRules={warmth:[],adjustment:[]};
+ const selections={};
  for(const lane of ['warmth','adjustment']){
   const rows=temperature.cues[lane].flatMap(row=>row.positions.map(item=>cite(item.a,item.b,row.axis,row.signs,row)));
   selections[lane]=rows.sort(order)[0]??null;
@@ -66,7 +66,6 @@ export function relationshipReading({temperature,birthClocks,reflection,pairs=[]
  if(same){
   for(const lane of ['warmth','adjustment']){
    selections[lane]=cite(same.aPosition,same.bPosition,same.axis,[same.signA,same.signB],same[lane][0]);
-   companionRules[lane]=same[lane].slice(1).map(({id,label})=>({id,label}));
   }
   connection='same-axis';
  }else if(cross){
@@ -76,6 +75,14 @@ export function relationshipReading({temperature,birthClocks,reflection,pairs=[]
   }
   connection='same-position-pair';
  }
+ // Keep all other cues of the same kind at the selected axis and position pair.
+ // A cue from another pair, even with the same signs, is not companion evidence.
+ const companionRules=Object.fromEntries(['warmth','adjustment'].map(lane=>{
+  const main=selections[lane];
+  const rest=main?temperature.cues[lane].filter(row=>row.axis===main.axis&&row.id!==main.id&&
+   row.positions.some(({a,b})=>a===main.aPosition&&b===main.bPosition)): [];
+  return [lane,rest.map(({id,label})=>({id,label})).sort((a,b)=>compare(a.id,b.id))];
+ }));
  const possible=Object.entries(birthClocks).filter(([,clock])=>clock?.status!=='resolved').map(([key])=>key);
  const {known,total,withheld}=temperature.cueCoverage;
  return {profile:RELATIONSHIP_READING_PROFILE,connection,examples:selections,companionRules,context:reflection,
