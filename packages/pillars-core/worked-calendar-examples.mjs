@@ -23,7 +23,13 @@ const annualRoles=Object.freeze({
  birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
  observationDate:'2024-04-14',observationTime:'10:00',direction:'forward',order:2,
 });
-const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles]]);
+const retainedTrio=date=>Object.freeze({
+ birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ observationDate:date,observationTime:'12:00',lesson:'retained-solar-trio',
+});
+const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles],
+ ['timing-retained-trio-before',retainedTrio('2024-02-15')],
+ ['timing-retained-trio-after',retainedTrio('2024-03-15')]]);
 
 /** Predefined, fictional chart inputs only. Query strings never supply these fields. */
 export function workedTimingExample(search=''){

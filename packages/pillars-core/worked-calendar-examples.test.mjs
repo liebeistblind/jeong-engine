@@ -83,3 +83,15 @@ test('The annual role lesson distinguishes its selected reference from the obser
   evidence.map(row=>row.level+':'+row.roleId).join(',')==='daeun:seven-killings,wolun:direct-officer'));
  assert.equal(workedTimingExample('?example=timing-annual-roles&example=timing-mixed-cues'),null);
 });
+test('The two retained-group practice links replay one cutoff and ignore supplied chart fields',()=>{
+ const before=workedTimingExample('?example=timing-retained-trio-before&birthDate=1901-01-01&zone=UTC');
+ const after=workedTimingExample('?example=timing-retained-trio-after');
+ assert.equal(before.birthDate,'1998-03-18');
+ assert.equal(before.zone,'Asia/Seoul');
+ assert.equal(before.lesson,'retained-solar-trio');
+ const run=({observationDate,observationTime,...birth})=>analyzeTimingLayers(birth,{date:observationDate,time:observationTime});
+ const a=run(before).nextSolarTransitions.wolun,b=run(after).enteredSolarTransitions.wolun;
+ assert.equal(a.atUtc,b.atUtc);
+ assert.deepEqual(a.concurrentSolarTransition,b.concurrentSolarTransition);
+ assert.ok(a.concurrentSolarTransition.retained.some(row=>row.evidenceChanged.natalAnchors));
+});

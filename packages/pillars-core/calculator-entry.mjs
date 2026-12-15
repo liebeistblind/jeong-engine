@@ -2492,6 +2492,11 @@ function renderSolarTrioChanges(view){
 function renderConcurrentSolarTransition(view){
  const details=node('details',null,'tg-trace');details.dataset.concurrentSolarTransition='true';
  details.append(node('summary','Year and month contributions at this boundary'));
+ if(view.retained.some(({evidenceChanged})=>evidenceChanged.natalAnchors||evidenceChanged.periodSigns)){
+  const example=node('a','Work through a group that stays while its evidence changes','theory-link');
+  example.href='wolun.html#retained-solar-trio';
+  const note=node('p');note.append(example);details.append(note);
+ }
  const line=node('p','Immediately before: Seun '+view.before.seun+', Wolun '+view.before.wolun+
   '. At the cutover: Seun '+view.after.seun+', Wolun '+view.after.wolun+'.','marker-lens');
  line.dataset.concurrentSolarClocks='true';details.append(line);
@@ -4028,8 +4033,9 @@ if(toolView==='timing'){
   }
   const cue=node('p','Practice inputs loaded. Select Compare timing layers to see what each rule contributes. ','marker-lens');
   cue.id='worked-timing-example';
-  const lesson=node('a',example.direction?'Return to the annual example':'Return to the daily example','theory-link');
-  lesson.href=example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
+  const trio=example.lesson==='retained-solar-trio';
+  const lesson=node('a',trio?'Return to the solar group example':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
+  lesson.href=trio?'wolun.html#retained-solar-trio':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);
   for(const element of [form,analysisForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
  }
