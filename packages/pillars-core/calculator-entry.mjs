@@ -3268,16 +3268,25 @@ function showJointRelationshipCues(a,b,confirmedPairs){
         alternative.addEventListener('toggle',()=>{
          if(!alternative.open||alternative.childElementCount>1)return;
          alternative.append(node('p','This other pair gives the same totals, but some birth-sign locations contribute differently. Both pairs are examples, not guesses for either birth time.','marker-lens'));
-         const use=rows=>new Map(rows.map(({aPosition,bPosition,axis,track})=>[[aPosition,bPosition,axis].join('/'),track]));
+         const use=rows=>new Map(rows.map(row=>[[row.aPosition,row.bPosition,row.axis].join('/'),row]));
          const before=use(relationshipCueExampleLocations(pair)),after=use(relationshipCueExampleLocations(alternate));
          const list=node('ul'),label={warmth:'warmth',adjustment:'adjustment',both:'both tracks',none:'no cue counted'};
          for(const key of new Set([...before.keys(),...after.keys()])){
-          const left=before.get(key)??'none',right=after.get(key)??'none';
+          const first=before.get(key),second=after.get(key);
+          const left=first?.track??'none',right=second?.track??'none';
           if(left===right)continue;
           const [aPosition,bPosition,axis]=key.split('/');
-          const item=node('li','A '+positionName(aPosition)+' / B '+positionName(bPosition)+' ('+axis+'): '+label[left]+' in the first pair; '+label[right]+' in this pair.');
+          const item=node('li');
           item.dataset.jointCueAlternateLocation=key;
-          list.append(item);
+          item.append(node('strong','A '+positionName(aPosition)+' / B '+positionName(bPosition)+' ('+axis+')'));
+          const grid=node('div',null,'date-field-grid');
+          for(const [side,title,row,track] of [['first','First pair',first,left],['second','Other pair',second,right]]){
+           const evidence=node('dl',null,'period-evidence-side');evidence.dataset.jointCueAlternateSide=side;
+           const summary=row?row.leftSign+' / '+row.rightSign+' ('+label[track]+'): '+
+            [...row.warmth,...row.adjustment].map(rule=>rule.label).join(', ')+'.':'No cue counted.';
+           evidence.append(node('dt',title),node('dd',summary));grid.append(evidence);
+          }
+          item.append(grid);list.append(item);
          }
          const charts=node('div',null,'date-field-grid');
          charts.dataset.jointCueAlternateSigns='';

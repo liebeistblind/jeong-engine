@@ -35,3 +35,16 @@ test('The equal-count case replays both whole location footprints',()=>{
  });
  assert.deepEqual(changes,changedLocations);
 });
+
+test('The equal-count relationship replays distinct signs and rule IDs at the moved adjustment locations',()=>{
+ const {a,b,counts}=data.jointLocationContrast;
+ const result=relationshipCuePossibilities(a,b,{includeExamples:true,includeAlternateLocations:true});
+ const i=result.outcomes.findIndex(row=>Object.keys(counts).every(k=>row[k]===counts[k]));
+ const cause=(example,position)=>relationshipCueExampleLocations(example)
+  .filter(row=>row.aPosition===position&&row.bPosition==='hour'&&row.axis==='branch')
+  .map(row=>[row.leftSign,row.rightSign,...row.adjustment.map(rule=>rule.id)]);
+ assert.deepEqual(cause(result.examples[i],'hour'),[['In','Sin','six-clash','punishment-pair']]);
+ assert.deepEqual(cause(result.alternateLocations[i],'month'),[['Myo','O','six-break']]);
+ assert.deepEqual(cause(result.examples[i],'month'),[]);
+ assert.deepEqual(cause(result.alternateLocations[i],'hour'),[]);
+});
