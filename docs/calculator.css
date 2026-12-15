@@ -50,3 +50,8 @@
  #layered-timing-results .birth-date-pair dd:not(:last-child){margin-bottom:.3rem}
 }
 @media(max-width:480px){#relationship-clock-traces .hidden-pillars{grid-template-columns:minmax(0,1fr)}}
+[data-tool-view="relationship"] .calc-results>:not(#relationship-panel):not(.result-head){display:none}
+[data-tool-view="relationship"] .result-head>:not(#calc-status){display:none}
+[data-tool-view="relationship"] .result-head{min-height:0}
+[data-tool-view="relationship"] #relationship-panel{margin:0}
+.tool-setup-heading{font-size:1.1rem;margin:0;grid-column:1/-1;color:inherit}

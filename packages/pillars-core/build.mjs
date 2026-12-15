@@ -8,6 +8,7 @@ import {buildClashContext} from './build-clash-context.mjs';
 const docs = new URL('../../docs/',import.meta.url);
 const pkg = JSON.parse(await readFile(new URL('./package.json',import.meta.url),'utf8'));
 if(pkg.version!==CORE_VERSION)throw Error('Package and engine versions disagree');
+import {buildToolPages} from './build-tool-pages.mjs';
 const versionLabel = html => {
  const pattern=/<span id="core-version">[^<]+<\/span>/g;
  if(Array.from(html.matchAll(pattern)).length!==1)throw Error('Page is missing a unique core version label');
@@ -60,3 +61,5 @@ await writeFile(page,original.replace(markers,'<!-- roster:start -->\n<tbody>\n'
 const dayDirectoryPage = new URL('day-pillar-directory.html', docs);
 const {updateDayPillarDirectory} = await import('./build-day-pillar-directory.mjs');
 await writeFile(dayDirectoryPage, updateDayPillarDirectory(await readFile(dayDirectoryPage,'utf8')));
+
+await buildToolPages(docs);

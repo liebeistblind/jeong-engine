@@ -2627,6 +2627,7 @@ analysisForm.addEventListener('submit',event=>{
  }catch(error){analysisStatus.textContent=error.message;}
 });
 
+const toolView=document.body.dataset.toolView??'calendar';
 const relationshipPanel=get('relationship-panel');
 const relationshipForm=get('relationship-form');
 const relationshipStatus=get('relationship-status');
@@ -3143,7 +3144,7 @@ relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
  const a=dailyCalendarContext?.chartInput;
- if(!a)return;
+ if(!a){relationshipStatus.textContent='Calculate Chart A before comparing the two charts.';get('birth-date').focus();return;}
  try{
   const raw=Object.fromEntries(new FormData(relationshipForm));
   const b={...normalizeBirthFields(raw.date,raw.time),zone:raw.zone,dayRule:raw.dayRule,
@@ -3648,5 +3649,11 @@ loadWorkedCalendarExample();
 syncCalendarInput();
 form.addEventListener('submit',event=>{event.preventDefault();update();});
 form.querySelector('button[type="submit"]').disabled=false;
-update();
-expandAnalysisTarget(location.hash,{scroll:true});
+if(toolView==='relationship'&&!get('birth-date').value){
+ relationshipPanel.hidden=false;relationshipPanel.open=true;
+ get('relationship-chart-a').textContent='Enter and calculate Chart A to begin.';
+}else{
+ update();
+ if(toolView==='relationship')relationshipPanel.open=true;
+ expandAnalysisTarget(location.hash,{scroll:true});
+}
