@@ -2742,6 +2742,24 @@ function showMixedRelationshipLocations(mixed,crossPairAnchors){
  return detail;
 }
 
+function showRelationshipCueCoverage(value){
+ const card=node('section');card.id='relationship-cue-coverage';
+ card.append(node('h4','How widely each cue appears'));
+ const rows=node('dl',null,'birth-date-pair');
+ for(const [key,label] of [['warmth','Warmth'],['adjustment','Adjustment']]){
+  const dimension=value[key];
+  const row=node('dd',dimension.confirmed+(value.withheld?' confirmed; '+dimension.min+'–'+dimension.max+' possible':' of '+value.total+' checks'));
+  row.dataset.cueCoverage=key;
+  rows.append(node('dt',label),row);
+ }
+ const both=node('p',value.bothConfirmed+(value.bothConfirmed===1?' check contributes':' checks contribute')+' to both tracks. No single compatibility grade is calculated.','marker-lens');
+ both.dataset.cueCoverageBoth='true';
+ card.append(rows,both);
+ if(value.withheld)card.append(node('p',value.known+' of '+value.total+' checks resolved. Each range treats unknown checks separately; the two upper bounds need not occur together.','marker-lens'));
+ const explain=node('a','How the counts are checked','theory-link');explain.href='relationship-temperature.html#cue-coverage';
+ card.append(explain);return card;
+}
+
 function showRelationshipTemperature(value){
  const card=node('section',null,'hidden-card');card.id='relationship-temperature-result';
  const title=node('h3','Relationship temperature');title.id='relationship-temperature-title';
@@ -2779,7 +2797,7 @@ function showRelationshipTemperature(value){
  details.append(node('p','A repeated pair is listed once with all its positions. Cues do not cancel one another.','marker-lens'));
  const mixed=showMixedRelationshipLocations(value.mixedLocations,value.crossPairAnchors);
  if(mixed)card.append(mixed);
- card.append(details);return card;
+ card.append(showRelationshipCueCoverage(value.cueCoverage),details);return card;
 }
 
 function renderBranchGroupOrigins(origins){
