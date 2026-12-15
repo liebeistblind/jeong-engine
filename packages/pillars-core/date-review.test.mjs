@@ -97,3 +97,17 @@ test('A repeated finish that falls before the chosen start has no elapsed window
   occurrence,offsetSeconds,startsBeforeFinish,elapsedMinutes,
  ]),[['earlier',-14400,false,null],['later',-18000,true,20]]);
 });
+
+test('A nominally earlier finish can wait for a real rollback occurrence',()=>{
+ const zone='America/New_York',date='2024-11-03';
+ const options={zone,time:'01:50',fold:'earlier',windowEnd:'01:10',endFold:''};
+ const row=reviewCandidateDates(null,one(date,options)).rows[0];
+ assert.equal(row.window.clockIssue,'end-clock-ambiguous');
+ assert.equal(row.window.elapsedMinutes,null);
+ assert.deepEqual(row.repeatedLocalClocks.choices.map(x=>[x.occurrence,x.elapsedMinutes]),[['earlier',null],['later',20]]);
+ assert.throws(()=>reviewCandidateDates(null,one('2024-11-04',options)),/after the start time/);
+ assert.throws(()=>reviewCandidateDates(null,one(date,{...options,fold:'later'})),/after the start time/);
+ const selected=reviewCandidateDates(null,one(date,{...options,endFold:'later'})).rows[0];
+ assert.equal(selected.window.elapsedMinutes,20);
+ assert.equal(selected.window.wallMinutes,-40);
+});

@@ -67,13 +67,22 @@ export function reviewCandidateDates(birth,options={}){
  if(ready)plan.readyClock=ready;
  if(plan.minimumMinutes!==null&&(!time||!windowEnd))throw RangeError('Enter a start and end time to check the minimum duration.');
  if(windowEnd&&!time)throw RangeError('Enter a start time before adding an end time. Leave both blank for a local-noon comparison.');
- if(windowEnd!==''){
-  const startMs=readCivil(start,reference),endMs=readCivil(start,windowEnd);
-  if(endDayOffset===0&&endMs<=startMs&&!(fold==='earlier'&&endFold==='later'))throw RangeError('Choose an end time on the same date after the start time.');
- }
+ if(windowEnd!=='')readCivil(start,windowEnd);
  if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)||!['','earlier','later'].includes(endFold))throw RangeError('Choose a supported date-review clock setting.');
  const dates=candidateDates(start,end,reference);
  utcOptions('2000-01-01','12:00',zone);
+ if(windowEnd&&endDayOffset===0&&windowEnd<=reference&&!(fold==='earlier'&&endFold==='later')){
+  // The displayed finish may be earlier during a rollback, while its instant is later.
+  // Admit the range only if at least one actual permitted pairing works; do not select it.
+  const anyFeasibleRepeat=dates.some(civil=>{
+   const date=civil.toISOString().slice(0,10);
+   const starts=utcOptions(date,reference,zone),finishes=utcOptions(date,windowEnd,zone);
+   const earliest=fold==='later'?starts.at(-1):starts[0];
+   const latest=endFold==='earlier'?finishes[0]:finishes.at(-1);
+   return Number.isFinite(earliest)&&Number.isFinite(latest)&&latest>earliest;
+  });
+  if(!anyFeasibleRepeat)throw RangeError('Choose an end time on the same date after the start time.');
+ }
  const {birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude}=birth??{};
  const reading=birth?chart({birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude}):null;
  const rows=dates.map(civil=>{
