@@ -3221,6 +3221,14 @@ relationshipForm.addEventListener('submit',event=>{
 });
 
 const dateReviewPanel=get('date-review-panel');
+const dateChartMode=get('date-chart-mode');
+function describeDateChartMode(){
+ if(!dateChartMode)return;
+ const chart=dailyCalendarContext?.chartInput;
+ dateChartMode.textContent=chart?'Saju comparison active. The last calculated birth chart will be used.':
+  'Schedule only. Add a birth chart to use Saju.';
+}
+
 const dateReviewForm=get('date-review-form');
 const dateReviewStatus=get('date-review-status');
 const dateReviewResults=get('date-review-results');
@@ -3773,7 +3781,7 @@ if(toolView==='calendar')loadWorkedCalendarExample();
 syncCalendarInput();
 form.addEventListener('submit',event=>{
  event.preventDefault();update();
- if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;}
+ if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;describeDateChartMode();}
  if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
 });
 if(toolView==='date-selection'){
@@ -3784,6 +3792,7 @@ if(toolView==='date-selection'){
   form.reset();
   syncCalendarInput();
   update({skipBirth:true});
+  describeDateChartMode();
   dateReviewPanel.hidden=false;
   dateReviewPanel.open=true;
   if(hadReview)dateReviewForm.requestSubmit();
@@ -3805,6 +3814,6 @@ if(forwardOldCalculatorLink()){
  update();
  if(toolView==='timing')analysisPanel.open=true;
  if(toolView==='relationship')relationshipPanel.open=true;
- if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;}
+ if(toolView==='date-selection'){dateReviewPanel.hidden=false;dateReviewPanel.open=true;describeDateChartMode();}
  expandAnalysisTarget(location.hash,{scroll:true});
 }

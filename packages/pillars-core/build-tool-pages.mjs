@@ -45,6 +45,9 @@ export async function buildToolPages(docs,{write=true}={}){
   if(tool.name==='date-selection'){
    const help=/<p>Find dates with fewer scheduling obstacles[^<]+<a href="date-review-guide\.html">See worked examples<\/a>\.<\/p>/;
    if(!help.test(html))throw Error('Date-review help marker changed');
+   const panel='<form id="date-review-form"';
+   if(!html.includes(panel))throw Error('Date review form marker changed');
+   html=html.replace(panel,'<p id="date-chart-mode" class="marker-lens" role="status">Schedule only. Add a birth chart to use Saju.</p>\n'+panel);
    html=html.replace('</button><p class="privacy">','</button><button type="button" id="clear-date-birth" disabled>Clear birth chart</button><p class="privacy">').replace(help,'<p>Add a birth chart above for a Saju comparison. Set a date range and local time below, then check which dates fit your schedule. Without a birth chart, only the schedule is compared. <a href="date-review-guide.html#natal-comparison">See how a birth chart changes the comparison</a>.</p>');
   }
   pages[tool.name]=html;
