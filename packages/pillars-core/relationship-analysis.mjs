@@ -188,6 +188,35 @@ function fullChartCandidates(birth,reading,chartId,blockers){
   stemStatus:'known',branchStatus:'known'})));
 }
 
+/**
+ * Feasible extra locations for one exact natal cue, conditioned on the same confirmed anchor.
+ * This reports sets from whole clock candidates, never frequencies or a selected birth time.
+ */
+export function relationshipNatalCuePossibilities(birth,{position,axis,sign,counterpart,ruleId}={}){
+ if(!pairPositions.includes(position)||!pairAxes.includes(axis)||
+    !natalInteractionRulesFor(axis,sign,counterpart).some(row=>row.id===ruleId&&row.category==='structural-relation')){
+  throw RangeError('Choose a supported structural rule at a natal stem or branch.');
+ }
+ const reading=relationshipChart(birth);
+ const known=reading.positions.map(row=>[row.position,confirmedSigns(row)[axis]]);
+ const selected=known.find(([key])=>key===position)?.[1];
+ const verified=known.filter(([key,seen])=>key!==position&&seen===counterpart).map(([key])=>key);
+ const unchecked=known.filter(([key,seen])=>key!==position&&!seen).map(([key])=>key);
+ const base={position,axis,sign,counterpart,ruleId,verified,unchecked,additional:[],blockers:[]};
+ if(selected!==sign)return {...base,status:'anchor-not-confirmed',verified:[]};
+ if(!unchecked.length)return {...base,status:'confirmed'};
+ const blockers=[];
+ const clocks=consistentClockCharts(birth,reading,'natal',blockers);
+ if(!clocks?.length)return {...base,status:'withheld',blockers};
+ const distinct=new Map();
+ for(const candidate of clocks){
+  const positions=unchecked.filter(key=>candidate[key]?.[axis]===counterpart);
+  distinct.set(JSON.stringify(positions),positions);
+ }
+ const additional=[...distinct.values()].sort((a,b)=>a.length-b.length||a.join(',').localeCompare(b.join(',')));
+ return {...base,status:'conditional',additional};
+}
+
 /** Whole chart pairs give jointly attainable counts, not weights or probabilities. */
 export function relationshipCuePossibilities(birthA,birthB,{includeExamples=false,includeAlternateLocations=false}={}){
  const left=relationshipChart(birthA),right=relationshipChart(birthB);
