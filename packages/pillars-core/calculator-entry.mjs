@@ -1,6 +1,6 @@
 import { chart,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
-import {analyzeRelationship} from './relationship-analysis.mjs';
+import {analyzeRelationship,relationshipPairPossibilities} from './relationship-analysis.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
@@ -2797,6 +2797,56 @@ function showRelationshipHiddenSlots(result){
  return details;
 }
 
+function showConditionalRelationshipPair(birthA,birthB,pairs){
+ const candidates=pairs.filter(pair=>pair.stem.status==='withheld'||pair.branch.status==='withheld');
+ if(!candidates.length)return null;
+ const details=node('details',null,'tg-trace');details.id='relationship-conditional-pair';
+ details.append(node('summary','Check what could match in one unsettled pair'),
+  node('p','Choose one pair. Each pattern keeps both signs from the same possible chart on each side. A possibility does not identify a birth time or change the relationship temperature.','marker-lens'));
+ const controls=node('div',null,'marker-select'),label=node('label','Unsettled pair ');
+ const select=node('select'),initial=node('option','Choose one pair');initial.value='';select.append(initial);
+ candidates.forEach(({aPosition,bPosition},index)=>{
+  const option=node('option','A '+positionName(aPosition)+' with B '+positionName(bPosition));option.value=String(index);
+  select.append(option);
+ });
+ label.append(select);controls.append(label);
+ const body=node('div'),status=node('p',null,'marker-lens');status.setAttribute('role','status');
+ details.append(controls,status,body);
+ select.addEventListener('change',()=>{
+  body.replaceChildren();status.textContent='';
+  if(select.value==='')return;
+  const {aPosition,bPosition}=candidates[Number(select.value)];
+  try{
+   const result=relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition});
+   if(!result.outcomes.length){
+    status.textContent='The supported clock candidates could not reproduce the confirmed chart signs. This pair stays unchecked.';
+    return;
+   }
+   status.textContent=result.status==='same-pattern-for-all'?
+    'One visible structural pattern is consistent across the supported clocks. The pair still contains an unsettled sign.':
+    'Possible visible structural patterns for this pair: '+result.outcomes.length+'. These are not probabilities.';
+   const list=node('ul');
+   for(const [index,row] of result.outcomes.entries()){
+    const item=node('li');item.dataset.conditionalPairPattern=String(index+1);
+    for(const axis of ['stem','branch']){
+     const track=node('p',positionName(axis)+': ');track.dataset.conditionalPairAxis=axis;
+     if(!row[axis].length)track.append('No supported structural match.');
+     for(const [i,{id,label}] of row[axis].entries()){
+      if(i)track.append('; ');
+      const link=node('a',label,'theory-link');link.href='natal-interactions.html#'+id;track.append(link);
+     }
+     item.append(track);
+    }
+    list.append(item);
+   }
+   body.append(list);
+  }catch{
+   status.textContent='This pair could not be checked without a birth time. Its confirmed comparison has not changed.';
+  }
+ });
+ return details;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
@@ -2821,7 +2871,10 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  relationshipResults.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage),more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
+  relationshipResults.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
+  const possible=showConditionalRelationshipPair(a,b,r.pairs);
+  if(possible)relationshipResults.append(possible);
+  relationshipResults.append(more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 
