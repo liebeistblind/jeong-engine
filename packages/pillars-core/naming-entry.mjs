@@ -5,23 +5,61 @@ const result=document.getElementById('naming-result'),status=document.getElement
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const label=(text,field)=>{const group=el('label',text);group.append(field);return group;};
 const phases=['Wood','Fire','Earth','Metal','Water'];
-for(const [key,title] of [['given','Given name'],['family','Family name'],['additional','Additional name']]){
- const part=el('fieldset');part.className='naming-part';part.append(el('legend',title));
- for(const [id,text,hint] of [['name','Name','Optional label'],['sounds','First sounds','m n'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
+const soundChoices=[
+ ['b','B as in bat'],['d','D as in dog'],['g','G as in go'],['h','H as in hat'],
+ ['k','K as in kite'],['l','L as in leaf'],['m','M as in map'],['n','N as in net'],
+ ['p','P as in pen'],['s','S as in sun'],['t','T as in top'],['z','Z as in zoo'],
+ ['\u2205','Starts with a vowel, like apple'],['other','Another sound, like R in red or F in fan'],
+ ['?','I am not sure'],
+];
+const pickers=new Map();
+function action(text){const button=el('button',text);button.type='button';return button;}
+function details(text){
+ const node=el('details');node.className='tg-trace';node.append(el('summary',text));return node;
+}
+for(const [key,title] of [['given','Given name'],['family','family name'],['additional','additional name']]){
+ const part=el('fieldset');part.className='naming-part';part.append(el('legend',title[0].toUpperCase()+title.slice(1)));
+ const advanced=details('Enter phonetics or compare pronunciations');
+ const meaningFields=details('Add a meaning (optional)');
+ const rows=el('div');rows.className='naming-sound-rows';
+ const add=action('Add a syllable'),remove=action('Remove last syllable');
+ const buttons=el('div');buttons.className='naming-sound-actions';buttons.append(add,remove);
+ const source=el('small','If you enter phonetics here, they replace the sound choices above.');
+ source.id=key+'-manual-override';
+ advanced.append(source);
+ for(const [id,text,hint] of [['name','Name','Name as written'],['sounds','First sounds in phonetic notation','m n'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
   const input=el('input');input.name=key+'-'+id;input.placeholder=hint;input.maxLength=80;
-  if(id==='sounds'||id==='other')input.setAttribute('aria-describedby','naming-sound-format');
-  part.append(label(text,input));
+  if(id==='sounds'||id==='other')input.setAttribute('aria-describedby','naming-sound-format '+source.id);
+  (id==='name'?part:id==='meaning'?meaningFields:advanced).append(label(text,input));
  }
+ function showButtons(){remove.hidden=rows.childElementCount<2;add.hidden=rows.childElementCount>=12;}
+ function addRow(showFocus=false){
+  const index=rows.childElementCount+1;
+  const select=el('select');
+  for(const [value,text] of [['','Choose a first sound'],...soundChoices]){
+   const option=el('option',text);option.value=value;select.append(option);
+  }
+  const caption=index===1?'First sound':'First sound of syllable '+index;
+  select.setAttribute('aria-label',caption);
+  rows.append(label(caption,select));
+  showButtons();if(showFocus)select.focus();return select;
+ }
+ addRow();
+ pickers.set(key,{get:()=>Array.from(rows.querySelectorAll('select'),select=>select.value),addRow,first:rows.querySelector('select')});
+ add.addEventListener('click',()=>{addRow(true);clearStaleResult();});
+ remove.addEventListener('click',()=>{if(rows.childElementCount>1){rows.lastElementChild.remove();showButtons();rows.lastElementChild.querySelector('select').focus();clearStaleResult();}});
+ part.append(rows,buttons,meaningFields,advanced);
  const phase=el('select');phase.name=key+'-phase';
  for(const value of ['',...phases]){const option=el('option',value||'No phase selected');option.value=value;phase.append(option);}
- part.append(label('Phase you associate with that meaning',phase));
+ meaningFields.append(label('Phase you associate with that meaning',phase));
  const parts=document.getElementById('naming-parts');
- if(key==='additional'){
-  const extra=el('details');extra.className='tg-trace';extra.id='naming-additional-part';
-  extra.append(el('summary','Include an additional name (optional)'),
-   el('p','If supplied, this part goes immediately after the given name in the spoken order you select.'),part);
-  parts.append(extra);
- }else parts.append(part);
+ if(key==='given')parts.append(part);
+ else {
+  const extra=details('Include '+(key==='family'?'a ':'an ')+title+' (optional)');
+  extra.id='naming-'+key+'-part';
+  if(key==='additional')extra.append(el('small','This goes immediately after the given name in the spoken order.'));
+  extra.append(part);parts.append(extra);
+ }
 }
 const human=value=>value?.replaceAll('-',' ')??'unresolved';
 const soundGuide=el('details');soundGuide.id='naming-sound-guide';soundGuide.className='tg-trace';
@@ -33,18 +71,35 @@ for(const {phase,symbols} of supportedNamingOnsets()){
  const row=el('dd',symbols.join(', '));row.dataset.namingOnsetPhase=phase;
  dictionary.append(el('dt',phase),row);
 }
-const practice=el('button','Load a pronunciation example');practice.type='button';
+function hasNamingInputs(){
+ return Array.from(new FormData(form)).some(([key,value])=>key!=='order'&&String(value).trim())||
+  Array.from(pickers.values()).some(picker=>picker.get().some(Boolean));
+}
+function preserveNamingInputs(){
+ if(!hasNamingInputs())return false;
+ status.textContent='Your entries were left unchanged. Clear them or open a fresh Naming page to load an example.';
+ return true;
+}
+const quickExample=document.getElementById('naming-try-example');
+quickExample.disabled=false;
+quickExample.addEventListener('click',()=>{
+ if(preserveNamingInputs())return;
+ const picker=pickers.get('given');
+ form.elements['given-name'].value='Mina';picker.first.value='m';picker.addRow().value='n';
+ form.requestSubmit();
+});
+const practice=action('Load a pronunciation example');
 practice.addEventListener('click',()=>{
- const fields=Object.fromEntries(new FormData(form));
- if(Object.entries(fields).some(([key,value])=>key!=='order'&&String(value).trim())){
-  status.textContent='Your entries were left unchanged. Clear them or open a fresh Naming page to load the practice inputs.';
-  return;
- }
+ if(preserveNamingInputs())return;
  const example={
   'given-name':'Sample A','given-sounds':'k','given-other':'s','given-meaning':'spring growth','given-phase':'Wood',
   'family-name':'Sample B','family-sounds':'m','family-meaning':'shelter','family-phase':'Earth',
  };
- for(const [field,value] of Object.entries(example))form.elements[field].value=value;
+ document.getElementById('naming-family-part').open=true;
+ for(const [field,value] of Object.entries(example)){
+  const input=form.elements[field];input.value=value;
+  for(let parent=input.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+ }
  result.replaceChildren();
  status.textContent='Practice inputs loaded. The example labels are fictional; the sounds and meanings are chosen separately.';
 });
@@ -52,14 +107,15 @@ soundGuide.append(dictionary,practice);result.before(soundGuide);
 function clearNamingProblem(field){
  field.removeAttribute('aria-invalid');field.removeAttribute('aria-errormessage');
 }
-form.addEventListener('input',()=>{
+function clearStaleResult(){
  const flagged=form.querySelectorAll('[aria-invalid]');
  if(flagged.length){flagged.forEach(clearNamingProblem);status.textContent='';}
  if(result.childElementCount){
   result.replaceChildren();
   status.textContent='Inputs changed. Compare again to see the new result.';
  }
-});
+}
+form.addEventListener('input',clearStaleResult);
 function phaseDirection(a,b,relation){
  return {
   'same-phase':'Both are '+a.phase+'.',
@@ -73,7 +129,7 @@ function listRows(section,label,rows,adjacent){
  section.append(el('h3',label));
  const list=el('ul');
  for(const row of rows){
-  const input=row.symbol??row.label??(row.status==='no-consonant-onset'?'No consonant':'Not supplied');
+  const input=(row.symbol==='other'?'Another sound':row.symbol)??row.label??(row.status==='no-consonant-onset'?'No consonant':'Not supplied');
   list.append(el('li',human(row.kind)+': '+input+' · '+(row.phase??human(row.status))));
  }
  section.append(list);
@@ -92,8 +148,7 @@ function listRows(section,label,rows,adjacent){
 }
 function focusNamingProblem(kind,name,message){
  const field=form.elements[kind+'-'+name];
- const part=field.closest('details');
- if(part)part.open=true;
+ for(let parent=field.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
  const title={given:'Given name',family:'Family name',additional:'Additional name'}[kind];
  field.setAttribute('aria-invalid','true');field.setAttribute('aria-errormessage',status.id);
  status.textContent=title+': '+message;
@@ -109,7 +164,9 @@ form.addEventListener('submit',event=>{
   let hasAlternative=false;
   for(const kind of keys){
    const name=get(kind+'-name'),meaning=get(kind+'-meaning'),phase=get(kind+'-phase');
-   const sound=parseDeclaredOnsetList(get(kind+'-sounds')),other=parseDeclaredOnsetList(get(kind+'-other'));
+   const choices=pickers.get(kind).get();
+   const chosen=choices.some(Boolean)?choices.map(value=>value||'?').join(' '):'';
+   const sound=parseDeclaredOnsetList(get(kind+'-sounds')||chosen),other=parseDeclaredOnsetList(get(kind+'-other'));
    if(!(name||sound.length||other.length||meaning||phase))continue;
    if(Boolean(meaning)!==Boolean(phase)){
     focusNamingProblem(kind,meaning?'phase':'meaning',meaning?'Choose a phase for this meaning.':'Enter the meaning you associate with this phase.');
@@ -125,9 +182,9 @@ form.addEventListener('submit',event=>{
   }
   if(!parts.length)throw Error('Enter at least one name part and its sounds or meaning.');
   if(!parts.some((part,i)=>part.meaning||[...primary[i],...alternate[i]].some(onset=>onset!==null))){
-   const help=el('a','Open the sound guide');help.href='#naming-sound-guide';
-   help.addEventListener('click',()=>{soundGuide.open=true;});
-   status.append('There is nothing to compare yet. Enter a sound or choose a meaning and its phase. Spelling alone is not interpreted. ',help);
+   status.textContent='There is nothing to compare yet. Pick a first sound or add a meaning. Spelling alone is not interpreted.';
+   const firstNamed=keys.find(key=>get(key+'-name'))??'given';
+   pickers.get(firstNamed).first.focus();
    return;
   }
   const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));
@@ -156,6 +213,7 @@ form.addEventListener('submit',event=>{
   }
   card.append(el('p','These directions describe the declared sounds and meanings. They are not a name grade and do not predict outcomes.'));
   result.append(card);
+  status.focus();
  }catch(error){status.textContent=error.message;}
 });
 form.querySelector('button[type=submit]').disabled=false;

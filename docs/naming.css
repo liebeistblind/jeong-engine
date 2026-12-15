@@ -1,0 +1,11 @@
+#naming-quick-start{grid-column:1/-1}
+#naming-quick-start h2{font-size:1.22rem;margin:0 0 .35rem}
+#naming-quick-start p{font-size:.86rem;margin:0 0 .65rem}
+#naming-quick-start button,.naming-sound-actions button{width:auto;min-height:36px;padding:.35rem .55rem;font-size:.8rem;color:inherit;background:transparent;border-color:#c8cebf}
+#naming-quick-start button:not(:disabled):hover,.naming-sound-actions button:not(:disabled):hover{background:#f8f4eb;color:var(--ink)}
+.naming-sound-rows,.naming-sound-actions{display:grid;gap:.45rem}
+.naming-sound-actions{display:flex;flex-wrap:wrap}
+#naming-form details{min-width:0;border-color:#b3bba8}
+#naming-form details[open]>summary{margin-bottom:.45rem}
+#naming-form details[open]>label+label{margin-top:.45rem}
+#naming-form :is(select,input,button,summary):focus-visible{outline:2px solid #fff5cf;outline-offset:2px}
