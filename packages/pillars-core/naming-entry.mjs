@@ -102,6 +102,12 @@ form.addEventListener('submit',event=>{
    parts.push(part);primary.push(first);alternate.push(other.length?other:first);hasAlternative||=other.length>0;
   }
   if(!parts.length)throw Error('Enter at least one name part and its sounds or meaning.');
+  if(!parts.some((part,i)=>part.meaning||[...primary[i],...alternate[i]].some(onset=>onset!==null))){
+   const help=el('a','Open the sound guide');help.href='#naming-sound-guide';
+   help.addEventListener('click',()=>{soundGuide.open=true;});
+   status.append('There is nothing to compare yet. Enter a sound or choose a meaning and its phase. Spelling alone is not interpreted. ',help);
+   return;
+  }
   const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));
   status.textContent='Compared '+parts.map(p=>p.label).join(' ')+' using only the details you entered.';
   const card=el('section');card.className='hidden-card';
