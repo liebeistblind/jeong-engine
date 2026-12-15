@@ -274,4 +274,7 @@ test('Natal precedent practice uses only its defined fictional charts',()=>{
  const sample=workedRelationshipExample('?example=relationship-natal-precedent&aDate=1901-01-01&time=00%3A00');
  assert.deepEqual([sample.aDate,sample.bDate,sample.time],['1994-03-18','1994-05-10','10:10']);
  assert.equal(sample.lesson,'natal-precedent');
+ const different=workedRelationshipExample('?example=relationship-natal-precedent-different-signs&bDate=1901-01-01');
+ assert.deepEqual([different.aDate,different.bDate,different.time],['1994-03-18','1994-01-07','10:10']);
+ assert.equal(different.lesson,'natal-precedent');
 });
