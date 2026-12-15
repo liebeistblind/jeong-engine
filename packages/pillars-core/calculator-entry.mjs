@@ -1,4 +1,4 @@
-import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities} from './relationship-analysis.mjs';
@@ -356,7 +356,44 @@ function counts(id,values){
    const d=node('div');d.append(node('dt',k),node('dd',v));return d;
  }));
 }
-function renderDayStemRoots(info){
+function showMonthRootClockEvidence(input){
+ const detail=node('details',null,'tg-trace');detail.dataset.monthRootClockEvidence='';
+ detail.append(node('summary','Compare possible Day and Month evidence'));
+ const content=node('div');detail.append(content);
+ let done=false;
+ detail.addEventListener('toggle',()=>{
+  if(!detail.open||done)return;
+  done=true;
+  let view;
+  try{view=monthRootClockPossibilitiesFor(input);}catch{
+   content.append(node('p','Possible Month context could not be checked. No birth time has been chosen.','marker-lens'));return;
+  }
+  content.dataset.monthRootClockStatus=view.status;
+  if(view.status!=='conditional'){
+   content.append(node('p',view.reason==='confirmed-signs-would-change'?
+    'The alternate clock convention would change a sign already confirmed in this chart, so the comparison is withheld.':
+    'No unsettled Month comparison can be shown from these inputs.','marker-lens'));return;
+  }
+  content.append(node('p','Each Day Stem and Month Branch occurred together in a possible birth chart. Principal roles and roots can differ. No time, strength or preferred chart is chosen.','marker-lens'));
+  const cards=node('div',null,'hidden-pillars');
+  for(const {dayStem,month,matches} of view.options){
+   const card=node('section',null,'hidden-card');card.dataset.monthRootClockOption=dayStem.stem+'-'+month.branch;
+   card.append(node('h4',dayStem.stem+' Day Stem / '+month.branch+' Month'));
+   const principal=node('p','Principal Hidden Stem '+month.principal.stem+': ');
+   const role=node('a',month.principalRole.label,'theory-link');role.href='ten-gods.html#'+month.principalRole.id;
+   principal.append(role);card.append(principal);
+   const labels={'same-stem':'The Month contains the exact Day Stem.','same-phase-only':'The Month contains the same phase, not the exact Day Stem.','no-same-phase':'The Month contains no stem of the same phase.'};
+   card.append(node('p',labels[month.rosterStatus],'marker-lens'));
+   if(matches.length)card.append(node('p','Root evidence: '+matches.map(x=>x.stem+' ('+x.role+')').join(', ')+'.','marker-lens'));
+   cards.append(card);
+  }
+  const link=node('a','Worked Month and Day alternatives','theory-link');link.href='hidden-stems.html#month-root-clock-alternatives';
+  content.append(cards,link);
+ });
+ return detail;
+}
+
+function renderDayStemRoots(info,input){
  const panel=get('day-stem-roots');
  panel.replaceChildren();
  if(!info){panel.hidden=true;return;}
@@ -391,6 +428,7 @@ function renderDayStemRoots(info){
  }else if(month?.principal&&!info.anchor){
   panel.append(node('p','The Month principal is known, but its relation to the unsettled Day Stem cannot be read.','marker-lens'));
  }
+ if(input&&!input.birthTime&&!month?.principalRole)panel.append(showMonthRootClockEvidence(input));
  if(!info.anchor)return;
  const grid=node('div',null,'hidden-pillars');
  for(const [position,row] of Object.entries(info.byPillar)){
@@ -468,7 +506,7 @@ function renderHiddenStemVisibility(info){
  panel.append(grid);
 }
 
-function renderHidden(info,roots,visibility){
+function renderHidden(info,roots,visibility,input){
  const list=get('hidden-pillars'), coverage=get('hidden-coverage');
  if(info.positionStatus){
   coverage.hidden=false;
@@ -499,7 +537,7 @@ function renderHidden(info,roots,visibility){
   }
   block.append(title,roles);list.append(block);
  }
- renderDayStemRoots(roots);
+ renderDayStemRoots(roots,input);
  renderHiddenStemVisibility(visibility);
  get('hidden-layer').hidden=false;
 }
@@ -4719,7 +4757,7 @@ function update({skipBirth=false}={}){
    }
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -4732,7 +4770,7 @@ function update({skipBirth=false}={}){
   const summary=result.summary;
   counts('phases',summary.phases);counts('polarity',summary.polarity);
   distribution.hidden=false;
-  renderHidden(result.hiddenStems,result.dayStemRoots,result.hiddenStemVisibility);
+  renderHidden(result.hiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);
   renderTenGods(result.tenGods);
   activeSpirits=result.twelveSpirits;renderSpirits();
   activeStages=result.twelveStages;renderStages();
