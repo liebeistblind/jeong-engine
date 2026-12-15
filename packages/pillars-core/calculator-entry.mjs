@@ -2448,6 +2448,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
  const withheld={'not-selected':'No Daeun direction selected.','birth-time-required':'An active decade cannot be assigned without a resolved birth time.',
   'before-birth':'Before the recorded birth.','before-first':'Before the modeled first decade.','after-coverage':'Beyond the modeled decade range.','not-started':'Before the modeled first decade.','after-modeled-range':'Beyond the modeled decade range.',
   'ambiguous-day-stem':'Birth Day Stem differs across possible clocks.','unknown-day-stem':'Birth Day Stem unavailable.',
+  'birth-rule-unresolved':'The possible birth charts do not establish one active decade.',
   'outside-supported-range':'This period is outside the supported solar-cycle range.'};
  const structural={mixed:'Coordination and adjustment cues both appear; one does not cancel the other.',
   'coordination-only':'Some pairings suggest looking for coordination. This does not promise an easier period.',
@@ -3179,7 +3180,7 @@ function resetTimingAnalysis(){
 }
 analysisForm.addEventListener('input',()=>{
  const references=analysisForm.elements;
- references.order.disabled=!references.direction.value;
+ references.order.disabled=!['forward','reverse'].includes(references.direction.value);
  if(references.order.disabled)references.order.value='';
  if(analysisResults.childElementCount){
   resetTimingAnalysis();
@@ -3503,9 +3504,11 @@ analysisForm.addEventListener('submit',event=>{
  try{
   const {date,time,fold,direction:directionChoice,order,observationZone}=Object.fromEntries(new FormData(analysisForm));
   const {chartInput:birth,daeun:birthDaeun}=dailyCalendarContext;
-  const direction=directionChoice==='skip'?'':directionChoice||birthDaeun?.direction||'';
+  const birthRuleSelected=!directionChoice&&birth.daeunSex&&!birth.daeunDirection;
+  const requestedDirection=directionChoice==='skip'?'':directionChoice||(birthRuleSelected?'birth-rule':birthDaeun?.direction??'');
   const reading=analyzeTimingLayers(birth,{date,time,fold,zone:observationZone},
-   direction?{direction,order:order?Number(order):null}:{});
+   requestedDirection?{direction:requestedDirection,order:order?Number(order):null}:{});
+  const direction=reading.layers.daeun.direction??'';
   const {utc,zone,timeMode}=reading.observation;
   const offset=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:zone,timeZoneName:'shortOffset'})
    .formatToParts(new Date(utc)).find(part=>part.type==='timeZoneName')?.value;
@@ -3522,7 +3525,11 @@ analysisForm.addEventListener('submit',event=>{
    if(level==='daeun'&&!directionChoice){
     if(direction){
      const note=node('p','Using the birth-chart direction: ','marker-lens');
-     note.append(daeunTheoryValue(direction==='forward'?'Forward':'Reverse','direction'),'.');value.append(note);
+     note.append(daeunTheoryValue(direction==='forward'?'Forward':'Reverse','direction'),'.');
+     value.append(note);
+     const basis=layer.directionBasis;
+     if(basis?.yearStem&&basis.yearStemPolarity)value.append(node('p',
+      'Confirmed birth-year stem: '+basis.yearStem+' ('+basis.yearStemPolarity+').','marker-lens'));
      if(birthDaeun?.status==='chart-unresolved'){
       const conditional=node('p','Direction is known, but the birth-month pillar is not. See ','marker-lens');
       const link=node('a','the conditional decade sequences','theory-link');link.href='#daeun-layer';
@@ -3557,7 +3564,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs),renderPersonalTimingComparison(birth,{date,time,fold,zone},direction),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs),renderPersonalTimingComparison(birth,{date,time,fold,zone},requestedDirection),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
