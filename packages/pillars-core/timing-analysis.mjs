@@ -1,8 +1,9 @@
+import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
 import {compareContextualRolePairs,compareTimingNatalRoleContexts,timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
-import {chart,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt,wolunFor} from './index.mjs';
+import {chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
@@ -521,6 +522,28 @@ function ilunOutlookTransitions(reading,observation,zone,dayRule){
  }));
 }
 
+/** Keep the nominal convention separate from witnessed clock changes near
+ * an actual observation. No wall-clock occurrence is selected here. */
+function ilunCivilObservation(timing,zone,dayRule){
+ const at=Date.parse(timing.observationUtc),radius=36*60*60*1000;
+ const clock={zone,dayRule};
+ const first=at-radius,last=at+radius;
+ const startDate=civilClockAt(first,zone).date,endDate=civilClockAt(last,zone).date;
+ if(startDate<'1901-01-01'||endDate>'2099-12-31')return null;
+ const marks=observedIlunCutovers(clock,first,last);
+ const checkpoint=mark=>mark?{...mark,before:ilunPillarAtInstant(Date.parse(mark.utc)-1,clock),
+  after:ilunPillarAtInstant(Date.parse(mark.utc),clock)}:null;
+ const changedOffset=marks.filter(mark=>mark.kind==='clock-change');
+ if(!changedOffset.length)return null;
+ const prior=checkpoint(marks.findLast(mark=>Date.parse(mark.utc)<=at));
+ const next=checkpoint(marks.find(mark=>Date.parse(mark.utc)>at));
+ const current=timing.ilun.pillar.pillar;
+ const entered=prior?.after.pillar===current?prior:null;
+ const departure=next?.before.pillar===current?next:null;
+ return {current,entered,next:departure,status:entered&&departure?'bracketed':'partially-witnessed',
+  elapsedMs:entered&&departure?Date.parse(departure.utc)-Date.parse(entered.utc):null};
+}
+
 function resolvedIlunWindow(transitions){
  const {entered,next}=transitions;
  if(entered.status!=='resolved'||next.status!=='resolved'||entered.after.pillar!==next.before.pillar)return null;
@@ -614,7 +637,7 @@ export function analyzeTimingLayers(birth,observation,{direction:requestedDirect
  const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
- },layers,byPosition,natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),daeunTransitions,boundaryTimeline,
+ },layers,byPosition,natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:ilunCivilObservation(timing,observationZone,reading.dayRule),daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
