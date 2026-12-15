@@ -4595,6 +4595,15 @@ function showRelationshipTiming(pairs,birthA,birthB){
       }
      }
      line.dataset.relationshipObservationPerson=key;line.dataset.match=trace.status;card.append(line);
+    const role=result.cueRoleTiming?.[level]?.[key];
+    if(role?.status==='same-ten-god'&&trace.status!=='same-sign-and-rule'){
+     const name=role.observedRole.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+     const link=node('a',name,'theory-link');link.href='ten-gods.html#'+role.observedRole;
+     const note=node('p',person+': same Ten God (','marker-lens');note.dataset.relationshipRoleComparison=key;
+     note.append(link,', '+(role.slot==='visible'?'visible stem':'principal hidden stem')+
+      '), even though this period does not repeat the other chart’s sign and selected rule.');
+     card.append(note);
+    }
     }
     results.append(card);
    }
