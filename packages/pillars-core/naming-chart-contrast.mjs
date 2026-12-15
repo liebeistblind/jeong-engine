@@ -59,5 +59,13 @@ export function namingFlowExamples(){
   unknown:summarizeNamingPhasePresence(unknown,unknown.sounds),
   knownRosters:natal.hiddenPositionsChecked,unknownRosters:unknown.hiddenPositionsChecked,
  };
- return {birth,samples,hourContrast};
+ const meaningContrast=Object.freeze([
+  {label:'Hazel tree',phase:'Wood'}, {label:'Earth-toned hazel color',phase:'Earth'},
+ ].map(meaning=>{
+  const review=reviewNamingParts([{kind:'given',onsets:['h','z'],meaning}]);
+  const view=namingComparisonToNatal(natal,review);
+  return {meaning,sounds:summarizeNamingPhasePresence(view,view.sounds),
+   meaningPresence:summarizeNamingPhasePresence(view,view.meanings)};
+ }));
+ return {birth,samples,hourContrast,meaningContrast};
 }

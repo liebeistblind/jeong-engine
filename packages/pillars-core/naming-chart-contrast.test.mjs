@@ -49,3 +49,11 @@ test('Withholding the example birth hour changes absence into unknown without hi
   ['Metal',2,'hidden-only'],['Water',0,'unconfirmed'],
  ]);
 });
+
+test('A chosen meaning can change independently without adding to the declared sounds',()=>{
+ const {meaningContrast:[tree,color]}=namingFlowExamples();
+ assert.deepEqual(tree.sounds,color.sounds);
+ assert.deepEqual(tree.sounds.map(({phase,status})=>[phase,status]),[['Water','not-found'],['Metal','hidden-only']]);
+ assert.deepEqual(tree.meaningPresence.map(({phase,visible,hidden})=>[phase,visible,hidden]),[['Wood',3,1]]);
+ assert.deepEqual(color.meaningPresence.map(({phase,visible,hidden})=>[phase,visible,hidden]),[['Earth',3,4]]);
+});

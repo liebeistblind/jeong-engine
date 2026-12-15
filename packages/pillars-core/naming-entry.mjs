@@ -487,7 +487,7 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
 const flowSample=document.getElementById('naming-flow-examples');
 flowSample.addEventListener('toggle',()=>{
  if(!flowSample.open||flowSample.childElementCount>1)return;
- const {birth,samples,hourContrast}=namingFlowExamples();
+ const {birth,samples,hourContrast,meaningContrast}=namingFlowExamples();
  flowSample.append(el('p','One fictional chart: '+birth.birthDate+' at '+birth.birthTime+' in Seoul. Read the sound phases in spoken order, one adjacent pair at a time. The last sound does not loop back to the first. The listed onsets are declared for these examples, not guessed from spelling.'));
  const labels={generation:'Generation',restraint:'Restraint',mixed:'Mixed generation and restraint',phase:'Same phase repeated',unresolved:'Incomplete sound evidence'};
  const examplePicker=el('div');examplePicker.className='hidden-card naming-example-personal';
@@ -551,6 +551,18 @@ flowSample.addEventListener('toggle',()=>{
  }
  clock.append(sides,el('p','Nothing is inferred about which phase the missing hour actually contains.'));
  flowSample.append(clock,el('p','These are different patterns, not grades. For Sam Holt, Water appears in the sound sequence but not in the fully specified example chart; Metal is present in hidden stems even though it is not visible.'));
+ const meanings=el('details');meanings.className='hidden-card';meanings.id='naming-example-meaning-contrast';
+ meanings.append(el('summary','Hazel: one pronunciation, two meanings'),
+  el('p','Keep the same practice birth chart and the declared consonants /h/ and /z/. The sound check stays Water and Metal. The two meanings below are chosen symbolic readings, not automatic translations of the name.'),
+  el('h5','Sound phases in the chart'),namingPresenceList(meaningContrast[0].sounds));
+ const sideBySide=el('div');sideBySide.className='naming-example-grid';
+ for(const {meaning,meaningPresence} of meaningContrast){
+  const side=el('section');side.dataset.namingExampleMeaning=meaning.phase;
+  side.append(el('h5',meaning.label+' as '+meaning.phase),namingPresenceList(meaningPresence));
+  sideBySide.append(side);
+ }
+ meanings.append(sideBySide,el('p','Changing a chosen meaning does not add a new sound phase or give the name a grade.'));
+ flowSample.append(meanings);
 });
 function revealLinkedNameFlows(){
  if(location.hash==='#naming-flow-examples')flowSample.open=true;
