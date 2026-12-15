@@ -11,6 +11,11 @@ const roster=[
 ];
 const byOnset=new Map(roster.flatMap(([family,phase,symbols])=>symbols.map(symbol=>[symbol,{family,phase}])));
 
+/** A read-only guide to the deliberately limited input symbols, not a spelling dictionary. */
+export function supportedNamingOnsets(){
+ return roster.map(([family,phase,symbols])=>({family,phase,symbols:[...symbols]}));
+}
+
 /** Repeated separators are formatting, not syllables. Only explicit marks represent missing sounds. */
 export function parseDeclaredOnsetList(value=''){
  if(typeof value!=='string')throw TypeError('Use text for a list of declared onsets.');

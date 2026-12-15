@@ -1,4 +1,4 @@
-import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts} from './naming-review.mjs';
+import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets} from './naming-review.mjs';
 
 const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
@@ -17,6 +17,16 @@ for(const [key,title] of [['given','Given name'],['family','Family name']]){
  document.getElementById('naming-parts').append(part);
 }
 const human=value=>value?.replaceAll('-',' ')??'unresolved';
+const soundGuide=el('details');soundGuide.id='naming-sound-guide';soundGuide.className='tg-trace';
+soundGuide.append(el('summary','Which sounds can this test version read?'),
+ el('p','An onset is the first consonant sound of a syllable, not its first written letter. For example, the sound /m/ at the start of “map” is written m here.'),
+ el('p','The symbolic phase assignments below belong to this experiment. Sounds outside the list are shown without a phase.'));
+const dictionary=el('dl');dictionary.className='birth-date-pair';
+for(const {phase,symbols} of supportedNamingOnsets()){
+ const row=el('dd',symbols.join(', '));row.dataset.namingOnsetPhase=phase;
+ dictionary.append(el('dt',phase),row);
+}
+soundGuide.append(dictionary);result.before(soundGuide);
 function listRows(section,label,rows,adjacent){
  section.append(el('h3',label));
  const list=el('ul');

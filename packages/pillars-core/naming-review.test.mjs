@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {compareNamingPronunciations,namingPhaseRelation,parseDeclaredOnsetList,reviewDeclaredOnset,reviewNamingParts} from './naming-review.mjs';
+import {compareNamingPronunciations,namingPhaseRelation,parseDeclaredOnsetList,reviewDeclaredOnset,reviewNamingParts,supportedNamingOnsets} from './naming-review.mjs';
 
 test('Declared pronunciation, not English spelling, selects the deliberately limited onset map',()=>{
  assert.deepEqual(reviewDeclaredOnset('ɡ'),{status:'classified',symbol:'ɡ',family:'velar stops',phase:'Wood'});
@@ -61,4 +61,16 @@ test('Whitespace and pasted commas never invent a vowel-only syllable',()=>{
  assert.deepEqual(parseDeclaredOnsetList(' , , '),[]);
  assert.deepEqual(parseDeclaredOnsetList(' k, \u2205, ?\uFF0Cm '),['k','',null,'m']);
  assert.throws(()=>parseDeclaredOnsetList({}),/text/);
+});
+
+test('The beginner guide lists only sounds the experiment actually classifies',()=>{
+ const guide=supportedNamingOnsets();
+ for(const {family,phase,symbols} of guide)for(const symbol of symbols){
+  const actual=reviewDeclaredOnset(symbol);
+  assert.equal(actual.status,'classified');
+  assert.deepEqual([actual.family,actual.phase],[family,phase]);
+ }
+ assert.ok(!guide.some(x=>x.symbols.includes('w')));
+ guide[0].symbols.length=0;
+ assert.deepEqual(supportedNamingOnsets()[0].symbols.length,3);
 });
