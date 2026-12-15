@@ -261,7 +261,7 @@ function describeNamingLink(name,anchor,relation){
  if(!relation||!anchor)return 'Not compared; one phase is not confirmed.';
  return phaseDirection({phase:name},{phase:anchor.phase},relation);
 }
-function renderNamingChartComparison(view,parts){
+function renderNamingChartComparison(view,parts,alternateRows=null){
  const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
  box.append(el('h3','Name with your birth chart'));
  const anchors=el('dl');
@@ -269,10 +269,16 @@ function renderNamingChartComparison(view,parts){
  anchors.append(el('dt','Month Branch'),el('dd',view.monthBranch?view.monthBranch.branch+' '+view.monthBranch.character+' ('+view.monthBranch.phase+')':'Not confirmed'));
  box.append(anchors);
  if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));
- for(const [heading,rows] of [['Sound phases',view.sounds],['Meaning phases',view.meanings]]){
+ const groups=[['primary','Sound phases',view.sounds],['meaning','Meaning phases',view.meanings]];
+ if(alternateRows)groups.splice(1,0,['alternate','Other pronunciation with this chart',alternateRows]);
+ for(const [kind,heading,rows] of groups){
   const known=rows.filter(r=>r.phase);
-  if(!known.length)continue;
-  box.append(el('h4',heading));
+  if(!known.length&&kind!=='alternate')continue;
+  const section=el('section');section.dataset.namingChartEvidence=kind;
+  section.append(el('h4',heading));
+  if(!known.length){
+   section.append(el('p','No phase was established for the other pronunciation.'));box.append(section);continue;
+  }
   const list=el('ul');
   for(const row of known){
    const part=parts[row.part].label;
@@ -290,9 +296,9 @@ function renderNamingChartComparison(view,parts){
     ' checked branch'+(view.hiddenPositionsChecked===1?' roster.':' rosters.')));
    item.append(detail);list.append(item);
   }
-  box.append(list);
+  section.append(list);box.append(section);
  }
- if(![...view.sounds,...view.meanings].some(row=>row.phase))box.append(el('p','No name phase was established for comparison.'));
+ if(![...view.sounds,...view.meanings,...(alternateRows??[])].some(row=>row.phase))box.append(el('p','No name phase was established for comparison.'));
  box.append(el('p','These are rule-based relationships to two chart anchors, not a favorable-element determination or a name recommendation.'));
  return box;
 }
@@ -374,13 +380,16 @@ form.addEventListener('submit',event=>{
   const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));
   status.textContent='Compared '+parts.map(p=>p.label).join(' ')+' using only the details you entered.';
   const card=el('section');card.className='hidden-card';
-  if(!practiceMode&&natal)card.append(renderNamingChartComparison(namingComparisonToNatal(natal,review),parts));
+  const alternatives=hasAlternative?compareNamingPronunciations(parts,[primary,alternate]):null;
+  if(!practiceMode&&natal){
+   const otherRows=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}).sounds:null;
+   card.append(renderNamingChartComparison(namingComparisonToNatal(natal,review),parts,otherRows));
+  }
   if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
   if(parts.some(part=>part.meaning))listRows(card,'Chosen meanings',review.meanings.entries,review.meanings.adjacent,parts);
   if(!hasPrimary)card.append(el('p','No first sounds entered. This result uses meaning only.'));
   if(!parts.some(part=>part.meaning))card.append(el('p','No meaning selected. This result uses sounds only.'));
-  if(hasAlternative){
-   const alternatives=compareNamingPronunciations(parts,[primary,alternate]);
+  if(alternatives){
    listRows(card,'Other declared pronunciation',alternatives.variants[1].entries,alternatives.variants[1].adjacent,parts);
    const boundaries=el('ul');boundaries.dataset.namingPronunciationBoundaries='';
    const variants=alternatives.variants.map(({entries,adjacent})=>({
