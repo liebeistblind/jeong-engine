@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chart,daeunObservationPossibilities,hiddenStemsFor,tenGodFor,timingAt} from './index.mjs';
-import {relationshipPairPossibilities} from './relationship-analysis.mjs';
+import {relationshipConditionalRoles,relationshipPairPossibilities} from './relationship-analysis.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
@@ -238,4 +238,18 @@ test('The daily worked links preserve the birth chart and distinguish present bu
  assert.deepEqual([date,time],[sameDate,sameTime]);
  assert.deepEqual([sim.matches.length,sim.differentPairs[0].id], [0,'punishment-pair']);
  assert.deepEqual(exact.matches.map(row=>row.observed),['Mi','Mi']);
+});
+
+test('The conditional reference lesson changes only Chart A’s possible anchor, not Chart B’s day pillar',()=>{
+ const sample=workedRelationshipExample('?example=relationship-conditional-day-anchor&bDate=1901-01-01');
+ const a={birthDate:sample.aDate,birthTime:sample.aTime,zone:sample.zone,dayRule:sample.dayRule};
+ const b={birthDate:sample.bDate,birthTime:sample.bTime,zone:sample.zone,dayRule:sample.bDayRule};
+ assert.equal(a.birthTime,'');
+ assert.equal(b.dayRule,'midnight');
+ assert.equal(chart(b).pillars.day.pillar,'Gye Myo');
+ const options=relationshipConditionalRoles(a,b,{direction:'aFromB',position:'day'});
+ assert.deepEqual(options.examples.map(row=>[row.anchor,row.stem,row.branch,row.visible.id,row.hidden.id]),[
+  ['Gap','Gye','Myo','direct-resource','rival'],
+  ['Eul','Gye','Myo','indirect-resource','peer'],
+ ]);
 });

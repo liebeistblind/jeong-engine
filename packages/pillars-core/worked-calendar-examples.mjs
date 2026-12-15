@@ -63,6 +63,10 @@ export function workedTimingExample(search=''){
 }
 
 const relationshipExamples=new Map([
+ ['relationship-conditional-day-anchor',Object.freeze({
+  aDate:'1998-03-18',bDate:'1994-03-18',aTime:'',bTime:'10:10',zone:'Asia/Seoul',
+  dayRule:'late-rat',bDayRule:'midnight',lesson:'conditional-day-anchor',
+ })],
  ['relationship-conditional-pair',Object.freeze({
   aDate:'1998-03-18',bDate:'1994-03-18',aTime:'',bTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',lesson:'conditional-pairs',
  })],

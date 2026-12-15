@@ -4642,9 +4642,11 @@ if(toolView==='relationship'){
   relationFields.date.value=example.bDate;
   relationFields.time.value=example.bTime??example.time;
   relationFields.zone.value=example.zone;
-  relationFields.dayRule.value=example.dayRule;
+  relationFields.dayRule.value=example.bDayRule??example.dayRule;
   const cue=node('p',example.lesson==='joint-clock-cues'?
    'Practice charts loaded with both birth times blank. Compare the charts, then open the question about possible cue counts. ':
+   example.lesson==='conditional-day-anchor'?
+   'Chart A uses Late Rat and has no birth time. Compare the charts, then choose Chart B Day viewed from Chart A in the possible-role trace. ':
    example.lesson==='conditional-pairs'?
    'Practice charts loaded with only Chart A’s birth time blank. Compare the charts, open the calculation details, and check A Hour with B Day. ':
    'Practice charts loaded. Select Compare two charts to see both cues. ','marker-lens');
