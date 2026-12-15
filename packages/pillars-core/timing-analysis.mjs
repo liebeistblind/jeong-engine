@@ -1,4 +1,5 @@
-import {DAEUN_ELAPSED_YEAR_DAYS,alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
+import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
+import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 
@@ -195,27 +196,11 @@ function daeunReferenceBounds(daeun,period){
   endAgeYearsExclusive:{min:range.minYears+offset+10,max:range.maxYears+offset+10}};
 }
 
-// Keep this modeling scale separate from legal/civil birthday age and Gregorian year labels.
-const elapsedYearDays=DAEUN_ELAPSED_YEAR_DAYS;
-const elapsedYearMs=elapsedYearDays*86400000;
-function observationCalendarWindow(period,birthUtc){
- if(!birthUtc||period?.status!=='active')return null;
- const origin=Date.parse(birthUtc);
- const boundary=age=>{
-  // Match the age comparison on integer-millisecond instants, including rounding.
-  let elapsed=Math.ceil(age*elapsedYearMs);
-  if((elapsed-1)/elapsedYearMs>=age)elapsed--;
-  if(elapsed/elapsedYearMs<age)elapsed++;
-  return new Date(origin+elapsed).toISOString();
- };
- return {kind:'modeled-elapsed-window',order:period.order,yearDays:elapsedYearDays,
-  startUtc:boundary(period.startAgeYears),endExclusiveUtc:boundary(period.endAgeYearsExclusive)};
-}
 function daeunObservationFit(bounds,birthUtc,observationUtc){
  if(!bounds)return null;
  if(!birthUtc||bounds.kind!=='modeled-age')return {status:'withheld',modeledAgeYears:null};
- const age=(Date.parse(observationUtc)-Date.parse(birthUtc))/elapsedYearMs;
- const common={modeledAgeYears:age,yearDays:elapsedYearDays};
+ const age=(Date.parse(observationUtc)-Date.parse(birthUtc))/DAEUN_ELAPSED_YEAR_MS;
+ const common={modeledAgeYears:age,yearDays:DAEUN_ELAPSED_YEAR_DAYS};
  if(age<0)return {...common,status:'before-birth'};
  if(age<bounds.startAgeYears)return {...common,status:'before-reference'};
  if(age>=bounds.endAgeYearsExclusive)return {...common,status:'after-reference'};
@@ -394,7 +379,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const layers={
   daeun:{
    status:!selected?'not-selected':chosen?'selected-reference':'withheld',
-   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:observationCalendarWindow(observationPeriod,reading.birthClock?.utc),
+   direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:modeledDaeunCalendarWindow(observationPeriod,Date.parse(reading.birthClock?.utc)),
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{

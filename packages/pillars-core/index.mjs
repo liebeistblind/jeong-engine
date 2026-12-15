@@ -1,3 +1,4 @@
+import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {CHART_ZONE_IDS} from './chart-zones.mjs';
 import {dailySignalFor,compareDailySignals,dailyDetailsAcrossClocks} from './daily-signal.mjs';
 import {twelveStageFor,TWELVE_STAGES_PROFILES} from './twelve-stages.mjs';
@@ -292,7 +293,7 @@ function summarize(pillars){
   return {visibleSigns:list.length*2,phases,polarity};
 }
 export const DAEUN_PROFILE='kr-daeun-directed-term-distance@1';
-export const DAEUN_ELAPSED_YEAR_DAYS=365.2425;
+export {DAEUN_ELAPSED_YEAR_DAYS} from './daeun-windows.mjs';
 const daeunStartAge=(term,utc)=>Math.abs(term.at-utc)/DAY/3;
 function daeunPillarsFrom(month,step){
  const stem=STEMS.findIndex(([name])=>name===month.stem),branch=BRANCHES.findIndex(([name])=>name===month.branch);
@@ -481,7 +482,7 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
  parseBirthLongitude(birthLongitude);
  const at=typeof observationUtc==='string'?Date.parse(observationUtc):NaN;
  if(!Number.isFinite(at)||new Date(at).toISOString()!==observationUtc)fail('Use an exact UTC observation instant.');
- const step=direction==='forward'?1:-1,elapsedYearMs=DAEUN_ELAPSED_YEAR_DAYS*DAY;
+ const step=direction==='forward'?1:-1;
  const sequences=new Map(),rows=new Map();
  let solar,occurrences=0;
  for(let minute=0;minute<1440;minute++){
@@ -495,12 +496,24 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
     anchor={month:month.pillar,sequence:daeunPillarsFrom(month,step)};
     sequences.set(solar.prev.at,anchor);
    }
-   const age=(at-birthUtc)/elapsedYearMs;
+   const age=(at-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
    const term=step===1?solar.next:solar.prev;
    const modeled=age<0?{status:'before-birth',order:null,pillar:null}:
     daeunPeriodAtAge({periods:daeunAgeTrack(anchor.sequence,daeunStartAge(term,birthUtc))},age);
-   const row={month:anchor.month,status:modeled.status,order:modeled.order,pillar:modeled.pillar?.pillar??null};
-   rows.set([row.month,row.status,row.order,row.pillar].join('|'),row);
+   const key=[anchor.month,modeled.status,modeled.order,modeled.pillar?.pillar].join('|');
+   let row=rows.get(key);
+   if(!row){
+    row={month:anchor.month,status:modeled.status,order:modeled.order,pillar:modeled.pillar?.pillar??null,windowLimits:null};
+    rows.set(key,row);
+   }
+   const window=modeledDaeunCalendarWindow(modeled,birthUtc);
+   if(window){
+    // Each bound retains both dates of one period from one compatible clock.
+    const pair={startUtc:window.startUtc,endExclusiveUtc:window.endExclusiveUtc};
+    const limits=row.windowLimits??(row.windowLimits={earliest:pair,latest:pair});
+    if(pair.startUtc<limits.earliest.startUtc)limits.earliest=pair;
+    if(pair.startUtc>limits.latest.startUtc)limits.latest=pair;
+   }
    occurrences++;
   }
  }
