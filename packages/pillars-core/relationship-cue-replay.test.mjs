@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {analyzeRelationship,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
+import {analyzeRelationship,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipPairPossibilities} from './relationship-analysis.mjs';
 const data=JSON.parse(readFileSync(new URL('../../verification/fixtures/relationship-cues.v1.json',import.meta.url),'utf8'));
 const range=({confirmed,min,max})=>[confirmed,min,max];
 test('Versioned synthetic relationship replays preserve counts, bounds, and shared-axis evidence',()=>{
@@ -47,4 +47,21 @@ test('The equal-count relationship replays distinct signs and rule IDs at the mo
  assert.deepEqual(cause(result.alternateLocations[i],'month'),[['Myo','O','six-break']]);
  assert.deepEqual(cause(result.examples[i],'month'),[]);
  assert.deepEqual(cause(result.alternateLocations[i],'hour'),[]);
+});
+
+test('A relationship replay preserves possible rules, impossible co-occurrence, and distinct no-match witnesses',()=>{
+ const q=data.conditionalPairContrast;
+ const baseline=analyzeRelationship(q.a,q.b);
+ const replay=relationshipPairPossibilities(q.a,q.b,q.positions);
+ const found=(pattern,axis,id)=>pattern[axis].some(rule=>rule.id===id);
+ const jointly=selection=>replay.outcomes.filter(row=>Object.entries(selection).every(([axis,id])=>found(row,axis,id)));
+ assert.equal(replay.outcomes.length,q.supportedPatterns);
+ assert.equal(jointly(q.combinationWithHarm).length,1);
+ assert.ok(replay.outcomes.some(row=>found(row,'branch',q.combinationWithHarmony.branch)));
+ assert.equal(jointly(q.combinationWithHarmony).length,0);
+ const empty=replay.outcomes.findIndex(row=>!row.stem.length&&!row.branch.length);
+ assert.ok(empty>=0);
+ const names=({a,b})=>[a.stem+' '+a.branch,b.stem+' '+b.branch];
+ assert.deepEqual([names(replay.examples[empty]),names(replay.otherExamples[empty])],q.noMatchWitnesses);
+ assert.deepEqual(analyzeRelationship(q.a,q.b),baseline);
 });

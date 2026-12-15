@@ -13,6 +13,15 @@
       {"positionA":"month","positionB":"hour","axis":"branch","first":"none","alternate":"adjustment"}
     ]
   },
+  "conditionalPairContrast": {
+    "a":{"birthDate":"1998-03-18","birthTime":"","zone":"Asia/Seoul","dayRule":"midnight"},
+    "b":{"birthDate":"1994-03-18","birthTime":"10:10","zone":"Asia/Seoul","dayRule":"midnight"},
+    "positions":{"aPosition":"hour","bPosition":"day"},
+    "supportedPatterns":8,
+    "combinationWithHarm":{"stem":"stem-combination","branch":"six-harm"},
+    "combinationWithHarmony":{"stem":"stem-combination","branch":"six-harmony"},
+    "noMatchWitnesses":[["Eul Chuk","Gye Myo"],["Byeong In","Gye Myo"]]
+  },
   "cases": [
     {
       "id":"complete-two-tracks",
