@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.111.0 - Show possible daily counts and make the tools easier to try
+
+- In Timing, show the daily activation count at the selected observation. For an unknown civil birth hour, distinguish confirmed matches from the exact modeled totals across possible birth charts, without selecting a time or a total. Replay a case where two days have the same count but different evidence, and a case where possible totals are narrower than the arithmetic bounds.
+- Give recurring Timing themes a question appropriate to the decade, year, month or day. In Relationship, keep a mixed cue on the same sign pair distinct from stem and branch cues at the same chart positions. Each can open a different conversation in family, work or other contexts without changing the checked rules.
+- In Date selection, open the first date that meets the entered schedule while keeping the candidate list in date order. When none fit, link directly to a specific scheduling blocker or unresolved clock.
+- In experimental Naming, try a worked name immediately or choose the first sound of each syllable using familiar examples. Keep unsupported sounds identifiable without assigning invented phases. Include optional examples for meaning; users can edit them or choose their own meaning and phase. Keep a written name separate from its pronunciation, preserve entries during validation, and reveal the field that needs attention. Sound-only and meaning-only results omit the other empty table.
+
 ## 0.110.0 - Clarify modeled timing and show its supporting evidence
 
 - In Ilun, show the elapsed span between two verified cutoffs rather than assuming a 24-hour day. Add practice links for the shorter and longer New York clock-change days.
