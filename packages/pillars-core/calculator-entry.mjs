@@ -2134,13 +2134,13 @@ function renderObservedDaeunGroups(view){
  return details;
 }
 
-function renderTimingOutlook(view,zone){
+function renderTimingOutlook(view,zone,daeunTransitions){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
  const names={daeun:'Daeun · Decade',seun:'Seun · Year',wolun:'Wolun · Month',ilun:'Ilun · Day'};
  const withheld={'not-selected':'No Daeun direction selected.','birth-time-required':'An active decade cannot be assigned without a resolved birth time.',
-  'before-birth':'Before the recorded birth.','not-started':'Before the modeled first decade.','after-modeled-range':'Beyond the modeled decade range.',
+  'before-birth':'Before the recorded birth.','before-first':'Before the modeled first decade.','after-coverage':'Beyond the modeled decade range.','not-started':'Before the modeled first decade.','after-modeled-range':'Beyond the modeled decade range.',
   'ambiguous-day-stem':'Birth Day Stem differs across possible clocks.','unknown-day-stem':'Birth Day Stem unavailable.'};
  const structural={mixed:'Coordination and adjustment cues both appear; one does not cancel the other.',
   'coordination-only':'Some pairings suggest looking for coordination. This does not promise an easier period.',
@@ -2157,6 +2157,7 @@ function renderTimingOutlook(view,zone){
    const show=value=>fmt.format(new Date(value));
    details.append(node('p',(level==='daeun'?'Modeled active decade: ':'Solar interval: ')+show(row.bounds.startUtc)+' to '+show(row.bounds.endExclusiveUtc)+' (end excluded).','marker-lens'));
   }
+  if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
   if(!row.emphases.length)details.append(node('p',withheld[row.status]??'No confirmed role interpretation at this observation.','marker-lens'));
   for(const item of row.emphases){
    const region=node('section');region.dataset.outlookEmphasis=item.id;
@@ -2223,8 +2224,32 @@ function renderLongFlow(view){
  if(view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
-function renderSolarOutlookTransition(view){
- const block=node('section');block.dataset.solarOutlook=view.status;
+function renderDaeunOutlookTransitions(view,zone){
+ const box=node('details',null,'tg-trace');box.dataset.daeunOutlook='compared';
+ const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
+ box.append(node('summary','How this decade changes'),
+  node('p','Based on the decade containing the observation, not the selected reference. Dates are shown in '+zone+' on the elapsed-time model.','marker-lens'));
+ for(const [key,title] of [['next','Next modeled transition'],['entered','How this decade began']]){
+  const boundary=view[key],panel=node('section');panel.dataset.daeunTransition=key;
+  panel.append(node('h4',title));
+  if(!boundary){
+   panel.append(node('p',key==='next'?'No later decade in this modeled sequence.':'No earlier decade in this modeled sequence.','marker-lens'));
+  }else{
+   const stamp=node('time',when.format(new Date(boundary.atUtc)));stamp.dateTime=boundary.atUtc;
+   const b=boundary.before,c=boundary.after;
+   const details=node('details',null,'tg-trace'),summary=node('summary');
+   summary.append('Period '+b.order+' ('+b.pillar.pillar+') to '+c.order+' ('+c.pillar.pillar+') on ',stamp);
+   details.append(summary,renderOutlookTransition(boundary.outlookTransition,'daeun'));
+   panel.append(details);
+  }
+  box.append(panel);
+ }
+ return box;
+}
+
+function renderOutlookTransition(view,kind='solar'){
+ const block=node('section');if(kind==='solar')block.dataset.solarOutlook=view.status;
+ else block.dataset.daeunOutlookTransition=view.status;
  block.append(node('h4','What comes into focus?'));
  if(view.status!=='compared'){
   block.append(node('p','No outlook comparison without a confirmed birth Day Stem. The calendar boundary is still shown.','marker-lens'));
@@ -2234,7 +2259,8 @@ function renderSolarOutlookTransition(view){
  const rows=[['retained','Stays in focus'],['onlyAfter','Appears after the boundary'],['onlyBefore','Present before the boundary']];
  for(const [key,label] of rows){
   if(!view[key].length)continue;
-  const list=node('ul');list.dataset.solarOutlookLane=key;
+  const list=node('ul');if(kind==='solar')list.dataset.solarOutlookLane=key;
+  else list.dataset.daeunOutlookLane=key;
   for(const r of view[key]){
    const li=node('li');li.append(node('b',r.label),': ');
    if(key==='retained'){
@@ -2367,7 +2393,7 @@ function renderSolarTransitions(transitions,zone,{entered=false}={}){
      'The next annual pillar is outside the supported range.';
    details.append(node('p',text,'marker-lens'));
   }
-  details.append(renderSolarOutlookTransition(result.outlookTransition),renderSolarRoleTransition(result.roleTransition),renderSolarTrioChanges(result.branchGroupTransition));
+  details.append(renderOutlookTransition(result.outlookTransition),renderSolarRoleTransition(result.roleTransition),renderSolarTrioChanges(result.branchGroupTransition));
   if(!sharedBoundary||level==='wolun')details.append(renderConcurrentSolarTransition(result.concurrentSolarTransition));
   else details.append(node('p','The joint year and month comparison is shown once under the Wolun boundary.','marker-lens'));
   const lanes={retained:[],onlyBefore:[],onlyAfter:[]},unknown=[];
@@ -2498,7 +2524,7 @@ analysisForm.addEventListener('submit',event=>{
    if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone),pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions),pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));
