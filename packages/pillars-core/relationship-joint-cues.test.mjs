@@ -129,3 +129,24 @@ test('Witness rule locations reconstruct each supported row without double-count
  assert.ok(foundCompound);
  assert.throws(()=>relationshipCueExampleLocations({a:[],b:[]}),/four positions/);
 });
+
+test('The same count can come from different checked positions, without changing the original witness',()=>{
+ const zone='America/New_York';
+ const first={birthDate:'2024-03-10',zone},second={birthDate:'2024-11-03',zone};
+ const ordinary=relationshipCuePossibilities(first,second,{includeExamples:true});
+ const {alternateLocations,...ordinaryWithAlternates}=relationshipCuePossibilities(first,second,{includeExamples:true,includeAlternateLocations:true});
+ const rev=relationshipCuePossibilities(second,first,{includeExamples:true,includeAlternateLocations:true});
+ assert.deepEqual(ordinaryWithAlternates,ordinary);
+ assert.ok(alternateLocations.some(Boolean));
+ assert.ok(alternateLocations.some(x=>x===null));
+ const footprint=rows=>rows.map(({aPosition,bPosition,axis,track})=>[aPosition,bPosition,axis,track]);
+ for(const [i,alt] of alternateLocations.entries()){
+  if(!alt)continue;
+  const cells=relationshipCueExampleLocations(alt);
+  const count=kind=>cells.filter(r=>r[kind].length).length;
+  assert.deepEqual({warmth:count('warmth'),adjustment:count('adjustment'),both:cells.filter(r=>r.track==='both').length},ordinary.outcomes[i]);
+  assert.notDeepEqual(footprint(cells),footprint(relationshipCueExampleLocations(ordinary.examples[i])));
+  assert.deepEqual(alt,{a:rev.alternateLocations[i].b,b:rev.alternateLocations[i].a});
+ }
+ assert.equal(relationshipCuePossibilities(first,second,{includeAlternateLocations:true}).alternateLocations,undefined);
+});

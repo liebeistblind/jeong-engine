@@ -3152,18 +3152,18 @@ function showJointRelationshipCues(a,b,confirmedPairs){
   trigger,result);
  trigger.addEventListener('click',()=>{
   try{
-   const view=relationshipCuePossibilities(a,b,{includeExamples:true});
+   const view=relationshipCuePossibilities(a,b,{includeExamples:true,includeAlternateLocations:true});
    if(!view.outcomes.length){
     result.append(node('p',(relationshipClockBlockerText(view.blockers)||'The missing clock cannot be compared under these inputs.')+' The confirmed cues above are unchanged.','marker-lens'));
    }else{
     result.append(node('p',view.status==='same-counts-for-all'?'Every checked clock combination gives these same counts.':'Each row is possible on its own. Do not combine the highest values from different rows.','marker-lens'));
     const list=node('ul');
-    const examples=new Map(view.outcomes.map((row,i)=>[row,view.examples?.[i]]));
+    const examples=new Map(view.outcomes.map((row,i)=>[row,{first:view.examples?.[i],alternate:view.alternateLocations?.[i]}]));
     const render=rows=>{
      list.replaceChildren(...rows.map(row=>{
       const li=node('li',row.warmth+' warmth / '+row.adjustment+' adjustment ('+row.both+' counted in both)');
       li.dataset.jointCueCounts=[row.warmth,row.adjustment,row.both].join('/');
-      const pair=examples.get(row);
+      const {first:pair,alternate}=examples.get(row);
       if(pair){
        const details=node('details',null,'tg-trace');details.dataset.jointCueSigns='';
        details.append(node('summary','See one possible pair of charts'));
@@ -3214,6 +3214,33 @@ function showJointRelationshipCues(a,b,confirmedPairs){
         details.append(checks);
        });
        li.append(details);
+       if(alternate){
+        const alternative=node('details',null,'tg-trace');alternative.dataset.jointCueAlternate='';
+        alternative.append(node('summary','See the same counts at different positions'));
+        alternative.addEventListener('toggle',()=>{
+         if(!alternative.open||alternative.childElementCount>1)return;
+         alternative.append(node('p','This other pair gives the same totals, but some birth-sign locations contribute differently. Both pairs are examples, not guesses for either birth time.','marker-lens'));
+         for(const [heading,signs] of [['Chart A',alternate.a],['Chart B',alternate.b]]){
+          alternative.append(node('h5',heading));
+          const values=node('dl',null,'birth-date-pair');
+          for(const sign of signs)values.append(node('dt',positionName(sign.position)),node('dd',sign.stem+' '+sign.branch));
+          alternative.append(values);
+         }
+         const use=rows=>new Map(rows.map(({aPosition,bPosition,axis,track})=>[[aPosition,bPosition,axis].join('/'),track]));
+         const before=use(relationshipCueExampleLocations(pair)),after=use(relationshipCueExampleLocations(alternate));
+         const list=node('ul'),label={warmth:'warmth',adjustment:'adjustment',both:'both tracks',none:'no cue counted'};
+         for(const key of new Set([...before.keys(),...after.keys()])){
+          const left=before.get(key)??'none',right=after.get(key)??'none';
+          if(left===right)continue;
+          const [aPosition,bPosition,axis]=key.split('/');
+          const item=node('li','A '+positionName(aPosition)+' / B '+positionName(bPosition)+' ('+axis+'): '+label[left]+' in the first pair; '+label[right]+' in this pair.');
+          item.dataset.jointCueAlternateLocation=key;
+          list.append(item);
+         }
+         alternative.append(list);
+        });
+        li.append(alternative);
+       }
       }
       return li;
      }));

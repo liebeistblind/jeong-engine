@@ -187,7 +187,7 @@ function fullChartCandidates(birth,reading,chartId,blockers){
 }
 
 /** Whole chart pairs give jointly attainable counts, not weights or probabilities. */
-export function relationshipCuePossibilities(birthA,birthB,{includeExamples=false}={}){
+export function relationshipCuePossibilities(birthA,birthB,{includeExamples=false,includeAlternateLocations=false}={}){
  const left=relationshipChart(birthA),right=relationshipChart(birthB);
  const base={profile:RELATIONSHIP_JOINT_CUE_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE};
  if(left.clock?.status==='resolved'&&right.clock?.status==='resolved'){
@@ -200,6 +200,7 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
  const examples=includeExamples?new Map():null;
  const present=rows=>rows.map(({position,stem,branch})=>({position,stem:stem.stem,branch:branch.branch}));
  const signature=rows=>rows.map(({stem,branch})=>stem.stem+' '+branch.branch).join('/');
+ const compareLocations=includeExamples&&includeAlternateLocations;
  const order=examples?new Map([...a,...b].map(rows=>[rows,signature(rows)])):null;
  const cache=new Map();
  const flagsAt=(x,y,axis)=>{
@@ -214,8 +215,10 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
  for(const x of a)for(const y of b){
   // Count each position/axis once. Detailed cue traces are needed only for the confirmed reading.
   const tuple={warmth:0,adjustment:0,both:0};
+  let locations='';
   for(const first of x)for(const second of y)for(const axis of pairAxes){
    const flags=flagsAt(first,second,axis);
+   if(compareLocations)locations+=flags;
    if(flags&1)tuple.warmth++;
    if(flags&2)tuple.adjustment++;
    if(flags===3)tuple.both++;
@@ -224,14 +227,25 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
   outcomes.set(key,tuple);
   if(examples){
    const pairKey=[order.get(x),order.get(y)].sort().join(' | ');
-   if(!examples.has(key)||examples.get(key).pairKey>pairKey)examples.set(key,{pairKey,a:x,b:y});
+   const candidate={pairKey,a:x,b:y,locations};
+   const current=examples.get(key);
+   if(!current)examples.set(key,{primary:candidate,alternate:null});
+   else if(current.primary.pairKey>pairKey){
+    if(compareLocations&&current.primary.locations!==locations)current.alternate=current.primary;
+    current.primary=candidate;
+   }else if(compareLocations&&current.primary.locations!==locations&&
+    (!current.alternate||current.alternate.pairKey>pairKey))current.alternate=candidate;
   }
  }
  const sorted=[...outcomes.values()].sort((a,b)=>a.warmth-b.warmth||a.adjustment-b.adjustment||a.both-b.both);
  return {...base,status:sorted.length===1?'same-counts-for-all':'multiple-counts',outcomes:sorted,
   ...(examples?{examples:sorted.map(tuple=>{
-   const {a,b}=examples.get(JSON.stringify(tuple));
+   const {a,b}=examples.get(JSON.stringify(tuple)).primary;
    return {a:present(a),b:present(b)};
+  })}:{}),
+  ...(compareLocations?{alternateLocations:sorted.map(tuple=>{
+   const alternate=examples.get(JSON.stringify(tuple)).alternate;
+   return alternate?{a:present(alternate.a),b:present(alternate.b)}:null;
   })}:{})};
 }
 
