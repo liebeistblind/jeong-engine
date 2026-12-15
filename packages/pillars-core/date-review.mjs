@@ -9,7 +9,7 @@ import {resolvePlannerReadyClock,dateFitForClockReadiness} from './date-ready-cl
 import {dateWindowEnd,compareDateWindow} from './date-window.mjs';
 import {viewerEndFits,viewerEndWindowFor,viewerStartFits,viewerStartWindowFor} from './viewer-start-window.mjs';
 
-export const DATE_REVIEW_PROFILE='jeong-candidate-dates@2';
+export const DATE_REVIEW_PROFILE='jeong-candidate-dates@3';
 const DAY=86400000;
 const MAX_DAYS=14;
 const purposes=Object.freeze({

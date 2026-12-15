@@ -115,3 +115,9 @@ The visibility check distinguishes a confirmed exact stem, confirmed absence, an
     node verification/check-hidden-stem-roster.mjs
 
 The executable comparison checks 36 slots against the JavaScript roster. For each of the 33 occupied slots it also compares all 81 possible arrangements of four visible positions classified as different, exact or unresolved, for 2,673 states. The comparison checks which locations matched, not just a yes/no flag. This does not certify the roster as universal across traditions, the birth-time converter, or the interpretation of tuchul.
+
+## Date review at the boundary of the solar range
+
+[Date review solar-edge fixture](fixtures/date-review-solar-edge.v1.json) fixes two synthetic candidate windows on either side of the first supported solar cycle. It uses UTC for the candidate clock, independent of the practice birth zone. Run `node --test packages/pillars-core/date-review-solar-edge.test.mjs` from the repository root.
+
+In the `jeong-candidate-dates@3` profile, `partial-timing` means the selected clock can still be compared against the birth chart for Ilun, but solar year and solar month are unavailable. The start and finish still describe a 60-minute schedule, and the day-only evidence does not support a full three-layer comparison of the two endpoints. Removing the practice birth chart must leave the same scheduling shortlist. This is reproducible behavior at a model boundary, not a claim about events on those dates.
