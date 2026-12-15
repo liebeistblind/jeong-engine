@@ -2230,7 +2230,8 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
  const names={daeun:'Daeun · Decade',seun:'Seun · Year',wolun:'Wolun · Month',ilun:'Ilun · Day'};
  const withheld={'not-selected':'No Daeun direction selected.','birth-time-required':'An active decade cannot be assigned without a resolved birth time.',
   'before-birth':'Before the recorded birth.','before-first':'Before the modeled first decade.','after-coverage':'Beyond the modeled decade range.','not-started':'Before the modeled first decade.','after-modeled-range':'Beyond the modeled decade range.',
-  'ambiguous-day-stem':'Birth Day Stem differs across possible clocks.','unknown-day-stem':'Birth Day Stem unavailable.'};
+  'ambiguous-day-stem':'Birth Day Stem differs across possible clocks.','unknown-day-stem':'Birth Day Stem unavailable.',
+  'outside-supported-range':'This period is outside the supported solar-cycle range.'};
  const structural={mixed:'Coordination and adjustment cues both appear; one does not cancel the other.',
   'coordination-only':'Some pairings suggest looking for coordination. This does not promise an easier period.',
   'adjustment-only':'Some pairings suggest reviewing how to respond to change. This does not predict a setback.',
@@ -2332,8 +2333,9 @@ function renderLongFlow(view){
   details.append(list);
  }
  details.append(node('p','Repeating the same pairing does not make it stronger or more certain. Daily checks and symbolic markers are shown separately.','marker-lens'));
- block.append(details,renderLongBranchGroups(view.branchGroups),renderConcurrentSolarGroups(view.concurrentSolarGroups));
- if(view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
+ block.append(details,renderLongBranchGroups(view.branchGroups));
+ if(view.concurrentSolarGroups)block.append(renderConcurrentSolarGroups(view.concurrentSolarGroups));
+ if(view.observedDaeunGroups&&view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 function renderDaeunOutlookTransitions(view,zone){
@@ -2628,7 +2630,7 @@ function renderDaeunClockOptions(birth,observationUtc,direction){
  });
  return panel;
 }
-const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match'};
+const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match','outside-supported-range':'Period outside the supported solar-cycle range'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function resetTimingAnalysis(){
  analysisStatus.textContent='';
@@ -2661,7 +2663,8 @@ analysisForm.addEventListener('submit',event=>{
   const pillars=node('dl',null,'birth-date-pair');
   for(const [level,layer] of Object.entries(reading.layers)){
    const title=timingLabels[level];
-   const name=layer.pillar?.pillar??(layer.status==='not-selected'?'Not selected':'Withheld: birth month unsettled');
+   const name=layer.pillar?.pillar??(layer.status==='not-selected'?'Not selected':
+    layer.status==='outside-supported-range'?'Outside the supported solar-cycle range':'Withheld: birth month unsettled');
    const reference=level==='daeun'&&layer.status==='selected-reference'?
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const value=node('dd',name+reference);
@@ -2670,7 +2673,13 @@ analysisForm.addEventListener('submit',event=>{
    if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline),pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
+  if(reading.solarCoverage!=='available'){
+   const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
+   note.id='timing-solar-coverage';analysisResults.append(note);
+  }
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline),pillars,renderLongFlow(reading.longFlow));
+  if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
+   renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));

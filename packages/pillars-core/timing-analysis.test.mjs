@@ -523,3 +523,22 @@ test('The final modeled decade ends at the ten-period coverage limit',()=>{
   assert.equal(afterward.observationFit.status,'after-reference');
  }
 });
+
+test('At the edge of the first solar cycle the valid day and its comparison survive independently',()=>{
+ const before=analyzeTimingLayers(birth,{date:'1901-02-03',time:'12:00',zone:'UTC'},{direction:'forward',order:2});
+ const after=analyzeTimingLayers(birth,{date:'1901-02-04',time:'12:00',zone:'UTC'});
+ assert.equal(before.solarCoverage,'outside-supported-range');
+ assert.equal(before.layers.ilun.pillar.pillar,'Im Ja');
+ assert.equal(before.outlook.at.daeun.status,'before-birth');
+ assert.equal(before.layers.daeun.status,'selected-reference');
+ assert.equal(before.layers.seun.pillar,null);
+ assert.equal(before.layers.wolun.roleTrace,null);
+ assert.equal(before.byPosition.day.branch.checks.seun,'outside-supported-range');
+ assert.equal(before.dailySolarGroups,null);
+ assert.ok(before.boundaryTimeline.groups.some(row=>row.events.some(event=>event.level==='ilun')));
+ assert.equal(before.boundaryTimeline.withheld.filter(row=>row.reason==='outside-supported-range'&&['seun','wolun'].includes(row.level)).length,4);
+ assert.equal(after.solarCoverage,'available');
+ assert.equal(after.layers.seun.pillar.pillar,'Sin Chuk');
+ assert.equal(after.layers.wolun.pillar.pillar,'Gyeong In');
+ assert.throws(()=>analyzeTimingLayers(birth,{date:'1901-02-30',zone:'UTC'}),/does not exist/);
+});

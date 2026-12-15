@@ -743,11 +743,14 @@ export function alignedNatalPeriodsForCalendarDay(chartInput,calendar,day){
 }
 
 /** Locate all three observation periods on one recorded civil clock. */
-export function timingAt({date,time='',zone='Asia/Seoul',dayRule='midnight',fold=''}={}){
+export function timingAt({date,time='',zone='Asia/Seoul',dayRule='midnight',fold='',allowPartialSolarRange=false}={}){
  const ilun=ilunFor(date,time,zone,dayRule,fold);
  const at=Date.parse(ilun.observationUtc);
  const {prev}=around(at);
- if(prev.cycleYear<1901||prev.cycleYear>2099)fail('Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.');
+ if(prev.cycleYear<1901||prev.cycleYear>2099){
+  if(allowPartialSolarRange===true)return {observationUtc:ilun.observationUtc,zone,timeMode:ilun.timeMode,seun:null,wolun:null,ilun};
+  fail('Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.');
+ }
  const {year,pillar,startUtc,endExclusiveUtc}=seunLayer(null,prev.cycleYear);
  return {observationUtc:ilun.observationUtc,zone,timeMode:ilun.timeMode,
   seun:{year,pillar,startUtc,endExclusiveUtc},wolun:wolunFor(prev.cycleYear,prev.index+1),ilun};

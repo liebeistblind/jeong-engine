@@ -5,7 +5,7 @@ import {timingOutlookBoundaryFor,timingOutlookFor} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 
-export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
+export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@2';
 const positions=['year','month','day','hour'];
 const axes=['stem','branch'];
 
@@ -239,7 +239,8 @@ function crossLayerEvidence(layers,position,axis){
   }
  }
  return {
-  checks:Object.fromEntries(rows.map(([level,row])=>[level,row.status])),
+  checks:Object.fromEntries(Object.entries(layers).flatMap(([level,layer])=>layer.positions?
+   [[level,layer.positions[position][axis].status]]:layer.status==='outside-supported-range'?[[level,layer.status]]:[])),
   rules:[...grouped.values()].map(({byObservedSign,...rule})=>({...rule,evidence:[...byObservedSign.values()]})),
  };
 }
@@ -398,7 +399,8 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   return civilCandidates=natalClockCoverageFor(input).charts;
  };
  const observationZone=observation.zone||reading.zone;
- const timing=timingAt({date:observation.date,time:observation.time??'',zone:observationZone,dayRule:reading.dayRule,fold:observation.fold??''});
+ const timing=timingAt({date:observation.date,time:observation.time??'',zone:observationZone,dayRule:reading.dayRule,fold:observation.fold??'',allowPartialSolarRange:true});
+ const solarAvailable=!!timing.seun;
  const chosen=reading.daeun?.periods.find(r=>r.order===order);
  const chosenBounds=daeunReferenceBounds(reading.daeun,chosen);
  const observationFit=daeunObservationFit(chosenBounds,reading.birthClock?.utc,timing.observationUtc);
@@ -412,6 +414,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{
    const period=timing[level];
+   if(!period)return [level,{status:'outside-supported-range',pillar:null,bounds:null,positions:null,roleTrace:null}];
    const bounds=level==='ilun'?{kind:'civil-day-rule',date:period.date,rule:period.dayRule,zone:period.zone}:
     {kind:'solar-term-interval',startUtc:period.startUtc,endExclusiveUtc:period.endExclusiveUtc};
    return [level,{status:'at-observation',pillar:period.pillar,bounds,
@@ -426,9 +429,18 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  const ilunTransitions=ilunOutlookTransitions(reading,observation,observationZone,reading.dayRule);
  const daeunTransitions=observedDaeunTransitions(reading,observationPeriod,layers.daeun.observationWindow,direction);
- const solar={next:nextSolarTransitions(input,reading,timing,branchAnchors),entered:enteredSolarTransitions(input,reading,timing,branchAnchors)};
+ const unavailable=Object.fromEntries(['seun','wolun'].map(level=>[level,{status:'outside-supported-range',atUtc:null,before:null,after:null,positions:null}]));
+ const solar=solarAvailable?
+  {next:nextSolarTransitions(input,reading,timing,branchAnchors),entered:enteredSolarTransitions(input,reading,timing,branchAnchors)}:
+  {next:unavailable,entered:unavailable};
  const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
- },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),ilunTransitions,daeunTransitions,boundaryTimeline,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
+ },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),ilunTransitions,daeunTransitions,boundaryTimeline,
+ solarCoverage:solarAvailable?'available':'outside-supported-range',
+ longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
+  concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
+  observedDaeunGroups:solarAvailable?observedDaeunBranchGroups(layers,branchAnchors):null},
+ dailySolarGroups:solarAvailable?dailySolarBranchGroups(layers,branchAnchors,getCandidates):null,
+ nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
