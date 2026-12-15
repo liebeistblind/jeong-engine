@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.118.0 - Compare evidence across two observations
+
+- In Timing, compare the active Daeun, solar year, solar month and Ilun at two clocks against the same birth chart. Distinguish a changed theme from changed evidence for a retained theme. Check the same natal position across all periods without counting repeated name matches as separate conclusions. Ordinary boundary checks mark confirmed instants nearest the selected observations but do not invent skipped local times.
+- When the birth clock can yield different Day Stems, compare only the feasible anchors and keep the active decade withheld rather than selecting a birth time. Use the worked date pairs to try these paths without sharing your own birth details.
+- In Relationship, give each chart its own optional Daeun direction. Compare one confirmed birth cue on two shared dates, separating a new sign within the same rule from an exact match that changes sides. The original birth-chart comparison is unaffected.
+- In Date selection, compare two already reviewed dates without changing their practical fit or order. Keep an identical sign pair, the same rule with a different sign, and unconfirmed birth evidence distinct. See checked changes inside a planned window without including a change at the nominal finish.
+
 ## 0.117.0 - Separate individual and shared timing evidence
 
 - Compare annual and monthly Ten Gods at the same solar boundary, separately for visible and principal hidden stems. A new birth anchor can change the signs' meaning without moving the calendar. Distinguish changed alignment from a changed exact role within the same broader relation.
