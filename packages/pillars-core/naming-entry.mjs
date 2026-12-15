@@ -20,7 +20,7 @@ const modeButton=document.getElementById('naming-practice-mode');
 const scope=document.getElementById('naming-comparison-scope');
 const entryTitle=document.getElementById('naming-entry-title');
 const positionLabel=p=>p[0].toUpperCase()+p.slice(1);
-let natal=null,birthRecord=null,practiceMode=false;
+let natal=null,birthRecord=null,confirmedBirthFields=null,practiceMode=false;
 const held=document.getElementById('naming-held-comparisons');
 const heldStatus=document.getElementById('naming-held-status');
 const heldNames=[];
@@ -84,14 +84,22 @@ function namingOffset(seconds){
 }
 function clearFoldOnClockChange({target}){
  if(!['date','time','zone','calendar','leap'].includes(target.name))return;
+ if(confirmedBirthFields&&new FormData(birthForm).get(target.name)===confirmedBirthFields[target.name])return;
  foldField.value='';
  for(const [index,option] of Array.from(foldField.options).entries())option.textContent=foldLabels[index];
 }
 birthForm.addEventListener('input',clearFoldOnClockChange);
 birthForm.addEventListener('change',clearFoldOnClockChange);
+function birthFields(data){
+ return Object.fromEntries(['date','time','zone','calendar','leap','dayRule','fold'].map(name=>[name,data.get(name)]));
+}
+function sameBirthFields(fields){
+ return confirmedBirthFields&&Object.keys(fields).every(name=>fields[name]===confirmedBirthFields[name]);
+}
 function changeBirthEntry(){
- if(!natal)return;
- natal=null;birthRecord=null;chartResult.replaceChildren();result.replaceChildren();status.textContent='';
+ if(!natal||sameBirthFields(birthFields(new FormData(birthForm))))return;
+ natal=null;birthRecord=null;confirmedBirthFields=null;
+ chartResult.replaceChildren();result.replaceChildren();status.textContent='';
  chartSummary.textContent='1. Calculate the birth chart';
  birthStatus.textContent='Birth details changed. Calculate again to compare the name.'+
   (clearHeldNames()?' Names kept for the previous chart were cleared.':'');
@@ -137,15 +145,22 @@ function renderPreNamePhaseEvidence(context){
 }
 birthForm.addEventListener('submit',event=>{
  event.preventDefault();
- result.replaceChildren();chartResult.replaceChildren();status.textContent='';natal=null;birthRecord=null;
+ const data=new FormData(birthForm),fields=birthFields(data);
+ if(natal&&sameBirthFields(fields)){
+  birthStep.open=false;
+  chartResult.querySelector('h2').focus();
+  return;
+ }
+ result.replaceChildren();chartResult.replaceChildren();status.textContent='';natal=null;birthRecord=null;confirmedBirthFields=null;
  try{
-  const data=new FormData(birthForm),date=String(data.get('date')),lunar=data.get('calendar')==='korean-lunar';
+  const date=String(data.get('date')),lunar=data.get('calendar')==='korean-lunar';
   const birthDate=lunar?koreanLunarToGregorian(date,{leap:data.has('leap')}).gregorian:date;
   const birthTime=String(data.get('time')),zone=String(data.get('zone')),dayRule=String(data.get('dayRule')),fold=String(data.get('fold'));
   const options=labelFoldChoices(birthDate,birthTime,zone);
   natal=namingNatalContext({birthDate,birthTime,zone,dayRule,fold});
   const offset=birthTime?namingOffset(civilClockAt(fold==='later'?options.at(-1):options[0],zone).offsetSeconds):null;
   birthRecord={date:birthDate,lunar,time:birthTime,zone,dayRule,offset,occurrence:options.length>1?fold:null};
+  confirmedBirthFields=fields;
   birthStatus.textContent='Birth chart calculated.'+(clearHeldNames()?' Previous kept comparisons were cleared.':'');
   chartSummary.textContent='1. Birth chart calculated (edit)';
   renderNamingBirthChart();
