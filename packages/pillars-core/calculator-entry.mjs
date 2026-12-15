@@ -2145,7 +2145,8 @@ function renderObservedDaeunGroups(view){
 
 function renderTimingBoundaryTimeline(view,zone){
  const section=node('details',null,'tg-trace');section.id='timing-boundary-timeline';
- const time=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'medium',timeZone:zone});
+ const time=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZone:zone,timeZoneName:'shortOffset'});
  section.append(node('summary','See the timing changes on one clock'),
   node('p','These are calendar and model boundaries in '+zone+', not dates when particular events will happen. Two periods share a row only if their computed instants match.','marker-lens'));
  for(const [side,label] of [['next','Upcoming boundaries'],['entered','Boundaries already crossed']]){
@@ -2593,8 +2594,10 @@ analysisForm.addEventListener('submit',event=>{
   const reading=analyzeTimingLayers(birth,{date,time,fold,zone:observationZone},
    direction?{direction,order:Number(order)}:{});
   const {utc,zone,timeMode}=reading.observation;
+  const offset=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:zone,timeZoneName:'shortOffset'})
+   .formatToParts(new Date(utc)).find(part=>part.type==='timeZoneName')?.value;
   analysisStatus.textContent='Observation: '+date+' '+(timeMode==='local-noon'?'12:00 (local noon)':time)+
-   ' in '+zone+' ('+utc.replace('T',' ').replace('.000Z',' UTC')+'). This is not a forecast or a score.';
+   ' in '+zone+(offset?' ('+offset+')':'')+' ('+utc.replace('T',' ').replace('.000Z',' UTC')+'). This is not a forecast or a score.';
   const pillars=node('dl',null,'birth-date-pair');
   for(const [level,layer] of Object.entries(reading.layers)){
    const title=timingLabels[level];
