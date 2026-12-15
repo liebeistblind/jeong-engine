@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.104.0 - Read timing and relationship evidence without a single grade
+
+- Read conditional themes for Daeun, Seun, Wolun and Ilun at the same observation. Keep a manually selected Daeun reference separate from the modeled active decade, and show what changes or carries through to a shorter period.
+- Explore the sixty Day Pillar pairs from individual calculator results. Compare two seasons that share a Day Pillar, then two Day Branches that share a Day Stem and a season.
+- When birth time is missing, inspect unranked Hour Pillar possibilities and their recorded local clock windows. Keep repeated clock occurrences distinct without assigning a birth hour.
+- Read separate Warmth and Adjustment counts at confirmed locations. A check can count in both; bounds for unresolved checks are not a compatibility grade or probability.
+- Replay synthetic timing and relationship cases to verify the reported rules and coverage. These cases do not measure actual outcomes.
+
 ## 0.103.0 - Keep possible evidence tied to the same clock
 
 - In Daeun, an unknown birth time can still allow one or several modeled periods at the same observation. Keep outcomes with different natal anchors or orders separate, even when their pillar labels are the same.
