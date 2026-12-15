@@ -421,6 +421,29 @@ function relationshipDaeunAt(birth,direction,utc){
  return period.status==='active'?{...period,direction,window:modeledDaeunCalendarWindow(period,birthUtc)}:withheld(period.status);
 }
 
+
+/** Group repeats at one birth position by observed sign, without counting a
+ * sign again because it appeared at more than one timing scale. */
+function relationshipTimingCueCoverage(layers,person){
+ const grouped=new Map(),checked=[],withheld=[],notRequested=[];
+ for(const level of ['daeun','seun','wolun','ilun']){
+  const layer=layers[level],row=layer?.[person];
+  if(!layer){notRequested.push(level);continue;}
+  if(!row||row.status==='period-unavailable'){withheld.push(level);continue;}
+  checked.push(level);
+  if(row.status!=='same-sign-and-rule'&&row.status!=='same-rule-different-sign')continue;
+  const key=row.observed;
+  const group=grouped.get(key)??{observed:row.observed,match:row.status,levels:[]};
+  group.levels.push(level);
+  grouped.set(key,group);
+ }
+ const groups=[...grouped.values()];
+ const exact=groups.filter(g=>g.match==='same-sign-and-rule');
+ const alternateSign=groups.filter(g=>g.match==='same-rule-different-sign');
+ return {checked,withheld,notRequested,exact,alternateSign,exactCoverage:exact.length?'confirmed':
+  !checked.length?'withheld':withheld.length?'not-seen-in-partial-coverage':'not-seen-in-checked-levels'};
+}
+
 /** Recheck a confirmed cross-chart cue against one shared observation clock,
  * separately at each person's own natal position. Never modify the natal result.
  */
@@ -452,7 +475,7 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
    a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,a.pillar?a:null),
    b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,b.pillar?b:null)};
  }
- return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers};
+ return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers,cueCoverage:{a:relationshipTimingCueCoverage(layers,'a'),b:relationshipTimingCueCoverage(layers,'b')}};
 }
 
 
@@ -492,5 +515,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
    exactBothSides:{before,after,scope:moved?'switches-confirmed-side':checked?'no-confirmed-switch':'not-fully-checked'},
    periods:level==='daeun'?{before:left.periods,after:right.periods}:null}];
  }));
- return {...base,status:'compared',before:a.observation,after:b.observation,layers};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage}};
 }
