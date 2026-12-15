@@ -4,6 +4,7 @@ import {workedCalendarExample,workedDateExample,workedRelationshipExample,worked
 import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
+import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -2292,7 +2293,10 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
     const link=node('a',role.role,'theory-link');link.href='ten-gods.html#'+role.roleId;
     basis.append((role.slot==='visible'?'Visible stem ':'Principal hidden stem ')+role.observedStem+' · ',link);
    });
-   region.append(node('h4',item.label),node('p',item.opportunity),node('p',item.caution),basis);
+   const question=timingReadingQuestion(level,item.id);
+   const prompt=node('p',question??item.opportunity);
+   if(question)prompt.dataset.timingReadingQuestion=level;
+   region.append(node('h4',item.label),prompt,node('p',item.caution),basis);
    details.append(region);
   }
   if(row.structure){
