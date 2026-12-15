@@ -4628,6 +4628,43 @@ function dateOccupiedTimingEvidence(samples,zone){
  return details;
 }
 
+function renderDateWindowLocalCutovers(section,zone){
+ const details=node('details',null,'tg-trace');details.dataset.occupiedWindowCutovers='';
+ details.append(node('summary','What changes at a checked boundary inside this window?'),
+  node('p','Each entry compares the last instant before a verified boundary with the boundary itself. It does not claim that every possible change was found. The schedule checks are unchanged.','marker-lens'));
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ for(const entry of section){
+  const group=node('div');group.dataset.occupiedWindowCutover=entry.utc;
+  const stamp=node('time',fmt.format(new Date(entry.utc)));stamp.dateTime=entry.utc;
+  const title=node('h5');title.append(entry.names.join(' and ')+': ',stamp);group.append(title);
+  const changes=node('ul');
+  for(const level of entry.levels){
+   const row=node('li',timingLabels[level]+': '+entry.before.pillars[level]+' to '+entry.after.pillars[level]+'.');
+   row.dataset.occupiedWindowLevel=level;changes.append(row);
+  }
+  group.append(changes);
+  if(entry.levels.includes('ilun')){
+   for(const [side,caption] of [['before','Just before'],['after','At the boundary']]){
+    const evidence=Object.values(entry[side].dayEvidence),line=node('p',caption+': ','marker-lens');
+    line.dataset.occupiedWindowCutoverSide=side;
+    const matches=evidence.flatMap(axis=>axis.matches??[]);
+    if(!matches.length)line.append(evidence.some(axis=>['unknown','ambiguous'].includes(axis.status))?
+     'Birth position not fully confirmed.':'No match at the selected birth position.');
+    else for(const [i,match] of matches.entries()){
+     if(i)line.append('; ');
+     const label=node('a',match.label,'theory-link');label.href='natal-interactions.html#'+match.id;line.append(label);
+    }
+    group.append(line);
+   }
+  }
+  details.append(group);
+ }
+ const guide=node('a','See a scheduled window with one or two day changes','theory-link');guide.href='date-review-guide.html#checked-cutover-inside-window';
+ const line=node('p');line.append(guide);details.append(line);
+ return details;
+}
+
 function dateEndpointEvidence(window,zone){
  const view=node('div',null,'date-endpoint-evidence');
  const limited=!!window.dayEndpoints;
@@ -4672,6 +4709,7 @@ function dateEndpointEvidence(window,zone){
  }else view.append(node('p','Traditional timing cannot be compared at both ends of this window.','marker-lens'));
  const occupied=dateOccupiedTimingEvidence(window.occupiedContext,zone);
  if(occupied)view.append(occupied);
+ if(window.occupiedContext?.cutovers?.length)view.append(renderDateWindowLocalCutovers(window.occupiedContext.cutovers,zone));
  return view;
 }
 
