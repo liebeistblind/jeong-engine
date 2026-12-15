@@ -2494,7 +2494,9 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
     const otherChecks=node('ul');
     for(const row of longer){
      const other=node('li');
-     other.append(timingLabels[row.level]+' '+row.observed+' ('+row.lane+'): ',ruleLink(row),'.');otherChecks.append(other);
+     other.append(row.levels.map(level=>timingLabels[level]).join(' and ')+' '+row.observed+' ('+row.lane+'): ',ruleLink(row),'.');
+     if(row.levels.length>1)other.append(' Same checked pair, shown across these layers once.');
+     otherChecks.append(other);
     }
     item.append(otherChecks);checks.append(item);
    }

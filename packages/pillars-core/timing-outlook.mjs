@@ -191,14 +191,16 @@ function structuralContextContrasts(at,natal){
  const opposite={coordination:'adjustment',adjustment:'coordination'};
  const longer=new Map();
  for(const level of horizonLevels)for(const lane of lanes)for(const row of at[level].structure?.[lane]??[]){
-  const key=location(row),group=longer.get(key)??[];
-  group.push({level,lane,observed:row.observed,id:row.id,label:row.label});
-  longer.set(key,group);
+  const key=location(row),group=longer.get(key)??new Map();
+  const pair=JSON.stringify([lane,row.observed,row.id]);
+  const entry=group.get(pair)??{levels:[],lane,observed:row.observed,id:row.id,label:row.label};
+  if(!entry.levels.includes(level))entry.levels.push(level);
+  group.set(pair,entry);longer.set(key,group);
  }
  const places=new Map();
  for(const lane of lanes)for(const row of at.ilun.structure?.[lane]??[]){
-  const key=location(row),matches=longer.get(key)?.filter(other=>
-   other.lane===opposite[lane]&&other.observed!==row.observed)??[];
+  const key=location(row),matches=[...(longer.get(key)?.values()??[])].filter(other=>
+   other.lane===opposite[lane]&&other.observed!==row.observed);
   if(!matches.length)continue;
   const place=places.get(key)??{position:row.position,axis:row.axis,natal:row.natal,contrasts:[]};
   place.contrasts.push({daily:{lane,observed:row.observed,id:row.id,label:row.label},longer:matches});

@@ -143,10 +143,10 @@ test('One natal anchor can have short-term friction with longer coordination, an
   [['mutual-punishment',['month','day']]]);
  assert.deepEqual(day.natalContext.uncheckedPositions,[]);
  assert.deepEqual(year.natalContext.precedent.map(row=>row.id),['six-harm','punishment-pair']);
- assert.deepEqual(day.contrasts.map(({daily,longer})=>[daily.id,daily.observed,longer.map(row=>[row.level,row.id,row.observed])]),[
-  ['half-combination','Sin',[['daeun','six-clash','O'],['seun','six-clash','O']]],
+ assert.deepEqual(day.contrasts.map(({daily,longer})=>[daily.id,daily.observed,longer.map(row=>[row.levels,row.id,row.observed])]),[
+  ['half-combination','Sin',[[['daeun','seun'],'six-clash','O']]],
  ]);
- assert.ok(year.contrasts.some(({daily,longer})=>daily.id==='six-clash'&&longer.some(row=>row.id==='half-combination'&&row.level==='seun')));
+ assert.ok(year.contrasts.some(({daily,longer})=>daily.id==='six-clash'&&longer.some(row=>row.id==='half-combination'&&row.levels.includes('seun'))));
  assert.deepEqual(at('2026-06-03',{},9).structuralContextContrasts,open);
  assert.deepEqual(at('2026-06-04').structuralContextContrasts,[]);
  const partial=at('2026-06-03',{birthTime:'',dayRule:'late-rat'});
