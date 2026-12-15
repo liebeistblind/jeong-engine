@@ -20,8 +20,8 @@
 #naming-birth-step[hidden],#naming-birth-form [hidden],#naming-form[hidden],#naming-chart-result[hidden]{display:none}
 #naming-practice-mode{width:auto;min-height:36px;font-size:.8rem;margin-bottom:.9rem;color:inherit;background:transparent;border-color:#c8cebf}
 #naming-practice-mode:not(:disabled):hover{background:#f8f4eb;color:var(--ink)}
-#naming-chart-result{margin-bottom:1.2rem;padding:1rem}
-#naming-chart-result h2{font-size:1.3rem}
+#naming-chart-result{margin-bottom:1rem;padding:.85rem;color:var(--ink);font-size:.88rem}
+#naming-chart-result h2{font-size:1.2rem;margin-bottom:.6rem}
 #naming-chart-result dl,.naming-chart-comparison dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.45rem .7rem}
 #naming-chart-result dd,.naming-chart-comparison dd{margin:0;overflow-wrap:anywhere}
 .naming-chart-comparison{margin-bottom:1rem;padding-bottom:.8rem;border-bottom:1px solid var(--rule)}

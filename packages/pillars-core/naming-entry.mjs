@@ -62,7 +62,8 @@ birthForm.addEventListener('input',changeBirthEntry);
 birthForm.addEventListener('change',changeBirthEntry);
 function chartSign(sign){return sign?sign.sign+' '+sign.character+' ('+sign.phase+')':'Not confirmed';}
 function renderNamingBirthChart(){
- chartResult.replaceChildren(el('h2','Your birth chart'));
+ const heading=el('h2','Your birth chart');heading.tabIndex=-1;
+ chartResult.replaceChildren(heading);
  const list=el('dl');
  for(const item of natal.positions){
   list.append(el('dt',positionLabel(item.position)),el('dd',chartSign(item.stem)+' / '+chartSign(item.branch)));
@@ -80,7 +81,7 @@ birthForm.addEventListener('submit',event=>{
   chartSummary.textContent='1. Birth chart calculated (edit)';
   renderNamingBirthChart();
   birthStep.open=false;
-  showNamingMode();entryTitle.focus();
+  showNamingMode();chartResult.querySelector('h2').focus();
  }catch(error){
   birthStatus.textContent=error.message;showNamingMode();birthStatus.scrollIntoView({block:'nearest'});
  }
