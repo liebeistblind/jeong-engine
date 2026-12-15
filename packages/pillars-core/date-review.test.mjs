@@ -181,3 +181,29 @@ test('Each feasible repeated-clock pair checks readiness against its own start, 
  const noReady=reviewCandidateDates(null,one(date,{...input,readyTime:''})).rows[0];
  assert.equal(noReady.repeatedPairPlan,undefined);
 });
+
+test('The second zone displays possible intervals independently without resolving a repeated start or finish',()=>{
+ const date='1954-03-20',zone='Asia/Seoul',viewerZone='America/Los_Angeles';
+ const input={zone,viewerZone,time:'23:35',windowEnd:'23:50',fold:'',endFold:''};
+ const row=reviewCandidateDates(null,one(date,input)).rows[0];
+ assert.equal(row.viewerClock,null);assert.equal(row.utc,null);assert.equal(row.window,null);assert.equal(row.fit.status,'confirm-clock');
+ assert.deepEqual(row.repeatedWindowPairs.map(({viewerClock:x})=>x?[x.zone,x.start.date,x.start.time,x.end.time]:null),[
+  [viewerZone,date,'06:35:00','06:50:00'],[viewerZone,date,'06:35:00','07:20:00'],null,[viewerZone,date,'07:05:00','07:20:00'],
+ ]);
+ assert.ok(reviewCandidateDates(null,one(date,{...input,viewerZone:''})).rows[0].repeatedWindowPairs.every(x=>!x.viewerClock));
+});
+
+test('Separate second-zone labels cannot turn an impossible New York rollback pair into a window',()=>{
+ const date='2024-11-03';
+ const input={zone:'America/New_York',viewerZone:'Asia/Seoul',time:'01:30',windowEnd:'01:45',
+  viewerStartFrom:'15:25',viewerStartUntil:'15:35',viewerEndFrom:'14:40',viewerEndUntil:'14:50'};
+ for(const extra of [{},{viewerEndFrom:'15:40',viewerEndUntil:'15:50'}]){
+  const row=reviewCandidateDates(null,one(date,{...input,...extra})).rows[0];
+  assert.equal(row.fit.status,'confirm-clock');
+  assert.deepEqual([row.viewerStartFit.status,row.viewerEndFit.status],['unresolved','unresolved']);
+  assert.equal(row.viewerClock,null);
+  assert.deepEqual(row.repeatedWindowPairs.map(({viewerClock:x})=>x?[x.start.time,x.end.time]:null),[
+   ['14:30:00','14:45:00'],['14:30:00','15:45:00'],null,['15:30:00','15:45:00'],
+  ]);
+ }
+});

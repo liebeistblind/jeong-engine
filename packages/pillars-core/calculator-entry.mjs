@@ -4089,7 +4089,7 @@ function dateFitTrace(row){
   }
   const list=node('ul');
   const caption=clock=>(clock.occurrence==='earlier'?'Earlier':'Later')+' '+dateClockLabel(clock);
-  for(const {start,end,elapsedMinutes,durationCheck,readyCheck} of row.repeatedWindowPairs){
+  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock} of row.repeatedWindowPairs){
    const item=node('li','Start: '+caption(start)+'; finish: '+caption(end)+'. ');
    item.dataset.dateRepeatedPair=start.occurrence+'-'+end.occurrence;
    item.append(elapsedMinutes===null?'No window: the finish does not follow the start.':'Elapsed: '+elapsedMinutes+' minutes.');
@@ -4102,6 +4102,10 @@ function dateFitTrace(row){
     const readiness=node('p',readyCheck.status==='before-ready'?'Starts before your earliest ready time.':'Starts at or after your earliest ready time.','marker-lens');
     readiness.dataset.datePairReadyCheck=readyCheck.status;
     item.append(readiness);
+   }
+   if(viewerClock){
+    const possible=node('p','Possible window in '+viewerClock.zone+': '+dateClockLabel(viewerClock.start)+' to '+dateClockLabel(viewerClock.end)+'.','marker-lens');
+    possible.dataset.datePairViewerClock=viewerClock.zone;item.append(possible);
    }
    list.append(item);
   }
