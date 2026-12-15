@@ -67,3 +67,9 @@
 [data-tool-view="date-selection"] .calc-results>:not(#date-review-panel):not(.result-head){display:none}
 [data-tool-view="date-selection"] .result-head>:not(#calc-status){display:none}
 [data-tool-view="date-selection"] #date-review-panel{margin:0}
+#naming-parts{grid-column:1/-1;display:grid;gap:.8rem}
+#naming-form>label{grid-column:1/-1}
+.naming-part{border:1px solid #b3bba8;border-radius:.35rem;padding:.7rem;min-width:0;display:grid;gap:.55rem}
+.naming-part legend{font-size:.87rem;font-weight:750}
+#naming-result .hidden-card{padding:1rem;overflow-wrap:anywhere}
+.site nav[aria-label="Main"]{flex-wrap:wrap}

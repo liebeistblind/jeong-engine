@@ -1,0 +1,64 @@
+import {compareNamingPronunciations,reviewNamingParts} from './naming-review.mjs';
+
+const form=document.getElementById('naming-form');
+const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
+const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
+const label=(text,field)=>{const group=el('label',text);group.append(field);return group;};
+const phases=['Wood','Fire','Earth','Metal','Water'];
+for(const [key,title] of [['given','Given name'],['family','Family name']]){
+ const part=el('fieldset');part.className='naming-part';part.append(el('legend',title));
+ for(const [id,text,hint] of [['name','Name','Optional label'],['sounds','IPA onsets','k m'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
+  const input=el('input');input.name=key+'-'+id;input.placeholder=hint;input.maxLength=80;
+  part.append(label(text,input));
+ }
+ const phase=el('select');phase.name=key+'-phase';
+ for(const value of ['',...phases]){const option=el('option',value||'No phase selected');option.value=value;phase.append(option);}
+ part.append(label('Phase you associate with that meaning',phase));
+ document.getElementById('naming-parts').append(part);
+}
+const phonemes=value=>value?value.split(/[\s,]+/).map(x=>x==='?'?null:x==='∅'?'':x):[null];
+const human=value=>value?.replaceAll('-',' ')??'unresolved';
+function listRows(section,label,rows,adjacent){
+ section.append(el('h3',label));
+ const list=el('ul');
+ for(const row of rows){
+  const input=row.symbol??row.label??(row.status==='no-consonant-onset'?'No consonant':'Not supplied');
+  list.append(el('li',human(row.kind)+': '+input+' · '+(row.phase??human(row.status))));
+ }
+ section.append(list);
+ if(adjacent.length)section.append(el('p','In this order: '+adjacent.map(e=>human(e.relation)).join(' · ')));
+}
+form.addEventListener('submit',event=>{
+ event.preventDefault();result.replaceChildren();status.textContent='';
+ try{
+  const data=new FormData(form);const get=key=>String(data.get(key)??'').trim();
+  const keys=get('order')==='family-first'?['family','given']:['given','family'];
+  const parts=[],primary=[],alternate=[];
+  let hasAlternative=false;
+  for(const kind of keys){
+   const name=get(kind+'-name'),sound=get(kind+'-sounds'),other=get(kind+'-other'),meaning=get(kind+'-meaning'),phase=get(kind+'-phase');
+   if(!(name||sound||other||meaning||phase))continue;
+   if(Boolean(meaning)!==Boolean(phase))throw Error('To include a meaning, enter a short note and select the phase you associate with it.');
+   if(other&&!sound)throw Error('Enter the first set of onsets before trying an alternative.');
+   const part={kind,label:name||human(kind),meaning:meaning?{label:meaning,phase}:null};
+   parts.push(part);primary.push(phonemes(sound));alternate.push(phonemes(other||sound));hasAlternative||=!!other;
+  }
+  if(!parts.length)throw Error('Enter at least one name part and its sounds or meaning.');
+  const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));
+  status.textContent='Compared '+parts.map(p=>p.label).join(' ')+' using only the details you entered.';
+  const card=el('section');card.className='hidden-card';
+  listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent);
+  listRows(card,'Chosen meanings',review.meanings.entries,review.meanings.adjacent);
+  if(hasAlternative){
+   const alternatives=compareNamingPronunciations(parts,[primary,alternate]);
+   listRows(card,'Other declared pronunciation',alternatives.variants[1].entries,alternatives.variants[1].adjacent);
+   const boundaries=el('ul');
+   for(const edge of alternatives.boundaries)boundaries.append(el('li',parts[edge.fromPart].label+' to '+parts[edge.toPart].label+': '+
+    (edge.stableRelation?'same phase relation in both ('+human(edge.stableRelation)+')':edge.status==='differs'?'relation changes between these pronunciations':'not enough evidence to compare')));
+   if(boundaries.childElementCount)card.append(boundaries);
+  }
+  card.append(el('p','These directions describe the declared sounds and meanings. They are not a name grade and do not predict outcomes.'));
+  result.append(card);
+ }catch(error){status.textContent=error.message;}
+});
+form.querySelector('button[type=submit]').disabled=false;
