@@ -129,3 +129,24 @@ test('The same theme across horizons can share one place and have one horizon-sp
  assert.deepEqual(row.secondOnly,[]);
  assert.ok(!view.crossSlotThemes.yearToMonth.some(x=>x.id==='output'));
 });
+
+test('One natal anchor can have short-term friction with longer coordination, and another the reverse',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'};
+ const at=(date,opts={},order=1)=>analyzeTimingLayers({...input,...opts},{date,time:'12:00'},{direction:'forward',order}).outlook;
+ const {structuralContextContrasts:open}=at('2026-06-03');
+ const day=open.find(row=>row.position==='day'&&row.axis==='branch');
+ const year=open.find(row=>row.position==='year'&&row.axis==='branch');
+ assert.equal(day.reading,'daily-coordination-longer-friction');
+ assert.equal(year.reading,'daily-friction-longer-coordination');
+ assert.equal(day.natal,'Ja');assert.equal(year.natal,'In');
+ assert.deepEqual(day.contrasts.map(({daily,longer})=>[daily.id,daily.observed,longer.map(row=>[row.level,row.id,row.observed])]),[
+  ['half-combination','Sin',[['daeun','six-clash','O'],['seun','six-clash','O']]],
+ ]);
+ assert.ok(year.contrasts.some(({daily,longer})=>daily.id==='six-clash'&&longer.some(row=>row.id==='half-combination'&&row.level==='seun')));
+ assert.deepEqual(at('2026-06-03',{},9).structuralContextContrasts,open);
+ assert.deepEqual(at('2026-06-04').structuralContextContrasts,[]);
+ const partial=at('2026-06-03',{birthTime:'',dayRule:'late-rat'});
+ assert.ok(!partial.structuralContextContrasts.some(row=>row.position==='day'||row.position==='hour'));
+ assert.ok(partial.structuralContextContrasts.some(row=>row.position==='year'));
+ assert.ok(partial.dailyStructuralEchoes.dailyWithheld);
+});

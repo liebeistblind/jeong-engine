@@ -2475,6 +2475,39 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
   }
   everyday.append(list);
  }
+ if(view.structuralContextContrasts.length){
+  const context=node('details',null,'tg-trace');
+  context.dataset.structuralContextContrasts='';
+  context.append(node('summary','Where the day and a longer period differ'),
+   node('p','At the same birth sign and location, one period shows a coordination cue while the other shows an adjustment cue with a different sign. Keep both in view. Neither cancels the other, and no score or event is inferred.','marker-lens'));
+  const list=node('ul');
+  for(const place of view.structuralContextContrasts){
+   const entry=node('li');
+   entry.append(node('strong',positionName(place.position)+' '+place.axis+' '+place.natal));
+   const checks=node('ul');
+   for(const {daily,longer} of place.contrasts){
+    const item=node('li');
+    const ruleLink=rule=>{
+     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;return link;
+    };
+    item.append('Ilun '+daily.observed+' ('+daily.lane+'): ',ruleLink(daily),'.');
+    const otherChecks=node('ul');
+    for(const row of longer){
+     const other=node('li');
+     other.append(timingLabels[row.level]+' '+row.observed+' ('+row.lane+'): ',ruleLink(row),'.');otherChecks.append(other);
+    }
+    item.append(otherChecks);checks.append(item);
+   }
+   const reading={
+    'mixed-day':'Read the daily cues separately. They point in both directions relative to the longer periods.',
+    'daily-friction-longer-coordination':'Consider addressing the immediate friction without discarding the longer arrangement.',
+    'daily-coordination-longer-friction':'Use the immediate opening without assuming the longer constraint has lifted.',
+   };
+   entry.append(checks,node('p',reading[place.reading],'marker-lens'));list.append(entry);
+  }
+  const study=node('a','Work through a timing contrast','theory-link');study.href='ilun.html#structural-context-contrast';
+  const lesson=node('p');lesson.append(study);context.append(list,lesson);everyday.append(context);
+ }
  if(echoes.dailyWithheld)everyday.append(node('p','Some daily positions were not checked.','marker-lens'));
  if(echoes.withheldLevels.length)everyday.append(node('p','Some evidence is unavailable in: '+
   echoes.withheldLevels.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));

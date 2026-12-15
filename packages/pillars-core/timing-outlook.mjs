@@ -183,10 +183,39 @@ function dailyStructuralEchoes(at){
   dailyWithheld:!at.ilun.structure||at.ilun.structure.withheld>0};
 }
 
+/** Pair a daily cue with a different-sign cue only at the same confirmed natal anchor. */
+function structuralContextContrasts(at){
+ const lanes=['coordination','adjustment'];
+ const horizonLevels=levels.slice(0,-1);
+ const location=({position,axis,natal})=>JSON.stringify([position,axis,natal]);
+ const opposite={coordination:'adjustment',adjustment:'coordination'};
+ const longer=new Map();
+ for(const level of horizonLevels)for(const lane of lanes)for(const row of at[level].structure?.[lane]??[]){
+  const key=location(row),group=longer.get(key)??[];
+  group.push({level,lane,observed:row.observed,id:row.id,label:row.label});
+  longer.set(key,group);
+ }
+ const places=new Map();
+ for(const lane of lanes)for(const row of at.ilun.structure?.[lane]??[]){
+  const key=location(row),matches=longer.get(key)?.filter(other=>
+   other.lane===opposite[lane]&&other.observed!==row.observed)??[];
+  if(!matches.length)continue;
+  const place=places.get(key)??{position:row.position,axis:row.axis,natal:row.natal,contrasts:[]};
+  place.contrasts.push({daily:{lane,observed:row.observed,id:row.id,label:row.label},longer:matches});
+  places.set(key,place);
+ }
+ return [...places.values()].map(place=>{
+  const dailyLanes=new Set(place.contrasts.map(row=>row.daily.lane));
+  const reading=dailyLanes.size>1?'mixed-day':
+   dailyLanes.has('adjustment')?'daily-friction-longer-coordination':'daily-coordination-longer-friction';
+  return {...place,reading};
+ });
+}
+
 /** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
 export function timingOutlookFor(layers,activeDaeun){
  const at=Object.fromEntries(levels.map(level=>[level,timingOutlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
- return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),dailyStructuralEchoes:dailyStructuralEchoes(at),
+ return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),dailyStructuralEchoes:dailyStructuralEchoes(at),structuralContextContrasts:structuralContextContrasts(at),
   comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)},
  crossSlotThemes:{decadeToYear:crossSlotThemes(at.daeun,at.seun),yearToMonth:crossSlotThemes(at.seun,at.wolun),monthToDay:crossSlotThemes(at.wolun,at.ilun)},
  partialSlotThemes:{decadeToYear:partialSlotThemes(at.daeun,at.seun),yearToMonth:partialSlotThemes(at.seun,at.wolun),monthToDay:partialSlotThemes(at.wolun,at.ilun)}};
