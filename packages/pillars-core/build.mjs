@@ -55,3 +55,8 @@ const rows = Object.entries(BRANCH_LABELS).map(([branch,character]) => {
 const markers=/<!-- roster:start -->[\s\S]*?<!-- roster:end -->/;
 if(!markers.test(original)) throw Error('Missing hidden stems roster markers');
 await writeFile(page,original.replace(markers,'<!-- roster:start -->\n<tbody>\n'+rows+'\n</tbody>\n<!-- roster:end -->'));
+
+// Publish the complete directory as static HTML so exact row links work without JavaScript.
+const dayDirectoryPage = new URL('day-pillar-directory.html', docs);
+const {updateDayPillarDirectory} = await import('./build-day-pillar-directory.mjs');
+await writeFile(dayDirectoryPage, updateDayPillarDirectory(await readFile(dayDirectoryPage,'utf8')));
