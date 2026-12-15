@@ -269,3 +269,9 @@ test('Worked cutoff lessons include a direction without substituting a reference
   assert.ok(change.changes.some(row=>row.natal===natal&&row.status===status));
  }
 });
+
+test('Natal precedent practice uses only its defined fictional charts',()=>{
+ const sample=workedRelationshipExample('?example=relationship-natal-precedent&aDate=1901-01-01&time=00%3A00');
+ assert.deepEqual([sample.aDate,sample.bDate,sample.time],['1994-03-18','1994-05-10','10:10']);
+ assert.equal(sample.lesson,'natal-precedent');
+});

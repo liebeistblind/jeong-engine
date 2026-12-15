@@ -3916,6 +3916,42 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
  return details;
 }
 
+function showNatalRelationshipPrecedent(view){
+ const byPair=new Map();
+ for(const [lane,source] of Object.entries(view.natalPrecedent)){
+  const example=view.examples[lane];
+  if(!source||!example||![source.a,source.b].some(row=>row.rules.length||row.withheld.length))continue;
+  const key=JSON.stringify([example.axis,example.aPosition,example.bPosition,...example.signs]);
+  if(!byPair.has(key))byPair.set(key,{axis:example.axis,source,lanes:[]});
+  byPair.get(key).lanes.push(lane);
+ }
+ if(!byPair.size)return null;
+ const block=node('details',null,'tg-trace');block.dataset.relationshipNatalPrecedent='';
+ block.append(node('summary','What is already present in either birth chart?'),
+  node('p','These separate natal checks explain the context of the highlighted pair. They are not extra relationship matches and do not change the temperature.','marker-lens'));
+ for(const {axis,source,lanes} of byPair.values()){
+  const group=node('section',null,'hidden-card');group.dataset.relationshipNatalLanes=lanes.join(' ');
+  group.append(node('h4',positionName(axis)+' context for '+(lanes.length===2?'both cues':lanes[0]==='warmth'?'the cooperation cue':'the adjustment cue')));
+  for(const [chart,row] of Object.entries(source)){
+   const label=chart.toUpperCase(),part=node('section');part.dataset.relationshipNatalChart=chart;
+   part.append(node('h5','Chart '+label+' / '+positionName(row.position)+' '+row.sign));
+   if(row.rules.length){
+    const list=node('ul');
+    for(const rule of row.rules){
+     const li=node('li',rule.participants.map(x=>positionName(x.position)+' '+x.sign).join(' / ')+': ');
+     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;li.append(link);list.append(li);
+    }
+    part.append(list);
+   }else part.append(node('p',row.withheld.length?'No matching natal relation in the confirmed positions.':'No matching natal relation at this sign on the same axis.','marker-lens'));
+   if(row.withheld.length)part.append(node('p','Unconfirmed natal positions: '+row.withheld.map(positionName).join(', ')+'.','marker-lens'));
+   group.append(part);
+  }
+  block.append(group);
+ }
+ const note=node('p',null,'marker-lens');
+ const lesson=node('a','Try this distinction in a worked example','theory-link');lesson.href='relationship-temperature.html#natal-precedent';note.append(lesson);block.append(note);return block;
+}
+
 function showRelationshipReading(view,temperature){
  const block=node('section',null,'relationship-reading');block.id='relationship-reading';
  const {examples,scope,context,contextPrompt,connection}=view;
@@ -3959,6 +3995,7 @@ function showRelationshipReading(view,temperature){
   'All '+scope.total+' position checks were available. The examples are not rankings, probabilities or a compatibility grade.','marker-lens'));
  const prompt=node('aside',null,'relationship-reading-prompt');prompt.dataset.relationshipPromptBasis=contextPrompt.basis;
  prompt.append(node('h3',context.label+': one question to ask'),node('p',contextPrompt.question));
+ const precedent=showNatalRelationshipPrecedent(view);if(precedent)block.append(precedent);
  block.append(prompt);return block;
 }
 
@@ -4750,6 +4787,8 @@ if(toolView==='relationship'){
   relationFields.dayRule.value=example.bDayRule??example.dayRule;
   const cue=node('p',example.lesson==='joint-clock-cues'?
    'Practice charts loaded with both birth times blank. Compare the charts, then open the question about possible cue counts. ':
+   example.lesson==='natal-precedent'?
+   'Practice charts loaded. Compare the charts, then open What is already present in either birth chart? ':
    example.lesson==='conditional-day-anchor'?
    'Chart A uses Late Rat and has no birth time. Compare the charts, then choose Chart B Day viewed from Chart A in the possible-role trace. ':
    example.lesson==='conditional-pairs'?
