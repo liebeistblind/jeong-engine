@@ -380,7 +380,18 @@ export function relationshipConditionalRoles(birthA,birthB,{direction,position}=
 /** Keep the exact rule and unordered sign pair together. The same structural
  * match may already belong to either birth chart, or be observable only across
  * the two charts. Unchecked birth signs are not evidence of novelty. */
-function relationshipPairOrigins(pairs,first,second){
+function possibleNatalPair(group,pillars){
+ const same=(a,b)=>a===group.signs[0]&&b===group.signs[1]||b===group.signs[0]&&a===group.signs[1];
+ const positions=Object.entries(pillars);
+ const matched=[];
+ for(let i=0;i<positions.length;i++)for(let j=i+1;j<positions.length;j++){
+  const [left,a]=positions[i],[right,b]=positions[j];
+  if(same(a[group.axis],b[group.axis]))matched.push([left,right]);
+ }
+ return matched;
+}
+
+function relationshipPairOrigins(pairs,first,second,birthInputs){
  const key=(axis,id,signs)=>JSON.stringify([axis,id,[...signs].sort()]);
  const charts={a:first,b:second};
  const indexes=Object.fromEntries(Object.entries(charts).map(([person,chart])=>{
@@ -394,6 +405,24 @@ function relationshipPairOrigins(pairs,first,second){
   return [person,byRule];
  }));
  const groups=new Map();
+ const chartsByPerson={a:first,b:second};
+ const clocks=new Map();
+ function withPossibleClocks(person,group){
+  const input=birthInputs[person];
+  if(input.birthTime)return null;
+  if(!clocks.has(person))clocks.set(person,natalClockCoverageFor(input));
+  const {charts,clockBasis}=clocks.get(person);
+  const known=chartsByPerson[person].positions;
+  if(!charts.length||charts.some(candidate=>known.some(({position,stem,branch})=>
+   (stem&&candidate[position].stem!==stem.stem)||(branch&&candidate[position].branch!==branch.branch))))return null;
+  const supported=charts.flatMap(candidate=>{
+   const positions=possibleNatalPair(group,candidate);
+   const pillars=Object.fromEntries(Object.entries(candidate).map(([position,pillar])=>[position,pillar.pillar]));
+   return positions.length?[{pillars,positions}]:[];
+  });
+  return {status:supported.length===charts.length?'all-modeled-charts':supported.length?'some-modeled-charts':'no-modeled-chart',
+   clockBasis,candidateCharts:charts.length,supported};
+ }
  for(const {aPosition,bPosition,...pair} of pairs)for(const axis of pairAxes){
   const {left,right,structural}=pair[axis];
   for(const rule of structural){
@@ -406,7 +435,8 @@ function relationshipPairOrigins(pairs,first,second){
   const natal=Object.fromEntries(Object.entries(charts).map(([person,chart])=>{
    const positions=indexes[person].get(id)??[];
    const unchecked=chart.positions.filter(position=>!position[group.axis]?.[group.axis]).map(position=>position.position);
-   return [person,{status:positions.length?'observed':unchecked.length?'unchecked':'not-observed',positions,unchecked}];
+   const possibility=positions.length||!unchecked.length?null:withPossibleClocks(person,group);
+   return [person,{status:positions.length?'observed':unchecked.length?'unchecked':'not-observed',positions,unchecked,possibility}];
   }));
   const known=['a','b'].filter(person=>natal[person].status==='observed');
   const complete=Object.values(natal).every(value=>value.status!=='unchecked');
@@ -429,7 +459,7 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
  })));
  const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a);
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,{a:birthA,b:birthB}),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
 }
 
 export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@2';
