@@ -1,6 +1,7 @@
 import {crossPairSharedPositions} from './relationship-shared-positions.mjs';
 
 export const RELATIONSHIP_TEMPERATURE_PROFILE='jeong-relationship-temperature@1';
+export const RELATIONSHIP_CUE_COVERAGE_PROFILE='jeong-pair-axis-cue-coverage@1';
 const warmth=new Set(['stem-combination','six-harmony','half-combination']);
 const adjustment=new Set(['stem-clash','six-clash','six-harm','six-break','mutual-punishment','self-punishment','punishment-pair']);
 
@@ -36,19 +37,24 @@ function mixedLocations(pairs){
 /** A reading aid for the rule pattern, not a measure of affection or relationship prospects. */
 export function relationshipTemperature(pairs){
  const groups={warmth:new Map(),adjustment:new Map()};
- let known=0;
+ const axesByLane={warmth:0,adjustment:0};
+ let known=0,bothAxes=0;
  for(const pair of pairs)for(const axis of ['stem','branch']){
   const row=pair[axis];
   if(row.status==='withheld')continue;
   known++;
+  const active=new Set();
   for(const {id,label} of row.structural){
    const lane=warmth.has(id)?'warmth':adjustment.has(id)?'adjustment':null;
    if(!lane)continue;
+   active.add(lane);
    const key=JSON.stringify([axis,id,...[row.left,row.right].sort()]);
    const entry=groups[lane].get(key)??{axis,id,label,signs:[row.left,row.right].sort(),positions:[]};
    entry.positions.push({a:pair.aPosition,b:pair.bPosition});
    groups[lane].set(key,entry);
   }
+  for(const lane of active)axesByLane[lane]++;
+  if(active.size===2)bothAxes++;
  }
  const total=pairs.length*2;
  const cues=Object.fromEntries(Object.entries(groups).map(([lane,map])=>[lane,[...map.values()]]));
@@ -57,5 +63,10 @@ export function relationshipTemperature(pairs){
   !complete?'unresolved':cues.warmth.length?'warm-cues':cues.adjustment.length?'adjustment-cues':'quiet';
  const locations=mixedLocations(pairs);
  const crossPairAnchors=locations.status==='different-position-pairs'?crossPairSharedPositions(cues):null;
- return {profile:RELATIONSHIP_TEMPERATURE_PROFILE,tone,complete,known,total,cues,mixedLocations:locations,crossPairAnchors};
+ const withheld=total-known;
+ // A withheld axis can contribute at most one in either lane. These are loose bounds, not joint possibilities.
+ const lane=count=>({confirmed:count,min:count,max:count+withheld});
+ const cueCoverage={profile:RELATIONSHIP_CUE_COVERAGE_PROFILE,known,total,withheld,
+  warmth:lane(axesByLane.warmth),adjustment:lane(axesByLane.adjustment),bothConfirmed:bothAxes};
+ return {profile:RELATIONSHIP_TEMPERATURE_PROFILE,tone,complete,known,total,cues,cueCoverage,mixedLocations:locations,crossPairAnchors};
 }

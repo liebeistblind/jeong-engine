@@ -94,3 +94,27 @@ test('Partial checked evidence preserves a confirmed shared pillar and distingui
  const same=analyzeRelationship({...a,birthTime:'10:10'},{...b,birthDate:'1994-05-10',birthTime:'10:10'}).temperature;
  assert.equal(same.mixedLocations.status,'co-located');assert.equal(same.crossPairAnchors,null);
 });
+
+test('Cue coverage counts each axis once per lane and leaves unresolved contribution as a bound',()=>{
+ const branch={left:'In',right:'Hae',structural:[match('six-harmony','Six harmony'),match('six-break','Six break'),match('six-break','Six break')]};
+ const r=relationshipTemperature([pair('year','month',branch),pair('hour','day',{status:'withheld'})]);
+ assert.deepEqual(r.cueCoverage,{
+  profile:'jeong-pair-axis-cue-coverage@1',known:3,total:4,withheld:1,
+  warmth:{confirmed:1,min:1,max:2},adjustment:{confirmed:1,min:1,max:2},bothConfirmed:1,
+ });
+ assert.equal(r.tone,'mixed');
+ assert.deepEqual(relationshipTemperature([pair('day','day',{left:'Myo',right:'Sin',structural:[]})]).cueCoverage.warmth,{confirmed:0,min:0,max:0});
+});
+
+test('Cue coverage is invariant under swapping charts and the bounds include sampled timed completions',()=>{
+ const a={birthDate:'2000-01-07',birthTime:'12:00',zone:'UTC',dayRule:'midnight'};
+ const b={...a,birthDate:'2000-01-17',birthTime:''};
+ const partial=analyzeRelationship(a,b).temperature.cueCoverage;
+ assert.deepEqual(partial,analyzeRelationship(b,a,'care').temperature.cueCoverage);
+ assert.deepEqual([partial.known,partial.withheld,partial.total],[24,8,32]);
+ for(const time of ['00:00','05:15','12:00','17:45','23:59']){
+  const known=analyzeRelationship(a,{...b,birthTime:time}).temperature.cueCoverage;
+  assert.equal(known.withheld,0);
+  for(const key of ['warmth','adjustment'])assert.ok(partial[key].min<=known[key].confirmed&&known[key].confirmed<=partial[key].max);
+ }
+});
