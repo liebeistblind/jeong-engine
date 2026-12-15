@@ -6,6 +6,10 @@ const result=document.getElementById('naming-result'),status=document.getElement
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const label=(text,field)=>{const group=el('label',text);group.append(field);return group;};
 const phases=['Wood','Fire','Earth','Metal','Water'];
+const meaningExamples=[
+ ['Wood','Growth or renewal'],['Fire','Warmth or expression'],['Earth','Stability or care'],
+ ['Metal','Clarity or precision'],['Water','Adaptability or depth'],
+];
 const pickers=new Map();
 function action(text){const button=el('button',text);button.type='button';return button;}
 function details(text){
@@ -15,6 +19,15 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  const part=el('fieldset');part.className='naming-part';part.append(el('legend',title[0].toUpperCase()+title.slice(1)));
  const advanced=details('Enter phonetics or compare pronunciations');
  const meaningFields=details('Add a meaning (optional)');
+ const meaningHint=el('small','Use a starting example or write your own. This uses your association, not a claim about the name’s origin.');
+ meaningHint.id=key+'-meaning-hint';
+ const meaningExample=el('select');meaningExample.setAttribute('aria-label','Use a meaning example');
+ meaningExample.setAttribute('aria-describedby',meaningHint.id);
+ meaningExample.append(el('option','Choose an example (optional)'));meaningExample.options[0].value='';
+ for(const [phase,description] of meaningExamples){
+  const option=el('option',description+' ('+phase+')');option.value=phase;meaningExample.append(option);
+ }
+ meaningFields.append(meaningHint,label('Use a meaning example',meaningExample));
  const rows=el('div');rows.className='naming-sound-rows';
  const add=action('Add a syllable'),remove=action('Remove last syllable');
  const buttons=el('div');buttons.className='naming-sound-actions';buttons.append(add,remove);
@@ -51,6 +64,14 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  const phase=el('select');phase.name=key+'-phase';
  for(const value of ['',...phases]){const option=el('option',value||'No phase selected');option.value=value;phase.append(option);}
  meaningFields.append(label('Phase you associate with that meaning',phase));
+ const meaningInput=meaningFields.querySelector('input');
+ meaningExample.addEventListener('change',()=>{
+  const found=meaningExamples.find(([key])=>key===meaningExample.value);
+  if(!found)return;
+  phase.value=found[0];meaningInput.value=found[1];
+  clearStaleResult();
+ });
+ for(const input of [meaningInput,phase])input.addEventListener('input',()=>{meaningExample.value='';});
  const parts=document.getElementById('naming-parts');
  if(key==='given')parts.append(part);
  else {
