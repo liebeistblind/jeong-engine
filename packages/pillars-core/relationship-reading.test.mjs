@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {analyzeRelationship} from './relationship-analysis.mjs';
+import {relationshipReading} from './relationship-reading.mjs';
+
+const a={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+const review=(b,lens='communication')=>relationshipReading(analyzeRelationship(a,b,lens));
+test('Two cues on the same checked branch remain together and keep the discussion prompt separate',()=>{
+ const r=review({...a,birthDate:'1994-05-10'},'collaboration');
+ assert.equal(r.connection,'same-axis');
+ assert.deepEqual([r.examples.warmth.id,r.examples.adjustment.id],['six-harmony','six-break']);
+ for(const item of Object.values(r.examples))assert.deepEqual([item.aPosition,item.bPosition,item.axis],['hour','day','branch']);
+ assert.equal(r.context.id,'collaboration');
+ assert.equal(r.scope.withheld,0);
+ assert.deepEqual(review({...a,birthDate:'1994-05-10'},'family').examples,r.examples);
+});
+
+test('Different axes do not become a single stem or branch cue',()=>{
+ const r=review({...a,birthDate:'1994-01-01'});
+ assert.equal(r.connection,'same-position-pair');
+ assert.notEqual(r.examples.warmth.axis,r.examples.adjustment.axis);
+ assert.deepEqual([r.examples.warmth.aPosition,r.examples.warmth.bPosition],['day','day']);
+});
+
+test('Unknown clocks remain withheld and no matching pattern generates no fictional headline',()=>{
+ const b={...a,birthDate:'1994-05-10',birthTime:''};
+ const r=review(b);
+ assert.deepEqual(r.scope.unresolvedClocks,['b']);
+ assert.ok(r.scope.withheld>0);
+ const quiet=relationshipReading({temperature:{cues:{warmth:[],adjustment:[]},mixedLocations:{atSameAxis:[],acrossAxes:[]},cueCoverage:r.scope},birthClocks:{a:{status:'resolved'},b:{status:'unknown-time'}},reflection:r.context});
+ assert.deepEqual(quiet.examples,{warmth:null,adjustment:null});
+});

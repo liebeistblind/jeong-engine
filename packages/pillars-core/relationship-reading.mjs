@@ -1,0 +1,48 @@
+export const RELATIONSHIP_READING_PROFILE='jeong-grounded-relationship-overview@1';
+
+const cuePrompts=Object.freeze({
+ 'stem-combination':'Name one decision or task that would benefit from working together.',
+ 'six-harmony':'Identify one expectation you both share instead of assuming it is understood.',
+ 'half-combination':'Check what extra support would help a shared plan work in practice.',
+ 'stem-clash':'Compare how each of you would start the same task before choosing an approach.',
+ 'six-clash':'Agree on what to do when your plans or preferred pace differ.',
+ 'six-harm':'Ask about a need that could be easy to miss rather than guessing it.',
+ 'six-break':'Name a small expectation that could become a repeated misunderstanding.',
+ 'mutual-punishment':'Notice which repeated response keeps the disagreement going.',
+ 'self-punishment':'Ask what each of you can do differently if the same pattern keeps returning.',
+ 'punishment-pair':'Agree on a way to interrupt a recurring disagreement without blaming the other person.',
+});
+const firstPositions=['day','month','hour','year'];
+const compare=(a,b)=>a===b?0:a<b?-1:1;
+const rank=row=>[row.aPosition,row.bPosition].filter(x=>x==='day').length*-1;
+const order=(a,b)=>rank(a)-rank(b)||
+ compare([firstPositions.indexOf(a.aPosition),firstPositions.indexOf(a.bPosition),a.axis,a.id].join(':'),
+         [firstPositions.indexOf(b.aPosition),firstPositions.indexOf(b.bPosition),b.axis,b.id].join(':'));
+const cite=(aPosition,bPosition,axis,signs,rule)=>({aPosition,bPosition,axis,signs,id:rule.id,label:rule.label,prompt:cuePrompts[rule.id]});
+
+/** Pick traceable illustrations, never the strongest matches or predictions. */
+export function relationshipReading({temperature,birthClocks,reflection}){
+ const selections={};
+ for(const lane of ['warmth','adjustment']){
+  const rows=temperature.cues[lane].flatMap(row=>row.positions.map(item=>cite(item.a,item.b,row.axis,row.signs,row)));
+  selections[lane]=rows.sort(order)[0]??null;
+ }
+ const mixed=temperature.mixedLocations;
+ const same=[...mixed.atSameAxis].sort(order)[0];
+ const cross=[...mixed.acrossAxes].sort(order)[0];
+ let connection='separate-or-single';
+ if(same){
+  for(const lane of ['warmth','adjustment'])selections[lane]=cite(same.aPosition,same.bPosition,same.axis,[same.signA,same.signB],same[lane][0]);
+  connection='same-axis';
+ }else if(cross){
+  for(const lane of ['warmth','adjustment']){
+   const side=[cross.stem,cross.branch].find(row=>row[lane].length);
+   if(side)selections[lane]=cite(cross.aPosition,cross.bPosition,side.axis,[side.signA,side.signB],side[lane][0]);
+  }
+  connection='same-position-pair';
+ }
+ const possible=Object.entries(birthClocks).filter(([,clock])=>clock?.status!=='resolved').map(([key])=>key);
+ const {known,total,withheld}=temperature.cueCoverage;
+ return {profile:RELATIONSHIP_READING_PROFILE,connection,examples:selections,context:reflection,
+  scope:{known,total,withheld,unresolvedClocks:possible}};
+}

@@ -2,6 +2,7 @@ import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBa
 import {reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
+import {relationshipReading} from './relationship-reading.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
@@ -2778,8 +2779,9 @@ function relationshipPairLink(a,b){
   const box=document.getElementById(target);
   if(!box)return;
   event.preventDefault();
-  const ancestor=box.parentElement.closest('details');
-  if(ancestor)ancestor.open=true;
+  for(let ancestor=box.parentElement.closest('details');ancestor;ancestor=ancestor.parentElement?.closest('details')){
+   ancestor.open=true;
+  }
   box.open=true;
   box.querySelector('summary').focus({preventScroll:true});
   box.scrollIntoView({block:'center'});
@@ -3140,6 +3142,34 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
  return details;
 }
 
+function showRelationshipReading(view){
+ const block=node('section',null,'relationship-reading');block.id='relationship-reading';
+ const {examples,scope,context,connection}=view;
+ const both=examples.warmth&&examples.adjustment;
+ const title=both?'Read the connection and the friction together':examples.warmth?'Start with what can work together':
+  examples.adjustment?'Start with what may need coordination':scope.withheld?'Some parts of this comparison are still open':'No lead pattern in the checks made';
+ block.append(node('h2',title),node('p',connection==='same-axis'?'The two examples come from the same pair of branches or stems. One does not cancel the other.':
+  connection==='same-position-pair'?'The same two pillars suggest different questions in their stems and branches.':
+  both?'The two examples come from different chart positions. Keep those situations separate.':
+  'Use this as a way to think about the relationship, not as a description of either person.'));
+ const cards=node('div',null,'relationship-reading-cards');
+ for(const [lane,label,empty] of [['warmth','Where cooperation may come easier','No cooperation cue in the confirmed checks.'],
+     ['adjustment','Where to leave room for adjustment','No adjustment cue in the confirmed checks.']]){
+  const item=examples[lane],card=node('section');card.dataset.relationshipReadingLane=lane;
+  card.append(node('h3',label),node('p',item?.prompt??empty));
+  if(item){
+   const basis=node('p',item.label+' · '+item.signs.join(' / ')+' · ','marker-lens');
+   basis.append(relationshipPairLink(item.aPosition,item.bPosition));card.append(basis);
+  }
+  cards.append(card);
+ }
+ block.append(cards,node('p',scope.withheld?scope.withheld+' of '+scope.total+
+  ' comparisons are withheld. Other cues may appear when birth-time information is available.':
+  'All '+scope.total+' position checks were available. The examples are not rankings, probabilities or a compatibility grade.','marker-lens'));
+ const prompt=node('aside',null,'relationship-reading-prompt');prompt.append(node('h3',context.label+': one question to ask'),node('p',context.prompt));
+ block.append(prompt);return block;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
@@ -3152,22 +3182,29 @@ relationshipForm.addEventListener('submit',event=>{
   if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
   const r=analyzeRelationship(a,b,raw.lens);
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Unconfirmed signs are withheld.';
-  relationshipResults.append(showRelationshipTemperature(r.temperature,a,b),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
+  const dedicated=toolView==='relationship';
+  const evidence=dedicated?node('details',null,'calendar-trace'):relationshipResults;
+  if(dedicated){
+   evidence.id='relationship-evidence-details';
+   evidence.append(node('summary','Show the calculation details'));
+   relationshipResults.append(showRelationshipReading(relationshipReading(r)),evidence);
+  }
+  evidence.append(showRelationshipTemperature(r.temperature,a,b),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
    node('p','These traditional labels describe calculated stem roles, not personality or likely events.','marker-lens'));
   const roleLesson=node('a','Compare the two role sources in a worked example','theory-link');
   roleLesson.href='relationship-temperature.html#day-role-sources';
-  const lessonLine=node('p');lessonLine.append(roleLesson);relationshipResults.append(lessonLine);
+  const lessonLine=node('p');lessonLine.append(roleLesson);evidence.append(lessonLine);
   const roles=r.pairs.find(p=>p.aPosition==='day'&&p.bPosition==='day');
-  relationshipResults.append(displayRelationshipPair(roles));
+  evidence.append(displayRelationshipPair(roles));
   const more=node('details',null,'tg-trace');
   more.append(node('summary','Explore the other 15 position pairs'));
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  relationshipResults.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
+  evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
   const possible=showConditionalRelationshipPair(a,b,r.pairs);
-  if(possible)relationshipResults.append(possible);
-  relationshipResults.append(more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
+  if(possible)evidence.append(possible);
+  evidence.append(more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 
