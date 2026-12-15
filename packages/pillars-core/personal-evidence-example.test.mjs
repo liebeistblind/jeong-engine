@@ -13,7 +13,15 @@ test('The synthetic evidence example runs offline through all three application 
  assert.equal(view.timing.after.tenGod,'direct-officer');
  assert.deepEqual(view.timing.after.rules,['six-clash']);
  assert.deepEqual(view.timing.addedSeasonalGroups,[{rule:'seasonal-meeting',signs:['Sa','O','Mi'],periodsThatSupplySigns:['daeun','wolun']}]);
+ assert.deepEqual(view.timing.firstDecadeCoverage,{
+  before:{state:'outside-modeled-period',reason:'before-first'},after:{state:'available',reason:null},
+ });
+ assert.equal(view.relationship.roleChange,'same-ten-god');
  assert.equal(view.relationship.roleBefore,view.relationship.roleAfter);
+ assert.deepEqual(view.dateSeasonalEdge,{
+  dates:['1901-02-04','1901-02-05'],coverage:'period-not-available',
+  uncheckedReason:'solar-cycle-range',checkedLaterRules:['punishment-pair'],
+ });
  assert.equal(view.relationship.signRuleBefore,'same-sign-and-rule');
  assert.equal(view.relationship.signRuleAfter,'no-supported-match');
  assert.equal(view.dateSelection[0].practicalFit,view.dateSelection[1].practicalFit);
