@@ -42,7 +42,15 @@ const ipchunOutlook=observationTime=>Object.freeze({
 });
 const dailyEcho=observationDate=>Object.freeze({...mixedCues,observationDate,lesson:'daily-exact-or-similar'});
 const dailyContextCutoff=observationDate=>Object.freeze({...mixedCues,observationDate,direction:'forward',lesson:'ilun-context-cutoff'});
+const pairedPersonalTiming=(birthDate,birthTime,dayRule,lesson='compare-two-observations')=>Object.freeze({
+ birthDate,birthTime,zone:'Asia/Seoul',dayRule,direction:'forward',
+ observationDate:'2024-07-05',observationTime:'12:00',observationZone:'Asia/Seoul',
+ comparisonDate:'2024-07-07',comparisonTime:'12:00',lesson,
+});
 const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles],
+ ['timing-personal-march-18',pairedPersonalTiming('1994-03-18','10:10','midnight')],
+ ['timing-personal-march-19',pairedPersonalTiming('1994-03-19','10:10','midnight')],
+ ['timing-personal-unknown-late-rat',pairedPersonalTiming('1994-03-18','','late-rat','timing-observations-unknown-clock')],
  ['timing-daily-similar-rule',dailyEcho('2026-06-03')],
  ['timing-daily-exact-repeat',dailyEcho('2024-07-18')],
  ['timing-cutoff-reading-change',dailyContextCutoff('2024-07-18')],
