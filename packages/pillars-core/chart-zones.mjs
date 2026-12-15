@@ -29,6 +29,7 @@ const raw=[
   ['Australia/Darwin','Darwin'],
   ['Australia/Perth','Perth'],
   ['Australia/Hobart','Hobart'],
+  ['Australia/Lord_Howe','Lord Howe Island'],
  ]],
  ['New Zealand',[['Pacific/Auckland','Auckland / Wellington'],['Pacific/Chatham','Chatham Islands']]],
  ['South Korea',[['Asia/Seoul','Seoul']]],

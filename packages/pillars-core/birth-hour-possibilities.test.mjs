@@ -48,3 +48,18 @@ test('With a declared longitude, sample bounds remain on the recorded clock',()=
  assert.equal(first.offsetSeconds,0);
  assert.equal(alt.occurrences,1440);
 });
+
+test('Lord Howe has a half-hour repeated window and a half-hour skipped window',()=>{
+ const zone='Australia/Lord_Howe';
+ // NSW daylight-saving rule: https://dcj.nsw.gov.au/about-us/daylight-saving.html
+ const fold=birthHourPossibilitiesFor(sample('2024-04-07',zone));
+ assert.deepEqual([fold.validLabels,fold.occurrences],[1440,1470]);
+ assert.deepEqual(all(fold).filter(row=>row.fold).map(row=>[row.first,row.last,row.offsetSeconds]),[
+  ['01:30','01:59',39600],['01:30','01:59',37800],
+ ]);
+ const gap=birthHourPossibilitiesFor(sample('2024-10-06',zone));
+ assert.deepEqual([gap.validLabels,gap.occurrences],[1410,1410]);
+ assert.ok(all(gap).every(row=>row.last<'02:00'||row.first>='02:30'));
+ assert.throws(()=>chart({...sample('2024-10-06',zone),birthTime:'02:15'}),/did not occur/);
+ assert.doesNotThrow(()=>chart({...sample('2024-10-06',zone),birthTime:'02:30'}));
+});
