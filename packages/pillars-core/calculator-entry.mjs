@@ -2440,7 +2440,7 @@ function renderContextualRolePairs(view,caption='Read Ten Gods alongside structu
  return panel;
 }
 
-function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities,dailyActivationExamples,contextualRolePairs){
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities,dailyActivationExamples,contextualRolePairs,ilunCivilObservation){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2475,7 +2475,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    details.append(note);
   }
   if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
-  if(level==='ilun')details.append(renderObservedIlunActivation(dailyActivation,dailyActivationPossibilities,dailyActivationExamples),renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow));
+  if(level==='ilun')details.append(renderObservedIlunActivation(dailyActivation,dailyActivationPossibilities,dailyActivationExamples),renderIlunOutlookTransitions(ilunTransitions,zone,ilunWindow,ilunCivilObservation));
   if(!row.emphases.length)details.append(node('p',withheld[row.status]??'No confirmed role interpretation at this observation.','marker-lens'));
   for(const item of row.emphases){
    const region=node('section');region.dataset.outlookEmphasis=item.id;
@@ -2860,12 +2860,38 @@ function renderIlunContextAtCutoff(view){
  block.append(sides,foot);return block;
 }
 
-function renderIlunOutlookTransitions(view,zone,window){
+function renderObservedIlunClockChange(view,zone){
+ if(!view)return null;
+ const section=node('section',null,'hidden-card');section.dataset.ilunCivilObservation=view.status;
+ section.append(node('h4','What the local clock actually did'),
+  node('p','The observed day sign is '+view.current+'. These checked instants are separate from the nominal day-rule label below.','marker-lens'));
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const list=node('ul');
+ for(const [key,label] of [['entered','Checked entry'],['next','Checked departure']]){
+  const actual=view[key],item=node('li',label+': ');item.dataset.actualIlunEndpoint=key;
+  if(actual){
+   const stamp=node('time',fmt.format(new Date(actual.utc)));stamp.dateTime=actual.utc;
+   item.append(stamp,', '+actual.name+' / '+actual.before.pillar+' to '+actual.after.pillar+'.');
+  }else item.append('Not verified in the nearby clock window.');
+  list.append(item);
+ }
+ section.append(list);
+ if(view.elapsedMs!==null){
+  const line=node('p','Elapsed between the checked entry and departure: '+(view.elapsedMs/60000)+' minutes.','marker-lens');
+  line.dataset.actualIlunElapsedMs=view.elapsedMs;section.append(line);
+ }
+ const guide=node('a','Compare the two midnights in St. John’s','theory-link');guide.href='ilun.html#repeated-clock-day-pillar';
+ const line=node('p');line.append(guide);section.append(line);return section;
+}
+
+function renderIlunOutlookTransitions(view,zone,window,ilunCivilObservation){
  const box=node('details',null,'tg-trace');box.dataset.ilunOutlook='true';
  const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
  const rule=view.next.dayRule==='late-rat'?'Late Rat (23:00)':'Midnight (00:00)';
  box.append(node('summary','How the day changes'),
   node('p','Using '+rule+' on the observation clock in '+zone+'. Birth longitude correction does not move this cutoff.','marker-lens'));
+ const witnessed=renderObservedIlunClockChange(ilunCivilObservation,zone);if(witnessed)box.append(witnessed);
  if(window){
   const hours=Math.floor(window.elapsedMs/3600000),minutes=Math.floor(window.elapsedMs/60000)%60,seconds=window.elapsedMs%60000/1000;
   const units=[[hours,'hour'],[minutes,'minute'],[seconds,'second']].filter(([n])=>n>0);
@@ -3671,7 +3697,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs),renderPersonalTimingComparison(birth,{date,time,fold,zone},requestedDirection),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone},requestedDirection),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
