@@ -1,7 +1,7 @@
 import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample} from './worked-calendar-examples.mjs';
-import {analyzeRelationship,relationshipPairPossibilities} from './relationship-analysis.mjs';
+import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
@@ -2816,7 +2816,37 @@ function showRelationshipCueCoverage(value){
  card.append(explain);return card;
 }
 
-function showRelationshipTemperature(value){
+function showJointRelationshipCues(a,b){
+ const detail=node('details',null,'tg-trace');detail.id='relationship-joint-cues';
+ const trigger=node('button','Compare counts together');trigger.type='button';
+ const result=node('div');result.setAttribute('aria-live','polite');
+ detail.append(node('summary','Which cue counts can occur together?'),
+  node('p','If a birth time is missing, each row below keeps one possible whole chart per person. It does not select a birth time, grade the relationship, or tell you how likely a row is.','marker-lens'),
+  trigger,result);
+ trigger.addEventListener('click',()=>{
+  try{
+   const view=relationshipCuePossibilities(a,b);
+   if(!view.outcomes.length){
+    result.append(node('p','The missing clock cannot be compared under these inputs. The confirmed cues above are unchanged.','marker-lens'));
+   }else{
+    result.append(node('p',view.status==='same-counts-for-all'?'Every checked clock combination gives these same counts.':'Each row is possible on its own. Do not combine the highest values from different rows.','marker-lens'));
+    const list=node('ul');
+    for(const row of view.outcomes){
+     const li=node('li',row.warmth+' warmth / '+row.adjustment+' adjustment ('+row.both+' counted in both)');
+     li.dataset.jointCueCounts=[row.warmth,row.adjustment,row.both].join('/');
+     list.append(li);
+    }
+    result.append(list);
+   }
+  }catch{
+   result.append(node('p','These counts could not be checked. The confirmed comparison above is unchanged.','marker-lens'));
+  }
+  trigger.disabled=true;
+ },{once:true});
+ return detail;
+}
+
+function showRelationshipTemperature(value,a,b){
  const card=node('section',null,'hidden-card');card.id='relationship-temperature-result';
  const title=node('h3','Relationship temperature');title.id='relationship-temperature-title';
  card.setAttribute('aria-labelledby',title.id);
@@ -2853,7 +2883,9 @@ function showRelationshipTemperature(value){
  details.append(node('p','A repeated pair is listed once with all its positions. Cues do not cancel one another.','marker-lens'));
  const mixed=showMixedRelationshipLocations(value.mixedLocations,value.crossPairAnchors);
  if(mixed)card.append(mixed);
- card.append(showRelationshipCueCoverage(value.cueCoverage),details);return card;
+ card.append(showRelationshipCueCoverage(value.cueCoverage));
+ if(!value.complete)card.append(showJointRelationshipCues(a,b));
+ card.append(details);return card;
 }
 
 function renderBranchGroupOrigins(origins){
@@ -3045,7 +3077,7 @@ relationshipForm.addEventListener('submit',event=>{
   if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
   const r=analyzeRelationship(a,b,raw.lens);
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Unconfirmed signs are withheld.';
-  relationshipResults.append(showRelationshipTemperature(r.temperature),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
+  relationshipResults.append(showRelationshipTemperature(r.temperature,a,b),node('h3','Day Stem roles in both directions'),displayRelationshipRoles(r.roles),
    node('p','These traditional labels describe calculated stem roles, not personality or likely events.','marker-lens'));
   const roleLesson=node('a','Compare the two role sources in a worked example','theory-link');
   roleLesson.href='relationship-temperature.html#day-role-sources';
