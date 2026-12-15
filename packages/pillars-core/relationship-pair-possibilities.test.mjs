@@ -98,3 +98,12 @@ test('Each displayed example reproduces its whole conditional pattern using real
  }
  assert.deepEqual(relationshipPairPossibilities(a,b,positions).examples,p.examples);
 });
+test('Pattern coverage separates rules that are merely possible from absent matches and missing coverage',()=>{
+ const found=relationshipPairPossibilities(a,b,positions);
+ assert.deepEqual(found.ruleCoverage.stem.every,[]);
+ assert.deepEqual(found.ruleCoverage.stem.some.map(({id,patterns})=>[id,patterns]),[['stem-clash',1],['stem-combination',1]]);
+ assert.ok(found.ruleCoverage.branch.some.some(row=>row.id==='six-harmony'));
+ const none=relationshipPairPossibilities({birthDate:'1996-03-05',zone,dayRule:'late-rat'},b,{aPosition:'day',bPosition:'day'});
+ assert.deepEqual(none.ruleCoverage,{stem:{every:[],some:[]},branch:{every:[],some:[]}});
+ assert.equal('ruleCoverage' in relationshipPairPossibilities({...a,birthLongitude:0},b,positions),false);
+});

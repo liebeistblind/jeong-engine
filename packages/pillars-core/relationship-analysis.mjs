@@ -298,7 +298,18 @@ export function relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition
  }
  const patterns=[...results.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,pattern])=>pattern);
  const outcomes=patterns.map(({result})=>result),examples=patterns.map(({example})=>example);
- return {...base,status:outcomes.length===1?'same-pattern-for-all':'multiple-patterns',outcomes,examples};
+ const ruleCoverage=Object.fromEntries(pairAxes.map(axis=>{
+  const rules=new Map();
+  for(const pattern of outcomes)for(const rule of pattern[axis]){
+   const entry=rules.get(rule.id)??{...rule,patterns:0};
+   entry.patterns++;rules.set(rule.id,entry);
+  }
+  return [axis,{
+   every:[...rules.values()].filter(rule=>rule.patterns===outcomes.length),
+   some:[...rules.values()].filter(rule=>rule.patterns<outcomes.length),
+  }];
+ }));
+ return {...base,status:outcomes.length===1?'same-pattern-for-all':'multiple-patterns',outcomes,examples,ruleCoverage};
 }
 
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */

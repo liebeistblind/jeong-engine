@@ -3548,6 +3548,20 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
    status.textContent=result.status==='same-pattern-for-all'?
     'One visible structural pattern is consistent across the supported clocks. The pair still contains an unsettled sign.':
     'Possible visible structural patterns for this pair: '+result.outcomes.length+'. These are not probabilities.';
+   const coverage=node('div',null,'date-field-grid');
+   for(const axis of ['stem','branch']){
+    const summary=node('section');summary.dataset.conditionalPairCoverage=axis;
+    summary.append(node('h5',positionName(axis)+' rules across patterns'));
+    const {every,some}=result.ruleCoverage[axis];
+    if(!every.length&&!some.length)summary.append(node('p','No supported match in any candidate pattern.','marker-lens'));
+    for(const [key,label,rules] of [['every','In every candidate pattern',every],['some','In some candidate patterns',some]]){
+     if(!rules.length)continue;
+     const line=node('p',label+': '+rules.map(rule=>rule.label).join(', ')+'.','marker-lens');
+     line.dataset.conditionalCoverageScope=key;summary.append(line);
+    }
+    coverage.append(summary);
+   }
+   body.append(coverage);
    const list=node('ul');
    for(const [index,row] of result.outcomes.entries()){
     const item=node('li');item.dataset.conditionalPairPattern=String(index+1);
