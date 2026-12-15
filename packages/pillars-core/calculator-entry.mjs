@@ -2399,6 +2399,19 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
   }
   everyday.append(list);
  }else everyday.append(node('p','No exact repeat in the checked signs.'));
+ if(echoes.differentPairs.length){
+  const list=node('ul');
+  everyday.append(node('h5','Same rule at the same birth position, different sign'),
+   node('p','These pairs are checked separately. They do not repeat the exact daily pairing.','marker-lens'));
+  for(const row of echoes.differentPairs){
+   const item=node('li');item.dataset.dailyStructuralDifferent=row.id;
+   const link=node('a',row.label,'theory-link');link.href='natal-interactions.html#'+row.id;
+   item.append(positionName(row.position)+' '+row.axis+': ',link,'; Ilun pairs '+row.natal+' with '+row.observed+'. '+
+    row.alternatives.map(alt=>alt.levels.map(level=>timingLabels[level]).join(' and ')+' pairs '+row.natal+' with '+alt.observed+'.').join(' '));
+   list.append(item);
+  }
+  everyday.append(list);
+ }
  if(echoes.dailyWithheld)everyday.append(node('p','Some daily positions were not checked.','marker-lens'));
  if(echoes.withheldLevels.length)everyday.append(node('p','Some evidence is unavailable in: '+
   echoes.withheldLevels.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));

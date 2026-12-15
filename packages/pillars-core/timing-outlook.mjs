@@ -138,19 +138,25 @@ function returningThemes(at){
 function dailyStructuralEchoes(at){
  const kinds=['coordination','adjustment'];
  const evidence=row=>kinds.flatMap(lane=>row.structure?.[lane]??[]);
- const key=row=>JSON.stringify([row.position,row.axis,row.natal,row.observed,row.id]);
+ const familyKey=row=>JSON.stringify([row.position,row.axis,row.natal,row.id]);
  const longer=new Map();
  const horizons=levels.slice(0,-1);
  for(const level of horizons)for(const row of evidence(at[level])){
-  const group=longer.get(key(row))??new Set();
-  group.add(level);longer.set(key(row),group);
+  const key=familyKey(row),group=longer.get(key)??new Map();
+  const atSign=group.get(row.observed)??new Set();
+  atSign.add(level);group.set(row.observed,atSign);longer.set(key,group);
  }
- const matches=[];
+ const matches=[],differentPairs=[];
  for(const row of evidence(at.ilun)){
-  const horizons=longer.get(key(row));
-  if(horizons)matches.push({...row,levels:[...horizons]});
+  const group=longer.get(familyKey(row));
+  if(!group)continue;
+  const exact=group.get(row.observed);
+  if(exact)matches.push({...row,levels:[...exact]});
+  const alternatives=[...group].filter(([sign])=>sign!==row.observed)
+   .map(([observed,levels])=>({observed,levels:[...levels]}));
+  if(alternatives.length)differentPairs.push({...row,alternatives});
  }
- return {matches,withheldLevels:horizons.filter(level=>!at[level].structure||at[level].structure.withheld>0),
+ return {matches,differentPairs,withheldLevels:horizons.filter(level=>!at[level].structure||at[level].structure.withheld>0),
   dailyWithheld:!at.ilun.structure||at.ilun.structure.withheld>0};
 }
 

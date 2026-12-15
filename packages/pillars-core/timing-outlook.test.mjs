@@ -104,3 +104,16 @@ test('Illuminating a daily match does not invent a repeat from a different natal
  const noExactPair=source().outlook.dailyStructuralEchoes;
  assert.deepEqual(noExactPair.matches,[]);
 });
+
+test('One natal position can carry the same daily and monthly rule through different signs, not an exact repeat',()=>{
+ const observation={date:'2026-06-03',time:'12:00'};
+ const sample={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'};
+ for(const birthTime of ['10:10','']){
+  const {matches,differentPairs}=analyzeTimingLayers({...sample,birthTime},observation).outlook.dailyStructuralEchoes;
+  assert.deepEqual(matches,[]);
+  assert.deepEqual(differentPairs.map(({position,axis,natal,observed,id,alternatives})=>
+   [position,axis,natal,observed,id,alternatives]),[
+    ['year','branch','In','Sin','punishment-pair',[{observed:'Sa',levels:['wolun']}]],
+  ]);
+ }
+});
