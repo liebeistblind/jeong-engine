@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.112.0 - Start Naming with the birth chart and make comparisons traceable
+
+- Calculate a Korean Saju birth chart before comparing a name. Name-only practice remains separate. Compare declared sound and meaning phases with the confirmed Day Stem and Month Branch, and distinguish visible signs from hidden-stem evidence and Month rooting. Do not infer overall strength or choose a favorable element.
+- Compare an alternative pronunciation against the same chart. Keep up to three candidate names together for that chart without storing birth data. Show which recorded sound and meaning phases they share or differ on. A separate worked example shows the same name on two different charts without changing the personal form.
+- In Relationship, open one reproducible pair of signs for a supported joint count and inspect the contributing sign comparisons. The worked second-clock lesson can load two fictional charts while leaving both birth times blank.
+- In Date selection, show both offsets for a repeated local start or finish. With a selected start, show how each possible finish changes elapsed time, including a finish that would precede it. Do not choose an occurrence or infer availability.
+- In Timing, open one reproducible missing-sign example for each possible Ilun count when the birth Hour is unknown. Keep the confirmed comparisons separate and never select a birth time.
+
 ## 0.111.0 - Show possible daily counts and make the tools easier to try
 
 - In Timing, show the daily activation count at the selected observation. For an unknown civil birth hour, distinguish confirmed matches from the exact modeled totals across possible birth charts, without selecting a time or a total. Replay a case where two days have the same count but different evidence, and a case where possible totals are narrower than the arithmetic bounds.
