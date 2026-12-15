@@ -3134,14 +3134,18 @@ dateReviewForm.elements.zone.replaceChildren(...[...form.elements.zone.children]
 dateReviewForm.elements.viewerZone.append(...[...dateReviewForm.elements.zone.children].map(o=>o.cloneNode(true)));
 for(const option of dateReviewForm.elements.viewerZone.querySelectorAll('[selected]'))option.removeAttribute('selected');
 dateReviewForm.elements.viewerZone.value='';
-function syncViewerStartWindow(){
+function syncViewerWindows(){
  const available=!!dateReviewForm.elements.viewerZone.value;
  const detail=get('date-viewer-start-window');detail.hidden=!available;
  for(const key of ['viewerStartFrom','viewerStartUntil'])dateReviewForm.elements[key].disabled=!available;
+ const canCheckEnd=available&&!!dateReviewForm.elements.windowEnd.value;
+ get('date-viewer-end-window').hidden=!canCheckEnd;
+ for(const key of ['viewerEndFrom','viewerEndUntil'])dateReviewForm.elements[key].disabled=!canCheckEnd;
 }
-dateReviewForm.elements.viewerZone.addEventListener('change',syncViewerStartWindow);
-dateReviewForm.addEventListener('reset',()=>queueMicrotask(syncViewerStartWindow));
-syncViewerStartWindow();
+dateReviewForm.elements.viewerZone.addEventListener('change',syncViewerWindows);
+dateReviewForm.elements.windowEnd.addEventListener('input',syncViewerWindows);
+dateReviewForm.addEventListener('reset',()=>queueMicrotask(syncViewerWindows));
+syncViewerWindows();
 let dateReviewZoneIsSeparate=false;
 dateReviewForm.elements.zone.addEventListener('change',()=>{dateReviewZoneIsSeparate=true;});
 const dateReviewReasons={
@@ -3272,12 +3276,15 @@ function datePlanSummary(r){
   threshold.append(' ',example);wrap.append(threshold);
  }
  const startMismatch=row=>row.viewerStartFit?.status==='outside-start-window';
- const preferred=r.rows.filter(row=>row.fit.status==='preferred-fit'&&!startMismatch(row));
- const available=r.rows.filter(row=>row.fit.status==='possible'&&!startMismatch(row));
+ const endMismatch=row=>row.viewerEndFit?.status==='outside-end-window';
+ const secondZoneMismatch=row=>startMismatch(row)||endMismatch(row);
+ const preferred=r.rows.filter(row=>row.fit.status==='preferred-fit'&&!secondZoneMismatch(row));
+ const available=r.rows.filter(row=>row.fit.status==='possible'&&!secondZoneMismatch(row));
  const clock=r.rows.filter(row=>row.fit.status==='confirm-clock').length;
  const outside=r.rows.filter(row=>row.fit.status==='outside-plan').length;
  const countText=[preferred.length+' match your preferences',available.length+' other workable',clock+' need a time check',outside+' outside your plan'];
  if(r.clock.viewerStartWindow)countText.push(r.rows.filter(row=>['preferred-fit','possible'].includes(row.fit.status)&&startMismatch(row)).length+' start outside the second-zone window');
+ if(r.clock.viewerEndWindow)countText.push(r.rows.filter(row=>['preferred-fit','possible'].includes(row.fit.status)&&endMismatch(row)).length+' end outside the second-zone window');
  wrap.append(node('p',countText.join(' · '),'marker-lens'));
  const mixed=preferred.length>0&&available.length>0;
  for(const [heading,picks,isPreferred] of [
@@ -3349,6 +3356,15 @@ function showViewerDateClock(clock,row){
   study.href='date-review-guide.html#second-zone-start-window';
   section.append(check,study);
  }
+ if(clock.viewerEndWindow&&row.viewerEndFit){
+  const w=clock.viewerEndWindow,status=row.viewerEndFit.status;
+  const check=node('p',status==='inside-end-window'?'The end fits the second-zone window.':
+   status==='outside-end-window'?'The end is outside the second-zone window.':'Second-zone end not confirmed.');
+  check.dataset.viewerEndFit=status;
+  check.append(' Local finishes: '+w.from+' to before '+w.until+(w.overnight?' (overnight).':'.')+
+   ' This checks only the end, not the time in between.');
+  section.append(check);
+ }
  const example=node('a','See why the local date or offset can change','theory-link');
  example.href='date-review-guide.html#second-time-zone';
  const help=node('p',row.viewerStartFit?'Date rules and the organizer’s availability still use '+clock.zone+'. ':'For coordination only. Date rules and availability still use '+clock.zone+'. ');
@@ -3380,8 +3396,11 @@ dateReviewForm.addEventListener('submit',event=>{
   for(const row of r.rows){
    const detail=node('details',null,'tg-trace date-review-day');
    detail.dataset.dateReview=row.date;detail.id='date-plan-'+row.date;
-   const label=row.viewerStartFit?.status==='outside-start-window'&&['preferred-fit','possible'].includes(row.fit.status)
-    ?'Outside the second-zone start window':dateFitLabels[row.fit.status];
+   const startOutside=row.viewerStartFit?.status==='outside-start-window';
+   const endOutside=row.viewerEndFit?.status==='outside-end-window';
+   const label=['preferred-fit','possible'].includes(row.fit.status)&&(startOutside||endOutside)
+    ?'Outside the second-zone '+(startOutside&&endOutside?'start and end windows':startOutside?'start window':'end window')
+    :dateFitLabels[row.fit.status];
    const suffix=' · '+label;
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
    detail.append(dateFitTrace(row));
