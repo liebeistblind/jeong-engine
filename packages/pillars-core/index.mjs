@@ -521,7 +521,7 @@ function unknownDaeunObservation(birth,observationUtc){
  return {birthDate,zone,at};
 }
 
-function walkDaeunBirthMinutes({birthDate,zone,at},directions,read){
+function walkDaeunBirthMinutes({birthDate,zone,at},directions,read,secondAt=null){
  const cache=new Map();
  let solar,occurrences=0;
  for(let minute=0;minute<1440;minute++){
@@ -536,12 +536,16 @@ function walkDaeunBirthMinutes({birthDate,zone,at},directions,read){
      [direction,daeunPillarsFrom(month,direction==='forward'?1:-1)]))};
     cache.set(solar.prev.at,anchor);
    }
-   const age=(at-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
    const values=Object.fromEntries(directions.map(direction=>{
     const term=direction==='forward'?solar.next:solar.prev;
-    const modeled=age<0?{status:'before-birth',order:null,pillar:null}:
-     daeunPeriodAtAge({periods:daeunAgeTrack(anchor.sequences[direction],daeunStartAge(term,birthUtc))},age);
-    return [direction,{modeled,status:modeled.status,order:modeled.order,pillar:modeled.pillar?.pillar??null}];
+    const periods=daeunAgeTrack(anchor.sequences[direction],daeunStartAge(term,birthUtc));
+    const outcome=instant=>{
+     const age=(instant-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
+     const modeled=age<0?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtAge({periods},age);
+     return {modeled,status:modeled.status,order:modeled.order,pillar:modeled.pillar?.pillar??null};
+    };
+    const first=outcome(at);
+    return [direction,secondAt===null?first:{...first,later:outcome(secondAt)}];
    }));
    read(anchor.month,values,birthUtc);occurrences++;
   }
@@ -575,6 +579,27 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
  const options=[...rows.values()].sort((a,b)=>rank.indexOf(a.status)-rank.indexOf(b.status)||
   (a.order??0)-(b.order??0)||a.month.localeCompare(b.month));
  return {profile:DAEUN_PROFILE,direction,observationUtc,occurrences,options,
+  status:options.length===0?'no-supported-clock':options.length===1?'same-modeled-outcome':'multiple-modeled-outcomes'};
+}
+
+/** Pair outcomes only when a single feasible civil birth clock supplies both.
+ * The number of sampled occurrences measures coverage, not probability. */
+export function compareDaeunObservationPossibilities(birth,firstUtc,laterUtc,direction){
+ if(!['forward','reverse'].includes(direction))fail('Choose one Daeun direction.');
+ const first=unknownDaeunObservation(birth,firstUtc);
+ if(!first)return null;
+ const later=unknownDaeunObservation(birth,laterUtc);
+ if(first.at>later.at)fail('Choose the earlier observation first.');
+ const grouped=new Map(),summarize=({status,order,pillar})=>({status,order,pillar});
+ const occurrences=walkDaeunBirthMinutes(first,[direction],(month,values)=>{
+  const entry=values[direction];
+  const row={month,first:summarize(entry),later:summarize(entry.later)};
+  const key=JSON.stringify(row);
+  if(!grouped.has(key))grouped.set(key,{...row,occurrences:0});
+  grouped.get(key).occurrences++;
+ },later.at);
+ const options=[...grouped.values()];
+ return {profile:'kr-daeun-paired-civil-observations@1',direction,firstUtc,laterUtc,occurrences,options,
   status:options.length===0?'no-supported-clock':options.length===1?'same-modeled-outcome':'multiple-modeled-outcomes'};
 }
 
