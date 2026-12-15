@@ -2101,6 +2101,71 @@ function renderObservedDaeunGroups(view){
  return details;
 }
 
+function renderTimingOutlook(view,zone){
+ const box=node('section',null,'hidden-card');box.id='timing-outlook';
+ box.append(node('h3','Timing outlook at the observation'),
+  node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
+ const names={daeun:'Daeun · Decade',seun:'Seun · Year',wolun:'Wolun · Month',ilun:'Ilun · Day'};
+ const withheld={'not-selected':'No Daeun direction selected.','birth-time-required':'An active decade cannot be assigned without a resolved birth time.',
+  'before-birth':'Before the recorded birth.','not-started':'Before the modeled first decade.','after-modeled-range':'Beyond the modeled decade range.',
+  'ambiguous-day-stem':'Birth Day Stem differs across possible clocks.','unknown-day-stem':'Birth Day Stem unavailable.'};
+ const structural={mixed:'Coordination and adjustment cues both appear; one does not cancel the other.',
+  'coordination-only':'Some pairings suggest looking for coordination. This does not promise an easier period.',
+  'adjustment-only':'Some pairings suggest reviewing how to respond to change. This does not predict a setback.',
+  'neither-in-checked-signs':'No coordination or adjustment cues among the checked signs. That is not evidence of a clear or safe period.',
+  withheld:'No confirmed birth signs are available for these structural checks.'};
+ const fmt=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
+ for(const [level,row] of Object.entries(view.at)){
+  const details=node('details',null,'tg-trace');details.dataset.outlookLevel=level;
+  const title=names[level]+(row.pillar?' · '+row.pillar.pillar:'');
+  const lead=row.emphases.length?': '+row.emphases.map(x=>x.label).join(' / '):'';
+  details.append(node('summary',title+lead),node('p',row.horizon,'marker-lens'));
+  if(row.bounds?.startUtc){
+   const show=value=>fmt.format(new Date(value));
+   details.append(node('p',(level==='daeun'?'Modeled active decade: ':'Solar interval: ')+show(row.bounds.startUtc)+' to '+show(row.bounds.endExclusiveUtc)+' (end excluded).','marker-lens'));
+  }
+  if(!row.emphases.length)details.append(node('p',withheld[row.status]??'No confirmed role interpretation at this observation.','marker-lens'));
+  for(const item of row.emphases){
+   const region=node('section');region.dataset.outlookEmphasis=item.id;
+   const basis=node('p',null,'marker-lens');
+   item.basis.forEach((role,i)=>{
+    if(i)basis.append('; ');
+    const link=node('a',role.role,'theory-link');link.href='ten-gods.html#'+role.roleId;
+    basis.append((role.slot==='visible'?'Visible stem ':'Principal hidden stem ')+role.observedStem+' · ',link);
+   });
+   region.append(node('h4',item.label),node('p',item.opportunity),node('p',item.caution),basis);
+   details.append(region);
+  }
+  if(row.structure){
+   const trace=node('details',null,'tg-trace');trace.dataset.outlookStructure=row.structure.pattern;
+   trace.append(node('summary','Where the structural cues come from'),
+    node('p',structural[row.structure.pattern]),node('p',row.structure.checked+' birth-sign checks resolved; '+row.structure.withheld+' withheld.','marker-lens'));
+   for(const [group,label] of [['coordination','Coordination'],['adjustment','Adjustment'],['other','Other rule evidence']]){
+    const list=node('ul');
+    for(const match of row.structure[group]){
+     const link=node('a',match.label,'theory-link');link.href='natal-interactions.html#'+match.id;
+     const li=node('li');li.append(positionName(match.position)+' '+match.axis+' · '+match.natal+' / '+match.observed+': ',link);list.append(li);
+    }
+    if(list.children.length)trace.append(node('h4',label),list);
+   }
+   details.append(trace);
+  }
+  box.append(details);
+ }
+ const contrasts=node('details',null,'tg-trace');
+ contrasts.append(node('summary','What carries into the shorter period?'));
+ const labels={decadeToYear:'Decade to year',yearToMonth:'Year to month',monthToDay:'Month to day'};
+ const language={'same-role':'same role carries through','same-direction-different-role':'same phase direction, different role','different-direction':'the shorter period brings a different emphasis'};
+ for(const [key,rows] of Object.entries(view.comparisons)){
+  contrasts.append(node('h4',labels[key]));
+  if(!rows.length){contrasts.append(node('p','No comparable confirmed role slots.','marker-lens'));continue;}
+  const list=node('ul');
+  for(const row of rows)list.append(node('li',(row.slot==='visible'?'Visible stem':'Principal hidden stem')+': '+row.first.role+' → '+row.second.role+'; '+language[row.pattern]+'.'));
+  contrasts.append(list);
+ }
+ box.append(contrasts);return box;
+}
+
 function renderLongFlow(view){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
@@ -2370,7 +2435,7 @@ analysisForm.addEventListener('submit',event=>{
    if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone),pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));
