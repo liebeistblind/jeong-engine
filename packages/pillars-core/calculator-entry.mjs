@@ -1,5 +1,6 @@
 import { chart,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
+import {workedCalendarExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities} from './relationship-analysis.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
@@ -3278,7 +3279,27 @@ function syncCalendarInput(){
  get('birth-lunar-options').hidden=!lunar;
  get('birth-lunar-leap').disabled=!lunar;
 }
+function loadWorkedCalendarExample(){
+ const example=workedCalendarExample(location.search);
+ if(!example)return;
+ get('birth-calendar').value=example.calendar;
+ get('birth-date').value=example.date;
+ get('birth-time').value=example.time;
+ get('birth-lunar-leap').checked=false;
+ form.elements.zone.value='Asia/Seoul';
+ form.elements.dayRule.value='midnight';
+ form.elements.fold.value='';
+ form.elements.birthLongitude.value='';
+ const cue=node('p','Worked 2027 calendar example loaded. You can edit these sample inputs.','marker-lens');
+ cue.id='worked-calendar-example';
+ const link=node('a','Return to the comparison','theory-link');
+ link.href='seun.html#korean-new-year-2027';
+ cue.append(' ',link);
+ form.prepend(cue);
+ form.addEventListener('input',()=>{cue.hidden=true;},{once:true});
+}
 get('birth-calendar').addEventListener('change',syncCalendarInput);
+loadWorkedCalendarExample();
 syncCalendarInput();
 form.addEventListener('submit',event=>{event.preventDefault();update();});
 form.querySelector('button[type="submit"]').disabled=false;
