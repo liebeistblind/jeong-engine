@@ -1,4 +1,4 @@
-import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -3429,6 +3429,25 @@ function describeComparisonPeriod(record,pillar){
  return pillar??missingComparisonPeriod[record.reason]??'active period unavailable';
 }
 
+function renderPairedConditionalDecades(birth,view,direction){
+ if(birth.birthTime||!['forward','reverse'].includes(direction))return null;
+ const joint=compareDaeunObservationPossibilities(birth,view.before.utc,view.after.utc,direction);
+ if(!joint?.options.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.pairedConditionalDecades='';
+ panel.append(node('summary','Possible decades across both dates without a birth time'),
+  node('p','Each row comes from the same possible birth clock on both dates. It is not a selected clock, a confirmed decade or a probability.','marker-lens'));
+ const label=outcome=>outcome.status==='active'?'decade '+outcome.order+', '+outcome.pillar:
+  describeComparisonPeriod({reason:outcome.status},null);
+ const entries=node('ul');
+ for(const row of joint.options){
+  const item=node('li',row.month+' birth month: first '+label(row.first)+'; later '+label(row.later)+'.');
+  item.dataset.pairedDecadeFirst=row.first.order??row.first.status;
+  item.dataset.pairedDecadeLater=row.later.order??row.later.status;
+  entries.append(item);
+ }
+ panel.append(entries);return panel;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -3475,7 +3494,10 @@ function renderPersonalTimingComparison(birth,baseline,direction){
     list.append(line);
    }
    const backdrop=node('section',null,'hidden-card');backdrop.append(node('h4','What changed on the calendar?'),list,
-    renderPersonalTimingCutovers(view.cutovers,baseline.zone));results.append(backdrop);
+    renderPersonalTimingCutovers(view.cutovers,baseline.zone));
+   const conditional=renderPairedConditionalDecades(birth,view,direction);
+   if(conditional)backdrop.append(conditional);
+   results.append(backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
