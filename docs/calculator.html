@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="An open English Four Pillars calculator: year, month, day, hour, Yin–Yang and Five Phases."><title>Pillars Calculator | Jeong Engine</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="calculator.css?v=6db81a84aab5"><link rel="icon" href="mark.svg" type="image/svg+xml"><script src="calculator.bundle.js?v=d29e24fbee14" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="An open English Four Pillars calculator: year, month, day, hour, Yin–Yang and Five Phases."><title>Pillars Calculator | Jeong Engine</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="calculator.css?v=dab1bf919dfa"><link rel="icon" href="mark.svg" type="image/svg+xml"><script src="calculator.bundle.js?v=d29e24fbee14" defer></script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site wrap"><a class="brand" href="./"><span class="seal" aria-hidden="true">J</span> Jeong Engine</a><nav aria-label="Main"><a href="calculator.html" aria-current="page">Calculator</a><a href="relationship.html">Relationship</a><a href="date-selection.html">Date selection</a><a href="naming.html">Naming</a><a href="theory.html">Theory</a><a href="library.html">Library</a></nav></header>
 <main id="main" class="wrap studio">
 <section class="calc-intro"><p class="kicker"><span id="core-version">CORE 0.106.0</span> / CALENDAR &amp; RULE TRACES</p><h1>Four Pillars <em>Calculator.</em></h1><p>Convert a Gregorian or Korean lunar birth date into four calendrical pillars, then see the Yin–Yang and Five Phase distribution of the visible signs. Hidden Stems appear in a separate layer below the visible counts. It does not interpret a person or predict events.</p></section>
@@ -60,24 +60,41 @@
 <summary>Taegil: choose dates that fit your plan</summary>
 <p>Find dates with fewer scheduling obstacles for your purpose. Your constraints and preferences come first; traditional timing is an optional, separate check. <a href="date-review-guide.html">See worked examples</a>.</p>
 <form id="date-review-form" class="endpoint-controls analysis-controls">
+<fieldset class="date-fieldset"><legend>Date range and clock</legend>
+<div class="date-field-grid">
 <label>First date <input name="start" type="date" min="1901-01-01" max="2099-12-31" required></label>
 <label>Last date <input name="end" type="date" min="1901-01-01" max="2099-12-31" required></label>
-<label>Candidate clock time <input name="time" type="time"><small>Blank means local noon on each date.</small></label>
-<label>Window end time (optional) <input name="windowEnd" type="time"><small>If the clock repeats, choose each occurrence below.</small></label>
-<label>End date for the window <select name="endDayOffset"><option value="0">Same local date</option><option value="1">Following local date</option></select></label>
-<label>Minimum duration in minutes (optional) <input name="minimumMinutes" type="number" inputmode="numeric" min="1" max="1440" step="1"><small>Enter both times to check how many minutes actually pass.</small></label>
 <label>Candidate time zone <select name="zone" required></select></label>
-<label>Also show time in (optional) <select name="viewerZone"><option value="">No second time zone</option></select><small>Enter a start time to show the same instant in another time zone.</small></label>
+<label>Start time (optional) <input name="time" type="time"><small>Leave blank to compare at local noon.</small></label>
+</div>
+</fieldset>
+<details id="date-time-options" class="date-form-options"><summary>Time, duration and other zones</summary>
+<div class="date-field-grid">
+<label>End time (optional) <input name="windowEnd" type="time"><small>If the clock repeats, choose each occurrence below.</small></label>
+<label>When the window ends <select name="endDayOffset"><option value="0">Same local date</option><option value="1">Following local date</option></select></label>
+<label>Minimum minutes (optional) <input name="minimumMinutes" type="number" inputmode="numeric" min="1" max="1440" step="1"><small>Enter both times to check how many minutes actually pass.</small></label>
+<label>Show a second time zone <select name="viewerZone"><option value="">None</option></select><small>Enter a start time to show the same instant in another time zone.</small></label>
+<label>Repeated start time <select name="fold"><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label>
+<label>Repeated end time <select name="endFold"><option value="inherit">Use start setting</option><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label>
 <details id="date-viewer-start-window" class="date-ready-clock" hidden><summary>Check a start-time window in the second zone (optional)</summary><label>Earliest local start <input type="time" name="viewerStartFrom" disabled></label><label>Start before <input type="time" name="viewerStartUntil" disabled><small>Use an earlier end bound for an overnight window. This checks the start only, not the whole event.</small></label></details>
 <details id="date-viewer-end-window" class="date-ready-clock" hidden><summary>Check an end-time window in the second zone (optional)</summary><label>Earliest local finish <input type="time" name="viewerEndFrom" disabled></label><label>Finish before <input type="time" name="viewerEndUntil" disabled><small>This checks only the ending instant, not the whole event. The end window can cross midnight.</small></label></details>
-<label>Repeated start time <select name="fold"><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label><label>Repeated end time <select name="endFold"><option value="inherit">Use start setting</option><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label>
-<label>Birth position to compare <select name="position"><option value="day">Day</option><option value="year">Year</option><option value="month">Month</option><option value="hour">Hour</option></select></label>
+</div>
+</details>
+<details id="date-planning-options" class="date-form-options"><summary>Availability and preferences</summary>
+<div class="date-field-grid">
 <label>Availability <select name="availability"><option value="any">Every day</option><option value="weekdays">Monday to Friday</option><option value="weekend">Saturday or Sunday</option></select></label>
 <label>Earliest ready date (optional) <input name="readyFrom" type="date" min="1901-01-01" max="2099-12-31"><small>Earlier dates are excluded unless you set an exact ready time.</small></label>
 <details class="date-ready-clock"><summary>Set an exact ready time (optional)</summary><label>Ready time <input name="readyTime" type="time"><small>Uses the candidate time zone. Enter a ready date and a candidate start time.</small></label><label>Repeated ready time <select name="readyFold"><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label></details>
 <label class="analysis-context">Unavailable dates (optional) <input name="unavailableDateList" type="text" spellcheck="false" placeholder="e.g. 2024-03-01, 2024-03-02"><small>Separate dates with commas. These dates stay out of your shortlist, even on a preferred weekday.</small></label>
 <fieldset class="date-preferences analysis-context"><legend>Preferred weekdays (optional)</legend><div><label><input type="checkbox" name="preferredWeekday" value="0"> Sunday</label><label><input type="checkbox" name="preferredWeekday" value="1"> Monday</label><label><input type="checkbox" name="preferredWeekday" value="2"> Tuesday</label><label><input type="checkbox" name="preferredWeekday" value="3"> Wednesday</label><label><input type="checkbox" name="preferredWeekday" value="4"> Thursday</label><label><input type="checkbox" name="preferredWeekday" value="5"> Friday</label><label><input type="checkbox" name="preferredWeekday" value="6"> Saturday</label></div><small>Other days can still work; availability and readiness come first.</small></fieldset>
 <label class="analysis-context">Purpose <select name="purpose"><option value="meeting">A group meeting</option><option value="conversation">A planned conversation</option><option value="project">A flexible project start</option></select></label>
+</div>
+</details>
+<details id="date-position-options" class="date-form-options"><summary>Birth-chart options</summary>
+<div class="date-field-grid">
+<label>Birth position to compare <select name="position"><option value="day">Day</option><option value="year">Year</option><option value="month">Month</option><option value="hour">Hour</option></select></label>
+</div>
+</details>
 <button type="submit">Review candidate dates</button>
 </form>
 <p id="date-review-status" role="status" aria-live="polite"></p>

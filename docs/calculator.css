@@ -83,3 +83,15 @@
 .date-saju-reading ul{padding-inline-start:1.15rem;font-size:.83rem}
 
 .calc-panel #clear-date-birth{background:transparent;color:#f8f4eb;border-color:#aeb8a4;font-weight:600}.calc-panel #clear-date-birth:not(:disabled):hover{background:#f8f4eb;color:var(--ink)}.calc-panel #clear-date-birth:focus-visible{outline:2px solid #f8f4eb;outline-offset:2px}
+/* Date selection groups the visible decision; the optional forms keep their existing inputs. */
+#date-review-form{grid-template-columns:minmax(0,1fr);gap:.65rem;max-width:48rem}
+#date-review-form .date-fieldset{min-inline-size:0;margin:0;padding:0;border:0}
+#date-review-form .date-fieldset legend{padding:0;margin:0 0 .45rem;font-weight:650}
+.date-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.9rem;row-gap:.45rem;align-items:start}
+.date-field-grid>label{grid-row:span 3;grid-template-rows:subgrid;gap:inherit}
+.date-field-grid>label>small{margin:0}
+.date-field-grid>.date-ready-clock,.date-field-grid>.analysis-context{grid-column:1/-1}
+.date-form-options{min-inline-size:0;padding:.55rem .7rem;background:var(--sheet);border:1px solid var(--rule);border-radius:.45rem}
+.date-form-options>summary{cursor:pointer;font-weight:650}
+.date-form-options[open]>.date-field-grid{margin-block:.7rem .15rem}
+@media(max-width:500px){.date-field-grid{grid-template-columns:minmax(0,1fr)}.date-field-grid>label{grid-row:auto;grid-template-rows:auto;gap:.25rem}}
