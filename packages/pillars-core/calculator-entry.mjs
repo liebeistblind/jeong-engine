@@ -196,7 +196,7 @@ function renderBirthHourPossibilities(chartInput){
     for(const row of candidate.windows){
      const li=node('li');
      const clock=row.first===row.last?row.first:row.first+'–'+row.last;
-     li.append(node('span',clock+(row.fold?' · '+row.fold+' occurrence':''),'hour-window-label'));
+     li.append(node('span',clock+(row.fold?' · '+row.fold+' occurrence ('+utcOffsetLabel(row.offsetSeconds)+')':''),'hour-window-label'));
      li.append(node('p','Year '+row.pillars.year.pillar+' · Month '+row.pillars.month.pillar+' · Day '+row.pillars.day.pillar+'.','marker-lens'));
      windows.append(li);
     }
@@ -3440,11 +3440,14 @@ function dateFitTrace(row){
  return section;
 }
 
-function dateClockLabel({date,time,offsetSeconds}){
+function utcOffsetLabel(offsetSeconds){
   const two=n=>String(n).padStart(2,'0');
   const sign=offsetSeconds<0?'-':'+',offset=Math.abs(offsetSeconds);
   const hours=two(Math.floor(offset/3600)),minutes=two(Math.floor(offset/60)%60),seconds=offset%60;
-  return date+' '+(time.endsWith(':00')?time.slice(0,5):time)+' (UTC'+sign+hours+':'+minutes+(seconds?':'+two(seconds):'')+')';
+  return 'UTC'+sign+hours+':'+minutes+(seconds?':'+two(seconds):'');
+}
+function dateClockLabel({date,time,offsetSeconds}){
+  return date+' '+(time.endsWith(':00')?time.slice(0,5):time)+' ('+utcOffsetLabel(offsetSeconds)+')';
 }
 function showViewerDateClock(clock,row){
  const section=node('section',null,'marker-lens');
