@@ -86,3 +86,14 @@ test('Repeated local start and finish offsets are shown without selecting a wind
  assert.equal(skipped.reason,'clock-gap');
  assert.equal(skipped.repeatedLocalClocks,undefined);
 });
+
+test('A repeated finish that falls before the chosen start has no elapsed window',()=>{
+ const date='2024-11-03',zone='America/New_York';
+ const row=reviewCandidateDates(null,one(date,{zone,time:'01:10',fold:'later',windowEnd:'01:30',endFold:''})).rows[0];
+ assert.equal(row.fit.status,'confirm-clock');
+ assert.equal(row.window.clockIssue,'end-clock-ambiguous');
+ assert.equal(row.window.utc,null);
+ assert.deepEqual(row.repeatedLocalClocks.choices.map(({occurrence,offsetSeconds,startsBeforeFinish,elapsedMinutes})=>[
+  occurrence,offsetSeconds,startsBeforeFinish,elapsedMinutes,
+ ]),[['earlier',-14400,false,null],['later',-18000,true,20]]);
+});

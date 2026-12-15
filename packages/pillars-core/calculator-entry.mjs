@@ -3748,8 +3748,13 @@ function dateFitTrace(row){
   const repeats=node('div',null,'marker-lens');repeats.dataset.dateRepeatedClock=endpoint;
   repeats.append(node('p',endpoint==='start'?'The local start has two occurrences:':'The local finish has two occurrences:'));
   const choicesList=node('ul');
-  for(const choice of choices)choicesList.append(node('li',(choice.occurrence==='earlier'?'Earlier':'Later')+': '+dateClockLabel(choice)));
-  repeats.append(choicesList,node('p','Choose one in the time options. These are clock labels, not available appointments.'));
+  for(const choice of choices){
+   const item=node('li');item.append(node('span',(choice.occurrence==='earlier'?'Earlier':'Later')+': '+dateClockLabel(choice)));
+   if(choice.startsBeforeFinish===false)item.append(' — not after the selected start');
+   else if(choice.elapsedMinutes!=null)item.append(' — '+choice.elapsedMinutes+' minutes after the selected start');
+   choicesList.append(item);
+  }
+  repeats.append(choicesList,node('p','Choose one in the time options. This clock preview does not check all scheduling constraints.'));
   section.append(repeats);
  }
  return section;

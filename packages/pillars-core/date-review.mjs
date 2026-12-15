@@ -36,11 +36,15 @@ export function dateShortlistLane(row){
 }
 
 /** Describe the two selectable local occurrences, without choosing a window or a date. */
-function repeatedLocalClocks(endpoint,clocks,zone){
+function repeatedLocalClocks(endpoint,clocks,zone,chosenStart=null){
  if(clocks.length<2)return null;
- return {endpoint,choices:[['earlier',clocks[0]],['later',clocks.at(-1)]].map(([occurrence,ms])=>({
-  occurrence,...civilClockAt(ms,zone),
- }))};
+ return {endpoint,choices:[['earlier',clocks[0]],['later',clocks.at(-1)]].map(([occurrence,ms])=>{
+  const withStart=endpoint==='end'&&Number.isFinite(chosenStart);
+  return {occurrence,...civilClockAt(ms,zone),...(withStart?{
+   startsBeforeFinish:ms>chosenStart,
+   elapsedMinutes:ms>chosenStart?(ms-chosenStart)/60000:null,
+  }:{})};
+ })};
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
@@ -95,7 +99,7 @@ export function reviewCandidateDates(birth,options={}){
    end:window?.utc?civilClockAt(Date.parse(window.utc),viewerZone):null,
   }:null;
   const finishChoices=window?.clockIssue==='end-clock-ambiguous'?
-   repeatedLocalClocks('end',utcOptions(window.date,window.time,zone),zone):null;
+   repeatedLocalClocks('end',utcOptions(window.date,window.time,zone),zone,Date.parse(utc)):null;
   const dated={...base,utc,viewerClock,...(finishChoices?{repeatedLocalClocks:finishChoices}:{}),
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
