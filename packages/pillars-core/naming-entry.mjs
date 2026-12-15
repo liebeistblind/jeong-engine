@@ -21,12 +21,25 @@ const scope=document.getElementById('naming-comparison-scope');
 const entryTitle=document.getElementById('naming-entry-title');
 const positionLabel=p=>p[0].toUpperCase()+p.slice(1);
 let natal=null,practiceMode=false;
+const held=document.getElementById('naming-held-comparisons');
+const heldStatus=document.getElementById('naming-held-status');
+const heldNames=[];
+const heldLimit=3;
+
+function clearHeldNames(){
+ const hadNames=heldNames.length>0;
+ heldNames.length=0;held.replaceChildren();held.hidden=true;
+ heldStatus.textContent='';
+ return hadNames;
+}
 
 function showNamingMode(){
  document.getElementById('main').dataset.namingMode=practiceMode?'practice':'natal';
  birthStep.hidden=practiceMode;
  form.hidden=!practiceMode&&!natal;
  chartResult.hidden=practiceMode||!natal;
+ held.hidden=practiceMode||!natal||!heldNames.length;
+ heldStatus.hidden=practiceMode;
  modeButton.textContent=practiceMode?'Back to birth chart':'Try without a birth chart';
  entryTitle.textContent=practiceMode?'Try a name':'2. Compare a name';
  scope.textContent=practiceMode?'Name-only practice. These results are not compared with a birth chart.':
@@ -56,7 +69,8 @@ function changeBirthEntry(){
  if(!natal)return;
  natal=null;chartResult.replaceChildren();result.replaceChildren();status.textContent='';
  chartSummary.textContent='1. Calculate the birth chart';
- birthStatus.textContent='Birth details changed. Calculate again to compare the name.';
+ birthStatus.textContent='Birth details changed. Calculate again to compare the name.'+
+  (clearHeldNames()?' Names kept for the previous chart were cleared.':'');
  showNamingMode();
 }
 birthForm.addEventListener('input',changeBirthEntry);
@@ -78,13 +92,13 @@ birthForm.addEventListener('submit',event=>{
   const data=new FormData(birthForm),date=String(data.get('date'));
   const birthDate=data.get('calendar')==='korean-lunar'?koreanLunarToGregorian(date,{leap:data.has('leap')}).gregorian:date;
   natal=namingNatalContext({birthDate,birthTime:data.get('time'),zone:data.get('zone'),dayRule:data.get('dayRule'),fold:data.get('fold')});
-  birthStatus.textContent='Birth chart calculated.';
+  birthStatus.textContent='Birth chart calculated.'+(clearHeldNames()?' Previous kept comparisons were cleared.':'');
   chartSummary.textContent='1. Birth chart calculated (edit)';
   renderNamingBirthChart();
   birthStep.open=false;
   showNamingMode();chartResult.querySelector('h2').focus();
  }catch(error){
-  birthStatus.textContent=error.message;showNamingMode();birthStatus.scrollIntoView({block:'nearest'});
+  birthStatus.textContent=error.message;clearHeldNames();showNamingMode();birthStatus.scrollIntoView({block:'nearest'});
  }
 });
 birthForm.querySelector('button[type=submit]').disabled=false;
@@ -335,6 +349,58 @@ sample.addEventListener('toggle',()=>{
  sample.append(description,chooser,sampleResult);
  show(examples[0]);
 });
+function renderHeldNames(){
+ held.replaceChildren();
+ held.hidden=!heldNames.length||practiceMode||!natal;
+ if(held.hidden)return;
+ held.append(el('h3','Names kept for this chart'),el('p','These comparisons stay on this page and are cleared when the birth chart changes. No name is ranked.','marker-lens'));
+ const cards=el('div');cards.className='naming-held-grid';
+ heldNames.forEach((entry,index)=>{
+  const card=el('article');card.dataset.namingHeldName='';
+  const title=el('h4',entry.name);title.tabIndex=-1;
+  card.append(title);
+  for(const [label,rows] of [['Sounds',entry.view.sounds],['Meaning',entry.view.meanings],['Other pronunciation',entry.otherRows??[]]]){
+   const phases=[...new Map(rows.filter(row=>row.phase).map(row=>[row.phase,row])).values()];
+   if(!phases.length)continue;
+   const list=el('ul');
+   for(const row of phases){
+    const item=el('li',row.phase+': ');
+    item.append('Day Stem: '+describeNamingLink(row.phase,entry.view.dayStem,row.dayStemRelation)+' ',
+     'Month Branch: '+describeNamingLink(row.phase,entry.view.monthBranch,row.monthBranchRelation));
+    list.append(item);
+   }
+   card.append(el('h5',label),list);
+  }
+  const remove=action('Remove');remove.setAttribute('aria-label','Remove '+entry.name+' from this comparison');
+  remove.addEventListener('click',()=>{
+   heldNames.splice(index,1);renderHeldNames();
+   heldStatus.textContent=entry.name+' removed from the comparison.';
+   const replacement=held.querySelector('h4')??document.getElementById('naming-entry-title');
+   replacement.focus();
+  });
+  card.append(remove);cards.append(card);
+ });
+ held.append(cards);
+}
+function holdNamingComparison(card,view,otherRows,parts){
+ if(![...view.sounds,...view.meanings,...(otherRows??[])].some(row=>row.phase))return;
+ const current=natal;
+ const name=parts.map(p=>p.label).join(' ');
+ const key=JSON.stringify([name,view.sounds,view.meanings,otherRows]);
+ const add=action('Keep this name for comparison');add.dataset.keepNamingComparison='';
+ card.append(add);
+ add.addEventListener('click',()=>{
+  if(practiceMode||natal!==current)return;
+  if(heldNames.some(entry=>entry.key===key)){
+   heldStatus.textContent='This exact comparison is already kept.';return;
+  }
+  if(heldNames.length>=heldLimit){
+   heldStatus.textContent='Keep up to three names. Remove one before adding another.';return;
+  }
+  heldNames.push({key,name,view,otherRows});renderHeldNames();
+  heldStatus.textContent=name+' kept with this chart.';
+ });
+}
 function focusNamingProblem(kind,name,message){
  const field=form.elements[kind+'-'+name];
  for(let parent=field.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
@@ -381,9 +447,11 @@ form.addEventListener('submit',event=>{
   status.textContent='Compared '+parts.map(p=>p.label).join(' ')+' using only the details you entered.';
   const card=el('section');card.className='hidden-card';
   const alternatives=hasAlternative?compareNamingPronunciations(parts,[primary,alternate]):null;
+  let chartView=null,otherRows=null;
   if(!practiceMode&&natal){
-   const otherRows=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}).sounds:null;
-   card.append(renderNamingChartComparison(namingComparisonToNatal(natal,review),parts,otherRows));
+   chartView=namingComparisonToNatal(natal,review);
+   otherRows=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}).sounds:null;
+   card.append(renderNamingChartComparison(chartView,parts,otherRows));
   }
   if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
   if(parts.some(part=>part.meaning))listRows(card,'Chosen meanings',review.meanings.entries,review.meanings.adjacent,parts);
@@ -408,6 +476,7 @@ form.addEventListener('submit',event=>{
    if(boundaries.childElementCount)card.append(el('h3','Sound at the name boundary'),boundaries);
   }
   card.append(el('p','These associations are not a name grade and do not predict outcomes.'));
+  if(chartView)holdNamingComparison(card,chartView,otherRows,parts);
   result.append(card);
   status.focus();
  }catch(error){status.textContent=error.message;}

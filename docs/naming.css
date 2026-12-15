@@ -34,3 +34,11 @@
 #naming-chart-contrast button[aria-pressed=true]{background:var(--moss);color:#fff}
 #naming-chart-contrast .hidden-card{padding:.85rem 1rem}
 #naming-chart-contrast li p{margin:.1rem 0 .4rem}
+
+#naming-held-comparisons{padding:1rem;margin-top:1rem;overflow-wrap:anywhere}
+.naming-held-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:.65rem}
+.naming-held-grid>article{min-width:0;padding:.7rem;border:1px solid var(--rule);border-radius:6px}
+.naming-held-grid h4{margin:.1rem 0 .55rem}
+.naming-held-grid h5{margin:.35rem 0}
+.naming-held-grid ul{padding-inline-start:1rem;margin:.2rem 0 .65rem;font-size:.83rem}
+[data-keep-naming-comparison],.naming-held-grid button{font:inherit;font-size:.85rem;padding:.45rem .65rem;border:1px solid var(--rule);border-radius:5px;background:#fff;color:var(--ink);cursor:pointer}
