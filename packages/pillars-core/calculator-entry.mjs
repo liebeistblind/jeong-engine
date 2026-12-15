@@ -5565,6 +5565,47 @@ function showPairedDateCueScales(view){
  panel.append(list);return panel;
 }
 
+function showPairedOccupiedDays(view,zone){
+ if(!view?.observed.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.pairedOccupiedDays='';
+ details.append(node('summary','Compare day signs inside the scheduled windows'),
+  node('p','This checks the start and the witnessed changes during each window, separately from the date comparison at the starting clock. The finish is excluded. Nothing here changes scheduling fit.','marker-lens'));
+ const states={
+  'witnessed-in-both':'Checked inside both windows',
+  'witnessed-in-first-only':'Seen only inside the first checked window',
+  'witnessed-in-second-only':'Seen only inside the second checked window',
+  'first-window-unchecked':'Seen in the second window; first window evidence unavailable',
+  'second-window-unchecked':'Seen in the first window; second window evidence unavailable',
+ };
+ const list=node('ul');
+ for(const row of view.observed){
+  const item=node('li',row.pillar+': '+states[row.status]+'.');item.dataset.pairedOccupiedPillar=row.pillar;
+  item.dataset.pairedOccupiedStatus=row.status;list.append(item);
+ }
+ details.append(list);
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ for(const [side,label] of [['first','First window'],['second','Second window']]){
+  const {status,sequence}=view[side];
+  details.append(node('h5',label));
+  if(status!=='checked'){
+   const reason={'not-checked':'No completed start and finish were checked.',
+    'clock-unresolved':'The finish clock is unresolved.','outside-plan':'No evidence for the excluded date.'}[status];
+   details.append(node('p',reason,'marker-lens'));continue;
+  }
+  const visits=node('ol');visits.dataset.pairedOccupiedSequence=side;
+  for(const row of sequence){
+   const item=node('li',({start:'At the start',boundary:'At a checked change','last-occupied':'Last included instant'})[row.where]+': ');
+   const time=node('time',fmt.format(new Date(row.utc)));time.dateTime=row.utc;
+   item.append(time,' / '+row.pillar);visits.append(item);
+  }
+  details.append(visits);
+ }
+ const guide=node('a','Compare a day sign that occurs only inside the other window','theory-link');
+ guide.href='date-review-guide.html#paired-occupied-days';const text=node('p');text.append(guide);details.append(text);
+ return details;
+}
+
 function showPairedDateRules(review){
  const options=review.rows.filter(row=>row.layers);
  if(options.length<2)return null;
@@ -5594,6 +5635,7 @@ function showPairedDateRules(review){
    status.textContent=pair.first.date+' and '+pair.second.date+'. Birth position: '+positionName(pair.position)+'.';
    const scaleEvidence=showPairedDateCueScales(pair.cueCoverage);
    if(scaleEvidence)output.append(scaleEvidence);
+   const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
     card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
