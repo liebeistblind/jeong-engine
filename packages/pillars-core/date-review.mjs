@@ -286,10 +286,11 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
  if(review.mode!=='with-birth-evidence')return {...base,status:'schedule-only',layers:null};
  const key=row=>JSON.stringify([row.id,row.category,row.natal,row.observed]);
  const meet=(a,b)=>{
-  if(!a||!b)return {status:'period-not-available',first:null,second:null,shared:[],firstOnly:[],secondOnly:[],sameRuleDifferentSign:[]};
-  const snapshot=row=>({status:row.status,natal:row.natal??null,observed:row.observed,
-   matches:row.matches.map(rule=>({...rule,natal:row.natal,observed:row.observed}))});
+  const snapshot=row=>row?{status:row.status,natal:row.natal??null,observed:row.observed,
+   matches:row.matches.map(rule=>({...rule,natal:row.natal,observed:row.observed}))}:null;
   const left=snapshot(a),right=snapshot(b);
+  if(!left||!right)return {status:'period-not-available',first:left,second:right,
+   shared:[],firstOnly:[],secondOnly:[],sameRuleDifferentSign:[]};
   if(!left.natal||!right.natal||left.natal!==right.natal)return {status:'unconfirmed-birth-sign',
    first:left,second:right,shared:[],firstOnly:[],secondOnly:[],sameRuleDifferentSign:[]};
   const firstKeys=new Set(left.matches.map(key)),secondKeys=new Set(right.matches.map(key));

@@ -26,6 +26,9 @@ test('A rejected date is never interpreted as a checked negative, and schedule-o
  assert.equal(skipped.status,'withheld');
  assert.equal(skipped.second.status,'excluded');
  assert.equal(skipped.layers.ilun.branch.status,'period-not-available');
+ assert.ok(skipped.layers.ilun.branch.first.matches.length);
+ assert.equal(skipped.layers.ilun.branch.second,null);
+ assert.deepEqual(skipped.layers.ilun.branch.firstOnly,[]);
  assert.equal(compare(review(null,dates),a,b).status,'schedule-only');
  assert.throws(()=>compare(review(birth,dates),a,a),/different/);
  assert.throws(()=>compare(review(birth,dates),a,'2024-07-09'),/same review/);
@@ -41,4 +44,19 @@ test('Unsettled Hour signs and unavailable solar ranges retain independent avail
  assert.equal(partial.status,'partial');
  assert.equal(partial.layers.seun.branch.status,'period-not-available');
  assert.equal(partial.layers.ilun.branch.status,'checked');
+});
+
+test('At the solar support edge retain one checked side without claiming a difference',()=>{
+ const start='1901-02-04',end='1901-02-05';
+ const source=review(birth,{start,end,zone:'Asia/Seoul'});
+ const forward=compare(source,start,end),reverse=compare(source,end,start);
+ for(const level of ['seun','wolun']){
+  assert.equal(forward.layers[level].branch.status,'period-not-available');
+  assert.equal(forward.layers[level].branch.first,null);
+  assert.equal(forward.layers[level].branch.second.observed,source.rows[1].layers[level].pillar.branch);
+  assert.deepEqual(forward.layers[level].branch.second,reverse.layers[level].branch.first);
+  assert.deepEqual(forward.layers[level].branch.secondOnly,[]);
+ }
+ assert.equal(forward.layers.ilun.branch.status,'checked');
+ assert.equal(forward.status,'partial');
 });
