@@ -1,4 +1,4 @@
-import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets} from './naming-review.mjs';
+import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets,summarizeNamingSequence} from './naming-review.mjs';
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
@@ -334,6 +334,12 @@ function listRows(section,label,rows,adjacent,parts){
  }
  section.append(list);
  if(!adjacent.length)return;
+ const {type,counts,partial}=summarizeNamingSequence(adjacent);
+ const names={mixed:'Mixed generation and restraint',generation:'Generation without a checked restraint',restraint:'Restraint without a checked generation',phase:'Repeated phase without a checked directional pair',unresolved:'No pair can be classified yet'};
+ const summary=el('p',names[type]+'. '+counts.generation+' generation, '+counts.restraint+' restraint, '+counts.same+' same-phase and '+counts.unresolved+' unclassified adjacent pairs.');
+ summary.dataset.namingSequenceSummary=label;
+ section.append(summary);
+ if(partial)section.append(el('p','This describes only the checked pairs. Unmapped or unrecorded sounds do not join the sounds on either side.'));
  const sequence=el('ol');sequence.dataset.namingSequence=label;
  const position=row=>{
   const part=namingPartLabels[row.kind];

@@ -87,3 +87,15 @@ test('An optional additional name is read in the declared order without joining 
  assert.deepEqual(earlier.meanings.adjacent.map(x=>x.relation),['reverse-generation','unresolved']);
  assert.deepEqual(later.meanings.adjacent.map(x=>x.relation),['unresolved','reverse-generation']);
 });
+
+
+test('Flow summary keeps repetition and uncertainty separate from direction',async()=>{
+ const {summarizeNamingSequence}=await import('./naming-review.mjs');
+ assert.deepEqual(summarizeNamingSequence(['same-phase','reverse-generation','unresolved']),{
+  type:'generation',counts:{generation:1,restraint:0,same:1,unresolved:1},partial:true,
+ });
+ assert.deepEqual(summarizeNamingSequence([{relation:'forward-restraint'},{relation:'forward-generation'}]),{
+  type:'mixed',counts:{generation:1,restraint:1,same:0,unresolved:0},partial:false,
+ });
+ assert.equal(summarizeNamingSequence([]).type,'none');
+});

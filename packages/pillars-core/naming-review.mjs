@@ -48,6 +48,21 @@ function adjacent(rows){
   relation:namingPhaseRelation(rows[i].phase,next.phase)}));
 }
 
+/** Count adjacent flow types without using repeated or unmapped checks as direction votes. */
+export function summarizeNamingSequence(items){
+ const counts={generation:0,restraint:0,same:0,unresolved:0};
+ for(const edge of items){
+  const value=typeof edge==='string'?edge:edge.relation;
+  if(value==='forward-generation'||value==='reverse-generation')counts.generation++;
+  else if(value==='forward-restraint'||value==='reverse-restraint')counts.restraint++;
+  else if(value==='same-phase')counts.same++;
+  else counts.unresolved++;
+ }
+ const {generation,restraint,same,unresolved}=counts;
+ const type=generation?(restraint?'mixed':'generation'):restraint?'restraint':same?'phase':unresolved?'unresolved':'none';
+ return {type,counts,partial:unresolved>0};
+}
+
 /** Sound and chosen meaning are independent evidence. Input order is the declared spoken order. */
 export function reviewNamingParts(parts){
  if(!Array.isArray(parts)||!parts.length||parts.length>12)throw RangeError('Review one to twelve parts in spoken order.');

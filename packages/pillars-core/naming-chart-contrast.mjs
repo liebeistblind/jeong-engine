@@ -1,5 +1,5 @@
 import {namingComparisonToNatal,namingNatalContext,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
-import {reviewNamingParts} from './naming-review.mjs';
+import {reviewNamingParts,summarizeNamingSequence} from './naming-review.mjs';
 
 const examples=[
  {id:'march',label:'Chart A: March in Seoul',birthDate:'1994-03-18'},
@@ -48,8 +48,7 @@ export function namingFlowExamples(){
   const view=namingComparisonToNatal(natal,review);
   const sequence=review.sounds.entries.map((row,i)=>({sound:spoken[i],phase:row.phase}));
   const edges=review.sounds.adjacent.map(({relation})=>relation);
-  const lanes=new Set(edges.map(edge=>edge.split('-').at(-1)));
-  const type=lanes.has('unresolved')?'unresolved':lanes.size>1?'mixed':[...lanes][0];
+  const {type}=summarizeNamingSequence(edges);
   return {name,sequence,edges,type,presence:summarizeNamingPhasePresence(view,view.sounds)};
  });
  return {birth,samples};
