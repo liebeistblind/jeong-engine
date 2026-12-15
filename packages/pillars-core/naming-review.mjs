@@ -11,6 +11,11 @@ const roster=[
 ];
 const byOnset=new Map(roster.flatMap(([family,phase,symbols])=>symbols.map(symbol=>[symbol,{family,phase}])));
 
+/** Repeated separators are formatting, not syllables. Only explicit marks represent missing sounds. */
+export function parseDeclaredOnsetList(value=''){
+ if(typeof value!=='string')throw TypeError('Use text for a list of declared onsets.');
+ return value.split(/[\s,\uFF0C]+/u).filter(Boolean).map(x=>x==='?'?null:x==='\u2205'?'':x);
+}
 /** Only classifies one caller-declared onset. It never guesses a sound from spelling. */
 export function reviewDeclaredOnset(raw){
  if(raw==null)return {status:'unrecorded',phase:null};

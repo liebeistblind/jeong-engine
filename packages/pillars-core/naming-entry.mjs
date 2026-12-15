@@ -1,4 +1,4 @@
-import {compareNamingPronunciations,reviewNamingParts} from './naming-review.mjs';
+import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts} from './naming-review.mjs';
 
 const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
@@ -16,7 +16,6 @@ for(const [key,title] of [['given','Given name'],['family','Family name']]){
  part.append(label('Phase you associate with that meaning',phase));
  document.getElementById('naming-parts').append(part);
 }
-const phonemes=value=>value?value.split(/[\s,]+/).map(x=>x==='?'?null:x==='∅'?'':x):[null];
 const human=value=>value?.replaceAll('-',' ')??'unresolved';
 function listRows(section,label,rows,adjacent){
  section.append(el('h3',label));
@@ -36,12 +35,14 @@ form.addEventListener('submit',event=>{
   const parts=[],primary=[],alternate=[];
   let hasAlternative=false;
   for(const kind of keys){
-   const name=get(kind+'-name'),sound=get(kind+'-sounds'),other=get(kind+'-other'),meaning=get(kind+'-meaning'),phase=get(kind+'-phase');
-   if(!(name||sound||other||meaning||phase))continue;
+   const name=get(kind+'-name'),meaning=get(kind+'-meaning'),phase=get(kind+'-phase');
+   const sound=parseDeclaredOnsetList(get(kind+'-sounds')),other=parseDeclaredOnsetList(get(kind+'-other'));
+   if(!(name||sound.length||other.length||meaning||phase))continue;
    if(Boolean(meaning)!==Boolean(phase))throw Error('To include a meaning, enter a short note and select the phase you associate with it.');
-   if(other&&!sound)throw Error('Enter the first set of onsets before trying an alternative.');
+   if(other.length&&!sound.length)throw Error('Enter the first set of onsets before trying an alternative.');
    const part={kind,label:name||human(kind),meaning:meaning?{label:meaning,phase}:null};
-   parts.push(part);primary.push(phonemes(sound));alternate.push(phonemes(other||sound));hasAlternative||=!!other;
+   const first=sound.length?sound:[null];
+   parts.push(part);primary.push(first);alternate.push(other.length?other:first);hasAlternative||=other.length>0;
   }
   if(!parts.length)throw Error('Enter at least one name part and its sounds or meaning.');
   const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));

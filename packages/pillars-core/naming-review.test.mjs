@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {compareNamingPronunciations,namingPhaseRelation,reviewDeclaredOnset,reviewNamingParts} from './naming-review.mjs';
+import {compareNamingPronunciations,namingPhaseRelation,parseDeclaredOnsetList,reviewDeclaredOnset,reviewNamingParts} from './naming-review.mjs';
 
 test('Declared pronunciation, not English spelling, selects the deliberately limited onset map',()=>{
  assert.deepEqual(reviewDeclaredOnset('ɡ'),{status:'classified',symbol:'ɡ',family:'velar stops',phase:'Wood'});
@@ -54,4 +54,11 @@ test('Pronunciation alternatives compare the same part boundaries without aligni
  const unresolved=compareNamingPronunciations(parts,[[['k'],['m']],[[null],['m']]]);
  assert.equal(unresolved.boundaries[0].status,'unresolved');
  assert.throws(()=>compareNamingPronunciations(parts,[[['k']],[['m']]]),/every part/);
+});
+
+test('Whitespace and pasted commas never invent a vowel-only syllable',()=>{
+ assert.deepEqual(parseDeclaredOnsetList(', k, m ,'),['k','m']);
+ assert.deepEqual(parseDeclaredOnsetList(' , , '),[]);
+ assert.deepEqual(parseDeclaredOnsetList(' k, \u2205, ?\uFF0Cm '),['k','',null,'m']);
+ assert.throws(()=>parseDeclaredOnsetList({}),/text/);
 });
