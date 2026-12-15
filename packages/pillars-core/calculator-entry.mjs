@@ -2205,7 +2205,9 @@ function showTimingCueOverlap(overlap){
   }
   list.append(item);
  }
- box.append(list,node('p','These rules describe the same pair. Neither cancels the other.','marker-lens'));
+ const note=node('p','These rules describe the same pair. Neither cancels the other. ','marker-lens');
+ const lesson=node('a','Read a worked daily example','theory-link');lesson.href='ilun.html#same-pair-cues';
+ note.append(lesson);box.append(list,note);
  return box;
 }
 
