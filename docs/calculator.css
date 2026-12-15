@@ -95,3 +95,17 @@
 .date-form-options>summary{cursor:pointer;font-weight:650}
 .date-form-options[open]>.date-field-grid{margin-block:.7rem .15rem}
 @media(max-width:500px){.date-field-grid{grid-template-columns:minmax(0,1fr)}.date-field-grid>label{grid-row:auto;grid-template-rows:auto;gap:.25rem}}
+/* Keep the input edges of each pair level even when a label or its help wraps. */
+[data-tool-view="relationship"] #relationship-form,[data-tool-view="timing"] #layered-timing-form{
+ grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.9rem;row-gap:.45rem;
+ max-width:48rem;align-items:start
+}
+[data-tool-view="relationship"] #relationship-form>label:not(#relationship-lunar-options),[data-tool-view="timing"] #layered-timing-form>label{
+ grid-column:auto;display:grid;grid-row:span 3;grid-template-rows:subgrid;gap:inherit
+}
+@media(max-width:500px){
+ [data-tool-view="relationship"] #relationship-form,[data-tool-view="timing"] #layered-timing-form{grid-template-columns:minmax(0,1fr)}
+ [data-tool-view="relationship"] #relationship-form>label:not(#relationship-lunar-options),[data-tool-view="timing"] #layered-timing-form>label{
+  grid-row:auto;grid-template-rows:auto;gap:.25rem
+ }
+}
