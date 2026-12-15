@@ -99,3 +99,13 @@ test('Flow summary keeps repetition and uncertainty separate from direction',asy
  });
  assert.equal(summarizeNamingSequence([]).type,'none');
 });
+
+test('Directional subtotals do not let a repeat or unknown sound vote for either direction',async()=>{
+ const {namingFlowDirections}=await import('./naming-review.mjs');
+ assert.deepEqual(namingFlowDirections(['forward-restraint','same-phase','reverse-generation','unresolved',{relation:'reverse-restraint'}]),{
+  forward:{generation:0,restraint:1},reverse:{generation:1,restraint:1},
+ });
+ assert.deepEqual(namingFlowDirections(['same-phase','unresolved']),{
+  forward:{generation:0,restraint:0},reverse:{generation:0,restraint:0},
+ });
+});

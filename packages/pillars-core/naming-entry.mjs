@@ -1,4 +1,4 @@
-import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets,summarizeNamingSequence} from './naming-review.mjs';
+import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets,summarizeNamingSequence,namingFlowDirections} from './naming-review.mjs';
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
@@ -323,9 +323,21 @@ function phaseDirection(a,b,relation){
   'reverse-restraint':b.phase+' restrains '+a.phase+' in the opposite direction.',
  }[relation]??'At least one phase is unresolved.';
 }
-function namingFlowSentence({type,counts}){
+function describeNamingFlow(items){
+ return {...summarizeNamingSequence(items),directions:namingFlowDirections(items)};
+}
+function namingDirectionSentence(directions){
+ const reverse=directions.reverse;
+ if(!reverse.generation&&!reverse.restraint)return '';
+ const count=values=>['generation','restraint'].filter(key=>values[key]>0).map(key=>
+  values[key]+' '+key+' '+(values[key]===1?'pair':'pairs')).join(' and ');
+ const forward=count(directions.forward);
+ return (forward?' Along the spoken order: '+forward+'.':'')+' Opposite the spoken order: '+count(reverse)+'.';
+}
+function namingFlowSentence({type,counts,directions}){
  const names={mixed:'Mixed generation and restraint',generation:'Generation without a checked restraint',restraint:'Restraint without a checked generation',phase:'Repeated phase without a checked directional pair',unresolved:'No pair can be classified yet'};
- return names[type]+'. '+counts.generation+' generation, '+counts.restraint+' restraint, '+counts.same+' same-phase and '+counts.unresolved+' unclassified adjacent pairs.';
+ return names[type]+'. '+counts.generation+' generation, '+counts.restraint+' restraint, '+counts.same+' same-phase and '+counts.unresolved+' unclassified adjacent pairs.'+
+  (directions?namingDirectionSentence(directions):'');
 }
 function listRows(section,label,rows,adjacent,parts){
  section.append(el('h3',label));
@@ -343,7 +355,7 @@ function listRows(section,label,rows,adjacent,parts){
  }
  section.append(list);
  if(!adjacent.length)return;
- const pattern=summarizeNamingSequence(adjacent);
+ const pattern=describeNamingFlow(adjacent);
  const summary=el('p',namingFlowSentence(pattern));
  const {partial}=pattern;
  summary.dataset.namingSequenceSummary=label;
@@ -519,7 +531,10 @@ flowSample.addEventListener('toggle',()=>{
   for(const [i,relation] of sample.edges.entries()){
    directions.append(el('li',phaseDirection(sample.sequence[i],sample.sequence[i+1],relation)));
   }
-  section.append(el('h5','Within the spoken name'),directions,el('h5','In this example birth chart'),namingPresenceList(sample.presence));
+  section.append(el('h5','Within the spoken name'),directions);
+  const orientation=namingDirectionSentence(namingFlowDirections(sample.edges));
+  if(orientation)section.append(el('p',orientation.trim()));
+  section.append(el('h5','In this example birth chart'),namingPresenceList(sample.presence));
   examples.append(section);
  }
  flowSample.append(el('p','These are different patterns, not grades. For Sam Holt, Water appears in the sound sequence but not in the confirmed chart; Metal is already present in hidden stems even though it is not visible.'));
@@ -740,9 +755,9 @@ form.addEventListener('submit',event=>{
   }
   card.append(el('p','These associations are not a name grade and do not predict outcomes.'));
   if(chartView)holdNamingComparison(card,chartView,otherRows,parts,{
-   sound:summarizeNamingSequence(review.sounds.adjacent),
-   meaning:summarizeNamingSequence(review.meanings.adjacent),
-   other:alternatives?summarizeNamingSequence(alternatives.variants[1].adjacent):null,
+   sound:describeNamingFlow(review.sounds.adjacent),
+   meaning:describeNamingFlow(review.meanings.adjacent),
+   other:alternatives?describeNamingFlow(alternatives.variants[1].adjacent):null,
   });
   result.append(card);
   status.focus();

@@ -63,6 +63,19 @@ export function summarizeNamingSequence(items){
  return {type,counts,partial:unresolved>0};
 }
 
+/** Describe direction in spoken order, separately from which type of relation matched. */
+export function namingFlowDirections(items){
+ const result={forward:{generation:0,restraint:0},reverse:{generation:0,restraint:0}};
+ for(const edge of items){
+  const value=typeof edge==='string'?edge:edge.relation;
+  if(value==='forward-generation')result.forward.generation++;
+  else if(value==='forward-restraint')result.forward.restraint++;
+  else if(value==='reverse-generation')result.reverse.generation++;
+  else if(value==='reverse-restraint')result.reverse.restraint++;
+ }
+ return result;
+}
+
 /** Sound and chosen meaning are independent evidence. Input order is the declared spoken order. */
 export function reviewNamingParts(parts){
  if(!Array.isArray(parts)||!parts.length||parts.length>12)throw RangeError('Review one to twelve parts in spoken order.');
