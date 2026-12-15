@@ -3968,6 +3968,7 @@ if(toolView==='timing'){
  const example=workedTimingExample(location.search);
  if(example){
   fillSyntheticBirth(example.birthDate,example.birthTime,example);
+  const practiceEntry=get('timing-practice-entry');if(practiceEntry)practiceEntry.hidden=true;
   analysisForm.elements.date.value=example.observationDate;
   analysisForm.elements.time.value=example.observationTime;
   if(example.direction){

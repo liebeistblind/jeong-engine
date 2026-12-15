@@ -53,6 +53,8 @@ export async function buildToolPages(docs,{write=true}={}){
   }
   if(tool.name==='timing'){
    const clock='<label>Observation time <input type="time" name="time"><small>Leave blank for local noon.</small></label>';
+   const introLine='<p>'+tool.intro+'</p>';
+   html=html.replace(introLine,introLine+'<p class="marker-lens" id="timing-practice-entry"><a class="theory-link" href="timing.html?example=timing-annual-roles#layered-timing-panel" target="_blank" rel="noopener">Open a practice reading</a> (opens in a new tab). No birth details needed.</p>');
    if(!html.includes(clock))throw Error('Timing observation clock marker changed');
    html=html.replace(clock,clock+'<label>Observation time zone <select name="observationZone"><option value="">Use the birth time zone</option></select><small>This changes the observation clock, not the birth chart.</small></label>');
   }

@@ -49,3 +49,9 @@ test('Relationship offers an opt-in fictional comparison in a separate tab',asyn
  for(const other of [timing,dates])assert.doesNotMatch(other,/id="relationship-swap"/);
  for(const other of [timing,dates])assert.doesNotMatch(other,/example=relationship-two-cues/);
 });
+test('Timing offers a distinct optional practice reading without filling or replacing the visit',async()=>{
+ const docs=new URL('../../docs/',import.meta.url);
+ const {relationship,timing,'date-selection':dates}=await buildToolPages(docs,{write:false});
+ assert.match(timing,/<a class="theory-link" href="timing[.]html\?example=timing-annual-roles#layered-timing-panel" target="_blank" rel="noopener">Open a practice reading<\/a>/);
+ for(const other of [relationship,dates])assert.doesNotMatch(other,/id="timing-practice-entry"/);
+});
