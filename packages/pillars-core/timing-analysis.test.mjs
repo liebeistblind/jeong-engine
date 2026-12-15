@@ -560,3 +560,15 @@ test('A direction alone locates the active decade without adding a reference to 
  assert.equal(untimed.outlook.at.daeun.status,'birth-time-required');
  assert.equal(untimed.layers.daeun.observationPeriod,null);
 });
+test('A retained solar trio can switch its birth anchor without changing the required period sign',()=>{
+ const record={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const first=analyzeTimingLayers(record,{date:'2024-02-15'});
+ const second=analyzeTimingLayers(record,{date:'2024-03-15'});
+ const group=first.nextSolarTransitions.wolun.concurrentSolarTransition.retained.find(row=>row.before.id==='seasonal-meeting');
+ assert.deepEqual(group.evidenceChanged,{natalAnchors:true,periodSigns:false});
+ assert.deepEqual(group.before.anchors,[{position:'month',sign:'Myo'}]);
+ assert.deepEqual(group.after.anchors,[{position:'year',sign:'In'}]);
+ assert.deepEqual(group.before.addedBy,['seun']);
+ assert.deepEqual(group.after.addedBy,['seun']);
+ assert.deepEqual(first.nextSolarTransitions.wolun.concurrentSolarTransition,second.enteredSolarTransitions.wolun.concurrentSolarTransition);
+});

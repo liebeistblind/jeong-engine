@@ -299,7 +299,15 @@ function concurrentSolarTransition(anchors,beforeLayers,afterLayers){
  return {before:before.observed,after:after.observed,coverage:before.coverage,
   onlyBefore:[...a].filter(([key])=>!b.has(key)).map(([,group])=>group),
   onlyAfter:[...b].filter(([key])=>!a.has(key)).map(([,group])=>group),
-  retained:[...a].filter(([key])=>b.has(key)).map(([key,group])=>({before:group,after:b.get(key)})),
+  retained:[...a].filter(([key])=>b.has(key)).map(([key,group])=>{
+   const retained=b.get(key);
+   const anchorKey=anchors=>anchors.map(({position,sign})=>position+':'+sign).sort().join('/');
+   const periodKey=(item,view)=>item.addedBy.map(level=>level+':'+view.observed[level]).sort().join('/');
+   return {before:group,after:retained,evidenceChanged:{
+    natalAnchors:anchorKey(group.anchors)!==anchorKey(retained.anchors),
+    periodSigns:periodKey(group,before)!==periodKey(retained,after),
+   }};
+  }),
  };
 }
 

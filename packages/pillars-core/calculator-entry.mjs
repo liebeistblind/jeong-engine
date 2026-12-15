@@ -2510,9 +2510,29 @@ function renderConcurrentSolarTransition(view){
    const line=node('li');
    const link=node('a',item.label,'theory-link');link.href='natal-interactions.html#'+item.id;
    line.append(link,': '+item.signs.join(' / ')+'. ');
-   line.append(lane==='retained'?'Before: '+statusNote[row.before.status]+' After: '+statusNote[row.after.status]:statusNote[item.status]);
-   if(item.status==='natal-completeness-unknown'&&item.neededPeriodSigns.minimum>0){
-    line.append(' At least '+item.neededPeriodSigns.minimum+' solar '+(item.neededPeriodSigns.minimum===1?'sign is':'signs are')+' still needed.');
+   if(lane==='retained'){
+    const {natalAnchors,periodSigns}=row.evidenceChanged;
+    if(natalAnchors||periodSigns){
+     const changed=node('p',natalAnchors&&periodSigns?'The match stays, but both the birth anchor and period evidence change.':
+      natalAnchors?'The match stays, but its birth anchor changes.':'The match stays, but the period evidence changes.','marker-lens');
+     changed.dataset.solarTrioEvidenceChanged='true';line.append(changed);
+    }
+   }
+   const sides=lane==='retained'?[['before',row.before],['after',row.after]]:
+    [[lane==='onlyBefore'?'before':'after',item]];
+   for(const [side,evidence] of sides){
+    const basis=node('p',(side==='before'?'Before: ':'At the boundary: ')+statusNote[evidence.status],'marker-lens');
+    basis.dataset.solarTrioBasis=side;
+    const anchors=evidence.anchors.map(({position,sign})=>positionName(position)+' '+sign).join(' / ');
+    basis.append(' Confirmed birth anchor'+(evidence.anchors.length===1?'':'s')+': '+anchors+'.');
+    if(evidence.addedBy.length){
+     const from=evidence.addedBy.map(level=>timingLabels[level]+' '+view[side][level]).join(' and ');
+     basis.append(' Period signs not confirmed at birth: '+from+'.');
+    }
+    if(evidence.status==='natal-completeness-unknown'&&evidence.neededPeriodSigns.minimum>0){
+     basis.append(' At least '+evidence.neededPeriodSigns.minimum+' solar '+(evidence.neededPeriodSigns.minimum===1?'sign is':'signs are')+' still needed.');
+    }
+    line.append(basis);
    }
    list.append(line);
   }
