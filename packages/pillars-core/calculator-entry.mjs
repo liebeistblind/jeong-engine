@@ -2226,7 +2226,7 @@ function showTimingCueOverlap(overlap){
  return box;
 }
 
-function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline){
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2249,6 +2249,15 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
   if(row.bounds?.startUtc){
    const show=value=>fmt.format(new Date(value));
    details.append(node('p',(level==='daeun'?'Modeled active decade: ':'Solar interval: ')+show(row.bounds.startUtc)+' to '+show(row.bounds.endExclusiveUtc)+' (end excluded).','marker-lens'));
+  }
+  if(level==='daeun'&&daeunCoverageEdge){
+   const {kind,utc}=daeunCoverageEdge;
+   const date=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'long',timeZone:zone});
+   const stamp=node('time',date.format(new Date(utc)));stamp.dateTime=utc;
+   const note=node('p',kind==='first-start'?'The first modeled decade starts at ':'The modeled sequence stops at ','marker-lens');
+   note.dataset.daeunCoverageEdge=kind;
+   note.append(stamp,kind==='first-start'?'. No decade is assigned before that instant.':'. No later decade is calculated here.');
+   details.append(note);
   }
   if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
   if(level==='ilun')details.append(renderIlunOutlookTransitions(ilunTransitions,zone));
@@ -2699,7 +2708,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){

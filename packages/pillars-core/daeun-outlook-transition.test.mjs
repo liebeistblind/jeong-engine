@@ -55,3 +55,28 @@ test('No adjacent Daeun comparison is invented outside known orders or without r
  assert.equal(at('2099-08-01').next,null);
  assert.equal(at('2099-08-01').entered.after.order,10);
 });
+
+test('Known Daeun coverage edges give an instant without inventing adjacent evidence',()=>{
+ for(const direction of ['forward','reverse']){
+  const old={...birth,birthDate:'1980-01-07'};
+  const at=(chart,date)=>analyzeTimingLayers(chart,{date,time:'12:00'},{direction});
+  const before=at(old,'1980-02-01'),active=at(old,'1995-01-01');
+  assert.equal(before.layers.daeun.coverageEdge.kind,'first-start');
+  const start=Date.parse(before.layers.daeun.coverageEdge.utc),born=Date.parse(chart({...old,daeunDirection:direction}).birthClock.utc);
+  const sequence=chart({...old,daeunDirection:direction}).daeun;
+  const age=ms=>(ms-born)/DAEUN_ELAPSED_YEAR_MS;
+  const lookup=ms=>daeunPeriodAtAge(sequence,age(ms));
+  assert.equal(lookup(start-1).status,'before-first');
+  assert.equal(lookup(start).order,1);
+  assert.equal(before.daeunTransitions.next,null);
+  assert.equal(active.layers.daeun.coverageEdge,null);
+  const after=at(old,'2099-01-01');
+  assert.equal(after.layers.daeun.coverageEdge.kind,'coverage-end');
+  const end=Date.parse(after.layers.daeun.coverageEdge.utc);
+  assert.equal(lookup(end-1).order,10);
+  assert.equal(lookup(end).status,'after-coverage');
+  assert.equal(after.daeunTransitions.entered,null);
+  assert.equal(at({...old,birthTime:''},'1980-02-01').layers.daeun.coverageEdge,null);
+  assert.equal(at(old,'1979-01-01').layers.daeun.coverageEdge,null);
+ }
+});

@@ -1,11 +1,11 @@
-import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
+import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
 import {chart,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,natalClockCoverageFor,tenGodFor,timingAt,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingOutlookBoundaryFor,timingOutlookFor} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 
-export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@2';
+export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@3';
 const positions=['year','month','day','hour'];
 const axes=['stem','branch'];
 
@@ -412,6 +412,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   daeun:{
    status:!directed?'not-selected':order===null?'observation-only':chosen?'selected-reference':'withheld',
    direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:modeledDaeunCalendarWindow(observationPeriod,Date.parse(reading.birthClock?.utc)),
+   coverageEdge:modeledDaeunCoverageEdge(observationPeriod,Date.parse(birthUtc)),
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{
