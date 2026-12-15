@@ -5,6 +5,7 @@ const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const label=(text,field)=>{const group=el('label',text);group.append(field);return group;};
+const namingPartLabels={given:'Given name',family:'Family name',additional:'Additional name'};
 const phases=['Wood','Fire','Earth','Metal','Water'];
 const meaningExamples=[
  ['Wood','Growth or renewal'],['Fire','Warmth or expression'],['Earth','Stability or care'],
@@ -23,7 +24,7 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  meaningHint.id=key+'-meaning-hint';
  const meaningExample=el('select');meaningExample.setAttribute('aria-label','Use a meaning example');
  meaningExample.setAttribute('aria-describedby',meaningHint.id);
- meaningExample.append(el('option','Choose an example (optional)'));meaningExample.options[0].value='';
+ meaningExample.append(el('option','Choose an example'));meaningExample.options[0].value='';
  for(const [phase,description] of meaningExamples){
   const option=el('option',description+' ('+phase+')');option.value=phase;meaningExample.append(option);
  }
@@ -145,21 +146,25 @@ function phaseDirection(a,b,relation){
   'reverse-restraint':b.phase+' restrains '+a.phase+' in the opposite direction.',
  }[relation]??'At least one phase is unresolved.';
 }
-function listRows(section,label,rows,adjacent){
+function listRows(section,label,rows,adjacent,parts){
  section.append(el('h3',label));
  const list=el('ul');
  const chosenLabels=new Map(namingSoundChoices[1].options);
  for(const row of rows){
   const choice=chosenLabels.get(row.symbol);
   const declared=choice&&row.symbol!=='other'?choice+' ('+row.symbol+')':choice??row.symbol;
-  const input=declared??row.label??(row.status==='no-consonant-onset'?'No consonant':'Not supplied');
-  list.append(el('li',human(row.kind)+': '+input+' · '+(row.phase??human(row.status))));
+  const part=parts[row.part].label;
+  const caption=Number.isInteger(row.syllable)?part+', syllable '+(row.syllable+1):part;
+  const text=row.status==='no-consonant-onset'?'No consonant at the start':
+   row.status==='unrecorded'?(Number.isInteger(row.syllable)?'Sound unrecorded':'No meaning selected'):
+   (declared??row.label)+' \u00b7 '+(row.phase??human(row.status));
+  list.append(el('li',caption+': '+text));
  }
  section.append(list);
  if(!adjacent.length)return;
  const sequence=el('ol');sequence.dataset.namingSequence=label;
  const position=row=>{
-  const part={given:'Given name',family:'Family name',additional:'Additional name'}[row.kind];
+  const part=namingPartLabels[row.kind];
   return Number.isInteger(row.syllable)?part+', syllable '+(row.syllable+1):part;
  };
  for(const {from,to,relation} of adjacent){
@@ -172,7 +177,7 @@ function listRows(section,label,rows,adjacent){
 function focusNamingProblem(kind,name,message){
  const field=form.elements[kind+'-'+name];
  for(let parent=field.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
- const title={given:'Given name',family:'Family name',additional:'Additional name'}[kind];
+ const title=namingPartLabels[kind];
  field.setAttribute('aria-invalid','true');field.setAttribute('aria-errormessage',status.id);
  status.textContent=title+': '+message;
  field.focus();
@@ -184,7 +189,7 @@ form.addEventListener('submit',event=>{
   const data=new FormData(form);const get=key=>String(data.get(key)??'').trim();
   const keys=get('order')==='family-first'?['family','given','additional']:['given','additional','family'];
   const parts=[],primary=[],alternate=[];
-  let hasAlternative=false;
+  let hasAlternative=false,hasPrimary=false;
   for(const kind of keys){
    const name=get(kind+'-name'),meaning=get(kind+'-meaning'),phase=get(kind+'-phase');
    const choices=pickers.get(kind).get();
@@ -199,9 +204,9 @@ form.addEventListener('submit',event=>{
     focusNamingProblem(kind,'sounds','Enter the first set of onsets before trying an alternative.');
     return;
    }
-   const part={kind,label:name||human(kind),meaning:meaning?{label:meaning,phase}:null};
+   const part={kind,label:name||namingPartLabels[kind],meaning:meaning?{label:meaning,phase}:null};
    const first=sound.length?sound:[null];
-   parts.push(part);primary.push(first);alternate.push(other.length?other:first);hasAlternative||=other.length>0;
+   parts.push(part);hasPrimary||=sound.length>0;primary.push(first);alternate.push(other.length?other:first);hasAlternative||=other.length>0;
   }
   if(!parts.length)throw Error('Enter at least one name part and its sounds or meaning.');
   if(!parts.some((part,i)=>part.meaning||[...primary[i],...alternate[i]].some(onset=>onset!==null))){
@@ -213,11 +218,13 @@ form.addEventListener('submit',event=>{
   const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));
   status.textContent='Compared '+parts.map(p=>p.label).join(' ')+' using only the details you entered.';
   const card=el('section');card.className='hidden-card';
-  listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent);
-  listRows(card,'Chosen meanings',review.meanings.entries,review.meanings.adjacent);
+  if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
+  if(parts.some(part=>part.meaning))listRows(card,'Chosen meanings',review.meanings.entries,review.meanings.adjacent,parts);
+  if(!hasPrimary)card.append(el('p','No first sounds entered. This result uses meaning only.'));
+  if(!parts.some(part=>part.meaning))card.append(el('p','No meaning selected. This result uses sounds only.'));
   if(hasAlternative){
    const alternatives=compareNamingPronunciations(parts,[primary,alternate]);
-   listRows(card,'Other declared pronunciation',alternatives.variants[1].entries,alternatives.variants[1].adjacent);
+   listRows(card,'Other declared pronunciation',alternatives.variants[1].entries,alternatives.variants[1].adjacent,parts);
    const boundaries=el('ul');boundaries.dataset.namingPronunciationBoundaries='';
    const variants=alternatives.variants.map(({entries,adjacent})=>({
     entries,edges:adjacent.filter(edge=>edge.acrossNameParts),
@@ -234,7 +241,7 @@ form.addEventListener('submit',event=>{
    }
    if(boundaries.childElementCount)card.append(el('h3','Sound at the name boundary'),boundaries);
   }
-  card.append(el('p','These directions describe the declared sounds and meanings. They are not a name grade and do not predict outcomes.'));
+  card.append(el('p','These associations are not a name grade and do not predict outcomes.'));
   result.append(card);
   status.focus();
  }catch(error){status.textContent=error.message;}
