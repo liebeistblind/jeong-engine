@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
-import {daeunObservationPossibilities,timingAt} from './index.mjs';
+import {chart,daeunObservationPossibilities,daeunPeriodAtAge,timingAt,utcOptions} from './index.mjs';
 const zone='Asia/Seoul';
 const asPair=({startUtc,endExclusiveUtc})=>({startUtc,endExclusiveUtc});
 function delimited(birthDate,date,direction){
@@ -37,3 +37,56 @@ test('Each active row uses only windows that really include the selected instant
  assert.deepEqual(before.rows.map(x=>x.status),['before-birth','before-first']);
  assert.ok(before.rows.every(x=>x.windowLimits===null));
 });
+
+const scale=365.2425*86400000;
+// Solve the same age inequality independently without using the exported window converter.
+function boundaryBySearch(birthMs,age){
+ let lo=0,hi=Math.ceil((age+1)*scale);
+ while(lo<hi){
+  const mid=Math.floor((lo+hi)/2);
+  if(mid/scale>=age)hi=mid;
+  else lo=mid+1;
+ }
+ return new Date(birthMs+lo).toISOString();
+}
+function independentLimits(birth,at,direction){
+ const map=new Map(),observation=Date.parse(at);
+ let count=0;
+ for(let m=0;m<1440;m++){
+  const birthTime=[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':');
+  const clock=utcOptions(birth.birthDate,birthTime,birth.zone);
+  for(const [i,instant] of clock.entries()){
+   const fold=clock.length===2?(i?'later':'earlier'):'';
+   const result=chart({...birth,birthTime,fold,daeunDirection:direction});
+   const age=(observation-instant)/scale;
+   const active=age<0?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtAge(result.daeun,age);
+   const key=[result.daeun.monthPillar,active.status,active.order,active.pillar?.pillar].join('|');
+   if(!map.has(key))map.set(key,null);
+   count++;
+   if(active.status!=='active')continue;
+   const pair={startUtc:boundaryBySearch(instant,active.startAgeYears),endExclusiveUtc:boundaryBySearch(instant,active.endAgeYearsExclusive)};
+   assert.ok(pair.startUtc<=at&&at<pair.endExclusiveUtc);
+   const limits=map.get(key)??{earliest:pair,latest:pair};
+   if(pair.startUtc<limits.earliest.startUtc)limits.earliest=pair;
+   if(pair.startUtc>limits.latest.startUtc)limits.latest=pair;
+   map.set(key,limits);
+  }
+ }
+ return {map,count};
+}
+for(const [name,date,zone,observed,direction,minutes] of [
+ ['a skipped civil hour','2024-03-10','America/New_York','2038-04-01','forward',1380],
+ ['a repeated civil hour','2024-11-03','America/New_York','2033-08-29','reverse',1500],
+ ['the same period pillar with two month anchors','1996-03-05','Asia/Seoul','2024-03-05','forward',1440],
+ ['remaining within one stable reverse decade','1987-03-18','Asia/Seoul','2024-07-18','reverse',1440],
+]){
+ test('Paired limits reproduce ordinary timed windows at '+name,()=>{
+  const birth={birthDate:date,zone},at=timingAt({date:observed,time:'12:00',zone}).observationUtc;
+  const expected=independentLimits(birth,at,direction);
+  const actual=daeunObservationPossibilities(birth,at,direction);
+  const map=new Map(actual.options.map(({month,status,order,pillar,windowLimits})=>[[month,status,order,pillar].join('|'),windowLimits]));
+  assert.equal(expected.count,minutes);
+  assert.equal(actual.occurrences,minutes);
+  assert.deepEqual(map,expected.map);
+ });
+}
