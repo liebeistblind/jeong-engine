@@ -454,3 +454,41 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
  }
  return {profile,cue,status:'compared',observation:{utc:timing.observationUtc,zone:timing.zone,dayRule,timeMode:timing.timeMode},layers};
 }
+
+
+export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';
+
+/** Keep each side attached to its own confirmed position across two shared clocks. */
+export function compareRelationshipTimingObservations(birthA,birthB,{first,second,...cue}={}){
+ const a=relationshipTimingContext(birthA,birthB,{...cue,observation:first});
+ const profile=RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE;
+ const base={profile,cue:a.cue};
+ if(a.status!=='compared')return {...base,status:a.status,before:null,after:null,layers:null};
+ const b=relationshipTimingContext(birthA,birthB,{...cue,observation:second});
+ if(Date.parse(a.observation.utc)>Date.parse(b.observation.utc))throw RangeError('Choose the earlier observation first.');
+ const exact='same-sign-and-rule',similar='same-rule-different-sign';
+ const personDelta=(x,y)=>{
+  const key=rules=>JSON.stringify((rules??[]).map(rule=>rule.id));
+  const changed=x.observed!==y.observed||key(x.rules)!==key(y.rules);
+  let status='unchanged';
+  if([x.status,y.status].includes('period-unavailable'))status='withheld';
+  else if(x.status===exact&&y.status!==exact)status='exact-match-ended';
+  else if(x.status!==exact&&y.status===exact)status='exact-match-appeared';
+  else if(y.status===similar&&x.status!==similar)status='same-rule-other-sign-appeared';
+  else if(x.status===similar&&y.status!==similar)status='same-rule-other-sign-ended';
+  else if(changed)status='observed-evidence-changed';
+  return {status,before:x,after:y};
+ };
+ const layers=Object.fromEntries(Object.entries(a.layers).map(([level,left])=>{
+  const right=b.layers[level];
+  const prevailing=(row,status)=>['a','b'].filter(person=>row[person].status===status);
+  const before=prevailing(left,exact),after=prevailing(right,exact);
+  const checked=[left.a,left.b,right.a,right.b].every(row=>row.status!=='period-unavailable');
+  const moved=checked&&before.length===1&&after.length===1&&before[0]!==after[0];
+  const coverage=checked?'compared':'partial';
+  return [level,{coverage,a:personDelta(left.a,right.a),b:personDelta(left.b,right.b),
+   exactBothSides:{before,after,scope:moved?'switches-confirmed-side':checked?'no-confirmed-switch':'not-fully-checked'},
+   periods:level==='daeun'?{before:left.periods,after:right.periods}:null}];
+ }));
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers};
+}
