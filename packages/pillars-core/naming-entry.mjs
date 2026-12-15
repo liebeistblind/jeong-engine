@@ -275,13 +275,33 @@ function describeNamingLink(name,anchor,relation){
  if(!relation||!anchor)return 'Not compared; one phase is not confirmed.';
  return phaseDirection({phase:name},{phase:anchor.phase},relation);
 }
+function showNamingBirthBasis(view){
+ const evidence=el('details');evidence.className='tg-trace';evidence.dataset.namingBirthBasis='';
+ evidence.append(el('summary','How the Month relates to the Day Stem'));
+ const basis=view.birthBasis;
+ if(basis.monthToDay)evidence.append(el('p','Month Branch compared with Day Stem: '+describeNamingLink(view.monthBranch.phase,view.dayStem,basis.monthToDay)));
+ else evidence.append(el('p','The Month-to-Day relation is withheld until both anchors are confirmed.'));
+ if(basis.monthPrincipal)evidence.append(el('p','Principal hidden stem of this Month Branch: '+basis.monthPrincipal.stem+' ('+basis.monthPrincipal.phase+').'));
+ const root={
+  'same-phase-only':'The Month roster contains the same phase as the Day Stem, but not the exact stem.',
+  'no-same-phase':'No hidden stem in the Month roster shares the Day Stem phase. Other branches are separate evidence.',
+  withheld:'The Month rooting check is withheld from the current birth evidence.',
+ }[basis.monthRootStatus];
+ if(root)evidence.append(el('p',root));
+ else if(basis.monthRootStatus==='same-stem'&&basis.monthExactRoots.length){
+  evidence.append(el('p','The exact Day Stem occurs in the Month roster: '+basis.monthExactRoots.map(({stem,role})=>stem+' ('+role+' slot)').join(', ')+'.'));
+ }
+ const lesson=el('a','See why Month roles and roots are separate');lesson.href='hidden-stems.html#month-principal-context';lesson.className='theory-link';
+ evidence.append(lesson,el('p','This records the Month evidence before the name is added. It does not measure overall strength or decide what is favorable.'));
+ return evidence;
+}
 function renderNamingChartComparison(view,parts,alternateRows=null){
  const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
  box.append(el('h3','Name with your birth chart'));
  const anchors=el('dl');
  anchors.append(el('dt','Day Stem'),el('dd',view.dayStem?view.dayStem.stem+' '+view.dayStem.character+' ('+view.dayStem.phase+')':'Not confirmed'));
  anchors.append(el('dt','Month Branch'),el('dd',view.monthBranch?view.monthBranch.branch+' '+view.monthBranch.character+' ('+view.monthBranch.phase+')':'Not confirmed'));
- box.append(anchors);
+ box.append(anchors,showNamingBirthBasis(view));
  if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));
  const groups=[['primary','Sound phases',view.sounds],['meaning','Meaning phases',view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate','Other pronunciation with this chart',alternateRows]);

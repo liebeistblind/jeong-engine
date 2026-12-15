@@ -60,3 +60,23 @@ test('A name phase absent from visible signs can still occur in confirmed hidden
  assert.equal(partial.chartStatus,'partial');
  assert.deepEqual(partial.sounds[0].hiddenInChart,[{position:'year',stem:'Sin',role:'carryover'}]);
 });
+
+test('The same Day Stem and visible phase counts can have different Month roots',()=>{
+ const first=namingNatalContext({...seoul,birthDate:'1994-02-17'});
+ const second=namingNatalContext({...seoul,birthDate:'1994-05-28'});
+ const counts=v=>Object.values(v.visibleLocations).map(x=>x.length);
+ assert.deepEqual(counts(first),counts(second));
+ assert.equal(first.dayStem.stem,'Gap');assert.equal(second.dayStem.stem,'Gap');
+ assert.deepEqual(first.birthBasis,{
+  monthToDay:'same-phase',monthPrincipal:{stem:'Gap',phase:'Wood'},monthRootStatus:'same-stem',
+  monthExactRoots:[{stem:'Gap',role:'principal'}],
+ });
+ assert.deepEqual(second.birthBasis,{
+  monthToDay:'reverse-generation',monthPrincipal:{stem:'Byeong',phase:'Fire'},monthRootStatus:'no-same-phase',
+  monthExactRoots:[],
+ });
+ const uncertain=namingNatalContext({...seoul,birthTime:'',dayRule:'late-rat'});
+ assert.equal(uncertain.birthBasis.monthToDay,null);
+ assert.equal(uncertain.birthBasis.monthRootStatus,'withheld');
+ assert.deepEqual(uncertain.birthBasis.monthPrincipal,{stem:'Eul',phase:'Wood'});
+});

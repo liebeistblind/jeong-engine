@@ -1,7 +1,7 @@
 import {chart,natalBasicsFor} from './index.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
 
-export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@2';
+export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@3';
 const phases=['Wood','Fire','Earth','Metal','Water'];
 
 /** Keep the signs the birth calculation actually confirmed. No missing sign is guessed. */
@@ -12,6 +12,15 @@ export function namingNatalContext(input){
  const month=evidence.find(row=>row.position==='month');
  const dayStem=day.stem?{stem:day.stem.stem,character:day.stem.character,phase:day.stem.element}:null;
  const monthBranch=month.branch?{branch:month.branch.branch,character:month.branch.character,phase:month.branch.element}:null;
+ const rootInfo=reading.dayStemRoots;
+ const monthRoot=rootInfo?.monthContext;
+ const birthBasis={
+  monthToDay:monthBranch&&dayStem?namingPhaseRelation(monthBranch.phase,dayStem.phase):null,
+  monthPrincipal:monthRoot?.principal?{stem:monthRoot.principal.stem,phase:monthRoot.principal.element}:null,
+  monthRootStatus:monthRoot?.rosterStatus??'withheld',
+  monthExactRoots:(rootInfo?.byPillar?.month?.matches??[]).filter(row=>row.relation==='same-stem')
+   .map(({stem,role})=>({stem,role})),
+ };
  const positions=evidence.map(row=>{
   const compact=(s,key)=>s?{sign:s[key],character:s.character,phase:s.element}:null;
   return {position:row.position,stem:compact(row.stem,'stem'),branch:compact(row.branch,'branch'),
@@ -24,7 +33,7 @@ export function namingNatalContext(input){
  const hiddenPositionsChecked=evidence.filter(row=>Array.isArray(row.hiddenStems)).length;
  const confirmedSigns=Object.values(visibleLocations).reduce((total,entries)=>total+entries.length,0);
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',
-  dayStem,monthBranch,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked};
+  dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked};
 }
 
 /** Compare only recorded name phases against separate birth anchors; never rank a name. */
@@ -37,7 +46,7 @@ export function namingComparisonToNatal(natal,review){
    monthBranchRelation:phase&&natal.monthBranch?namingPhaseRelation(phase,natal.monthBranch.phase):null,
    visibleInChart:phase?natal.visibleLocations[phase]:null,hiddenInChart:phase?natal.hiddenLocations[phase]:null};
  };
- return {profile:NAMING_NATAL_CONTEXT_PROFILE,chartStatus:natal.status,dayStem:natal.dayStem,monthBranch:natal.monthBranch,
+ return {profile:NAMING_NATAL_CONTEXT_PROFILE,chartStatus:natal.status,dayStem:natal.dayStem,monthBranch:natal.monthBranch,birthBasis:natal.birthBasis,
   confirmedSigns:natal.confirmedSigns,totalSigns:natal.totalSigns,hiddenPositionsChecked:natal.hiddenPositionsChecked,
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align)};
 }
