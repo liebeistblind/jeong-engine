@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.122.0 - Keep related checks on the same chart and clock
+
+- Timing compares the active Daeun with Seun and Wolun, visible stem to visible stem and principal hidden stem to principal hidden stem. It distinguishes a repeated Ten God from a shared Five-Phase relationship with different roles. The selected reference decade and Ilun do not enter this comparison.
+- Relationship checks whether two conditional natal cues can coexist within the same whole feasible birth chart. Two individually possible cues may require different birth charts. Wonjin and Gwimun have separate natal traces even when the same signs meet both rules. None of these checks chooses a birth time or changes the relationship temperature.
+- Date selection checks the day pillar at real clock jumps, including returning to a previous local date and then entering the new date again. Matching endpoint pillars can hide a change inside the window; the nominal finish remains excluded.
+- The experimental Naming comparison distinguishes the same ordered phase pair from the same kind of flow with different phases. An unmapped sound stays unresolved, and the declared meaning is compared separately.
+
 ## 0.121.0 - Trace chart evidence across calendar boundaries
 
 - Timing distinguishes entry into and exit from the modeled decade sequence from a transition between two known decade pillars. When comparing two observations for a birth with no recorded clock, pair both outcomes by the same feasible birth instant. If Ipchun divides the possible birth year, show the feasible traditional directions without assigning a clock or a probability. The active decade contributes to longer-flow evidence alongside the year and month, independently of any selected reference decade.
