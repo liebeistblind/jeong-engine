@@ -4625,14 +4625,26 @@ function showRelationshipTiming(pairs,birthA,birthB){
  }
  const directionFields=node('details',null,'tg-trace');
  directionFields.append(node('summary','Add each person’s Daeun (optional)'));
- directionFields.append(node('p','Select each direction independently. The engine uses the decade active at the observation; it does not choose a direction or an unknown birth time.','marker-lens'));
- const directions={};
+ directionFields.append(node('p','Choose a direction separately for each chart, or request the traditional rule using the confirmed birth-year stem and the selected rule input. An unknown birth clock is not chosen.','marker-lens'));
+ const directions={},sexRules={};
  for(const [key,person] of [['a','Chart A'],['b','Chart B']]){
   const select=node('select');select.name='observationDaeun'+key.toUpperCase();
-  for(const [value,text] of [['','Do not include'],['forward','Forward'],['reverse','Reverse']]){
+  for(const [value,text] of [['','Do not include'],['forward','Forward'],['reverse','Reverse'],['birth-rule','Use the birth-year rule']]){
    const opt=node('option',text);opt.value=value;select.append(opt);
   }
   const label=node('label',person+' Daeun direction');label.append(select);directionFields.append(label);directions[key]=select;
+  const field=node('select');field.name='observationDaeunSex'+key.toUpperCase();
+  for(const [value,text] of [['','Choose rule input'],['male','Male rule input'],['female','Female rule input']]){
+   const opt=node('option',text);opt.value=value;field.append(opt);
+  }
+  field.value=(key==='a'?birthA.daeunSex:birthB.daeunSex)??'';
+  const sexLabel=node('label',person+' traditional Daeun rule input');sexLabel.append(field);
+  sexLabel.hidden=true;field.disabled=true;
+  directionFields.append(sexLabel);sexRules[key]=field;
+  select.addEventListener('change',()=>{
+   const chosen=select.value==='birth-rule';
+   sexLabel.hidden=!chosen;field.disabled=!chosen;field.required=chosen;
+  });
  }
  const decadeLesson=node('a','See one person’s decade change while the other is withheld','theory-link');
  decadeLesson.href='relationship-temperature.html#separate-daeun';
@@ -4649,7 +4661,9 @@ function showRelationshipTiming(pairs,birthA,birthB){
   try{
    const daeunDirections=directions.a.value||directions.b.value?{a:directions.a.value,b:directions.b.value}:undefined;
    const observation={date:date.value,time:time.value,zone:zone.value,fold:fold.value};
-   const result=relationshipTimingContext(birthA,birthB,{...picked,daeunDirections,observation});
+   const sourceA=directions.a.value==='birth-rule'?{...birthA,daeunSex:sexRules.a.value}:birthA;
+   const sourceB=directions.b.value==='birth-rule'?{...birthB,daeunSex:sexRules.b.value}:birthB;
+   const result=relationshipTimingContext(sourceA,sourceB,{...picked,daeunDirections,observation});
    if(result.status!=='compared'){status.textContent='This cue does not have two confirmed birth signs.';return;}
    status.textContent='One observation in '+result.observation.zone+' using the midnight day boundary.';
    const descriptions={'same-sign-and-rule':'The period repeats the other person’s sign and the selected rule.',
@@ -4666,11 +4680,19 @@ function showRelationshipTiming(pairs,birthA,birthB){
      if(level==='daeun'){
       const model=row.periods[key];
       const states={'direction-not-selected':'Direction not selected.','birth-time-required':'Birth time not confirmed.',
+       'birth-rule-unresolved':'The possible birth years give no single selected direction.',
        'before-birth':'Observation is before birth.','before-first':'Observation is before the first modeled decade.',
        'after-coverage':'Observation is beyond the modeled decades.'};
       const detail=node('p',person+': '+(model.status==='active'?
        'decade '+model.order+' ('+model.direction+'), '+model.pillar+'.':states[model.status]),'marker-lens');
       detail.dataset.observationDaeunStatus=model.status;card.append(detail);
+      const basis=model.directionBasis;
+      if(basis?.yearStem&&basis.yearStemPolarity)card.append(node('p',person+' birth-year rule: confirmed '+basis.yearStem+' ('+basis.yearStemPolarity+').','marker-lens'));
+      if(basis?.alternatives.length){
+       const alternatives=node('ul');alternatives.dataset.relationshipBirthRuleAlternatives=key;
+       for(const row of basis.alternatives)alternatives.append(node('li',(row.condition==='before'?'Before':'At or after')+' '+basis.cutover.name+': '+row.yearStem+' → '+row.direction+'.'));
+       card.append(alternatives);
+      }
       if(model.window){
        const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:result.observation.zone,day:'numeric',month:'short',year:'numeric'});
        const interval=node('p','Modeled span: ','marker-lens');
@@ -4694,7 +4716,7 @@ function showRelationshipTiming(pairs,birthA,birthB){
     }
     results.append(card);
    }
-   results.append(showRelationshipObservationDelta(birthA,birthB,observation,picked,daeunDirections));
+   results.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections));
   }catch(error){status.textContent=error.message;}
  });
  return scope;
