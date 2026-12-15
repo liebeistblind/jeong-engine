@@ -37,3 +37,28 @@ export function timingNatalRoleContextFor(reading,layers,activeDaeun){
  }));
  return {profile:TIMING_NATAL_ROLE_CONTEXT_PROFILE,at};
 }
+
+/** Explain evidence changes per period slot without using unchecked natal positions as negatives. */
+export function compareTimingNatalRoleContexts(first,second){
+ const at=Object.fromEntries(levels.map(level=>{
+  const a=first.at[level],b=second.at[level];
+  const compared=Object.fromEntries(slots.map(slot=>{
+   const left=a[slot],right=b[slot];
+   if(!left||!right)return [slot,{status:'withheld',beforeRole:left?.roleId??null,afterRole:right?.roleId??null,locations:null}];
+   const index=source=>new Map(['exact','sameDirection','withheld'].flatMap(state=>
+    source[state].map(({position,slot:natalSlot})=>[position+':'+natalSlot,state])));
+   const earlier=index(left),later=index(right);
+   const locations=positions.flatMap(position=>slots.flatMap(natalSlot=>{
+    if(position==='day'&&natalSlot==='visible')return [];
+    const key=position+':'+natalSlot,before=earlier.get(key)??'no-match',after=later.get(key)??'no-match';
+    if(before===after&&before==='no-match')return [];
+    const status=before==='withheld'||after==='withheld'?'withheld':
+     before===after?'retained':before==='no-match'?'added':after==='no-match'?'removed':'changed-kind';
+    return [{position,slot:natalSlot,status,before,after}];
+   }));
+   return [slot,{status:'compared',beforeRole:left.roleId,afterRole:right.roleId,locations}];
+  }));
+  return [level,{before:a.status,after:b.status,slots:compared}];
+ }));
+ return {profile:TIMING_NATAL_ROLE_CONTEXT_PROFILE,at};
+}
