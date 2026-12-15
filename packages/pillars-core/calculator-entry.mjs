@@ -3456,21 +3456,25 @@ function showViewerDateClock(clock,row){
  return section;
 }
 
+function dateSajuRoleList(period){
+ const roleList=node('ul');roleList.dataset.dateSajuRoles='true';
+ for(const item of period.emphases)for(const role of item.basis){
+  const line=node('li',(role.slot==='visible'?'Visible stem ':'Principal hidden stem ')+role.observedStem+': ');
+  const link=node('a',role.role,'theory-link');link.href='ten-gods.html#'+role.roleId;
+  line.append(link,' · '+item.label+'.');roleList.append(line);
+ }
+ return roleList.childElementCount?roleList:node('p','Day Stem roles are withheld because the birth Day Stem is not confirmed.','marker-lens');
+}
+
 function dateSajuReading(value,clock){
  const box=node('section',null,'date-saju-reading');box.dataset.dateSajuReading='true';
  const day=value.day,checks=day.structure;
  box.append(node('h4','Birth chart × '+day.pillar.pillar+' day'),
   node('p','Checked at '+clock.reference+' local time in '+clock.zone+'. The reading applies to this observation, not the entire day.','marker-lens'));
- const roleList=node('ul');roleList.dataset.dateSajuRoles='true';
+ const roleList=dateSajuRoleList(day);
  const anchor=day.emphases.flatMap(item=>item.basis).find(row=>row.dayStem)?.dayStem;
  if(anchor)box.append(node('p','Birth Day Stem: '+anchor+'. The roles below compare it with the candidate day.'));
- for(const item of day.emphases)for(const role of item.basis){
-  const line=node('li',(role.slot==='visible'?'Visible stem ':'Principal hidden stem ')+role.observedStem+': ');
-  const link=node('a',role.role,'theory-link');link.href='ten-gods.html#'+role.roleId;
-  line.append(link,' · '+item.label+'.');roleList.append(line);
- }
- if(roleList.childElementCount)box.append(roleList);
- else box.append(node('p','Day Stem roles are withheld because the birth Day Stem is not confirmed.','marker-lens'));
+ box.append(roleList);
  const grid=node('div',null,'date-saju-evidence');
  for(const [key,label] of [['coordination','Where the signs connect'],['adjustment','Where the signs pull differently']]){
   const section=node('section');section.dataset.dateSajuLane=key;
@@ -3493,9 +3497,12 @@ function dateSajuReading(value,clock){
  box.append(grid,node('p',checks.withheld?checks.withheld+' chart checks were withheld. Neither checked lane cancels the other.':'These are traditional chart relationships, not a rating or a prediction.','marker-lens'));
  const dates=node('details',null,'tg-trace');
  dates.append(node('summary','See the month and year context'));
- for(const [label,row] of [['Solar month',value.month],['Solar year',value.year]]){
-  const terms=row.emphases.map(x=>x.label).join(' / ');
-  dates.append(node('p',label+': '+row.pillar.pillar+(terms?' · '+terms:'')));
+ dates.append(node('p','These pillars set the broader timing context at the same clock. Compare each against the birth Day Stem; do not count their roles as extra votes for the day.','marker-lens'));
+ for(const [key,label] of [['month','Solar month'],['year','Solar year']]){
+  const row=value[key],context=node('section');
+  context.dataset.dateSolarContext=key;
+  context.append(node('h5',label+': '+row.pillar.pillar),dateSajuRoleList(row));
+  dates.append(context);
  }
  box.append(dates);return box;
 }

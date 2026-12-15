@@ -25,3 +25,13 @@ test('Unknown birth time withholds unresolved signs; scheduling never changes an
  const planned=reviewCandidateDates(birth,{...opts,preferredWeekdays:[1],viewerZone:'UTC',viewerStartFrom:'03:00',viewerStartUntil:'04:00'});
  assert.deepEqual(planned.rows.map(row=>row.saju),r.rows.map(row=>row.saju));
 });
+
+test('At the same candidate date the year and month change together across Ipchun without changing the day reading',()=>{
+ const setting={...opts,start:'2027-02-04',end:'2027-02-04'};
+ const [a,b]=['10:40','10:52'].map(time=>reviewCandidateDates(birth,{...setting,time}).rows[0].saju);
+ assert.deepEqual(a.day,b.day);
+ for(const period of ['month','year']){
+  assert.notEqual(a[period].pillar.pillar,b[period].pillar.pillar);
+  for(const row of [a,b])assert.deepEqual(row[period].emphases.flatMap(x=>x.basis.map(basis=>basis.slot)).sort(),['principal','visible']);
+ }
+});
