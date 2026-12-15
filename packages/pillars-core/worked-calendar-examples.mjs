@@ -35,7 +35,8 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
  ['timing-retained-trio-before',retainedTrio('2024-02-15')],
  ['timing-retained-trio-after',retainedTrio('2024-03-15')],
  ['timing-ilun-spring-clock',clockChange('2024-03-10')],
- ['timing-ilun-autumn-clock',clockChange('2024-11-03')]]);
+ ['timing-ilun-autumn-clock',clockChange('2024-11-03')],
+ ['timing-equal-activation',Object.freeze({...mixedCues,observationDate:'2026-06-05'})]]);
 
 /** Predefined, fictional chart inputs only. Query strings never supply these fields. */
 export function workedTimingExample(search=''){

@@ -106,3 +106,14 @@ test('The daylight-saving practice links change the observation clock and preser
   analyzeTimingLayers(birth,{date:observationDate,time:observationTime,zone:observationZone});
  assert.deepEqual([run(a).ilunWindow.elapsedMs,run(b).ilunWindow.elapsedMs],[23*3600000,25*3600000]);
 });
+
+test('A fictional daily contrast keeps the activation total and changes the mix of cues',()=>{
+ const run=key=>{
+  const {observationDate:date,observationTime:time,...birth}=workedTimingExample('?example='+key+'&birthDate=1901-01-01');
+  return analyzeTimingLayers(birth,{date,time}).dailyActivation;
+ };
+ const first=run('timing-mixed-cues'),second=run('timing-equal-activation');
+ assert.deepEqual([first.score,second.score],[3,3]);
+ assert.deepEqual(first.footprint,{coordinationOnly:1,adjustmentOnly:1,both:1,otherOnly:0});
+ assert.deepEqual(second.footprint,{coordinationOnly:2,adjustmentOnly:1,both:0,otherOnly:0});
+});
