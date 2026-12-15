@@ -5360,8 +5360,25 @@ function showPairedDateRules(review){
     for(const axis of ['stem','branch']){
      const trace=view[axis],group=node('div');group.dataset.pairedDateAxis=axis;group.dataset.coverage=trace.status;
      group.append(node('h5',positionName(axis)));
-     if(trace.status!=='checked'){
-      group.append(node('p',trace.status==='unconfirmed-birth-sign'?'Birth sign not confirmed for this position.':'A timing period was not available on both dates.','marker-lens'));
+     if(trace.status==='period-not-available'){
+      for(const [key,caption] of [['first','First date'],['second','Second date']]){
+       const evidence=trace[key],date=pair[key];
+       const reason=!evidence?(date.reason==='solar-cycle-range'?'outside the supported solar-term range.':'period not available.'):
+        !evidence.natal?'birth sign not confirmed.':evidence.matches.length?
+         'checked '+evidence.natal+' with '+evidence.observed+'.':'no supported match in the checked signs.';
+       const line=node('p',caption+': '+reason,'marker-lens');line.dataset.datePairObservation=key;
+       group.append(line);
+       if(evidence?.matches.length){
+        const list=node('ul');
+        for(const row of evidence.matches){
+         const item=node('li'),cite=node('a',row.label,'theory-link');
+         cite.href='natal-interactions.html#'+row.id;item.append(cite);list.append(item);
+        }
+        group.append(list);
+       }
+      }
+     }else if(trace.status==='unconfirmed-birth-sign'){
+      group.append(node('p','Birth sign not confirmed for this position.','marker-lens'));
      }else{
       const buckets=[['shared','Same sign pair on both dates'],['firstOnly','Evidence on the first date'],['secondOnly','Evidence on the second date']];
       const list=node('ul');
