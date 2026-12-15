@@ -2,7 +2,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
@@ -472,6 +472,31 @@ function showNamingPhaseClockCoverage(view,alternateRows){
  panel.append(lesson);
  return panel;
 }
+function showJointNamingPhaseCoverage(view,alternateRows){
+ const groups=[['sound','Sound',view.sounds],['meaning','Chosen meaning',view.meanings]];
+ if(alternateRows)groups.splice(1,0,['alternate','Other pronunciation',alternateRows]);
+ const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows)})).filter(row=>row.view);
+ if(!covered.length)return null;
+ const panel=details('Which phases can appear together?');panel.dataset.namingJointPhases='';
+ panel.append(el('p','Each row checks the selected phases against one whole possible birth chart. Rows are examples, not probabilities or estimates of your birth time.','marker-lens'));
+ const labels={visible:'visible','hidden-only':'hidden stems only','not-found':'not found'};
+ for(const {kind,label,view:row} of covered){
+  const section=el('section');section.dataset.namingJointChannel=kind;section.append(el('h4',label));
+  if(row.separatelyVisible.length>1&&!row.jointVisible){
+   const note=el('p',row.separatelyVisible.join(' and ')+' can each be visible, but no checked full chart shows them visible together.','marker-lens');
+   note.dataset.noJointVisibility='';section.append(note);
+  }
+  const records=el('ul');
+  for(const {states} of row.records){
+   const item=el('li',Object.entries(states).map(([phase,state])=>phase+': '+labels[state]).join('; '));
+   item.dataset.namingJointPattern=Object.entries(states).map(([phase,state])=>phase+':'+state).join(',');
+   records.append(item);
+  }
+  section.append(records);panel.append(section);
+ }
+ const guide=el('a','See an example with two phases');guide.href='hidden-stems.html#naming-joint-phase-presence';
+ guide.className='theory-link';panel.append(guide);return panel;
+}
 function renderNamingChartComparison(view,parts,alternateRows=null){
  const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
  box.append(el('h3','Name with your birth chart'));
@@ -483,6 +508,8 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  if(presence)box.append(presence);
  const clockCoverage=showNamingPhaseClockCoverage(view,alternateRows);
  if(clockCoverage)box.append(clockCoverage);
+ const jointCoverage=showJointNamingPhaseCoverage(view,alternateRows);
+ if(jointCoverage)box.append(jointCoverage);
  if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));
  const groups=[['primary','Sound phases',view.sounds],['meaning','Meaning phases',view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate','Other pronunciation with this chart',alternateRows]);
