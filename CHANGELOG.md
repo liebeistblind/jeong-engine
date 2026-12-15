@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.117.0 - Separate individual and shared timing evidence
+
+- Compare annual and monthly Ten Gods at the same solar boundary, separately for visible and principal hidden stems. A new birth anchor can change the signs' meaning without moving the calendar. Distinguish changed alignment from a changed exact role within the same broader relation.
+- Keep whole feasible Day and Month cases together when the birth clock is unknown. Show which Month rooting facts stay the same and which principal roles change, with worked examples of the late-rat and midnight conventions.
+- In relationship comparison, bind each cue to the correct sign and position on each person's chart. Display supported alternative cue locations without assigning an unknown Hour. A shared observation can recheck a confirmed link separately against each person's own chart without changing the natal comparison.
+- In date review, inspect the timing signs at the start and the last included instant separately from the excluded finish. Changing the traditional timing evidence does not change scheduling fit.
+
 ## 0.116.0 - Explain Daeun direction and weigh timing context
 
 - Set Daeun direction with the selected sex and the birth-year stem, without changing the natal pillars. Use manual direction or compare both when needed. On an unresolved boundary date, keep each year, month, direction and age range with its possible birth interval. Use an explicit unknown birth-time choice without guessing the Hour Pillar; birth time and time zone remain aligned at tablet widths.
