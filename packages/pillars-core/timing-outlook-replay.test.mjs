@@ -10,6 +10,14 @@ test('Versioned synthetic timing research rows replay without substituting birth
  for(const [i,f] of data.cases.entries()){
   assert.equal(outputs[i].outlook.profile,data.profile);
   assert.deepEqual(compact(outputs[i].outlook.at),f.expected,f.id);
+  const {crossSlotThemes,returningThemes}=outputs[i].outlook;
+  const cross=Object.fromEntries(Object.entries(crossSlotThemes).filter(([,rows])=>rows.length).map(([key,rows])=>
+   [key,rows.map(x=>x.id)]));
+  const basis=rows=>rows.map(x=>x.roleId+'/'+x.slot);
+  const returning=returningThemes.map(x=>({id:x.id,from:x.firstLevel,to:x.secondLevel,checkedGap:x.between,
+   fromEvidence:basis(x.first),toEvidence:basis(x.second)}));
+  assert.deepEqual(cross,f.expectedCrossSlot,f.id+' changed slot support');
+  assert.deepEqual(returning,f.expectedReturning,f.id+' separated horizons');
  }
  const [before,after,unknown]=outputs;
  const shape=({onlyBefore,onlyAfter,retained})=>({

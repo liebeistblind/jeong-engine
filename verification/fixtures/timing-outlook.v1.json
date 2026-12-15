@@ -22,6 +22,11 @@
   "cases": [
     {
       "id":"before-ipchun",
+      "expectedCrossSlot": {},
+      "expectedReturning": [
+        {"id":"allocation","from":"daeun","to":"wolun","checkedGap":["seun"],"fromEvidence":["direct-wealth/visible"],"toEvidence":["direct-wealth/principal"]},
+        {"id":"shared-capacity","from":"daeun","to":"ilun","checkedGap":["seun","wolun"],"fromEvidence":["rival/principal"],"toEvidence":["peer/visible","peer/principal"]}
+      ],
       "observationTime":"01:40",
       "expected": {
         "daeun":["read-at-observation","Gi Myo","distinct-emphases","mixed",["allocation","shared-capacity"]],
@@ -32,6 +37,10 @@
     },
     {
       "id":"after-ipchun",
+      "expectedCrossSlot": {"decadeToYear":["allocation"]},
+      "expectedReturning": [
+        {"id":"shared-capacity","from":"daeun","to":"wolun","checkedGap":["seun"],"fromEvidence":["rival/principal"],"toEvidence":["peer/principal"]}
+      ],
       "observationTime":"01:52",
       "expected": {
         "daeun":["read-at-observation","Gi Myo","distinct-emphases","mixed",["allocation","shared-capacity"]],
@@ -42,6 +51,8 @@
     },
     {
       "id":"after-ipchun-birth-clock-not-entered",
+      "expectedCrossSlot": {},
+      "expectedReturning": [],
       "birthOverrides":{"birthTime":"","dayRule":"late-rat"},
       "observationTime":"01:52",
       "expected": {

@@ -7,3 +7,9 @@ Run `node --test packages/pillars-core/timing-outlook-replay.test.mjs` from the 
 The first comparison keeps the modeled decade and daily pillar unchanged while the solar year and month switch. Their stem relations and structural cues can therefore change without a corresponding change to every layer. The third case checks that chart-based role interpretations remain withheld even when annual and monthly labels and some structural signs are still known. The boundary record also fixes which themes are retained, which are newly read, and which role slots support a retained theme. The same boundary must replay both from before and after it. An unresolved Day Stem is not an indication of a neutral outlook.
 
 These rows let other researchers reproduce the rule behavior and look for counterexamples. They are not training data, observed life events, a calibration study, or evidence that any outcome is predictable. Keep the model/profile labels when extending the set; do not insert real or private birth records.
+
+## Connected and separated horizon evidence
+
+Each replay records two independent comparisons alongside its four layer summaries. `expectedCrossSlot` lists a theme that is present in adjacent horizons through different stem positions. `expectedReturning` lists a theme supported in two non-adjacent horizons, the intervening horizons that were checked without finding it, and the exact role IDs and slots at both ends.
+
+Before Ipchun, allocation appears in the decade and month, not in the checked year. After Ipchun it appears in the decade and year through different slots. The unresolved birth-clock replay supports neither claim. These are four concurrent layers at one observation, not a forecast that a topic will disappear and then return over time.
