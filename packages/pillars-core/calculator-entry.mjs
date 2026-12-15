@@ -2259,6 +2259,28 @@ function renderEnteredSolarTransitions(transitions,zone){
  });
  return panel;
 }
+function renderDaeunWindowLimits({earliest,latest},zone){
+ const details=node('details',null,'tg-trace');details.dataset.daeunWindowLimits='';
+ details.append(node('summary','See paired start and end dates'));
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const stamp=(iso,label)=>{
+  const time=node('time',fmt.format(new Date(iso)));
+  time.dateTime=iso; time.dataset.daeunBoundary=label;
+  return time;
+ };
+ const spans=earliest.startUtc===latest.startUtc&&earliest.endExclusiveUtc===latest.endExclusiveUtc?
+  [['only','One modeled span',earliest]]:
+  [['earliest','Earliest modeled start',earliest],['latest','Latest modeled start',latest]];
+ for(const [key,label,window] of spans){
+  const block=node('p');block.dataset.daeunWindowPair=key;
+  block.append(node('strong',label+': '),stamp(window.startUtc,'start'),
+   '; stops at ',stamp(window.endExclusiveUtc,'end'),'.');
+  details.append(block);
+ }
+ details.append(node('p','Each start and end comes from the same compatible birth time. Dates are shown to the minute in '+zone+'. The end is the instant the modeled period stops applying.','marker-lens'));
+ return details;
+}
 function renderDaeunClockOptions(birth,observationUtc,direction){
  const panel=node('details',null,'tg-trace');panel.id='daeun-observation-clock-options';
  panel.append(node('summary','Check which Daeun could apply without a birth time'));
@@ -2279,7 +2301,9 @@ function renderDaeunClockOptions(birth,observationUtc,direction){
    const list=node('ul');
    for(const row of result.options){
     const label=row.status==='active'?'Period '+row.order+' ('+row.pillar+')':labels[row.status];
-    const item=node('li','Natal month '+row.month+': '+label+'.');
+    const item=node('li');
+    item.append(node('span','Natal month '+row.month+': '+label+'.'));
+    if(row.windowLimits)item.append(renderDaeunWindowLimits(row.windowLimits,birth.zone??'Asia/Seoul'));
     item.dataset.daeunPossibleState=row.status;
     list.append(item);
    }
