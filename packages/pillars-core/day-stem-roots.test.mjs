@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chart, hiddenStemsFor } from './index.mjs';
+import { chart, hiddenStemsFor, monthRootClockPossibilitiesFor } from './index.mjs';
 import { dayStemRootEvidence } from './day-stem-roots.mjs';
 
 const gap={stem:'Gap',element:'Wood',polarity:'Yang'};
@@ -95,4 +95,35 @@ test('The solar Month principal relation does not stand in for Month rooting',()
  const unknownAnchor=chart({birthDate:'1994-03-18',zone:'Asia/Seoul',dayRule:'late-rat'}).dayStemRoots;
  assert.equal(unknownAnchor.monthContext.rosterStatus,'withheld');
  assert.equal(unknownAnchor.monthContext.principalRole,null);
+});
+
+test('An unresolved Month shows both feasible roles and rooting without selecting a month',()=>{
+ const input={birthDate:'2024-03-05',zone:'Asia/Seoul'};
+ const {dayStemRoots}=chart(input);
+ const view=monthRootClockPossibilitiesFor(input);
+ assert.equal(dayStemRoots.monthContext,null);
+ assert.equal(view.confirmed,null);
+ assert.equal(view.status,'conditional');
+ assert.deepEqual(view.options.map(x=>[x.dayStem.stem,x.month.branch,x.month.principalRole.id,x.month.rosterStatus]),[
+  ['Mu','In','seven-killings','same-stem'],['Mu','Myo','direct-officer','no-same-phase'],
+ ]);
+});
+
+test('Month-root clock options never cross-multiply Day and Month from different candidate charts',()=>{
+ const input={birthDate:'2024-03-05',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const {options}=monthRootClockPossibilitiesFor(input);
+ assert.deepEqual(options.map(x=>[x.dayStem.stem,x.month.branch]),[['Mu','In'],['Mu','Myo'],['Gi','Myo']]);
+ assert.ok(!options.some(x=>x.dayStem.stem==='Gi'&&x.month.branch==='In'));
+ assert.equal(chart(input).dayStemRoots.anchor,null);
+});
+
+test('Month-root possibilities withhold a longitude convention that changes an agreed Day Stem',()=>{
+ const input={birthDate:'2024-03-05',zone:'Asia/Seoul',birthLongitude:0};
+ const v=monthRootClockPossibilitiesFor(input);
+ assert.equal(v.status,'withheld');
+ assert.equal(v.reason,'confirmed-signs-would-change');
+ assert.ok(v.changed.some(x=>x.position==='day'&&x.axis==='stem'));
+ assert.deepEqual(v.options,[]);
+ const exact=monthRootClockPossibilitiesFor({...input,birthTime:'10:10'});
+ assert.equal(exact.status,'confirmed');assert.deepEqual(exact.options,[]);
 });

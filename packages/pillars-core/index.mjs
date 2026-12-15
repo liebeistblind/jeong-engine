@@ -1083,6 +1083,34 @@ export function birthHourPossibilitiesFor(input){
   }))};
 }
 
+/**
+ * Compare the Month's principal role and rooting in whole feasible birth charts.
+ * The original chart remains unresolved; do not pair separately plausible stems and branches.
+ */
+export function monthRootClockPossibilitiesFor(input){
+ const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',birthLongitude}=input??{};
+ const baseline=chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude});
+ const confirmed=baseline.dayStemRoots.monthContext;
+ const base={profile:'kr-month-root-clock-evidence@1',confirmed,options:[]};
+ if(birthTime||confirmed?.principalRole)return {...base,status:'confirmed'};
+ const {charts,clockBasis}=natalClockCoverageFor({birthDate,zone,dayRule,birthLongitude});
+ const positions=['year','month','day','hour'],axes=['stem','branch'];
+ const changed=positions.flatMap(position=>axes.filter(axis=>{
+  const known=baseline.pillars?.[position]?.[axis]??baseline.candidateAgreement?.signs?.[position]?.[axis]?.value;
+  return known&&charts.some(candidate=>candidate[position]?.[axis]!==known);
+ }).map(axis=>({position,axis})));
+ if(!charts.length||changed.length)return {...base,clockBasis,status:'withheld',reason:charts.length?'confirmed-signs-would-change':'no-supported-clock',changed};
+ const groups=new Map();
+ for(const candidate of charts){
+  const dayStem=stemDetails(candidate.day.stem);
+  const root=dayStemRootEvidence(dayStem,hiddenLayer(candidate));
+  const month=root.monthContext;
+  const key=JSON.stringify([dayStem.stem,month.branch]);
+  if(!groups.has(key))groups.set(key,{dayStem,month,matches:root.byPillar.month.matches});
+ }
+ return {...base,clockBasis,status:'conditional',options:[...groups.values()]};
+}
+
 export function chart(input){
   const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection='',daeunSex='',seunYear='',wolunYear='',wolunOrdinal='',ilunDate='',ilunTime='',ilunFold='',birthLongitude}=input??{};
   readCivil(birthDate,birthTime||'00:00');
