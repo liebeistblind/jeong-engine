@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.126.0 - Follow what stays true when timing changes
+
+- Timing reuses the same birth calculation across two observations. A branch group can keep its year-and-month route even when a daily alternative changes. An unavailable period is not treated as a contradiction.
+- Date Selection shows which year, month, and day pillars were in effect together during each part of a booked window. Separate midnight and solar-term changes are not combined into a single event.
+- Relationship traces the modeled Daeun boundary separately for each chart when the observations bracket an adjacent transition. Entry into the model, departure from it, and an unchecked direction remain distinct.
+- Experimental Naming shows where the sound phases and a personal meaning agree within one name part. Other pronunciations and unclassified sounds keep their own evidence.
+
 ## 0.125.0 - Keep simultaneous evidence on the same chart
 
 - Timing lists alternative observed periods that can supply the same missing branch without counting it twice. A two-date comparison checks whether both readings can hold in the same possible birth chart, rather than combining evidence from incompatible birth times.
