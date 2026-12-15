@@ -1,0 +1,70 @@
+export const TIMING_OUTLOOK_PROFILE='jeong-observed-period-outlook@1';
+
+const levels=['daeun','seun','wolun','ilun'];
+const slots=['visible','principal'];
+const themes=Object.freeze({
+ 'same-phase':{id:'shared-capacity',label:'Shared capacity and boundaries',opportunity:'Similar skills may make it easier to share the work.',caution:'Check for overlapping responsibilities or competition for the same resource.'},
+ 'day-generates-target':{id:'output',label:'Making and communicating',opportunity:'Existing knowledge may be easier to put to work or explain.',caution:'Consider whether the work can be sustained before taking on more.'},
+ 'day-restrains-target':{id:'allocation',label:'Choices about time and resources',opportunity:'A clear priority may help turn available resources into a concrete result.',caution:'Check what the decision would cost and which commitments it would displace.'},
+ 'target-restrains-day':{id:'constraints',label:'Expectations and limits',opportunity:'A clear rule or deadline may make the next step easier to choose.',caution:'Distinguish useful structure from pressure that exceeds the available capacity.'},
+ 'target-generates-day':{id:'support',label:'Preparation and support',opportunity:'Advice, tools or preparation may make independent action easier.',caution:'Check whether the support is accessible and whether it creates an unnecessary dependency.'},
+});
+const horizon={
+ daeun:'A longer background to compare across several years.',
+ seun:'A theme to watch over the current solar year.',
+ wolun:'A nearer-term emphasis within the current solar month.',
+ ilun:'A short-lived cue at this selected observation, not a description of the whole day.',
+};
+const coordination=new Set(['stem-combination','six-harmony','half-combination']);
+const adjustment=new Set(['stem-clash','six-clash','six-harm','six-break','mutual-punishment','self-punishment','punishment-pair']);
+
+function structuralChecks(positions){
+ if(!positions)return null;
+ const groups={coordination:[],adjustment:[],other:[]};
+ let checked=0,withheld=0;
+ for(const [position,axes] of Object.entries(positions))for(const [axis,row] of Object.entries(axes)){
+  if(row.status==='ambiguous'||row.status==='unknown'){withheld++;continue;}
+  checked++;
+  for(const m of row.matches){
+   const group=coordination.has(m.id)?'coordination':adjustment.has(m.id)?'adjustment':'other';
+   groups[group].push({position,axis,natal:row.natal,observed:row.observed,id:m.id,label:m.label,category:m.category});
+  }
+ }
+ return {checked,withheld,...groups,pattern:groups.coordination.length&&groups.adjustment.length?'mixed':
+  groups.coordination.length?'coordination-only':groups.adjustment.length?'adjustment-only':checked?'neither-in-checked-signs':'withheld'};
+}
+
+function outlookForLayer(level,layer){
+ const base={level,horizon:horizon[level],status:layer.status,pillar:layer.pillar??null,bounds:layer.bounds??null,
+  mode:'unavailable',emphases:[],structure:structuralChecks(layer.positions)};
+ if(!layer.pillar)return base;
+ const trace=layer.roleTrace;
+ if(!trace?.dayStem)return {...base,status:trace?.status??'unknown-day-stem'};
+ const emphasis=new Map();
+ for(const slot of slots){
+  const role=trace[slot],meaning=themes[role?.relation];
+  if(!meaning)continue;
+  const item=emphasis.get(role.relation)??{...meaning,basis:[]};
+  item.basis.push({slot,relation:role.relation,role:role.label,roleId:role.id,dayStem:trace.dayStem,observedStem:role.target.stem});
+  emphasis.set(role.relation,item);
+ }
+ return {...base,status:'read-at-observation',mode:emphasis.size>1?'distinct-emphases':emphasis.size===1?
+  ([...emphasis.values()][0].basis.length===2?'same-emphasis':'one-available-slot'):'unavailable',emphases:[...emphasis.values()]};
+}
+
+function between(first,second){
+ if(first.status!=='read-at-observation'||second.status!=='read-at-observation')return [];
+ const roleAt=(outlook,slot)=>outlook.emphases.flatMap(e=>e.basis).find(e=>e.slot===slot);
+ return slots.flatMap(slot=>{
+  const a=roleAt(first,slot),b=roleAt(second,slot);
+  if(!a||!b||a.dayStem!==b.dayStem)return [];
+  return [{slot,first:a,second:b,pattern:a.roleId===b.roleId?'same-role':a.relation===b.relation?'same-direction-different-role':'different-direction'}];
+ });
+}
+
+/** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
+export function timingOutlookFor(layers,activeDaeun){
+ const at=Object.fromEntries(levels.map(level=>[level,outlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
+ return {profile:TIMING_OUTLOOK_PROFILE,at,
+  comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)}};
+}

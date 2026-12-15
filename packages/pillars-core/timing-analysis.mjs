@@ -1,6 +1,7 @@
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
+import {timingOutlookFor} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@1';
@@ -390,9 +391,13 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
     positions:timingPeriodEvidenceFor(reading,period.pillar),roleTrace:timingRoleTrace(reading,period.pillar)}];
   })),
  };
+ const activeDaeun=observationPeriod?.status==='active'
+  ?{status:'at-observation',pillar:observationPeriod.pillar,bounds:layers.daeun.observationWindow,
+   roleTrace:timingRoleTrace(reading,observationPeriod.pillar),positions:timingPeriodEvidenceFor(reading,observationPeriod.pillar)}
+  :{status:observationPeriod?.status??(direction?'birth-time-required':'not-selected')};
  const byPosition=Object.fromEntries(positions.map(position=>[position,
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors),enteredSolarTransitions:enteredSolarTransitions(input,reading,timing,branchAnchors)};
+ },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors),enteredSolarTransitions:enteredSolarTransitions(input,reading,timing,branchAnchors)};
 }

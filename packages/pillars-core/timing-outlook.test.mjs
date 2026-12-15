@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {analyzeTimingLayers} from './timing-analysis.mjs';
+
+const birth={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'};
+const observed={date:'2026-06-12',time:'12:00'};
+const source=(details={})=>analyzeTimingLayers(birth,observed,{direction:'forward',order:1,...details});
+
+test('The outlook uses the modeled Daeun at the observation rather than the chosen comparison row',()=>{
+ const current=source(),other=source({order:10});
+ const decade=current.outlook.at.daeun;
+ assert.equal(current.layers.daeun.pillar.pillar,'Byeong Jin');
+ assert.notEqual(current.layers.daeun.pillar.pillar,decade.pillar.pillar);
+ assert.equal(decade.pillar.pillar,'Mu O');
+ assert.deepEqual(decade.bounds,current.layers.daeun.observationWindow);
+ assert.ok(decade.bounds.startUtc<=current.observation.utc&&current.observation.utc<decade.bounds.endExclusiveUtc);
+ assert.deepEqual(current.outlook,other.outlook);
+});
+
+test('The outlook keeps two opposing kinds of structural evidence and compares like role slots',()=>{
+ const {outlook}=source();
+ const {seun,wolun,ilun}=outlook.at;
+ assert.equal(seun.mode,'same-emphasis');
+ assert.deepEqual(seun.emphases.map(x=>x.basis.map(y=>y.slot)),[['visible','principal']]);
+ assert.equal(wolun.mode,'distinct-emphases');
+ assert.equal(wolun.structure.pattern,'mixed');
+ for(const group of ['coordination','adjustment'])assert.ok(wolun.structure[group].length);
+ assert.deepEqual(outlook.comparisons.yearToMonth.map(x=>[x.slot,x.pattern]),[['visible','different-direction'],['principal','same-role']]);
+ assert.equal(outlook.comparisons.monthToDay[1].pattern,'same-direction-different-role');
+ assert.equal(ilun.bounds.kind,'civil-day-rule');
+ assert.equal('score' in outlook,false);
+});
+
+test('Unavailable decades and ambiguous birth Day Stems do not become synthetic outlooks',()=>{
+ const no=analyzeTimingLayers(birth,observed);
+ assert.equal(no.outlook.at.daeun.status,'not-selected');
+ assert.equal(no.outlook.comparisons.decadeToYear.length,0);
+ const missing=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},observed,{direction:'forward',order:2}).outlook;
+ assert.equal(missing.at.daeun.status,'birth-time-required');
+ for(const name of ['seun','wolun','ilun']){
+  const row=missing.at[name];
+  assert.equal(row.status,'ambiguous-day-stem');
+  assert.deepEqual(row.emphases,[]);
+  assert.ok(row.structure.withheld>0);
+ }
+ assert.deepEqual(missing.comparisons.yearToMonth,[]);
+ assert.deepEqual(missing.comparisons.monthToDay,[]);
+});
