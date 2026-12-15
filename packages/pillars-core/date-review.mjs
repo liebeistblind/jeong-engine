@@ -6,6 +6,7 @@ import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWi
 import {resolvePlannerReadyClock,dateFitForClockReadiness} from './date-ready-clock.mjs';
 
 import {dateWindowEnd,compareDateWindow} from './date-window.mjs';
+import {viewerStartFits,viewerStartWindowFor} from './viewer-start-window.mjs';
 
 export const DATE_REVIEW_PROFILE='jeong-candidate-dates@2';
 const DAY=86400000;
@@ -27,11 +28,12 @@ function candidateDates(start,end,reference){
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
-  fold='',position='day',purpose='meeting',availability='any',readyFrom='',readyTime='',readyFold='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes='',endDayOffset=0,viewerZone=''}=options;
+  fold='',position='day',purpose='meeting',availability='any',readyFrom='',readyTime='',readyFold='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes='',endDayOffset=0,viewerZone='',viewerStartFrom='',viewerStartUntil=''}=options;
  if(![0,1].includes(endDayOffset))throw RangeError('Choose same date or next date for the end time.');
  if(endDayOffset===1&&(!time||!windowEnd))throw RangeError('Enter both times to review a window that ends the next day.');
  if(viewerZone!==''&&!ZONES.includes(viewerZone))throw RangeError('Select a supported second time zone.');
  if(viewerZone&&!time)throw RangeError('Enter a start time before showing a second time zone.');
+ const visitorWindow=viewerStartWindowFor(viewerStartFrom,viewerStartUntil,viewerZone);
  const reference=time||'12:00';
  if(!Object.hasOwn(purposes,purpose))throw RangeError('Choose a supported purpose.');
  if(!['year','month','day','hour'].includes(position))throw RangeError('Choose a supported birth position.');
@@ -52,7 +54,8 @@ export function reviewCandidateDates(birth,options={}){
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
   let fit=assessDateFit(plan,date,weekday);
-  const base={date,weekday,utc:null,layers:null,fit,window:null,viewerClock:null};
+  const base={date,weekday,utc:null,layers:null,fit,window:null,viewerClock:null,
+   ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,null)}:{})};
   if(fit.status==='outside-plan')return {...base,status:'excluded',reason:fit.needs[0].id};
   const clocks=utcOptions(date,reference,zone);
   const clockIssue=!clocks.length?'clock-gap':clocks.length>1&&!fold?'clock-ambiguous':null;
@@ -68,7 +71,8 @@ export function reviewCandidateDates(birth,options={}){
    start:civilClockAt(Date.parse(utc),viewerZone),
    end:window?.utc?civilClockAt(Date.parse(window.utc),viewerZone):null,
   }:null;
-  const dated={...base,utc,viewerClock,selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
+  const dated={...base,utc,viewerClock,
+   ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   let timing;
   try{timing=timingAt({date,time,zone,dayRule,fold});}
   catch(error){
@@ -81,5 +85,5 @@ export function reviewCandidateDates(birth,options={}){
   return {...dated,status:'reviewed',layers,window:compareDateWindow(date,clock,timing,window)};
  });
  return {profile:DATE_REVIEW_PROFILE,purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
-  clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,timeMode:time?'entered':'local-noon'},rows};
+  clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),timeMode:time?'entered':'local-noon'},rows};
 }
