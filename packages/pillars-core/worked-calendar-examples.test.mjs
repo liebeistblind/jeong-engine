@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {chart,tenGodFor} from './index.mjs';
+import {chart,hiddenStemsFor,tenGodFor} from './index.mjs';
 import {workedCalendarExample} from './worked-calendar-examples.mjs';
 
 test('Only links to a single named calendar lesson can prefill the calculator',()=>{
@@ -28,4 +28,17 @@ test('The two named Day Pillar studies share exactly three pillars without accep
  assert.equal(tenGodFor('Gap',spring.pillars.month.stem).id,'indirect-resource');
  assert.equal(tenGodFor('Gap',summer.pillars.month.stem).id,'rival');
  assert.equal(workedCalendarExample('?example=day-pillar-gap-in-spring&example=day-pillar-gap-in-summer'),null);
+});
+
+test('The June lesson keeps the Month and Day Stem fixed while changing the Day Branch',()=>{
+ const samples=['gap-ja','gap-sul'].map(id=>workedCalendarExample('?example=day-pillar-'+id+'-june'));
+ for(const s of samples)assert.equal(s.lesson,'day-pillar-branch-study');
+ const [a,b]=samples.map(({date,time})=>chart({birthDate:date,birthTime:time,zone:'Asia/Seoul',dayRule:'midnight'}));
+ for(const where of ['year','month','hour'])assert.deepEqual(a.pillars[where],b.pillars[where]);
+ assert.equal(a.pillars.month.pillar,'Byeong O');
+ assert.deepEqual([a.pillars.day.pillar,b.pillars.day.pillar],['Gap Ja','Gap Sul']);
+ const main=d=>hiddenStemsFor(d.branch).find(h=>h.role==='principal')?.stem;
+ const aMain=main(a.pillars.day),bMain=main(b.pillars.day);
+ assert.deepEqual([aMain,bMain],['Gye','Mu']);
+ assert.deepEqual([tenGodFor(a.pillars.day.stem,aMain).id,tenGodFor(b.pillars.day.stem,bMain).id],['direct-resource','indirect-wealth']);
 });
