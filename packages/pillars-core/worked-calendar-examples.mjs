@@ -79,7 +79,9 @@ const dateRepeatStart=Object.freeze({
  start:'2024-11-03',end:'2024-11-03',zone:'America/New_York',
  time:'01:30',windowEnd:'01:45',fold:'',endFold:'earlier',lesson:'repeated-start-preview',
 });
-const dateExamples=new Map([['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart]]);
+const dateRepeatBoth=Object.freeze({...dateRepeatStart,endFold:'',lesson:'repeated-window-choices'});
+const dateExamples=new Map([['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
+ ['date-selection-repeated-both',dateRepeatBoth]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */
 export function workedDateExample(search=''){

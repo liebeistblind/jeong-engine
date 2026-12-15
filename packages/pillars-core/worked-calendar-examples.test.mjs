@@ -190,3 +190,13 @@ test('Both worked Midnight links point to the same structural comparison at one 
  assert.deepEqual(before.ilunTransitions.next,at.ilunTransitions.entered);
  assert.equal(before.ilunTransitions.next.positions.month.branch.onlyAfter[0].id,'six-clash');
 });
+
+test('The two-window lesson exposes four hypothetical pairings without resolving either endpoint',()=>{
+ const sample=workedDateExample('?example=date-selection-repeated-both&birthDate=1901-01-01&fold=later&endFold=earlier');
+ assert.equal(sample.birthDate,undefined);
+ assert.equal(sample.fold,'');assert.equal(sample.endFold,'');
+ const row=reviewCandidateDates(null,sample).rows[0];
+ assert.equal(row.window,null);
+ assert.equal(row.fit.status,'confirm-clock');
+ assert.deepEqual(row.repeatedWindowPairs.map(x=>x.elapsedMinutes),[15,75,null,15]);
+});

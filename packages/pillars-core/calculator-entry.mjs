@@ -4289,7 +4289,8 @@ if(toolView==='calendar')loadWorkedCalendarExample();
 if(toolView==='date-selection'){
  const example=workedDateExample(location.search);
  if(example){
-  const scheduleOnly=example.lesson==='repeated-start-preview';
+  const repeatedBoth=example.lesson==='repeated-window-choices';
+  const scheduleOnly=repeatedBoth||example.lesson==='repeated-start-preview';
   if(example.birthDate)fillSyntheticBirth(example.birthDate,example.birthTime,example);
   const plan=dateReviewForm.elements;
   plan.start.value=example.start;plan.end.value=example.end;
@@ -4299,7 +4300,8 @@ if(toolView==='date-selection'){
    dateReviewZoneIsSeparate=true;
   }
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
-  const cue=node('p',scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
+  const cue=node('p',repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
+   scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
    'Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
   cue.id='worked-date-example';
   const lesson=node('a','Return to the date example','theory-link');lesson.href='date-review-guide.html#'+(example.lesson??'natal-comparison');
