@@ -2,7 +2,7 @@ import {civilDateAt,readCivil,timingAt,utcOptions} from './index.mjs';
 
 const DAY=86400000;
 const levels=['seun','wolun','ilun'];
-const unavailableRange='Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.';
+// Combined timing checks still preserve Ilun when a solar layer cannot be compared.
 
 export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},startUtc){
  if(!windowEnd)return null;
@@ -46,19 +46,17 @@ function checkedBoundary(level,date,clock,start,finish){
 /** Show agreement or disagreement at two timestamps, not an assumption about the whole day. */
 export function compareDateWindow(date,clock,start,end){
  if(!end||end.status!=='checked')return end;
- let finish;
- try{finish=timingAt({date:end.date,time:end.time,zone:clock.zone,dayRule:clock.dayRule,fold:clock.endFold});}
- catch(error){
-  if(error.message!==unavailableRange)throw error;
-  return {...end,status:'timing-unavailable'};
- }
  if(!start)return {...end,status:'timing-unavailable'};
- const changed=levels.flatMap(level=>{
+ const finish=timingAt({date:end.date,time:end.time,zone:clock.zone,dayRule:clock.dayRule,fold:clock.endFold,allowPartialSolarRange:true});
+ const available=levels.filter(level=>start[level]&&finish[level]);
+ const changed=available.flatMap(level=>{
   const before=start[level].pillar.pillar,after=finish[level].pillar.pillar;
   if(before===after)return [];
   const boundary=checkedBoundary(level,date,clock,start,finish);
   const boundaryPosition=!boundary?null:boundary.utc===end.utc?'at-end':'within';
   return [{level,before,after,boundary,boundaryPosition}];
  });
+ if(available.length!==levels.length)return {...end,status:'timing-unavailable',changed,
+  dayEndpoints:{before:start.ilun.pillar.pillar,after:finish.ilun.pillar.pillar}};
  return {...end,status:changed.length?'different-at-endpoints':'same-at-endpoints',changed};
 }

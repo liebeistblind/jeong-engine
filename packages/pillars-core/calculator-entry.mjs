@@ -3409,8 +3409,11 @@ function endOfDateTrace(clock,row){
 
 function dateEndpointEvidence(window,zone){
  const view=node('div',null,'date-endpoint-evidence');
- if(window.status==='different-at-endpoints'){
-  view.append(node('p','Different pillars at the two checked times; interpret them separately.','marker-lens'));
+ const limited=!!window.dayEndpoints;
+ if(limited)view.append(node('p','Only Ilun can be compared at both ends of this window. The solar year and month are withheld.','marker-lens'));
+ if(window.status==='different-at-endpoints'||limited&&window.changed.length){
+  view.append(node('p',limited?'The day pillar differs at the two checked times; interpret them separately.':
+   'Different pillars at the two checked times; interpret them separately.','marker-lens'));
   const list=node('ul');
   for(const r of window.changed)list.append(node('li',timingLabels[r.level]+': '+r.before+' → '+r.after));
   view.append(list);
@@ -3433,6 +3436,8 @@ function dateEndpointEvidence(window,zone){
    }
    view.append(times);
   }
+ }else if(limited){
+  view.append(node('p','The day pillar is '+window.dayEndpoints.before+' at both checked times. This does not establish an all-day result.','marker-lens'));
  }else if(window.status==='same-at-endpoints'){
   view.append(node('p','The Seun, Wolun and Ilun pillars agree at the two checked times. This does not establish an all-day result.','marker-lens'));
  }else if(window.status==='unresolved'){

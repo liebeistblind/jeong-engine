@@ -1,4 +1,4 @@
-import {chart,civilClockAt,ilunFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
+import {chart,civilClockAt,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
 
@@ -92,13 +92,11 @@ export function reviewCandidateDates(birth,options={}){
    const positions=timingPeriodEvidenceFor(reading,pillar),roleTrace=timingRoleTrace(reading,pillar);
    return {layer:{pillar,evidence:positions[position]},outlook:timingOutlookForLayer(level,{pillar,positions,roleTrace,status:'at-candidate'})};
   };
-  let timing;
-  try{timing=timingAt({date,time,zone,dayRule,fold});}
-  catch(error){
-   if(error.message!=='Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.')throw error;
-   const {layer,outlook}=readLevel('ilun',ilunFor(date,time,zone,dayRule,fold).pillar);
+  const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
+  if(!timing.seun){
+   const {layer,outlook}=readLevel('ilun',timing.ilun.pillar);
    return {...dated,status:'partial-timing',reason:'solar-cycle-range',
-    layers:{ilun:layer},saju:{day:outlook,month:null,year:null},window:compareDateWindow(date,clock,null,window)};
+    layers:{ilun:layer},saju:{day:outlook,month:null,year:null},window:compareDateWindow(date,clock,timing,window)};
   }
   const layers={},saju={};
   for(const [level,key] of [['seun','year'],['wolun','month'],['ilun','day']]){

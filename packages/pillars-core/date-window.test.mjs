@@ -173,3 +173,18 @@ test('The right endpoint can show a new pillar without the booked interval cross
  assert.equal(midnight.window.occupiesEndDate,false);
  assert.equal(midnight.window.changed[0].boundaryPosition,'at-end');
 });
+
+test('A pre-range Late Rat window retains the confirmed day cutover without inventing solar endpoints',()=>{
+ const date='1901-02-03',opts={zone:'UTC',time:'22:59',windowEnd:'23:01',dayRule:'late-rat'};
+ const r=when(date,opts);
+ assert.equal(r.window.status,'timing-unavailable');
+ assert.equal(r.window.elapsedMinutes,2);
+ assert.deepEqual(r.window.dayEndpoints,{before:'Im Ja',after:'Gye Chuk'});
+ assert.deepEqual(r.window.changed,[{level:'ilun',before:'Im Ja',after:'Gye Chuk',
+  boundary:{kind:'civil',name:'Late Rat',utc:'1901-02-03T23:00:00.000Z'},boundaryPosition:'within'}]);
+ const end=when(date,{...opts,windowEnd:'23:00'});
+ assert.equal(end.window.changed[0].boundaryPosition,'at-end');
+ const unchanged=when(date,{...opts,dayRule:'midnight'});
+ assert.deepEqual(unchanged.window.changed,[]);
+ assert.deepEqual(unchanged.window.dayEndpoints,{before:'Im Ja',after:'Im Ja'});
+});
