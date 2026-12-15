@@ -5,6 +5,18 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.109.0 - Keep partial timing clear and make chart comparisons easier
+
+- In Timing, preserve the observed day and its rule trace when the solar year and month are outside the supported range. Keep the absent solar comparisons separate from known nonmatches.
+- When the daily activation total and positions stay the same, show which locations change between coordination and adjustment.
+- In Relationship, keep the second chart visible while an invalid first date is corrected. Add a fictional sample that opens separately without replacing current entries.
+- Swap both chart inputs together, including calendar rules and clock settings, then compare in the new order. Show other rules from the same selected pair alongside the illustrated rule, and give one attainable sign example for each unsettled pattern.
+- In Date selection, keep the schedule and day evidence available at the solar-calendar edge. If only Ilun can be compared at both endpoints, report that explicitly and leave solar comparisons withheld. Show the dates of multiple Late Rat cutovers in an overnight window, distinguishing a cutoff exactly at the finish.
+- In the experimental Naming view, name each adjacent pair and explain the direction of the phase relationship without guessing missing sounds or meanings.
+- Show the modeled active decade when a Daeun direction is selected without a comparison reference. Provide a practice reading that demonstrates the distinction.
+- Set the observation date to today in its chosen time zone, without changing the entered time or running a comparison.
+- Keep Timing and Relationship summaries inside narrow viewports. Wrap long labels in the Naming comparison without truncating them.
+
 ## 0.108.0 - Explain which evidence changes across clocks and periods
 
 - Distinguish repeated birth-clock windows by UTC offset, including the half-hour change on Lord Howe Island and Seoul's historical standard-time rollback.
