@@ -1,5 +1,5 @@
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
-import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
+import {alignedNatalPeriods,chart,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,natalClockCoverageFor,tenGodFor,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingOutlookBoundaryFor,timingOutlookFor} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
@@ -368,6 +368,15 @@ function observedDaeunTransitions(reading,period,window,direction){
   next:index<periods.length-1?compare(period,periods[index+1],window.endExclusiveUtc):null};
 }
 
+function ilunOutlookTransitions(reading,observation,zone,dayRule){
+ const boundaries=ilunClockBoundaries({...observation,zone,dayRule});
+ return Object.fromEntries(Object.entries(boundaries).map(([side,row])=>{
+  if(row.status!=='resolved')return [side,{...row,roleTransition:null,outlookTransition:null}];
+  const roleTransition=periodRoleTransition(reading,row.before,row.after);
+  return [side,{...row,roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition)}];
+ }));
+}
+
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
 export function analyzeTimingLayers(birth,observation,{direction='',order=null}={}){
  if(!observation?.date)throw RangeError('Choose an observation date.');
@@ -415,5 +424,5 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
   Object.fromEntries(axes.map(axis=>[axis,crossLayerEvidence(layers,position,axis)]))]));
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:reading.zone,dayRule:reading.dayRule,
- },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),daeunTransitions:observedDaeunTransitions(reading,observationPeriod,layers.daeun.observationWindow,direction),longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors),enteredSolarTransitions:enteredSolarTransitions(input,reading,timing,branchAnchors)};
+ },layers,byPosition,outlook:timingOutlookFor(layers,activeDaeun),ilunTransitions:ilunOutlookTransitions(reading,observation,reading.zone,reading.dayRule),daeunTransitions:observedDaeunTransitions(reading,observationPeriod,layers.daeun.observationWindow,direction),longFlow:{...summarizeLongFlow(byPosition,layers),questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),concurrentSolarGroups:concurrentSolarBranchGroups(layers,branchAnchors,getCandidates),observedDaeunGroups:observedDaeunBranchGroups(layers,branchAnchors)},dailySolarGroups:dailySolarBranchGroups(layers,branchAnchors,getCandidates),nextSolarTransitions:nextSolarTransitions(input,reading,timing,branchAnchors),enteredSolarTransitions:enteredSolarTransitions(input,reading,timing,branchAnchors)};
 }

@@ -626,6 +626,32 @@ export function ilunFor(date,time='',zone='Asia/Seoul',dayRule='midnight',fold='
  return {profile:ILUN_PROFILE,date,time:reference,timeMode:time?'entered':'local-noon',zone,dayRule,
   observationUtc:new Date(at).toISOString(),pillar:pair(i%10,i%12)};
 }
+/** Resolve an entered and upcoming local day-rule boundary without assuming a 24-hour day. */
+export function ilunClockBoundaries(input){
+ const {date,time,zone,dayRule,observationUtc}=ilunFor(input?.date,input?.time,input?.zone,input?.dayRule,input?.fold);
+ const label=dayRule==='late-rat'?'23:00':'00:00';
+ const wall=readCivil(date);
+ const startDay=wall-(dayRule==='late-rat'&&time<label?DAY:0);
+ const observation=Date.parse(observationUtc);
+ const resolve=(wallDay,side)=>{
+  const date=new Date(wallDay).toISOString().slice(0,10);
+  const base={date,time:label,zone,dayRule,atUtc:null,before:null,after:null};
+  if(date<'1901-01-01'||date>'2099-12-31')return {...base,status:'outside-supported-range'};
+  const matches=utcOptions(date,label,zone);
+  if(!matches.length)return {...base,status:'clock-gap'};
+  if(matches.length!==1)return {...base,status:'clock-repeated'};
+  const at=matches[0],earlier=parts(at-1,zone),later=parts(at,zone);
+  if(earlier<Date.UTC(1901,0,1)||later>=Date.UTC(2100,0,1))return {...base,status:'outside-supported-range'};
+  const before=dayIndex(earlier,dayRule),after=dayIndex(later,dayRule);
+  const current=dayIndex(parts(observation,zone),dayRule);
+  if(mod(after-before,60)!==1||
+   (side==='entered'&&(at>observation||after!==current))||
+   (side==='next'&&(at<=observation||before!==current)))return {...base,status:'non-adjacent'};
+  return {...base,status:'resolved',atUtc:new Date(at).toISOString(),before:pair(before%10,before%12),after:pair(after%10,after%12)};
+ };
+ return {entered:resolve(startDay,'entered'),next:resolve(startDay+DAY,'next')};
+}
+
 const civilTermCache=new Map();
 const MID_TERMS=['Major Cold','Rain Water','Spring Equinox','Grain Rain','Lesser Fullness','Summer Solstice',
  'Major Heat','End of Heat','Autumn Equinox','Frost Descent','Minor Snow','Winter Solstice'];
