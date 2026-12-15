@@ -3205,7 +3205,8 @@ relationshipForm.addEventListener('submit',event=>{
   evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
   const possible=showConditionalRelationshipPair(a,b,r.pairs);
   if(possible)evidence.append(possible);
-  evidence.append(more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots),reflection);
+  evidence.append(more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));
+  if(!dedicated)evidence.append(reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });
 
