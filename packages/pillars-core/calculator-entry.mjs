@@ -2409,11 +2409,11 @@ function renderLongerStructuralContrasts(view){
  return panel;
 }
 
-function renderContextualRolePairs(view){
+function renderContextualRolePairs(view,caption='Read Ten Gods alongside structural rules'){
  const groups=Object.entries(view??{}).filter(([,items])=>items?.length);
  if(!groups.length)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.timingContextualRolePairs='';
- panel.append(node('summary','Read Ten Gods alongside structural rules'),
+ panel.append(node('summary',caption),
   node('p','At the same birth position, a familiar Ten God can coincide with a clash or another relationship between signs. The two observations explain different parts of the reading.','marker-lens'));
  for(const [level,items] of groups){
   const block=node('div');block.dataset.contextualRolePeriod=level;
@@ -5356,7 +5356,11 @@ dateReviewForm.addEventListener('submit',event=>{
      list.append(card);
     }
     if(row.window)tradition.append(dateEndpointEvidence(row.window,clock.zone));
-    tradition.append(list);detail.append(tradition);
+    tradition.append(list);
+    const paired=renderContextualRolePairs(Object.fromEntries(Object.entries(row.layers).map(([level,data])=>[level,data.contextualRoles])),
+     'Ten Gods and sign rules at the selected birth position');
+    if(paired)tradition.append(paired);
+    detail.append(tradition);
    }
    dateReviewResults.append(detail);
   }
