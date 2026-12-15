@@ -26,7 +26,28 @@ for(const {phase,symbols} of supportedNamingOnsets()){
  const row=el('dd',symbols.join(', '));row.dataset.namingOnsetPhase=phase;
  dictionary.append(el('dt',phase),row);
 }
-soundGuide.append(dictionary);result.before(soundGuide);
+const practice=el('button','Load a pronunciation example');practice.type='button';
+practice.addEventListener('click',()=>{
+ const fields=Object.fromEntries(new FormData(form));
+ if(Object.entries(fields).some(([key,value])=>key!=='order'&&String(value).trim())){
+  status.textContent='Your entries were left unchanged. Clear them or open a fresh Naming page to load the practice inputs.';
+  return;
+ }
+ const example={
+  'given-name':'Sample A','given-sounds':'k','given-other':'s','given-meaning':'spring growth','given-phase':'Wood',
+  'family-name':'Sample B','family-sounds':'m','family-meaning':'shelter','family-phase':'Earth',
+ };
+ for(const [field,value] of Object.entries(example))form.elements[field].value=value;
+ result.replaceChildren();
+ status.textContent='Practice inputs loaded. The example labels are fictional; the sounds and meanings are chosen separately.';
+});
+soundGuide.append(dictionary,practice);result.before(soundGuide);
+form.addEventListener('input',()=>{
+ if(result.childElementCount){
+  result.replaceChildren();
+  status.textContent='Inputs changed. Compare again to see the new result.';
+ }
+});
 function listRows(section,label,rows,adjacent){
  section.append(el('h3',label));
  const list=el('ul');
