@@ -4199,14 +4199,20 @@ if(toolView==='calendar')loadWorkedCalendarExample();
 if(toolView==='date-selection'){
  const example=workedDateExample(location.search);
  if(example){
-  fillSyntheticBirth(example.birthDate,example.birthTime,example);
+  const scheduleOnly=example.lesson==='repeated-start-preview';
+  if(example.birthDate)fillSyntheticBirth(example.birthDate,example.birthTime,example);
   const plan=dateReviewForm.elements;
   plan.start.value=example.start;plan.end.value=example.end;
   plan.time.value=example.time;plan.zone.value=example.zone;
+  if(scheduleOnly){
+   plan.windowEnd.value=example.windowEnd;plan.fold.value=example.fold;plan.endFold.value=example.endFold;
+   dateReviewZoneIsSeparate=true;
+  }
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
-  const cue=node('p','Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
+  const cue=node('p',scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
+   'Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
   cue.id='worked-date-example';
-  const lesson=node('a','Return to the date example','theory-link');lesson.href='date-review-guide.html#natal-comparison';
+  const lesson=node('a','Return to the date example','theory-link');lesson.href='date-review-guide.html#'+(example.lesson??'natal-comparison');
   cue.append(lesson);dateReviewForm.prepend(cue);
   for(const element of [form,dateReviewForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
  }
@@ -4330,7 +4336,7 @@ if(forwardOldCalculatorLink()){
  get('relationship-chart-a').textContent='Enter and calculate Chart A to begin.';
 }else if(toolView==='date-selection'&&!get('birth-date').value){
  dateReviewPanel.hidden=false;dateReviewPanel.open=true;
- dateReviewForm.elements.zone.value=form.elements.zone.value;
+ if(!dateReviewZoneIsSeparate)dateReviewForm.elements.zone.value=form.elements.zone.value;
 }else if(toolView==='timing'&&!get('birth-date').value){
  analysisPanel.hidden=false;analysisPanel.open=true;
 }else{

@@ -64,8 +64,14 @@ const dateCues=Object.freeze({
  start:'2027-02-01',end:'2027-02-03',time:'12:00',
 });
 
-/** Only the named Date selection lesson supplies this artificial range and chart. */
+const dateRepeatStart=Object.freeze({
+ start:'2024-11-03',end:'2024-11-03',zone:'America/New_York',
+ time:'01:30',windowEnd:'01:45',fold:'',endFold:'earlier',lesson:'repeated-start-preview',
+});
+const dateExamples=new Map([['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart]]);
+
+/** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */
 export function workedDateExample(search=''){
  const ids=new URLSearchParams(search).getAll('example');
- return ids.length===1&&ids[0]==='date-selection-natal-cues'?dateCues:null;
+ return ids.length===1?dateExamples.get(ids[0])??null:null;
 }

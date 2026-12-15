@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chart,hiddenStemsFor,tenGodFor} from './index.mjs';
+import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 
@@ -122,4 +123,14 @@ test('The joint clock lesson cannot put a time into either teaching chart',()=>{
  const selected=workedRelationshipExample('?example=relationship-joint-clock-cues&time=10%3A10&zone=Europe%2FLondon&bDate=2026-03-06');
  assert.deepEqual(selected,{aDate:'2024-03-10',bDate:'2024-11-03',time:'',zone:'America/New_York',dayRule:'midnight',lesson:'joint-clock-cues'});
  assert.equal(workedRelationshipExample('?example=relationship-two-cues&example=relationship-joint-clock-cues'),null);
+});
+
+test('Repeated start practice keeps an explicitly chosen finish and does not fill birth data',()=>{
+ const sample=workedDateExample('?example=date-selection-repeated-start&birthDate=1901-01-01&fold=later&windowEnd=08:00');
+ assert.equal(sample.birthDate,undefined);
+ assert.deepEqual([sample.fold,sample.endFold,sample.windowEnd],['','earlier','01:45']);
+ const result=reviewCandidateDates(null,sample);
+ assert.equal(result.mode,'schedule-only');
+ assert.deepEqual(result.rows[0].repeatedLocalClocks.choices.map(row=>row.elapsedMinutes),[15,null]);
+ assert.equal(workedDateExample('?example=date-selection-repeated-start&example=date-selection-natal-cues'),null);
 });
