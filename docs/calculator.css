@@ -73,6 +73,7 @@
 .naming-part{border:1px solid #b3bba8;border-radius:.35rem;padding:.7rem;min-width:0;display:grid;gap:.55rem}
 .naming-part legend{font-size:.87rem;font-weight:750}
 #naming-result .hidden-card{padding:1rem;overflow-wrap:anywhere}
+#naming-status{overflow-wrap:anywhere}
 .site nav[aria-label="Main"]{flex-wrap:wrap}
 [data-tool-view="timing"] .calc-results>:not(#layered-timing-panel):not(.result-head):not(#daeun-layer):not(#seun-layer):not(#wolun-layer):not(#ilun-layer):not(#daily-calendar-layer){display:none}
 [data-tool-view="timing"] .result-head>:not(#calc-status){display:none}
@@ -123,7 +124,7 @@
 
 /* At very narrow widths, a long daily field label must not set the width of the whole Timing grid. */
 @media(max-width:280px){
- [data-tool-view="timing"] .workbench{grid-template-columns:minmax(0,1fr)}
+ :is([data-tool-view="timing"],[data-tool-view="relationship"]) .workbench{grid-template-columns:minmax(0,1fr)}
  [data-tool-view="timing"] #ilun-layer .birth-date-pair{grid-template-columns:minmax(0,1fr)}
  [data-tool-view="timing"] #ilun-layer .birth-date-pair dt{overflow-wrap:anywhere}
 }
