@@ -1,7 +1,7 @@
 import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
-import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
+import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
@@ -3916,20 +3916,51 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
  return details;
 }
 
-function showNatalRelationshipPrecedent(view){
+function showPossibleNatalLocations(input,spec){
+ const details=node('details',null,'tg-trace');
+ details.dataset.relationshipPossibleNatal='';
+ details.append(node('summary','Check possible extra natal locations'));
+ const result=node('div');details.append(result);
+ let done=false;
+ details.addEventListener('toggle',()=>{
+  if(!details.open||done)return;
+  done=true;
+  let view;
+  try{view=relationshipNatalCuePossibilities(input,spec);}catch{
+   result.append(node('p','The selected natal rule could not be checked. The confirmed reading is unchanged.','marker-lens'));return;
+  }
+  result.dataset.relationshipPossibleNatalStatus=view.status;
+  if(view.status!=='conditional'){
+   result.append(node('p',view.status==='withheld'?'A feasible birth clock could not preserve all confirmed signs. No extra location is shown.':
+    'There is no unconfirmed position to compare for this exact pair.','marker-lens'));return;
+  }
+  const list=node('ul');
+  result.append(node('p',view.verified.length?'Already checked: '+view.verified.map(positionName).join(', ')+'.':
+   'No exact counterpart was found at a confirmed natal position.','marker-lens'));
+  for(const positions of view.additional){
+   const row=node('li',positions.length?'Additional in this possibility: '+positions.map(positionName).join(', ')+'.':
+    'No extra location in this possibility.');
+   row.dataset.relationshipPossibleNatalPositions=positions.join(' ');list.append(row);
+  }
+  result.append(list,node('p','These are whole-chart possibilities for the same sign pair, not a probability or an inferred hour.','marker-lens'));
+ });
+ return details;
+}
+
+function showNatalRelationshipPrecedent(view,births){
  const byPair=new Map();
  for(const [lane,source] of Object.entries(view.natalPrecedent)){
   const example=view.examples[lane];
   if(!source||!example||![source.a,source.b].some(row=>row.rules.length||row.withheld.length))continue;
   const key=JSON.stringify([example.axis,example.aPosition,example.bPosition,...example.signs]);
-  if(!byPair.has(key))byPair.set(key,{axis:example.axis,source,lanes:[]});
+  if(!byPair.has(key))byPair.set(key,{axis:example.axis,source,example,lanes:[]});
   byPair.get(key).lanes.push(lane);
  }
  if(!byPair.size)return null;
  const block=node('details',null,'tg-trace');block.dataset.relationshipNatalPrecedent='';
  block.append(node('summary','What is already present in either birth chart?'),
   node('p','These separate natal checks explain the context of the highlighted pair. They are not extra relationship matches and do not change the temperature.','marker-lens'));
- for(const {axis,source,lanes} of byPair.values()){
+ for(const {axis,source,example,lanes} of byPair.values()){
   const group=node('section',null,'hidden-card');group.dataset.relationshipNatalLanes=lanes.join(' ');
   group.append(node('h4',positionName(axis)+' context for '+(lanes.length===2?'both cues':lanes[0]==='warmth'?'the cooperation cue':'the adjustment cue')));
   for(const [chart,row] of Object.entries(source)){
@@ -3952,7 +3983,12 @@ function showNatalRelationshipPrecedent(view){
     }
     part.append(list);
    }else part.append(node('p',row.withheld.length?'No matching natal relation in the confirmed positions.':'No matching natal relation at this sign on the same axis.','marker-lens'));
-   if(row.withheld.length)part.append(node('p','Unconfirmed natal positions: '+row.withheld.map(positionName).join(', ')+'.','marker-lens'));
+   if(row.withheld.length){
+    part.append(node('p','Unconfirmed natal positions: '+row.withheld.map(positionName).join(', ')+'.','marker-lens'));
+    if(births[chart]&&!births[chart].birthTime)part.append(showPossibleNatalLocations(births[chart],{
+     axis,position:row.position,sign:row.sign,counterpart:source[chart==='a'?'b':'a'].sign,ruleId:example.id,
+    }));
+   }
    group.append(part);
   }
   block.append(group);
@@ -3961,7 +3997,7 @@ function showNatalRelationshipPrecedent(view){
  const lesson=node('a','Try this distinction in a worked example','theory-link');lesson.href='relationship-temperature.html#natal-precedent';note.append(lesson);block.append(note);return block;
 }
 
-function showRelationshipReading(view,temperature){
+function showRelationshipReading(view,temperature,births){
  const block=node('section',null,'relationship-reading');block.id='relationship-reading';
  const {examples,scope,context,contextPrompt,connection}=view;
  const both=examples.warmth&&examples.adjustment;
@@ -4004,7 +4040,7 @@ function showRelationshipReading(view,temperature){
   'All '+scope.total+' position checks were available. The examples are not rankings, probabilities or a compatibility grade.','marker-lens'));
  const prompt=node('aside',null,'relationship-reading-prompt');prompt.dataset.relationshipPromptBasis=contextPrompt.basis;
  prompt.append(node('h3',context.label+': one question to ask'),node('p',contextPrompt.question));
- const precedent=showNatalRelationshipPrecedent(view);if(precedent)block.append(precedent);
+ const precedent=showNatalRelationshipPrecedent(view,births);if(precedent)block.append(precedent);
  block.append(prompt);return block;
 }
 
@@ -4028,7 +4064,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature),evidence);
+   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b}),evidence);
   }
   evidence.append(showRelationshipTemperature(r.temperature,a,b,r.pairs),node('h3','Day Stem roles in both directions'));
   const bridge=displayRelationshipPhaseBridge(r.roles);
