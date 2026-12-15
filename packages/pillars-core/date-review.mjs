@@ -47,13 +47,27 @@ function repeatedLocalClocks(endpoint,clocks,zone,chosenOther=null){
  })};
 }
 
-function resolvedFinishForStartOptions(date,{windowEnd,zone,endFold,endDayOffset}){
- if(!windowEnd)return null;
+function finishOptions(date,{windowEnd,zone,endDayOffset}){
+ if(!windowEnd)return [];
  const endDate=new Date(readCivil(date)+endDayOffset*DAY).toISOString().slice(0,10);
- if(endDate>'2099-12-31')return null;
- const finishes=utcOptions(endDate,windowEnd,zone);
- if(!finishes.length||finishes.length>1&&!endFold)return null;
- return endFold==='later'?finishes.at(-1):finishes[0];
+ return endDate>'2099-12-31'?[]:utcOptions(endDate,windowEnd,zone);
+}
+
+function resolvedFinishForStartOptions(date,options){
+ const finishes=finishOptions(date,options);
+ if(!finishes.length||finishes.length>1&&!options.endFold)return null;
+ return options.endFold==='later'?finishes.at(-1):finishes[0];
+}
+
+/** Keep the start and finish on the same hypothetical UTC interval; select neither. */
+function repeatedWindowPairs(starts,finishes,zone){
+ if(starts.length<2||finishes.length<2)return null;
+ const choices=clocks=>[['earlier',clocks[0]],['later',clocks.at(-1)]];
+ return choices(starts).flatMap(([startOccurrence,start])=>choices(finishes).map(([endOccurrence,end])=>({
+  start:{occurrence:startOccurrence,...civilClockAt(start,zone)},
+  end:{occurrence:endOccurrence,...civilClockAt(end,zone)},
+  elapsedMinutes:end>start?(end-start)/60000:null,
+ })));
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
@@ -103,9 +117,14 @@ export function reviewCandidateDates(birth,options={}){
   if(fit.status==='outside-plan')return {...base,status:'excluded',reason:fit.needs[0].id};
   const clocks=utcOptions(date,reference,zone);
   const clockIssue=!clocks.length?'clock-gap':clocks.length>1&&!fold?'clock-ambiguous':null;
-  if(clockIssue)return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
-   ...(clockIssue==='clock-ambiguous'?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone,
-    resolvedFinishForStartOptions(date,{windowEnd,zone,endFold,endDayOffset}))}:{})};
+  if(clockIssue){
+   const finish={windowEnd,zone,endFold,endDayOffset};
+   const ambiguous=clockIssue==='clock-ambiguous';
+   const alternatives=ambiguous&&!endFold?repeatedWindowPairs(clocks,finishOptions(date,finish),zone):null;
+   return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
+    ...(ambiguous?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone,resolvedFinishForStartOptions(date,finish))}:{}),
+    ...(alternatives?{repeatedWindowPairs:alternatives}:{})};
+  }
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   fit=dateFitForClockReadiness(fit,ready,utc);
   if(fit.status==='outside-plan')return {...base,utc,status:'excluded',reason:fit.needs[0].id,fit,

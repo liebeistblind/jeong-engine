@@ -3825,6 +3825,20 @@ function dateFitTrace(row){
   repeats.append(choicesList,node('p','Choose one in the time options. This clock preview does not check all scheduling constraints.'));
   section.append(repeats);
  }
+ if(row.repeatedWindowPairs){
+  const options=node('details',null,'tg-trace');options.dataset.dateRepeatedPairPreview='';
+  options.append(node('summary','Compare both repeated times'));
+  const list=node('ul');
+  const caption=clock=>(clock.occurrence==='earlier'?'Earlier':'Later')+' '+dateClockLabel(clock);
+  for(const {start,end,elapsedMinutes} of row.repeatedWindowPairs){
+   const item=node('li','Start: '+caption(start)+'; finish: '+caption(end)+'. ');
+   item.dataset.dateRepeatedPair=start.occurrence+'-'+end.occurrence;
+   item.append(elapsedMinutes===null?'No window: the finish does not follow the start.':'Elapsed: '+elapsedMinutes+' minutes.');
+   list.append(item);
+  }
+  options.append(list,node('p','These are clock possibilities only. No start or finish was selected and scheduling constraints still need to be checked.','marker-lens'));
+  section.append(options);
+ }
  return section;
 }
 

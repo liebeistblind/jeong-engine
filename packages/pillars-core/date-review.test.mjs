@@ -123,6 +123,25 @@ test('Repeated start choices compare elapsed time with an independently resolved
  ]);
  const bothOpen=reviewCandidateDates(null,one(date,{...choices,endFold:''})).rows[0];
  assert.equal(bothOpen.repeatedLocalClocks.choices[0].elapsedMinutes,undefined);
+ assert.equal(bothOpen.fit.status,'confirm-clock');
+ assert.equal(bothOpen.utc,null);
+ assert.equal(bothOpen.layers,null);
+ assert.deepEqual(bothOpen.repeatedWindowPairs.map(({start,end,elapsedMinutes})=>[start.occurrence,end.occurrence,start.offsetSeconds,end.offsetSeconds,elapsedMinutes]),[
+  ['earlier','earlier',-14400,-14400,15],['earlier','later',-14400,-18000,75],
+  ['later','earlier',-18000,-14400,null],['later','later',-18000,-18000,15],
+ ]);
+ assert.equal(row.repeatedWindowPairs,undefined);
  const selected=reviewCandidateDates(null,one(date,{...choices,fold:'earlier'})).rows[0];
  assert.equal(selected.window.elapsedMinutes,15);
+ assert.equal(selected.repeatedWindowPairs,undefined);
+});
+
+test('Joint repeated window alternatives match explicit instants without using birth data',()=>{
+ const zone='America/New_York',date='2024-11-03';
+ const choices={zone,time:'01:20',windowEnd:'01:20',endFold:''};
+ const options=reviewCandidateDates(birth,one(date,choices)).rows[0];
+ assert.equal(options.saju,undefined);
+ assert.deepEqual(options.repeatedWindowPairs.map(x=>x.elapsedMinutes),[null,60,null,null]);
+ assert.equal(reviewCandidateDates(null,one(date,{...choices,fold:'earlier',endFold:'later'})).rows[0].window.elapsedMinutes,60);
+ assert.equal(reviewCandidateDates(null,one(date,{...choices,windowEnd:'02:20'})).rows[0].repeatedWindowPairs,undefined);
 });
