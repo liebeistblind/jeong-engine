@@ -79,4 +79,7 @@ test('One attainable no-match pattern is different from incompatible clock cover
  const incompatible=relationshipPairPossibilities({...a,birthLongitude:0},b,positions);
  assert.equal(incompatible.status,'clock-coverage-unavailable');
  assert.deepEqual(incompatible.outcomes,[]);
+ assert.deepEqual(incompatible.blockers,[{chart:'A',reason:'confirmed-signs-would-change',clockBasis:'mean-solar',
+  changed:[{position:'day',axis:'stem'},{position:'day',axis:'branch'}],
+ }]);
 });

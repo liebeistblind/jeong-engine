@@ -30,6 +30,9 @@ test('Confirmed charts and inconsistent clock conventions are not expanded',()=>
  const incompatible=relationshipCuePossibilities({...a,birthLongitude:0},b);
  assert.equal(incompatible.status,'clock-coverage-unavailable');
  assert.deepEqual(incompatible.outcomes,[]);
+ assert.deepEqual(incompatible.blockers,[{chart:'A',reason:'confirmed-signs-would-change',clockBasis:'mean-solar',
+  changed:[{position:'day',axis:'stem'},{position:'day',axis:'branch'}],
+ }]);
 });
 
 test('Two unresolved clocks retain valid whole charts across a spring gap and a fall repeat',()=>{

@@ -2917,6 +2917,15 @@ function showRelationshipCueCoverage(value){
  card.append(explain);return card;
 }
 
+function relationshipClockBlockerText(blockers=[]){
+ return blockers.map(({chart,reason,clockBasis,changed})=>{
+  if(reason==='no-supported-clock')return 'Chart '+chart+': no usable clock candidates.';
+  const signs=changed.map(x=>positionName(x.position)+' '+x.axis).join(', ');
+  return 'Chart '+chart+': some possible '+(clockBasis==='mean-solar'?'mean solar':'civil')+
+   ' clock times change confirmed signs ('+signs+'). We keep the confirmed reading separate.';
+ }).join(' ');
+}
+
 function showJointRelationshipCues(a,b){
  const detail=node('details',null,'tg-trace');detail.id='relationship-joint-cues';
  const trigger=node('button','Compare counts together');trigger.type='button';
@@ -2928,7 +2937,7 @@ function showJointRelationshipCues(a,b){
   try{
    const view=relationshipCuePossibilities(a,b);
    if(!view.outcomes.length){
-    result.append(node('p','The missing clock cannot be compared under these inputs. The confirmed cues above are unchanged.','marker-lens'));
+    result.append(node('p',(relationshipClockBlockerText(view.blockers)||'The missing clock cannot be compared under these inputs.')+' The confirmed cues above are unchanged.','marker-lens'));
    }else{
     result.append(node('p',view.status==='same-counts-for-all'?'Every checked clock combination gives these same counts.':'Each row is possible on its own. Do not combine the highest values from different rows.','marker-lens'));
     const list=node('ul');
@@ -3138,7 +3147,7 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
   try{
    const result=relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition});
    if(!result.outcomes.length){
-    status.textContent='The supported clock candidates could not reproduce the confirmed chart signs. This pair stays unchecked.';
+    status.textContent=(relationshipClockBlockerText(result.blockers)||'The supported clock candidates could not reproduce the confirmed chart signs.')+' This pair stays unchecked.';
     return;
    }
    status.textContent=result.status==='same-pattern-for-all'?

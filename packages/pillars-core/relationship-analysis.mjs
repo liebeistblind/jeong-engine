@@ -145,19 +145,25 @@ function confirmedSigns(row){
  return Object.fromEntries(pairAxes.map(axis=>[axis,row[axis]?.[axis]??null]));
 }
 
-function consistentClockCharts(birth,reading){
+function consistentClockCharts(birth,reading,chartId,blockers){
  const clocks=natalClockCoverageFor(birth).charts;
  const anchors=reading.positions.map(p=>[p.position,confirmedSigns(p)]);
  // Do not reinterpret a confirmed sign using another clock convention.
- if(!clocks.length||clocks.some(record=>anchors.some(([key,signs])=>
-  pairAxes.some(axis=>signs[axis]&&record[key]?.[axis]!==signs[axis]))))return null;
+ const changed=anchors.flatMap(([position,signs])=>pairAxes
+  .filter(axis=>signs[axis]&&clocks.some(record=>record[position]?.[axis]!==signs[axis]))
+  .map(axis=>({position,axis})));
+ if(!clocks.length||changed.length){
+  blockers.push({chart:chartId,reason:clocks.length?'confirmed-signs-would-change':'no-supported-clock',
+   clockBasis:reading.clock?.birthLongitude!=null?'mean-solar':'civil',changed});
+  return null;
+ }
  return clocks;
 }
 
-function possibleFullPositions(birth,reading,position){
+function possibleFullPositions(birth,reading,position,chartId,blockers){
  const current=confirmedSigns(reading.positions.find(p=>p.position===position));
  if(current.stem&&current.branch)return [current];
- const clocks=consistentClockCharts(birth,reading);
+ const clocks=consistentClockCharts(birth,reading,chartId,blockers);
  if(!clocks)return null;
  const unique=new Map();
  for(const record of clocks){
@@ -170,10 +176,10 @@ function possibleFullPositions(birth,reading,position){
 
 export const RELATIONSHIP_JOINT_CUE_PROFILE='jeong-conditional-joint-cue-counts@1';
 
-function fullChartCandidates(birth,reading){
+function fullChartCandidates(birth,reading,chartId,blockers){
  const known=reading.positions.map(row=>({position:row.position,...confirmedSigns(row)}));
  const complete=signs=>pairAxes.every(axis=>signs[axis]);
- const charts=known.every(complete)?[known]:consistentClockCharts(birth,reading)?.map(record=>
+ const charts=known.every(complete)?[known]:consistentClockCharts(birth,reading,chartId,blockers)?.map(record=>
   pairPositions.map(position=>({position,stem:record[position]?.stem,branch:record[position]?.branch})));
  if(!charts?.length||charts.some(rows=>!rows.every(complete)))return null;
  return charts.map(rows=>rows.map(({position,stem,branch})=>({position,stem:{stem},branch:{branch},
@@ -187,8 +193,9 @@ export function relationshipCuePossibilities(birthA,birthB){
  if(left.clock?.status==='resolved'&&right.clock?.status==='resolved'){
   return {...base,status:'already-checked',outcomes:[]};
  }
- const a=fullChartCandidates(birthA,left),b=fullChartCandidates(birthB,right);
- if(!a||!b)return {...base,status:'clock-coverage-unavailable',outcomes:[]};
+ const blockers=[];
+ const a=fullChartCandidates(birthA,left,'A',blockers),b=fullChartCandidates(birthB,right,'B',blockers);
+ if(!a||!b)return {...base,status:'clock-coverage-unavailable',outcomes:[],blockers};
  const outcomes=new Map();
  const cache=new Map();
  const checked=(x,y,axis)=>{
@@ -217,8 +224,9 @@ export function relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition
  const existing=Object.fromEntries(pairAxes.map(axis=>[axis,visiblePart(first,second,axis).status]));
  const base={profile:RELATIONSHIP_PAIR_POSSIBILITY_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,aPosition,bPosition,existing};
  if(pairAxes.every(axis=>existing[axis]!=='withheld'))return {...base,status:'already-checked',outcomes:[]};
- const a=possibleFullPositions(birthA,left,aPosition),b=possibleFullPositions(birthB,right,bPosition);
- if(!a||!b)return {...base,status:'clock-coverage-unavailable',outcomes:[]};
+ const blockers=[];
+ const a=possibleFullPositions(birthA,left,aPosition,'A',blockers),b=possibleFullPositions(birthB,right,bPosition,'B',blockers);
+ if(!a||!b)return {...base,status:'clock-coverage-unavailable',outcomes:[],blockers};
  const results=new Map();
  for(const x of a)for(const y of b){
   // Both axes use the same candidate position from each chart, not independent signs.
