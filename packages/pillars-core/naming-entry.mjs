@@ -318,6 +318,10 @@ function phaseDirection(a,b,relation){
   'reverse-restraint':b.phase+' restrains '+a.phase+' in the opposite direction.',
  }[relation]??'At least one phase is unresolved.';
 }
+function namingFlowSentence({type,counts}){
+ const names={mixed:'Mixed generation and restraint',generation:'Generation without a checked restraint',restraint:'Restraint without a checked generation',phase:'Repeated phase without a checked directional pair',unresolved:'No pair can be classified yet'};
+ return names[type]+'. '+counts.generation+' generation, '+counts.restraint+' restraint, '+counts.same+' same-phase and '+counts.unresolved+' unclassified adjacent pairs.';
+}
 function listRows(section,label,rows,adjacent,parts){
  section.append(el('h3',label));
  const list=el('ul');
@@ -334,9 +338,9 @@ function listRows(section,label,rows,adjacent,parts){
  }
  section.append(list);
  if(!adjacent.length)return;
- const {type,counts,partial}=summarizeNamingSequence(adjacent);
- const names={mixed:'Mixed generation and restraint',generation:'Generation without a checked restraint',restraint:'Restraint without a checked generation',phase:'Repeated phase without a checked directional pair',unresolved:'No pair can be classified yet'};
- const summary=el('p',names[type]+'. '+counts.generation+' generation, '+counts.restraint+' restraint, '+counts.same+' same-phase and '+counts.unresolved+' unclassified adjacent pairs.');
+ const pattern=summarizeNamingSequence(adjacent);
+ const summary=el('p',namingFlowSentence(pattern));
+ const {partial}=pattern;
  summary.dataset.namingSequenceSummary=label;
  section.append(summary);
  if(partial)section.append(el('p','This describes only the checked pairs. Unmapped or unrecorded sounds do not join the sounds on either side.'));
@@ -556,7 +560,7 @@ function renderHeldNames(){
   const card=el('article');card.dataset.namingHeldName='';
   const title=el('h4','Option '+(index+1)+': '+entry.name);title.tabIndex=-1;
   card.append(title);
-  for(const [label,rows] of [['Sounds',entry.view.sounds],['Meaning',entry.view.meanings],['Other pronunciation',entry.otherRows??[]]]){
+  for(const [label,rows,pattern] of [['Sounds',entry.view.sounds,entry.flows.sound],['Meaning',entry.view.meanings,entry.flows.meaning],['Other pronunciation',entry.otherRows??[],entry.flows.other]]){
    const phases=[...new Map(rows.filter(row=>row.phase).map(row=>[row.phase,row])).values()];
    if(!phases.length)continue;
    const list=el('ul');
@@ -566,7 +570,12 @@ function renderHeldNames(){
      'Month Branch: '+describeNamingLink(row.phase,entry.view.monthBranch,row.monthBranchRelation));
     list.append(item);
    }
-   card.append(el('h5',label),list);
+   card.append(el('h5',label));
+   if(pattern&&pattern.type!=='none'){
+    const narrative=el('p',namingFlowSentence(pattern));narrative.className='marker-lens';narrative.dataset.namingKeptFlow=label;
+    card.append(narrative);
+   }
+   card.append(list);
   }
   const presence=namingPersonalPresence(entry.view,entry.otherRows);
   if(presence)card.append(presence);
@@ -581,7 +590,7 @@ function renderHeldNames(){
  });
  held.append(cards);
 }
-function holdNamingComparison(card,view,otherRows,parts){
+function holdNamingComparison(card,view,otherRows,parts,flows){
  if(![...view.sounds,...view.meanings,...(otherRows??[])].some(row=>row.phase))return;
  const current=natal;
  const name=parts.map(p=>p.label).join(' ');
@@ -596,7 +605,7 @@ function holdNamingComparison(card,view,otherRows,parts){
   if(heldNames.length>=heldLimit){
    heldStatus.textContent='Keep up to three names. Remove one before adding another.';return;
   }
-  heldNames.push({key,name,view,otherRows});renderHeldNames();
+  heldNames.push({key,name,view,otherRows,flows});renderHeldNames();
   heldStatus.textContent=name+' kept with this chart.';
  });
 }
@@ -675,7 +684,11 @@ form.addEventListener('submit',event=>{
    if(boundaries.childElementCount)card.append(el('h3','Sound at the name boundary'),boundaries);
   }
   card.append(el('p','These associations are not a name grade and do not predict outcomes.'));
-  if(chartView)holdNamingComparison(card,chartView,otherRows,parts);
+  if(chartView)holdNamingComparison(card,chartView,otherRows,parts,{
+   sound:summarizeNamingSequence(review.sounds.adjacent),
+   meaning:summarizeNamingSequence(review.meanings.adjacent),
+   other:alternatives?summarizeNamingSequence(alternatives.variants[1].adjacent):null,
+  });
   result.append(card);
   status.focus();
  }catch(error){status.textContent=error.message;}
