@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chart,hiddenStemsFor,tenGodFor} from './index.mjs';
-import {workedCalendarExample} from './worked-calendar-examples.mjs';
+import {workedCalendarExample,workedTimingExample} from './worked-calendar-examples.mjs';
 
 test('Only links to a single named calendar lesson can prefill the calculator',()=>{
  assert.deepEqual(workedCalendarExample('?example=2027-before-ipchun&birthDate=1901-01-01'),{calendar:'gregorian',date:'2027-02-04',time:'10:40'});
@@ -41,4 +41,13 @@ test('The June lesson keeps the Month and Day Stem fixed while changing the Day 
  const aMain=main(a.pillars.day),bMain=main(b.pillars.day);
  assert.deepEqual([aMain,bMain],['Gye','Mu']);
  assert.deepEqual([tenGodFor(a.pillars.day.stem,aMain).id,tenGodFor(b.pillars.day.stem,bMain).id],['direct-resource','indirect-wealth']);
+});
+
+test('Only the named Timing lesson fills its fictional birth chart and observation',()=>{
+ const example=workedTimingExample('?example=timing-mixed-cues&birthDate=1901-01-01&observationTime=00:00');
+ assert.deepEqual(example,{birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+  observationDate:'2026-06-03',observationTime:'12:00'});
+ assert.equal(workedTimingExample('?example=timing-mixed-cues&example=timing-mixed-cues'),null);
+ assert.equal(workedTimingExample('?example=2027-seollal'),null);
+ assert.equal(workedCalendarExample('?example=timing-mixed-cues'),null);
 });

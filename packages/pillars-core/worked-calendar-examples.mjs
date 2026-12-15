@@ -13,3 +13,14 @@ export function workedCalendarExample(search=''){
  const ids=new URLSearchParams(search).getAll('example');
  return ids.length===1?examples.get(ids[0])??null:null;
 }
+
+const mixedCues=Object.freeze({
+ birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ observationDate:'2026-06-03',observationTime:'12:00',
+});
+
+/** Predefined, fictional chart inputs only. Query strings never supply these fields. */
+export function workedTimingExample(search=''){
+ const ids=new URLSearchParams(search).getAll('example');
+ return ids.length===1&&ids[0]==='timing-mixed-cues'?mixedCues:null;
+}

@@ -1,6 +1,6 @@
 import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
-import {workedCalendarExample} from './worked-calendar-examples.mjs';
+import {workedCalendarExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
@@ -3866,6 +3866,22 @@ function loadWorkedCalendarExample(){
 }
 get('birth-calendar').addEventListener('change',syncCalendarInput);
 if(toolView==='calendar')loadWorkedCalendarExample();
+if(toolView==='timing'){
+ const example=workedTimingExample(location.search);
+ if(example){
+  get('birth-date').value=example.birthDate;
+  get('birth-time').value=example.birthTime;
+  form.elements.zone.value=example.zone;
+  form.elements.dayRule.value=example.dayRule;
+  analysisForm.elements.date.value=example.observationDate;
+  analysisForm.elements.time.value=example.observationTime;
+  const cue=node('p','Practice inputs loaded. Select Compare timing layers to see what each rule contributes. ','marker-lens');
+  cue.id='worked-timing-example';
+  const lesson=node('a','Return to the daily example','theory-link');lesson.href='ilun.html#same-pair-cues';
+  cue.append(lesson);analysisForm.prepend(cue);
+  for(const element of [form,analysisForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
+ }
+}
 syncCalendarInput();
 form.addEventListener('submit',event=>{
  event.preventDefault();update();
