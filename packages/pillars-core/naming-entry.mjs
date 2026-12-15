@@ -56,7 +56,24 @@ function listRows(section,label,rows,adjacent){
   list.append(el('li',human(row.kind)+': '+input+' · '+(row.phase??human(row.status))));
  }
  section.append(list);
- if(adjacent.length)section.append(el('p','In this order: '+adjacent.map(e=>human(e.relation)).join(' · ')));
+ if(!adjacent.length)return;
+ const sequence=el('ol');sequence.dataset.namingSequence=label;
+ const position=row=>{
+  const part={given:'Given name',family:'Family name',additional:'Additional name'}[row.kind];
+  return Number.isInteger(row.syllable)?part+', syllable '+(row.syllable+1):part;
+ };
+ for(const {from,to,relation} of adjacent){
+  const a=rows[from],b=rows[to];
+  const explanation={
+   'same-phase':'Both are '+a.phase+'.',
+   'forward-generation':a.phase+' generates '+b.phase+' in this order.',
+   'reverse-generation':b.phase+' generates '+a.phase+' in the opposite direction.',
+   'forward-restraint':a.phase+' restrains '+b.phase+' in this order.',
+   'reverse-restraint':b.phase+' restrains '+a.phase+' in the opposite direction.',
+  }[relation]??'At least one phase is unresolved.';
+  sequence.append(el('li',position(a)+' to '+position(b)+': '+explanation));
+ }
+ section.append(el('p','Read each pair in the order you chose:'),sequence);
 }
 form.addEventListener('submit',event=>{
  event.preventDefault();result.replaceChildren();status.textContent='';
