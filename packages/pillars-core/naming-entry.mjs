@@ -7,8 +7,9 @@ const label=(text,field)=>{const group=el('label',text);group.append(field);retu
 const phases=['Wood','Fire','Earth','Metal','Water'];
 for(const [key,title] of [['given','Given name'],['family','Family name'],['additional','Additional name']]){
  const part=el('fieldset');part.className='naming-part';part.append(el('legend',title));
- for(const [id,text,hint] of [['name','Name','Optional label'],['sounds','IPA onsets','k m'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
+ for(const [id,text,hint] of [['name','Name','Optional label'],['sounds','First sounds','m n'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
   const input=el('input');input.name=key+'-'+id;input.placeholder=hint;input.maxLength=80;
+  if(id==='sounds'||id==='other')input.setAttribute('aria-describedby','naming-sound-format');
   part.append(label(text,input));
  }
  const phase=el('select');phase.name=key+'-phase';
