@@ -402,6 +402,17 @@ function daeunWithUnknownClock(selection,date,zone,dayRule,direction,agreement,s
  return conditionalSequences.length?{...shared,cutover:{name:term.name,utc:term.atUtc},conditionalSequences}:shared;
 }
 
+const countedDaeunAge=years=>Math.max(1,Math.floor(years));
+
+/** Separate the Korean integer starting number from the modeled elapsed age. */
+export function daeunStartingAgeView(daeun){
+ const years=daeun?.firstAgeYears, range=daeun?.firstAgeRange;
+ if(Number.isFinite(years)&&years>=0)return {kind:'exact',years,countedAge:countedDaeunAge(years)};
+ const low=range?.minYears,high=range?.maxYears;
+ if(!Number.isFinite(low)||!Number.isFinite(high)||low<0||high<low)return null;
+ return {kind:'range',minYears:low,maxYears:high,minCountedAge:countedDaeunAge(low),maxCountedAge:countedDaeunAge(high)};
+}
+
 export const DAEUN_COUNTED_YEAR_PROFILE='kr-daeun-counted-year-display@1';
 
 /** Optional Korean counted-age display: these year labels are not exact changeover dates. */
@@ -413,7 +424,7 @@ export function daeunCountedYearView(birthDate,daeun){
     !Array.isArray(daeun.periods)||daeun.periods.length!==10){
   return {profile,status:'entered-birth-clock-required',birthYear,years:[]};
  }
- const firstAge=Math.max(1,Math.floor(distance/3));
+ const firstAge=countedDaeunAge(distance/3);
  const years=daeun.periods.map(({order,pillar})=>{
   const countedAge=firstAge+(order-1)*10;
   const startYear=birthYear+countedAge-1;

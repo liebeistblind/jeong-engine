@@ -1,4 +1,4 @@
-import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
@@ -927,6 +927,20 @@ function daeunTheoryValue(value,anchor){
  const link=node('a',String(value),'theory-link');link.href='daeun.html#'+anchor;return link;
 }
 
+function daeunStartingAges(info){
+ const ages=daeunStartingAgeView(info);
+ if(!ages)return null;
+ const line=node('p',null,'period-coverage-note');line.dataset.daeunStartingAge=ages.kind;
+ const range=(a,b)=>a===b?String(a):String(a)+'–'+String(b);
+ const exact=ages.kind==='exact';
+ const counted=exact?ages.countedAge:range(ages.minCountedAge,ages.maxCountedAge);
+ const elapsed=exact?ages.years.toFixed(2):range((Math.floor(ages.minYears*100)/100).toFixed(2),(Math.ceil(ages.maxYears*100)/100).toFixed(2));
+ line.append(exact?'Daeun starting number: ':'Possible Daeun starting number: ',daeunTheoryValue(counted,'counted-years'),
+  exact?'. Estimated elapsed start age: ':'. Possible elapsed start age: ',daeunTheoryValue(elapsed+' years','distance'),'.');
+ if(!exact)line.append(' No birth time was assumed.');
+ return line;
+}
+
 function renderDaeunAlternatives(info,zone,slot){
  if(!info.conditionalSequences?.length)return;
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
@@ -944,6 +958,7 @@ function renderDaeunAlternatives(info,zone,slot){
    basis.append(daeunTheoryValue(alternative.direction==='forward'?'Forward':'Reverse','direction'),' ('+alternative.yearStem+').');group.append(basis);
   }
   group.append(node('p','Selectable clocks: '+show(alternative.firstClockUtc)+' to '+show(alternative.lastClockUtc)+'.','marker-lens'));
+  const ages=daeunStartingAges(alternative);if(ages)group.append(ages);
   group.append(node('p','Age boundary: '+alternative.firstAgeRange.boundary.name+
    ' ('+show(alternative.firstAgeRange.boundary.utc)+').','marker-lens'));
   const list=node('ol');
@@ -1073,7 +1088,8 @@ function renderDaeunDirectionStudy(input,zone,open){
     const time=node('time',local(meta.utc));time.dateTime=meta.utc;
     record.append(meta.name+' · ',time);
    }else record.textContent='Start boundary unavailable';
-   sources.append(node('dt',title),record);
+   const ages=daeunStartingAges(group[key]);if(ages)record.append(ages);
+   const boundaryLabel=node('dt');boundaryLabel.append(daeunTheoryValue(title,'direction'));sources.append(boundaryLabel,record);
   }
   const table=node('table',null,'daeun-direction-table');
   let openOrder=null;
@@ -1222,6 +1238,7 @@ function renderDaeun(info,zone,input,studyOnly,year){
  }
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const range=info.firstAgeRange;
+ const ages=daeunStartingAges(info);if(ages)get('daeun-directions').before(ages);
 
  intro.textContent=(info.direction==='forward'?'Forward':'Reverse')+' from '+info.monthPillar+'. '+(info.boundary
   ?'Boundary: '+info.boundary.name+' ('+fmt.format(new Date(info.boundary.utc))+'), '+info.boundary.distanceDays.toFixed(2)+' days from birth. Three days correspond to one estimated year.'
@@ -4450,6 +4467,7 @@ function update({skipBirth=false}={}){
  get('pillar-pair-markers').hidden=true;get('pillar-pair-marker-results').replaceChildren();
  get('month-branch-markers').hidden=true;get('month-branch-marker-results').replaceChildren();
  get('daeun-layer').hidden=true;get('daeun-periods').replaceChildren();get('daeun-directions').replaceChildren();
+ get('daeun-layer').querySelector(':scope > [data-daeun-starting-age]')?.remove();
  resetSeunResult();resetWolunResult();resetIlunResult();
  if(skipBirth){status.textContent='No birth chart is attached.';return;}
  try{
