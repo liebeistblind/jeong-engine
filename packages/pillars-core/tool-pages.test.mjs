@@ -21,7 +21,12 @@ test('Date selection distinguishes personal chart evidence from scheduling and l
  const guide=await readFile(new URL('date-review-guide.html',docs),'utf8');
  assert.match(dates,/<button type="button" id="clear-date-birth" disabled>Clear birth chart<\/button>/);
  for(const view of [timing,relationship])assert.doesNotMatch(view,/id="clear-date-birth"/);
- assert.match(dates,/Without a birth chart, only the schedule is compared/);
+ assert.match(dates,/Schedule only[.] Add a birth chart to use Saju[.]/);
+ assert.match(dates,/<p id="calc-status" role="status" aria-live="polite"><\/p>/);
+ for(const id of ['daeun-options','seun-options','wolun-options','ilun-options']){
+  assert.match(timing,new RegExp('<details id="'+id+'">'));
+  for(const view of [dates,relationship])assert.match(view,new RegExp('<details id="'+id+'" hidden>'));
+ }
  assert.match(dates,/href="date-review-guide[.]html#natal-comparison"/);
  assert.equal(guide.split('id="natal-comparison"').length-1,1);
  assert.match(guide,/href="date-selection[.]html#date-review-panel"/);

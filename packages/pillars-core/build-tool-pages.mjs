@@ -20,7 +20,7 @@ export function blankToolBirthInputs(html){
 export async function buildToolPages(docs,{write=true}={}){
  const template=await readFile(new URL('calculator.html',docs),'utf8');
  const tools=[{name:'relationship',title:'Relationship comparison',heading:'Relationship comparison.',intro:'Enter two birth dates in this workspace. Start with Chart A, then compare it with Chart B to see shared patterns, differences and what remains unknown.',setup:'Chart A',action:'Calculate Chart A',setupPrompt:'Enter a birth date to calculate Chart A.'},
-  {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Compare your birth chart with candidate dates using traditional Saju rules. Use availability and time zones to filter your plan separately, or run a schedule-only comparison without birth details.',setup:'Birth chart for Saju',action:'Add birth chart',setupPrompt:'You can compare dates without entering a birth date.'},
+  {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Compare dates against your schedule. Add a birth chart to see what traditional Saju rules say about each candidate.',setup:'Birth chart (optional)',action:'Add birth chart',setupPrompt:''},
   {name:'timing',title:'Timing interpretation',heading:'Timing interpretation.',intro:'Compare decade, annual, monthly and daily cycles against one birth chart. See what changes at each boundary and what cannot be read from the available signs.',setup:'Birth chart for timing',action:'Calculate timing chart',setupPrompt:'Enter a birth date to compare the timing layers.'}];
  const pages={};
  for(const tool of tools){
@@ -37,6 +37,13 @@ export async function buildToolPages(docs,{write=true}={}){
    .replace('If no chart appears, reload this page with JavaScript enabled.',tool.setupPrompt)
    .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">'+tool.setup+'</h2>');
   html=blankToolBirthInputs(html);
+  if(tool.name!=='timing'){
+   for(const id of ['daeun-options','seun-options','wolun-options','ilun-options']){
+    const overlay='<details id="'+id+'">';
+    if(!html.includes(overlay))throw Error('Calendar overlay marker changed: '+id);
+    html=html.replace(overlay,'<details id="'+id+'" hidden>');
+   }
+  }
   if(tool.name==='timing'){
    const clock='<label>Observation time <input type="time" name="time"><small>Leave blank for local noon.</small></label>';
    if(!html.includes(clock))throw Error('Timing observation clock marker changed');
@@ -48,7 +55,7 @@ export async function buildToolPages(docs,{write=true}={}){
    const panel='<form id="date-review-form"';
    if(!html.includes(panel))throw Error('Date review form marker changed');
    html=html.replace(panel,'<p id="date-chart-mode" class="marker-lens" role="status">Schedule only. Add a birth chart to use Saju.</p>\n'+panel);
-   html=html.replace('</button><p class="privacy">','</button><button type="button" id="clear-date-birth" disabled>Clear birth chart</button><p class="privacy">').replace(help,'<p>Add a birth chart above for a Saju comparison. Set a date range and local time below, then check which dates fit your schedule. Without a birth chart, only the schedule is compared. <a href="date-review-guide.html#natal-comparison">See how a birth chart changes the comparison</a>.</p>');
+   html=html.replace('</button><p class="privacy">','</button><button type="button" id="clear-date-birth" disabled>Clear birth chart</button><p class="privacy">').replace(help,'<p><a href="date-review-guide.html#natal-comparison">See a worked date comparison</a>.</p>');
   }
   pages[tool.name]=html;
   if(write)await writeFile(new URL(tool.name+'.html',docs),html);

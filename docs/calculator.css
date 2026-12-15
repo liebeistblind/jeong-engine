@@ -66,6 +66,7 @@
 #relationship-evidence-details{margin-top:.7rem}
 [data-tool-view="date-selection"] .calc-results>:not(#date-review-panel):not(.result-head){display:none}
 [data-tool-view="date-selection"] .result-head>:not(#calc-status){display:none}
+[data-tool-view="date-selection"] #calc-status:empty{margin:0}
 [data-tool-view="date-selection"] #date-review-panel{margin:0}
 #naming-parts{grid-column:1/-1;display:grid;gap:.8rem}
 #naming-form>label{grid-column:1/-1}
