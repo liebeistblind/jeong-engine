@@ -4011,7 +4011,7 @@ function dateFitTrace(row){
   options.append(node('summary','Compare both repeated times'));
   const list=node('ul');
   const caption=clock=>(clock.occurrence==='earlier'?'Earlier':'Later')+' '+dateClockLabel(clock);
-  for(const {start,end,elapsedMinutes,durationCheck} of row.repeatedWindowPairs){
+  for(const {start,end,elapsedMinutes,durationCheck,readyCheck} of row.repeatedWindowPairs){
    const item=node('li','Start: '+caption(start)+'; finish: '+caption(end)+'. ');
    item.dataset.dateRepeatedPair=start.occurrence+'-'+end.occurrence;
    item.append(elapsedMinutes===null?'No window: the finish does not follow the start.':'Elapsed: '+elapsedMinutes+' minutes.');
@@ -4019,6 +4019,11 @@ function dateFitTrace(row){
     const threshold=node('p',(durationCheck.status==='meets-minimum'?'Meets':'Below')+' the minimum of '+durationCheck.requiredMinutes+' elapsed minutes.','marker-lens');
     threshold.dataset.datePairDurationCheck=durationCheck.status;
     item.append(threshold);
+   }
+   if(readyCheck){
+    const readiness=node('p',readyCheck.status==='before-ready'?'Starts before your earliest ready time.':'Starts at or after your earliest ready time.','marker-lens');
+    readiness.dataset.datePairReadyCheck=readyCheck.status;
+    item.append(readiness);
    }
    list.append(item);
   }
