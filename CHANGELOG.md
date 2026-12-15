@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.106.0 - Separate chart calculation, relationships, date selection, and naming
+
+- Open four dedicated tools directly. The Calculator displays the birth chart and calendrical periods; timing interpretation has its own workspace and the previous analysis links still open the corresponding tool.
+- Compare two distinct birth charts for shared patterns and points that may need adjustment. See the summary and missing positions first, with the rule and position evidence available below it.
+- In Date selection, compare your birth chart with the candidate day's roles and branch relationships. Inspect the year and month roles at the same clock. Check scheduling separately, or review schedules without entering a birth chart. You can remove the birth chart without resetting your date plan.
+- In the experimental Naming tool, compare pronunciations and meanings you enter yourself. The tool neither guesses pronunciation from spelling nor rates a name.
+- In Timing interpretation, review when multiple cycle changes occur together, and when a boundary remains unresolved.
+
 ## 0.105.0 - Follow the next boundary without losing the current context
 
 - Compare the themes that stay, appear, or drop away at solar Year and Month boundaries and at modeled Daeun transitions. The Daeun comparison uses the decade at the observation, not the manually selected reference.
