@@ -3333,6 +3333,45 @@ function renderNatalRoleChanges(view){
  return panel;
 }
 
+function renderContextualRoleChanges(view){
+ const groups=Object.entries(view??{}).flatMap(([level,result])=>{
+  const items=(result.delta??[]).filter(row=>row.status!=='same-paired-evidence');
+  return items.length?[[level,items]]:[];
+ });
+ if(!groups.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.contextualRoleChanges='';
+ panel.append(node('summary','How Ten God and sign-rule evidence changes'),
+  node('p','Both observations refer to the same position in the birth chart. Losing this pairing does not mean that either the Ten God or the sign rule disappears everywhere.','marker-lens'));
+ for(const [level,items] of groups){
+  const block=node('div');block.dataset.contextualRoleChangePeriod=level;block.append(node('h5',timingLabels[level]));
+  const list=node('ul');
+  for(const item of items){
+   const row=node('li',positionName(item.position)+' '+(item.slot==='principal'?'birth branch':'birth stem')+'.');
+   row.dataset.contextualRoleChangePosition=item.position;row.dataset.change=item.status;
+   const dates=node('ul');
+   for(const [key,label] of [['before','First date'],['after','Later date']]){
+    const occurrence=item[key];
+    const line=node('li',label+': ');line.dataset.contextualRoleChangeSide=key;
+    if(!occurrence)line.append('No paired evidence at this position in the checked period.');
+    else{
+     const id=occurrence.role.observed,name=id.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+     const role=node('a',name,'theory-link');role.href='ten-gods.html#'+id;
+     line.append(role,' / '+occurrence.signs.natal+' and '+occurrence.signs.observed+': ');
+     for(const [i,rule] of occurrence.structural.entries()){
+      if(i)line.append(', ');
+      const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;line.append(link);
+     }
+     line.append('.');
+    }
+    dates.append(line);
+   }
+   row.append(dates);list.append(row);
+  }
+  block.append(list);panel.append(block);
+ }
+ return panel;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -3410,6 +3449,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(roleChanges)themes.append(roleChanges);
    const structural=node('section',null,'hidden-card');
    structural.append(personalTimingStructuralPanel(view.structural));
+   const paired=renderContextualRoleChanges(view.contextualRoleChanges);
+   if(paired)structural.append(paired);
    results.append(themes,structural);
   }catch(error){status.textContent=error.message;}
  });
