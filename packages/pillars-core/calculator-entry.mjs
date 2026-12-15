@@ -2382,6 +2382,33 @@ function renderObservedIlunActivation(signal,possibilities,examples){
  const note=node('p','This counts checked rule matches, not how good the day will be. ','marker-lens');
  note.append(link);box.append(note);return box;
 }
+function renderLongerStructuralContrasts(view){
+ if(!view?.groups.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.longerStructuralContrasts='';
+ panel.append(node('summary','Where the decade, year or month give different cues'),
+  node('p','Both cues involve the same birth sign at the same position. They come from different observed signs in active periods. Neither cue cancels the other.','marker-lens'));
+ for(const group of view.groups){
+  const line=node('details',null,'tg-trace');line.dataset.longerContrastPair=group.wider+'-'+group.nearer;line.dataset.natalPosition=group.position;
+  line.append(node('summary',timingLabels[group.wider]+' and '+timingLabels[group.nearer]+' / birth '+positionName(group.position)+' '+group.axis+' '+group.natal));
+  const list=node('ul');
+  for(const row of group.contrasts){
+   const item=node('li');
+   for(const key of ['wider','nearer']){
+    const evidence=row[key],level=group[key];
+    const link=node('a',evidence.label,'theory-link');link.href='natal-interactions.html#'+evidence.id;
+    item.append(key==='wider'?'':' / ',timingLabels[level]+' '+evidence.observed+' ('+evidence.lane+'): ',link);
+   }
+   list.append(item);
+  }
+  line.append(list);panel.append(line);
+ }
+ const unchecked=Object.entries(view.coverage).filter(([,value])=>value.status==='unavailable');
+ if(unchecked.length)panel.append(node('p','Unresolved timing periods not used: '+unchecked.map(([level])=>timingLabels[level]).join(', ')+'.','marker-lens'));
+ const lesson=node('a','Read the worked longer-period contrast','theory-link');lesson.href='seun.html#contrasting-longer-periods';
+ const guide=node('p');guide.append(lesson);panel.append(guide);
+ return panel;
+}
+
 function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities,dailyActivationExamples){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
@@ -2585,6 +2612,8 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
  if(echoes.dailyWithheld)everyday.append(node('p','Some daily positions were not checked.','marker-lens'));
  if(echoes.withheldLevels.length)everyday.append(node('p','Some evidence is unavailable in: '+
   echoes.withheldLevels.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
+ const longer=renderLongerStructuralContrasts(view.longerStructuralContrasts);
+ if(longer)box.append(longer);
  box.append(everyday,renderTimingBoundaryTimeline(boundaryTimeline,zone));return box;
 }
 
