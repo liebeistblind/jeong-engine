@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {chart,hiddenStemsFor,tenGodFor} from './index.mjs';
+import {chart,daeunObservationPossibilities,hiddenStemsFor,tenGodFor,timingAt} from './index.mjs';
 import {relationshipPairPossibilities} from './relationship-analysis.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
@@ -97,6 +97,24 @@ test('The annual role lesson distinguishes its selected reference from the obser
   evidence.map(row=>row.level+':'+row.roleId).join(',')==='daeun:seven-killings,wolun:direct-officer'));
  assert.equal(workedTimingExample('?example=timing-annual-roles&example=timing-mixed-cues'),null);
 });
+test('Daeun practice varies only the observation date while birth time and exact dates remain unresolved',()=>{
+ const march=workedTimingExample('?example=timing-daeun-unknown-march&birthTime=10:10&order=9&direction=reverse');
+ const july=workedTimingExample('?example=timing-daeun-unknown-july&birthDate=1901-01-01');
+ assert.equal(march.birthTime,'');
+ assert.equal(march.order,2);
+ assert.equal(march.direction,'forward');
+ assert.deepEqual({...march,observationDate:'2024-07-18'},july);
+ const replay=({observationDate:date,observationTime:time,direction,order,lesson,...birth})=>{
+  const observed=timingAt({date,time,zone:birth.zone});
+  return daeunObservationPossibilities(birth,observed.observationUtc,direction);
+ };
+ const a=replay(march),b=replay(july);
+ assert.deepEqual([a.status,b.status],['multiple-modeled-outcomes','same-modeled-outcome']);
+ assert.deepEqual(a.options.map(x=>x.order),[2,3]);
+ assert.deepEqual(b.options.map(x=>x.order),[3]);
+ assert.notEqual(b.options[0].windowLimits.earliest.startUtc,b.options[0].windowLimits.latest.startUtc);
+});
+
 test('The two retained-group practice links replay one cutoff and ignore supplied chart fields',()=>{
  const before=workedTimingExample('?example=timing-retained-trio-before&birthDate=1901-01-01&zone=UTC');
  const after=workedTimingExample('?example=timing-retained-trio-after');
