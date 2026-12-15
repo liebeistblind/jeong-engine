@@ -48,6 +48,15 @@ form.addEventListener('input',()=>{
   status.textContent='Inputs changed. Compare again to see the new result.';
  }
 });
+function phaseDirection(a,b,relation){
+ return {
+  'same-phase':'Both are '+a.phase+'.',
+  'forward-generation':a.phase+' generates '+b.phase+' in this order.',
+  'reverse-generation':b.phase+' generates '+a.phase+' in the opposite direction.',
+  'forward-restraint':a.phase+' restrains '+b.phase+' in this order.',
+  'reverse-restraint':b.phase+' restrains '+a.phase+' in the opposite direction.',
+ }[relation]??'At least one phase is unresolved.';
+}
 function listRows(section,label,rows,adjacent){
  section.append(el('h3',label));
  const list=el('ul');
@@ -64,13 +73,7 @@ function listRows(section,label,rows,adjacent){
  };
  for(const {from,to,relation} of adjacent){
   const a=rows[from],b=rows[to];
-  const explanation={
-   'same-phase':'Both are '+a.phase+'.',
-   'forward-generation':a.phase+' generates '+b.phase+' in this order.',
-   'reverse-generation':b.phase+' generates '+a.phase+' in the opposite direction.',
-   'forward-restraint':a.phase+' restrains '+b.phase+' in this order.',
-   'reverse-restraint':b.phase+' restrains '+a.phase+' in the opposite direction.',
-  }[relation]??'At least one phase is unresolved.';
+  const explanation=phaseDirection(a,b,relation);
   sequence.append(el('li',position(a)+' to '+position(b)+': '+explanation));
  }
  section.append(el('p','Read each pair in the order you chose:'),sequence);
@@ -101,10 +104,21 @@ form.addEventListener('submit',event=>{
   if(hasAlternative){
    const alternatives=compareNamingPronunciations(parts,[primary,alternate]);
    listRows(card,'Other declared pronunciation',alternatives.variants[1].entries,alternatives.variants[1].adjacent);
-   const boundaries=el('ul');
-   for(const edge of alternatives.boundaries)boundaries.append(el('li',parts[edge.fromPart].label+' to '+parts[edge.toPart].label+': '+
-    (edge.stableRelation?'same phase relation in both ('+human(edge.stableRelation)+')':edge.status==='differs'?'relation changes between these pronunciations':'not enough evidence to compare')));
-   if(boundaries.childElementCount)card.append(boundaries);
+   const boundaries=el('ul');boundaries.dataset.namingPronunciationBoundaries='';
+   const variants=alternatives.variants.map(({entries,adjacent})=>({
+    entries,edges:adjacent.filter(edge=>edge.acrossNameParts),
+   }));
+   for(const [index,edge] of alternatives.boundaries.entries()){
+    const row=el('li',parts[edge.fromPart].label+' to '+parts[edge.toPart].label+': '+
+     (edge.stableRelation?'same phase relation in both ('+human(edge.stableRelation)+')':edge.status==='differs'?'relation changes between these pronunciations':'not enough evidence to compare'));
+    for(const [n,{entries,edges}] of variants.entries()){
+     const {from,to,relation}=edges[index];
+     const note=el('p',(n===0?'First pronunciation: ':'Other pronunciation: ')+phaseDirection(entries[from],entries[to],relation));
+     note.className='marker-lens';row.append(note);
+    }
+    boundaries.append(row);
+   }
+   if(boundaries.childElementCount)card.append(el('h3','Sound at the name boundary'),boundaries);
   }
   card.append(el('p','These directions describe the declared sounds and meanings. They are not a name grade and do not predict outcomes.'));
   result.append(card);
