@@ -2811,7 +2811,10 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
  });
  label.append(select);controls.append(label);
  const body=node('div'),status=node('p',null,'marker-lens');status.setAttribute('role','status');
- details.append(controls,status,body);
+ const example=node('a','See why two possible rules might not occur together','theory-link');
+ example.href='relationship-temperature.html#conditional-pairs';
+ const note=node('p');note.append(example);
+ details.append(controls,status,body,note);
  select.addEventListener('change',()=>{
   body.replaceChildren();status.textContent='';
   if(select.value==='')return;
