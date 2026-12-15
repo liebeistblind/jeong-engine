@@ -3430,7 +3430,7 @@ function describeComparisonPeriod(record,pillar){
 }
 
 function renderPairedConditionalDecades(birth,view,direction){
- if(birth.birthTime||!['forward','reverse'].includes(direction))return null;
+ if(birth.birthTime||!['forward','reverse','birth-rule'].includes(direction))return null;
  const joint=compareDaeunObservationPossibilities(birth,view.before.utc,view.after.utc,direction);
  if(!joint?.options.length)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.pairedConditionalDecades='';
@@ -3440,7 +3440,14 @@ function renderPairedConditionalDecades(birth,view,direction){
   describeComparisonPeriod({reason:outcome.status},null);
  const entries=node('ul');
  for(const row of joint.options){
-  const item=node('li',row.month+' birth month: first '+label(row.first)+'; later '+label(row.later)+'.');
+  const basis=row.yearStem?'Birth-year stem '+row.yearStem+' uses '+row.direction+'; ':'';
+  const item=node('li',basis+row.month+' birth month: first '+label(row.first)+'; later '+label(row.later)+'.');
+  if(row.yearStem){
+   item.dataset.pairedDecadeYearStem=row.yearStem;
+   item.dataset.pairedDecadeDirection=row.direction;
+   item.append(' ');
+   const explain=node('a','Birth-year rule','theory-link');explain.href='daeun.html#direction';item.append(explain);
+  }
   item.dataset.pairedDecadeFirst=row.first.order??row.first.status;
   item.dataset.pairedDecadeLater=row.later.order??row.later.status;
   entries.append(item);
