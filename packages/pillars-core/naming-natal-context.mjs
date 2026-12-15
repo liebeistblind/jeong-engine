@@ -63,3 +63,14 @@ export function keptNamePhaseContrast(entries){
     .filter(row=>row.phases.length)};
  });
 }
+
+/** Classify recorded name phases against confirmed chart slots, never choose a favorable phase. */
+export function summarizeNamingPhasePresence(view,rows){
+ const first=new Map();
+ for(const row of rows)if(phases.includes(row.phase)&&!first.has(row.phase))first.set(row.phase,row);
+ return [...first.values()].map(({phase,visibleInChart,hiddenInChart})=>({
+  phase,visible:visibleInChart.length,hidden:hiddenInChart.length,
+  status:visibleInChart.length?'visible':hiddenInChart.length?'hidden-only':
+   view.confirmedSigns===view.totalSigns&&view.hiddenPositionsChecked===4?'not-found':'unconfirmed',
+ }));
+}

@@ -1,4 +1,4 @@
-import {namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
+import {namingComparisonToNatal,namingNatalContext,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
 
 const examples=[
@@ -29,4 +29,28 @@ export function namingFitExamples(){
    return {name,sound,row,meetsExampleGoal:row.dayStemRelation===goal};
   });
  return {birth,dayStem:natal.dayStem,monthBranch:natal.monthBranch,candidates};
+}
+
+/** Separate the spoken sequence from presence in the same fully specified fictional chart. */
+export function namingFlowExamples(){
+ const birth={birthDate:'1994-02-17',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'};
+ const natal=namingNatalContext(birth);
+ const cases=[
+  {name:'Sam Holt',parts:[['s'],['h']],spoken:['/s/','/h/']},
+  {name:'Cole Banks',parts:[['k'],['b']],spoken:['/k/','/b/']},
+  {name:'Cole Mason',parts:[['k'],['m','s']],spoken:['/k/','/m/','/s/']},
+  {name:'Kate Hall',parts:[['k'],['h']],spoken:['/k/','/h/']},
+  {name:'Nina',parts:[['n','n']],spoken:['/n/','/n/']},
+  {name:'Alice Shaw',parts:[['','l'],['ʃ']],spoken:['no initial consonant','/l/','/ʃ/']},
+ ];
+ const samples=cases.map(({name,parts,spoken})=>{
+  const review=reviewNamingParts(parts.map((onsets,i)=>({kind:i?'family':'given',onsets})));
+  const view=namingComparisonToNatal(natal,review);
+  const sequence=review.sounds.entries.map((row,i)=>({sound:spoken[i],phase:row.phase}));
+  const edges=review.sounds.adjacent.map(({relation})=>relation);
+  const lanes=new Set(edges.map(edge=>edge.split('-').at(-1)));
+  const type=lanes.has('unresolved')?'unresolved':lanes.size>1?'mixed':[...lanes][0];
+  return {name,sequence,edges,type,presence:summarizeNamingPhasePresence(view,view.sounds)};
+ });
+ return {birth,samples};
 }

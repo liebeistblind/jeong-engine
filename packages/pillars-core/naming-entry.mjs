@@ -2,8 +2,8 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
-import {namingChartContrast,namingFitExamples} from './naming-chart-contrast.mjs';
+import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
@@ -372,6 +372,31 @@ function showNamingBirthBasis(view,{beforeName=false}={}){
  evidence.append(lesson,el('p','This records the Month evidence before the name is added. It does not measure overall strength or decide what is favorable.'));
  return evidence;
 }
+function namingPresenceList(rows){
+ const list=el('ul');
+ for(const {phase,visible,hidden,status} of rows){
+  const text=status==='visible'?visible+' visible; '+hidden+' in checked hidden-stem slots.':
+   status==='hidden-only'?'Not seen in confirmed visible signs; found in '+hidden+' checked hidden-stem '+(hidden===1?'slot.':'slots.'):
+   status==='not-found'?'Not found in any of the eight visible signs or four hidden-stem rosters.':
+   'Not seen in confirmed signs or checked hidden stems. Unresolved birth positions may still contain it.';
+  const item=el('li');
+  item.dataset.namingPresence=status;item.dataset.namingPresencePhase=phase;
+  item.append(el('strong',phase+': '),el('span',text));
+  list.append(item);
+ }
+ return list;
+}
+function namingPersonalPresence(view,alternateRows){
+ const groups=[['Sound',view.sounds],['Chosen meaning',view.meanings]];
+ if(alternateRows)groups.splice(1,0,['Other pronunciation',alternateRows]);
+ const compared=groups.map(([label,rows])=>[label,summarizeNamingPhasePresence(view,rows)]).filter(([,rows])=>rows.length);
+ if(!compared.length)return null;
+ const detail=details('Which name phases are already in this chart?');
+ detail.dataset.namingPersonalPresence='';
+ for(const [label,rows] of compared)detail.append(el('h4',label),namingPresenceList(rows));
+ detail.append(el('p','A phase not found in the chart is not automatically needed or favorable.'));
+ return detail;
+}
 function renderNamingChartComparison(view,parts,alternateRows=null){
  const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
  box.append(el('h3','Name with your birth chart'));
@@ -379,6 +404,8 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  anchors.append(el('dt','Day Stem'),el('dd',view.dayStem?view.dayStem.stem+' '+view.dayStem.character+' ('+view.dayStem.phase+')':'Not confirmed'));
  anchors.append(el('dt','Month Branch'),el('dd',view.monthBranch?view.monthBranch.branch+' '+view.monthBranch.character+' ('+view.monthBranch.phase+')':'Not confirmed'));
  box.append(anchors,showNamingBirthBasis(view));
+ const presence=namingPersonalPresence(view,alternateRows);
+ if(presence)box.append(presence);
  if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));
  const groups=[['primary','Sound phases',view.sounds],['meaning','Meaning phases',view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate','Other pronunciation with this chart',alternateRows]);
@@ -413,6 +440,25 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  box.append(el('p','These are rule-based relationships to two chart anchors, not a favorable-element determination or a name recommendation.'));
  return box;
 }
+const flowSample=document.getElementById('naming-flow-examples');
+flowSample.addEventListener('toggle',()=>{
+ if(!flowSample.open||flowSample.childElementCount>1)return;
+ const {birth,samples}=namingFlowExamples();
+ flowSample.append(el('p','One fictional chart: '+birth.birthDate+' at '+birth.birthTime+' in Seoul. Read the sound phases in spoken order, one adjacent pair at a time. The last sound does not loop back to the first. The listed onsets are declared for these examples, not guessed from spelling.'));
+ const labels={generation:'Generation',restraint:'Restraint',mixed:'Mixed generation and restraint',phase:'Same phase repeated',unresolved:'Incomplete sound evidence'};
+ for(const sample of samples){
+  const section=el('section');section.className='hidden-card';section.dataset.namingFlowExample=sample.type;
+  section.append(el('h4',sample.name+' · '+labels[sample.type]),
+   el('p',sample.sequence.map(row=>row.sound+' ('+(row.phase??'not mapped')+')').join(' → ')));
+  const directions=el('ul');
+  for(const [i,relation] of sample.edges.entries()){
+   directions.append(el('li',phaseDirection(sample.sequence[i],sample.sequence[i+1],relation)));
+  }
+  section.append(el('h5','Within the spoken name'),directions,el('h5','In this example birth chart'),namingPresenceList(sample.presence));
+  flowSample.append(section);
+ }
+ flowSample.append(el('p','These are different patterns, not grades. For Sam Holt, Water appears in the sound sequence but not in the confirmed chart; Metal is already present in hidden stems even though it is not visible.'));
+});
 const fitSample=document.getElementById('naming-fit-examples');
 fitSample.addEventListener('toggle',()=>{
  if(!fitSample.open||fitSample.childElementCount>1)return;

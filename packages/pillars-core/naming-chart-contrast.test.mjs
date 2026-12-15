@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {namingChartContrast,namingFitExamples} from './naming-chart-contrast.mjs';
+import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 test('One declared name, two fictional birth charts, and two different anchor checks',()=>{
  const {name,examples:[a,b]}=namingChartContrast();
  assert.equal(name,'Mina');
@@ -21,4 +21,19 @@ test('Familiar names differ for one stated goal, not a universal grade',()=>{
   ['Sam','Metal','forward-generation','forward-restraint',true]);
  assert.deepEqual([b.name,b.row.phase,b.row.dayStemRelation,b.row.monthBranchRelation,b.meetsExampleGoal],
   ['Max','Earth','forward-restraint','reverse-restraint',false]);
+});
+
+test('Worked names distinguish generation, restraint, mixed, reverse, repeated, and unmapped sounds',()=>{
+ const {samples}=namingFlowExamples();
+ assert.deepEqual(samples.map(({type})=>type),['generation','restraint','mixed','generation','phase','unresolved']);
+ assert.deepEqual(samples[0].edges,['forward-generation']);
+ assert.deepEqual(samples[1].edges,['forward-restraint']);
+ assert.deepEqual(samples[2].edges,['forward-restraint','forward-generation']);
+ assert.deepEqual(samples[3].edges,['reverse-generation']);
+ assert.deepEqual(samples[4].edges,['same-phase']);
+ assert.deepEqual(samples[5].edges,['unresolved','unresolved']);
+ assert.deepEqual(samples[0].presence,[
+  {phase:'Metal',visible:0,hidden:3,status:'hidden-only'},
+  {phase:'Water',visible:0,hidden:0,status:'not-found'},
+ ]);
 });

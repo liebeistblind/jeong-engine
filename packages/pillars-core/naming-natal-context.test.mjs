@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chart,natalBasicsFor,koreanLunarToGregorian} from './index.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
-import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 
 const seoul={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const review=reviewNamingParts([{kind:'given',onsets:['m','f',null],meaning:{label:'Quiet care',phase:'Wood'}}]);
@@ -93,4 +93,15 @@ test('Kept name contrast compares only recorded phases and never mixes meanings 
   only:[{index:0,phases:['Metal']},{index:1,phases:['Fire']}]});
  assert.deepEqual(meanings,{channel:'meanings',comparable:[0,2],skipped:[1],shared:['Water'],only:[{index:2,phases:['Wood']}]});
  assert.deepEqual(keptNamePhaseContrast([candidate([],['Water'],[])])[1].only,[]);
+});
+
+test('Presence separates visible, hidden-only, absent from complete chart and unknown slot',()=>{
+ const review=reviewNamingParts([{kind:'given',onsets:['s','h','k','h']}]);
+ const birth={birthDate:'1994-02-17',birthTime:'10:10',zone:'Asia/Seoul'};
+ const complete=namingComparisonToNatal(namingNatalContext(birth),review);
+ const partial=namingComparisonToNatal(namingNatalContext({...birth,birthTime:''}),review);
+ assert.deepEqual(summarizeNamingPhasePresence(complete,complete.sounds).map(({phase,status})=>[phase,status]),
+  [['Metal','hidden-only'],['Water','not-found'],['Wood','visible']]);
+ assert.deepEqual(summarizeNamingPhasePresence(partial,partial.sounds).map(({phase,status})=>[phase,status]),
+  [['Metal','hidden-only'],['Water','unconfirmed'],['Wood','visible']]);
 });
