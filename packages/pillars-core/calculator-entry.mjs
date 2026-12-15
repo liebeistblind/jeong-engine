@@ -3,7 +3,7 @@ import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
-import {analyzeTimingLayers,summarizeStructuralCutover} from './timing-analysis.mjs';
+import {analyzeTimingLayers,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
@@ -3134,6 +3134,69 @@ get('timing-use-today')?.addEventListener('click',()=>{
  analysisStatus.textContent='Observation date set to '+localDate+' in '+zone+'. '+
   (fields.time.value?'The entered time was kept.':'With no time entered, the comparison uses local noon.');
 });
+function renderPersonalTimingComparison(birth,baseline,direction){
+ const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
+ box.append(node('summary','Compare this reading with a later date'),
+  node('p','Keep the birth chart and the time zone. Compare the active periods at each clock, not a selected reference decade.','marker-lens'));
+ const lesson=node('a','Try a worked comparison with two birth charts','theory-link');
+ lesson.href='wolun.html#compare-two-observations';const guide=node('p');guide.append(lesson);box.append(guide);
+ const controls=node('form',null,'endpoint-controls analysis-controls');
+ const date=node('input');date.type='date';date.required=true;date.name='comparisonDate';date.min=baseline.date;
+ const time=node('input');time.type='time';time.name='comparisonTime';
+ const fold=node('select');fold.name='comparisonFold';
+ for(const [value,text] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
+  const option=node('option',text);option.value=value;fold.append(option);
+ }
+ for(const [caption,input] of [['Later observation date',date],['Later local time (noon if blank)',time],['Repeated later time',fold]]){
+  const label=node('label',caption);label.append(input);controls.append(label);
+ }
+ const button=node('button','Compare the two observation clocks');button.type='submit';controls.append(button);
+ const status=node('p',null,'marker-lens');status.setAttribute('role','status');
+ const results=node('div',null,'hidden-pillars');
+ box.append(controls,status,results);
+ controls.addEventListener('input',()=>{status.textContent='';results.replaceChildren();});
+ controls.addEventListener('submit',event=>{
+  event.preventDefault();status.textContent='';results.replaceChildren();
+  try{
+   const view=comparePersonalTimingObservations(birth,baseline,{date:date.value,time:time.value,fold:fold.value,zone:baseline.zone},{direction});
+   status.textContent='Compared '+view.before.date+' with '+view.after.date+' in '+baseline.zone+'.';
+   const list=node('ul');
+   for(const [level,row] of Object.entries(view.layers)){
+    const line=node('li',timingLabels[level]+': ');line.dataset.personalTimingHorizon=level;line.dataset.change=row.periodStatus;
+    if(row.periodStatus==='withheld')line.append('The active period could not be checked on both dates.');
+    else line.append(row.beforePillar+' / '+row.afterPillar+'. '+(row.periodStatus==='changed-signs'?'Signs changed.':
+     row.intervalStatus==='different-windows'?'Same signs in different windows.':'Same signs.'));
+    list.append(line);
+   }
+   const backdrop=node('section',null,'hidden-card');backdrop.append(node('h4','What changed on the calendar?'),list);results.append(backdrop);
+   const descriptions={'retained':'Present with the same checked evidence.',
+    'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
+    'retained-partial':'Present on both dates; some roles could not be compared.',
+    'only-before':'Present only at the first observation.','only-after':'Present only at the later observation.',
+    'seen-before-other-side-partial':'Seen at the first observation; the later evidence is incomplete.',
+    'seen-after-other-side-partial':'Seen at the later observation; the first evidence is incomplete.'};
+   const themes=node('section',null,'hidden-card');themes.append(node('h4','What changed in the interpretation?'));
+   if(!view.themes.length)themes.append(node('p','There is not enough confirmed Day Stem evidence to compare themes.','marker-lens'));
+   for(const theme of view.themes){
+    const detail=node('details',null,'tg-trace');detail.dataset.personalTimingTheme=theme.id;detail.dataset.change=theme.status;
+    detail.append(node('summary',theme.label),node('p',descriptions[theme.status],'marker-lens'));
+    for(const [side,label] of [['before','First observation'],['after','Later observation']]){
+     if(!theme[side].length)continue;
+     const line=node('p',label+': ','marker-lens');const evidence=node('ul');
+     for(const item of theme[side]){
+      const row=node('li',timingLabels[item.level]+' '+(item.slot==='visible'?'visible':'principal hidden')+' '+item.observedStem+' ');
+      const link=node('a',item.role,'theory-link');link.href='ten-gods.html#'+item.roleId;row.append(link);evidence.append(row);
+     }
+     detail.append(line,evidence);
+    }
+    themes.append(detail);
+   }
+   results.append(themes);
+  }catch(error){status.textContent=error.message;}
+ });
+ return box;
+}
+
 analysisForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetTimingAnalysis();
@@ -3195,7 +3258,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples),renderPersonalTimingComparison(birth,{date,time,fold,zone},direction),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
