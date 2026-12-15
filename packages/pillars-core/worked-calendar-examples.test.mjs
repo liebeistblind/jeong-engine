@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {chart,daeunObservationPossibilities,hiddenStemsFor,tenGodFor,timingAt} from './index.mjs';
+import {chart,daeunObservationPossibilities,hiddenStemsFor,monthRootClockPossibilitiesFor,tenGodFor,timingAt} from './index.mjs';
 import {relationshipConditionalRoles,relationshipPairPossibilities} from './relationship-analysis.mjs';
 import {reviewCandidateDates} from './date-review.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
@@ -277,4 +277,14 @@ test('Natal precedent practice uses only its defined fictional charts',()=>{
  const different=workedRelationshipExample('?example=relationship-natal-precedent-different-signs&bDate=1901-01-01');
  assert.deepEqual([different.aDate,different.bDate,different.time],['1994-03-18','1994-01-07','10:10']);
  assert.equal(different.lesson,'natal-precedent');
+});
+
+test('The two Month-root lessons fix the same date and leave the birth clock unknown',()=>{
+ for(const [key,rule,options] of [['midnight','midnight',2],['late-rat','late-rat',3]]){
+  const sample=workedCalendarExample('?example=month-root-clock-'+key+'&time=10%3A10&date=1901-01-01');
+  assert.deepEqual([sample.date,sample.time,sample.dayRule],['2024-03-05','',rule]);
+  const result=monthRootClockPossibilitiesFor({birthDate:sample.date,birthTime:sample.time,dayRule:rule,zone:'Asia/Seoul'});
+  assert.equal(result.status,'conditional');
+  assert.equal(result.options.length,options);
+ }
 });
