@@ -2853,6 +2853,42 @@ function renderSolarRoleTransition(view){
  section.append(list);
  return section;
 }
+function renderAnnualMonthlyRoleContext(view){
+ const details=node('details',null,'tg-trace');details.dataset.annualMonthlyRoles=view.status;
+ details.append(node('summary','How do the year and month roles fit together?'));
+ const guide=node('a','Work through two birth charts at this boundary','theory-link');
+ guide.href='wolun.html#annual-monthly-roles';
+ if(view.status!=='compared'){
+  details.append(node('p','This comparison needs a confirmed birth Day Stem. No roles were inferred.','marker-lens'));
+ }else{
+  details.append(node('p','Both periods are read from birth Day Stem '+view.dayStem+'. Compare the same position in both periods; a general relation can stay the same even when a specific role changes.','marker-lens'));
+  const align={'same-role':'Same Ten God','same-relation':'Same Five-Phase relation, different Ten Gods','different-relations':'Different Five-Phase relations'};
+  const changes={'alignment-changed':'The agreement between the periods changes.',
+   'relation-basis-changed':'The agreement label stays the same, but at least one Five-Phase relation changes.',
+   'exact-role-basis-changed':'The broader relations stay the same, but at least one Ten God changes.',
+   retained:'The compared roles stay the same.',unavailable:'Not enough role evidence to compare both sides.'};
+  for(const [slot,entry] of Object.entries(view.slots)){
+   const group=node('div');group.dataset.solarContextSlot=slot;group.dataset.change=entry.change;
+   group.append(node('h4',slot==='visible'?'Visible stem':'Principal hidden stem'));
+   const rows=node('ul');
+   for(const [key,label] of [['before','Before'],['after','At the boundary']]){
+    const item=entry[key],row=node('li',label+': ');row.dataset.solarContextSide=key;
+    if(!align[item.status])row.append('One or both roles are unavailable.');
+    else{
+     for(const [i,level] of ['seun','wolun'].entries()){
+      const role=item.roles[level],link=node('a',role.label,'theory-link');link.href='ten-gods.html#'+role.id;
+      row.append((i?'; ':'')+timingLabels[level]+' '+role.stem+' (',link,')');
+     }
+     row.append('. '+align[item.status]+'.');
+    }
+    rows.append(row);
+   }
+   group.append(rows,node('p',changes[entry.change],'marker-lens'));details.append(group);
+  }
+ }
+ const line=node('p');line.append(guide);details.append(line);
+ return details;
+}
 function renderSolarTrioChanges(view){
  const section=node('details',null,'tg-trace');section.dataset.solarTrioChanges='true';
  const lesson=node('a','See a worked three-branch transition','theory-link');lesson.href='wolun.html#trio-at-boundary';
@@ -2966,7 +3002,7 @@ function renderSolarTransitions(transitions,zone,{entered=false}={}){
    const text=a.status==='unchanged'?'At this monthly boundary, Seun stays '+a.before.pillar+'.':
     a.status==='changes-together'?'At this same boundary, Seun also changes from '+a.before.pillar+' to '+a.after.pillar+'.':
      'The next annual pillar is outside the supported range.';
-   details.append(node('p',text,'marker-lens'));
+   details.append(node('p',text,'marker-lens'),renderAnnualMonthlyRoleContext(result.annualMonthlyRoleContext));
   }
   details.append(renderOutlookTransition(result.outlookTransition),renderSolarRoleTransition(result.roleTransition),renderSolarTrioChanges(result.branchGroupTransition));
   if(!sharedBoundary||level==='wolun')details.append(renderConcurrentSolarTransition(result.concurrentSolarTransition));

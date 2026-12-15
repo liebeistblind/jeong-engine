@@ -349,7 +349,7 @@ function annualMonthlyRoleContext(reading,before,after){
  const describe=(pair,slot)=>{
   const roles=Object.fromEntries(['seun','wolun'].map(level=>{
    const role=pair[level][slot];
-   return [level,role?{id:role.id,relation:role.relation,stem:role.target.stem}:null];
+   return [level,role?{id:role.id,label:role.label,relation:role.relation,stem:role.target.stem}:null];
   }));
   const {seun,wolun}=roles;
   if(!seun||!wolun)return {status:'unavailable',roles};
