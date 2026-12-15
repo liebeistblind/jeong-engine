@@ -3350,6 +3350,36 @@ function renderFeasibleTimingRoles(reading){
  return root;
 }
 
+function renderIlunInsideObservations(view,zone){
+ const panel=node('details',null,'tg-trace');panel.dataset.ilunBetweenStatus=view.status;
+ panel.append(node('summary','Day-pillar changes inside the comparison'));
+ if(view.status!=='checked'){
+  const explanation={
+   'span-too-long':'This check is available for intervals of up to '+view.maxHours+' elapsed hours.',
+   'observation-time-not-entered':'Enter a time for both observations to check what happens between them.',
+  }[view.reason]??'The two observations did not establish a consistent checkable interval.';
+  panel.append(node('p',explanation,'marker-lens'));
+  return panel;
+ }
+ const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ panel.append(node('p','Checks the entered interval under the chosen day rule. A change at the first instant is already reflected in the first chart; a change at the later instant is included.','marker-lens'));
+ if(!view.events.length)panel.append(node('p','No day-pillar change was found between the entered times.','marker-lens'));
+ else{
+  if(view.startPillar===view.endPillar)panel.append(node('p','Both observations have '+view.startPillar+', but the day pillar changes in between.'));
+  const list=node('ol');
+  for(const event of view.events){
+   const row=node('li');row.dataset.ilunBetweenCutover=event.kind;
+   const stamp=node('time',format.format(new Date(event.utc)));stamp.dateTime=event.utc;
+   row.append(stamp,': '+event.before+' to '+event.after+' ('+event.name+').');list.append(row);
+  }
+  panel.append(list);
+ }
+ const lesson=node('a','Read the repeated-midnight example','theory-link');
+ lesson.href='ilun.html#two-clock-ilun-interval';panel.append(lesson);
+ return panel;
+}
+
 function renderPersonalTimingCutovers(view,zone){
  const details=node('details',null,'tg-trace');details.dataset.personalTimingCutovers='';
  details.append(node('summary','Verified boundaries near the two observations'),
@@ -3583,7 +3613,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
     list.append(line);
    }
    const backdrop=node('section',null,'hidden-card');backdrop.append(node('h4','What changed on the calendar?'),list,
-    renderPersonalTimingCutovers(view.cutovers,baseline.zone));
+    renderPersonalTimingCutovers(view.cutovers,baseline.zone),renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
    results.append(backdrop);
