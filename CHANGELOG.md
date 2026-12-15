@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.114.0 - Locate the evidence behind a comparison
+
+- In Naming, expand a recorded phase to find the visible stem or branch and the exact checked hidden stem slot that supplied it. Unresolved positions remain unchecked; finding a position does not decide which phase a person needs. Distinguish generation or restraint along the spoken order from the same relations pointing back to an earlier sound.
+- In Relationship, open a worked comparison with just one unknown birth time. Keep the attainable stem and branch matches together for each possible pair and leave the confirmed comparison unchanged. A second whole-chart pair can reproduce the same totals with cues at different positions.
+- In Timing, compare the same unknown-hour birth against March and July observations. A decade can be one of two possibilities at one date and the same modeled period for all supported hours at another. Neither result determines a birth time or one exact starting date. Find which Ilun cues match the same confirmed location and signs in a longer observed layer. Compare exact birth-sign matches before and after resolved daily and modeled decade cutoffs; a worked Midnight lesson opens either side of one boundary. Repeated rule labels at annual, monthly, daily and decade cutoffs keep their separate before-and-after sign evidence.
+- In Date selection, compare both occurrences of a repeated start and finish together. Elapsed times are conditional on the whole pair. An impossible interval is labeled separately, and the workflow does not choose either clock or treat a possible window as a recommendation. A linked practice plan loads both endpoints without choosing either occurrence or filling a birth chart.
+- Replay synthetic Timing and Relationship records that distinguish identical rule evidence from similar totals. The records do not represent reported births or outcomes.
+
 ## 0.113.0 - Explain name flows and show what is confirmed
 
 - Work through familiar English names with generation, restraint, mixed, reverse, repeated and unclassified sound patterns. Compare adjacent syllables in spoken order, independently of any chosen meaning or alternative pronunciation. These are examples under the experimental mapping, not a grade for a name. Open them directly from the Naming overview without entering birth details, or compare their declared sounds with your current birth chart without changing any entered or kept name.
