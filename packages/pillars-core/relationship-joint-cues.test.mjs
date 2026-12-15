@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {chart,utcOptions} from './index.mjs';
 import {relationshipCuePossibilities,analyzeRelationship} from './relationship-analysis.mjs';
 
 const a={birthDate:'1998-03-18',zone:'Asia/Seoul'};
@@ -29,4 +30,33 @@ test('Confirmed charts and inconsistent clock conventions are not expanded',()=>
  const incompatible=relationshipCuePossibilities({...a,birthLongitude:0},b);
  assert.equal(incompatible.status,'clock-coverage-unavailable');
  assert.deepEqual(incompatible.outcomes,[]);
+});
+
+test('Two unresolved clocks retain valid whole charts across a spring gap and a fall repeat',()=>{
+ const region='America/New_York';
+ const first={birthDate:'2024-03-10',zone:region};
+ const second={birthDate:'2024-11-03',zone:region};
+ function independentInputRepresentatives(record){
+  const distinct=new Map();let occurrences=0;
+  for(let minute=0;minute<1440;minute++){
+   const birthTime=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+   const options=utcOptions(record.birthDate,birthTime,record.zone);
+   for(const fold of options.length===2?['earlier','later']:options.length?['']:[]){
+    const input={...record,birthTime,fold};
+    const {pillars}=chart(input);
+    const key=['year','month','day','hour'].map(position=>pillars[position].pillar).join('/');
+    if(!distinct.has(key))distinct.set(key,input);
+    occurrences++;
+   }
+  }
+  return {occurrences,rows:[...distinct.values()]};
+ }
+ const left=independentInputRepresentatives(first),right=independentInputRepresentatives(second);
+ assert.deepEqual([left.occurrences,right.occurrences],[1380,1500]);
+ const expected=new Set(left.rows.flatMap(x=>right.rows.map(y=>text(tuple(coverage(x,y))))));
+ assert.equal(expected.size,37);
+ assert.ok(expected.has(text({warmth:8,adjustment:8,both:0})));
+ assert.ok(expected.has(text({warmth:5,adjustment:11,both:0})));
+ assert.ok(!expected.has(text({warmth:8,adjustment:11,both:0})));
+ assert.deepEqual(new Set(relationshipCuePossibilities(first,second).outcomes.map(text)),expected);
 });
