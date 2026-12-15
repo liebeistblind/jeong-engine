@@ -3220,12 +3220,6 @@ function showJointRelationshipCues(a,b,confirmedPairs){
         alternative.addEventListener('toggle',()=>{
          if(!alternative.open||alternative.childElementCount>1)return;
          alternative.append(node('p','This other pair gives the same totals, but some birth-sign locations contribute differently. Both pairs are examples, not guesses for either birth time.','marker-lens'));
-         for(const [heading,signs] of [['Chart A',alternate.a],['Chart B',alternate.b]]){
-          alternative.append(node('h5',heading));
-          const values=node('dl',null,'birth-date-pair');
-          for(const sign of signs)values.append(node('dt',positionName(sign.position)),node('dd',sign.stem+' '+sign.branch));
-          alternative.append(values);
-         }
          const use=rows=>new Map(rows.map(({aPosition,bPosition,axis,track})=>[[aPosition,bPosition,axis].join('/'),track]));
          const before=use(relationshipCueExampleLocations(pair)),after=use(relationshipCueExampleLocations(alternate));
          const list=node('ul'),label={warmth:'warmth',adjustment:'adjustment',both:'both tracks',none:'no cue counted'};
@@ -3237,7 +3231,15 @@ function showJointRelationshipCues(a,b,confirmedPairs){
           item.dataset.jointCueAlternateLocation=key;
           list.append(item);
          }
-         alternative.append(list);
+         const charts=node('div',null,'date-field-grid');
+         charts.dataset.jointCueAlternateSigns='';
+         for(const [heading,signs] of [['Chart A',alternate.a],['Chart B',alternate.b]]){
+          const chart=node('div');
+          const values=node('dl',null,'birth-date-pair');
+          for(const sign of signs)values.append(node('dt',positionName(sign.position)),node('dd',sign.stem+' '+sign.branch));
+          chart.append(node('h5',heading),values);charts.append(chart);
+         }
+         alternative.append(list,charts);
         });
         li.append(alternative);
        }
