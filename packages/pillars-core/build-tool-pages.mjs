@@ -57,7 +57,7 @@ export async function buildToolPages(docs,{write=true}={}){
   if(tool.name==='timing'){
    const clock='<label>Observation time <input type="time" name="time"><small>Leave blank for local noon.</small></label>';
    const introLine='<p>'+tool.intro+'</p>';
-   html=html.replace(introLine,introLine+'<p class="marker-lens" id="timing-practice-entry"><a class="theory-link" href="timing.html?example=timing-annual-roles#layered-timing-panel" target="_blank" rel="noopener">Open a practice reading</a> (opens in a new tab). No birth details needed.</p>');
+   html=html.replace(introLine,introLine+'<p class="marker-lens" id="timing-practice-entry"><a class="theory-link" href="timing.html?example=timing-annual-roles#layered-timing-panel" target="_blank" rel="noopener">Open a practice reading</a> or <a class="theory-link" href="timing.html?example=timing-personal-march-18#layered-timing-panel" target="_blank" rel="noopener">compare two dates with a sample chart</a>. Both open in a new tab. No birth details needed.</p>');
    const compare='<button type="submit">Compare timing layers</button>';
    if(!html.includes(compare))throw Error('Timing compare control marker changed');
    html=html.replace(compare,compare+'<button type="button" id="timing-use-today">Use today\'s date</button>');
