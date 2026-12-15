@@ -25,6 +25,11 @@ const held=document.getElementById('naming-held-comparisons');
 const heldStatus=document.getElementById('naming-held-status');
 const heldNames=[];
 const heldLimit=3;
+let sampleChartEvidence=null,sampleChartNotice=null;
+function resetExampleChartEvidence(){
+ sampleChartEvidence?.replaceChildren();
+ if(sampleChartNotice)sampleChartNotice.textContent='';
+}
 
 function clearHeldNames(){
  const hadNames=heldNames.length>0;
@@ -54,7 +59,7 @@ for(const {label,locations} of CHART_ZONE_GROUPS){
 }
 birthForm.elements.zone.value=DEFAULT_CHART_ZONE;
 modeButton.addEventListener('click',()=>{
- practiceMode=!practiceMode;
+ practiceMode=!practiceMode;resetExampleChartEvidence();
  status.textContent='';result.replaceChildren();
  showNamingMode();
  if(practiceMode||natal)entryTitle.focus();
@@ -98,7 +103,7 @@ function sameBirthFields(fields){
 }
 function changeBirthEntry(){
  if(!natal||sameBirthFields(birthFields(new FormData(birthForm))))return;
- natal=null;birthRecord=null;confirmedBirthFields=null;
+ natal=null;birthRecord=null;confirmedBirthFields=null;resetExampleChartEvidence();
  chartResult.replaceChildren();result.replaceChildren();status.textContent='';
  chartSummary.textContent='1. Calculate the birth chart';
  birthStatus.textContent='Birth details changed. Calculate again to compare the name.'+
@@ -151,7 +156,7 @@ birthForm.addEventListener('submit',event=>{
   chartResult.querySelector('h2').focus();
   return;
  }
- result.replaceChildren();chartResult.replaceChildren();status.textContent='';natal=null;birthRecord=null;confirmedBirthFields=null;
+ result.replaceChildren();chartResult.replaceChildren();status.textContent='';natal=null;birthRecord=null;confirmedBirthFields=null;resetExampleChartEvidence();
  try{
   const date=String(data.get('date')),lunar=data.get('calendar')==='korean-lunar';
   const birthDate=lunar?koreanLunarToGregorian(date,{leap:data.has('leap')}).gregorian:date;
@@ -456,6 +461,36 @@ flowSample.addEventListener('toggle',()=>{
  const {birth,samples}=namingFlowExamples();
  flowSample.append(el('p','One fictional chart: '+birth.birthDate+' at '+birth.birthTime+' in Seoul. Read the sound phases in spoken order, one adjacent pair at a time. The last sound does not loop back to the first. The listed onsets are declared for these examples, not guessed from spelling.'));
  const labels={generation:'Generation',restraint:'Restraint',mixed:'Mixed generation and restraint',phase:'Same phase repeated',unresolved:'Incomplete sound evidence'};
+ const examplePicker=el('section');examplePicker.className='hidden-card';
+ const picker=el('select');picker.id='naming-example-for-chart';picker.setAttribute('aria-label','Example name');
+ for(const [i,sample] of samples.entries()){
+  const option=el('option',sample.name);option.value=String(i);picker.append(option);
+ }
+ const compareExample=action('Compare this example with my chart');
+ sampleChartNotice=el('p');sampleChartNotice.setAttribute('role','status');
+ sampleChartEvidence=el('div');sampleChartEvidence.id='naming-example-personal-evidence';
+ picker.addEventListener('change',resetExampleChartEvidence);
+ compareExample.addEventListener('click',()=>{
+  resetExampleChartEvidence();
+  if(!natal){
+   if(practiceMode){practiceMode=false;showNamingMode();}
+   sampleChartNotice.textContent='Calculate your birth chart first.';
+   birthStep.open=true;birthForm.elements.date.focus();return;
+  }
+  if(practiceMode){practiceMode=false;showNamingMode();}
+  const sample=samples[Number(picker.value)];
+  if(!sample)return;
+  const view=namingComparisonToNatal(natal,sample.review);
+  const presence=summarizeNamingPhasePresence(view,view.sounds);
+  const title=el('h5',sample.name+' in your current birth chart');
+  sampleChartEvidence.append(title,presence.length?namingPresenceList(presence):el('p','No sound phase can be checked for this example.'));
+  sampleChartEvidence.append(el('p','Your written names and kept comparisons have not been changed.'));
+  sampleChartNotice.textContent='Compared '+sample.name+' with your current chart.';
+ });
+ examplePicker.append(el('h4','Try an example against your own chart'),
+  el('p','Use the same declared sounds with your chart. This does not fill or replace the name form.'),
+  label('Example name',picker),compareExample,sampleChartNotice,sampleChartEvidence);
+ flowSample.append(examplePicker);
  for(const sample of samples){
   const section=el('section');section.className='hidden-card';section.dataset.namingFlowExample=sample.type;
   section.append(el('h4',sample.name+' · '+labels[sample.type]),

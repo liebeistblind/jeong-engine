@@ -49,7 +49,7 @@ export function namingFlowExamples(){
   const sequence=review.sounds.entries.map((row,i)=>({sound:spoken[i],phase:row.phase}));
   const edges=review.sounds.adjacent.map(({relation})=>relation);
   const {type}=summarizeNamingSequence(edges);
-  return {name,sequence,edges,type,presence:summarizeNamingPhasePresence(view,view.sounds)};
+  return {name,sequence,edges,type,review,presence:summarizeNamingPhasePresence(view,view.sounds)};
  });
  return {birth,samples};
 }
