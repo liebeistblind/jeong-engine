@@ -2688,6 +2688,44 @@ function renderObservedDecadeRoleContrast(view){
  return details;
 }
 
+function renderObservedBranchRoutes(view){
+ if(view?.status!=='checked'||!view.groups.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.observedBranchRoutes='';
+ details.append(node('summary','Which periods supply a missing branch?'),
+  node('p','For each branch group, a route uses one available period for each branch not already in that birth chart. When two periods supply the same branch, they are alternatives, not two contributions. These are rule checks, not a score or a predicted event.','marker-lens'));
+ if(view.missingLevels.length)details.append(node('p','Not checked here: '+view.missingLevels.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
+ for(const group of view.groups){
+  const section=node('section');section.dataset.observedBranchGroup=group.id;
+  const heading=node('h5');
+  const theory=node('a',group.label,'theory-link');theory.href='natal-interactions.html#'+group.id;
+  heading.append(theory,' ('+group.signs.join(' / ')+')');
+  section.append(heading,node('p','Confirmed birth anchor: '+group.anchors.map(row=>positionName(row.position)+' '+row.sign).join('; ')+'.','marker-lens'));
+  const list=node('ul');
+  for(const pattern of group.patterns){
+   if(pattern.status==='already-natal'){
+    list.append(node('li','In a checked birth chart, this group is already present without a period.'));
+    continue;
+   }
+   if(pattern.status==='not-established'){
+    list.append(node('li','A checked birth chart cannot establish this group with the available periods.'));
+    continue;
+   }
+   const row=node('li','Available routes for one birth-chart condition:');
+   const choices=node('ul');
+   for(const route of pattern.routes){
+    const choice=node('li',route.map(step=>timingLabels[step.level]+' '+step.sign).join(' + '));
+    choice.dataset.observedBranchRoute=route.map(step=>step.level).join(',');
+    choices.append(choice);
+   }
+   row.append(choices);list.append(row);
+  }
+  section.append(list);details.append(section);
+ }
+ const link=node('a','Try the year or day branch example','theory-link');
+ link.href='wolun.html#alternative-period-branch-routes';details.append(link);
+ return details;
+}
+
 function renderLongFlow(view){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
@@ -2730,6 +2768,8 @@ function renderLongFlow(view){
  if(view.observedDaeunGroups&&view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  const roleContrast=renderObservedDecadeRoleContrast(at.decadeRoles);
  if(roleContrast)block.append(roleContrast);
+ const branchRoutes=renderObservedBranchRoutes(view.observedBranchRoutes);
+ if(branchRoutes)block.append(branchRoutes);
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 function renderChangedRulePairs(groups){
