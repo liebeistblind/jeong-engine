@@ -1,0 +1,49 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {chart,natalBasicsFor,koreanLunarToGregorian} from './index.mjs';
+import {reviewNamingParts} from './naming-review.mjs';
+import {namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
+
+const seoul={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+const review=reviewNamingParts([{kind:'given',onsets:['m','f',null],meaning:{label:'Quiet care',phase:'Wood'}}]);
+
+test('Name evidence is compared to the real Day Stem and Month Branch separately',()=>{
+ const context=namingNatalContext(seoul),natal=natalBasicsFor(chart(seoul));
+ assert.equal(context.status,'complete');
+ assert.equal(context.confirmedSigns,8);
+ assert.equal(context.dayStem.stem,natal[2].stem.stem);
+ assert.equal(context.monthBranch.branch,natal[1].branch.branch);
+ const result=namingComparisonToNatal(context,review);
+ assert.deepEqual([result.sounds[0].phase,result.sounds[0].dayStemRelation,result.sounds[0].monthBranchRelation],
+  ['Earth','forward-restraint','reverse-restraint']);
+ assert.deepEqual([result.meanings[0].phase,result.meanings[0].dayStemRelation,result.meanings[0].monthBranchRelation],
+  ['Wood','reverse-generation','same-phase']);
+ assert.equal(result.sounds[1].visibleInChart,null);
+ assert.equal(result.sounds[1].sourceStatus,'outside-profile');
+ assert.equal(result.sounds[2].sourceStatus,'unrecorded');
+ assert.ok(!Object.hasOwn(result,'score')&&!Object.hasOwn(result,'recommended'));
+});
+
+test('The same name can have different relationships to different confirmed birth anchors',()=>{
+ const first=namingComparisonToNatal(namingNatalContext(seoul),review);
+ const second=namingComparisonToNatal(namingNatalContext({...seoul,birthDate:'1994-05-10'}),review);
+ assert.notEqual(first.dayStem.phase,second.dayStem.phase);
+ assert.notEqual(first.sounds[0].dayStemRelation,second.sounds[0].dayStemRelation);
+});
+
+test('No hour or unsettled Day Stem is invented for a birth date without time',()=>{
+ const context=namingNatalContext({...seoul,birthTime:'',dayRule:'late-rat'});
+ const result=namingComparisonToNatal(context,review);
+ assert.equal(context.status,'partial');assert.equal(context.positions[3].stem,null);assert.equal(context.positions[3].branch,null);
+ assert.ok(context.confirmedSigns<8);
+ assert.equal(context.dayStem,null);
+ assert.equal(result.sounds[0].dayStemRelation,null);
+ assert.ok(result.sounds[0].monthBranchRelation);
+ assert.ok(result.sounds[0].visibleInChart.every(row=>row.position!=='hour'));
+});
+
+test('An explicitly converted Korean lunar date uses the same civil chart',()=>{
+ const converted=koreanLunarToGregorian('2024-01-01',{leap:false}).gregorian;
+ assert.equal(converted,'2024-02-10');
+ assert.deepEqual(namingNatalContext({...seoul,birthDate:converted}),namingNatalContext({...seoul,birthDate:'2024-02-10'}));
+});
