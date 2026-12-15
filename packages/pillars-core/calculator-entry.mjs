@@ -3562,6 +3562,20 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
     coverage.append(summary);
    }
    body.append(coverage);
+   const filterGrid=node('div',null,'date-field-grid'),filters={};
+   const tally=node('p',null,'marker-lens');tally.setAttribute('role','status');tally.dataset.conditionalPairTally='';
+   for(const axis of ['stem','branch']){
+    const {every,some}=result.ruleCoverage[axis];
+    const rules=[...every,...some].sort((a,b)=>a.label.localeCompare(b.label));
+    if(!rules.length)continue;
+    const label=node('label',positionName(axis)+' rule ');
+    const filter=node('select');filter.setAttribute('aria-label',positionName(axis)+' rule');const any=node('option','Any checked pattern');any.value='';filter.append(any);
+    for(const {id,label:title} of rules){
+     const option=node('option',title);option.value=id;filter.append(option);
+    }
+    label.append(filter);filterGrid.append(label);filters[axis]=filter;
+   }
+   if(Object.keys(filters).length===2)body.append(filterGrid,tally);
    const list=node('ul');
    for(const [index,row] of result.outcomes.entries()){
     const item=node('li');item.dataset.conditionalPairPattern=String(index+1);
@@ -3581,6 +3595,20 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
     list.append(item);
    }
    body.append(list);
+   if(Object.keys(filters).length===2){
+    const apply=()=>{
+     let visible=0;
+     for(const [i,pattern] of result.outcomes.entries()){
+      const show=Object.entries(filters).every(([axis,filter])=>!filter.value||pattern[axis].some(rule=>rule.id===filter.value));
+      list.children[i].hidden=!show;if(show)visible++;
+     }
+     list.hidden=!visible;
+     tally.textContent=visible?'Showing '+visible+' of '+result.outcomes.length+' supported rule patterns.':
+      'No supported clock pattern contains both selected rules together.';
+    };
+    for(const filter of Object.values(filters))filter.addEventListener('change',apply);
+    apply();
+   }
   }catch{
    status.textContent='This pair could not be checked without a birth time. Its confirmed comparison has not changed.';
   }
