@@ -37,6 +37,11 @@ export async function buildToolPages(docs,{write=true}={}){
    .replace('If no chart appears, reload this page with JavaScript enabled.',tool.setupPrompt)
    .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">'+tool.setup+'</h2>');
   html=blankToolBirthInputs(html);
+  if(tool.name==='timing'){
+   const clock='<label>Observation time <input type="time" name="time"><small>Leave blank for local noon.</small></label>';
+   if(!html.includes(clock))throw Error('Timing observation clock marker changed');
+   html=html.replace(clock,clock+'<label>Observation time zone <select name="observationZone"><option value="">Use the birth time zone</option></select><small>This changes the observation clock, not the birth chart.</small></label>');
+  }
   if(tool.name==='date-selection'){
    const help=/<p>Find dates with fewer scheduling obstacles[^<]+<a href="date-review-guide\.html">See worked examples<\/a>\.<\/p>/;
    if(!help.test(html))throw Error('Date-review help marker changed');

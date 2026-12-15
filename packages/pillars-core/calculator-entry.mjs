@@ -1797,6 +1797,13 @@ function unknownClockDetails(trace,zone){
 
 const analysisPanel=get('layered-timing-panel');
 const analysisForm=get('layered-timing-form');
+const observationZoneSelect=analysisForm.elements.observationZone;
+if(observationZoneSelect){
+ const zones=[...form.elements.zone.children].map(group=>group.cloneNode(true));
+ for(const group of zones)for(const option of group.querySelectorAll('option'))option.removeAttribute('selected');
+ observationZoneSelect.append(...zones);
+}
+
 const analysisStatus=get('layered-timing-status');
 const analysisResults=get('layered-timing-results');
 const timingLabels={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
@@ -2581,9 +2588,9 @@ analysisForm.addEventListener('submit',event=>{
  resetTimingAnalysis();
  if(!dailyCalendarContext?.chartInput){analysisStatus.textContent='Calculate a birth chart before interpreting timing.';get('birth-date').focus();return;}
  try{
-  const {date,time,fold,direction,order}=Object.fromEntries(new FormData(analysisForm));
+  const {date,time,fold,direction,order,observationZone}=Object.fromEntries(new FormData(analysisForm));
   const birth=dailyCalendarContext.chartInput;
-  const reading=analyzeTimingLayers(birth,{date,time,fold},
+  const reading=analyzeTimingLayers(birth,{date,time,fold,zone:observationZone},
    direction?{direction,order:Number(order)}:{});
   const {utc,zone,timeMode}=reading.observation;
   analysisStatus.textContent='Observation: '+date+' '+(timeMode==='local-noon'?'12:00 (local noon)':time)+
