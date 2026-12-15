@@ -48,7 +48,12 @@ practice.addEventListener('click',()=>{
  status.textContent='Practice inputs loaded. The example labels are fictional; the sounds and meanings are chosen separately.';
 });
 soundGuide.append(dictionary,practice);result.before(soundGuide);
+function clearNamingProblem(field){
+ field.removeAttribute('aria-invalid');field.removeAttribute('aria-errormessage');
+}
 form.addEventListener('input',()=>{
+ const flagged=form.querySelectorAll('[aria-invalid]');
+ if(flagged.length){flagged.forEach(clearNamingProblem);status.textContent='';}
  if(result.childElementCount){
   result.replaceChildren();
   status.textContent='Inputs changed. Compare again to see the new result.';
@@ -84,8 +89,18 @@ function listRows(section,label,rows,adjacent){
  }
  section.append(el('p','Read each pair in the order you chose:'),sequence);
 }
+function focusNamingProblem(kind,name,message){
+ const field=form.elements[kind+'-'+name];
+ const part=field.closest('details');
+ if(part)part.open=true;
+ const title={given:'Given name',family:'Family name',additional:'Additional name'}[kind];
+ field.setAttribute('aria-invalid','true');field.setAttribute('aria-errormessage',status.id);
+ status.textContent=title+': '+message;
+ field.focus();
+}
 form.addEventListener('submit',event=>{
  event.preventDefault();result.replaceChildren();status.textContent='';
+ form.querySelectorAll('[aria-invalid]').forEach(clearNamingProblem);
  try{
   const data=new FormData(form);const get=key=>String(data.get(key)??'').trim();
   const keys=get('order')==='family-first'?['family','given','additional']:['given','additional','family'];
@@ -95,8 +110,14 @@ form.addEventListener('submit',event=>{
    const name=get(kind+'-name'),meaning=get(kind+'-meaning'),phase=get(kind+'-phase');
    const sound=parseDeclaredOnsetList(get(kind+'-sounds')),other=parseDeclaredOnsetList(get(kind+'-other'));
    if(!(name||sound.length||other.length||meaning||phase))continue;
-   if(Boolean(meaning)!==Boolean(phase))throw Error('To include a meaning, enter a short note and select the phase you associate with it.');
-   if(other.length&&!sound.length)throw Error('Enter the first set of onsets before trying an alternative.');
+   if(Boolean(meaning)!==Boolean(phase)){
+    focusNamingProblem(kind,meaning?'phase':'meaning',meaning?'Choose a phase for this meaning.':'Enter the meaning you associate with this phase.');
+    return;
+   }
+   if(other.length&&!sound.length){
+    focusNamingProblem(kind,'sounds','Enter the first set of onsets before trying an alternative.');
+    return;
+   }
    const part={kind,label:name||human(kind),meaning:meaning?{label:meaning,phase}:null};
    const first=sound.length?sound:[null];
    parts.push(part);primary.push(first);alternate.push(other.length?other:first);hasAlternative||=other.length>0;
