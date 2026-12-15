@@ -280,6 +280,42 @@ function compareDateCueCoverage(first,second){
  return {firstUnchecked:a.unchecked,secondUnchecked:b.unchecked,cues};
 }
 
+/** Compare witnessed time inside two scheduled windows, not their excluded finishes. */
+function compareOccupiedDays(first,second){
+ if(!first.window&&!second.window)return null;
+ function collect(row){
+  const snapshot=row.window?.occupiedContext;
+  if(!snapshot)return {status:row.status==='excluded'?'outside-plan':
+   row.window?.clockIssue?'clock-unresolved':'not-checked',sequence:[]};
+  const observations=[{where:'start',sample:snapshot.start},...snapshot.cutovers
+   .filter(cut=>cut.levels.includes('ilun')).map(cut=>({where:'boundary',sample:cut.after})),
+   {where:'last-occupied',sample:snapshot.lastOccupied}];
+  const sequence=[];
+  for(const {where,sample} of observations){
+   if(sequence.at(-1)?.pillar===sample.pillars.ilun)continue;
+   sequence.push({pillar:sample.pillars.ilun,where,utc:sample.utc,evidence:sample.dayEvidence});
+  }
+  return {status:'checked',sequence};
+ }
+ const a=collect(first),b=collect(second);
+ const indices=side=>{
+  const found=new Map();
+  for(const [i,row] of side.sequence.entries()){
+   const slots=found.get(row.pillar)??[];slots.push(i);found.set(row.pillar,slots);
+  }
+  return found;
+ };
+ const left=indices(a),right=indices(b);
+ const observed=[...new Set([...left.keys(),...right.keys()])].map(pillar=>{
+  const firstVisits=left.get(pillar)??[],secondVisits=right.get(pillar)??[];
+  const status=firstVisits.length&&secondVisits.length?'witnessed-in-both':
+   firstVisits.length?(b.status==='checked'?'witnessed-in-first-only':'second-window-unchecked'):
+   a.status==='checked'?'witnessed-in-second-only':'first-window-unchecked';
+  return {pillar,status,firstVisits,secondVisits};
+ });
+ return {first:a,second:b,observed};
+}
+
 /** Compare only rows produced by one review: same birth position and clock convention.
  * Unreviewed candidates never acquire a traditional match or a negative match.
  */
@@ -314,5 +350,5 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
    stem:meet(a?.evidence.stem,b?.evidence.stem),branch:meet(a?.evidence.branch,b?.evidence.branch)}];
  }));
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
- return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second)};
+ return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second)};
 }
