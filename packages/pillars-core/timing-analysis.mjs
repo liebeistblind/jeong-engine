@@ -554,9 +554,9 @@ function resolvedIlunWindow(transitions){
  return {startUtc:entered.atUtc,endExclusiveUtc:next.atUtc,elapsedMs};
 }
 
-/** Compare a chosen Daeun reference and the three shorter levels at one clock. */
-export function analyzeTimingLayers(birth,observation,{direction:requestedDirection='',order=null}={}){
- if(!observation?.date)throw RangeError('Choose an observation date.');
+// Keep all birth preparation local to one comparison. No cache survives a
+// call or combines different birth inputs, time zones, or Daeun profiles.
+function prepareTimingBirth(birth,requestedDirection,order){
  const birthRule=requestedDirection==='birth-rule';
  const manual=['forward','reverse'].includes(requestedDirection);
  if(requestedDirection!==''&&!manual&&!birthRule||
@@ -583,6 +583,18 @@ export function analyzeTimingLayers(birth,observation,{direction:requestedDirect
   if(birthTime||birthLongitude!=null&&birthLongitude!=='')return civilCandidates=null;
   return civilCandidates=natalClockCoverageFor(input).charts;
  };
+ return {input,reading,order,direction,directed,directionUnavailable,directionBasis,branchAnchors,getCandidates};
+}
+
+/** Compare a chosen Daeun reference and the three shorter levels at one clock. */
+export function analyzeTimingLayers(birth,observation,{direction='',order=null}={}){
+ if(!observation?.date)throw RangeError('Choose an observation date.');
+ return analyzePreparedTimingLayers(prepareTimingBirth(birth,direction,order),observation);
+}
+
+function analyzePreparedTimingLayers(prepared,observation){
+ if(!observation?.date)throw RangeError('Choose an observation date.');
+ const {input,reading,order,direction,directed,directionUnavailable,directionBasis,branchAnchors,getCandidates}=prepared;
  const observationZone=observation.zone||reading.zone;
  const timing=timingAt({date:observation.date,time:observation.time??'',zone:observationZone,dayRule:reading.dayRule,fold:observation.fold??'',allowPartialSolarRange:true});
  const solarAvailable=!!timing.seun;
@@ -798,16 +810,12 @@ function observationPeriodCoverage(view){
   view.status==='not-selected'?'not-selected':'unresolved',reason:view.status};
 }
 
-function compareKnownBranchRoutesAcrossClocks(birth,before,after){
+function compareKnownBranchRoutesAcrossClocks(prepared,before,after){
  const first=before.longFlow.observedBranchRoutes;
  const second=after.longFlow.observedBranchRoutes;
  if(first?.status!=='checked'||second?.status!=='checked')return {status:'withheld',groups:[]};
- const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth;
- const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
- const reading=chart(input);
- const {known,unsettled}=timingBranchAnchors(reading);
- if(unsettled.length&&(birthTime||birthLongitude!=null&&birthLongitude!==''))return {status:'withheld',groups:[]};
- const candidates=unsettled.length?natalClockCoverageFor(input).charts:[reading.pillars];
+ const {reading,branchAnchors:{known,unsettled},getCandidates}=prepared;
+ const candidates=unsettled.length?(getCandidates()??[]):[reading.pillars];
  return compareObservedBranchRoutes(known,candidates,first.available,second.available);
 }
 
@@ -816,8 +824,10 @@ function compareKnownBranchRoutesAcrossClocks(birth,before,after){
  */
 export function comparePersonalTimingObservations(birth,first,second,{direction='',order=null}={}){
  const profile=PERSONAL_TIMING_COMPARISON_PROFILE;
- const a=analyzeTimingLayers(birth,first,{direction,order});
- const b=analyzeTimingLayers(birth,second,{direction,order});
+ if(!first?.date)throw RangeError('Choose an observation date.');
+ const prepared=prepareTimingBirth(birth,direction,order);
+ const a=analyzePreparedTimingLayers(prepared,first);
+ const b=analyzePreparedTimingLayers(prepared,second);
  if(a.observation.zone!==b.observation.zone)throw RangeError('Use one observation time zone for this timing comparison.');
  if(Date.parse(a.observation.utc)>Date.parse(b.observation.utc))throw RangeError('The second observation cannot precede the first.');
  const horizons=['daeun','seun','wolun','ilun'];
@@ -866,7 +876,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   return {id,label:(first[0]??second[0]).themeLabel,status,before:first,after:second,removed,added};
  });
  return {profile,before:a.observation,after:b.observation,layers,themes,natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
-  branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(birth,a,b),
+  branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   ilunBetween:checkedIlunChangesBetween(a,b),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
