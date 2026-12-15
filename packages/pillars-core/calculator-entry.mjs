@@ -3670,7 +3670,19 @@ function datePlanSummary(r){
   }
   wrap.append(list);
  }
- if(!preferred.length&&!available.length)wrap.append(node('p','No workable date under the current settings. Consider another range or check an unresolved clock.','marker-lens'));
+ if(!preferred.length&&!available.length){
+  const next=r.rows.find(row=>dateShortlistLane(row)==='confirm-clock')??r.rows[0];
+  const extra=next.fit.needs[0]?.text??dateShortlistLabel(next)+'.';
+  const line=node('p','No workable date under the current settings. ','marker-lens');
+  line.dataset.datePlanFirstBlockingCheck=next.date;
+  const link=node('a','Check '+next.date,'theory-link');link.href='#date-plan-'+next.date;
+  link.addEventListener('click',event=>{
+   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   event.preventDefault();
+   const target=get('date-plan-'+next.date);target.open=true;target.querySelector('summary').focus();
+  });
+  line.append(link,': '+extra);wrap.append(line);
+ }
  wrap.append(node('p','This shortlist uses your schedule constraints and preferences. It does not measure the chance of an outcome.','marker-lens'));
  return wrap;
 }
@@ -3829,7 +3841,8 @@ dateReviewForm.addEventListener('submit',event=>{
   const evaluated=row=>row.status==='reviewed'||row.status==='partial-timing';
   const feasible=row=>evaluated(row)&&['preferred-fit','possible'].includes(dateShortlistLane(row));
   // Keep calendar order; choose the default disclosure by scheduling constraints only.
-  const initial=(dedicated?r.rows.find(feasible):null)??r.rows.find(evaluated);
+  const initial=(dedicated?r.rows.find(feasible):null)??r.rows.find(evaluated)??
+   (dedicated?r.rows.find(row=>dateShortlistLane(row)==='confirm-clock')??r.rows[0]:null);
   for(const row of r.rows){
    const detail=node('details',null,'tg-trace date-review-day');
    detail.dataset.dateReview=row.date;detail.id='date-plan-'+row.date;
