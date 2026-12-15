@@ -184,7 +184,7 @@ function dailyStructuralEchoes(at){
 }
 
 /** Pair a daily cue with a different-sign cue only at the same confirmed natal anchor. */
-function structuralContextContrasts(at){
+function structuralContextContrasts(at,natal){
  const lanes=['coordination','adjustment'];
  const horizonLevels=levels.slice(0,-1);
  const location=({position,axis,natal})=>JSON.stringify([position,axis,natal]);
@@ -208,14 +208,18 @@ function structuralContextContrasts(at){
   const dailyLanes=new Set(place.contrasts.map(row=>row.daily.lane));
   const reading=dailyLanes.size>1?'mixed-day':
    dailyLanes.has('adjustment')?'daily-friction-longer-coordination':'daily-coordination-longer-friction';
-  return {...place,reading};
+  const precedent=(natal?.events??[]).filter(row=>row.category==='structural-relation'&&row.kind===place.axis&&
+   row.participants.some(p=>p.position===place.position&&p.sign===place.natal)).map(row=>({
+    id:row.id,label:row.label,participants:row.participants,
+   }));
+  return {...place,reading,natalContext:{precedent,uncheckedPositions:natal?.unknownPositions??[]}};
  });
 }
 
 /** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
-export function timingOutlookFor(layers,activeDaeun){
+export function timingOutlookFor(layers,activeDaeun,natal=null){
  const at=Object.fromEntries(levels.map(level=>[level,timingOutlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
- return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),dailyStructuralEchoes:dailyStructuralEchoes(at),structuralContextContrasts:structuralContextContrasts(at),
+ return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),dailyStructuralEchoes:dailyStructuralEchoes(at),structuralContextContrasts:structuralContextContrasts(at,natal),
   comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)},
  crossSlotThemes:{decadeToYear:crossSlotThemes(at.daeun,at.seun),yearToMonth:crossSlotThemes(at.seun,at.wolun),monthToDay:crossSlotThemes(at.wolun,at.ilun)},
  partialSlotThemes:{decadeToYear:partialSlotThemes(at.daeun,at.seun),yearToMonth:partialSlotThemes(at.seun,at.wolun),monthToDay:partialSlotThemes(at.wolun,at.ilun)}};

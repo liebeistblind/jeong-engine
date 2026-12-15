@@ -2503,7 +2503,23 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
     'daily-friction-longer-coordination':'Consider addressing the immediate friction without discarding the longer arrangement.',
     'daily-coordination-longer-friction':'Use the immediate opening without assuming the longer constraint has lifted.',
    };
-   entry.append(checks,node('p',reading[place.reading],'marker-lens'));list.append(entry);
+   entry.append(checks,node('p',reading[place.reading],'marker-lens'));
+   const {precedent,uncheckedPositions}=place.natalContext;
+   if(precedent.length){
+    const natal=node('details',null,'tg-trace');natal.dataset.structuralContextNatal='';
+    natal.append(node('summary','What is already present at birth?'),
+     node('p','These are checked natal relationships involving this sign. They were present before either timing layer and do not count as new period evidence.','marker-lens'));
+    const natalList=node('ul');
+    for(const row of precedent){
+     const li=node('li',row.participants.map(p=>positionName(p.position)+' '+p.sign).join(' / ')+': ');
+     const link=node('a',row.label,'theory-link');link.href='natal-interactions.html#'+row.id;li.append(link);natalList.append(li);
+    }
+    natal.append(natalList);
+    if(uncheckedPositions.length)natal.append(node('p','Not all natal positions were confirmed: '+uncheckedPositions.map(positionName).join(', ')+'.','marker-lens'));
+    entry.append(natal);
+   }else if(uncheckedPositions.length)entry.append(node('p','Natal context is incomplete. Unconfirmed positions were not treated as no match.','marker-lens'));
+   else entry.append(node('p','No checked structural pair or group involves this birth sign in the natal chart.','marker-lens'));
+   list.append(entry);
   }
   const study=node('a','Work through a timing contrast','theory-link');study.href='ilun.html#structural-context-contrast';
   const lesson=node('p');lesson.append(study);context.append(list,lesson);everyday.append(context);
