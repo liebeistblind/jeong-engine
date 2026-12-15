@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {analyzeTimingLayers} from './timing-analysis.mjs';
+import {analyzeTimingLayers,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingOutlookBoundaryFor} from './timing-outlook.mjs';
 const input={birthDate:'2000-01-07',birthTime:'12:00',zone:'UTC',dayRule:'midnight'};
 const ids=rows=>rows.map(r=>r.id);
@@ -32,4 +32,17 @@ test('An unsettled anchor and unavailable role slots are distinguishable from a 
  assert.deepEqual(known.onlyAfter,[]);
  assert.equal(known.retained[0].sameSlots,true);
  assert.notEqual(known.retained[0].before[0].roleId,known.retained[0].after[0].roleId);
+});
+
+test('Year and month cutovers keep changed pairings with their own horizon and sign locations',()=>{
+ const birth={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const result=analyzeTimingLayers(birth,{date:'2026-06-03',time:'12:00'});
+ const changed=level=>summarizeStructuralCutover(result.nextSolarTransitions[level].positions).sameRuleDifferentPair;
+ const shape=rows=>rows.map(row=>[row.id,row.before.map(x=>[x.position,x.observed]),row.after.map(x=>[x.position,x.observed])]);
+ assert.deepEqual(shape(changed('seun')),[['half-combination',[['year','O']],[['month','Mi']]]]);
+ assert.deepEqual(shape(changed('wolun')),[['stem-combination',[['year','Gye']],[['hour','Gap']]]]);
+ const partial=analyzeTimingLayers({...birth,birthTime:''},{date:'2026-06-03',time:'12:00'});
+ const month=summarizeStructuralCutover(partial.nextSolarTransitions.wolun.positions);
+ assert.ok(!month.sameRuleDifferentPair.some(x=>x.id==='stem-combination'));
+ assert.ok(month.withheld.some(row=>row.position==='hour'&&row.axis==='stem'));
 });

@@ -2430,25 +2430,29 @@ function renderLongFlow(view){
  if(view.observedDaeunGroups&&view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
+function renderChangedRulePairs(groups){
+ if(!groups.length)return null;
+ const changed=node('section');changed.dataset.structuralRuleChanged='';
+ changed.append(node('h5','Same rule, different pairing'));
+ const list=node('ul');
+ const pairing=row=>positionName(row.position)+' '+row.axis+': '+row.natal+' with '+row.observed;
+ for(const group of groups){
+  const item=node('li');
+  const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
+  item.append(link,'; before: '+group.before.map(pairing).join(', ')+'; after: '+group.after.map(pairing).join(', ')+'.');
+  item.dataset.structuralChangedRule=group.id;
+  list.append(item);
+ }
+ changed.append(list);return changed;
+}
+
 function renderStructuralPeriodChanges(positions,level){
  const details=node('details',null,'tg-trace');details.dataset.structuralPeriodChanges=level;
  details.append(node('summary','Which birth-sign pairings change?'),
   node('p','Compare the exact rule and pair of signs. A rule with a different observed sign is a new pairing, not retained evidence.','marker-lens'));
  const lanes=summarizeStructuralCutover(positions);
- const pairing=row=>positionName(row.position)+' '+row.axis+': '+row.natal+' with '+row.observed;
- if(lanes.sameRuleDifferentPair.length){
-  const changed=node('section');changed.dataset.structuralRuleChanged='';
-  changed.append(node('h5','Same rule, different pairing'));
-  const list=node('ul');
-  for(const group of lanes.sameRuleDifferentPair){
-   const item=node('li');
-   const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
-   item.append(link,'; before: '+group.before.map(pairing).join(', ')+'; after: '+group.after.map(pairing).join(', ')+'.');
-   item.dataset.structuralChangedRule=group.id;
-   list.append(item);
-  }
-  changed.append(list);details.append(changed);
- }
+ const regrouped=renderChangedRulePairs(lanes.sameRuleDifferentPair);
+ if(regrouped)details.append(regrouped);
  for(const [key,label] of [['retained','Same pairing on both sides'],['onlyBefore','Only before the cutoff'],['onlyAfter','Only after the cutoff']]){
   const section=node('section');section.dataset.periodPairLane=key;section.append(node('h5',label));
   if(!lanes[key].length)section.append(node('p','No supported match among the checked signs.','marker-lens'));
@@ -2709,11 +2713,9 @@ function renderSolarTransitions(transitions,zone,{entered=false}={}){
   details.append(renderOutlookTransition(result.outlookTransition),renderSolarRoleTransition(result.roleTransition),renderSolarTrioChanges(result.branchGroupTransition));
   if(!sharedBoundary||level==='wolun')details.append(renderConcurrentSolarTransition(result.concurrentSolarTransition));
   else details.append(node('p','The joint year and month comparison is shown once under the Wolun boundary.','marker-lens'));
-  const lanes={retained:[],onlyBefore:[],onlyAfter:[]},unknown=[];
-  for(const [position,axes] of Object.entries(result.positions))for(const [axis,row] of Object.entries(axes)){
-   if(row.status!=='checked'){unknown.push(positionName(position)+' '+axis);continue;}
-   for(const key of Object.keys(lanes))for(const event of row[key])lanes[key].push({position,axis,...event});
-  }
+  const lanes=summarizeStructuralCutover(result.positions);
+  const regrouped=renderChangedRulePairs(lanes.sameRuleDifferentPair);
+  if(regrouped)details.append(regrouped);
   for(const [key,heading] of [['retained','Retained'],['onlyBefore','Only before'],['onlyAfter','Only after']]){
    details.append(node('h4',heading));
    if(!lanes[key].length){details.append(node('p','No supported match in this group.','marker-lens'));continue;}
@@ -2724,7 +2726,7 @@ function renderSolarTransitions(transitions,zone,{entered=false}={}){
    }
    details.append(list);
   }
-  if(unknown.length)details.append(node('p','Unsettled birth signs, not checked: '+unknown.join(', ')+'.','marker-lens'));
+  if(lanes.withheld.length)details.append(node('p','Unsettled birth signs, not checked: '+lanes.withheld.map(row=>positionName(row.position)+' '+row.axis).join(', ')+'.','marker-lens'));
   group.append(details);
  }
  return group;
