@@ -102,7 +102,7 @@ function summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd){
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
-function occupiedTimingContext(reading,position,clock,startUtc,endUtc,checkedChanges=[]){
+function occupiedTimingContext(reading,position,clock,startUtc,endUtc,checkedChanges=[],dayBoundaries=[]){
  const start=Date.parse(startUtc),finish=Date.parse(endUtc);
  if(!reading||!Number.isFinite(start)||!Number.isFinite(finish)||finish<=start)return null;
  const sample=ms=>{
@@ -111,7 +111,7 @@ function occupiedTimingContext(reading,position,clock,startUtc,endUtc,checkedCha
    dayEvidence:timingPeriodEvidenceFor(reading,day)[position]};
  };
  const byUtc=new Map();
- for(const change of checkedChanges){
+ for(const change of [...checkedChanges.filter(change=>change.level!=='ilun'),{level:'ilun',earlierBoundaries:dayBoundaries}]){
   const points=[...(change.earlierBoundaries??[]),...(change.boundary?[change.boundary]:[])];
   for(const point of points){
    const ms=Date.parse(point.utc);
@@ -220,7 +220,7 @@ export function reviewCandidateDates(birth,options={}){
   };
   const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
   const contextualWindow=compareDateWindow(date,clock,timing,window);
-  const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc,contextualWindow?.changed);
+  const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc,contextualWindow?.changed,contextualWindow?.dayBoundaries);
   const reviewedWindow=occupiedContext?{...contextualWindow,occupiedContext}:contextualWindow;
   if(!timing.seun){
    const {layer,outlook}=readLevel('ilun',timing.ilun.pillar);

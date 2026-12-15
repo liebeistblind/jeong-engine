@@ -1,4 +1,4 @@
-import {civilDateAt,readCivil,timingAt,utcOptions} from './index.mjs';
+import {civilClockAt,civilDateAt,ilunPillarAtInstant,readCivil,timingAt,utcOptions} from './index.mjs';
 
 const DAY=86400000;
 const levels=['seun','wolun','ilun'];
@@ -29,18 +29,51 @@ export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},
   elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(endDate,windowEnd)-readCivil(date,time))/60000};
 }
 
-function checkedBoundaries(level,clock,start,finish){
- const within=ms=>ms>Date.parse(start.observationUtc)&&ms<=Date.parse(finish.observationUtc);
- if(level==='ilun'){
-  const late=clock.dayRule==='late-rat',threshold=late?'23:00':'00:00';
-  const boundaries=[];
-  for(let day=readCivil(start.ilun.date);day<=readCivil(finish.ilun.date);day+=DAY){
-   const localDate=new Date(day).toISOString().slice(0,10);
-   const clocks=utcOptions(localDate,threshold,clock.zone);
-   if(clocks.length===1&&within(clocks[0]))boundaries.push({kind:'civil',name:late?'Late Rat':'Local midnight',utc:new Date(clocks[0]).toISOString()});
+// A calendar window can enter a local day, roll back, then enter it again.
+// Check actual cutovers rather than inferring that equal endpoint signs mean
+// one unbroken day. Keep candidate timestamps only if the day pillar changes.
+function checkedIlunBoundaries(clock,start,finish){
+ const first=Date.parse(start.observationUtc),last=Date.parse(finish.observationUtc);
+ const offset=ms=>civilClockAt(ms,clock.zone).offsetSeconds;
+ const day=ms=>ilunPillarAtInstant(ms,clock).pillar;
+ const points=new Map();
+ const add=(ms,point)=>{
+  if(ms>first&&ms<=last&&day(ms-1)!==day(ms)){
+   points.set(ms,{...point,utc:new Date(ms).toISOString()});
   }
-  return boundaries.sort((a,b)=>a.utc.localeCompare(b.utc));
+ };
+ const late=clock.dayRule==='late-rat',threshold=late?'23:00':'00:00';
+ const low=Math.min(readCivil(start.ilun.date),readCivil(finish.ilun.date));
+ const high=Math.max(readCivil(start.ilun.date),readCivil(finish.ilun.date));
+ for(let d=low-DAY;d<=high+DAY;d+=DAY){
+  const localDate=new Date(d).toISOString().slice(0,10);
+  if(localDate<'1901-01-01'||localDate>'2099-12-31')continue;
+  for(const ms of utcOptions(localDate,threshold,clock.zone)){
+   add(ms,{kind:'civil',name:late?'Late Rat':'Local midnight'});
+  }
  }
+ // Civil labels around a discontinuity can be skipped or repeated. Check
+ // the clock offset at both ends of each short bracket, then locate a change
+ // to the exact instant before checking whether it changes this day's rule.
+ let previous=first,previousOffset=offset(first);
+ while(previous<last){
+  const step=Math.min(previous+1800000,last);
+  const value=offset(step);
+  if(value!==previousOffset){
+   let lo=previous,hi=step;
+   while(hi-lo>1){
+    const mid=lo+Math.floor((hi-lo)/2);
+    if(offset(mid)===previousOffset)lo=mid;else hi=mid;
+   }
+   add(hi,{kind:'clock-change',name:value<previousOffset?'Local clock rolls back':'Local clock moves forward'});
+  }
+  previous=step;previousOffset=value;
+ }
+ return [...points].sort(([a],[b])=>a-b).map(([,point])=>point);
+}
+
+function checkedBoundaries(level,start,finish){
+ const within=ms=>ms>Date.parse(start.observationUtc)&&ms<=Date.parse(finish.observationUtc);
  const {startUtc,startTerm}=finish[level];
  return within(Date.parse(startUtc))?[{kind:'solar-term',name:startTerm??'Start of Spring',utc:startUtc}]:[];
 }
@@ -51,16 +84,18 @@ export function compareDateWindow(date,clock,start,end){
  if(!start)return {...end,status:'timing-unavailable'};
  const finish=timingAt({date:end.date,time:end.time,zone:clock.zone,dayRule:clock.dayRule,fold:clock.endFold,allowPartialSolarRange:true});
  const available=levels.filter(level=>start[level]&&finish[level]);
+ const dayBoundaries=checkedIlunBoundaries(clock,start,finish);
+ const witness=dayBoundaries.length?{dayBoundaries}:{};
  const changed=available.flatMap(level=>{
   const before=start[level].pillar.pillar,after=finish[level].pillar.pillar;
   if(before===after)return [];
-  const boundaries=checkedBoundaries(level,clock,start,finish);
+  const boundaries=level==='ilun'?dayBoundaries:checkedBoundaries(level,start,finish);
   const boundary=boundaries.at(-1)??null;
   const boundaryPosition=!boundary?null:boundary.utc===end.utc?'at-end':'within';
   return [{level,before,after,boundary,boundaryPosition,
    ...(boundaries.length>1?{earlierBoundaries:boundaries.slice(0,-1)}:{})}];
  });
- if(available.length!==levels.length)return {...end,status:'timing-unavailable',changed,
+ if(available.length!==levels.length)return {...end,...witness,status:'timing-unavailable',changed,
   dayEndpoints:{before:start.ilun.pillar.pillar,after:finish.ilun.pillar.pillar}};
- return {...end,status:changed.length?'different-at-endpoints':'same-at-endpoints',changed};
+ return {...end,...witness,status:changed.length?'different-at-endpoints':'same-at-endpoints',changed};
 }
