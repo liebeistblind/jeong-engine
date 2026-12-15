@@ -465,6 +465,14 @@ flowSample.addEventListener('toggle',()=>{
  }
  flowSample.append(el('p','These are different patterns, not grades. For Sam Holt, Water appears in the sound sequence but not in the confirmed chart; Metal is already present in hidden stems even though it is not visible.'));
 });
+function revealLinkedNameFlows(){
+ if(location.hash==='#naming-flow-examples')flowSample.open=true;
+}
+window.addEventListener('hashchange',revealLinkedNameFlows);
+document.querySelector('a[href="#naming-flow-examples"]').addEventListener('click',()=>{
+ flowSample.open=true;
+});
+revealLinkedNameFlows();
 const fitSample=document.getElementById('naming-fit-examples');
 fitSample.addEventListener('toggle',()=>{
  if(!fitSample.open||fitSample.childElementCount>1)return;
