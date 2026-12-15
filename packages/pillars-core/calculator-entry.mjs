@@ -2134,7 +2134,48 @@ function renderObservedDaeunGroups(view){
  return details;
 }
 
-function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions){
+function renderTimingBoundaryTimeline(view,zone){
+ const section=node('details',null,'tg-trace');section.id='timing-boundary-timeline';
+ const time=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'medium',timeZone:zone});
+ section.append(node('summary','See the timing changes on one clock'),
+  node('p','These are calendar and model boundaries in '+zone+', not dates when particular events will happen. Two periods share a row only if their computed instants match.','marker-lens'));
+ for(const [side,label] of [['next','Upcoming boundaries'],['entered','Boundaries already crossed']]){
+  const block=node('section');block.dataset.timingBoundarySide=side;
+  block.append(node('h4',label));
+  const entries=view.groups.filter(g=>g.side===side);
+  if(side==='entered')entries.reverse();
+  if(!entries.length)block.append(node('p','No exact boundaries checked for this section.','marker-lens'));
+  for(const group of entries){
+   const detail=node('details',null,'tg-trace');
+   detail.dataset.timelineLevels=group.events.map(({level})=>level).join(' ');
+   const summary=node('summary'),stamp=node('time',time.format(new Date(group.utc)));
+   stamp.dateTime=group.utc;
+   summary.append(group.events.map(({level})=>timingLabels[level]).join(' and ')+' on ',stamp);
+   const list=node('ul');
+   for(const row of group.events)list.append(node('li',timingLabels[row.level]+': '+row.before.pillar+' to '+row.after.pillar+'.'));
+   detail.append(summary,list,node('p','Computed instant: '+group.utc,'marker-lens'));block.append(detail);
+  }
+  section.append(block);
+ }
+ if(view.withheld.length){
+  const detail=node('details',null,'tg-trace');
+  detail.append(node('summary','Why some boundaries are not on this clock'));
+  const reasons={'not-selected':'No Daeun direction selected.','birth-time-required':'Daeun birth time is not resolved.',
+   'no-adjacent-decade':'No adjacent modeled decade in that direction.','clock-gap':'The named local cutoff was skipped.',
+   'clock-repeated':'The named local cutoff was repeated.','outside-supported-range':'Outside the supported calendar range.',
+   'before-first':'Before the first modeled decade.','after-coverage':'Beyond the modeled decade range.',
+   'before-birth':'Before the recorded birth.','non-adjacent':'No unique adjacent day change.'};
+  const list=node('ul');
+  for(const row of view.withheld){
+   const local=row.local?row.local.date+' at '+row.local.time+' in '+row.local.zone+'. ':'';
+   list.append(node('li',timingLabels[row.level]+(row.side==='next'?' next':' entered')+': '+local+(reasons[row.reason]??'Not confirmed for this observation.')));
+  }
+  detail.append(list);section.append(detail);
+ }
+ return section;
+}
+
+function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
@@ -2198,7 +2239,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions){
   for(const row of rows)list.append(node('li',(row.slot==='visible'?'Visible stem':'Principal hidden stem')+': '+row.first.role+' → '+row.second.role+'; '+language[row.pattern]+'.'));
   contrasts.append(list);
  }
- box.append(contrasts);return box;
+ box.append(contrasts,renderTimingBoundaryTimeline(boundaryTimeline,zone));return box;
 }
 
 function renderLongFlow(view){
@@ -2557,7 +2598,7 @@ analysisForm.addEventListener('submit',event=>{
    if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions),pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
+  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline),pillars,renderLongFlow(reading.longFlow),renderDailySolarGroups(reading.dailySolarGroups),renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
    const card=node('article',null,'hidden-card');
    card.append(node('h3',positionName(position)+' pillar'));
