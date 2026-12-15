@@ -41,7 +41,7 @@ test('An ambiguous Day and unknown Hour are not treated as no-match at local noo
  assert.equal(monthCutover.layers.daeun.status,'withheld');
  assert.equal(monthCutover.layers.daeun.positions,null);
  assert.equal(monthCutover.layers.ilun.status,'at-observation');
- assert.throws(()=>analyzeTimingLayers(birth,{date},{direction:'forward'}),/direction and an order/);
+ assert.throws(()=>analyzeTimingLayers(birth,{date},{order:2}),/direction and an order/);
 });
 
 test('Visible rule families are not summed and structural and symbolic matches stay separate',()=>{
@@ -541,4 +541,20 @@ test('At the edge of the first solar cycle the valid day and its comparison surv
  assert.equal(after.layers.seun.pillar.pillar,'Sin Chuk');
  assert.equal(after.layers.wolun.pillar.pillar,'Gyeong In');
  assert.throws(()=>analyzeTimingLayers(birth,{date:'1901-02-30',zone:'UTC'}),/does not exist/);
+});
+test('A direction alone locates the active decade without adding a reference to cross-layer checks',()=>{
+ const observation={date:'2024-04-14',time:'10:00'};
+ const directed=analyzeTimingLayers(birth,observation,{direction:'forward'});
+ const reference=analyzeTimingLayers(birth,observation,{direction:'forward',order:2});
+ assert.equal(directed.layers.daeun.status,'observation-only');
+ assert.equal(directed.layers.daeun.pillar,null);
+ assert.equal(directed.layers.daeun.positions,null);
+ assert.equal(directed.layers.daeun.observationPeriod.order,3);
+ assert.deepEqual(directed.layers.daeun.observationWindow,reference.layers.daeun.observationWindow);
+ assert.deepEqual(directed.outlook.at.daeun,reference.outlook.at.daeun);
+ assert.equal(directed.byPosition.day.stem.checks.daeun,undefined);
+ assert.equal(directed.longFlow.observedDaeunGroups.period.order,3);
+ const untimed=analyzeTimingLayers({...birth,birthTime:''},observation,{direction:'forward'});
+ assert.equal(untimed.outlook.at.daeun.status,'birth-time-required');
+ assert.equal(untimed.layers.daeun.observationPeriod,null);
 });

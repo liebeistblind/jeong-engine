@@ -382,9 +382,9 @@ function ilunOutlookTransitions(reading,observation,zone,dayRule){
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
 export function analyzeTimingLayers(birth,observation,{direction='',order=null}={}){
  if(!observation?.date)throw RangeError('Choose an observation date.');
- const selected=direction!==''||order!==null;
- if(selected&&(!['forward','reverse'].includes(direction)||!Number.isInteger(order)||order<1||order>10)){
-  throw RangeError('Choose a Daeun direction and an order from 1 to 10 together.');
+ const directed=['forward','reverse'].includes(direction);
+ if(direction!==''&&!directed||order!==null&&(!directed||!Number.isInteger(order)||order<1||order>10)){
+  throw RangeError('Choose a valid Daeun direction and an order from 1 to 10 if you include a reference.');
  }
  const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth??{};
  const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
@@ -404,11 +404,13 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  const chosen=reading.daeun?.periods.find(r=>r.order===order);
  const chosenBounds=daeunReferenceBounds(reading.daeun,chosen);
  const observationFit=daeunObservationFit(chosenBounds,reading.birthClock?.utc,timing.observationUtc);
- const observationPeriod=observationFit?.status==='before-birth'?{status:'before-birth',order:null,pillar:null}:
-  Number.isFinite(observationFit?.modeledAgeYears)?daeunPeriodAtAge(reading.daeun,observationFit.modeledAgeYears):null;
+ const birthUtc=reading.birthClock?.utc;
+ const age=directed&&birthUtc?(Date.parse(timing.observationUtc)-Date.parse(birthUtc))/DAEUN_ELAPSED_YEAR_MS:null;
+ const observationPeriod=Number.isFinite(age)?
+  (age<0?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtAge(reading.daeun,age)):null;
  const layers={
   daeun:{
-   status:!selected?'not-selected':chosen?'selected-reference':'withheld',
+   status:!directed?'not-selected':order===null?'observation-only':chosen?'selected-reference':'withheld',
    direction:direction||null,order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:modeledDaeunCalendarWindow(observationPeriod,Date.parse(reading.birthClock?.utc)),
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },

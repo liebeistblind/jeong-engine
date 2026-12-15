@@ -2639,7 +2639,6 @@ function resetTimingAnalysis(){
 analysisForm.addEventListener('input',()=>{
  const references=analysisForm.elements;
  references.order.disabled=!references.direction.value;
- references.order.required=!!references.direction.value;
  if(references.order.disabled)references.order.value='';
  if(analysisResults.childElementCount){
   resetTimingAnalysis();
@@ -2654,7 +2653,7 @@ analysisForm.addEventListener('submit',event=>{
   const {date,time,fold,direction,order,observationZone}=Object.fromEntries(new FormData(analysisForm));
   const birth=dailyCalendarContext.chartInput;
   const reading=analyzeTimingLayers(birth,{date,time,fold,zone:observationZone},
-   direction?{direction,order:Number(order)}:{});
+   direction?{direction,order:order?Number(order):null}:{});
   const {utc,zone,timeMode}=reading.observation;
   const offset=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:zone,timeZoneName:'shortOffset'})
    .formatToParts(new Date(utc)).find(part=>part.type==='timeZoneName')?.value;
@@ -2663,13 +2662,23 @@ analysisForm.addEventListener('submit',event=>{
   const pillars=node('dl',null,'birth-date-pair');
   for(const [level,layer] of Object.entries(reading.layers)){
    const title=timingLabels[level];
-   const name=layer.pillar?.pillar??(layer.status==='not-selected'?'Not selected':
+   const name=layer.pillar?.pillar??(layer.status==='not-selected'?'Not selected':layer.status==='observation-only'?'No reference decade chosen':
     layer.status==='outside-supported-range'?'Outside the supported solar-cycle range':'Withheld: birth month unsettled');
    const reference=level==='daeun'&&layer.status==='selected-reference'?
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const value=node('dd',name+reference);
    appendTimingRoles(value,layer);
    appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod,layer.observationWindow);
+   if(layer.status==='observation-only'){
+    const active=layer.observationPeriod;
+    const inactive={'before-birth':'The observation predates the recorded birth.',
+     'before-first':'The observation is before the first modeled decade.',
+     'after-coverage':'The observation is beyond the ten decades shown.'};
+    const text=active?.status==='active'?'Modeled decade at the observation: '+active.order+' ('+active.pillar.pillar+').':
+     inactive[active?.status]??'The active decade is withheld without a resolved birth clock and sequence.';
+    const note=node('p',text,'marker-lens');note.dataset.daeunObservationPeriod=active?.status??'withheld';value.append(note);
+    if(layer.observationWindow)value.append(modeledDecadeCalendar(layer.observationWindow,zone));
+   }
    if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
@@ -3964,7 +3973,7 @@ if(toolView==='timing'){
   if(example.direction){
    const fields=analysisForm.elements;
    fields.direction.value=example.direction;
-   fields.order.disabled=false;fields.order.required=true;fields.order.value=String(example.order);
+   fields.order.disabled=false;fields.order.value=String(example.order);
   }
   const cue=node('p','Practice inputs loaded. Select Compare timing layers to see what each rule contributes. ','marker-lens');
   cue.id='worked-timing-example';
