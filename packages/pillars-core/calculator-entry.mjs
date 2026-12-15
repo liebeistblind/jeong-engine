@@ -1,7 +1,7 @@
 import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
-import {analyzeRelationship,relationshipPairPossibilities,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
+import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
@@ -3033,7 +3033,52 @@ function showRelationshipBirthClocks(clocks){
  const example=node('a','See two worked birth clock comparisons','theory-link');example.href='relationship-temperature.html#chart-clock-sources';
  const note=node('p');note.append(example);details.append(note,cards);return details;
 }
-function showRelationshipPositionRoles(positions){
+function showConditionalRoleOptions(positions,birthA,birthB){
+ const open=[];
+ for(const [direction,source,target] of [['aFromB','A','B'],['bFromA','B','A']]){
+  for(const [position,row] of Object.entries(positions[direction])){
+   if(row.status!=='derived'||row.principal.status!=='derived')open.push({direction,position,source,target});
+  }
+ }
+ if(!open.length)return null;
+ const detail=node('details',null,'tg-trace');detail.id='relationship-conditional-roles';
+ detail.append(node('summary','Compare possible Ten Gods when a birth sign is missing'),
+  node('p','Keep each possible target pillar together. The reference Day Stem comes from the other chart. These are supported possibilities, not an assumed birth time.','marker-lens'));
+ const label=node('label','Direction and target position ');
+ const select=node('select');select.setAttribute('aria-label','Direction and target position');
+ const initial=node('option','Choose a comparison');initial.value='';select.append(initial);
+ open.forEach(({source,target,position},i)=>{
+  const option=node('option','Chart '+target+' '+positionName(position)+' viewed from Chart '+source);option.value=String(i);select.append(option);
+ });
+ label.append(select);detail.append(label);
+ const status=node('p',null,'marker-lens');status.setAttribute('role','status');
+ const results=node('div');detail.append(status,results);
+ select.addEventListener('change',()=>{
+  status.textContent='';results.replaceChildren();
+  if(!select.value)return;
+  const {direction,position}=open[Number(select.value)];
+  try{
+   const view=relationshipConditionalRoles(birthA,birthB,{direction,position});
+   if(!view.examples.length){status.textContent=relationshipClockBlockerText(view.blockers)||'No supported role alternatives for these clocks.';return;}
+   status.textContent=view.status==='same-roles-across-supported-signs'?'The supported signs give the same two role labels. No birth sign is confirmed by this check.':
+    'Supported signs give different role labels. The confirmed reading remains unchanged.';
+   const list=node('ul');
+   for(const row of view.examples){
+    const item=node('li');item.dataset.relationshipConditionalRole='';
+    item.append(node('strong','Reference Day Stem '+row.anchor+' / target '+row.stem+' '+row.branch));
+    for(const [slot,stem,role] of [['Visible stem',row.stem,row.visible],['Principal hidden stem',row.principal,row.hidden]]){
+     const line=node('p',slot+': '+(stem??'unavailable'),'marker-lens');
+     if(role){const link=node('a',role.label,'theory-link');link.href='ten-gods.html#'+role.id;line.append(' / ',link);}
+     item.append(line);
+    }
+    list.append(item);
+   }
+   results.append(list);
+  }catch{status.textContent='The missing signs cannot be compared with these settings.';}
+ });
+ return detail;
+}
+function showRelationshipPositionRoles(positions,birthA,birthB){
  const box=node('details',null,'tg-trace');box.id='relationship-position-roles';
  box.append(node('summary','Trace Ten Gods across all four positions'),
   node('p','Hold one chart’s Day Stem fixed. Compare it with the other chart’s visible stem and principal hidden stem at each position. Switching direction changes the reference, not the relationship temperature.','marker-lens'));
@@ -3073,6 +3118,8 @@ function showRelationshipPositionRoles(positions){
   card.append(list);columns.append(card);
  }
  box.append(columns);
+ const possible=showConditionalRoleOptions(positions,birthA,birthB);
+ if(possible)box.append(possible);
  return box;
 }
 function displayRelationshipPair(pair){
@@ -3744,7 +3791,7 @@ relationshipForm.addEventListener('submit',event=>{
   evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
   const possible=showConditionalRelationshipPair(a,b,r.pairs);
   if(possible)evidence.append(possible);
-  evidence.append(more,showRelationshipPositionRoles(r.rolePositions),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));
+  evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));
   if(!dedicated)evidence.append(reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });

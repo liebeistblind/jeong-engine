@@ -316,6 +316,34 @@ export function relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition
  return {...base,status:outcomes.length===1?'same-pattern-for-all':'multiple-patterns',outcomes,examples,otherExamples,ruleCoverage};
 }
 
+/** Replay both role slots of one whole target pillar without choosing either clock. */
+export function relationshipConditionalRoles(birthA,birthB,{direction,position}={}){
+ if(!['aFromB','bFromA'].includes(direction)||!pairPositions.includes(position))throw RangeError('Choose a supported role direction and target position.');
+ const reversed=direction==='bFromA';
+ const sourceBirth=reversed?birthB:birthA,targetBirth=reversed?birthA:birthB;
+ const source=relationshipChart(sourceBirth),target=relationshipChart(targetBirth);
+ const day=source.positions.find(row=>row.position==='day'),pos=target.positions.find(row=>row.position===position);
+ const known=rolesFromDayTo(day,pos);
+ const base={profile:'jeong-conditional-ten-gods@1',direction,position,known};
+ if(known.status==='derived'&&known.principal.status==='derived')return {...base,status:'already-checked',examples:[]};
+ const blockers=[];
+ const clockAnchors=known.anchor?[known.anchor]:consistentClockCharts(sourceBirth,source,reversed?'B':'A',blockers)?.map(x=>x.day?.stem);
+ const targets=possibleFullPositions(targetBirth,target,position,reversed?'A':'B',blockers);
+ if(!clockAnchors?.length||clockAnchors.some(x=>!x)||!targets?.length)return {...base,status:'clock-coverage-unavailable',examples:[],blockers};
+ const anchors=[...new Set(clockAnchors)];
+ const examples=new Map();
+ for(const anchor of anchors)for(const {stem,branch} of targets){
+  const visible=tenGodFor(anchor,stem);
+  const principal=hiddenStemsFor(branch).find(entry=>entry.role==='principal')?.stem;
+  const hidden=principal?tenGodFor(anchor,principal):null;
+  const key=JSON.stringify([anchor,stem,branch,principal]);
+  if(!examples.has(key))examples.set(key,{anchor,stem,branch,principal,visible,hidden});
+ }
+ const results=[...examples.values()];
+ const labels=new Set(results.map(x=>JSON.stringify([x.visible.id,x.hidden?.id])));
+ return {...base,status:labels.size===1?'same-roles-across-supported-signs':'different-supported-roles',examples:results};
+}
+
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
