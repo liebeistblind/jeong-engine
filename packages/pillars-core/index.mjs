@@ -942,11 +942,12 @@ function birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc,longitud
 }
 
 /** Enumerate distinct natal charts at every valid recorded-clock minute, not probabilities. */
-export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midnight',birthLongitude}={}){
+export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midnight',birthLongitude}={}, {hourWindows=false}={}){
  const wall=readCivil(birthDate);
  if(!['midnight','late-rat'].includes(dayRule))fail('Use a supported day boundary.');
  const longitude=parseBirthLongitude(birthLongitude);
  const charts=new Map();
+ const windows=[],lastWindowByClock=new Map();
  let validLabels=0,occurrences=0;
  for(let minute=0;minute<1440;minute++){
   const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
@@ -958,9 +959,39 @@ export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midn
    const p=pillarsAt(utc,zone,dayRule,true,ref);
    const key=[p.year.pillar,p.month.pillar,p.day.pillar,p.hour.pillar].join('|');
    if(!charts.has(key))charts.set(key,p);
+   if(hourWindows){
+    const fold=options.length===1?null:utc===options[0]?'earlier':'later';
+    const offsetSeconds=(wall+minute*MIN-utc)/1000;
+    const clockKey=(fold??'ordinary')+':'+offsetSeconds;
+    const prior=lastWindowByClock.get(clockKey);
+    if(prior&&prior.signature===key&&prior.lastMinute+1===minute){
+     prior.lastMinute=minute;prior.last=time;prior.samples++;
+    }else{
+     const segment={signature:key,pillars:p,first:time,last:time,lastMinute:minute,fold,offsetSeconds,samples:1};
+     windows.push(segment);lastWindowByClock.set(clockKey,segment);
+    }
+   }
   }
  }
- return {clockBasis:longitude===null?'civil':'mean-solar',validLabels,occurrences,charts:[...charts.values()]};
+ const result={clockBasis:longitude===null?'civil':'mean-solar',validLabels,occurrences,charts:[...charts.values()]};
+ if(hourWindows)result.hourWindows=windows.map(({signature,lastMinute,...row})=>row);
+ return result;
+}
+
+/** Possible recorded civil clock windows, with no selected or ranked Hour Pillar. */
+export function birthHourPossibilitiesFor(input){
+ const {birthTime,...place}=input??{};
+ if(birthTime)throw RangeError('Use the recorded birth time in the calculator instead.');
+ const {clockBasis,validLabels,occurrences,hourWindows}=natalClockCoverageFor(place,{hourWindows:true});
+ const candidates=new Map();
+ for(const row of hourWindows){
+  const {hour}=row.pillars;
+  const candidate=candidates.get(hour.pillar)??{hour,windows:[]};
+  candidate.windows.push(row);
+  candidates.set(hour.pillar,candidate);
+ }
+ return {profile:'jeong-feasible-birth-hour@1',date:place.birthDate,zone:place.zone??'Asia/Seoul',
+  clockBasis,validLabels,occurrences,candidates:[...candidates.values()]};
 }
 
 export function chart(input){
