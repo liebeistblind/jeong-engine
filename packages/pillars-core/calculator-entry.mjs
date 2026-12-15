@@ -3205,6 +3205,35 @@ function renderFeasibleTimingRoles(reading){
  return root;
 }
 
+function renderPersonalTimingCutovers(view,zone){
+ const details=node('details',null,'tg-trace');details.dataset.personalTimingCutovers='';
+ details.append(node('summary','Verified boundaries near the two observations'),
+  node('p','This checks the next boundary from the first observation and the last entered boundary at the later observation. It does not list every boundary between the dates.','marker-lens'));
+ const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ const label={firstNext:'next from the first observation',secondEntered:'last entered by the later observation'};
+ for(const event of view.groups){
+  const section=node('div');section.dataset.personalTimingCutover=event.utc;
+  const date=node('time',format.format(new Date(event.utc)));date.dateTime=event.utc;const title=node('h5');title.append(date);section.append(title);
+  const changes=node('ul');
+  for(const source of event.events){
+   const row=node('li',timingLabels[source.level]+': '+source.before.pillar+' to '+source.after.pillar+' ('+
+    source.witnessedBy.map(key=>label[key]).join('; ')+').');row.dataset.personalCutoverLevel=source.level;changes.append(row);
+  }
+  section.append(changes);details.append(section);
+ }
+ if(!view.groups.length)details.append(node('p','No endpoint-adjacent boundary was verified inside this interval.','marker-lens'));
+ const descriptions={'clock-gap':'recorded local boundary time was skipped','clock-repeated':'recorded local boundary time was repeated',
+  'not-selected':'direction not selected','no-adjacent-decade':'no adjacent modeled decade',unavailable:'not available'};
+ for(const [level,sides] of Object.entries(view.status))for(const [side,entry] of Object.entries(sides)){
+  if(entry?.status!=='withheld')continue;
+  details.append(node('p',timingLabels[level]+' ('+label[side]+'): '+(descriptions[entry.reason]??'could not be verified')+'.','marker-lens'));
+ }
+ const lesson=node('a','See how one instant can change two periods','theory-link');lesson.href='wolun.html#two-observation-cutovers';
+ const line=node('p');line.append(lesson);details.append(line);
+ return details;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -3239,7 +3268,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
      row.intervalStatus==='different-windows'?'Same signs in different windows.':'Same signs.'));
     list.append(line);
    }
-   const backdrop=node('section',null,'hidden-card');backdrop.append(node('h4','What changed on the calendar?'),list);results.append(backdrop);
+   const backdrop=node('section',null,'hidden-card');backdrop.append(node('h4','What changed on the calendar?'),list,
+    renderPersonalTimingCutovers(view.cutovers,baseline.zone));results.append(backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
