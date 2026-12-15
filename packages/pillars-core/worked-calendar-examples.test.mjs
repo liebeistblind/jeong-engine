@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chart,hiddenStemsFor,tenGodFor} from './index.mjs';
-import {workedCalendarExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
+import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 
 test('Only links to a single named calendar lesson can prefill the calculator',()=>{
  assert.deepEqual(workedCalendarExample('?example=2027-before-ipchun&birthDate=1901-01-01'),{calendar:'gregorian',date:'2027-02-04',time:'10:40'});
@@ -58,4 +58,12 @@ test('Relationship practice uses two fixed synthetic inputs and rejects ambiguou
  assert.equal(workedTimingExample('?example=relationship-two-cues'),null);
  assert.equal(workedRelationshipExample('?example=relationship-two-cues&example=relationship-two-cues'),null);
  assert.equal(workedRelationshipExample('?example=timing-mixed-cues'),null);
+});
+
+test('Date selection keeps a fixed fictional chart and range distinct from schedule input',()=>{
+ const sample=workedDateExample('?example=date-selection-natal-cues&birthDate=1901-01-01&end=2099-12-31');
+ assert.deepEqual(sample,{birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+  start:'2027-02-01',end:'2027-02-03',time:'12:00'});
+ assert.equal(workedDateExample('?example=date-selection-natal-cues&example=relationship-two-cues'),null);
+ assert.equal(workedDateExample('?example=timing-mixed-cues'),null);
 });

@@ -34,3 +34,14 @@ export function workedRelationshipExample(search=''){
  const ids=new URLSearchParams(search).getAll('example');
  return ids.length===1&&ids[0]==='relationship-two-cues'?relationshipCues:null;
 }
+
+const dateCues=Object.freeze({
+ birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ start:'2027-02-01',end:'2027-02-03',time:'12:00',
+});
+
+/** Only the named Date selection lesson supplies this artificial range and chart. */
+export function workedDateExample(search=''){
+ const ids=new URLSearchParams(search).getAll('example');
+ return ids.length===1&&ids[0]==='date-selection-natal-cues'?dateCues:null;
+}

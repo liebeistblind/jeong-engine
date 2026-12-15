@@ -1,6 +1,6 @@
 import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
-import {workedCalendarExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
+import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {analyzeTimingLayers} from './timing-analysis.mjs';
@@ -3865,14 +3865,32 @@ function loadWorkedCalendarExample(){
  form.addEventListener('input',()=>{cue.hidden=true;},{once:true});
 }
 get('birth-calendar').addEventListener('change',syncCalendarInput);
+function fillSyntheticBirth(date,time,{zone,dayRule}){
+ get('birth-date').value=date;
+ get('birth-time').value=time;
+ form.elements.zone.value=zone;
+ form.elements.dayRule.value=dayRule;
+}
 if(toolView==='calendar')loadWorkedCalendarExample();
+if(toolView==='date-selection'){
+ const example=workedDateExample(location.search);
+ if(example){
+  fillSyntheticBirth(example.birthDate,example.birthTime,example);
+  const plan=dateReviewForm.elements;
+  plan.start.value=example.start;plan.end.value=example.end;
+  plan.time.value=example.time;plan.zone.value=example.zone;
+  const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
+  const cue=node('p','Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
+  cue.id='worked-date-example';
+  const lesson=node('a','Return to the date example','theory-link');lesson.href='date-review-guide.html#natal-comparison';
+  cue.append(lesson);dateReviewForm.prepend(cue);
+  for(const element of [form,dateReviewForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
+ }
+}
 if(toolView==='relationship'){
  const example=workedRelationshipExample(location.search);
  if(example){
-  get('birth-date').value=example.aDate;
-  get('birth-time').value=example.time;
-  form.elements.zone.value=example.zone;
-  form.elements.dayRule.value=example.dayRule;
+  fillSyntheticBirth(example.aDate,example.time,example);
   relationFields.date.value=example.bDate;
   relationFields.time.value=example.time;
   relationFields.zone.value=example.zone;
@@ -3887,10 +3905,7 @@ if(toolView==='relationship'){
 if(toolView==='timing'){
  const example=workedTimingExample(location.search);
  if(example){
-  get('birth-date').value=example.birthDate;
-  get('birth-time').value=example.birthTime;
-  form.elements.zone.value=example.zone;
-  form.elements.dayRule.value=example.dayRule;
+  fillSyntheticBirth(example.birthDate,example.birthTime,example);
   analysisForm.elements.date.value=example.observationDate;
   analysisForm.elements.time.value=example.observationTime;
   const cue=node('p','Practice inputs loaded. Select Compare timing layers to see what each rule contributes. ','marker-lens');
