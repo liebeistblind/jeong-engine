@@ -1,6 +1,6 @@
 {
   "schema": "jeong-fixtures/timing-outlook@1",
-  "profile": "jeong-observed-period-outlook@1",
+  "profile": "jeong-observed-period-outlook@2",
   "scope": "Synthetic model replay. No reported births or outcomes.",
   "rowFields": ["status", "pillar", "mode", "structuralPattern", "emphasisIds"],
   "birth": {"birthDate":"2000-01-07","birthTime":"12:00","zone":"UTC","dayRule":"midnight"},

@@ -1,4 +1,4 @@
-export const TIMING_OUTLOOK_PROFILE='jeong-observed-period-outlook@1';
+export const TIMING_OUTLOOK_PROFILE='jeong-observed-period-outlook@2';
 
 const levels=['daeun','seun','wolun','ilun'];
 const slots=['visible','principal'];
@@ -218,10 +218,47 @@ export function structuralContextContrasts(at,natal){
  });
 }
 
+/** Compare different longer-period signs only at the same natal sign and position.
+ * An annual adjustment does not erase a decade-level link, and a shared
+ * period sign is reported as one observed pair, not opposing confirmations.
+ */
+export function longerStructuralContrasts(at){
+ const considered=['daeun','seun','wolun'];
+ const pairs=[['daeun','seun'],['daeun','wolun'],['seun','wolun']];
+ const coverage=Object.fromEntries(considered.map(level=>[level,
+  at[level]?.structure?{status:'checked',checked:at[level].structure.checked,withheld:at[level].structure.withheld}:
+   {status:'unavailable',reason:at[level]?.status??'unavailable'},
+ ]));
+ const lanes=['coordination','adjustment'];
+ const atLocation=(view)=>{
+  const all=new Map();
+  for(const lane of lanes)for(const cue of view?.structure?.[lane]??[]){
+   const key=JSON.stringify([cue.position,cue.axis,cue.natal]);
+   const list=all.get(key)??[];
+   list.push({lane,...cue});all.set(key,list);
+  }
+  return all;
+ };
+ const sites=Object.fromEntries(considered.map(level=>[level,atLocation(at[level])]));
+ const groups=[];
+ for(const [wider,nearer] of pairs){
+  if(coverage[wider].status!=='checked'||coverage[nearer].status!=='checked')continue;
+  for(const [location,first] of sites[wider]){
+   const second=sites[nearer].get(location)??[];
+   const contrasts=first.flatMap(a=>second.filter(b=>a.lane!==b.lane&&a.observed!==b.observed)
+    .map(b=>({wider:a,nearer:b})));
+   if(!contrasts.length)continue;
+   const [position,axis,natal]=JSON.parse(location);
+   groups.push({wider,nearer,position,axis,natal,contrasts});
+  }
+ }
+ return {coverage,groups};
+}
+
 /** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
 export function timingOutlookFor(layers,activeDaeun,natal=null){
  const at=Object.fromEntries(levels.map(level=>[level,timingOutlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
- return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),dailyStructuralEchoes:dailyStructuralEchoes(at),structuralContextContrasts:structuralContextContrasts(at,natal),
+ return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),dailyStructuralEchoes:dailyStructuralEchoes(at),structuralContextContrasts:structuralContextContrasts(at,natal),longerStructuralContrasts:longerStructuralContrasts(at),
   comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)},
  crossSlotThemes:{decadeToYear:crossSlotThemes(at.daeun,at.seun),yearToMonth:crossSlotThemes(at.seun,at.wolun),monthToDay:crossSlotThemes(at.wolun,at.ilun)},
  partialSlotThemes:{decadeToYear:partialSlotThemes(at.daeun,at.seun),yearToMonth:partialSlotThemes(at.seun,at.wolun),monthToDay:partialSlotThemes(at.wolun,at.ilun)}};
