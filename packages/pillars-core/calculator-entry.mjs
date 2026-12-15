@@ -2156,7 +2156,11 @@ function renderObservedDaeunGroups(view){
    const link=node('a',row.label,'theory-link');link.href='natal-interactions.html#'+row.id;
    line.append(link,': '+row.signs.join(' / ')+'. '+states[row.status]);
    line.append(node('p','Birth: '+row.anchors.map(a=>positionName(a.position)+' '+a.sign).join('; ')+'.','marker-lens'));
-   list.append(line);
+   const periods=row.addedBy.map(level=>timingLabels[level]+' '+result.observed[level]);
+   const note=node('p',periods.length?'Period signs not confirmed at birth: '+periods.join(' and ')+'.':
+    'No additional period signs are needed for this group.','marker-lens');
+   note.dataset.observedDaeunAdditional=row.addedBy.join(' ');
+   line.append(note);list.append(line);
   }
   section.append(list);details.append(section);
  }

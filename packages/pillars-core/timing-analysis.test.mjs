@@ -572,3 +572,14 @@ test('A retained solar trio can switch its birth anchor without changing the req
  assert.deepEqual(group.after.addedBy,['seun']);
  assert.deepEqual(first.nextSolarTransitions.wolun.concurrentSolarTransition,second.enteredSolarTransitions.wolun.concurrentSolarTransition);
 });
+
+test('The observed decade does not count as an additional sign when its branch is already present',()=>{
+ const result=analyzeTimingLayers({birthDate:'1994-02-05',birthTime:'10:10',zone:'Asia/Seoul'},
+  {date:'2024-08-18',time:'12:00'},{direction:'forward'});
+ const view=result.longFlow.observedDaeunGroups;
+ assert.deepEqual(view.period,{order:3,branch:'Sa'});
+ assert.deepEqual(view.comparisons.wolun.groups.find(row=>row.id==='punishment-trio'),{
+  id:'punishment-trio',label:'Complete punishment trio',signs:['In','Sa','Sin'],status:'one-modeled-layer-suffices',
+  addedBy:['wolun'],neededPeriodSigns:{minimum:1,maximum:1},anchors:[{position:'month',sign:'In'}],
+ });
+});
