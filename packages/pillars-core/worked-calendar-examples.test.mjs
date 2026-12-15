@@ -134,3 +134,14 @@ test('Repeated start practice keeps an explicitly chosen finish and does not fil
  assert.deepEqual(result.rows[0].repeatedLocalClocks.choices.map(row=>row.elapsedMinutes),[15,null]);
  assert.equal(workedDateExample('?example=date-selection-repeated-start&example=date-selection-natal-cues'),null);
 });
+
+test('Unknown-Hour practice keeps the birth time blank despite supplied query data',()=>{
+ const input=workedTimingExample('?example=timing-unknown-hour-counts&birthTime=10:10');
+ assert.equal(input.birthTime,'');
+ assert.equal(input.lesson,'ilun-possible-totals');
+ const {observationDate:date,observationTime:time,...birth}=input;
+ const r=analyzeTimingLayers(birth,{date,time});
+ assert.equal(r.dailyActivation.score,null);
+ assert.deepEqual(r.dailyActivationPossibilities.counts,[2,3]);
+ assert.ok(r.dailyActivationExamples.find(x=>x.count===3).alternative);
+});

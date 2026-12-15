@@ -32,6 +32,7 @@ const clockChange=date=>Object.freeze({
  observationDate:date,observationTime:'12:00',observationZone:'America/New_York',lesson:'ilun-clock-duration',
 });
 const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles],
+ ['timing-unknown-hour-counts',Object.freeze({...mixedCues,birthTime:'',lesson:'ilun-possible-totals'})],
  ['timing-retained-trio-before',retainedTrio('2024-02-15')],
  ['timing-retained-trio-after',retainedTrio('2024-03-15')],
  ['timing-ilun-spring-clock',clockChange('2024-03-10')],
