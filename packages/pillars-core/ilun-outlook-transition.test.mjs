@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {ilunClockBoundaries,ilunFor} from './index.mjs';
-import {analyzeTimingLayers} from './timing-analysis.mjs';
+import {analyzeTimingLayers,summarizeStructuralCutover} from './timing-analysis.mjs';
 
 test('The day-rule boundary moves from midnight to 23:00 without moving the birth anchor',()=>{
  const date='2027-02-04',zone='UTC';
@@ -64,6 +64,10 @@ test('A daily cutoff separates an exact branch loss from a clash at a different 
   ['six-clash','In','Sin'],['punishment-pair','In','Sin'],
  ]);
  assert.deepEqual(first.positions.month.branch.onlyAfter.map(evidence),[['six-clash','Myo','Yu']]);
+ const grouped=summarizeStructuralCutover(first.positions).sameRuleDifferentPair.find(x=>x.id==='six-clash');
+ assert.deepEqual(grouped.before.map(row=>[row.position,...evidence(row)]),[['year','six-clash','In','Sin']]);
+ assert.deepEqual(grouped.after.map(row=>[row.position,...evidence(row)]),[['month','six-clash','Myo','Yu']]);
+ assert.ok(!summarizeStructuralCutover(first.positions).retained.some(x=>x.id==='six-clash'));
  assert.deepEqual(first.positions.hour.branch.onlyAfter.map(evidence),[['half-combination','Sa','Yu']]);
  assert.deepEqual(analyzeTimingLayers({...birth,birthTime:''},{date}).ilunTransitions.next.positions.hour.branch,{status:'unknown'});
  const gap=analyzeTimingLayers(birth,{date:'1986-01-01',time:'12:00',zone:'Asia/Kathmandu'}).ilunTransitions.entered;

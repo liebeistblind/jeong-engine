@@ -3,7 +3,7 @@ import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
-import {analyzeTimingLayers} from './timing-analysis.mjs';
+import {analyzeTimingLayers,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
@@ -2434,10 +2434,20 @@ function renderStructuralPeriodChanges(positions,level){
  const details=node('details',null,'tg-trace');details.dataset.structuralPeriodChanges=level;
  details.append(node('summary','Which birth-sign pairings change?'),
   node('p','Compare the exact rule and pair of signs. A rule with a different observed sign is a new pairing, not retained evidence.','marker-lens'));
- const lanes={retained:[],onlyBefore:[],onlyAfter:[]},withheld=[];
- for(const [position,axes] of Object.entries(positions))for(const [axis,row] of Object.entries(axes)){
-  if(row.status!=='checked'){withheld.push(positionName(position)+' '+axis);continue;}
-  for(const key of Object.keys(lanes))for(const match of row[key])lanes[key].push({position,axis,...match});
+ const lanes=summarizeStructuralCutover(positions);
+ const pairing=row=>positionName(row.position)+' '+row.axis+': '+row.natal+' with '+row.observed;
+ if(lanes.sameRuleDifferentPair.length){
+  const changed=node('section');changed.dataset.structuralRuleChanged='';
+  changed.append(node('h5','Same rule, different pairing'));
+  const list=node('ul');
+  for(const group of lanes.sameRuleDifferentPair){
+   const item=node('li');
+   const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
+   item.append(link,'; before: '+group.before.map(pairing).join(', ')+'; after: '+group.after.map(pairing).join(', ')+'.');
+   item.dataset.structuralChangedRule=group.id;
+   list.append(item);
+  }
+  changed.append(list);details.append(changed);
  }
  for(const [key,label] of [['retained','Same pairing on both sides'],['onlyBefore','Only before the cutoff'],['onlyAfter','Only after the cutoff']]){
   const section=node('section');section.dataset.periodPairLane=key;section.append(node('h5',label));
@@ -2454,7 +2464,7 @@ function renderStructuralPeriodChanges(positions,level){
   }
   details.append(section);
  }
- if(withheld.length)details.append(node('p','Not checked: '+withheld.join(', ')+'.','marker-lens'));
+ if(lanes.withheld.length)details.append(node('p','Not checked: '+lanes.withheld.map(row=>positionName(row.position)+' '+row.axis).join(', ')+'.','marker-lens'));
  return details;
 }
 

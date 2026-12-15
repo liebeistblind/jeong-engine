@@ -287,6 +287,26 @@ function structuralPeriodChange(reading,before,after){
   Object.fromEntries(axes.map(axis=>[axis,structuralChange(first[position][axis],second[position][axis])]))]));
 }
 
+// Group changed evidence by rule, not as a one-to-one movement or a new prediction.
+export function summarizeStructuralCutover(positions){
+ const retained=[],onlyBefore=[],onlyAfter=[],withheld=[];
+ if(positions)for(const [position,axes] of Object.entries(positions))for(const [axis,row] of Object.entries(axes)){
+  if(row.status!=='checked'){withheld.push({position,axis,status:row.status});continue;}
+  for(const [key,group] of [['retained',retained],['onlyBefore',onlyBefore],['onlyAfter',onlyAfter]]){
+   for(const match of row[key])group.push({position,axis,...match});
+  }
+ }
+ const byRule=new Map();
+ for(const [rows,side] of [[onlyBefore,'before'],[onlyAfter,'after']]){
+  for(const row of rows){
+   if(!byRule.has(row.id))byRule.set(row.id,{id:row.id,label:row.label,before:[],after:[]});
+   byRule.get(row.id)[side].push(row);
+  }
+ }
+ const sameRuleDifferentPair=[...byRule.values()].filter(row=>row.before.length&&row.after.length);
+ return {retained,onlyBefore,onlyAfter,withheld,sameRuleDifferentPair};
+}
+
 /** Compare like-for-like role slots against the same confirmed natal Day Stem. */
 function periodRoleTransition(reading,before,after){
  const a=timingRoleTrace(reading,before),b=timingRoleTrace(reading,after);
