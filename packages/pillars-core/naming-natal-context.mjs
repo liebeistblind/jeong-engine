@@ -21,15 +21,22 @@ function namingPhaseClockCoverage(input,known){
    hidden:new Set(basics.flatMap(({branch})=>hiddenStemsFor(branch.branch).map(stem=>stem.element))),
   };
  });
+ const stateAt=(row,phase)=>row.visible.has(phase)?'visible':row.hidden.has(phase)?'hidden-only':'not-found';
+ const vectors=new Map();
+ for(const row of checked){
+  const states=Object.fromEntries(phases.map(phase=>[phase,stateAt(row,phase)]));
+  const key=JSON.stringify(states);
+  if(!vectors.has(key))vectors.set(key,{states,example:row.chart});
+ }
  const byPhase=Object.fromEntries(phases.map(phase=>{
   const groups=new Map();
   for(const row of checked){
-   const state=row.visible.has(phase)?'visible':row.hidden.has(phase)?'hidden-only':'not-found';
+   const state=stateAt(row,phase);
    if(!groups.has(state))groups.set(state,{state,example:row.chart});
   }
   return [phase,[...groups.values()]];
  }));
- return {...base,status:'checked',byPhase};
+ return {...base,status:'checked',byPhase,vectors:[...vectors.values()]};
 }
 
 /** Keep the signs the birth calculation actually confirmed. No missing sign is guessed. */
@@ -112,4 +119,25 @@ export function summarizeNamingPhasePresence(view,rows){
   status:visibleInChart.length?'visible':hiddenInChart.length?'hidden-only':
    view.confirmedSigns===view.totalSigns&&view.hiddenPositionsChecked===4?'not-found':'unconfirmed',
  }));
+}
+
+/** Project simultaneous phase evidence from whole candidate charts, never
+ * combining phases from separate clock examples or weighting a witness. */
+export function namingJointPhasePresence(view,rows){
+ const coverage=view.phaseClockCoverage;
+ const requested=new Set(rows.map(row=>row.phase).filter(phase=>phases.includes(phase)));
+ if(coverage?.status!=='checked'||requested.size<2||!coverage.vectors?.length)return null;
+ const selected=phases.filter(phase=>requested.has(phase));
+ const variable=selected.filter(phase=>coverage.byPhase[phase]?.length>1);
+ if(variable.length<2)return null;
+ const examples=new Map();
+ for(const vector of coverage.vectors){
+  const states=Object.fromEntries(selected.map(phase=>[phase,vector.states[phase]]));
+  const key=JSON.stringify(states);
+  if(!examples.has(key))examples.set(key,{states,example:vector.example});
+ }
+ const records=[...examples.values()];
+ const separatelyVisible=variable.filter(phase=>records.some(row=>row.states[phase]==='visible'));
+ const jointVisible=separatelyVisible.length>1&&records.some(row=>separatelyVisible.every(phase=>row.states[phase]==='visible'));
+ return {selected,variable,separatelyVisible,jointVisible,records};
 }
