@@ -10,7 +10,7 @@ export async function buildToolPages(docs,{write=true}={}){
  for(const tool of tools){
   const intro=/<h1>Four Pillars <em>Calculator\.<\/em><\/h1><p>[^<]+<\/p>/;
   if(!intro.test(template)||!template.includes('<body>'))throw Error('Tool shell markers changed');
-  const html=template
+  let html=template
    .replace('<body>','<body data-tool-view="'+tool.name+'">')
    .replace('<title>Pillars Calculator | Jeong Engine</title>','<title>'+tool.title+' | Jeong Engine</title>')
    .replace(/<meta name="description" content="[^"]+">/,'<meta name="description" content="'+tool.intro+'">')
@@ -21,6 +21,11 @@ export async function buildToolPages(docs,{write=true}={}){
    .replace('If no chart appears, reload this page with JavaScript enabled.',tool.setupPrompt)
    .replace('<form id="chart-form" novalidate>','<form id="chart-form" novalidate><h2 class="tool-setup-heading">'+tool.setup+'</h2>')
    .replace('required value="1994-03-18"','required value=""').replace('value="10:10" placeholder="HH:MM, optional"','value="" placeholder="HH:MM, optional"');
+  if(tool.name==='date-selection'){
+   const help=/<p>Find dates with fewer scheduling obstacles[^<]+<a href="date-review-guide\.html">See worked examples<\/a>\.<\/p>/;
+   if(!help.test(html))throw Error('Date-review help marker changed');
+   html=html.replace(help,'<p>Add a birth chart above for a Saju comparison. Set a date range and local time below, then check which dates fit your schedule. Without a birth chart, only the schedule is compared. <a href="date-review-guide.html#natal-comparison">See how a birth chart changes the comparison</a>.</p>');
+  }
   pages[tool.name]=html;
   if(write)await writeFile(new URL(tool.name+'.html',docs),html);
  }

@@ -14,3 +14,14 @@ test('Dedicated tool route is generated from the same pinned calculator shell wi
   if(name!=='timing')assert.match(html,new RegExp('href="'+name+'\\.html" aria-current="page"'));
  }
 });
+
+test('Date selection distinguishes personal chart evidence from scheduling and links its worked comparison',async()=>{
+ const docs=new URL('../../docs/',import.meta.url);
+ const {['date-selection']:dates,timing,relationship}=await buildToolPages(docs,{write:false});
+ const guide=await readFile(new URL('date-review-guide.html',docs),'utf8');
+ assert.match(dates,/Without a birth chart, only the schedule is compared/);
+ assert.match(dates,/href="date-review-guide[.]html#natal-comparison"/);
+ assert.equal(guide.split('id="natal-comparison"').length-1,1);
+ assert.match(guide,/href="date-selection[.]html#date-review-panel"/);
+ for(const view of [timing,relationship])assert.doesNotMatch(view,/href="date-review-guide[.]html#natal-comparison"/);
+});
