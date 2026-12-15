@@ -3285,7 +3285,13 @@ function renderPersonalTimingCutovers(view,zone){
   }
   section.append(changes);details.append(section);
  }
- if(!view.groups.length)details.append(node('p','No endpoint-adjacent boundary was verified inside this interval.','marker-lens'));
+ for(const edge of view.daeunCoverageEdges){
+  const row=node('p','Daeun: '+(edge.kind==='first-start'?'first modeled decade begins':'modeled decade coverage ends')+' at ','marker-lens');
+  row.dataset.personalDecadeCoverageEdge=edge.kind;
+  const date=node('time',format.format(new Date(edge.utc)));date.dateTime=edge.utc;
+  row.append(date,'. This is a limit of the model, not a comparison with an adjacent decade.');details.append(row);
+ }
+ if(!view.groups.length&&!view.daeunCoverageEdges.length)details.append(node('p','No endpoint-adjacent boundary was verified inside this interval.','marker-lens'));
  const descriptions={'clock-gap':'recorded local boundary time was skipped','clock-repeated':'recorded local boundary time was repeated',
   'not-selected':'direction not selected','no-adjacent-decade':'no adjacent modeled decade',unavailable:'not available'};
  for(const [level,sides] of Object.entries(view.status))for(const [side,entry] of Object.entries(sides)){
