@@ -47,7 +47,9 @@ function directionalRoles(anchor,targets){
 function relationshipChart(record){
  const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=record??{};
  const reading=chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude});
- return {positions:natalBasicsFor(reading),clock:reading.birthClock};
+ const natal=reading.natalInteractions??reading.confirmedNatalInteractions;
+ return {positions:natalBasicsFor(reading),clock:reading.birthClock,
+  natalContext:{checked:natal?.events.filter(row=>row.category==='structural-relation')??[],withheld:natal?.unknownPositions??[]}};
 }
 
 function crossChartBranchGroups(base,other){
@@ -357,5 +359,5 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
  })));
  const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a);
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
+  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
 }

@@ -69,8 +69,20 @@ export function visibleDayPhaseBridge(roles){
  }
 }
 
+function natalContextFor(item,baseline){
+ if(!item||!baseline)return null;
+ const side=(chart,position,sign)=>({
+  position,sign,withheld:baseline[chart].withheld,
+  rules:baseline[chart].checked.filter(row=>row.kind===item.axis&&
+   row.participants.some(p=>p.position===position&&p.sign===sign)).map(row=>({
+    id:row.id,label:row.label,participants:row.participants,
+   })),
+ });
+ return {a:side('a',item.aPosition,item.signs[0]),b:side('b',item.bPosition,item.signs[1])};
+}
+
 /** Pick traceable illustrations, never the strongest matches or predictions. */
-export function relationshipReading({temperature,birthClocks,reflection,pairs=[]}){
+export function relationshipReading({temperature,birthClocks,reflection,pairs=[],natalContext}){
  const order=orderFor(pairs);
  const selections={};
  for(const lane of ['warmth','adjustment']){
@@ -109,6 +121,7 @@ export function relationshipReading({temperature,birthClocks,reflection,pairs=[]
   connection==='same-position-pair'&&Object.hasOwn(acrossAxesQuestions,reflection.id)?
    {basis:'same-positions-different-axes',question:acrossAxesQuestions[reflection.id]}:
    {basis:'chosen-context',question:reflection.prompt};
- return {profile:RELATIONSHIP_READING_PROFILE,connection,examples:selections,companionRules,context:reflection,contextPrompt,
+ const natalPrecedent=Object.fromEntries(Object.entries(selections).map(([lane,item])=>[lane,natalContextFor(item,natalContext)]));
+ return {profile:RELATIONSHIP_READING_PROFILE,connection,examples:selections,companionRules,natalPrecedent,context:reflection,contextPrompt,
   scope:{known,total,withheld,unresolvedClocks:possible}};
 }
