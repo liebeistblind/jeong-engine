@@ -580,7 +580,64 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
 
-export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@1';
+export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@2';
+
+function personalStructuralChanges(first,second){
+ const horizons=['daeun','seun','wolun','ilun'];
+ const seens={before:first.outlook.at,after:second.outlook.at};
+ const coverage=Object.fromEntries(Object.entries(seens).map(([side,view])=>[
+  side,{checked:horizons.filter(level=>view[level].structure),withheld:horizons.filter(level=>!view[level].structure)},
+ ]));
+ const groups=new Map();
+ for(const [side,view] of Object.entries(seens))for(const level of horizons){
+  const summary=view[level].structure;
+  if(!summary)continue;
+  for(const lane of ['coordination','adjustment','other'])for(const r of summary[lane]){
+   if(r.category!=='structural-relation')continue;
+   const key=JSON.stringify([r.position,r.axis,r.natal,r.id]);
+   const group=groups.get(key)??{id:r.id,label:r.label,position:r.position,axis:r.axis,natal:r.natal,lane,before:[],after:[]};
+   group[side].push({level,observed:r.observed});groups.set(key,group);
+  }
+ }
+ const results=[...groups.values()].map(group=>{
+  const {before,after}=group;
+  const atSide=(list,level)=>list.find(row=>row.level===level);
+  const byLevel=Object.fromEntries(horizons.map(level=>{
+   const a=atSide(before,level),b=atSide(after,level);
+   const checked=coverage.before.checked.includes(level)&&coverage.after.checked.includes(level);
+   const status=!checked?'unchecked':
+    a&&b?(a.observed===b.observed?'same-sign-pair':'same-rule-different-sign'):
+    a?'only-before':b?'only-after':'no-match-in-checked-periods';
+   return [level,{status,before:a?.observed??null,after:b?.observed??null}];
+  }));
+  const exactKey=item=>JSON.stringify([item.level,item.observed]);
+  const left=new Set(before.map(exactKey)),right=new Set(after.map(exactKey));
+  const previousSigns=new Set(before.map(item=>item.observed)),nextSigns=new Set(after.map(item=>item.observed));
+  const sameSignsDifferentLevels=[...previousSigns].filter(sign=>nextSigns.has(sign)).flatMap(observed=>{
+   const from=before.filter(item=>item.observed===observed).map(item=>item.level);
+   const to=after.filter(item=>item.observed===observed).map(item=>item.level);
+   return from.join(':')===to.join(':')?[]:[{
+    observed,lost:from.filter(level=>!to.includes(level)&&coverage.after.checked.includes(level)),
+    gained:to.filter(level=>!from.includes(level)&&coverage.before.checked.includes(level)),
+    unknownBefore:to.filter(level=>coverage.before.withheld.includes(level)),
+    unknownAfter:from.filter(level=>coverage.after.withheld.includes(level)),
+   }];
+  });
+  const exactRemovals=before.filter(item=>!right.has(exactKey(item))&&coverage.after.checked.includes(item.level));
+  const exactAdditions=after.filter(item=>!left.has(exactKey(item))&&coverage.before.checked.includes(item.level));
+  const state=before.length&&after.length?(exactRemovals.length||exactAdditions.length?'retained-with-different-basis':
+   Object.values(byLevel).some(row=>row.status==='unchecked')?'retained-partial':'retained'):
+   before.length?(coverage.after.withheld.length?'checked-before-other-side-partial':'only-before'):
+   coverage.before.withheld.length?'checked-after-other-side-partial':'only-after';
+  return {...group,state,byLevel,sameSignsDifferentLevels};
+ });
+ const uncheckedBirth=[];
+ for(const [position,parts] of Object.entries(first.layers.ilun.positions))for(const [axis,row] of Object.entries(parts)){
+  if(['unknown','ambiguous'].includes(row.status))uncheckedBirth.push({position,axis,status:row.status});
+ }
+ return {coverage,uncheckedBirth,groups:results};
+}
+
 
 /** Compare two actual clocks against the same input chart. Each slot remains
  * attached to its one period. A missing slot is not evidence of disappearance.
@@ -634,7 +691,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
    checked('before')?'only-after':'seen-after-other-side-partial';
   return {id,label:(first[0]??second[0]).themeLabel,status,before:first,after:second,removed,added};
  });
- return {profile,before:a.observation,after:b.observation,layers,themes,
+ return {profile,before:a.observation,after:b.observation,layers,themes,structural:personalStructuralChanges(a,b),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }
