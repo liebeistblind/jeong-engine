@@ -28,6 +28,8 @@ test('Date selection distinguishes personal chart evidence from scheduling and l
   for(const view of [dates,relationship])assert.match(view,new RegExp('<details id="'+id+'" hidden>'));
  }
  assert.match(dates,/href="date-review-guide[.]html#natal-comparison"/);
+ assert.match(dates,/<a href="date-selection[.]html\?example=date-selection-natal-cues#date-review-panel" target="_blank" rel="noopener">Try a sample date review<\/a>/);
+ for(const view of [timing,relationship])assert.doesNotMatch(view,/example=date-selection-natal-cues/);
  assert.equal(guide.split('id="natal-comparison"').length-1,1);
  assert.match(guide,/href="date-selection[.]html#date-review-panel"/);
  for(const view of [timing,relationship])assert.doesNotMatch(view,/href="date-review-guide[.]html#natal-comparison"/);

@@ -67,7 +67,8 @@ export async function buildToolPages(docs,{write=true}={}){
    const panel='<form id="date-review-form"';
    if(!html.includes(panel))throw Error('Date review form marker changed');
    html=html.replace(panel,'<p id="date-chart-mode" class="marker-lens" role="status">Schedule only. Add a birth chart to use Saju.</p>\n'+panel);
-   html=html.replace('</button><p class="privacy">','</button><button type="button" id="clear-date-birth" disabled>Clear birth chart</button><p class="privacy">').replace(help,'<p><a href="date-review-guide.html#natal-comparison">See a worked date comparison</a>.</p>');
+   const practice='<a href="date-selection.html?example=date-selection-natal-cues#date-review-panel" target="_blank" rel="noopener">Try a sample date review</a> (opens in a new tab).';
+   html=html.replace('</button><p class="privacy">','</button><button type="button" id="clear-date-birth" disabled>Clear birth chart</button><p class="privacy">').replace(help,'<p>'+practice+' <a href="date-review-guide.html#natal-comparison">Read the worked example</a>.</p>');
   }
   pages[tool.name]=html;
   if(write)await writeFile(new URL(tool.name+'.html',docs),html);
