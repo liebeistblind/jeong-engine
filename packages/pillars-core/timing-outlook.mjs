@@ -112,6 +112,19 @@ export function timingOutlookBoundaryFor(roleTransition){
   }),withheldSlots};
 }
 
+/** Horizons can share a theme in one slot while supporting it separately in another. */
+function partialSlotThemes(first,second){
+ if(first.status!=='read-at-observation'||second.status!=='read-at-observation')return [];
+ return first.emphases.flatMap(a=>{
+  const b=second.emphases.find(row=>row.id===a.id);
+  if(!b||a.basis[0]?.dayStem!==b.basis[0]?.dayStem)return [];
+  const inFirst=new Map(a.basis.map(x=>[x.slot,x])),inSecond=new Map(b.basis.map(x=>[x.slot,x]));
+  const shared=a.basis.filter(x=>inSecond.has(x.slot)).map(x=>({slot:x.slot,first:x,second:inSecond.get(x.slot)}));
+  const firstOnly=a.basis.filter(x=>!inSecond.has(x.slot)),secondOnly=b.basis.filter(x=>!inFirst.has(x.slot));
+  return shared.length&&(firstOnly.length||secondOnly.length)?[{id:a.id,label:a.label,shared,firstOnly,secondOnly}]:[];
+ });
+}
+
 /** Find themes that persist only through a different evidence slot, without combining or scoring them. */
 function crossSlotThemes(first,second){
  if(first.status!=='read-at-observation'||second.status!=='read-at-observation')return [];
@@ -175,5 +188,6 @@ export function timingOutlookFor(layers,activeDaeun){
  const at=Object.fromEntries(levels.map(level=>[level,timingOutlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
  return {profile:TIMING_OUTLOOK_PROFILE,at,returningThemes:returningThemes(at),dailyStructuralEchoes:dailyStructuralEchoes(at),
   comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)},
- crossSlotThemes:{decadeToYear:crossSlotThemes(at.daeun,at.seun),yearToMonth:crossSlotThemes(at.seun,at.wolun),monthToDay:crossSlotThemes(at.wolun,at.ilun)}};
+ crossSlotThemes:{decadeToYear:crossSlotThemes(at.daeun,at.seun),yearToMonth:crossSlotThemes(at.seun,at.wolun),monthToDay:crossSlotThemes(at.wolun,at.ilun)},
+ partialSlotThemes:{decadeToYear:partialSlotThemes(at.daeun,at.seun),yearToMonth:partialSlotThemes(at.seun,at.wolun),monthToDay:partialSlotThemes(at.wolun,at.ilun)}};
 }

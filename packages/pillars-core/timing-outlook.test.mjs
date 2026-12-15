@@ -117,3 +117,15 @@ test('One natal position can carry the same daily and monthly rule through diffe
   ]);
  }
 });
+
+test('The same theme across horizons can share one place and have one horizon-specific place',()=>{
+ const birth={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'};
+ const view=analyzeTimingLayers(birth,{date:'2026-06-03',time:'12:00'}).outlook;
+ const row=view.partialSlotThemes.yearToMonth.find(x=>x.id==='output');
+ assert.deepEqual(row.shared.map(({slot,first,second})=>[slot,first.observedStem,second.observedStem]),[
+  ['principal','Jeong','Byeong'],
+ ]);
+ assert.deepEqual(row.firstOnly.map(x=>[x.slot,x.observedStem]),[['visible','Byeong']]);
+ assert.deepEqual(row.secondOnly,[]);
+ assert.ok(!view.crossSlotThemes.yearToMonth.some(x=>x.id==='output'));
+});

@@ -2369,6 +2369,27 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    for(const theme of shared)themes.append(node('li',theme.label+': '+trace(theme.first)+' to '+trace(theme.second)+'.'));
    contrasts.append(node('p','A theme can carry through a different stem position. This does not count it twice.','marker-lens'),themes);
   }
+  const partial=view.partialSlotThemes[key];
+  if(partial.length){
+   const [first,second]={decadeToYear:['Daeun','Seun'],yearToMonth:['Seun','Wolun'],monthToDay:['Wolun','Ilun']}[key];
+   const list=node('ul');list.dataset.outlookPartialSlots=key;
+   const sign=row=>row.observedStem+' ('+row.role+')';
+   contrasts.append(node('h5','Same theme, some shared stem positions'),
+    node('p','Both horizons describe this same observation. An extra position is separate evidence, not a stronger result.','marker-lens'));
+   for(const theme of partial){
+    const item=node('li');item.dataset.outlookPartialTheme=theme.id;
+    item.append(node('strong',theme.label));const notes=node('ul');
+    for(const {slot,first:a,second:b} of theme.shared){
+     const label=slot==='visible'?'Visible stem':'Principal hidden stem';
+     notes.append(node('li',label+' in both: '+first+' '+sign(a)+'; '+second+' '+sign(b)+'.'));
+    }
+    for(const [label,rows] of [[first,theme.firstOnly],[second,theme.secondOnly]])for(const row of rows){
+     notes.append(node('li',(row.slot==='visible'?'Visible stem':'Principal hidden stem')+' contributes in '+label+' only: '+sign(row)+'.'));
+    }
+    item.append(notes);list.append(item);
+   }
+   contrasts.append(list);
+  }
  }
  if(view.returningThemes.length){
   const shortNames={daeun:'Decade',seun:'Year',wolun:'Month',ilun:'Day'},list=node('ul');
