@@ -3496,17 +3496,20 @@ function expandAnalysisTarget(hash,{focus=false,scroll=false}={}){
  if(focus)target.querySelector('summary').focus({preventScroll:true});
  if(scroll)target.scrollIntoView({block:'start'});
 }
-analysisTools.addEventListener('click',event=>{
+const relationshipJump=get('relationship-jump');
+function followAnalysisLink(event){
  const href=event.target.closest('a')?.getAttribute('href');
  if(!analysisTargets.has(href)||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
  event.preventDefault();
  if(location.hash!==href)history.pushState(null,'',href);
  expandAnalysisTarget(href,{focus:true,scroll:true});
-});
+}
+analysisTools.addEventListener('click',followAnalysisLink);
+relationshipJump.addEventListener('click',followAnalysisLink);
 window.addEventListener('hashchange',()=>expandAnalysisTarget(location.hash,{scroll:true}));
 
 function update(){
- analysisTools.hidden=true;
+ analysisTools.hidden=true;relationshipJump.hidden=true;
  dateReviewPanel.hidden=true;clearDateReview();
  relationshipPanel.hidden=true;resetRelationship();
  analysisPanel.hidden=true;resetTimingAnalysis();
@@ -3566,7 +3569,7 @@ function update(){
   relationshipPanel.hidden=false;
   if(!dateReviewZoneIsSeparate)dateReviewForm.elements.zone.value=result.zone;
   dateReviewPanel.hidden=false;
-  analysisTools.hidden=false;
+  analysisTools.hidden=false;relationshipJump.hidden=false;
   if(dailyBirthDate!==chartInput.birthDate||!dailyMonth.value){dailyBirthDate=chartInput.birthDate;dailyMonth.value=chartInput.birthDate.slice(0,7);dailySelectedDate=null;}
   showDailyCalendar();get('daily-calendar-layer').hidden=false;
   get('birth-date').value=input.birthDate;
