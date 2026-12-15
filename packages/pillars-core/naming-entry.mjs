@@ -441,6 +441,37 @@ function namingPersonalPresence(view,alternateRows){
  detail.append(el('p','A phase not found in the chart is not automatically needed or favorable.'));
  return detail;
 }
+function showNamingPhaseClockCoverage(view,alternateRows){
+ const coverage=view.phaseClockCoverage;
+ if(coverage?.status!=='checked')return null;
+ const phases=[...new Set([...view.sounds,...view.meanings,...(alternateRows??[])]
+  .map(row=>row.phase).filter(Boolean))];
+ const comparable=phases.map(phase=>[phase,coverage.byPhase[phase]])
+  .filter(([phase,options])=>options?.length&&(options.length>1||
+   ![...view.sounds,...view.meanings,...(alternateRows??[])].some(row=>
+    row.phase===phase&&(row.visibleInChart.length||row.hiddenInChart.length))));
+ if(!comparable.length)return null;
+ const panel=details('What can change without a birth time?');
+ panel.dataset.namingPhaseClockCoverage='';
+ panel.append(el('p','Each row comes from a whole possible chart for the recorded birth date. A row is an example, not a guessed time or a likelihood.','marker-lens'));
+ const labels={visible:'In the visible signs','hidden-only':'In hidden stems only','not-found':'Not found in that chart'};
+ for(const [phase,options] of comparable){
+  const group=el('section');group.dataset.namingClockPhase=phase;
+  group.append(el('h4',phase),el('p',options.length>1?
+   'Its presence can change with the recorded birth time.':'All checked charts give the same presence result.','marker-lens'));
+  const list=el('ul');
+  for(const {state,example} of options){
+   const row=el('li');row.dataset.namingClockPresence=state;
+   row.append(el('strong',labels[state]),el('p',Object.entries(example).map(([position,sign])=>
+    positionLabel(position)+' '+sign).join(' · '),'marker-lens'));
+   list.append(row);
+  }
+  group.append(list);panel.append(group);
+ }
+ const lesson=el('a','Read how unknown birth times are handled');lesson.href='hidden-stems.html#confirmed-branches';lesson.className='theory-link';
+ panel.append(lesson);
+ return panel;
+}
 function renderNamingChartComparison(view,parts,alternateRows=null){
  const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
  box.append(el('h3','Name with your birth chart'));
@@ -450,6 +481,8 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  box.append(anchors,showNamingBirthBasis(view));
  const presence=namingPersonalPresence(view,alternateRows);
  if(presence)box.append(presence);
+ const clockCoverage=showNamingPhaseClockCoverage(view,alternateRows);
+ if(clockCoverage)box.append(clockCoverage);
  if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));
  const groups=[['primary','Sound phases',view.sounds],['meaning','Meaning phases',view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate','Other pronunciation with this chart',alternateRows]);
