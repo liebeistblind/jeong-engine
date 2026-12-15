@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {analyzeRelationship,relationshipPairPossibilities} from './relationship-analysis.mjs';
+import {chart,utcOptions} from './index.mjs';
+import {natalInteractionRulesFor} from './natal-interactions.mjs';
 const zone='Asia/Seoul';
 const a={birthDate:'1998-03-18',zone},b={birthDate:'1994-03-18',birthTime:'10:10',zone};
 const positions={aPosition:'hour',bPosition:'day'};
@@ -26,4 +28,55 @@ test('Known visible pairs stay in the existing checked comparison',()=>{
  assert.equal(relationshipPairPossibilities(a,b,{aPosition:'year',bPosition:'day'}).status,'already-checked');
  assert.equal(relationshipPairPossibilities({...a,birthTime:'10:10'},b,positions).status,'already-checked');
  assert.throws(()=>relationshipPairPossibilities(a,b,{aPosition:'minute',bPosition:'day'}),/supported position/);
+});
+
+function independentlyTimedPositions(record,position){
+ const stored=new Map();let count=0;
+ const minutes=record.birthTime?[record.birthTime]:Array.from({length:1440},(_,i)=>
+  [Math.floor(i/60),i%60].map(n=>String(n).padStart(2,'0')).join(':'));
+ for(const birthTime of minutes){
+  const instants=utcOptions(record.birthDate,birthTime,record.zone);
+  const occurrences=record.birthTime?[record.fold??'']:instants.length===2?['earlier','later']:instants.length?['']:[];
+  for(const fold of occurrences){
+   const {stem,branch}=chart({...record,birthTime,fold}).pillars[position];
+   stored.set(stem+'/'+branch,{stem,branch});
+   count++;
+  }
+ }
+ return {count,positions:[...stored.values()]};
+}
+for(const {name,first,second,pair,totals} of [
+ {name:'a spring gap independently of a fall repeat',
+  first:{birthDate:'2024-03-10',zone:'America/New_York'},
+  second:{birthDate:'2024-11-03',zone:'America/New_York'},
+  pair:{aPosition:'hour',bPosition:'hour'},totals:[1380,1500]},
+ {name:'a solar cutover with an unsettled day',
+  first:{birthDate:'1996-03-05',dayRule:'late-rat',zone},
+  second:b,pair:{aPosition:'day',bPosition:'month'},totals:[1440,1]},
+]){
+ test('Joint structural alternatives equal entered-clock charts through '+name,()=>{
+  const left=independentlyTimedPositions(first,pair.aPosition),right=independentlyTimedPositions(second,pair.bPosition);
+  assert.deepEqual([left.count,right.count],totals);
+  const attainable=new Set();
+  for(const x of left.positions)for(const y of right.positions){
+   const row=['stem','branch'].map(axis=>natalInteractionRulesFor(axis,x[axis],y[axis])
+    .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination')
+    .map(rule=>rule.id).sort().join('+')).join('|');
+   attainable.add(row);
+  }
+  const result=relationshipPairPossibilities(first,second,pair);
+  assert.deepEqual(new Set(result.outcomes.map(ruleKey)),attainable);
+  const swap=relationshipPairPossibilities(second,first,{aPosition:pair.bPosition,bPosition:pair.aPosition});
+  assert.deepEqual(new Set(swap.outcomes.map(ruleKey)),attainable);
+ });
+}
+test('One attainable no-match pattern is different from incompatible clock coverage',()=>{
+ const unknown={birthDate:'1996-03-05',zone,dayRule:'late-rat'};
+ const noMatch=relationshipPairPossibilities(unknown,b,{aPosition:'day',bPosition:'day'});
+ assert.equal(noMatch.status,'same-pattern-for-all');
+ assert.deepEqual(noMatch.existing,{stem:'withheld',branch:'withheld'});
+ assert.deepEqual(noMatch.outcomes,[{stem:[],branch:[]}]);
+ const incompatible=relationshipPairPossibilities({...a,birthLongitude:0},b,positions);
+ assert.equal(incompatible.status,'clock-coverage-unavailable');
+ assert.deepEqual(incompatible.outcomes,[]);
 });
