@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewCandidateDates} from './date-review.mjs';
+import {ilunFor} from './index.mjs';
 const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const one=(date,extra={})=>({start:date,end:date,...extra});
 
@@ -50,4 +51,18 @@ test('Invalid or oversize ranges are rejected and the ephemeris edge stays expli
  assert.throws(()=>reviewCandidateDates(birth,one('2024-03-04',{zone:'Mars/Olympus'})),/time zone/);
  const r=reviewCandidateDates(birth,one('1901-01-01'));
  assert.equal(r.rows[0].reason,'solar-cycle-range');
+});
+
+test('Outside a solar cycle keep exact day and schedule comparisons without inventing year or month',()=>{
+ const opts={start:'1901-02-04',end:'1901-02-05',time:'12:00'};
+ const [partial,full]=reviewCandidateDates(birth,opts).rows;
+ assert.equal(partial.status,'partial-timing');
+ assert.deepEqual(partial.layers.ilun.pillar,ilunFor(opts.start,opts.time,'Asia/Seoul').pillar);
+ assert.equal(partial.saju.day.pillar.pillar,partial.layers.ilun.pillar.pillar);
+ assert.equal(partial.saju.year,null);assert.equal(partial.saju.month,null);
+ assert.equal(full.status,'reviewed');assert.ok(full.saju.year&&full.saju.month);
+ const practical=reviewCandidateDates(null,opts);
+ assert.equal(practical.rows[0].saju,undefined);
+ assert.equal(practical.rows[0].status,'reviewed');
+ assert.deepEqual(partial.fit,practical.rows[0].fit);
 });

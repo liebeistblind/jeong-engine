@@ -3352,7 +3352,7 @@ const dateReviewReasons={
  availability:'Outside your chosen days of the week.',
  'clock-gap':'This local clock time did not occur. Choose another time.',
  'clock-ambiguous':'This local time occurred twice. Choose earlier or later.',
- 'solar-cycle-range':'Annual and monthly overlays are outside the supported range.',
+ 'solar-cycle-range':'The annual and solar-month overlays are outside the supported range. The day comparison and scheduling checks are still available.',
 };
 const weekdayName=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
@@ -3632,7 +3632,8 @@ function dateSajuReading(value,clock){
  for(const [key,label] of [['month','Solar month'],['year','Solar year']]){
   const row=value[key],context=node('section');
   context.dataset.dateSolarContext=key;
-  context.append(node('h5',label+': '+row.pillar.pillar),dateSajuRoleList(row));
+  context.append(node('h5',label+': '+(row?.pillar.pillar??'Not available')),
+   row?dateSajuRoleList(row):node('p','Outside the supported solar-cycle range.','marker-lens'));
   dates.append(context);
  }
  box.append(dates);return box;
@@ -3651,11 +3652,13 @@ dateReviewForm.addEventListener('submit',event=>{
   const r=reviewCandidateDates(a,opts);
   const clock=r.clock;
   const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
+  const partial=r.rows.filter(row=>row.status==='partial-timing').length;
   const personal=r.mode==='with-birth-evidence',dedicated=toolView==='date-selection';
   dateReviewStatus.textContent=reviewed+' of '+r.rows.length+' dates checked at '+clock.reference+
    (clock.timeMode==='local-noon'?' (local noon)':'')+' in '+clock.zone+'. '+
    (personal?'Day boundary: '+(clock.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.':
-    'Schedule checks only; no birth chart is attached.');
+    'Schedule checks only; no birth chart is attached.')+
+   (partial?' '+partial+' additional '+(partial===1?'date has':'dates have')+' day and schedule checks only.':'');
   const prompt=node('aside',null,'hidden-card');
   prompt.append(node('h3',r.purpose.label),node('p',r.purpose.question));
   const checks=node('ul');for(const item of r.purpose.checklist)checks.append(node('li',item));
@@ -3675,8 +3678,8 @@ dateReviewForm.addEventListener('submit',event=>{
    if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
-   if(row.status==='reviewed'){detail.open=first;first=false;}
-   if(row.status==='reviewed'&&row.layers){
+   if(row.status==='reviewed'||row.status==='partial-timing'){detail.open=first;first=false;}
+   if(row.layers){
     const tradition=node('details',null,'tg-trace');
     tradition.append(node('summary','Traditional timing evidence'),
      node('p','Reference: '+row.utc.replace('T',' ').replace('.000Z',' UTC')+

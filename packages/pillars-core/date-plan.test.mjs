@@ -89,7 +89,7 @@ test('A duration requirement remains practical outside the traditional solar ran
  for(const row of [enough,short]){
   assert.equal(row.reason,'solar-cycle-range');
   assert.equal(row.window.elapsedMinutes,120);
-  assert.equal(row.layers,null);
+  assert.deepEqual(Object.keys(row.layers),['ilun']);
  }
  assert.equal(enough.fit.status,'possible');
  assert.equal(short.fit.status,'outside-plan');

@@ -1,4 +1,4 @@
-import {chart,civilClockAt,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
+import {chart,civilClockAt,ilunFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
 
@@ -88,22 +88,23 @@ export function reviewCandidateDates(birth,options={}){
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   if(!reading)return {...dated,status:'reviewed'};
+  const readLevel=(level,pillar)=>{
+   const positions=timingPeriodEvidenceFor(reading,pillar),roleTrace=timingRoleTrace(reading,pillar);
+   return {layer:{pillar,evidence:positions[position]},outlook:timingOutlookForLayer(level,{pillar,positions,roleTrace,status:'at-candidate'})};
+  };
   let timing;
   try{timing=timingAt({date,time,zone,dayRule,fold});}
   catch(error){
    if(error.message!=='Year and month overlays are unavailable outside solar-cycle years 1901 through 2099.')throw error;
-   return {...dated,status:'unavailable',reason:'solar-cycle-range',window:compareDateWindow(date,clock,null,window)};
+   const {layer,outlook}=readLevel('ilun',ilunFor(date,time,zone,dayRule,fold).pillar);
+   return {...dated,status:'partial-timing',reason:'solar-cycle-range',
+    layers:{ilun:layer},saju:{day:outlook,month:null,year:null},window:compareDateWindow(date,clock,null,window)};
   }
-  const evidence=Object.fromEntries(['seun','wolun','ilun'].map(level=>[level,
-   timingPeriodEvidenceFor(reading,timing[level].pillar)]));
-  const layers=Object.fromEntries(Object.entries(evidence).map(([level,rows])=>[level,{
-   pillar:timing[level].pillar,evidence:rows[position],
-  }]));
-  const reviewFor=level=>{
-   const pillar=timing[level].pillar,roleTrace=timingRoleTrace(reading,pillar);
-   return timingOutlookForLayer(level,{pillar,positions:evidence[level],roleTrace,status:'at-candidate'});
-  };
-  const saju={day:reviewFor('ilun'),month:reviewFor('wolun'),year:reviewFor('seun')};
+  const layers={},saju={};
+  for(const [level,key] of [['seun','year'],['wolun','month'],['ilun','day']]){
+   const {layer,outlook}=readLevel(level,timing[level].pillar);
+   layers[level]=layer;saju[key]=outlook;
+  }
   return {...dated,status:'reviewed',layers,saju,window:compareDateWindow(date,clock,timing,window)};
  });
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
