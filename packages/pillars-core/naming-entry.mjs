@@ -115,6 +115,25 @@ function renderNamingBirthChart(){
  shown.append(el('p','Date used: '+birthRecord.date+(birthRecord.lunar?' (Gregorian equivalent of the entered Korean lunar date)':' (Gregorian)')),
   el('p','Birth clock: '+when),el('p','Time zone: '+birthRecord.zone+'; day boundary: '+(birthRecord.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.'));
  record.append(shown);chartResult.append(record);
+ chartResult.append(renderPreNamePhaseEvidence(natal));
+}
+function renderPreNamePhaseEvidence(context){
+ const panel=details('See the chart’s Five-Phase evidence');
+ panel.id='naming-pre-name-phases';
+ panel.append(el('p','These counts describe confirmed slots, not strengths or elements to add.'));
+ const items=el('ul');
+ for(const phase of phases){
+  const visible=context.visibleLocations[phase].length;
+  const hidden=context.hiddenLocations[phase].length;
+  const item=el('li');
+  item.dataset.chartPhase=phase;
+  item.append(el('strong',phase+': '),el('span',visible+' visible; '+hidden+' in checked hidden-stem slots.'));
+  items.append(item);
+ }
+ panel.append(items,el('p',context.hiddenPositionsChecked+' of 4 branch rosters checked.'));
+ if(context.status==='partial')panel.append(el('p','Unconfirmed signs are not counted. Zero here does not prove a phase is absent.'));
+ panel.append(showNamingBirthBasis(context,{beforeName:true}));
+ return panel;
 }
 birthForm.addEventListener('submit',event=>{
  event.preventDefault();
@@ -316,8 +335,10 @@ function describeNamingLink(name,anchor,relation){
  if(!relation||!anchor)return 'Not compared; one phase is not confirmed.';
  return phaseDirection({phase:name},{phase:anchor.phase},relation);
 }
-function showNamingBirthBasis(view){
- const evidence=el('details');evidence.className='tg-trace';evidence.dataset.namingBirthBasis='';
+function showNamingBirthBasis(view,{beforeName=false}={}){
+ const evidence=el('details');evidence.className='tg-trace';
+ if(beforeName)evidence.dataset.namingChartBasis='';
+ else evidence.dataset.namingBirthBasis='';
  evidence.append(el('summary','How the Month relates to the Day Stem'));
  const basis=view.birthBasis;
  if(basis.monthToDay)evidence.append(el('p','Month Branch compared with Day Stem: '+describeNamingLink(view.monthBranch.phase,view.dayStem,basis.monthToDay)));
