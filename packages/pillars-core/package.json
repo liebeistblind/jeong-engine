@@ -8,7 +8,8 @@
     ".": "./index.mjs",
     "./timing-analysis": "./timing-analysis.mjs",
     "./relationship-analysis": "./relationship-analysis.mjs",
-    "./date-review": "./date-review.mjs"
+    "./date-review": "./date-review.mjs",
+    "./naming-review": "./naming-review.mjs"
   },
   "scripts": {
     "test": "node --test",
