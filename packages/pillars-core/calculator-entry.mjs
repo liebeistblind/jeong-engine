@@ -3290,10 +3290,11 @@ function loadWorkedCalendarExample(){
  form.elements.dayRule.value='midnight';
  form.elements.fold.value='';
  form.elements.birthLongitude.value='';
- const cue=node('p','Worked 2027 calendar example loaded. You can edit these sample inputs.','marker-lens');
+ const dayStudy=example.lesson==='day-pillar-studies';
+ const cue=node('p',dayStudy?'Day Pillar study example loaded. You can edit these sample inputs.':'Worked 2027 calendar example loaded. You can edit these sample inputs.','marker-lens');
  cue.id='worked-calendar-example';
  const link=node('a','Return to the comparison','theory-link');
- link.href='seun.html#korean-new-year-2027';
+ link.href=dayStudy?'day-pillar-studies.html#gap-in-two-months':'seun.html#korean-new-year-2027';
  cue.append(' ',link);
  form.prepend(cue);
  form.addEventListener('input',()=>{cue.hidden=true;},{once:true});
