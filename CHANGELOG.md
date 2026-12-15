@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.123.0 - Compare what each chart and clock actually shows
+
+- Timing separates the nominal Ilun boundary from the observed local clock change. At a repeated midnight, it can show an earlier brief day-pillar interval and a later re-entry without collapsing them or assuming a continuous interval. A skipped midnight is identified separately from the first actual change.
+- Relationship compares the same observed cue from each person's own Day Stem. It distinguishes a matching role with different evidence from a shared Five-Phase relation with different roles. If one person's active Daeun is not established, their side is withheld without losing the other person's result.
+- Date selection compares the day pillars that actually occur inside each booked window. Different starting day pillars can still share a day pillar during the windows. An excluded finish or unresolved civil time does not add evidence to the comparison.
+- Experimental Naming keeps confirmed birth evidence separate from what varies without a recorded hour. An applicable name phase can appear visibly, in hidden stems only, or not at all in separate feasible charts. The examples do not select a chart or rate the name.
+
 ## 0.122.0 - Keep related checks on the same chart and clock
 
 - Timing compares the active Daeun with Seun and Wolun, visible stem to visible stem and principal hidden stem to principal hidden stem. It distinguishes a repeated Ten God from a shared Five-Phase relationship with different roles. The selected reference decade and Ilun do not enter this comparison.
