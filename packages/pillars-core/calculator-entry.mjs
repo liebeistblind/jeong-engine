@@ -2645,6 +2645,16 @@ analysisForm.addEventListener('input',()=>{
   analysisStatus.textContent='Inputs changed. Compare again to see the new result.';
  }
 });
+get('timing-use-today')?.addEventListener('click',()=>{
+ const fields=analysisForm.elements;
+ const zone=fields.observationZone.value||dailyCalendarContext?.zone||form.elements.zone.value;
+ const localDate=civilDateAt(Date.now(),zone);
+ if(fields.date.value===localDate&&analysisResults.childElementCount)return;
+ fields.date.value=localDate;
+ analysisForm.dispatchEvent(new Event('input',{bubbles:true}));
+ analysisStatus.textContent='Observation date set to '+localDate+' in '+zone+'. '+
+  (fields.time.value?'The entered time was kept.':'With no time entered, the comparison uses local noon.');
+});
 analysisForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetTimingAnalysis();

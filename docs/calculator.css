@@ -128,5 +128,5 @@
  [data-tool-view="timing"] #ilun-layer .birth-date-pair{grid-template-columns:minmax(0,1fr)}
  [data-tool-view="timing"] #ilun-layer .birth-date-pair dt{overflow-wrap:anywhere}
 }
-#relationship-form #relationship-swap{background:transparent;border-color:var(--rule);color:var(--moss)}
+:is(#relationship-form #relationship-swap,#layered-timing-form #timing-use-today){background:transparent;border-color:var(--rule);color:var(--moss)}
 #relationship-form #relationship-swap:disabled{opacity:.55;cursor:not-allowed}

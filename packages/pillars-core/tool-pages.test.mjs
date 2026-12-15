@@ -55,3 +55,9 @@ test('Timing offers a distinct optional practice reading without filling or repl
  assert.match(timing,/<a class="theory-link" href="timing[.]html\?example=timing-annual-roles#layered-timing-panel" target="_blank" rel="noopener">Open a practice reading<\/a>/);
  for(const other of [relationship,dates])assert.doesNotMatch(other,/id="timing-practice-entry"/);
 });
+test('Only the dedicated Timing route offers a manual local-today date control',async()=>{
+ const docs=new URL('../../docs/',import.meta.url);
+ const {relationship,timing,'date-selection':dates}=await buildToolPages(docs,{write:false});
+ assert.match(timing,/<button type="button" id="timing-use-today">Use today's date<\/button>/);
+ for(const other of [relationship,dates])assert.doesNotMatch(other,/id="timing-use-today"/);
+});
