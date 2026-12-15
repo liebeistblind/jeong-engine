@@ -35,8 +35,8 @@ function dayCycleLink(stem,branch){
  const reference=dayPillarReferenceFor(stem,branch);
  if(!reference)return null;
  const link=node('a','Cycle '+reference.ordinal+'/60','day-cycle-link');
- link.href='day-pillar-studies.html#sixty-cycle';
- link.setAttribute('aria-label',reference.pillar+', pair '+reference.ordinal+' of 60: how the cycle works');
+ link.href='day-pillar-directory.html#'+reference.id;
+ link.setAttribute('aria-label',reference.pillar+', pair '+reference.ordinal+' of 60: open its directory entry');
  return link;
 }
 function card(key,p){
