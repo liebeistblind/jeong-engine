@@ -1,3 +1,4 @@
+import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {chart,daeunPeriodAtAge,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,tenGodFor,timingAt} from './index.mjs';
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
@@ -407,18 +408,29 @@ function relationshipPeriodContext(axis,position,natal,other,ruleId,period){
 // An explicit direction is independent for each person. No reference decade is
 // substituted for a missing direction, an unconfirmed birth clock, or a date
 // outside the person's modeled periods.
-function relationshipDaeunAt(birth,direction,utc){
- const withheld=status=>({status,direction:direction||null,order:null,pillar:null,window:null});
- if(!direction)return withheld('direction-not-selected');
- if(!birth.birthTime)return withheld('birth-time-required');
- const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth;
- const reading=chart({birthDate,birthTime,zone,dayRule,fold,birthLongitude,daeunDirection:direction});
+function relationshipDaeunAt(birth,requested,utc){
+ const birthRule=requested==='birth-rule';
+ let direction=birthRule?null:requested||null, basis=null;
+ const detail=()=>basis?{directionBasis:basis}:{};
+ const withheld=status=>({status,direction,order:null,pillar:null,window:null,...detail()});
+ if(!requested)return withheld('direction-not-selected');
+ const {birthDate,birthTime,zone,dayRule,fold,birthLongitude,daeunSex}=birth;
+ if(!birthTime&&!birthRule)return withheld('birth-time-required');
+ if(birthRule)requireDaeunBirthRuleSex(daeunSex);
+ const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
+ const reading=chart({...input,...(birthRule?{daeunSex}:{daeunDirection:requested})});
+ if(birthRule){
+  basis=daeunBirthRuleBasis(reading,daeunSex);
+  direction=basis.direction;
+  if(!direction)return withheld('birth-rule-unresolved');
+ }
  const birthUtc=Date.parse(reading.birthClock?.utc);
  if(!Number.isFinite(birthUtc))return withheld('birth-time-required');
  const age=(Date.parse(utc)-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
  if(age<0)return withheld('before-birth');
  const period=daeunPeriodAtAge(reading.daeun,age);
- return period.status==='active'?{...period,direction,window:modeledDaeunCalendarWindow(period,birthUtc)}:withheld(period.status);
+ return period.status==='active'?
+  {...period,direction,window:modeledDaeunCalendarWindow(period,birthUtc),...detail()}:withheld(period.status);
 }
 
 
@@ -468,7 +480,7 @@ function relationshipObservedCueRoles(axis,original,observed){
  */
 export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axis,ruleId,observation,daeunDirections}={}){
  const aDirection=daeunDirections?.a??'',bDirection=daeunDirections?.b??'';
- if (![aDirection,bDirection].every(direction=>['','forward','reverse'].includes(direction)))throw RangeError('Choose a valid Daeun direction for each chart.');
+ if (![aDirection,bDirection].every(direction=>['','forward','reverse','birth-rule'].includes(direction)))throw RangeError('Choose a valid Daeun direction for each chart.');
  const positions=['year','month','day','hour'];
  if(!positions.includes(aPosition)||!positions.includes(bPosition)||!['stem','branch'].includes(axis)||
   typeof ruleId!=='string'||!ruleId)throw RangeError('Select a rule and its two birth positions.');
@@ -490,7 +502,8 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
  if(daeunDirections){
   const a=relationshipDaeunAt(birthA,aDirection,timing.observationUtc);
   const b=relationshipDaeunAt(birthB,bDirection,timing.observationUtc);
-  const meta=({status,direction,order,pillar,window})=>({status,direction,order,pillar:pillar?.pillar??null,window});
+  const meta=({status,direction,order,pillar,window,directionBasis})=>({status,direction,order,pillar:pillar?.pillar??null,window,
+   ...(directionBasis?{directionBasis}:{})});
   layers.daeun={periods:{a:meta(a),b:meta(b)},
    a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,a.pillar?a:null),
    b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,b.pillar?b:null)};
