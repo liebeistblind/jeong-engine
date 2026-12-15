@@ -113,6 +113,18 @@ function pair(stem,branch){
   const polarity=i=>i%2===0?'Yang':'Yin';
   return {pillar:s+' '+b,characters:sh+bh,stem:s,branch:b,stemElement:p,branchElement:q,stemPolarity:polarity(stem),branchPolarity:polarity(branch)};
 }
+/**
+ * Look up one real Day Pillar in the sixty-pair cycle, independently of chart interpretation.
+ * Only matching-polarity stem/branch pairs occur; null is not an inferred lower match.
+ */
+export function dayPillarReferenceFor(stem,branch){
+ const s=STEMS.findIndex(([name])=>stem===name),b=BRANCHES.findIndex(([name])=>branch===name);
+ if(s<0||b<0||s%2!==b%2)return null;
+ // Each possible stem occurs every ten positions; only one of its six branches matches.
+ const index=s+10*mod((s-b)/2,6);
+ const ordinal=index+1;
+ return {id:'day-pair-'+String(ordinal).padStart(2,'0'),ordinal,...pair(s,b)};
+}
 function monthPillarForTerm({cycleYear,index}){
  const stem=mod(cycleYear-4,10);
  return pair(mod((stem%5)*2+2+index,10),mod(2+index,12));
