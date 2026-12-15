@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.125.0 - Keep simultaneous evidence on the same chart
+
+- Timing lists alternative observed periods that can supply the same missing branch without counting it twice. A two-date comparison checks whether both readings can hold in the same possible birth chart, rather than combining evidence from incompatible birth times.
+- Relationship separates exact matches in the same timing level from matches in different levels at a shared observation. Unchecked periods stay visible, and two Daeun matches can still come from different personal decades.
+- Date Selection measures elapsed Seun and Wolun segments inside reviewed windows. One solar transition can divide both scales without doubling the scheduled time; unresolved clocks or unsupported dates stay unchecked.
+- Experimental Naming tests whether the recorded name phases appear together in a single possible birth chart. Sound and chosen meaning remain separate.
+
 ## 0.124.0 - Trace what changes between two observations
 
 - Timing checks day-pillar changes inside a short interval when both observation clocks are entered. Matching first and last signs no longer hide a return to the previous day and a later re-entry. This is separate from the boundaries witnessed near either endpoint.
