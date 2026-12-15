@@ -3789,6 +3789,19 @@ form.addEventListener('submit',event=>{
  }
  if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
 });
+if(toolView==='relationship'||toolView==='timing'){
+ form.addEventListener('input',()=>{
+  if(!dailyCalendarContext?.chartInput)return;
+  dailyCalendarContext=null;
+  if(toolView==='relationship'){
+   resetRelationship();
+   get('relationship-chart-a').textContent='Chart A was edited. Calculate it again before comparing.';
+  }else{
+   resetTimingAnalysis();
+   analysisStatus.textContent='Birth details changed. Calculate the birth chart again before comparing timing.';
+  }
+ });
+}
 if(toolView==='date-selection'){
  form.addEventListener('input',()=>{
   const needsUpdate=!!dailyCalendarContext?.chartInput||!!get('birth-date').value.trim();
