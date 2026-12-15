@@ -52,3 +52,23 @@ export function reviewNamingParts(parts){
  return {profile:NAMING_REVIEW_PROFILE,experimental:true,
   sounds:{entries:sounds,adjacent:adjacent(sounds)},meanings:{entries:meanings,adjacent:adjacent(meanings)}};
 }
+
+/** Compare independently declared pronunciations without selecting a canonical one. */
+export function compareNamingPronunciations(parts,pronunciations){
+ if(!Array.isArray(parts)||parts.some(part=>Object.hasOwn(part??{},'onsets')))
+  throw TypeError('Declare the name parts and meanings separately from their pronunciations.');
+ if(!Array.isArray(pronunciations)||pronunciations.length<2||pronunciations.length>8||
+    pronunciations.some(row=>!Array.isArray(row)||row.length!==parts.length||
+     row.some(onsets=>!Array.isArray(onsets))))
+  throw RangeError('Give two to eight spoken alternatives, each with a syllable list for every part.');
+ const meanings=reviewNamingParts(parts).meanings;
+ const variants=pronunciations.map(row=>reviewNamingParts(parts.map((part,i)=>({kind:part.kind,onsets:row[i]}))).sounds);
+ const byBoundary=variants.map(sound=>sound.adjacent.filter(edge=>edge.acrossNameParts));
+ const boundaries=parts.slice(1).map((part,i)=>{
+  const relations=byBoundary.map(edges=>edges[i].relation);
+  const known=[...new Set(relations.filter(relation=>relation!=='unresolved'))];
+  const status=known.length>1?'differs':relations.includes('unresolved')?'unresolved':'stable';
+  return {fromPart:i,toPart:i+1,status,stableRelation:status==='stable'?known[0]:null,relations};
+ });
+ return {profile:NAMING_REVIEW_PROFILE,experimental:true,meanings,variants,boundaries};
+}

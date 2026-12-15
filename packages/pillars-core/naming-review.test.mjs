@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {namingPhaseRelation,reviewDeclaredOnset,reviewNamingParts} from './naming-review.mjs';
+import {compareNamingPronunciations,namingPhaseRelation,reviewDeclaredOnset,reviewNamingParts} from './naming-review.mjs';
 
 test('Declared pronunciation, not English spelling, selects the deliberately limited onset map',()=>{
  assert.deepEqual(reviewDeclaredOnset('ɡ'),{status:'classified',symbol:'ɡ',family:'velar stops',phase:'Wood'});
@@ -37,4 +37,21 @@ test('An unrecorded onset or meaning interrupts the adjacent trace and name boun
  assert.deepEqual(r.sounds.entries.slice(0,2).map(x=>x.phase),['Water','Metal']);
  assert.equal(namingPhaseRelation('Metal','Wood'),'forward-restraint');
  assert.equal(r.experimental,true);
+});
+
+test('Pronunciation alternatives compare the same part boundaries without aligning different syllable counts',()=>{
+ const parts=[{kind:'given',meaning:{label:'a shared garden',phase:'Wood'}},{kind:'family'}];
+ const same=compareNamingPronunciations(parts,[[['k'],['m']],[['s','g'],['m']]]);
+ assert.equal(same.experimental,true);
+ assert.deepEqual(same.boundaries,[{fromPart:0,toPart:1,status:'stable',stableRelation:'forward-restraint',
+  relations:['forward-restraint','forward-restraint']}]);
+ assert.equal(same.variants[1].entries.length,3);
+ assert.equal(same.meanings.entries[0].phase,'Wood');
+ const contrast=compareNamingPronunciations(parts,[[['k'],['m']],[['s'],['m']],[[''],['m']]]);
+ assert.equal(contrast.boundaries[0].status,'differs');
+ assert.deepEqual(contrast.boundaries[0].relations,['forward-restraint','reverse-generation','unresolved']);
+ assert.equal(contrast.boundaries[0].stableRelation,null);
+ const unresolved=compareNamingPronunciations(parts,[[['k'],['m']],[[null],['m']]]);
+ assert.equal(unresolved.boundaries[0].status,'unresolved');
+ assert.throws(()=>compareNamingPronunciations(parts,[[['k']],[['m']]]),/every part/);
 });
