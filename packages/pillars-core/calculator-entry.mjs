@@ -3531,6 +3531,34 @@ function renderContextualRoleChanges(view){
  return panel;
 }
 
+function renderRetainedTimingRoutes(view){
+ if(view?.status!=='checked')return null;
+ const groups=view.groups.filter(group=>group.routesInSameCandidate?.length===1&&
+  group.routesInSameCandidate[0].retained.length&&group.routesInSameCandidate[0].status!=='same-checked-assignments');
+ if(!groups.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.retainedTimingRoutes='';
+ details.append(node('summary','Which routes still hold on both dates?'),
+  node('p','A branch group can remain supported even when an alternative route changes. A period that was not checked does not make a route disappear.','marker-lens'));
+ for(const group of groups){
+  const row=group.routesInSameCandidate[0],section=node('section');
+  section.dataset.retainedTimingGroup=group.signs.join('/');
+  const heading=node('h5'),link=node('a',group.label,'theory-link');
+  link.href='natal-interactions.html#'+group.id;
+  heading.append(link,' ('+group.signs.join(' / ')+')');section.append(heading);
+  const labels={retained:'Checked at both observations',beforeOnly:'Checked only at the first observation',afterOnly:'Checked only at the later observation',
+   beforeUnresolved:'Checked first; later comparison incomplete',afterUnresolved:'Checked later; first comparison incomplete'};
+  const list=node('ul');
+  for(const [kind,label] of Object.entries(labels))for(const route of row[kind]){
+   const item=node('li',label+': '+route.map(({level,sign})=>timingLabels[level]+' '+sign).join(' + '));
+   item.dataset.retainedTimingRoute=kind;list.append(item);
+  }
+  section.append(list);details.append(section);
+ }
+ const guide=node('a','See a group with a retained route','theory-link');
+ guide.href='wolun.html#retained-branch-route';details.append(guide);
+ return details;
+}
+
 function renderSharedBirthRouteChecks(view){
  if(view?.status!=='checked')return null;
  const groups=view.groups.filter(group=>group.jointCoverage.eachButSeparate);
@@ -3724,6 +3752,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(branchGroups)structural.append(branchGroups);
    const sharedBirthRoutes=renderSharedBirthRouteChecks(view.branchRoutesAcrossObservations);
    if(sharedBirthRoutes)structural.append(sharedBirthRoutes);
+   const retainedRoutes=birth.birthTime?renderRetainedTimingRoutes(view.branchRoutesAcrossObservations):null;
+   if(retainedRoutes)structural.append(retainedRoutes);
    results.append(themes,structural);
   }catch(error){status.textContent=error.message;}
  });
