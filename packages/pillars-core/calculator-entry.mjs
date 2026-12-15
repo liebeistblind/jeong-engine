@@ -3672,7 +3672,27 @@ function datePlanSummary(r){
  }
  if(!preferred.length&&!available.length){
   const next=r.rows.find(row=>dateShortlistLane(row)==='confirm-clock')??r.rows[0];
-  const extra=next.fit.needs[0]?.text??dateShortlistLabel(next)+'.';
+  const issue=next.fit.needs[0]?.id??dateShortlistLane(next);
+  const extra=({
+   availability:'The weekday settings rule out this start.',
+   'availability-end-date':'The weekday settings rule out part of this overnight window.',
+   'availability-rollback-date':'The weekday settings rule out the date reached when the clock moves back.',
+   'unavailable-date':'This start is on a blocked date.',
+   'unavailable-end-date':'The window continues into a blocked date.',
+   'unavailable-rollback-date':'The clock moves back into a blocked date.',
+   readiness:'The start is before your earliest ready date.',
+   'readiness-before-time':'The start is before your earliest ready time.',
+   'duration-short':'The window is shorter than your required duration.',
+   'clock-gap':'Try another start time around this clock change.',
+   'clock-ambiguous':'Choose which occurrence of the repeated start you mean.',
+   'end-clock-gap':'Try another finish time around this clock change.',
+   'end-clock-ambiguous':'Choose which occurrence of the repeated finish you mean.',
+   'clock-order':'Resolve the clock settings so the finish is after the start.',
+   'end-date-range':'The finish is beyond the supported dates.',
+   'viewer-start':'Check the second time zone at the start.',
+   'viewer-end':'Check the second time zone at the finish.',
+   'viewer-both':'Check both endpoints in the second time zone.',
+  })[issue]??'Open the day to see the scheduling check that did not pass.';
   const line=node('p','No workable date under the current settings. ','marker-lens');
   line.dataset.datePlanFirstBlockingCheck=next.date;
   const link=node('a','Check '+next.date,'theory-link');link.href='#date-plan-'+next.date;
