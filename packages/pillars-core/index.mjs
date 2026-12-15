@@ -488,9 +488,7 @@ export function daeunPeriodsAtAge(comparison,ageYears){
  }
  return {ageYears,status:'compared',forward:daeunPeriodAtAge(comparison.forward,ageYears),reverse:daeunPeriodAtAge(comparison.reverse,ageYears)};
 }
-/** Enumerate distinct outcomes at one observation; never assign a birth time or exact age. */
-export function daeunObservationPossibilities(birth,observationUtc,direction){
- if(!['forward','reverse'].includes(direction))fail('Choose one Daeun direction.');
+function unknownDaeunObservation(birth,observationUtc){
  const {birthDate,birthTime='',zone='Asia/Seoul',birthLongitude}=birth??{};
  if(birthTime)return null;
  readCivil(birthDate);
@@ -498,46 +496,80 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
  parseBirthLongitude(birthLongitude);
  const at=typeof observationUtc==='string'?Date.parse(observationUtc):NaN;
  if(!Number.isFinite(at)||new Date(at).toISOString()!==observationUtc)fail('Use an exact UTC observation instant.');
- const step=direction==='forward'?1:-1;
- const sequences=new Map(),rows=new Map();
+ return {birthDate,zone,at};
+}
+
+function walkDaeunBirthMinutes({birthDate,zone,at},directions,read){
+ const cache=new Map();
  let solar,occurrences=0;
  for(let minute=0;minute<1440;minute++){
   const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
   for(const birthUtc of utcOptions(birthDate,time,zone)){
-   // Repeated wall labels may switch between two distinct solar intervals.
+   // Repeated wall labels may land in distinct solar intervals.
    if(!solar||birthUtc<solar.prev.at||birthUtc>=solar.next.at)solar=around(birthUtc);
-   let anchor=sequences.get(solar.prev.at);
+   let anchor=cache.get(solar.prev.at);
    if(!anchor){
     const month=monthPillarForTerm(solar.prev);
-    anchor={month:month.pillar,sequence:daeunPillarsFrom(month,step)};
-    sequences.set(solar.prev.at,anchor);
+    anchor={month:month.pillar,sequences:Object.fromEntries(directions.map(direction=>
+     [direction,daeunPillarsFrom(month,direction==='forward'?1:-1)]))};
+    cache.set(solar.prev.at,anchor);
    }
    const age=(at-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
-   const term=step===1?solar.next:solar.prev;
-   const modeled=age<0?{status:'before-birth',order:null,pillar:null}:
-    daeunPeriodAtAge({periods:daeunAgeTrack(anchor.sequence,daeunStartAge(term,birthUtc))},age);
-   const key=[anchor.month,modeled.status,modeled.order,modeled.pillar?.pillar].join('|');
-   let row=rows.get(key);
-   if(!row){
-    row={month:anchor.month,status:modeled.status,order:modeled.order,pillar:modeled.pillar?.pillar??null,windowLimits:null};
-    rows.set(key,row);
-   }
-   const window=modeledDaeunCalendarWindow(modeled,birthUtc);
-   if(window){
-    // Each bound retains both dates of one period from one compatible clock.
-    const pair={startUtc:window.startUtc,endExclusiveUtc:window.endExclusiveUtc};
-    const limits=row.windowLimits??(row.windowLimits={earliest:pair,latest:pair});
-    if(pair.startUtc<limits.earliest.startUtc)limits.earliest=pair;
-    if(pair.startUtc>limits.latest.startUtc)limits.latest=pair;
-   }
-   occurrences++;
+   const values=Object.fromEntries(directions.map(direction=>{
+    const term=direction==='forward'?solar.next:solar.prev;
+    const modeled=age<0?{status:'before-birth',order:null,pillar:null}:
+     daeunPeriodAtAge({periods:daeunAgeTrack(anchor.sequences[direction],daeunStartAge(term,birthUtc))},age);
+    return [direction,{modeled,status:modeled.status,order:modeled.order,pillar:modeled.pillar?.pillar??null}];
+   }));
+   read(anchor.month,values,birthUtc);occurrences++;
   }
  }
+ return occurrences;
+}
+
+/** Enumerate distinct outcomes at one observation; never assign a birth time or exact age. */
+export function daeunObservationPossibilities(birth,observationUtc,direction){
+ if(!['forward','reverse'].includes(direction))fail('Choose one Daeun direction.');
+ const input=unknownDaeunObservation(birth,observationUtc);
+ if(!input)return null;
+ const rows=new Map();
+ const occurrences=walkDaeunBirthMinutes(input,[direction],(month,values,birthUtc)=>{
+  const {modeled,status,order,pillar}=values[direction];
+  const key=[month,status,order,pillar].join('|');
+  let row=rows.get(key);
+  if(!row){
+   row={month,status,order,pillar,windowLimits:null};rows.set(key,row);
+  }
+  const window=modeledDaeunCalendarWindow(modeled,birthUtc);
+  if(window){
+   // Each bound retains both dates of one period from one compatible clock.
+   const pair={startUtc:window.startUtc,endExclusiveUtc:window.endExclusiveUtc};
+   const limits=row.windowLimits??(row.windowLimits={earliest:pair,latest:pair});
+   if(pair.startUtc<limits.earliest.startUtc)limits.earliest=pair;
+   if(pair.startUtc>limits.latest.startUtc)limits.latest=pair;
+  }
+ });
  const rank=['before-birth','before-first','active','after-coverage'];
  const options=[...rows.values()].sort((a,b)=>rank.indexOf(a.status)-rank.indexOf(b.status)||
   (a.order??0)-(b.order??0)||a.month.localeCompare(b.month));
  return {profile:DAEUN_PROFILE,direction,observationUtc,occurrences,options,
   status:options.length===0?'no-supported-clock':options.length===1?'same-modeled-outcome':'multiple-modeled-outcomes'};
+}
+
+/** Keep both directional results from the same possible birth instant. */
+export function compareDaeunDirectionsAtObservation(birth,observationUtc){
+ const input=unknownDaeunObservation(birth,observationUtc);
+ if(!input)return null;
+ const options=new Map();
+ walkDaeunBirthMinutes(input,['forward','reverse'],(month,values)=>{
+  const sides=Object.fromEntries(Object.entries(values).map(([side,{status,order,pillar}])=>[side,{status,order,pillar}]));
+  const row={month,...sides};
+  const key=JSON.stringify(row);
+  if(!options.has(key))options.set(key,row);
+ });
+ const possible=[...options.values()];
+ return {profile:DAEUN_PROFILE,observationUtc,options:possible,
+  status:possible.length===0?'no-supported-clock':possible.length===1?'same-modeled-outcome':'multiple-modeled-outcomes'};
 }
 
 export const SEUN_PROFILE='kr-seun-ipchun-year-overlay@1';

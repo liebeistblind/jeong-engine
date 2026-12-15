@@ -1,4 +1,4 @@
-import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
+import { chart,birthHourPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,chartAtDaeunYear } from './index.mjs';
 import {dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities} from './relationship-analysis.mjs';
@@ -2848,6 +2848,22 @@ function renderDaeunClockOptions(birth,observationUtc,direction){
    example.href='daeun.html#unknown-clock-observation';
    const guide=node('p');guide.append(example);
    content.append(list,node('p','The selected Daeun reference remains separate. This check does not choose a birth time or change the other timing layers.','marker-lens'),guide);
+   const compare=node('details',null,'tg-trace');compare.dataset.daeunJointDirections='';
+   compare.append(node('summary','Compare both directions for the same possible clock'));
+   compare.addEventListener('toggle',()=>{
+    if(!compare.open||compare.childElementCount>1)return;
+    const results=compareDaeunDirectionsAtObservation(birth,observationUtc);
+    compare.append(node('p','Each row keeps forward and reverse together from one compatible birth instant. It does not choose a direction, birth time, or weight.','marker-lens'));
+    const choices=node('ul');
+    const describe=side=>side.status==='active'?'Period '+side.order+' ('+side.pillar+')':labels[side.status];
+    for(const row of results.options){
+     const item=node('li','Natal month '+row.month+': Forward '+describe(row.forward)+'; Reverse '+describe(row.reverse)+'.');
+     item.dataset.daeunJointDirectionPair='';choices.append(item);
+    }
+    compare.append(choices);
+   });
+   content.append(compare);
+
   }catch{
    content.append(node('p','The possible Daeun periods could not be checked for this observation.','marker-lens'));
   }

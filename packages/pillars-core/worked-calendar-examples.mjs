@@ -47,6 +47,7 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
  ['timing-ilun-pairs-before',midnightPair('2026-06-03','23:59')],
  ['timing-ilun-pairs-at',midnightPair('2026-06-04','00:00')],
  ['timing-daeun-unknown-march',daeunUnknownClock('2024-03-10')],
+ ['timing-daeun-ipchun-joint',Object.freeze({...daeunUnknownClock('2049-07-04'),birthDate:'2027-02-04'})],
  ['timing-daeun-unknown-july',daeunUnknownClock('2024-07-18')],
  ['timing-unknown-hour-counts',Object.freeze({...mixedCues,birthTime:'',lesson:'ilun-possible-totals'})],
  ['timing-retained-trio-before',retainedTrio('2024-02-15')],
