@@ -1108,7 +1108,18 @@ export function monthRootClockPossibilitiesFor(input){
   const key=JSON.stringify([dayStem.stem,month.branch]);
   if(!groups.has(key))groups.set(key,{dayStem,month,matches:root.byPillar.month.matches});
  }
- return {...base,clockBasis,status:'conditional',options:[...groups.values()]};
+ const options=[...groups.values()];
+ const agrees=read=>new Set(options.map(read)).size===1?read(options[0]):null;
+ const agreement={
+  dayStem:agrees(row=>row.dayStem.stem),
+  monthBranch:agrees(row=>row.month.branch),
+  principalStem:agrees(row=>row.month.principal.stem),
+  principalPhase:agrees(row=>row.month.principal.element),
+  principalRole:agrees(row=>row.month.principalRole.id),
+  phaseRelation:agrees(row=>row.month.principalRole.relation),
+  rooting:agrees(row=>row.month.rosterStatus),
+ };
+ return {...base,clockBasis,status:'conditional',options,agreement};
 }
 
 export function chart(input){

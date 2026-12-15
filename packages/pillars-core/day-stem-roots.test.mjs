@@ -104,6 +104,8 @@ test('An unresolved Month shows both feasible roles and rooting without selectin
  assert.equal(dayStemRoots.monthContext,null);
  assert.equal(view.confirmed,null);
  assert.equal(view.status,'conditional');
+ assert.deepEqual(view.agreement,{dayStem:'Mu',monthBranch:null,principalStem:null,principalPhase:'Wood',
+  principalRole:null,phaseRelation:'target-restrains-day',rooting:null});
  assert.deepEqual(view.options.map(x=>[x.dayStem.stem,x.month.branch,x.month.principalRole.id,x.month.rosterStatus]),[
   ['Mu','In','seven-killings','same-stem'],['Mu','Myo','direct-officer','no-same-phase'],
  ]);
@@ -111,7 +113,11 @@ test('An unresolved Month shows both feasible roles and rooting without selectin
 
 test('Month-root clock options never cross-multiply Day and Month from different candidate charts',()=>{
  const input={birthDate:'2024-03-05',zone:'Asia/Seoul',dayRule:'late-rat'};
- const {options}=monthRootClockPossibilitiesFor(input);
+ const {options,agreement}=monthRootClockPossibilitiesFor(input);
+ assert.equal(agreement.dayStem,null);
+ assert.equal(agreement.phaseRelation,'target-restrains-day');
+ assert.equal(agreement.principalRole,null);
+ assert.equal(monthRootClockPossibilitiesFor({birthDate:'1994-03-18',dayRule:'late-rat'}).agreement.phaseRelation,null);
  assert.deepEqual(options.map(x=>[x.dayStem.stem,x.month.branch]),[['Mu','In'],['Mu','Myo'],['Gi','Myo']]);
  assert.ok(!options.some(x=>x.dayStem.stem==='Gi'&&x.month.branch==='In'));
  assert.equal(chart(input).dayStemRoots.anchor,null);

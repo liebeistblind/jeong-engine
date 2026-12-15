@@ -375,6 +375,24 @@ function showMonthRootClockEvidence(input){
     'No unsettled Month comparison can be shown from these inputs.','marker-lens'));return;
   }
   content.append(node('p','Each Day Stem and Month Branch occurred together in a possible birth chart. Principal roles and roots can differ. No time, strength or preferred chart is chosen.','marker-lens'));
+  const relation={
+   'same-phase':'The Day and the Month principal share a phase.',
+   'day-generates-target':'The Day phase generates the Month principal phase.',
+   'day-restrains-target':'The Day phase restrains the Month principal phase.',
+   'target-generates-day':'The Month principal phase generates the Day phase.',
+   'target-restrains-day':'The Month principal phase restrains the Day phase.',
+  };
+  const agreement=node('p',null,'marker-lens');agreement.dataset.monthRootClockAgreement='';
+  if(view.agreement.phaseRelation)agreement.append('Across all shown charts: '+relation[view.agreement.phaseRelation]);
+  if(view.agreement.phaseRelation&&!view.agreement.principalRole)agreement.append(' The exact Ten Gods role still changes.');
+  if(view.agreement.principalRole){
+   const common=node('a',view.options[0].month.principalRole.label,'theory-link');common.href='ten-gods.html#'+view.agreement.principalRole;
+   agreement.append(agreement.textContent?' Common principal role: ':'Across all shown charts, the principal role is ',common,'.');
+  }
+  const commonRoot={'same-stem':'Every possible Month contains its exact Day Stem.','same-phase-only':'Every possible Month contains the same phase as its Day Stem, without the exact stem.','no-same-phase':'None of the possible Month rosters contains its Day Stem phase.'};
+  if(view.agreement.rooting===null)agreement.append(agreement.textContent?' Rooting also differs.':'Rooting differs across the possible charts.');
+  else agreement.append((agreement.textContent?' ':'')+commonRoot[view.agreement.rooting]);
+  if(agreement.textContent)content.append(agreement);
   const cards=node('div',null,'hidden-pillars');
   for(const {dayStem,month,matches} of view.options){
    const card=node('section',null,'hidden-card');card.dataset.monthRootClockOption=dayStem.stem+'-'+month.branch;
