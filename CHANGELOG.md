@@ -11,7 +11,9 @@
 - State whether the birth day and hour used the civil clock or mean solar time. Flag possible Hour Pillars with different surrounding Year, Month or Day Pillars.
 - In Timing, show when a theme carries into a shorter period through a different stem position, without counting it twice. Distinguish that from a theme that appears at separate horizons, but not in the checked layers between.
 - Explain why a conditional relationship check was withheld when possible clocks would change confirmed signs. Explain reciprocal Day Stem roles from the same directional phase operation.
-- The daily activation view separates coordination-only, adjustment-only, and mixed matches without changing the total or filling unknown signs. in Timing and Date selection, without combining them into a score. Link a worked daily example from both tools and provide editable teaching examples in Timing, Relationship, and Date selection. when it falls outside both second-zone clock windows. Distinguish a timing boundary exactly at the end from one inside the scheduled window.
+- In daily activation, show coordination-only, adjustment-only, and mixed matches without changing the total or filling unknown signs.
+- In Timing and Date selection, show when opposing cues come from the same birth-pair comparison. Link a worked daily example and provide editable practice inputs in Timing, Relationship, and Date selection.
+- Count each candidate date once when it falls outside both second-zone clock windows. Distinguish a timing boundary exactly at the end from one inside the scheduled window.
 - In the Naming experiment, treat pasted spaces and commas as separators. Keep no consonant and unknown as distinct declarations. Show the actual list of supported sounds without deriving pronunciation from spelling, and make a two-pronunciation practice available without overwriting typed fields.
 
 ## 0.107.0 - Keep tools aligned and comparisons tied to the right inputs
