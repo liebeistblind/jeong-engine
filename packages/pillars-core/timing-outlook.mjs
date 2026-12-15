@@ -90,9 +90,20 @@ export function timingOutlookBoundaryFor(roleTransition){
   }),withheldSlots};
 }
 
+/** Find themes that persist only through a different evidence slot, without combining or scoring them. */
+function crossSlotThemes(first,second){
+ if(first.status!=='read-at-observation'||second.status!=='read-at-observation')return [];
+ return first.emphases.flatMap(a=>{
+  const b=second.emphases.find(row=>row.id===a.id);
+  if(!b||!a.basis.length||!b.basis.length||
+     a.basis.some(x=>b.basis.some(y=>x.slot===y.slot||x.dayStem!==y.dayStem)))return [];
+  return [{id:a.id,label:a.label,first:a.basis,second:b.basis}];
+ });
+}
 /** Rule-based tendencies for periods containing the observation; reference Daeun is never substituted. */
 export function timingOutlookFor(layers,activeDaeun){
  const at=Object.fromEntries(levels.map(level=>[level,timingOutlookForLayer(level,level==='daeun'?activeDaeun:layers[level])]));
  return {profile:TIMING_OUTLOOK_PROFILE,at,
-  comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)}};
+  comparisons:{decadeToYear:between(at.daeun,at.seun),yearToMonth:between(at.seun,at.wolun),monthToDay:between(at.wolun,at.ilun)},
+ crossSlotThemes:{decadeToYear:crossSlotThemes(at.daeun,at.seun),yearToMonth:crossSlotThemes(at.seun,at.wolun),monthToDay:crossSlotThemes(at.wolun,at.ilun)}};
 }

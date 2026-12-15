@@ -46,3 +46,17 @@ test('Unavailable decades and ambiguous birth Day Stems do not become synthetic 
  assert.deepEqual(missing.comparisons.yearToMonth,[]);
  assert.deepEqual(missing.comparisons.monthToDay,[]);
 });
+
+test('A theme can recur from month to day only through a different evidence slot',()=>{
+ const event={...observed,date:'2026-06-02'};
+ const {outlook}=analyzeTimingLayers(birth,event,{direction:'forward',order:1});
+ assert.deepEqual(outlook.comparisons.monthToDay.map(x=>x.pattern),['different-direction','different-direction']);
+ const read=outlook.crossSlotThemes.monthToDay;
+ assert.equal(read.length,1);
+ assert.deepEqual([read[0].id,read[0].first[0].roleId,read[0].first[0].slot,read[0].second[0].roleId,read[0].second[0].slot],
+  ['output','eating-god','principal','hurting-officer','visible']);
+ assert.equal(read[0].first[0].dayStem,read[0].second[0].dayStem);
+ assert.deepEqual(source().outlook.crossSlotThemes.yearToMonth,[]);
+ const unknown=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},event).outlook;
+ assert.deepEqual(unknown.crossSlotThemes,{decadeToYear:[],yearToMonth:[],monthToDay:[]});
+});

@@ -2254,6 +2254,13 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
   const list=node('ul');
   for(const row of rows)list.append(node('li',(row.slot==='visible'?'Visible stem':'Principal hidden stem')+': '+row.first.role+' → '+row.second.role+'; '+language[row.pattern]+'.'));
   contrasts.append(list);
+  const shared=view.crossSlotThemes[key];
+  if(shared.length){
+   const themes=node('ul');themes.dataset.outlookCrossSlot=key;
+   const trace=roles=>roles.map(role=>(role.slot==='visible'?'visible ':'principal hidden ')+role.observedStem+' ('+role.role+')').join(', ');
+   for(const theme of shared)themes.append(node('li',theme.label+': '+trace(theme.first)+' to '+trace(theme.second)+'.'));
+   contrasts.append(node('p','A theme can carry through a different stem position. This does not count it twice.','marker-lens'),themes);
+  }
  }
  box.append(contrasts,renderTimingBoundaryTimeline(boundaryTimeline,zone));return box;
 }
