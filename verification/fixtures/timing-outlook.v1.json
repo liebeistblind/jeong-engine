@@ -1,0 +1,42 @@
+{
+  "schema": "jeong-fixtures/timing-outlook@1",
+  "profile": "jeong-observed-period-outlook@1",
+  "scope": "Synthetic model replay. No reported births or outcomes.",
+  "rowFields": ["status", "pillar", "mode", "structuralPattern", "emphasisIds"],
+  "birth": {"birthDate":"2000-01-07","birthTime":"12:00","zone":"UTC","dayRule":"midnight"},
+  "observationDate": "2027-02-04",
+  "referenceDaeun": {"direction":"forward","order":1},
+  "cases": [
+    {
+      "id":"before-ipchun",
+      "observationTime":"01:40",
+      "expected": {
+        "daeun":["read-at-observation","Gi Myo","distinct-emphases","mixed",["allocation","shared-capacity"]],
+        "seun":["read-at-observation","Byeong O","same-emphasis","adjustment-only",["output"]],
+        "wolun":["read-at-observation","Sin Chuk","distinct-emphases","mixed",["constraints","allocation"]],
+        "ilun":["read-at-observation","Gap In","same-emphasis","mixed",["shared-capacity"]]
+      }
+    },
+    {
+      "id":"after-ipchun",
+      "observationTime":"01:52",
+      "expected": {
+        "daeun":["read-at-observation","Gi Myo","distinct-emphases","mixed",["allocation","shared-capacity"]],
+        "seun":["read-at-observation","Jeong Mi","distinct-emphases","mixed",["output","allocation"]],
+        "wolun":["read-at-observation","Im In","distinct-emphases","coordination-only",["support","shared-capacity"]],
+        "ilun":["read-at-observation","Gap In","same-emphasis","mixed",["shared-capacity"]]
+      }
+    },
+    {
+      "id":"after-ipchun-birth-clock-not-entered",
+      "birthOverrides":{"birthTime":"","dayRule":"late-rat"},
+      "observationTime":"01:52",
+      "expected": {
+        "daeun":["birth-time-required",null,"unavailable",null,[]],
+        "seun":["ambiguous-day-stem","Jeong Mi","unavailable","mixed",[]],
+        "wolun":["ambiguous-day-stem","Im In","unavailable","coordination-only",[]],
+        "ilun":["ambiguous-day-stem","Gap In","unavailable","coordination-only",[]]
+      }
+    }
+  ]
+}
