@@ -1,7 +1,7 @@
 import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets} from './naming-review.mjs';
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
-import {koreanLunarToGregorian} from './index.mjs';
+import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
 import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
 import {namingChartContrast} from './naming-chart-contrast.mjs';
 
@@ -20,7 +20,7 @@ const modeButton=document.getElementById('naming-practice-mode');
 const scope=document.getElementById('naming-comparison-scope');
 const entryTitle=document.getElementById('naming-entry-title');
 const positionLabel=p=>p[0].toUpperCase()+p.slice(1);
-let natal=null,practiceMode=false;
+let natal=null,birthRecord=null,practiceMode=false;
 const held=document.getElementById('naming-held-comparisons');
 const heldStatus=document.getElementById('naming-held-status');
 const heldNames=[];
@@ -65,9 +65,33 @@ birthForm.elements.calendar.addEventListener('change',()=>{
  document.getElementById('naming-leap-option').hidden=!lunar;
  if(!lunar)birthForm.elements.leap.checked=false;
 });
+const foldField=birthForm.elements.fold;
+const foldLabels=['Ask if ambiguous','Earlier occurrence','Later occurrence'];
+function labelFoldChoices(date,time,zone){
+ const options=time?utcOptions(date,time,zone):[];
+ foldField.options[0].textContent=foldLabels[0];
+ for(const [i,instant] of [options[0],options.at(-1)].entries()){
+  const label=foldLabels[i+1];
+  foldField.options[i+1].textContent=options.length>1?label+' ('+namingOffset(civilClockAt(instant,zone).offsetSeconds)+')':label;
+ }
+ return options;
+}
+function namingOffset(seconds){
+ let absolute=Math.abs(seconds);
+ const values=[Math.floor(absolute/3600),Math.floor(absolute/60)%60];
+ if(absolute%60)values.push(absolute%60);
+ return 'UTC'+(seconds<0?'-':'+')+values.map(value=>String(value).padStart(2,'0')).join(':');
+}
+function clearFoldOnClockChange({target}){
+ if(!['date','time','zone','calendar','leap'].includes(target.name))return;
+ foldField.value='';
+ for(const [index,option] of Array.from(foldField.options).entries())option.textContent=foldLabels[index];
+}
+birthForm.addEventListener('input',clearFoldOnClockChange);
+birthForm.addEventListener('change',clearFoldOnClockChange);
 function changeBirthEntry(){
  if(!natal)return;
- natal=null;chartResult.replaceChildren();result.replaceChildren();status.textContent='';
+ natal=null;birthRecord=null;chartResult.replaceChildren();result.replaceChildren();status.textContent='';
  chartSummary.textContent='1. Calculate the birth chart';
  birthStatus.textContent='Birth details changed. Calculate again to compare the name.'+
   (clearHeldNames()?' Names kept for the previous chart were cleared.':'');
@@ -84,21 +108,38 @@ function renderNamingBirthChart(){
   list.append(el('dt',positionLabel(item.position)),el('dd',chartSign(item.stem)+' / '+chartSign(item.branch)));
  }
  chartResult.append(list,el('p',natal.confirmedSigns+' of '+natal.totalSigns+' visible signs confirmed. This is not a strength count.'));
+ const record=details('Check which birth details were used');
+ record.id='naming-birth-record';
+ const shown=el('div');
+ const when=birthRecord.time?birthRecord.time+' '+birthRecord.offset+(birthRecord.occurrence?' ('+birthRecord.occurrence+' occurrence)':''):'Time unknown; no clock time or offset was selected';
+ shown.append(el('p','Date used: '+birthRecord.date+(birthRecord.lunar?' (Gregorian equivalent of the entered Korean lunar date)':' (Gregorian)')),
+  el('p','Birth clock: '+when),el('p','Time zone: '+birthRecord.zone+'; day boundary: '+(birthRecord.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.'));
+ record.append(shown);chartResult.append(record);
 }
 birthForm.addEventListener('submit',event=>{
  event.preventDefault();
- result.replaceChildren();chartResult.replaceChildren();status.textContent='';natal=null;
+ result.replaceChildren();chartResult.replaceChildren();status.textContent='';natal=null;birthRecord=null;
  try{
-  const data=new FormData(birthForm),date=String(data.get('date'));
-  const birthDate=data.get('calendar')==='korean-lunar'?koreanLunarToGregorian(date,{leap:data.has('leap')}).gregorian:date;
-  natal=namingNatalContext({birthDate,birthTime:data.get('time'),zone:data.get('zone'),dayRule:data.get('dayRule'),fold:data.get('fold')});
+  const data=new FormData(birthForm),date=String(data.get('date')),lunar=data.get('calendar')==='korean-lunar';
+  const birthDate=lunar?koreanLunarToGregorian(date,{leap:data.has('leap')}).gregorian:date;
+  const birthTime=String(data.get('time')),zone=String(data.get('zone')),dayRule=String(data.get('dayRule')),fold=String(data.get('fold'));
+  const options=labelFoldChoices(birthDate,birthTime,zone);
+  natal=namingNatalContext({birthDate,birthTime,zone,dayRule,fold});
+  const offset=birthTime?namingOffset(civilClockAt(fold==='later'?options.at(-1):options[0],zone).offsetSeconds):null;
+  birthRecord={date:birthDate,lunar,time:birthTime,zone,dayRule,offset,occurrence:options.length>1?fold:null};
   birthStatus.textContent='Birth chart calculated.'+(clearHeldNames()?' Previous kept comparisons were cleared.':'');
   chartSummary.textContent='1. Birth chart calculated (edit)';
   renderNamingBirthChart();
   birthStep.open=false;
   showNamingMode();chartResult.querySelector('h2').focus();
  }catch(error){
-  birthStatus.textContent=error.message;clearHeldNames();showNamingMode();birthStatus.scrollIntoView({block:'nearest'});
+  birthStatus.textContent=error.message;clearHeldNames();showNamingMode();
+  if(error.code==='clock-ambiguous'){
+   foldField.closest('details').open=true;
+   foldField.focus();
+  }else if(error.code==='clock-gap'){birthForm.elements.time.focus();}
+  else {birthStatus.scrollIntoView({block:'nearest'});}
+
  }
 });
 birthForm.querySelector('button[type=submit]').disabled=false;
