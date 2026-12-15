@@ -3843,7 +3843,12 @@ function update({skipBirth=false}={}){
   renderSeun(result.seun,result.zone,chartInput);
   renderWolun(result.wolun,result.zone);
   renderIlun(result.ilun,chartInput);
- }catch(e){status.textContent=e.message||'Chart could not be calculated.';}
+ }catch(e){
+  status.textContent=e.message||'Chart could not be calculated.';
+  if(toolView==='relationship'){
+   get('relationship-chart-a').textContent='Chart A could not be calculated. Check the birth details and try again.';
+  }
+ }
 }
 function syncCalendarInput(){
  const lunar=get('birth-calendar').value==='korean-lunar';
@@ -3930,6 +3935,7 @@ form.addEventListener('submit',event=>{
   dateReviewPanel.hidden=false;dateReviewPanel.open=true;describeDateChartMode();
  }
  if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
+ if(toolView==='relationship'){relationshipPanel.hidden=false;relationshipPanel.open=true;}
 });
 if(toolView==='relationship'||toolView==='timing'){
  form.addEventListener('input',()=>{
