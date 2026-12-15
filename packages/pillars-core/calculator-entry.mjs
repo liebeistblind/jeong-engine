@@ -2903,8 +2903,9 @@ analysisForm.addEventListener('submit',event=>{
  resetTimingAnalysis();
  if(!dailyCalendarContext?.chartInput){analysisStatus.textContent='Calculate a birth chart before interpreting timing.';get('birth-date').focus();return;}
  try{
-  const {date,time,fold,direction,order,observationZone}=Object.fromEntries(new FormData(analysisForm));
-  const birth=dailyCalendarContext.chartInput;
+  const {date,time,fold,direction:directionChoice,order,observationZone}=Object.fromEntries(new FormData(analysisForm));
+  const {chartInput:birth,daeun:birthDaeun}=dailyCalendarContext;
+  const direction=directionChoice==='skip'?'':directionChoice||birthDaeun?.direction||'';
   const reading=analyzeTimingLayers(birth,{date,time,fold,zone:observationZone},
    direction?{direction,order:order?Number(order):null}:{});
   const {utc,zone,timeMode}=reading.observation;
@@ -2920,6 +2921,13 @@ analysisForm.addEventListener('submit',event=>{
    const reference=level==='daeun'&&layer.status==='selected-reference'?
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const value=node('dd',name+reference);
+   if(level==='daeun'&&!directionChoice){
+    if(direction)value.append(node('p','Using the birth-chart direction: '+(direction==='forward'?'Forward':'Reverse')+'.','marker-lens'));
+    else if(birthDaeun?.conditionalSequences?.length){
+     const note=node('p','No single birth-chart direction was selected. See the birth conditions in ','marker-lens');
+     const link=node('a','the Daeun decade sequence');link.href='#daeun-layer';note.append(link,'.');value.append(note);
+    }
+   }
    appendTimingRoles(value,layer);
    appendTimingBounds(value,layer.bounds,zone,layer.observationFit,layer.observationPeriod,layer.observationWindow);
    if(layer.status==='observation-only'){
@@ -4450,7 +4458,7 @@ function update({skipBirth=false}={}){
   renderBirthHourPossibilities(chartInput);
   renderNatalBasics(result);
   const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
-  dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput};
+  dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput,daeun:result.daeun};
   analysisPanel.hidden=toolView!=='timing';
   get('relationship-chart-a').textContent='Chart A: '+chartInput.birthDate+' in '+result.zone+' (last calculated).';
   relationshipPanel.hidden=toolView!=='relationship';

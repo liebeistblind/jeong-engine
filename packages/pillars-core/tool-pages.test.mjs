@@ -62,4 +62,10 @@ test('Only the dedicated Timing route offers a manual local-today date control',
  const {relationship,timing,'date-selection':dates}=await buildToolPages(docs,{write:false});
  assert.match(timing,/<button type="button" id="timing-use-today">Use today's date<\/button>/);
  for(const other of [relationship,dates])assert.doesNotMatch(other,/id="timing-use-today"/);
+});test('Timing can use the birth-chart Daeun direction or explicitly skip it',async()=>{
+ const docs=new URL('../../docs/',import.meta.url);
+ const {relationship,timing,'date-selection':dates}=await buildToolPages(docs,{write:false});
+ assert.match(timing,/id="daeun-sex"/);
+ assert.match(timing,/<select name="direction"><option value="">Use birth-chart direction, if set<\/option><option value="skip">Skip Daeun<\/option>/);
+ for(const other of [relationship,dates])assert.doesNotMatch(other,/id="daeun-sex"/);
 });
