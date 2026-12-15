@@ -83,3 +83,18 @@ test('One attainable no-match pattern is different from incompatible clock cover
   changed:[{position:'day',axis:'stem'},{position:'day',axis:'branch'}],
  }]);
 });
+
+test('Each displayed example reproduces its whole conditional pattern using real candidate pillars',()=>{
+ const p=relationshipPairPossibilities(a,b,positions);
+ const left=independentlyTimedPositions(a,'hour').positions,right=independentlyTimedPositions(b,'day').positions;
+ assert.equal(p.examples.length,p.outcomes.length);
+ for(const [index,{a:x,b:y}] of p.examples.entries()){
+  assert.deepEqual(left.find(candidate=>candidate.stem===x.stem&&candidate.branch===x.branch),x);
+  assert.deepEqual(right.find(candidate=>candidate.stem===y.stem&&candidate.branch===y.branch),y);
+  assert.equal(ruleKey(p.outcomes[index]),ruleKey(Object.fromEntries(['stem','branch'].map(axis=>[axis,
+   natalInteractionRulesFor(axis,x[axis],y[axis])
+    .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination')
+    .map(({id,label})=>({id,label})).sort((a,b)=>a.id.localeCompare(b.id))]))));
+ }
+ assert.deepEqual(relationshipPairPossibilities(a,b,positions).examples,p.examples);
+});

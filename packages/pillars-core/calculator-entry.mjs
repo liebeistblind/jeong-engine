@@ -3224,6 +3224,10 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
    const list=node('ul');
    for(const [index,row] of result.outcomes.entries()){
     const item=node('li');item.dataset.conditionalPairPattern=String(index+1);
+    const example=result.examples[index];
+    const signs=node('p','Example signs: A '+example.a.stem+' '+example.a.branch+' / B '+example.b.stem+' '+example.b.branch+
+     '. These are possible inputs, not confirmed pillars.','marker-lens');
+    signs.dataset.conditionalPairExample='';item.append(signs);
     for(const axis of ['stem','branch']){
      const track=node('p',positionName(axis)+': ');track.dataset.conditionalPairAxis=axis;
      if(!row[axis].length)track.append('No supported structural match.');

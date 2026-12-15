@@ -137,7 +137,7 @@ function pairCoverage(pairs){
  }
  return {total:pairs.length,categories};
 }
-export const RELATIONSHIP_PAIR_POSSIBILITY_PROFILE='jeong-conditional-structural-pair@1';
+export const RELATIONSHIP_PAIR_POSSIBILITY_PROFILE='jeong-conditional-structural-pair@2';
 const pairPositions=['year','month','day','hour'];
 const pairAxes=['stem','branch'];
 
@@ -234,10 +234,12 @@ export function relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition
    .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination')
    .map(({id,label})=>({id,label})).sort((u,v)=>u.id.localeCompare(v.id))]));
   const key=JSON.stringify(pairAxes.map(axis=>result[axis].map(rule=>rule.id)));
-  results.set(key,result);
+  // Retain one reproducible example of the entire paired input, not a guessed clock.
+  if(!results.has(key))results.set(key,{result,example:{a:{stem:x.stem,branch:x.branch},b:{stem:y.stem,branch:y.branch}}});
  }
- const outcomes=[...results.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,result])=>result);
- return {...base,status:outcomes.length===1?'same-pattern-for-all':'multiple-patterns',outcomes};
+ const patterns=[...results.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,pattern])=>pattern);
+ const outcomes=patterns.map(({result})=>result),examples=patterns.map(({example})=>example);
+ return {...base,status:outcomes.length===1?'same-pattern-for-all':'multiple-patterns',outcomes,examples};
 }
 
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
