@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.124.0 - Trace what changes between two observations
+
+- Timing checks day-pillar changes inside a short interval when both observation clocks are entered. Matching first and last signs no longer hide a return to the previous day and a later re-entry. This is separate from the boundaries witnessed near either endpoint.
+- Relationship compares both observed roles across two dates. The same kind of match may be supported by different Ten Gods or stems; the two independent anchors stay visible. Missing joint evidence does not remove the available side or change the natal temperature.
+- Experimental Naming keeps the distinct sounds and meanings a reader declared, even when they resolve to the same Five Phases. A true exact repeat is still recognized.
+- Date selection reports actual elapsed time under each witnessed day pillar in a booked window, including separate visits after a clock rollback. The excluded finish and an unresolved measurement do not become scheduled time.
+
 ## 0.123.0 - Compare what each chart and clock actually shows
 
 - Timing separates the nominal Ilun boundary from the observed local clock change. At a repeated midnight, it can show an earlier brief day-pillar interval and a later re-entry without collapsing them or assuming a continuous interval. A skipped midnight is identified separately from the first actual change.
