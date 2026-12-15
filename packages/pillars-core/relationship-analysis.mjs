@@ -141,16 +141,24 @@ export const RELATIONSHIP_PAIR_POSSIBILITY_PROFILE='jeong-conditional-structural
 const pairPositions=['year','month','day','hour'];
 const pairAxes=['stem','branch'];
 
-function possibleFullPositions(birth,reading,position){
- const confirmed=row=>Object.fromEntries(pairAxes.map(axis=>[axis,row[axis]?.[axis]??null]));
- const row=reading.positions.find(p=>p.position===position);
- const current=confirmed(row);
- if(current.stem&&current.branch)return [current];
+function confirmedSigns(row){
+ return Object.fromEntries(pairAxes.map(axis=>[axis,row[axis]?.[axis]??null]));
+}
+
+function consistentClockCharts(birth,reading){
  const clocks=natalClockCoverageFor(birth).charts;
+ const anchors=reading.positions.map(p=>[p.position,confirmedSigns(p)]);
  // Do not reinterpret a confirmed sign using another clock convention.
- const anchors=reading.positions.map(p=>[p.position,confirmed(p)]);
  if(!clocks.length||clocks.some(record=>anchors.some(([key,signs])=>
   pairAxes.some(axis=>signs[axis]&&record[key]?.[axis]!==signs[axis]))))return null;
+ return clocks;
+}
+
+function possibleFullPositions(birth,reading,position){
+ const current=confirmedSigns(reading.positions.find(p=>p.position===position));
+ if(current.stem&&current.branch)return [current];
+ const clocks=consistentClockCharts(birth,reading);
+ if(!clocks)return null;
  const unique=new Map();
  for(const record of clocks){
   const candidate=record[position];
@@ -158,6 +166,45 @@ function possibleFullPositions(birth,reading,position){
   unique.set(JSON.stringify([candidate.stem,candidate.branch]),candidate);
  }
  return [...unique.values()];
+}
+
+export const RELATIONSHIP_JOINT_CUE_PROFILE='jeong-conditional-joint-cue-counts@1';
+
+function fullChartCandidates(birth,reading){
+ const known=reading.positions.map(row=>({position:row.position,...confirmedSigns(row)}));
+ const complete=signs=>pairAxes.every(axis=>signs[axis]);
+ const charts=known.every(complete)?[known]:consistentClockCharts(birth,reading)?.map(record=>
+  pairPositions.map(position=>({position,stem:record[position]?.stem,branch:record[position]?.branch})));
+ if(!charts?.length||charts.some(rows=>!rows.every(complete)))return null;
+ return charts.map(rows=>rows.map(({position,stem,branch})=>({position,stem:{stem},branch:{branch},
+  stemStatus:'known',branchStatus:'known'})));
+}
+
+/** Whole chart pairs give jointly attainable counts, not weights or probabilities. */
+export function relationshipCuePossibilities(birthA,birthB){
+ const left=relationshipChart(birthA),right=relationshipChart(birthB);
+ const base={profile:RELATIONSHIP_JOINT_CUE_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE};
+ if(left.clock?.status==='resolved'&&right.clock?.status==='resolved'){
+  return {...base,status:'already-checked',outcomes:[]};
+ }
+ const a=fullChartCandidates(birthA,left),b=fullChartCandidates(birthB,right);
+ if(!a||!b)return {...base,status:'clock-coverage-unavailable',outcomes:[]};
+ const outcomes=new Map();
+ const cache=new Map();
+ const checked=(x,y,axis)=>{
+  const key=JSON.stringify([axis,x[axis][axis],y[axis][axis]]);
+  if(!cache.has(key))cache.set(key,visiblePart(x,y,axis));
+  return cache.get(key);
+ };
+ for(const x of a)for(const y of b){
+  const pairs=x.flatMap(first=>y.map(second=>({aPosition:first.position,bPosition:second.position,
+   stem:checked(first,second,'stem'),branch:checked(first,second,'branch')})));
+  const {cueCoverage}=relationshipTemperature(pairs);
+  const tuple={warmth:cueCoverage.warmth.confirmed,adjustment:cueCoverage.adjustment.confirmed,both:cueCoverage.bothConfirmed};
+  outcomes.set(JSON.stringify(tuple),tuple);
+ }
+ const sorted=[...outcomes.values()].sort((a,b)=>a.warmth-b.warmth||a.adjustment-b.adjustment||a.both-b.both);
+ return {...base,status:sorted.length===1?'same-counts-for-all':'multiple-counts',outcomes:sorted};
 }
 
 /** Compare one missing visible pair without assigning a clock, score or temperature. */
