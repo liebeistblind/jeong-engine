@@ -521,7 +521,7 @@ function unknownDaeunObservation(birth,observationUtc){
  return {birthDate,zone,at};
 }
 
-function walkDaeunBirthMinutes({birthDate,zone,at},directions,read,secondAt=null){
+function walkDaeunBirthMinutes({birthDate,zone,at},directions,read,secondAt=null,sexRule=''){
  const cache=new Map();
  let solar,occurrences=0;
  for(let minute=0;minute<1440;minute++){
@@ -532,11 +532,14 @@ function walkDaeunBirthMinutes({birthDate,zone,at},directions,read,secondAt=null
    let anchor=cache.get(solar.prev.at);
    if(!anchor){
     const month=monthPillarForTerm(solar.prev);
-    anchor={month:month.pillar,sequences:Object.fromEntries(directions.map(direction=>
-     [direction,daeunPillarsFrom(month,direction==='forward'?1:-1)]))};
+    const year=sexRule?pair(mod(solar.prev.cycleYear-4,10),mod(solar.prev.cycleYear-4,12)):null;
+    const derived=year?daeunDirectionFromYear(year,sexRule):null;
+    const choices=derived?[derived]:directions;
+    anchor={month:month.pillar,yearStem:year?.stem??null,derived,choices,
+     sequences:Object.fromEntries(choices.map(direction=>[direction,daeunPillarsFrom(month,direction==='forward'?1:-1)]))};
     cache.set(solar.prev.at,anchor);
    }
-   const values=Object.fromEntries(directions.map(direction=>{
+   const values=Object.fromEntries(anchor.choices.map(direction=>{
     const term=direction==='forward'?solar.next:solar.prev;
     const periods=daeunAgeTrack(anchor.sequences[direction],daeunStartAge(term,birthUtc));
     const outcome=instant=>{
@@ -547,7 +550,7 @@ function walkDaeunBirthMinutes({birthDate,zone,at},directions,read,secondAt=null
     const first=outcome(at);
     return [direction,secondAt===null?first:{...first,later:outcome(secondAt)}];
    }));
-   read(anchor.month,values,birthUtc);occurrences++;
+   read(anchor.month,values,birthUtc,anchor);occurrences++;
   }
  }
  return occurrences;
@@ -585,19 +588,22 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
 /** Pair outcomes only when a single feasible civil birth clock supplies both.
  * The number of sampled occurrences measures coverage, not probability. */
 export function compareDaeunObservationPossibilities(birth,firstUtc,laterUtc,direction){
- if(!['forward','reverse'].includes(direction))fail('Choose one Daeun direction.');
+ const sexRule=direction==='birth-rule'?birth?.daeunSex:'';
+ if(direction==='birth-rule'&&!['male','female'].includes(sexRule))fail('Choose the explicit traditional Daeun rule input.');
+ if(!['forward','reverse','birth-rule'].includes(direction))fail('Choose one Daeun direction.');
  const first=unknownDaeunObservation(birth,firstUtc);
  if(!first)return null;
  const later=unknownDaeunObservation(birth,laterUtc);
  if(first.at>later.at)fail('Choose the earlier observation first.');
  const grouped=new Map(),summarize=({status,order,pillar})=>({status,order,pillar});
- const occurrences=walkDaeunBirthMinutes(first,[direction],(month,values)=>{
-  const entry=values[direction];
-  const row={month,first:summarize(entry),later:summarize(entry.later)};
+ const occurrences=walkDaeunBirthMinutes(first,[direction],(month,values,_birthUtc,anchor)=>{
+  const entry=values[anchor.derived??direction];
+  const basis=anchor.derived?{yearStem:anchor.yearStem,direction:anchor.derived}:{};
+  const row={month,...basis,first:summarize(entry),later:summarize(entry.later)};
   const key=JSON.stringify(row);
   if(!grouped.has(key))grouped.set(key,{...row,occurrences:0});
   grouped.get(key).occurrences++;
- },later.at);
+ },later.at,sexRule);
  const options=[...grouped.values()];
  return {profile:'kr-daeun-paired-civil-observations@1',direction,firstUtc,laterUtc,occurrences,options,
   status:options.length===0?'no-supported-clock':options.length===1?'same-modeled-outcome':'multiple-modeled-outcomes'};

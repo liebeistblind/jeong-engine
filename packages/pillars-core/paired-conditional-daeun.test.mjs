@@ -26,3 +26,15 @@ test('A repeated and a skipped local birth hour count separate actual instants',
  assert.throws(()=>compare(born,at('2024-03-12'),at('2024-03-08'),'forward'),/earlier observation/);
  assert.throws(()=>compare(born,at('2024-03-08'),at('2024-03-12'),''),/one Daeun direction/);
 });
+
+test('An unknown Ipchun birth uses the birth-year rule independently for each possible clock',()=>{
+ const first=at('2040-04-01'),later=at('2041-04-01');
+ const input={birthDate:'2024-02-04',zone:'Asia/Seoul',daeunSex:'male'};
+ const male=compare(input,first,later,'birth-rule');
+ assert.equal(male.occurrences,1440);
+ assert.deepEqual(new Set(male.options.map(row=>row.yearStem+':'+row.direction)),new Set(['Gye:reverse','Gap:forward']));
+ const female=compare({...input,daeunSex:'female'},first,later,'birth-rule');
+ assert.deepEqual(new Set(female.options.map(row=>row.yearStem+':'+row.direction)),new Set(['Gye:forward','Gap:reverse']));
+ assert.ok(male.options.every(row=>!Object.hasOwn(row,'birthTime')));
+ assert.throws(()=>compare({...input,daeunSex:''},first,later,'birth-rule'),/traditional Daeun rule input/);
+});
