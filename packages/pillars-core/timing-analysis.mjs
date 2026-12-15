@@ -579,3 +579,62 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
  dailySolarGroups:solarAvailable?dailySolarBranchGroups(layers,branchAnchors,getCandidates):null,
  nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
+
+export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@1';
+
+/** Compare two actual clocks against the same input chart. Each slot remains
+ * attached to its one period. A missing slot is not evidence of disappearance.
+ */
+export function comparePersonalTimingObservations(birth,first,second,{direction='',order=null}={}){
+ const profile=PERSONAL_TIMING_COMPARISON_PROFILE;
+ const a=analyzeTimingLayers(birth,first,{direction,order});
+ const b=analyzeTimingLayers(birth,second,{direction,order});
+ if(Date.parse(a.observation.utc)>Date.parse(b.observation.utc))throw RangeError('The second observation cannot precede the first.');
+ const horizons=['daeun','seun','wolun','ilun'];
+ const slotNames=['visible','principal'];
+ const index=layer=>Object.fromEntries(layer.emphases.flatMap(theme=>theme.basis.map(item=>[
+  item.slot,{themeId:theme.id,themeLabel:theme.label,...item},
+ ])));
+ const layers=Object.fromEntries(horizons.map(level=>{
+  const before=a.outlook.at[level],after=b.outlook.at[level];
+  const left=index(before),right=index(after);
+  const periodStatus=before.pillar&&after.pillar?(before.pillar.pillar===after.pillar.pillar?'same-signs':'changed-signs'):'withheld';
+  const slots=Object.fromEntries(slotNames.map(slot=>{
+   const d=left[slot]??null,e=right[slot]??null;
+   const status=!d||!e?'withheld':d.roleId===e.roleId?'same-role':
+    d.themeId===e.themeId?'same-theme-new-role':'different-theme';
+   return [slot,{status,before:d,after:e}];
+  }));
+  const intervalStatus=before.bounds&&after.bounds?
+   (JSON.stringify(before.bounds)===JSON.stringify(after.bounds)?'same-window':'different-windows'):'withheld';
+  return [level,{periodStatus,intervalStatus,beforePillar:before.pillar?.pillar??null,
+   afterPillar:after.pillar?.pillar??null,beforeStatus:before.status,afterStatus:after.status,slots}];
+ }));
+ const mapFor=side=>{
+  const byTheme=new Map();
+  for(const level of horizons)for(const slot of slotNames){
+   const evidence=layers[level].slots[slot][side];
+   if(!evidence)continue;
+   const list=byTheme.get(evidence.themeId)??[];
+   list.push({level,slot,...evidence});byTheme.set(evidence.themeId,list);
+  }
+  return byTheme;
+ };
+ const left=mapFor('before'),right=mapFor('after');
+ const checked=side=>horizons.every(level=>slotNames.every(slot=>layers[level].slots[slot][side]));
+ const themes=[...new Set([...left.keys(),...right.keys()])].map(id=>{
+  const first=left.get(id)??[],second=right.get(id)??[];
+  const key=({level,slot,roleId,dayStem,observedStem})=>[level,slot,roleId,dayStem,observedStem].join(':');
+  const earlier=new Set(first.map(key)),later=new Set(second.map(key));
+  const removed=first.filter(item=>!later.has(key(item))&&layers[item.level].slots[item.slot].after);
+  const added=second.filter(item=>!earlier.has(key(item))&&layers[item.level].slots[item.slot].before);
+  const withheld=first.some(item=>!layers[item.level].slots[item.slot].after)||second.some(item=>!layers[item.level].slots[item.slot].before);
+  const status=first.length&&second.length?(removed.length||added.length?'retained-basis-changed':withheld?'retained-partial':'retained'):
+   first.length?(checked('after')?'only-before':'seen-before-other-side-partial'):
+   checked('before')?'only-after':'seen-after-other-side-partial';
+  return {id,label:(first[0]??second[0]).themeLabel,status,before:first,after:second,removed,added};
+ });
+ return {profile,before:a.observation,after:b.observation,layers,themes,
+  changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
+  uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
+}
