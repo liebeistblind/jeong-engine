@@ -3372,6 +3372,43 @@ function renderContextualRoleChanges(view){
  return panel;
 }
 
+function renderObservedBranchGroupChanges(view){
+ const labels={yearAndMonth:'Seun and Wolun',decadeAndYear:'Daeun and Seun',decadeAndMonth:'Daeun and Wolun',
+  yearAndDay:'Seun and Ilun',monthAndDay:'Wolun and Ilun'};
+ const changes=Object.entries(view?.comparisons??{}).flatMap(([scope,result])=>
+  result.groups.filter(group=>group.status!=='retained').map(group=>({scope,result,group})));
+ if(!changes.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.observedBranchGroupChanges='';
+ panel.append(node('summary','When two timing periods meet one birth branch'),
+  node('p','A group can use signs from two active periods as well as a birth sign. This comparison does not change the original birth chart or establish a transformation.','marker-lens'));
+ for(const {scope,result,group} of changes){
+  const block=node('div');block.dataset.branchGroupChangeScope=scope;block.dataset.change=group.status;
+  block.append(node('h5',labels[scope]+': '));
+  const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
+  block.firstChild.append(link,' ('+group.signs.join(' / ')+')');
+  if(group.status==='existing-natal-group-different-observed-pair')block.append(
+   node('p','All three signs are already present in the birth chart. Only the observed pair of periods changes here.','marker-lens'));
+  const list=node('ul');
+  for(const [key,label] of [['earlier','First date'],['later','Later date']]){
+   const match=group[key],coverage=result.coverage[key];
+   const row=node('li',label+': ');row.dataset.branchGroupChangeSide=key;
+   if(!match)row.append(coverage==='unavailable'?'These timing periods were not available.':
+    coverage==='partial'?'Not found at a confirmed birth position; other birth positions were not verified.':'No such group with the checked period signs.');
+   else{
+    const input=Object.entries(result.signs[key]).map(([level,sign])=>timingLabels[level]+' '+sign).join(' and ');
+    const born=match.anchors.map(anchor=>positionName(anchor.position)+' '+anchor.sign).join(', ');
+    row.append(input+' with birth '+born+'. ');
+    if(match.status==='already-natal')row.append('The whole group already exists in the birth chart.');
+    else if(coverage==='partial')row.append('The complete birth roster is unresolved.');
+    else if(match.addedBy.length)row.append('New signs in '+match.addedBy.map(level=>timingLabels[level]).join(' and ')+'.');
+   }
+   list.append(row);
+  }
+  block.append(list);panel.append(block);
+ }
+ return panel;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -3451,6 +3488,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    structural.append(personalTimingStructuralPanel(view.structural));
    const paired=renderContextualRoleChanges(view.contextualRoleChanges);
    if(paired)structural.append(paired);
+   const branchGroups=renderObservedBranchGroupChanges(view.branchGroupChanges);
+   if(branchGroups)structural.append(branchGroups);
    results.append(themes,structural);
   }catch(error){status.textContent=error.message;}
  });
