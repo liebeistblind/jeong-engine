@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.105.0 - Follow the next boundary without losing the current context
+
+- Compare the themes that stay, appear, or drop away at solar Year and Month boundaries and at modeled Daeun transitions. The Daeun comparison uses the decade at the observation, not the manually selected reference.
+- Compare Ilun across a local Midnight or Late Rat cutoff. Use the zone's civil clock and withhold an exact result when the named cutoff is skipped or repeated.
+- If one or both relationship birth times are missing, inspect warmth and adjustment counts that can occur together in a single possible chart pair. The confirmed comparison is unchanged.
+- In Taegil, optionally compare start and finish times against separate windows in a second time zone. The two endpoint checks do not cover the whole event or change the traditional analysis.
+
 ## 0.104.0 - Read timing and relationship evidence without a single grade
 
 - Read conditional themes for Daeun, Seun, Wolun and Ilun at the same observation. Keep a manually selected Daeun reference separate from the modeled active decade, and show what changes or carries through to a shorter period.
