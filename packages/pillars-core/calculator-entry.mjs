@@ -4137,9 +4137,11 @@ if(toolView==='relationship'){
   relationFields.time.value=example.time;
   relationFields.zone.value=example.zone;
   relationFields.dayRule.value=example.dayRule;
-  const cue=node('p','Practice charts loaded. Select Compare two charts to see both cues. ','marker-lens');
+  const cue=node('p',example.lesson==='joint-clock-cues'?
+   'Practice charts loaded with both birth times blank. Compare the charts, then open the question about possible cue counts. ':
+   'Practice charts loaded. Select Compare two charts to see both cues. ','marker-lens');
   cue.id='worked-relationship-example';
-  const lesson=node('a','Return to the relationship example','theory-link');lesson.href='relationship-temperature.html#worked';
+  const lesson=node('a','Return to the relationship example','theory-link');lesson.href='relationship-temperature.html#'+(example.lesson??'worked');
   cue.append(lesson);relationshipForm.prepend(cue);
   for(const element of [form,relationshipForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
  }

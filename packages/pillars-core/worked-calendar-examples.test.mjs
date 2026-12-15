@@ -117,3 +117,9 @@ test('A fictional daily contrast keeps the activation total and changes the mix 
  assert.deepEqual(first.footprint,{coordinationOnly:1,adjustmentOnly:1,both:1,otherOnly:0});
  assert.deepEqual(second.footprint,{coordinationOnly:2,adjustmentOnly:1,both:0,otherOnly:0});
 });
+
+test('The joint clock lesson cannot put a time into either teaching chart',()=>{
+ const selected=workedRelationshipExample('?example=relationship-joint-clock-cues&time=10%3A10&zone=Europe%2FLondon&bDate=2026-03-06');
+ assert.deepEqual(selected,{aDate:'2024-03-10',bDate:'2024-11-03',time:'',zone:'America/New_York',dayRule:'midnight',lesson:'joint-clock-cues'});
+ assert.equal(workedRelationshipExample('?example=relationship-two-cues&example=relationship-joint-clock-cues'),null);
+});

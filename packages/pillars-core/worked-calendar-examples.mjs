@@ -44,14 +44,19 @@ export function workedTimingExample(search=''){
  return ids.length===1?timingExamples.get(ids[0])??null:null;
 }
 
-const relationshipCues=Object.freeze({
- aDate:'1994-03-09',bDate:'1994-03-25',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
-});
+const relationshipExamples=new Map([
+ ['relationship-two-cues',Object.freeze({
+  aDate:'1994-03-09',bDate:'1994-03-25',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ })],
+ ['relationship-joint-clock-cues',Object.freeze({
+  aDate:'2024-03-10',bDate:'2024-11-03',time:'',zone:'America/New_York',dayRule:'midnight',lesson:'joint-clock-cues',
+ })],
+]);
 
 /** Predefined teaching charts, separate from the calendar and Timing presets. */
 export function workedRelationshipExample(search=''){
  const ids=new URLSearchParams(search).getAll('example');
- return ids.length===1&&ids[0]==='relationship-two-cues'?relationshipCues:null;
+ return ids.length===1?relationshipExamples.get(ids[0])??null:null;
 }
 
 const dateCues=Object.freeze({
