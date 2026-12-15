@@ -35,3 +35,18 @@ test('At the same candidate date the year and month change together across Ipchu
   for(const row of [a,b])assert.deepEqual(row[period].emphases.flatMap(x=>x.basis.map(basis=>basis.slot)).sort(),['principal','visible']);
  }
 });
+
+test('A date reading keeps coincident chart cues distinct from practical availability',()=>{
+ const input={birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const options={start:'2026-06-03',end:'2026-06-03',zone:'Asia/Seoul',time:'12:00'};
+ const [personal]=reviewCandidateDates(input,options).rows;
+ const [calendar]=reviewCandidateDates(null,options).rows;
+ assert.deepEqual(personal.fit,calendar.fit);
+ assert.equal('saju' in calendar,false);
+ const place=personal.saju.day.structure.overlap.find(x=>x.position==='hour'&&x.axis==='branch');
+ assert.deepEqual([place.natal,place.observed],['Sa','Sin']);
+ assert.deepEqual(place.coordination.map(x=>x.id),['six-harmony']);
+ assert.deepEqual(place.adjustment.map(x=>x.id),['six-break','punishment-pair']);
+ const [partial]=reviewCandidateDates({...input,birthTime:''},options).rows;
+ assert.ok(!partial.saju.day.structure.overlap.some(x=>x.position==='hour'));
+});

@@ -3577,6 +3577,12 @@ function dateSajuReading(value,clock){
  const anchor=day.emphases.flatMap(item=>item.basis).find(row=>row.dayStem)?.dayStem;
  if(anchor)box.append(node('p','Birth Day Stem: '+anchor+'. The roles below compare it with the candidate day.'));
  box.append(roleList);
+ const overlap=showTimingCueOverlap(checks.overlap);
+ if(overlap){
+  const details=node('details',null,'tg-trace');details.dataset.dateCueOverlap='true';
+  details.append(node('summary','Which cues come from the same pair?'),overlap);
+  box.append(details);
+ }
  const grid=node('div',null,'date-saju-evidence');
  for(const [key,label] of [['coordination','Where the signs connect'],['adjustment','Where the signs pull differently']]){
   const section=node('section');section.dataset.dateSajuLane=key;
