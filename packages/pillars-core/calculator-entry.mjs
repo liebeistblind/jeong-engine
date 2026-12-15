@@ -4802,6 +4802,44 @@ function showRelationshipTiming(pairs,birthA,birthB){
  return scope;
 }
 
+function showRelationshipPairOrigins(groups){
+ if(!groups.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.relationshipPairOrigins='';
+ details.append(node('summary','Where do the same sign pairs already appear?'),
+  node('p','A rule can already link the same two signs within one birth chart. Repeated locations describe where that pair appears, not extra weight or a change to the relationship temperature.','marker-lens'));
+ const select=node('select');select.name='pairOrigin';
+ const caption=node('label','Structural rule and sign pair ','marker-select');caption.append(select);
+ const body=node('div');body.dataset.relationshipPairOriginResult='';
+ const order=[...groups].sort((a,b)=>a.label.localeCompare(b.label)||a.signs.join(' ').localeCompare(b.signs.join(' ')));
+ for(const [i,item] of order.entries()){
+  const option=node('option',item.label+' | '+item.signs.join(' / '));option.value=String(i);select.append(option);
+ }
+ const render=()=>{
+  const current=order[Number(select.value)];
+  body.replaceChildren();
+  if(!current)return;
+  body.dataset.origin=current.status;
+  const link=node('a',current.label,'theory-link');link.href='natal-interactions.html#'+current.id;
+  const lead=node('p','Rule: ','marker-lens');lead.append(link);body.append(lead);
+  for(const [person,label] of [['a','Chart A'],['b','Chart B']]){
+   const evidence=current.natal[person],line=node('p',label+': ','marker-lens');
+   line.dataset.natalPairOriginSide=person;
+   if(evidence.status==='observed'){
+    line.append(evidence.positions.map(positions=>positions.map(({position,sign})=>positionName(position)+' '+sign).join(' and ')).join('; ')+'.');
+    if(evidence.unchecked.length)line.append(' Other birth positions remain unchecked.');
+   }else line.append(evidence.status==='unchecked'?'No confirmed occurrence; some birth positions remain unchecked.':'Not found among the confirmed birth signs.');
+   body.append(line);
+  }
+  const seen=node('ul');
+  for(const {a,b} of current.cross){
+   seen.append(node('li','Chart A '+positionName(a.position)+' '+a.sign+' / Chart B '+positionName(b.position)+' '+b.sign));
+  }
+  body.append(node('p','Checked cross-chart positions:','marker-lens'),seen);
+ };
+ select.addEventListener('change',render);render();
+ details.append(caption,body);return details;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
@@ -4845,6 +4883,8 @@ relationshipForm.addEventListener('submit',event=>{
   const possible=showConditionalRelationshipPair(a,b,r.pairs);
   if(possible)evidence.append(possible);
   evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));
+  const pairOrigins=showRelationshipPairOrigins(r.pairOrigins);
+  if(pairOrigins)evidence.append(pairOrigins);
   if(!dedicated)evidence.append(reflection);
  }catch(error){relationshipStatus.textContent=error.message;}
 });

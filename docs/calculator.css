@@ -161,3 +161,7 @@
 #personal-timing-comparison > .hidden-pillars,#paired-date-rules > .hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
 #personal-timing-comparison .hidden-card,#paired-date-rules .hidden-card{min-width:0;overflow-wrap:anywhere}
 #personal-timing-comparison .endpoint-controls,#paired-date-rules .endpoint-controls{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+
+/* Keep long rule names within the origins field on narrow screens. */
+[data-relationship-pair-origins] .marker-select{display:grid;max-width:100%;gap:.25rem}
+[data-relationship-pair-origins] select{box-sizing:border-box;min-width:0;width:100%;max-width:100%}
