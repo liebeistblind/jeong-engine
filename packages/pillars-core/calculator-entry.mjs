@@ -3596,6 +3596,14 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
     const signs=node('p','Example signs: A '+example.a.stem+' '+example.a.branch+' / B '+example.b.stem+' '+example.b.branch+
      '. These are possible inputs, not confirmed pillars.','marker-lens');
     signs.dataset.conditionalPairExample='';item.append(signs);
+    const another=result.otherExamples[index];
+    if(another){
+     const detail=node('details',null,'tg-trace');detail.dataset.conditionalPairOtherExample='';
+     detail.append(node('summary','Another pair of signs with this same pattern'),
+      node('p','A '+another.a.stem+' '+another.a.branch+' / B '+another.b.stem+' '+another.b.branch+
+       '. Both examples give the same checked rules. Neither identifies a birth time.','marker-lens'));
+     item.append(detail);
+    }
     for(const axis of ['stem','branch']){
      const track=node('p',positionName(axis)+': ');track.dataset.conditionalPairAxis=axis;
      if(!row[axis].length)track.append('No supported structural match.');

@@ -107,3 +107,23 @@ test('Pattern coverage separates rules that are merely possible from absent matc
  assert.deepEqual(none.ruleCoverage,{stem:{every:[],some:[]},branch:{every:[],some:[]}});
  assert.equal('ruleCoverage' in relationshipPairPossibilities({...a,birthLongitude:0},b,positions),false);
 });
+
+test('A second full sign pair can reproduce the same rules without identifying a clock',()=>{
+ const p=relationshipPairPossibilities(a,b,positions);
+ const left=independentlyTimedPositions(a,'hour').positions,right=independentlyTimedPositions(b,'day').positions;
+ assert.equal(p.otherExamples.length,p.outcomes.length);
+ assert.ok(p.otherExamples.some(Boolean));
+ assert.ok(p.otherExamples.some(x=>x===null));
+ for(const [i,witness] of p.otherExamples.entries()){
+  if(!witness)continue;
+  const {a:x,b:y}=witness;
+  assert.notDeepEqual(witness,p.examples[i]);
+  assert.ok(left.some(candidate=>candidate.stem===x.stem&&candidate.branch===x.branch));
+  assert.ok(right.some(candidate=>candidate.stem===y.stem&&candidate.branch===y.branch));
+  const trace=Object.fromEntries(['stem','branch'].map(axis=>[axis,
+   natalInteractionRulesFor(axis,x[axis],y[axis])
+    .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination')
+    .map(({id,label})=>({id,label})).sort((u,v)=>u.id.localeCompare(v.id))]));
+  assert.equal(ruleKey(trace),ruleKey(p.outcomes[i]));
+ }
+});
