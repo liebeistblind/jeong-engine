@@ -95,3 +95,14 @@ test('The two retained-group practice links replay one cutoff and ignore supplie
  assert.deepEqual(a.concurrentSolarTransition,b.concurrentSolarTransition);
  assert.ok(a.concurrentSolarTransition.retained.some(row=>row.evidenceChanged.natalAnchors));
 });
+
+test('The daylight-saving practice links change the observation clock and preserve the birth zone',()=>{
+ const a=workedTimingExample('?example=timing-ilun-spring-clock&observationZone=UTC'),b=workedTimingExample('?example=timing-ilun-autumn-clock');
+ for(const sample of [a,b]){
+  assert.equal(sample.zone,'Asia/Seoul');
+  assert.equal(sample.observationZone,'America/New_York');
+ }
+ const run=({observationDate,observationTime,observationZone,...birth})=>
+  analyzeTimingLayers(birth,{date:observationDate,time:observationTime,zone:observationZone});
+ assert.deepEqual([run(a).ilunWindow.elapsedMs,run(b).ilunWindow.elapsedMs],[23*3600000,25*3600000]);
+});

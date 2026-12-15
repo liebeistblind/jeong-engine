@@ -27,9 +27,15 @@ const retainedTrio=date=>Object.freeze({
  birthDate:'1998-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
  observationDate:date,observationTime:'12:00',lesson:'retained-solar-trio',
 });
+const clockChange=date=>Object.freeze({
+ birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ observationDate:date,observationTime:'12:00',observationZone:'America/New_York',lesson:'ilun-clock-duration',
+});
 const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles],
  ['timing-retained-trio-before',retainedTrio('2024-02-15')],
- ['timing-retained-trio-after',retainedTrio('2024-03-15')]]);
+ ['timing-retained-trio-after',retainedTrio('2024-03-15')],
+ ['timing-ilun-spring-clock',clockChange('2024-03-10')],
+ ['timing-ilun-autumn-clock',clockChange('2024-11-03')]]);
 
 /** Predefined, fictional chart inputs only. Query strings never supply these fields. */
 export function workedTimingExample(search=''){

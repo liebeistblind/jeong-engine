@@ -2388,7 +2388,10 @@ function renderIlunOutlookTransitions(view,zone,window){
   const duration=units.map(([n,name])=>n+' '+name+(n===1?'':'s')).join(' ');
   const note=node('p','Elapsed between the two checked cutoffs: '+duration+'.','marker-lens');
   note.dataset.ilunElapsedMs=window.elapsedMs;
-  if(window.elapsedMs!==86400000)note.append(' A change in the local clock makes this interval different from 24 hours.');
+  if(window.elapsedMs!==86400000){
+   const lesson=node('a','Compare a shorter and longer observation day','theory-link');lesson.href='ilun.html#civil-clock-duration';
+   note.append(' A change in the local clock makes this interval different from 24 hours. ',lesson);
+  }
   box.append(note);
  }
  const withheld={'clock-gap':'This local cutoff did not occur. No exact before/after comparison is shown.',
@@ -4037,6 +4040,7 @@ if(toolView==='timing'){
   const practiceEntry=get('timing-practice-entry');if(practiceEntry)practiceEntry.hidden=true;
   analysisForm.elements.date.value=example.observationDate;
   analysisForm.elements.time.value=example.observationTime;
+  if(example.observationZone)analysisForm.elements.observationZone.value=example.observationZone;
   if(example.direction){
    const fields=analysisForm.elements;
    fields.direction.value=example.direction;
@@ -4044,9 +4048,11 @@ if(toolView==='timing'){
   }
   const cue=node('p','Practice inputs loaded. Select Compare timing layers to see what each rule contributes. ','marker-lens');
   cue.id='worked-timing-example';
-  const trio=example.lesson==='retained-solar-trio';
-  const lesson=node('a',trio?'Return to the solar group example':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
-  lesson.href=trio?'wolun.html#retained-solar-trio':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
+  const trio=example.lesson==='retained-solar-trio',clock=example.lesson==='ilun-clock-duration';
+  const lesson=node('a',trio?'Return to the solar group example':clock?'Return to the clock-change example':
+   example.direction?'Return to the annual example':'Return to the daily example','theory-link');
+  lesson.href=trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
+   example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);
   for(const element of [form,analysisForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
  }
