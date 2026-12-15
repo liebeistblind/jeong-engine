@@ -446,6 +446,28 @@ function relationshipPairOrigins(pairs,first,second,birthInputs){
  });
 }
 
+/** Intersect complete feasible birth-chart signatures on each side.
+ * Matching an Hour Pillar label alone does not prove the same birth chart. */
+export function compareConditionalPairOrigins(groups,first,second){
+ const same=(a,b)=>a.axis===b.axis&&a.id===b.id&&a.signs.join('/')===b.signs.join('/');
+ if(!groups?.includes(first)||!groups.includes(second)||same(first,second))return null;
+ const signature=pillars=>['year','month','day','hour'].map(key=>pillars[key]).join('|');
+ return Object.fromEntries(['a','b'].map(person=>{
+  const a=first.natal[person].possibility,b=second.natal[person].possibility;
+  if(!a||!b||a.clockBasis!==b.clockBasis||a.candidateCharts!==b.candidateCharts)
+   return [person,{status:'not-compared',witnesses:[]}];
+  if(!a.supported.length||!b.supported.length)
+   return [person,{status:'one-pair-not-modeled',witnesses:[]}];
+  const byChart=new Map(b.supported.map(row=>[signature(row.pillars),row]));
+  const witnesses=a.supported.flatMap(row=>{
+   const other=byChart.get(signature(row.pillars));
+   return other?[{pillars:row.pillars,firstPositions:row.positions,secondPositions:other.positions}]:[];
+  });
+  return [person,{status:witnesses.length?'shared-natal-candidate':'separate-natal-candidates',
+   clockBasis:a.clockBasis,witnesses}];
+ }));
+}
+
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
