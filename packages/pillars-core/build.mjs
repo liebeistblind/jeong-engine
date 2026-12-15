@@ -10,6 +10,7 @@ const pkg = JSON.parse(await readFile(new URL('./package.json',import.meta.url),
 if(pkg.version!==CORE_VERSION)throw Error('Package and engine versions disagree');
 import {buildToolPages} from './build-tool-pages.mjs';
 import {buildNamingPage} from './build-naming-page.mjs';
+import {buildSiteNavigation} from './site-navigation.mjs';
 const versionLabel = html => {
  const pattern=/<span id="core-version">[^<]+<\/span>/g;
  if(Array.from(html.matchAll(pattern)).length!==1)throw Error('Page is missing a unique core version label');
@@ -65,3 +66,4 @@ await writeFile(dayDirectoryPage, updateDayPillarDirectory(await readFile(dayDir
 
 await buildToolPages(docs);
 await buildNamingPage(docs);
+await buildSiteNavigation(docs);

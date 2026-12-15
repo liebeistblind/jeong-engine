@@ -1,0 +1,28 @@
+import {readdir,readFile,writeFile} from 'node:fs/promises';
+
+export const MAIN_PAGES=Object.freeze([
+ ['calculator.html','Calculator'],['relationship.html','Relationship'],
+ ['date-selection.html','Date selection'],['naming.html','Naming'],
+ ['theory.html','Theory'],['library.html','Library'],
+]);
+export function primaryPageFor(name){
+ if(name==='index.html'||name==='timing.html')return '';
+ return MAIN_PAGES.some(([path])=>path===name)?name:'theory.html';
+}
+export function primaryNavigation(name){
+ const current=primaryPageFor(name);
+ return '<nav aria-label="Main">'+MAIN_PAGES.map(([page,label])=>
+  '<a href="'+page+'"'+(page===current?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
+}
+export async function buildSiteNavigation(docs,{write=true}={}){
+ const pages=(await readdir(docs)).filter(name=>name.endsWith('.html')).sort();
+ for(const name of pages){
+  const path=new URL(name,docs);
+  const source=await readFile(path,'utf8');
+  const nav=/<nav aria-label="Main">[\s\S]*?<\/nav>/g;
+  if([...source.matchAll(nav)].length!==1)throw Error('Expected one primary navigation on '+name);
+  const updated=source.replace(nav,primaryNavigation(name));
+  if(write&&updated!==source)await writeFile(path,updated);
+ }
+ return pages;
+}
