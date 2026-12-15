@@ -2191,6 +2191,24 @@ function renderTimingBoundaryTimeline(view,zone){
  return section;
 }
 
+function showTimingCueOverlap(overlap){
+ if(!overlap.length)return null;
+ const box=node('div');box.dataset.timingCueOverlap='true';
+ box.append(node('h5','Both cues in the same comparison'));
+ const list=node('ul');
+ for(const row of overlap){
+  const item=node('li',positionName(row.position)+' '+row.axis+' '+row.natal+' / '+row.observed+': ');
+  for(const [i,rule] of [...row.coordination,...row.adjustment].entries()){
+   const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;
+   if(i)item.append('; ');
+   item.append(link);
+  }
+  list.append(item);
+ }
+ box.append(list,node('p','These rules describe the same pair. Neither cancels the other.','marker-lens'));
+ return box;
+}
+
 function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
@@ -2232,6 +2250,8 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    const trace=node('details',null,'tg-trace');trace.dataset.outlookStructure=row.structure.pattern;
    trace.append(node('summary','Where the structural cues come from'),
     node('p',structural[row.structure.pattern]),node('p',row.structure.checked+' birth-sign checks resolved; '+row.structure.withheld+' withheld.','marker-lens'));
+   const overlap=showTimingCueOverlap(row.structure.overlap);
+   if(overlap)trace.append(overlap);
    for(const [group,label] of [['coordination','Coordination'],['adjustment','Adjustment'],['other','Other rule evidence']]){
     const list=node('ul');
     for(const match of row.structure[group]){

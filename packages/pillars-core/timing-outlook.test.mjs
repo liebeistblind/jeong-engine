@@ -73,3 +73,16 @@ test('A theme appears at separated horizons only when the horizons between them 
  const no=analyzeTimingLayers({...birth,birthTime:'',dayRule:'late-rat'},event).outlook;
  assert.deepEqual(no.returningThemes,[]);
 });
+
+test('The same checked Hour branch can carry both lanes without doubling the location or deciding an outcome',()=>{
+ const event={...observed,date:'2026-06-03'};
+ const result=analyzeTimingLayers(birth,event,{direction:'forward',order:1}).outlook.at.ilun.structure;
+ const pair=result.overlap.find(x=>x.position==='hour'&&x.axis==='branch');
+ assert.deepEqual([pair.natal,pair.observed],['Sa','Sin']);
+ assert.deepEqual(pair.coordination.map(x=>x.id),['six-harmony']);
+ assert.deepEqual(pair.adjustment.map(x=>x.id),['six-break','punishment-pair']);
+ assert.equal(result.overlap.filter(x=>x.position==='hour'&&x.axis==='branch').length,1);
+ const partial=analyzeTimingLayers({...birth,birthTime:''},event).outlook.at.ilun.structure;
+ assert.ok(partial.withheld>0);
+ assert.ok(!partial.overlap.some(x=>x.position==='hour'));
+});

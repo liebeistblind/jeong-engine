@@ -30,7 +30,15 @@ function structuralChecks(positions){
    groups[group].push({position,axis,natal:row.natal,observed:row.observed,id:m.id,label:m.label,category:m.category});
   }
  }
- return {checked,withheld,...groups,pattern:groups.coordination.length&&groups.adjustment.length?'mixed':
+ const locations=new Map();
+ for(const lane of ['coordination','adjustment'])for(const {position,axis,natal,observed,id,label} of groups[lane]){
+  const key=[position,axis,natal,observed].join(':');
+  const location=locations.get(key)??{position,axis,natal,observed,coordination:[],adjustment:[]};
+  location[lane].push({id,label});
+  locations.set(key,location);
+ }
+ const overlap=[...locations.values()].filter(row=>row.coordination.length&&row.adjustment.length);
+ return {checked,withheld,...groups,overlap,pattern:groups.coordination.length&&groups.adjustment.length?'mixed':
   groups.coordination.length?'coordination-only':groups.adjustment.length?'adjustment-only':checked?'neither-in-checked-signs':'withheld'};
 }
 
