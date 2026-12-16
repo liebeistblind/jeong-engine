@@ -5437,7 +5437,28 @@ function showContextualRelationshipElapsed(view){
    const elapsed=row.union[id];if(!elapsed)continue;
    const one=node('li',label+': '+text(elapsed));one.dataset.relationshipContextElapsedSide=id;one.dataset.elapsedMs=String(elapsed);lengths.append(one);
   }
-  line.append(lengths);details.append(line);
+  line.append(lengths);
+  if(row.sourceSpans?.length>1&&row.sourceSpans.some(span=>span.status!=='neither')){
+   const sources=node('details');sources.dataset.relationshipContextSourceSpans=String(row.sourceSpans.length);
+   sources.append(node('summary','See when the annual or monthly source changes (UTC)'));
+   const stamps=(item,utc)=>{
+    const display=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));
+    display.dateTime=utc;item.append(display);
+   };
+   const trace=node('ul');
+   for(const span of row.sourceSpans){
+    const item=node('li');
+    item.dataset.elapsedMs=String(span.elapsedMs);
+    item.dataset.relationshipContextSourceStatus=span.status;
+    stamps(item,span.startUtc);item.append(' to before ');stamps(item,span.endExclusiveUtc);
+    const sides=['a','b'].filter(side=>span.origins[side].length).map(side=>
+     'Chart '+side.toUpperCase()+': '+span.origins[side].map(scale=>scale==='seun'?'Seun (annual)':'Wolun (monthly)').join(' and '));
+    const text=node('span',sides.length?' · '+sides.join('; '):' · No exact repeat in either checked layer');
+    text.dataset.relationshipContextSourceLabels='';item.append(text);trace.append(item);
+   }
+   sources.append(trace);line.append(sources);
+  }
+  details.append(line);
  }
  return details;
 }

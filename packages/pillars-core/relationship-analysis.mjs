@@ -825,7 +825,17 @@ function contextualRelationshipSolarCoverage(frame,focus){
     union[status]+=elapsedMs;
     return {startUtc,endExclusiveUtc,elapsedMs,status,origins};
    });
-   return {axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},union,events};
+   const sourceSpans=[];
+   for(const event of events){
+    const last=sourceSpans.at(-1);
+    const same=(side)=>last.origins[side].length===event.origins[side].length&&
+     last.origins[side].every((value,index)=>value===event.origins[side][index]);
+    if(last?.endExclusiveUtc===event.startUtc&&same('a')&&same('b')){
+     last.endExclusiveUtc=event.endExclusiveUtc;
+     last.elapsedMs+=event.elapsedMs;
+    }else sourceSpans.push({...event});
+   }
+   return {axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},union,events,sourceSpans};
   }));
   return {id:block.id,label:block.label,rows,unconfirmed:block.evidence.filter(x=>x.status==='unconfirmed').length};
  });
