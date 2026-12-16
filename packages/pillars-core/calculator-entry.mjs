@@ -6788,6 +6788,12 @@ function showDateWindowRuleDurations(pair){
   results.replaceChildren();
   if(select.value==='')return;
   const item=view.rules[Number(select.value)];
+  const boundTime=ms=>{
+   if(ms===0)return '0 min';
+   const wholeMinutes=Math.floor(ms/60000),hours=Math.floor(wholeMinutes/60),minutes=wholeMinutes%60,seconds=(ms%60000)/1000;
+   const quantity=new Intl.NumberFormat('en',{maximumFractionDigits:3});
+   return [hours?hours+'h':'',minutes?minutes+'m':'',seconds?quantity.format(seconds)+'s':''].filter(Boolean).join(' ');
+  };
   const list=node('ul');
   for(const side of ['first','second']){
    const data=item[side];
@@ -6797,11 +6803,25 @@ function showDateWindowRuleDurations(pair){
     line.dataset.elapsedMs=String(data.elapsedMs);line.dataset.unresolvedMs=String(data.unresolvedMs);
     if(data.elapsedMs)line.append(duration(data.elapsedMs)+' matched.');
     else if(!data.unresolvedMs)line.append('No exact match in the checked window.');
-    if(data.unresolvedMs)line.append((data.elapsedMs?' ':'')+duration(data.unresolvedMs)+' could not be checked for this rule.');
+    if(data.unresolvedMs){
+     line.append((data.elapsedMs?' ':'')+duration(data.unresolvedMs)+' could not be checked for this rule.');
+     const limits=item.durationBounds[side];
+     line.append(' Checked minimum: '+boundTime(limits.observedMs)+'. Upper bound: '+boundTime(limits.upperMs)+'.');
+    }
    }
    list.append(line);
   }
-  results.append(list);
+  const outcome=item.durationBounds.comparison;
+  const explanations={
+   'not-comparable':'No duration comparison: one booked window was not checked.',
+   'equal-checked':'Both booked windows have the same checked match time.',
+   'first-longer':pair.first.date+' has more match time for this rule, even if every unchecked part of the other window matched.',
+   'second-longer':pair.second.date+' has more match time for this rule, even if every unchecked part of the other window matched.',
+   'ordering-unresolved':'The unchecked time could change the comparison. There is no verified longer match.',
+  };
+  const note=node('p',explanations[outcome],'marker-lens');
+  note.dataset.occupiedDateRuleTimingComparison=outcome;
+  results.append(list,note);
  });
  return details;
 }

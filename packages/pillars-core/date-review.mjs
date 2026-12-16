@@ -464,7 +464,18 @@ function compareOccupiedDateRuleDurations(windows){
  };
  return {first:info(a),second:info(b),rules:[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{
   const {axis,natal,observed,id,label}=a.rows.get(key)??b.rows.get(key);
-  return {axis,natal,observed,id,label,first:side(a,key,axis),second:side(b,key,axis)};
+  const first=side(a,key,axis),second=side(b,key,axis);
+  // A known match already covers its slice even if a layer is missing.
+  // Only the remaining unidentified time can extend the checked duration.
+  const limits=entry=>entry.elapsedMs===null?null:{
+   observedMs:entry.elapsedMs,upperMs:entry.elapsedMs+entry.unresolvedMs,
+  };
+  const left=limits(first),right=limits(second);
+  const comparison=!left||!right?'not-comparable':
+   left.observedMs>right.upperMs?'first-longer':
+   right.observedMs>left.upperMs?'second-longer':
+   first.unresolvedMs||second.unresolvedMs?'ordering-unresolved':'equal-checked';
+  return {axis,natal,observed,id,label,first,second,durationBounds:{first:left,second:right,comparison}};
  })};
 }
 

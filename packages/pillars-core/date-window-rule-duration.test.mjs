@@ -54,3 +54,17 @@ test('a later short-window match cannot make partly checked earlier time a verif
  assert.equal(exact.second.elapsedMs,hour);
  assert.equal(exact.second.unresolvedMs,0);
 });
+
+
+test('checked equality, definite longer time and overlapping bounds are distinct',()=>{
+ const equal=row(compare()).durationBounds;
+ assert.deepEqual(equal,{comparison:'equal-checked',first:{observedMs:19*hour,upperMs:19*hour},second:{observedMs:19*hour,upperMs:19*hour}});
+ assert.deepEqual(row(compare(birth,{...base,unavailableDates:[base.end]})).durationBounds,
+  {comparison:'not-comparable',first:{observedMs:19*hour,upperMs:19*hour},second:null});
+ const at=(start,end,reverse=false)=>compare(birth,{start,end,zone:'UTC',time:'12:00',windowEnd:'13:00'},reverse).occupiedDateRuleDurations.rules;
+ const exact=at('1901-02-03','1901-02-04').find(r=>r.id==='mutual-punishment'&&r.axis==='branch'&&r.natal==='Myo'&&r.observed==='Ja');
+ assert.deepEqual(exact.durationBounds,{comparison:'first-longer',first:{observedMs:hour,upperMs:hour},second:{observedMs:0,upperMs:0}});
+ assert.equal(at('1901-02-03','1901-02-04',true).find(r=>r.id==='mutual-punishment'&&r.axis==='branch').durationBounds.comparison,'second-longer');
+ const uncertain=at('1901-02-02','1901-02-07').find(r=>r.id==='six-harm'&&r.natal==='Myo'&&r.observed==='Jin');
+ assert.deepEqual(uncertain.durationBounds,{comparison:'ordering-unresolved',first:{observedMs:0,upperMs:hour},second:{observedMs:hour,upperMs:hour}});
+});
