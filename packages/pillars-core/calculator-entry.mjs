@@ -5467,13 +5467,22 @@ function showRelationshipSolarIntervals(view,zone){
  return details;
 }
 
-function showContextualRelationshipElapsed(view){
+function showContextualRelationshipElapsed(view,zone){
  if(!view||view.status!=='checked')return null;
  const details=node('details',null,'hidden-card');details.dataset.relationshipContextElapsed=view.lens;
+ const clockOptions={timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',
+  minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'};
+ const clock=new Intl.DateTimeFormat('en-GB',clockOptions);
+ const preciseClock=new Intl.DateTimeFormat('en-GB',{...clockOptions,fractionalSecondDigits:3});
+ const stamp=utc=>{
+  const instant=new Date(utc);
+  const display=node('time',(instant.getUTCMilliseconds()?preciseClock:clock).format(instant));
+  display.dateTime=utc;return display;
+ };
  const text=(ms)=>{const hours=Math.floor(ms/3600000),days=Math.floor(hours/24),remainder=hours%24;
   return (days?days+'d ':'')+(remainder?remainder+'h ':'' )+(Math.floor(ms/60000)%60)+'m';};
  details.append(node('summary','Exact repeats between these observations'),
-  node('p','For each checked birth pair, elapsed time counts once when the same signs and rule recur in both Seun and Wolun. The rows can overlap and are not a measure of the relationship.','marker-lens'));
+  node('p','For each checked birth pair, an exact repeat can come from the year (Seun), the month (Wolun), or both. The same time counts only once for that pair. Different pairs may overlap, and these totals do not measure the relationship.','marker-lens'));
  for(const block of view.blocks)for(const row of block.rows){
   const line=node('section');line.dataset.relationshipContextElapsedRule=row.rule.id;
   const caption=node('p','Chart A '+positionName(row.aPosition)+' '+row.left+' with Chart B '+positionName(row.bPosition)+' '+row.right+': ');
@@ -5486,17 +5495,14 @@ function showContextualRelationshipElapsed(view){
   line.append(lengths);
   if(row.sourceSpans?.length>1&&row.sourceSpans.some(span=>span.status!=='neither')){
    const sources=node('details');sources.dataset.relationshipContextSourceSpans=String(row.sourceSpans.length);
-   sources.append(node('summary','See when the annual or monthly source changes (UTC)'));
-   const stamps=(item,utc)=>{
-    const display=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));
-    display.dateTime=utc;item.append(display);
-   };
+   sources.append(node('summary','When the annual or monthly source changes'),
+    node('p','Times in '+zone+'.','marker-lens'));
    const trace=node('ul');
    for(const span of row.sourceSpans){
     const item=node('li');
     item.dataset.elapsedMs=String(span.elapsedMs);
     item.dataset.relationshipContextSourceStatus=span.status;
-    stamps(item,span.startUtc);item.append(' to before ');stamps(item,span.endExclusiveUtc);
+    item.append(stamp(span.startUtc),' to before ',stamp(span.endExclusiveUtc));
     const sides=['a','b'].filter(side=>span.origins[side].length).map(side=>
      'Chart '+side.toUpperCase()+': '+span.origins[side].map(scale=>scale==='seun'?'Seun (annual)':'Wolun (monthly)').join(' and '));
     const text=node('span',sides.length?' · '+sides.join('; '):' · No exact repeat in either checked layer');
@@ -5506,8 +5512,8 @@ function showContextualRelationshipElapsed(view){
   }
   if(row.alternate?.a.spans.length||row.alternate?.b.spans.length){
    const alternates=node('details');alternates.dataset.relationshipContextAlternateSigns='';
-   alternates.append(node('summary','Same rule with a different sign (UTC)'),
-    node('p','A different sign can match the rule without repeating the birth pair. These intervals are not extra time in the exact repeat totals.','marker-lens'));
+   alternates.append(node('summary','Same rule with a different sign'),
+    node('p','A different sign can match the rule without repeating the birth pair. These intervals are not extra time in the exact repeat totals. Times in '+zone+'.','marker-lens'));
    const entries=node('ul');
    for(const side of ['a','b'])for(const span of row.alternate[side].spans){
     const label=node('li','Chart '+side.toUpperCase()+': '+span.evidence.map(e=>e.sign+' / '+(e.level==='seun'?'Seun (annual)':'Wolun (monthly)')).join('; '));
@@ -5516,7 +5522,7 @@ function showContextualRelationshipElapsed(view){
     if(span.withExact)label.append(' (an exact match also appears in another checked layer)');
     for(const [idx,utc] of [span.startUtc,span.endExclusiveUtc].entries()){
      label.append(idx===0?' · ':' to before ');
-     const value=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));value.dateTime=utc;label.append(value);
+     label.append(stamp(utc));
     }
     entries.append(label);
    }
@@ -5527,7 +5533,7 @@ function showContextualRelationshipElapsed(view){
  return details;
 }
 
-function showRelationshipQuestionProgression(view,elapsed=null){
+function showRelationshipQuestionProgression(view,elapsed,zone){
  if(!view||view.status==='clock-disagrees')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipQuestionProgression=view.lens;
  panel.append(node('summary','What changes for this relationship context?'),
@@ -5558,7 +5564,7 @@ function showRelationshipQuestionProgression(view,elapsed=null){
   }
   panel.append(section);
  }
- const time=showContextualRelationshipElapsed(elapsed);
+ const time=showContextualRelationshipElapsed(elapsed,zone);
  if(time)panel.append(time);
  return panel;
 }
@@ -5604,7 +5610,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(boundaries)results.append(boundaries);
    const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone);
    if(solar)results.append(solar);
-   const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context);
+   const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone);
    if(contextual)results.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
