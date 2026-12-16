@@ -3523,7 +3523,11 @@ function renderPersonalDaeunPath(view,zone){
  const list=node('ol');
  for(const span of view.spans){
   const row=node('li');row.dataset.personalDaeunPathOrder=String(span.order);row.dataset.elapsedMs=String(span.elapsedMs);
-  row.append(node('strong','Decade '+span.order+' / '+span.pillar+': '),stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc));
+  const title=node('strong');
+  const reference=daeunTheoryValue('Decade '+span.order,'observation-reference');
+  reference.dataset.personalDaeunPathTheory='';
+  title.append(reference,' / '+span.pillar+': ');
+  row.append(title,stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc));
   const roles=span.roles;
   if(roles.visible&&roles.principal){
    const link=role=>{const a=node('a',role.label,'theory-link');a.href='ten-gods.html#'+role.id;return a;};
