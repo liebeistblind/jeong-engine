@@ -56,6 +56,11 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
   observationDate:'2025-03-12',observationTime:'12:00',observationZone:'Asia/Seoul',
   comparisonDate:'2025-03-16',comparisonTime:'12:00',lesson:'two-date-branch-route-coverage',explicitUnknownTime:true,
  })],
+ ['timing-personal-decade-path',Object.freeze({
+  birthDate:'1994-03-09',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',direction:'reverse',order:9,
+  observationDate:'2004-03-18',observationTime:'12:00',observationZone:'Asia/Seoul',
+  comparisonDate:'2028-03-01',comparisonTime:'12:00',lesson:'between-observed-decades',
+ })],
  ['timing-conditional-ilun-spans',Object.freeze({
   birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',direction:'',
   observationDate:'2024-07-08',observationTime:'22:00',observationZone:'Asia/Seoul',
