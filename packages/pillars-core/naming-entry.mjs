@@ -2,7 +2,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPartSoundMeaning,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptNamingOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPartSoundMeaning,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
@@ -738,6 +738,30 @@ function showHeldPhaseContrast(){
   }else box.append(el('p','At least two options need recorded phases for this comparison.'));
   if(skipped.length)box.append(el('p','Not compared here: '+skipped.map(option).join('; ')+'.','marker-lens'));
   detail.append(box);
+ }
+ const order=keptNamingOrderContrast(heldNames);
+ if(order.length){
+  const section=el('section');section.dataset.namingHeldOrder='';
+  section.append(el('h4','Same phases, different spoken sequence'),
+   el('p','Only fully mapped first pronunciations of the same name-part structure are compared here. This is a flow comparison, not a name grade.','marker-lens'));
+  for(const row of order){
+   const pair=el('div');pair.dataset.namingOrderContrast=row.status;
+   pair.append(el('h5',row.options.map(option).join(' and ')),
+    el('p',row.status==='same-counts-different-order'?'The same phases occur equally often, but in a different order.':
+     'The same phases appear, but they repeat a different number of times.'));
+   const list=el('ul');
+   for(const [i,trace] of row.traces.entries()){
+    const side=el('li',option(row.options[i])+': '+trace.join(' \→ ')+'.');
+    if(row.firstRelationChange){
+     const labels={'forward-generation':'generation in spoken order','reverse-generation':'generation against spoken order',
+      'forward-restraint':'restraint in spoken order','reverse-restraint':'restraint against spoken order','same-phase':'the same phase'};
+     side.append(' First changed relation: '+labels[row.firstRelationChange.relations[i]]+'.');
+    }
+    list.append(side);
+   }
+   pair.append(list);section.append(pair);
+  }
+  detail.append(section);
  }
  detail.append(el('p','An unrecorded or unmapped sound is not treated as a missing phase in the name. Alternative pronunciations stay in their own cards.','marker-lens'));
  return detail;
