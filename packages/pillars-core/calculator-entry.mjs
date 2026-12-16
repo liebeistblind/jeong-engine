@@ -3401,8 +3401,19 @@ function renderIlunInsideObservations(view,zone){
   panel.append(node('p',explanation,'marker-lens'));
   return panel;
  }
- const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const baseClock={timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'};
+ const exactClock=new Intl.DateTimeFormat('en-GB',{...baseClock,second:'2-digit'});
+ const instants=[...view.events.map(event=>event.utc),...(view.occupied?.segments??[]).flatMap(row=>[row.startUtc,row.endExclusiveUtc])];
+ const showSeconds=instants.some(utc=>exactClock.formatToParts(new Date(utc)).some(part=>part.type==='second'&&part.value!=='00'));
+ const format=showSeconds?exactClock:new Intl.DateTimeFormat('en-GB',baseClock);
+ const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
+ const duration=ms=>{
+  const minutes=Math.floor(ms/60000),seconds=(ms%60000)/1000;
+  if(!seconds)return number.format(minutes)+' elapsed '+(minutes===1?'minute':'minutes');
+  const remainder=number.format(seconds)+(seconds===1?' second':' seconds');
+  return minutes?number.format(minutes)+(minutes===1?' minute ':' minutes ')+remainder+' elapsed':remainder+' elapsed';
+ };
  panel.append(node('p','Checks the entered interval under the chosen day rule. A change at the first instant is already reflected in the first chart; a change at the later instant is included.','marker-lens'));
  if(!view.events.length)panel.append(node('p','No day-pillar change was found between the entered times.','marker-lens'));
  else{
@@ -3416,18 +3427,18 @@ function renderIlunInsideObservations(view,zone){
   panel.append(list);
  }
  if(view.occupied?.segments.length&&view.events.length){
-  const {dayStem,segments}=view.occupied;
+  const {dayStem,segments,conditionalRoles=[]}=view.occupied;
   const spans=node('section');spans.dataset.ilunOccupiedSpans='';
   spans.append(node('h5','Which day pillar was active, and for how long?'),
    node('p',dayStem?'Ten Gods below use the confirmed natal Day Stem '+dayStem+'.':
-    'The natal Day Stem is not confirmed, so only the day pillars and elapsed times are shown.','marker-lens'));
+    conditionalRoles.length?'The birth Day Stem is not confirmed. Each possible stem has a separate reading of the same elapsed periods below.':
+     'The natal Day Stem is not confirmed, so only the day pillars and elapsed times are shown.','marker-lens'));
   const list=node('ol');
   for(const period of segments){
    const row=node('li');row.dataset.ilunOccupiedPillar=period.pillar;row.dataset.elapsedMs=String(period.elapsedMs);
    const time=(utc)=>{const item=node('span',format.format(new Date(utc)));item.dataset.utc=utc;return item;};
-   const minutes=new Intl.NumberFormat('en',{maximumFractionDigits:3}).format(period.elapsedMs/60000);
    row.append(node('strong',period.pillar+': '),time(period.startUtc),' to ',time(period.endExclusiveUtc),
-    ' ('+minutes+' elapsed '+(period.elapsedMs===60000?'minute':'minutes')+').');
+    ' ('+duration(period.elapsedMs)+').');
    if(period.visible&&period.principal){
     const link=role=>{const a=node('a',role.label,'theory-link');a.href='ten-gods.html#'+role.id;return a;};
     row.append(' Visible stem: ',link(period.visible),'; principal hidden stem: ',link(period.principal),'.');
@@ -3435,6 +3446,27 @@ function renderIlunInsideObservations(view,zone){
    list.append(row);
   }
   spans.append(list);panel.append(spans);
+  if(conditionalRoles.length){
+   const options=node('section');options.dataset.ilunConditionalRoles='';
+   options.append(node('h5','Ten Gods under each possible birth Day Stem'),
+    node('p','Each option keeps one natal stem across all the intervals. Neither option selects a birth time.','marker-lens'));
+   for(const path of conditionalRoles){
+    const section=node('section');section.dataset.ilunConditionalStem=path.dayStem;
+    section.append(node('h6','If the Day Stem is '+path.dayStem));
+    const list=node('ol');
+    for(const [i,period] of path.periods.entries()){
+     const row=node('li',segments[i].pillar+': visible stem ');
+     row.dataset.ilunConditionalStart=period.startUtc;
+     const link=role=>{
+      if(!role)return node('span','not checked');
+      const a=node('a',role.label,'theory-link');a.href='ten-gods.html#'+role.id;return a;
+     };
+     row.append(link(period.visible),'; principal hidden stem ',link(period.principal),'.');list.append(row);
+    }
+    section.append(list);options.append(section);
+   }
+   panel.append(options);
+  }
  }
  const lesson=node('a','Read the repeated-midnight example','theory-link');
  lesson.href='ilun.html#two-clock-ilun-interval';panel.append(lesson);
