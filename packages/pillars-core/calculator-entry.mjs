@@ -4855,6 +4855,10 @@ function showRelationshipDaeunBoundaries(view,zone){
   const overlap=node('details',null,'tg-trace');overlap.dataset.relationshipDaeunOverlap='';
   overlap.append(node('summary','Which two decades were active together?'),
    node('p','Each row starts at the first date or a verified boundary. It ends just before the next boundary or the later observation.','marker-lens'));
+  if(view.concurrentCoverage?.status==='partial-modeled-coverage'){
+   const notice=node('p','Only the time when both charts have an active modeled decade is shown. An observation can start before one chart’s first decade or finish after its last decade. The rest of the comparison is not given a pair.','marker-lens');
+   notice.dataset.relationshipDaeunOverlapCoverage='partial';overlap.append(notice);
+  }
   const list=node('ol');
   const clock=(utc)=>{const label=node('span',formatter.format(new Date(utc)));label.dataset.utc=utc;label.title=utc;return label;};
   for(const span of view.concurrent){
