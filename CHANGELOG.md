@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.134.0 - Follow the evidence through time
+
+- Relationship rechecks the selected natal rule for each person in each verified shared Daeun span. It distinguishes an exact repeat, a repeat with another sign, a different rule, and no match.
+- Timing compares the supporting visible and hidden stems at each verified boundary in a personal Daeun path. A theme can stay in focus even when a different stem supports it.
+
 ## 0.133.0 - Follow active periods through the comparison
 
 - Timing can replay intervening modeled Daeun periods between two dated observations, with the Ten Gods for each occupied span. A worked exercise loads fictional inputs without running the comparison automatically.
