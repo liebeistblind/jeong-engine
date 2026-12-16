@@ -720,13 +720,18 @@ function showHeldPhaseContrast(){
  const detail=el('details');detail.className='tg-trace';detail.dataset.namingHeldContrast='';
  detail.append(el('summary','What is shared or different?'));
  const option=i=>'Option '+(i+1)+' ('+heldNames[i].name+')';
- for(const {channel,comparable,skipped,shared,only} of keptNamePhaseContrast(heldNames)){
+ for(const {channel,comparable,skipped,shared,only,partlyShared=[]} of keptNamePhaseContrast(heldNames)){
   const box=el('section');box.dataset.namingContrastChannel=channel;
   box.append(el('h4',channel==='sounds'?'Mapped sound phases':'Chosen meaning phases'));
   if(comparable.length>=2){
    box.append(el('p',shared.length?'Shared by the checked options: '+shared.join(', ')+'.':'No recorded phase is shared by all checked options.'));
-   if(only.length){
+   if(partlyShared.length||only.length){
     const list=el('ul');
+    for(const entry of partlyShared){
+     const row=el('li',entry.phases.join(', ')+' recorded in '+entry.options.map(option).join(' and ')+'.');
+     row.dataset.namingPartlyShared=entry.options.map(i=>i+1).join(',');
+     list.append(row);
+    }
     for(const entry of only)list.append(el('li','Recorded only for '+option(entry.index)+': '+entry.phases.join(', ')+'.'));
     box.append(list);
    }
