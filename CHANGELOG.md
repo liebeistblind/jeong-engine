@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.146.0 - Trace relationship evidence in the observation time zone
+
+- Exact-repeat traces explain that year or month evidence can count, without adding time twice. Both exact and alternate-sign intervals show the chosen time zone and preserve the exact recorded instant.
+- A two-date relationship comparison distinguishes whether a different sign matching the same rule appears, is present at both checks, or is no longer found at the later check. This is separate from an exact repeat and does not rate the relationship.
+
 ## 0.145.0 - Compare longer timing paths and exact date-window evidence
 
 - Timing compares focus and caution across verified decade, annual and monthly spans even when a range is too long for daily coverage. Unchecked daily evidence stays unresolved rather than being treated as absent.
