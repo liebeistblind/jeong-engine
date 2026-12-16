@@ -2667,6 +2667,30 @@ function renderLifeQuestions(questions){
  return panel;
 }
 
+function renderObservedOfficerCase(example){
+ const {anchor,arriving,officer,counterweight,source}=example;
+ const card=node('article',null,'hidden-card');
+ card.dataset.timingClassicalCase=counterweight.state;
+ card.append(node('h3','A classical reading of this decade'));
+ const detail=node('details',null,'tg-trace');
+ detail.append(node('summary','Why the same roles can be read differently'),
+  node('p','This example starts with '+anchor.dayStem+' as the Day Stem and '+anchor.monthBranch+' as the birth Month Branch. '+anchor.rootStem+' is one of the hidden stems in '+anchor.monthBranch+'.','marker-lens'));
+ const list=node('ul');
+ const terms=places=>places.map(position=>positionName(position)).join(', ');
+ list.append(node('li','The decade at this observation is '+arriving.pillar+'. Its visible '+arriving.stem+' is Hurting Officer (Sanggwan).'),
+  node('li','The birth chart has visible '+officer.stem+', Direct Officer (Jeonggwan), in: '+terms(officer.positions)+'.'));
+ if(counterweight.positions.length)list.append(node('li','The book names visible '+counterweight.stem+' (Direct Resource) as a counterweight in this example. It appears in: '+terms(counterweight.positions)+'. The two original roles still appear in the reading.'));
+ else if(counterweight.uncheckedPositions.length)list.append(node('li','No visible '+counterweight.stem+' is established in the checked stems. Not resolved: '+terms(counterweight.uncheckedPositions)+'.'));
+ else list.append(node('li','No visible '+counterweight.stem+' is present in these four birth stems. This does not rule out other kinds of support.'));
+ const citation=node('p','Source: ','marker-lens');
+ const link=node('a','Classical text: On cycles completing or changing a pattern (page '+source.printedPage+')','theory-link');
+ link.href='https://upload.wikimedia.org/wikipedia/commons/f/fe/NLC416-11jh010455-35296_%E5%AD%90%E5%B9%B3%E7%9C%9F%E8%A9%AE.pdf#page='+source.pdfPage;
+ link.target='_blank';link.rel='noopener';
+ citation.append(link,'. This is one reading of an original example, not a forecast or a universal rule.');
+ detail.append(list,citation);card.append(detail);
+ return card;
+}
+
 function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities,dailyActivationExamples,contextualRolePairs,ilunCivilObservation){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
@@ -4271,6 +4295,7 @@ analysisForm.addEventListener('submit',event=>{
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
   analysisResults.append(renderLifeQuestions(reading.lifeQuestions),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone},requestedDirection),pillars,renderLongFlow(reading.longFlow));
+  if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
