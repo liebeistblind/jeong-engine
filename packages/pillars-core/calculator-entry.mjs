@@ -6822,7 +6822,9 @@ if(toolView==='relationship'){
   relationFields.dayRule.value=example.bDayRule??example.dayRule;
   relationshipPractice=example.observation?example:null;
   const cue=node('p',relationshipPractice?
-   'Two practice births loaded. Calculate Chart A, then compare both charts to open the long Daeun comparison. ':
+   (example.lesson==='occupied-solar-cues'?
+    'Two fictional births loaded. Calculate Chart A, then compare both charts to try the year and month comparison. ':
+    'Two practice births loaded. Calculate Chart A, then compare both charts to open the long Daeun comparison. '):
    example.lesson==='joint-clock-cues'?
    'Practice charts loaded with both birth times blank. Compare the charts, then open the question about possible cue counts. ':
    example.lesson==='natal-precedent'?
