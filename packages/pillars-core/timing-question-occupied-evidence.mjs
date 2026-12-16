@@ -34,13 +34,20 @@ export function occupiedLifeQuestionEvidence(path,id){
    }
   }
   for(const [key,item] of evidence){
-   const data=factors.get(key)??{id:item.id,lane:item.lane,role:item.role,elapsedMs:0,origins:new Set(),runs:[]};
+   const data=factors.get(key)??{id:item.id,lane:item.lane,role:item.role,elapsedMs:0,origins:new Set(),runs:[],originIntervals:[]};
    data.elapsedMs+=row.elapsedMs;
    const last=data.runs.at(-1);
    if(last?.endExclusiveUtc===row.startUtc){
     last.endExclusiveUtc=row.endExclusiveUtc;
     last.elapsedMs+=row.elapsedMs;
    }else data.runs.push({startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs});
+   const prior=data.originIntervals.at(-1);
+   const sameOrigins=prior?.origins.length===item.origins.length&&
+    prior.origins.every((origin,i)=>origin.level===item.origins[i].level&&origin.slot===item.origins[i].slot);
+   if(prior?.endExclusiveUtc===row.startUtc&&sameOrigins){
+    prior.endExclusiveUtc=row.endExclusiveUtc;
+    prior.elapsedMs+=row.elapsedMs;
+   }else data.originIntervals.push({startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,origins:item.origins});
    for(const {level} of item.origins)data.origins.add(level);
    factors.set(key,data);
   }

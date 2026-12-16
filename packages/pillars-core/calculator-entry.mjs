@@ -2458,6 +2458,10 @@ const lifeQuestionFactorNames={
 
 function renderOccupiedQuestionEvidence(report){
  if(!report||report.status==='path-unavailable')return null;
+ const appendTime=(line,utc)=>{
+  const value=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));
+  value.dateTime=utc;line.append(value);
+ };
  const details=node('details',null,'hidden-card');details.dataset.occupiedQuestionEvidence=report.id;
  details.append(node('summary','Role evidence between the two observations'),
   node('p','The same role and stem at several levels count once while they overlap. Different rows may still overlap. These are elapsed chart intervals, not an estimate of how long an event will last.','marker-lens'));
@@ -2479,15 +2483,24 @@ function renderOccupiedQuestionEvidence(report){
    const runs=node('details');runs.dataset.occupiedQuestionRuns=String(row.runs.length);
    runs.append(node('summary','See '+row.runs.length+' separate matching intervals (UTC)'));
    const spans=node('ul');
-   const addTime=(line,utc)=>{
-    const value=node('time',utc.replace('T',' ').replace('Z',' UTC'));
-    value.dateTime=utc;line.append(value);
-   };
    for(const span of row.runs){
     const line=node('li');line.dataset.elapsedMs=String(span.elapsedMs);
-    addTime(line,span.startUtc);line.append(' to before ');addTime(line,span.endExclusiveUtc);spans.append(line);
+    appendTime(line,span.startUtc);line.append(' to before ');appendTime(line,span.endExclusiveUtc);spans.append(line);
    }
    runs.append(spans);item.append(runs);
+  }
+  if(row.originIntervals?.length>row.runs?.length){
+   const changes=node('details');changes.dataset.occupiedQuestionOrigins=String(row.originIntervals.length);
+   changes.append(node('summary','See which period and slot supplied this role (UTC)'),
+    node('p','The source can change without ending the match. Overlapping sources are not extra time.','marker-lens'));
+   const intervals=node('ul');
+   for(const span of row.originIntervals){
+    const line=node('li');line.dataset.elapsedMs=String(span.elapsedMs);
+    appendTime(line,span.startUtc);line.append(' to before ');appendTime(line,span.endExclusiveUtc);
+    const origins=node('span',': '+span.origins.map(({level,slot})=>timingLabels[level]+' / '+(slot==='visible'?'visible stem':'principal hidden stem')).join('; '));
+    origins.dataset.occupiedQuestionOriginList='';line.append(origins);intervals.append(line);
+   }
+   changes.append(intervals);item.append(changes);
   }
   list.append(item);
  }
