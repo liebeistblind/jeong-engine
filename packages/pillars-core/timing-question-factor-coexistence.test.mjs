@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {comparePersonalTimingObservations as compare} from './timing-analysis.mjs';
+import {occupiedLifeQuestionEvidence as recheck,coexistingQuestionFactors as coexist} from './timing-question-occupied-evidence.mjs';
+const zone='Asia/Seoul', birth={birthDate:'1994-03-09',birthTime:'10:10',zone},at=(date,time)=>({date,time,zone});
+const first=at('2025-04-04','01:00'),second=at('2025-04-06','18:00');
+const inspect=(end=second)=>compare(birth,first,end,{direction:'reverse'});
+const report=v=>v.occupiedLifeQuestions.find(x=>x.id==='creative-project');
+const pair=r=>coexist(r,'tools-and-learning','schedule-obligations');
+const h=3600000;
+
+test('the obligations can appear without cancelling or extending focus evidence',()=>{
+ const v=inspect(),r=report(v),p=pair(r);
+ assert.equal(p.status,'checked');
+ assert.deepEqual(p.totals,{together:159085814,'focus-only':74914186,'check-only':0,'not-observed':0,unresolved:0});
+ assert.equal(Object.values(p.totals).reduce((a,b)=>a+b,0),65*h);
+ assert.equal(p.spans[0].check.status,'not-observed');
+ assert.equal(p.spans[1].status,'together');
+ assert.equal(p.spans[1].startUtc,'2025-04-04T12:48:34.186Z');
+ assert.ok(p.spans.at(-1).focus.evidence.length>1);
+ assert.deepEqual(coexist(r,'tools-and-learning','project-resources').totals,{...p.totals,together:65*h,'focus-only':0});
+});
+
+test('an unavailable slot cannot turn an unresolved point to check into focus-only time',()=>{
+ const v=inspect(),copy=structuredClone(v.jointPersonalPath);
+ copy.spans[0].roles.seun=null;
+ const p=pair(recheck(copy,'creative-project'));
+ assert.equal(p.status,'partial');
+ assert.equal(p.totals.unresolved,74914186);
+ assert.equal(p.totals['focus-only'],0);
+ assert.equal(p.spans[0].focus.status,'present');
+ assert.equal(p.spans[0].check.status,'unresolved');
+});
+
+test('two witnessed factors may coexist even with an unrelated unverified role slot',()=>{
+ const v=inspect(),copy=structuredClone(v.jointPersonalPath);
+ copy.spans[1].roles.ilun=null;
+ const r=recheck(copy,'creative-project'),p=pair(r);
+ assert.equal(r.status,'partial');
+ assert.deepEqual(p.totals,pair(report(v)).totals);
+ assert.equal(p.spans[1].status,'together');
+});
+
+test('missing observation time withholds both sides and wrong question factors are rejected',()=>{
+ const r=report(inspect(at('2025-04-06',''))),p=pair(r);
+ assert.equal(p.status,'path-unavailable');
+ assert.deepEqual(p.spans,[]);
+ assert.throws(()=>coexist(r,'project-resources','training-constraints'),RangeError);
+});
+
+test('the same question can begin with obligations alone before support appears on another checked chart path',()=>{
+ const v=compare(birth,at('2025-03-03','01:00'),at('2025-03-05','23:00'),{direction:'forward'});
+ const result=pair(report(v));
+ assert.deepEqual(result.totals,{together:169200000,'focus-only':0,'check-only':82800000,'not-observed':0,unresolved:0});
+ assert.equal(result.spans[0].focus.status,'not-observed');
+ assert.equal(result.spans[0].check.status,'present');
+ assert.equal(result.spans[1].status,'together');
+});

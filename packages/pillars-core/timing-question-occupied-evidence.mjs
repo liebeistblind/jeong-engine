@@ -59,3 +59,27 @@ export function occupiedLifeQuestionEvidence(path,id){
  return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,
   factors:[...factors.values()].map(row=>({...row,origins:[...row.origins]}))};
 }
+
+/** Compare one focus factor and one point to check on the same verified
+ * chart timeline. Missing role slots never supply a checked absence. */
+export function coexistingQuestionFactors(report,supportId,checkId){
+ const lens=Object.hasOwn(LIFE_QUESTIONS,report?.id)?LIFE_QUESTIONS[report.id]:null;
+ if(!lens||!Object.values(lens.leads).includes(supportId)||!Object.values(lens.checks).includes(checkId))
+  throw RangeError('Choose one focus factor and one point to check for this question.');
+ const keys=['together','focus-only','check-only','not-observed','unresolved'];
+ const totals=Object.fromEntries(keys.map(key=>[key,0]));
+ const base={question:report.id,supportId,checkId,totals};
+ if(report.status==='path-unavailable'||!report.spans.length)return {...base,status:'path-unavailable',spans:[]};
+ const spans=report.spans.map(row=>{
+  const focus=row.evidence.filter(item=>item.lane==='relevant'&&item.id===supportId);
+  const check=row.evidence.filter(item=>item.lane==='check'&&item.id===checkId);
+  const state=items=>items.length?'present':row.unknown.length?'unresolved':'not-observed';
+  const focusState=state(focus),checkState=state(check);
+  const status=focusState==='unresolved'||checkState==='unresolved'?'unresolved':
+   focus.length?(check.length?'together':'focus-only'):(check.length?'check-only':'not-observed');
+  totals[status]+=row.elapsedMs;
+  return {startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,status,
+   focus:{status:focusState,evidence:focus},check:{status:checkState,evidence:check}};
+ });
+ return {...base,status:totals.unresolved?'partial':'checked',spans};
+}

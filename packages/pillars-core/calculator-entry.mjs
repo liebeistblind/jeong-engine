@@ -6,6 +6,8 @@ import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.
 import {traditionalPartnerSymbolFor} from './traditional-partner-symbol.mjs';
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
+import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
+import {coexistingQuestionFactors} from './timing-question-occupied-evidence.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -2456,6 +2458,45 @@ const lifeQuestionFactorNames={
   'expectations':'Expectations','overlapping-care':'Overlapping care responsibilities',
  };
 
+function renderQuestionFactorCoexistence(report){
+ const lens=LIFE_QUESTIONS[report.id];
+ if(!lens||report.status==='path-unavailable')return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.occupiedQuestionCoexistence=report.id;
+ const controls=node('div',null,'endpoint-controls');controls.dataset.occupiedCoexistenceControls='';
+ panel.append(node('summary','Compare a focus with a point to check'),
+  node('p','See when the two factors appear together or separately in the same checked chart. One does not cancel the other.','marker-lens'));
+ const picker=(name,ids)=>{
+  const label=node('label',name);
+  const select=node('select');select.setAttribute('aria-label',name);
+  const empty=node('option','Choose one');empty.value='';select.append(empty);
+  for(const id of ids){const option=node('option',lifeQuestionFactorNames[id]);option.value=id;select.append(option);}
+  label.append(select);controls.append(label);return select;
+ };
+ const focus=picker('Focus factor',Object.values(lens.leads)),check=picker('Point to check',Object.values(lens.checks));
+ const results=node('div');results.setAttribute('aria-live','polite');
+ panel.append(controls,results);
+ const duration=(ms)=>{
+  const total=Math.floor(ms/60000),hours=Math.floor(total/60),minutes=total%60;
+  return total?((hours?hours+'h ':'')+(minutes?minutes+'m':'')).trim():'less than 1 minute';
+ };
+ const statusLabels={together:'Both factors observed','focus-only':'Focus factor only','check-only':'Point to check only',
+  'not-observed':'Neither factor observed',unresolved:'Not enough verified information'};
+ const render=()=>{
+  results.replaceChildren();
+  if(!focus.value||!check.value)return;
+  const evidence=coexistingQuestionFactors(report,focus.value,check.value);
+  const list=node('ul');
+  for(const [status,elapsedMs] of Object.entries(evidence.totals)){
+   if(!elapsedMs)continue;
+   const line=node('li',statusLabels[status]+': '+duration(elapsedMs));line.dataset.coexistingQuestionState=status;
+   line.dataset.elapsedMs=String(elapsedMs);list.append(line);
+  }
+  results.append(list);
+ };
+ focus.addEventListener('change',render);check.addEventListener('change',render);
+ return panel;
+}
+
 function renderOccupiedQuestionEvidence(report){
  if(!report||report.status==='path-unavailable')return null;
  const appendTime=(line,utc)=>{
@@ -2505,6 +2546,8 @@ function renderOccupiedQuestionEvidence(report){
   list.append(item);
  }
  details.append(list);
+ const paired=renderQuestionFactorCoexistence(report);
+ if(paired)details.append(paired);
  return details;
 }
 
