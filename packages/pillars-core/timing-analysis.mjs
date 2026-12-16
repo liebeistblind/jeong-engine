@@ -781,6 +781,48 @@ function checkedIlunChangesBetween({reading,getCandidates},first,second){
    ...(conditionalRoles.length?{conditionalRoles}:{})}};
 }
 
+/** Replay one exact modeled decade sequence, not the numbered study reference. */
+function verifiedDaeunPathBetween({reading,direction},first,second){
+ if(first.observation.timeMode!=='entered'||second.observation.timeMode!=='entered')return null;
+ const left=first.layers.daeun.observationPeriod,right=second.layers.daeun.observationPeriod;
+ const birthMs=Date.parse(reading.birthClock?.utc),from=Date.parse(first.observation.utc),to=Date.parse(second.observation.utc);
+ if(!direction||!Number.isFinite(birthMs)||left?.status!=='active'||right?.status!=='active'||right.order-left.order<2)return null;
+ const periods=reading.daeun.periods.slice(left.order-1,right.order);
+ if(periods.length!==right.order-left.order+1)return null;
+ const modelAt=instant=>daeunPeriodAtAge(reading.daeun,(instant-birthMs)/DAEUN_ELAPSED_YEAR_MS);
+ const same=(observed,expected)=>observed?.status==='active'&&observed.order===expected.order&&observed.pillar.pillar===expected.pillar;
+ const compact=role=>role?{id:role.id,label:role.label,stem:role.target.stem}:null;
+ const spans=[],boundaries=[];
+ let previous=null;
+ for(const [i,period] of periods.entries()){
+  const order=left.order+i;
+  if(period.order!==order||!period.pillar?.pillar||!Number.isFinite(period.startsAtAgeYears))return null;
+  const bounds=daeunReferenceBounds(reading.daeun,period);
+  if(bounds?.kind!=='modeled-age'||!Number.isFinite(bounds.endAgeYearsExclusive))return null;
+  const window=modeledDaeunCalendarWindow({status:'active',order,...bounds},birthMs);
+  const a=Date.parse(window.startUtc),b=Date.parse(window.endExclusiveUtc);
+  if(!(a<b))return null;
+  const current={order,pillar:period.pillar.pillar};
+  if(i===0&&(!same(left,current)||window.startUtc!==first.layers.daeun.observationWindow?.startUtc||
+    !(from>=a&&from<b)))return null;
+  if(i===periods.length-1&&(!same(right,current)||window.startUtc!==second.layers.daeun.observationWindow?.startUtc||
+    !(to>=a&&to<b)))return null;
+  if(previous){
+   if(previous.end!==a||a<=from||a>to||!same(modelAt(a-1),previous)||!same(modelAt(a),current))return null;
+   boundaries.push({utc:window.startUtc,before:{order:previous.order,pillar:previous.pillar},after:current});
+  }
+  const start=Math.max(a,from),end=Math.min(b,to);
+  if(start<end){
+   const {dayStem,visible,principal}=timingRoleTrace(reading,period.pillar);
+   spans.push({...current,startUtc:new Date(start).toISOString(),endExclusiveUtc:new Date(end).toISOString(),
+    elapsedMs:end-start,roles:{dayStem,visible:compact(visible),principal:compact(principal)}});
+  }
+  previous={...current,end:b};
+ }
+ if(spans.reduce((sum,row)=>sum+row.elapsedMs,0)!==to-from)return null;
+ return {status:'checked',direction,startUtc:first.observation.utc,endUtc:second.observation.utc,boundaries,spans};
+}
+
 function personalStructuralChanges(first,second){
  const horizons=['daeun','seun','wolun','ilun'];
  const seens={before:first.outlook.at,after:second.outlook.at};
@@ -915,6 +957,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  });
  return {profile,before:a.observation,after:b.observation,layers,themes,natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
+  daeunPathBetween:verifiedDaeunPathBetween(prepared,a,b),
   ilunBetween:checkedIlunChangesBetween(prepared,a,b),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
