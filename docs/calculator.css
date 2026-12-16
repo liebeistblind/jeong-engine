@@ -171,3 +171,4 @@
 [data-life-questions]>label>select,[data-life-question-progression]>select{box-sizing:border-box;min-inline-size:0;inline-size:100%;max-inline-size:28rem}
 @media(max-width:360px){#relationship-timing-context > .endpoint-controls > label:has(> select[name="cue"]){contain:inline-size;overflow:clip;overflow-clip-margin:4px}}
 [data-occupied-coexistence-controls]{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}[data-occupied-coexistence-controls] label{grid-template-columns:minmax(0,1fr);overflow:clip;overflow-clip-margin:4px}
+[data-occupied-date-rule-picker]{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem;max-width:100%;margin:.6rem 0}[data-occupied-date-rule-picker] select{min-width:0;width:100%;max-width:100%;font:inherit}@media(max-width:360px){[data-occupied-date-rule-picker]{contain:inline-size;overflow:clip;overflow-clip-margin:4px}}

@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewCandidateDates,compareReviewedDateEvidence} from './date-review.mjs';
+const zone='Asia/Seoul',birth={birthDate:'1994-03-18',birthTime:'10:10',zone};
+const base={start:'2024-01-01',end:'2024-01-02',zone,time:'23:00',windowEnd:'18:00',endDayOffset:1};
+const compare=(chart=birth,settings=base,reverse=false)=>{
+ const run=reviewCandidateDates(chart,settings);
+ return compareReviewedDateEvidence(run,...(reverse?[settings.end,settings.start]:[settings.start,settings.end]));
+};
+const row=r=>r.occupiedDateRuleDurations.rules.find(x=>x.id==='mutual-punishment'&&x.natal==='Myo'&&x.observed==='Ja');
+const hour=3600000;
+
+test('two 19h windows have equal exact coverage even if one repeats in two levels simultaneously',()=>{
+ const r=row(compare());
+ assert.deepEqual([r.first.elapsedMs,r.second.elapsedMs],[19*hour,19*hour]);
+ assert.deepEqual(r.first.spans.map(s=>[s.elapsedMs,s.levels]),[[hour,['wolun','ilun']],[18*hour,['wolun']]]);
+ assert.deepEqual(r.second.spans.map(s=>s.levels),[['wolun'],['wolun']]);
+ assert.deepEqual([r.first.unresolvedMs,r.second.unresolvedMs],[0,0]);
+ assert.equal(r.first.spans.at(-1).endExclusiveUtc,'2024-01-02T09:00:00.000Z');
+ const swapped=row(compare(birth,base,true));
+ assert.deepEqual(swapped.first,r.second);
+ assert.deepEqual(swapped.second,r.first);
+});
+
+test('an excluded practical date cannot report zero match',()=>{
+ const r=row(compare(birth,{...base,unavailableDates:[base.end]}));
+ assert.equal(r.first.elapsedMs,19*hour);
+ assert.deepEqual(r.second,{status:'outside-plan',elapsedMs:null,unresolvedMs:null,spans:[]});
+});
+
+test('an unresolved natal Hour stays unresolved and schedule-only carries no natal duration',()=>{
+ const missing=compare({...birth,birthTime:''},{...base,position:'hour'}).occupiedDateRuleDurations;
+ assert.equal(missing.first.unresolved.branch,19*hour);
+ assert.equal(missing.second.unresolved.branch,19*hour);
+ assert.deepEqual(missing.rules,[]);
+ assert.equal(compare(null).occupiedDateRuleDurations,undefined);
+});
+
+test('a missing solar scale is retained as unknown unless the exact cue is already witnessed',()=>{
+ const over=compare(birth,{start:'1901-02-03',end:'1901-02-04',zone:'UTC',time:'12:00',windowEnd:'13:00'}).occupiedDateRuleDurations;
+ assert.equal(over.first.unresolved.branch,hour);
+ assert.equal(over.second.unresolved.branch,0);
+ const witness=over.rules.find(r=>r.axis==='branch'&&r.natal==='Myo'&&r.observed==='Ja'&&r.id==='mutual-punishment');
+ assert.equal(witness.first.elapsedMs,hour);
+ assert.equal(witness.first.unresolvedMs,0);
+ assert.deepEqual(witness.first.spans[0].levels,['ilun']);
+ assert.deepEqual(witness.second,{status:'checked',elapsedMs:0,unresolvedMs:0,spans:[]});
+});
+
+test('a later short-window match cannot make partly checked earlier time a verified zero',()=>{
+ const r=compare(birth,{start:'1901-02-02',end:'1901-02-07',zone:'UTC',time:'12:00',windowEnd:'13:00'}).occupiedDateRuleDurations;
+ const exact=r.rules.find(x=>x.id==='six-harm'&&x.natal==='Myo'&&x.observed==='Jin');
+ assert.deepEqual(exact.first,{status:'partial',elapsedMs:0,unresolvedMs:hour,spans:[]});
+ assert.equal(exact.second.elapsedMs,hour);
+ assert.equal(exact.second.unresolvedMs,0);
+});

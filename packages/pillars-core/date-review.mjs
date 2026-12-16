@@ -421,6 +421,53 @@ function compareConcurrentWindowPeriods(first,second){
  return {first:concurrentWindowPeriods(first),second:concurrentWindowPeriods(second)};
 }
 
+/** Compare observed exact natal-rule duration, not the number of levels
+ * showing that rule. A date with missing clock or anchor has no negative. */
+function compareOccupiedDateRuleDurations(windows){
+ if(!windows)return null;
+ const axes=['stem','branch'];
+ const read=window=>{
+  const rows=new Map();
+  const unresolved=Object.fromEntries(axes.map(axis=>[axis,0]));
+  const elapsedMs=window.slices.reduce((total,slice)=>total+slice.elapsedMs,0);
+  for(const slice of window.slices)for(const axis of axes){
+   const layers=concurrentDateLevels.map(level=>[level,slice.natalEvidence[level]?.[axis]]);
+   const partial=layers.some(([,basis])=>!basis?.natal||!basis.observed);
+   if(partial)unresolved[axis]+=slice.elapsedMs;
+   const observed=new Map();
+   for(const [level,basis] of layers){
+    if(!basis?.natal||!basis.observed)continue;
+    for(const rule of basis.matches){
+     if(rule.category!=='structural-relation'||rule.id==='hidden-combination')continue;
+     const key=JSON.stringify([axis,basis.natal,basis.observed,rule.id]);
+     const item=observed.get(key)??{axis,natal:basis.natal,observed:basis.observed,id:rule.id,label:rule.label,levels:[]};
+     item.levels.push(level);observed.set(key,item);
+    }
+   }
+   for(const [key,item] of observed){
+    const row=rows.get(key)??{...item,elapsedMs:0,partlyCheckedWhenPresentMs:0,spans:[]};
+    row.elapsedMs+=slice.elapsedMs;
+    if(partial)row.partlyCheckedWhenPresentMs+=slice.elapsedMs;
+    row.spans.push({startUtc:slice.startUtc,endExclusiveUtc:slice.endExclusiveUtc,elapsedMs:slice.elapsedMs,levels:item.levels});
+    rows.set(key,row);
+   }
+  }
+  return {status:window.status,elapsedMs:elapsedMs||null,unresolved,rows};
+ };
+ const a=read(windows.first),b=read(windows.second);
+ const info=({status,elapsedMs,unresolved})=>({status,elapsedMs,unresolved});
+ const side=(window,key,axis)=>{
+  if(window.elapsedMs===null)return {status:window.status,elapsedMs:null,unresolvedMs:null,spans:[]};
+  const row=window.rows.get(key),elapsedMs=row?.elapsedMs??0;
+  const unresolvedMs=window.unresolved[axis]-(row?.partlyCheckedWhenPresentMs??0);
+  return {status:unresolvedMs?'partial':'checked',elapsedMs,unresolvedMs,spans:row?.spans??[]};
+ };
+ return {first:info(a),second:info(b),rules:[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{
+  const {axis,natal,observed,id,label}=a.rows.get(key)??b.rows.get(key);
+  return {axis,natal,observed,id,label,first:side(a,key,axis),second:side(b,key,axis)};
+ })};
+}
+
 function comparePossibleBirthBranchRules(coverage,first,second,position){
  if(!coverage)return null;
  if(coverage.status!=='conditional')return {...coverage,rules:[]};
@@ -517,6 +564,7 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
    stem:meet(a?.evidence.stem,b?.evidence.stem),branch:meet(a?.evidence.branch,b?.evidence.branch)}];
  }));
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
- return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods:compareConcurrentWindowPeriods(first,second),possibleHourBranchRules:comparePossibleBirthBranchRules(review.hourBranches,first,second,'hour'),
+ const concurrentWindowPeriods=compareConcurrentWindowPeriods(first,second);
+ return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods,occupiedDateRuleDurations:compareOccupiedDateRuleDurations(concurrentWindowPeriods),possibleHourBranchRules:comparePossibleBirthBranchRules(review.hourBranches,first,second,'hour'),
   ...(review.dayBranches?{possibleDayBranchRules:comparePossibleBirthBranchRules(review.dayBranches,first,second,'day'),possibleDayBranchWindowEvidence:comparePossibleDayWindows(review.dayBranches,first,second)}:{})};
 }

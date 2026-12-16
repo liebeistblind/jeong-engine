@@ -6747,6 +6747,49 @@ function concurrentDateNatalRules(evidence,position){
  trace.append(rows);return trace;
 }
 
+function showDateWindowRuleDurations(pair){
+ const view=pair.occupiedDateRuleDurations;
+ if(!view?.rules.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.occupiedDateRuleDurations='';
+ details.append(node('summary','Compare time under the same birth rule'),
+  node('p','Time counts once even if more than one period shows the rule. This does not make a date better or worse.','marker-lens'));
+ const label=node('label','Exact birth-sign pair and rule');label.dataset.occupiedDateRulePicker='';
+ const select=node('select');select.setAttribute('aria-label','Exact birth-sign pair and rule');
+ const empty=node('option','Choose a rule to compare');empty.value='';select.append(empty);
+ for(const [i,item] of view.rules.entries()){
+  const option=node('option',item.natal+' and '+item.observed+' / '+item.label);
+  option.value=String(i);option.dataset.rule=item.id;option.dataset.natal=item.natal;option.dataset.observed=item.observed;
+  select.append(option);
+ }
+ label.append(select);details.append(label);
+ const results=node('div');results.setAttribute('aria-live','polite');details.append(results);
+ const guide=node('a','See why two different windows can have equal rule time','theory-link');guide.href='date-review-guide.html#occupied-exact-rule-duration';details.append(guide);
+ const duration=ms=>{
+  const total=Math.floor(ms/60000),h=Math.floor(total/60),m=total%60;
+  return ms===0?'0 min':total?((h?h+'h ':'')+(m?m+'m':'')).trim():'less than 1 minute';
+ };
+ select.addEventListener('change',()=>{
+  results.replaceChildren();
+  if(select.value==='')return;
+  const item=view.rules[Number(select.value)];
+  const list=node('ul');
+  for(const side of ['first','second']){
+   const data=item[side];
+   const line=node('li',pair[side].date+': ');line.dataset.occupiedDateRuleSide=side;line.dataset.coverage=data.status;
+   if(data.elapsedMs===null){line.append(data.status==='outside-plan'?'Excluded by the schedule.':'The window was not checked.');}
+   else{
+    line.dataset.elapsedMs=String(data.elapsedMs);line.dataset.unresolvedMs=String(data.unresolvedMs);
+    if(data.elapsedMs)line.append(duration(data.elapsedMs)+' matched.');
+    else if(!data.unresolvedMs)line.append('No exact match in the checked window.');
+    if(data.unresolvedMs)line.append((data.elapsedMs?' ':'')+duration(data.unresolvedMs)+' could not be checked for this rule.');
+   }
+   list.append(line);
+  }
+  results.append(list);
+ });
+ return details;
+}
+
 function showConcurrentDateWindows(view,zone,position){
  if(!view||![view.first,view.second].some(side=>side.changed.some(level=>level==='seun'||level==='wolun')))return null;
  const details=node('details',null,'tg-trace');details.dataset.concurrentDateWindows='';
@@ -6858,6 +6901,7 @@ function showPairedDateRules(review){
    if(scaleEvidence)output.append(scaleEvidence);
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
+   const durations=showDateWindowRuleDurations(pair);if(durations)output.append(durations);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)output.append(concurrent);
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
     const panel=showPossibleDateBirthBranches(branches,position);if(panel)output.append(panel);
