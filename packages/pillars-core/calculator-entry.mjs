@@ -4916,6 +4916,28 @@ function showRelationshipDaeunBoundaries(view,zone){
    'no-supported-match':'No checked structural rule matches.'};
   if(view.concurrent.every(span=>span.cueEvidence))overlap.append(node('p',
    'Each comparison uses one person’s own birth sign and active decade. These are observations about the selected rule, not a new reading of the relationship.','marker-lens'));
+  if(view.exactCueElapsed){
+   const trace=node('details',null,'tg-trace');trace.dataset.relationshipExactCueElapsed='';
+   trace.append(node('summary','How long did the exact pairing recur?'),
+    node('p','Only time when both modeled decades were active is counted. Returning with a different sign does not count as an exact repeat.','marker-lens'));
+   const dur=ms=>{
+    if(!ms)return '0 days';
+    const parts=[];
+    for(const [size,unit] of [[86400000,'day'],[3600000,'hour'],[60000,'minute']]){
+     const n=Math.floor(ms/size);ms%=size;
+     if(n)parts.push(n+' '+unit+(n===1?'':'s'));
+    }
+    if(ms)parts.push(new Intl.NumberFormat('en-GB',{maximumFractionDigits:3}).format(ms/1000)+' s');
+    return parts.join(', ');
+   };
+   const times=node('dl');
+   for(const [key,label] of [['both','Both charts'],['aOnly','Chart A only'],['bOnly','Chart B only'],['neither','No exact repeat on either chart']]){
+    const ms=view.exactCueElapsed.buckets[key],value=node('dd',dur(ms));
+    value.dataset.relationshipExactCueBucket=key;value.dataset.elapsedMs=String(ms);
+    times.append(node('dt',label),value);
+   }
+   trace.append(times);overlap.append(trace);
+  }
   const clock=(utc)=>{const label=node('span',formatter.format(new Date(utc)));label.dataset.utc=utc;label.title=utc;return label;};
   for(const span of view.concurrent){
    const row=node('li');row.dataset.relationshipDaeunOverlapSpan='';row.dataset.elapsedMs=String(span.elapsedMs);

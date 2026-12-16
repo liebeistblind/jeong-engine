@@ -786,7 +786,16 @@ function withSharedDaeunCueEvidence(view,{cue,cross},models){
   }
   concurrent.push({...span,cueEvidence:checked});
  }
- return {...view,concurrent};
+ const exact='same-sign-and-rule';
+ const buckets={both:0,aOnly:0,bOnly:0,neither:0};
+ const valid=new Set([exact,'same-rule-different-sign','different-rule','no-supported-match']);
+ if(concurrent.some(row=>people.some(person=>!valid.has(row.cueEvidence[person].status))))return {...view,concurrent};
+ for(const {elapsedMs,cueEvidence} of concurrent){
+  const a=cueEvidence.a.status===exact,b=cueEvidence.b.status===exact;
+  buckets[a?(b?'both':'aOnly'):(b?'bOnly':'neither')]+=elapsedMs;
+ }
+ const checkedMs=Object.values(buckets).reduce((sum,ms)=>sum+ms,0);
+ return {...view,concurrent,exactCueElapsed:{checkedMs,buckets}};
 }
 
 export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';
