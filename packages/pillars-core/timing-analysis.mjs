@@ -786,7 +786,7 @@ function verifiedDaeunPathBetween({reading,direction},first,second){
  if(first.observation.timeMode!=='entered'||second.observation.timeMode!=='entered')return null;
  const left=first.layers.daeun.observationPeriod,right=second.layers.daeun.observationPeriod;
  const birthMs=Date.parse(reading.birthClock?.utc),from=Date.parse(first.observation.utc),to=Date.parse(second.observation.utc);
- if(!direction||!Number.isFinite(birthMs)||left?.status!=='active'||right?.status!=='active'||right.order-left.order<2)return null;
+ if(!direction||!Number.isFinite(birthMs)||!(to>from)||left?.status!=='active'||right?.status!=='active'||right.order<left.order)return null;
  const periods=reading.daeun.periods.slice(left.order-1,right.order);
  if(periods.length!==right.order-left.order+1)return null;
  const modelAt=instant=>daeunPeriodAtAge(reading.daeun,(instant-birthMs)/DAEUN_ELAPSED_YEAR_MS);

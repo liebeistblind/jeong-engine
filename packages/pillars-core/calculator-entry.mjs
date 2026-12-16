@@ -3538,6 +3538,7 @@ function renderPersonalDaeunPath(view,zone){
   list.append(row);
  }
  details.append(list);
+ if(!view.boundaries.length)details.append(node('p','One modeled decade stays active throughout. No decade boundary falls between these two clocks.','marker-lens'));
  if(view.boundaries.at(-1)?.utc===view.endUtc){
   const incoming=view.boundaries.at(-1).after;
   details.append(node('p','Decade '+incoming.order+' ('+incoming.pillar+') begins at the later observation and has no elapsed time inside this window.','marker-lens'));
@@ -3549,8 +3550,9 @@ function renderPersonalDaeunPath(view,zone){
   change.append(renderOutlookTransition(boundary.outlookTransition,'daeun'));
   details.append(change);
  }
- const link=node('a','Try the longer Daeun example','theory-link');
- link.href='daeun.html#between-observed-decades';details.append(link);
+ const short=view.boundaries.length<2;
+ const link=node('a',short?'Work through a shorter Daeun comparison':'Try the longer Daeun example','theory-link');
+ link.href='daeun.html#'+(short?'short-observed-decades':'between-observed-decades');details.append(link);
  return details;
 }
 

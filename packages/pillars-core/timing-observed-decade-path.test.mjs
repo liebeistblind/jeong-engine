@@ -23,6 +23,6 @@ test('the observed decade path does not substitute a clock, direction or a first
   [birth,{...from,time:''},to,{direction:'reverse'}],
   [birth,from,to,{}],
   [birth,at('1994-03-15'),to,{direction:'reverse'}],
-  [birth,at('2024-07-05'),to,{direction:'reverse'}],
+  [birth,from,from,{direction:'reverse'}],
  ])assert.equal(compare(chart,first,later,options).daeunPathBetween,null);
 });
