@@ -499,29 +499,37 @@ function relationshipPeriodContext(axis,position,natal,other,ruleId,period){
 // An explicit direction is independent for each person. No reference decade is
 // substituted for a missing direction, an unconfirmed birth clock, or a date
 // outside the person's modeled periods.
-function relationshipDaeunAt(birth,requested,utc){
+function prepareRelationshipDaeun(birth,requested){
  const birthRule=requested==='birth-rule';
  let direction=birthRule?null:requested||null, basis=null;
  const detail=()=>basis?{directionBasis:basis}:{};
  const withheld=status=>({status,direction,order:null,pillar:null,window:null,...detail()});
- if(!requested)return withheld('direction-not-selected');
+ if(!requested)return {at:()=>withheld('direction-not-selected')};
  const {birthDate,birthTime,zone,dayRule,fold,birthLongitude,daeunSex}=birth;
- if(!birthTime&&!birthRule)return withheld('birth-time-required');
+ if(!birthTime&&!birthRule)return {at:()=>withheld('birth-time-required')};
  if(birthRule)requireDaeunBirthRuleSex(daeunSex);
  const input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};
  const reading=chart({...input,...(birthRule?{daeunSex}:{daeunDirection:requested})});
  if(birthRule){
   basis=daeunBirthRuleBasis(reading,daeunSex);
   direction=basis.direction;
-  if(!direction)return withheld('birth-rule-unresolved');
+  if(!direction)return {at:()=>withheld('birth-rule-unresolved')};
  }
  const birthUtc=Date.parse(reading.birthClock?.utc);
- if(!Number.isFinite(birthUtc))return withheld('birth-time-required');
- const age=(Date.parse(utc)-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
- if(age<0)return withheld('before-birth');
- const period=daeunPeriodAtAge(reading.daeun,age);
- return period.status==='active'?
-  {...period,direction,window:modeledDaeunCalendarWindow(period,birthUtc),...detail()}:withheld(period.status);
+ if(!Number.isFinite(birthUtc))return {at:()=>withheld('birth-time-required')};
+ const at=utc=>{
+  const age=(Date.parse(utc)-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
+  if(age<0)return withheld('before-birth');
+  const period=daeunPeriodAtAge(reading.daeun,age);
+  return period.status==='active'?
+   {...period,direction,window:modeledDaeunCalendarWindow(period,birthUtc),...detail()}:withheld(period.status);
+ };
+ const windows=()=> (reading.daeun?.periods??[]).map((period,index,periods)=>{
+  const window=modeledDaeunCalendarWindow({status:'active',order:period.order,startAgeYears:period.startsAtAgeYears,
+   endAgeYearsExclusive:periods[index+1]?.startsAtAgeYears??periods[0].startsAtAgeYears+10*periods.length},birthUtc);
+  return {order:period.order,pillar:period.pillar?.pillar??null,start:window?.startUtc,end:window?.endExclusiveUtc};
+ });
+ return {at,windows};
 }
 
 
@@ -606,7 +614,9 @@ function prepareRelationshipTiming(birthA,birthB,{aPosition,bPosition,axis,ruleI
  const cue={...identity,aSign:cross.left,bSign:cross.right};
  const withheld=cross.status==='withheld'?'birth-sign-unresolved':
   !cross.structural.some(row=>row.id===ruleId)?'no-confirmed-cross-cue':null;
- return {profile,cue,withheld,analysis,cross,birthA,birthB,aDirection,bDirection,daeunDirections};
+ let decades;
+ const getDecades=()=>decades??={a:prepareRelationshipDaeun(birthA,aDirection),b:prepareRelationshipDaeun(birthB,bDirection)};
+ return {profile,cue,withheld,analysis,cross,daeunDirections,getDecades};
 }
 
 /** Recheck a confirmed cross-chart cue against one shared observation clock,
@@ -617,7 +627,7 @@ export function relationshipTimingContext(birthA,birthB,{observation,...cue}={})
 }
 
 function evaluateRelationshipTiming(prepared,observation){
- const {profile,cue,withheld,analysis,cross,birthA,birthB,aDirection,bDirection,daeunDirections}=prepared;
+ const {profile,cue,withheld,analysis,cross,daeunDirections,getDecades}=prepared;
  const {aPosition,bPosition,axis,ruleId}=cue;
  if(withheld)return {profile,cue,status:withheld,observation:null,layers:null};
  if(!observation?.date||!observation.zone)throw RangeError('Choose an observation date and time zone.');
@@ -629,8 +639,9 @@ function evaluateRelationshipTiming(prepared,observation){
    b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,timing[level])},
  ]));
  if(daeunDirections){
-  const a=relationshipDaeunAt(birthA,aDirection,timing.observationUtc);
-  const b=relationshipDaeunAt(birthB,bDirection,timing.observationUtc);
+  const models=getDecades();
+  const a=models.a.at(timing.observationUtc);
+  const b=models.b.at(timing.observationUtc);
   const meta=({status,direction,order,pillar,window,directionBasis})=>({status,direction,order,pillar:pillar?.pillar??null,window,
    ...(directionBasis?{directionBasis}:{})});
   layers.daeun={periods:{a:meta(a),b:meta(b)},
@@ -668,7 +679,7 @@ function compareObservedRolesBetweenPeople(before,after){
 
 /** Endpoints must bracket an exact modeled boundary: the first instant is
  * excluded and a change at the later observation is included. */
-function compareRelationshipDaeunBoundaries(before,after,firstUtc,secondUtc){
+function compareRelationshipDaeunBoundaries(before,after,firstUtc,secondUtc,models){
  const start=Date.parse(firstUtc),finish=Date.parse(secondUtc);
  const between=utc=>{const ts=Date.parse(utc);return ts>start&&ts<=finish;};
  const sides={},events=new Map();
@@ -686,7 +697,23 @@ function compareRelationshipDaeunBoundaries(before,after,firstUtc,secondUtc){
     if(!model.orderSpan&&left.window?.startUtc===right.window?.startUtc)model.status='same-modeled-period';
     else if(model.orderSpan===1&&left.window?.endExclusiveUtc===right.window?.startUtc&&between(right.window.startUtc)){
      entry('changed-period',right.window.startUtc);
-    }else if(model.orderSpan>1)model.status='multiple-periods-between';
+    }else if(model.orderSpan>1){
+     model.status='multiple-periods-between';
+     const sequence=(models[person].windows?.()??[]).filter(row=>row.order>=left.order&&row.order<=right.order);
+     // Require one exact sequence with both endpoints and contiguous internal edges.
+     const first=sequence[0],last=sequence.at(-1);
+     const complete=sequence.length===model.orderSpan+1&&first?.pillar===left.pillar&&last?.pillar===right.pillar&&
+      first.start===left.window?.startUtc&&last.start===right.window?.startUtc&&
+      sequence.slice(1).every((row,i)=>row.pillar&&row.order===sequence[i].order+1&&row.start===sequence[i].end&&between(row.start));
+     if(complete){
+      model.status='verified-sequence-between';
+      for(const [i,row] of sequence.slice(1).entries()){
+       const check=events.get(row.start)??{utc:row.start,changes:[]};
+       check.changes.push({person,kind:'changed-period',earlier:sequence[i].pillar,later:row.pillar});
+       events.set(row.start,check);
+      }
+     }
+    }
    }else if(['before-birth','before-first'].includes(left.status)&&right.status==='active'&&right.order===1&&between(right.window?.startUtc)){
     entry('entered-coverage',right.window.startUtc);
    }else if(left.status==='active'&&left.order===10&&right.status==='after-coverage'&&between(left.window?.endExclusiveUtc)){
@@ -738,5 +765,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
    exactBothSides:{before,after,scope:moved?'switches-confirmed-side':checked?'no-confirmed-switch':'not-fully-checked'},
    periods:level==='daeun'?{before:left.periods,after:right.periods}:null}];
  }));
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries:layers.daeun?compareRelationshipDaeunBoundaries(layers.daeun.periods.before,layers.daeun.periods.after,a.observation.utc,b.observation.utc):null,cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries:layers.daeun?compareRelationshipDaeunBoundaries(layers.daeun.periods.before,layers.daeun.periods.after,a.observation.utc,b.observation.utc,prepared.getDecades()):null,cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

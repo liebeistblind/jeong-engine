@@ -28,11 +28,24 @@ test('coverage entry and departure are not transitions between two known pillars
  assert.ok(end.events.every(e=>e.changes[0].later===null));
 });
 
-test('multiple periods and an unchecked personal direction do not fabricate exact changes',()=>{
+test('long intervals list only transitions in each confirmed continuous sequence',()=>{
  const long=run('2004-03-18','2028-03-01').daeunBoundaries;
- assert.equal(long.sides.b.status,'multiple-periods-between');
+ assert.equal(long.sides.a.status,'verified-sequence-between');
+ assert.equal(long.sides.b.status,'verified-sequence-between');
  assert.equal(long.sides.b.orderSpan,3);
- assert.deepEqual(long.events,[]);
+ assert.deepEqual(long.events.map(({utc,changes:[{person,earlier,later}]})=>[utc,person,earlier,later]),[
+  ['2005-04-05T19:42:41.317Z','a','Byeong In','Eul Chuk'],
+  ['2007-11-20T11:19:22.101Z','b','Mu Jin','Gi Sa'],
+  ['2015-04-06T05:54:41.317Z','a','Eul Chuk','Gap Ja'],
+  ['2017-11-19T21:31:22.101Z','b','Gi Sa','Gyeong O'],
+  ['2025-04-05T16:06:41.317Z','a','Gap Ja','Gye Hae'],
+  ['2027-11-20T07:43:22.101Z','b','Gyeong O','Sin Mi'],
+ ]);
+ const bUntimed=compare(a,{...b,birthTime:''},{...rule,first:at('2004-03-18'),second:at('2028-03-01'),daeunDirections:direction}).daeunBoundaries;
+ assert.ok(bUntimed.events.every(e=>e.changes.every(change=>change.person==='a')));
+ assert.equal(bUntimed.sides.b.status,'withheld');
+});
+test('an unchecked direction does not fabricate a boundary',()=>{
  const partial=run('2024-07-05','2028-03-01',{a:'reverse'}).daeunBoundaries;
  assert.deepEqual(partial.events.map(e=>e.changes[0].person),['a']);
  assert.equal(partial.sides.b.status,'withheld');
