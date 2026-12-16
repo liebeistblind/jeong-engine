@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.141.0 - Separate elapsed role evidence and historical relationship conventions
+
+- A life question can show how long an exact role basis was present between two verified observations. Overlapping appearances of the same role and sign count once. Missing clocks or unsupported periods do not become elapsed evidence.
+- An optional historical partner-symbol comparison shows Wealth or Authority evidence within each chart separately, alongside that chart's Day branch. Neither choice is inferred from sex or from the other chart, and neither changes the contemporary relationship result.
+
 ## 0.140.0 - Read chart evidence for a specific life situation
 
 - Timing selects different birth positions and role evidence for questions about relationships, work, resources, learning, family, moving and creative work. Comparing two observations shows what changes or stays unresolved without treating a missed check as a loss.
