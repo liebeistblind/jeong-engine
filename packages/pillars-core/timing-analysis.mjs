@@ -877,6 +877,37 @@ function verifiedDaeunPathBetween({reading,direction},first,second){
  return {status:'checked',direction,startUtc:first.observation.utc,endUtc:second.observation.utc,boundaries,spans};
 }
 
+/** Intersect verified UTC paths. A solar cutover does not create a Daeun
+ * change; a decade cutover does not create a new solar period. */
+function jointLongTimingPath(daeun,solar){
+ if(!daeun?.boundaries.length||solar?.status!=='checked'||daeun.startUtc!==solar.startUtc||daeun.endUtc!==solar.endUtc)return null;
+ const spans=[],events=[];
+ let i=0,j=0;
+ while(i<daeun.spans.length&&j<solar.spans.length){
+  const a=daeun.spans[i],b=solar.spans[j];
+  const aEnd=Date.parse(a.endExclusiveUtc),bEnd=Date.parse(b.endExclusiveUtc);
+  const lo=Math.max(Date.parse(a.startUtc),Date.parse(b.startUtc)),hi=Math.min(aEnd,bEnd);
+  if(!(hi>lo))return null;
+  spans.push({startUtc:new Date(lo).toISOString(),endExclusiveUtc:new Date(hi).toISOString(),elapsedMs:hi-lo,
+   daeun:{order:a.order,pillar:a.pillar},seun:b.pillars.seun,wolun:b.pillars.wolun,
+   roles:{daeun:a.roles,...b.roles}});
+  if(aEnd<=bEnd)i++;
+  if(bEnd<=aEnd)j++;
+ }
+ if(i!==daeun.spans.length||j!==solar.spans.length||spans[0]?.startUtc!==daeun.startUtc||
+  spans.at(-1)?.endExclusiveUtc!==daeun.endUtc||spans.some((row,k)=>k>0&&row.startUtc!==spans[k-1].endExclusiveUtc))return null;
+ const changed=new Map();
+ for(const e of daeun.boundaries)changed.set(e.utc,['daeun']);
+ for(const e of solar.events)changed.set(e.utc,[...(changed.get(e.utc)??[]),...e.changed]);
+ for(const [utc,levels] of [...changed].sort(([a],[b])=>Date.parse(a)-Date.parse(b))){
+  const before=spans.find(x=>x.endExclusiveUtc===utc);
+  const after=spans.find(x=>x.startUtc===utc);
+  if(!before||(!after&&utc!==daeun.endUtc))return null;
+  events.push({utc,levels,terminal:!after});
+ }
+ return {startUtc:daeun.startUtc,endUtc:daeun.endUtc,spans,events};
+}
+
 function personalStructuralChanges(first,second){
  const horizons=['daeun','seun','wolun','ilun'];
  const seens={before:first.outlook.at,after:second.outlook.at};
@@ -1009,10 +1040,11 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
    checked('before')?'only-after':'seen-after-other-side-partial';
   return {id,label:(first[0]??second[0]).themeLabel,status,before:first,after:second,removed,added};
  });
+ const daeunPathBetween=verifiedDaeunPathBetween(prepared,a,b);
+ const solarPathBetween=checkedSolarPathBetween(prepared,a,b);
  return {profile,before:a.observation,after:b.observation,layers,themes,natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
-  daeunPathBetween:verifiedDaeunPathBetween(prepared,a,b),
-  solarPathBetween:checkedSolarPathBetween(prepared,a,b),
+  daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween:checkedIlunChangesBetween(prepared,a,b),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};

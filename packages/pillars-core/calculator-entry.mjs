@@ -3513,6 +3513,47 @@ function renderPersonalTimingCutovers(view,zone){
  return details;
 }
 
+function renderJointLongTimingPath(view,zone){
+ if(!view)return null;
+ const box=node('details',null,'tg-trace');box.dataset.jointLongTimingPath='';
+ box.append(node('summary','Which longer periods were active at the same time?'),
+  node('p','These rows align three independently checked calendars. A changed month does not mean the decade or year changed.','marker-lens'));
+ const utc=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ const stamp=v=>{const t=node('time',utc.format(new Date(v)));t.dateTime=v;return t;};
+ const names={daeun:'Daeun',seun:'Seun',wolun:'Wolun'};
+ const byInstant=new Map(view.events.map(e=>[e.utc,e]));
+ const label=e=>e.levels.map(level=>names[level]).join(' and ');
+ const list=node('ol');
+ for(const span of view.spans){
+  const row=node('li');row.dataset.jointLongTimingSpan='';row.dataset.elapsedMs=String(span.elapsedMs);
+  const time=node('p');time.append(stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc));row.append(time);
+  const event=byInstant.get(span.startUtc);
+  if(event){const note=node('p','Changed here: '+label(event)+'.','marker-lens');
+   note.dataset.jointLongTimingChange=event.levels.join(',');row.append(note);}
+  const state=node('p','Daeun '+span.daeun.order+' '+span.daeun.pillar+'; Seun '+span.seun+'; Wolun '+span.wolun+'.','marker-lens');
+  state.dataset.jointLongTimingPillars='';row.append(state);
+  const basis=node('details');basis.append(node('summary','Check the roles for these three periods'));
+  for(const [key,roles] of Object.entries(span.roles)){
+   const proof=node('p',names[key]+': ','marker-lens');proof.dataset.jointLongTimingBasis=key;
+   if(roles.visible&&roles.principal){
+    const role=r=>{const a=node('a',r.label,'theory-link');a.href='ten-gods.html#'+r.id;return a;};
+    proof.append('visible ',role(roles.visible),'; principal hidden ',role(roles.principal),'.');
+   }else proof.append('Ten God roles are not confirmed.');
+   basis.append(proof);
+  }
+  row.append(basis);list.append(row);
+ }
+ box.append(list);
+ const terminal=view.events.find(e=>e.terminal);
+ if(terminal){
+  const note=node('p',label(terminal)+' changes at the later observation. No elapsed time is assigned to the incoming period there.','marker-lens');
+  note.dataset.jointLongTimingTerminal='';box.append(note);
+ }
+ const guide=node('a','See the month and decade change on different dates','theory-link');
+ guide.href='wolun.html#joint-longer-periods';box.append(guide);return box;
+}
+
 function renderPersonalSolarPath(view,zone){
  if(view?.status!=='checked')return null;
  const details=node('details',null,'tg-trace');details.dataset.personalSolarPath='';
@@ -3859,6 +3900,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(view.daeunPathBetween)backdrop.append(renderPersonalDaeunPath(view.daeunPathBetween,baseline.zone));
    const solarPath=renderPersonalSolarPath(view.solarPathBetween,baseline.zone);
    if(solarPath)backdrop.append(solarPath);
+   const jointLongPath=renderJointLongTimingPath(view.jointLongPath,baseline.zone);
+   if(jointLongPath)backdrop.append(jointLongPath);
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
