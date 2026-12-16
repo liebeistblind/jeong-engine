@@ -4870,9 +4870,10 @@ function showRelationshipReading(view,temperature,births){
 }
 
 function showRelationshipDaeunBoundaries(view,zone){
- if(!view||(!view.events.length&&!Object.values(view.sides).some(side=>side.status==='multiple-periods-between')))return null;
+ if(!view||(!view.events.length&&!view.concurrent?.length&&!Object.values(view.sides).some(side=>side.status==='multiple-periods-between')))return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipDaeunBoundaries='';
- panel.append(node('summary','When did each modeled decade change?'),
+ const held=!view.events.length&&view.concurrent?.length===1;
+ panel.append(node('summary',held?'Which modeled decades stayed active?':'When did each modeled decade change?'),
   node('p','These are calendar boundaries for each birth chart. They are not dates of predicted relationship events.','marker-lens'));
  const formatter=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  const who=person=>person==='a'?'Chart A':'Chart B';
@@ -4931,8 +4932,8 @@ function showRelationshipDaeunBoundaries(view,zone){
   }
   overlap.append(list);panel.append(overlap);
  }
- const guide=node('a','See an example with two different decade dates','theory-link');
- guide.href='relationship-temperature.html#separate-decade-boundaries';
+ const guide=node('a',held?'See how to read an unchanged interval':'See an example with two different decade dates','theory-link');
+ guide.href='relationship-temperature.html#'+(held?'same-shared-decades':'separate-decade-boundaries');
  panel.append(guide);return panel;
 }
 

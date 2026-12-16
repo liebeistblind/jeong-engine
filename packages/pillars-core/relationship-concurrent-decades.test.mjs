@@ -19,7 +19,9 @@ test('a long shared interval covers each actual transition without inventing ext
  const r=run('2004-03-18','2028-03-01');
  assert.deepEqual(r.concurrent.map(x=>[x.periods.a.order,x.periods.b.order]),[[1,1],[2,1],[2,2],[3,2],[3,3],[4,3],[4,4]]);
  assert.equal(run('2024-07-05','2028-03-01',{a:'reverse'}).concurrent,undefined);
- assert.equal(run('2024-07-05','2024-07-06').concurrent,undefined);
+ const held=run('2024-07-05','2024-07-06');
+ assert.deepEqual(held.events,[]);
+ assert.deepEqual(held.concurrent.map(x=>[x.periods.a.pillar,x.periods.b.pillar,x.elapsedMs]),[['Gap Ja','Gyeong O',86400000]]);
 });
 
 test('shared coverage starts only after the second verified first decade',()=>{

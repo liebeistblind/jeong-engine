@@ -735,7 +735,7 @@ function compareRelationshipDaeunBoundaries(before,after,firstUtc,secondUtc,mode
 function concurrentRelationshipDaeun(before,after,sides,events,firstUtc,secondUtc){
  const supported=new Set(['same-modeled-period','changed-period','verified-sequence-between','entered-coverage','left-coverage']);
  const people=['a','b'];
- if(!events.length||Date.parse(firstUtc)>=Date.parse(secondUtc)||people.some(person=>!supported.has(sides[person].status)))return null;
+ if(Date.parse(firstUtc)>=Date.parse(secondUtc)||people.some(person=>!supported.has(sides[person].status)))return null;
  const state=row=>row.status==='active'&&row.pillar?{order:row.order,pillar:row.pillar}:null;
  let at=firstUtc,active={a:state(before.a),b:state(before.b)};
  const spans=[];
