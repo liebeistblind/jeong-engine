@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.129.0 - Compare without choosing an unknown birth time
+
+- Timing keeps each feasible natal Day Stem fixed across an entire short Ilun comparison and shows separate Ten Gods for the occupied spans, without confirming a natal stem. Historical clock changes retain exact seconds when needed.
+- Date Selection distinguishes conditional agreement from confirmed natal Day evidence when the chosen birth-day rule leaves more than one possible branch.
+- Experimental Naming distinguishes a change in spoken order from a change in counts when complete first pronunciations use the same phases. Unclassified sounds and alternative readings do not fill gaps.
+
 ## 0.128.0 - Trace the periods between observations
 
 - Timing separates the day pillars that actually occupied a short interval, including when a clock change briefly reinstates a previous pillar. Each span carries its elapsed time and the two Ten Gods derived from a confirmed natal Day Stem.
