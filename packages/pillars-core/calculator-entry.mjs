@@ -3415,6 +3415,27 @@ function renderIlunInsideObservations(view,zone){
   }
   panel.append(list);
  }
+ if(view.occupied?.segments.length&&view.events.length){
+  const {dayStem,segments}=view.occupied;
+  const spans=node('section');spans.dataset.ilunOccupiedSpans='';
+  spans.append(node('h5','Which day pillar was active, and for how long?'),
+   node('p',dayStem?'Ten Gods below use the confirmed natal Day Stem '+dayStem+'.':
+    'The natal Day Stem is not confirmed, so only the day pillars and elapsed times are shown.','marker-lens'));
+  const list=node('ol');
+  for(const period of segments){
+   const row=node('li');row.dataset.ilunOccupiedPillar=period.pillar;row.dataset.elapsedMs=String(period.elapsedMs);
+   const time=(utc)=>{const item=node('span',format.format(new Date(utc)));item.dataset.utc=utc;return item;};
+   const minutes=new Intl.NumberFormat('en',{maximumFractionDigits:3}).format(period.elapsedMs/60000);
+   row.append(node('strong',period.pillar+': '),time(period.startUtc),' to ',time(period.endExclusiveUtc),
+    ' ('+minutes+' elapsed '+(period.elapsedMs===60000?'minute':'minutes')+').');
+   if(period.visible&&period.principal){
+    const link=role=>{const a=node('a',role.label,'theory-link');a.href='ten-gods.html#'+role.id;return a;};
+    row.append(' Visible stem: ',link(period.visible),'; principal hidden stem: ',link(period.principal),'.');
+   }
+   list.append(row);
+  }
+  spans.append(list);panel.append(spans);
+ }
  const lesson=node('a','Read the repeated-midnight example','theory-link');
  lesson.href='ilun.html#two-clock-ilun-interval';panel.append(lesson);
  return panel;
