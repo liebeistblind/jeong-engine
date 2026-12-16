@@ -3513,6 +3513,36 @@ function renderPersonalTimingCutovers(view,zone){
  return details;
 }
 
+function renderPersonalDaeunPath(view,zone){
+ const details=node('details',null,'tg-trace');details.dataset.personalDaeunPath='';
+ details.append(node('summary','Which modeled decades were active between these dates?'),
+  node('p','This follows the active decades in one checked sequence. A study reference can change without changing these periods. The dates are model boundaries, not times when life events are expected.','marker-lens'));
+ const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ const stamp=value=>{const time=node('time',format.format(new Date(value)));time.dateTime=value;return time;};
+ const list=node('ol');
+ for(const span of view.spans){
+  const row=node('li');row.dataset.personalDaeunPathOrder=String(span.order);row.dataset.elapsedMs=String(span.elapsedMs);
+  row.append(node('strong','Decade '+span.order+' / '+span.pillar+': '),stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc));
+  const roles=span.roles;
+  if(roles.visible&&roles.principal){
+   const link=role=>{const a=node('a',role.label,'theory-link');a.href='ten-gods.html#'+role.id;return a;};
+   const basis=node('p','Visible stem: ','marker-lens');
+   basis.append(link(roles.visible),'; principal hidden stem: ',link(roles.principal),'.');
+   row.append(basis);
+  }
+  list.append(row);
+ }
+ details.append(list);
+ if(view.boundaries.at(-1)?.utc===view.endUtc){
+  const incoming=view.boundaries.at(-1).after;
+  details.append(node('p','Decade '+incoming.order+' ('+incoming.pillar+') begins at the later observation and has no elapsed time inside this window.','marker-lens'));
+ }
+ const link=node('a','Try the longer Daeun example','theory-link');
+ link.href='daeun.html#between-observed-decades';details.append(link);
+ return details;
+}
+
 function renderNatalRoleChanges(view){
  const items=[];
  const hiddenPositions=new Set(),unavailable=new Set();
@@ -3767,7 +3797,9 @@ function renderPersonalTimingComparison(birth,baseline,direction){
     list.append(line);
    }
    const backdrop=node('section',null,'hidden-card');backdrop.append(node('h4','What changed on the calendar?'),list,
-    renderPersonalTimingCutovers(view.cutovers,baseline.zone),renderIlunInsideObservations(view.ilunBetween,baseline.zone));
+    renderPersonalTimingCutovers(view.cutovers,baseline.zone));
+   if(view.daeunPathBetween)backdrop.append(renderPersonalDaeunPath(view.daeunPathBetween,baseline.zone));
+   backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
    results.append(backdrop);
