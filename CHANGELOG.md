@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.128.0 - Trace the periods between observations
+
+- Timing separates the day pillars that actually occupied a short interval, including when a clock change briefly reinstates a previous pillar. Each span carries its elapsed time and the two Ten Gods derived from a confirmed natal Day Stem.
+- Relationship lists the individual transitions between nonadjacent observed decades only when both ends are verified against the same chart's uninterrupted modeled sequence. Each chart keeps its own timeline.
+
 ## 0.127.0 - Make chart comparisons easier to inspect
 
 - Timing includes a worked two-date comparison without assuming a birth hour.
