@@ -718,7 +718,7 @@ function knownPersonalCutoversBetween(first,second){
 
 // Unlike endpoint-adjacent events, scan the short intervening span itself.
 const MAX_ILUN_CUTOVER_HOURS=72;
-function checkedIlunChangesBetween(first,second){
+function checkedIlunChangesBetween(reading,first,second){
  const start=Date.parse(first.observation.utc),end=Date.parse(second.observation.utc);
  const base={startUtc:first.observation.utc,endUtc:second.observation.utc,maxHours:MAX_ILUN_CUTOVER_HOURS};
  if(first.observation.timeMode!=='entered'||second.observation.timeMode!=='entered')
@@ -740,7 +740,19 @@ function checkedIlunChangesBetween(first,second){
  const continuous=events.every((event,i)=>event.before===(events[i-1]?.after??startPillar))&&
   (events.at(-1)?.after??startPillar)===endPillar;
  if(!continuous)return {...base,status:'withheld',reason:'interval-evidence-disagrees'};
- return {...base,status:'checked',startPillar,endPillar,events};
+ const boundaries=[start,...events.map(({utc})=>Date.parse(utc)),end];
+ const trace=timingRoleTrace(reading,ilunPillarAtInstant(start,clock));
+ const segments=boundaries.slice(0,-1).flatMap((from,i)=>{
+  const to=boundaries[i+1];
+  if(to<=from)return [];
+  const pillar=ilunPillarAtInstant(from,clock);
+  const {visible,principal}=timingRoleTrace(reading,pillar);
+  const compact=role=>role?{id:role.id,label:role.label,stem:role.target.stem}:null;
+  return [{startUtc:new Date(from).toISOString(),endExclusiveUtc:new Date(to).toISOString(),elapsedMs:to-from,
+   pillar:pillar.pillar,visible:compact(visible),principal:compact(principal)}];
+ });
+ return {...base,status:'checked',startPillar,endPillar,events,
+  occupied:{dayStem:trace.dayStem,roleStatus:trace.status,segments}};
 }
 
 function personalStructuralChanges(first,second){
@@ -877,7 +889,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  });
  return {profile,before:a.observation,after:b.observation,layers,themes,natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
-  ilunBetween:checkedIlunChangesBetween(a,b),
+  ilunBetween:checkedIlunChangesBetween(prepared.reading,a,b),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }
