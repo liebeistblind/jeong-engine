@@ -4851,6 +4851,21 @@ function showRelationshipDaeunBoundaries(view,zone){
   if(side.status==='multiple-periods-between')panel.append(node('p',who(person)+': '+side.orderSpan+' decade transitions separate these endpoints; the full sequence could not be verified.','marker-lens'));
   if(side.status==='withheld')panel.append(node('p',who(person)+': a boundary cannot be confirmed from these two observations.','marker-lens'));
  }
+ if(view.concurrent?.length){
+  const overlap=node('details',null,'tg-trace');overlap.dataset.relationshipDaeunOverlap='';
+  overlap.append(node('summary','Which two decades were active together?'),
+   node('p','Each row starts at the first date or a verified boundary. It ends just before the next boundary or the later observation.','marker-lens'));
+  const list=node('ol');
+  const clock=(utc)=>{const label=node('span',formatter.format(new Date(utc)));label.dataset.utc=utc;label.title=utc;return label;};
+  for(const span of view.concurrent){
+   const row=node('li');row.dataset.relationshipDaeunOverlapSpan='';row.dataset.elapsedMs=String(span.elapsedMs);
+   row.append(clock(span.startUtc),' to ',clock(span.endExclusiveUtc));
+   const {a,b}=span.periods;
+   row.append(node('p','Chart A: decade '+a.order+' ('+a.pillar+'); Chart B: decade '+b.order+' ('+b.pillar+').','marker-lens'));
+   list.append(row);
+  }
+  overlap.append(list);panel.append(overlap);
+ }
  const guide=node('a','See an example with two different decade dates','theory-link');
  guide.href='relationship-temperature.html#separate-decade-boundaries';
  panel.append(guide);return panel;
