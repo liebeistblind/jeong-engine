@@ -3538,6 +3538,13 @@ function renderPersonalDaeunPath(view,zone){
   const incoming=view.boundaries.at(-1).after;
   details.append(node('p','Decade '+incoming.order+' ('+incoming.pillar+') begins at the later observation and has no elapsed time inside this window.','marker-lens'));
  }
+ for(const boundary of view.boundaries){
+  const change=node('details',null,'tg-trace');change.dataset.personalDaeunPathThemeBoundary=boundary.utc;
+  change.append(node('summary','What changes from decade '+boundary.before.order+' to decade '+boundary.after.order+'?'));
+  const date=node('p','Modeled boundary: ','marker-lens');date.append(stamp(boundary.utc));change.append(date);
+  change.append(renderOutlookTransition(boundary.outlookTransition,'daeun'));
+  details.append(change);
+ }
  const link=node('a','Try the longer Daeun example','theory-link');
  link.href='daeun.html#between-observed-decades';details.append(link);
  return details;

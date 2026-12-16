@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {comparePersonalTimingObservations as compare} from './timing-analysis.mjs';
+const zone='Asia/Seoul',birth={birthDate:'1994-03-09',birthTime:'10:10',zone};
+const at=date=>({date,time:'12:00',zone});
+test('each intermediate decade boundary tracks which evidence supports a retained theme',()=>{
+ const v=compare(birth,at('2004-03-18'),at('2028-03-01'),{direction:'reverse',order:9}).daeunPathBetween;
+ const [a,b,c]=v.boundaries;
+ assert.deepEqual(a.outlookTransition.onlyBefore.map(x=>x.id),['output']);
+ assert.deepEqual(a.outlookTransition.onlyAfter.map(x=>x.id),['allocation']);
+ const retained=a.outlookTransition.retained[0];
+ assert.equal(retained.id,'shared-capacity');
+ assert.equal(retained.sameSlots,false);
+ assert.deepEqual(retained.basisChange.removed.map(x=>x.slot),['principal']);
+ assert.deepEqual(retained.basisChange.added.map(x=>x.slot),['visible']);
+ assert.equal(b.roleTransition.slots.visible.status,'same-relation-new-role');
+ assert.equal(b.outlookTransition.retained[0].basisChange.changed[0].slot,'visible');
+ assert.equal(c.outlookTransition.retained[0].id,'support');
+ assert.deepEqual(c.outlookTransition.retained[0].basisChange.added.map(x=>x.slot),['visible']);
+});
