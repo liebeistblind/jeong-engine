@@ -1,6 +1,6 @@
 import {timingCueLane} from './timing-outlook.mjs';
 
-export const TIMING_LIFE_QUESTION_PROFILE='jeong-life-question-reading@1';
+export const TIMING_LIFE_QUESTION_PROFILE='jeong-life-question-reading@2';
 const scopes=['daeun','seun','wolun','ilun'];
 // Product reading lenses, not diagnostic categories or claims about outcomes.
 export const LIFE_QUESTIONS=Object.freeze({
@@ -14,12 +14,16 @@ export const LIFE_QUESTIONS=Object.freeze({
   leads:{'day-restrains-target':'resource-allocation'},checks:{'same-phase':'competing-demands','target-restrains-day':'fixed-obligations'}},
  'study-direction':{label:'Learning: developing a new skill',anchor:'month',
   leads:{'target-generates-day':'learning-support','day-generates-target':'practice-and-output'},checks:{'target-restrains-day':'training-constraints'}},
+ 'moving-home':{label:'Home: deciding whether to move',anchor:'year',
+  leads:{'target-generates-day':'local-support','day-restrains-target':'relocation-capacity'},checks:{'target-restrains-day':'external-conditions','same-phase':'existing-ties'}},
+ 'creative-project':{label:'Creative life: making time for a project',anchor:'hour',
+  leads:{'day-generates-target':'making-and-sharing','target-generates-day':'tools-and-learning'},checks:{'day-restrains-target':'project-resources','target-restrains-day':'schedule-obligations'}},
  'family-boundaries':{label:'Family: balancing care and boundaries',anchor:'year',
   leads:{'target-generates-day':'help-and-support','day-generates-target':'active-care'},checks:{'target-restrains-day':'expectations','same-phase':'overlapping-care'}},
 });
 
 function checkedQuestionAt(level,layer,lens){
- const base={level,status:'period-unavailable',pillar:layer?.pillar?.pillar??null,dayStem:null,checkedSlots:[],leads:[],checks:[],anchor:null};
+ const base={level,status:'period-unavailable',pillar:layer?.pillar?.pillar??null,dayStem:null,checkedSlots:[],leads:[],checks:[],anchorPosition:lens.anchor,anchor:null};
  if(!layer?.pillar)return base;
  const trace=layer.roleTrace;
  const basis=layer.positions?.[lens.anchor]?.branch;
@@ -41,7 +45,7 @@ function checkedQuestionAt(level,layer,lens){
 
 /** Compare the current modes only; a selected reference decade is not used. */
 export function lifeQuestionAtObservation(layers,activeDaeun,id){
- const lens=LIFE_QUESTIONS[id];
+ const lens=Object.hasOwn(LIFE_QUESTIONS,id)?LIFE_QUESTIONS[id]:null;
  if(!lens)throw RangeError('Choose a supported life question.');
  const periods={...layers,daeun:activeDaeun};
  const byLevel=scopes.map(level=>checkedQuestionAt(level,periods[level],lens));

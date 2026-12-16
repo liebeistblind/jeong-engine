@@ -18,6 +18,9 @@ const pairedCueQuestions=Object.freeze({
  friends:'Name one routine you both enjoy. How could each person ask for a change without losing the part you want to keep?',
  family:'Which part of one family routine feels supportive, and how could someone ask to opt out of another part without having to justify themselves?',
  partners:'Think of one way you offer help. What feels welcome to both of you, and when would each of you rather be asked before the other steps in?',
+ 'partners-dating':'Choose something you both enjoyed. Would you each like to make the next plan in the same way?',
+ 'partners-commitment':'What part of the plan already works? Where would a separate agreement make expectations clearer?',
+ 'partners-repair':'What helped the last conversation go better? What would you like each other to do differently next time?',
  mentoring:'Name one kind of feedback that helps. Which part should stay available, and where could the learner try a different approach or say no?',
  care:'What kind of help is genuinely useful in one situation, and what limit would let both people keep offering or receiving it without pressure?',
 });
@@ -27,6 +30,9 @@ const acrossAxesQuestions=Object.freeze({
  friends:'Pick a plan you both liked. What made it appealing, and which practical detail would you confirm before making the next plan?',
  family:'Choose a family plan you both support. Which parts do you agree on, and what unspoken limit might change how you carry it out?',
  partners:'Name one decision you agree on. Would it help to discuss timing, privacy or support separately from the decision itself?',
+ 'partners-dating':'What did you like about the conversation, and what would you confirm separately about the next plan?',
+ 'partners-commitment':'Which goal do you both want, and what practical conditions need their own agreement?',
+ 'partners-repair':'What did you each hear, and what change in behavior would show that you understood each other?',
  mentoring:'Agree on one learning goal. What does each of you need to check separately about feedback, practice time or independence?',
  care:'Think of one kind of help you both welcome. What separate agreement about time or consent would make it easier in practice?',
 });

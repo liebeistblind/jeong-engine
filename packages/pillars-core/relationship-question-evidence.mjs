@@ -1,6 +1,6 @@
 import {timingCueLane} from './timing-outlook.mjs';
 
-export const RELATIONSHIP_QUESTION_PROFILE='jeong-relationship-question-reading@1';
+export const RELATIONSHIP_QUESTION_PROFILE='jeong-relationship-question-reading@2';
 
 // Each context chooses what to inspect. Chart signs, rules and natal
 // temperature are unchanged. This is an explicit project interpretation
@@ -9,6 +9,20 @@ const routes={
  partners:[
   ['day','day','branch','shared-commitments','Personal expectations in a close relationship'],
   ['day','hour','branch','personal-space','Personal rhythms and plans for the future'],
+ ],
+ 'partners-dating':[
+  ['day','day','stem','dating-exchange','How each person starts a conversation or makes a plan'],
+  ['day','month','branch','dating-setting','Personal preferences and the setting in which you meet'],
+ ],
+ 'partners-commitment':[
+  ['day','day','branch','commitment-expectations','Private expectations about a shared commitment'],
+  ['month','month','branch','commitment-routines','How existing routines fit into a shared plan'],
+  ['day','hour','branch','commitment-space','Personal space and plans beyond the immediate decision'],
+ ],
+ 'partners-repair':[
+  ['day','day','branch','repair-expectations','Which expectations need to be made explicit'],
+  ['day','day','stem','repair-response','How each person responds during the conversation'],
+  ['day','hour','stem','repair-follow-through','How an agreed change might be carried out'],
  ],
  collaboration:[
   ['month','month','stem','working-roles','Roles and how work is coordinated'],
@@ -36,7 +50,7 @@ const routes={
  ],
 };
 export function relationshipQuestionEvidence(pairs,lens){
- const profile=routes[lens];
+ const profile=Object.hasOwn(routes,lens)?routes[lens]:null;
  if(!profile)throw RangeError('Choose a relationship question.');
  const blocks=profile.map(([a,b,axis,id,label])=>{
   const coordinates=a===b?[[a,b]]:[[a,b],[b,a]];

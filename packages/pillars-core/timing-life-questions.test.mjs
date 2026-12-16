@@ -19,7 +19,9 @@ test('same chart and period yields different evidence for career change, team ro
  assert.deepEqual(money.checks.map(x=>x.factor),['fixed-obligations']);
  assert.deepEqual([read(result,'shared-commitments','wolun').anchor.position,career.anchor.position,
   read(result,'family-boundaries','wolun').anchor.position],['day','month','year']);
- assert.equal(result.lifeQuestions.length,6);
+ for(const id of ['shared-commitments','career-transition','team-responsibility','resource-commitment','study-direction','family-boundaries']){
+  assert.ok(result.lifeQuestions.some(question=>question.id===id));
+ }
 });
 
 test('a selected study reference cannot enter a topic and missing Daeun stays unmeasured',()=>{

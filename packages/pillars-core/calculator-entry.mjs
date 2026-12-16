@@ -2447,7 +2447,11 @@ const lifeQuestionFactorNames={
   'resources-for-transition':'Resources needed to make the change','clear-roles':'Clear roles','visible-contribution':'Visible contribution',
   'overlapping-roles':'Overlapping roles','resource-allocation':'Allocation of resources','competing-demands':'Competing demands',
   'fixed-obligations':'Fixed obligations','learning-support':'Learning support','practice-and-output':'Practice and output',
-  'training-constraints':'Training constraints','help-and-support':'Help and support','active-care':'Care you can provide',
+  'local-support':'Support in the new place','relocation-capacity':'Resources to make a move',
+ 'external-conditions':'Conditions outside your control','existing-ties':'Existing ties to weigh',
+ 'making-and-sharing':'Making and sharing the work','tools-and-learning':'Tools and learning',
+ 'project-resources':'Resources the project would take','schedule-obligations':'Obligations that compete for time',
+ 'training-constraints':'Training constraints','help-and-support':'Help and support','active-care':'Care you can provide',
   'expectations':'Expectations','overlapping-care':'Overlapping care responsibilities',
  };
 
@@ -2545,6 +2549,9 @@ function renderLifeQuestions(questions){
      anchor.append(link(rule.label,'natal-interactions.html',rule.id));
     }
     card.append(anchor);
+   }else if(row.pillar){
+    const missing=node('p',positionName(row.anchorPosition)+' birth branch not confirmed; this branch check is not counted.','marker-lens');
+    missing.dataset.lifeQuestionUnconfirmedAnchor=row.anchorPosition;card.append(missing);
    }
    output.append(card);
   }

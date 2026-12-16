@@ -16,6 +16,9 @@ const lenses=Object.freeze({
  friends:Object.freeze({label:'Friendship',prompt:'Pick a plan that one of you usually initiates. Does that arrangement work for both of you, and how would each person most like to stay in touch?'}),
  family:Object.freeze({label:'Family',prompt:'Choose one family expectation that has gone unspoken. Can you say what you need without making anyone speak for the rest of the family?'}),
  partners:Object.freeze({label:'Partners',prompt:'Recall a recent disagreement. Before solving it, ask whether each of you wants to be understood, to agree on a decision, or to take a break.'}),
+ 'partners-dating':Object.freeze({label:'Getting to know each other',prompt:'Name one plan you would enjoy making together. What can you ask directly instead of reading too much into the other person’s response?'}),
+ 'partners-commitment':Object.freeze({label:'Making a commitment',prompt:'Choose a joint decision. What do you want to share, and what should remain each person’s own choice?'}),
+ 'partners-repair':Object.freeze({label:'Repairing a disagreement',prompt:'Take one disagreement. What did each person expect, and what one change would make the next conversation easier?'}),
  mentoring:Object.freeze({label:'Mentoring and learning',prompt:'Name one skill the learner wants to practice. What feedback would be welcome, and how can either person ask to slow down or change direction?'}),
  care:Object.freeze({label:'Care and boundaries',prompt:'Think of a recent request for help. What support was asked for, and what limit could be stated without guessing what the other person wants?'}),
 });
