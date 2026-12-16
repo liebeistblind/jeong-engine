@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.147.0 - Keep verified Timing evidence when Daeun is unavailable
+
+- A longer question comparison can still show verified annual and monthly role evidence when the decade could not be checked. It neither implies daily coverage nor treats a missing decade as evidence of absence.
+- When a shorter comparison also has a verified daily path, the reading can include those daily roles without presenting a four-period path. Unresolved birth or observation evidence is not filled in.
+
 ## 0.146.0 - Trace relationship evidence in the observation time zone
 
 - Exact-repeat traces explain that year or month evidence can count, without adding time twice. Both exact and alternate-sign intervals show the chosen time zone and preserve the exact recorded instant.
