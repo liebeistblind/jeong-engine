@@ -6047,20 +6047,33 @@ function showPossibleDateBirthBranches(view,position){
 }
 
 function showConcurrentDateWindows(view,zone){
- if(!view||![view.first,view.second].some(side=>side.changed.includes('ilun')&&side.changed.some(level=>level!=='ilun')))return null;
+ if(!view||![view.first,view.second].some(side=>side.changed.some(level=>level==='seun'||level==='wolun')))return null;
  const details=node('details',null,'tg-trace');details.dataset.concurrentDateWindows='';
  details.append(node('summary','See the day, month and year together'),
   node('p','Each row shows the pillars that were in effect together during one part of the booked window. The finish itself is not included.','marker-lens'));
  const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
+ const elapsed=ms=>{
+  const minutes=Math.floor(ms/60000),seconds=(ms%60000)/1000;
+  const parts=[minutes?number.format(minutes)+' min':'',seconds?number.format(seconds)+' sec':''].filter(Boolean);
+  return parts.join(' ')+' elapsed';
+ };
+ const states={'outside-plan':'The date was excluded by the schedule.',
+  'start-clock-unresolved':'The start clock was missing or ambiguous in the chosen zone.',
+  'finish-clock-unresolved':'The finish clock was missing or ambiguous in the chosen zone.',
+  'not-checked':'No completed window was checked.'};
  for(const [side,name] of [['first','First window'],['second','Second window']]){
   const data=view[side],group=node('section');group.dataset.concurrentDateSide=side;
+  group.dataset.concurrentDateStatus=data.status;
   group.append(node('h5',name));
-  if(!data.slices.length){group.append(node('p','A completed window was not checked.','marker-lens'));details.append(group);continue;}
+  if(!data.slices.length){group.append(node('p',states[data.status]??states['not-checked'],'marker-lens'));details.append(group);continue;}
   const list=node('ol');
   for(const row of data.slices){
    const item=node('li');item.dataset.concurrentDateLevels=row.changes.join(',');
    const formattedTime=utc=>{const time=node('time',format.format(new Date(utc)));time.dateTime=utc;return time;};
-   item.append(formattedTime(row.startUtc),' to ',formattedTime(row.endExclusiveUtc),node('p',
+   const duration=node('span',' ('+elapsed(row.elapsedMs)+').');
+   duration.dataset.concurrentDateElapsed=String(row.elapsedMs);
+   item.append(formattedTime(row.startUtc),' to ',formattedTime(row.endExclusiveUtc),duration,node('p',
     Object.entries(row.pillars).map(([level,pillar])=>timingLabels[level]+': '+(pillar??'not checked')).join('; '),'marker-lens'));
    if(row.changes.length)item.append(node('p','Changes here: '+row.changes.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
    list.append(item);
