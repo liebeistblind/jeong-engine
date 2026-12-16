@@ -211,3 +211,24 @@ export function namingPartSoundMeaning(view,alternateRows=null){
   return {part:meaning.part,meaning:meaning.declaredMeaning,phase:meaning.phase,channels};
  });
 }
+
+/** A sound and a meaning can each be visible in different feasible charts.
+ * Only compare one part and one pronunciation at a time. */
+export function namingPartClockContrast(view,alternateRows=null){
+ const coverage=view.phaseClockCoverage;
+ if(coverage?.status!=='checked'||!coverage.vectors?.length)return [];
+ return namingPartSoundMeaning(view,alternateRows).flatMap(({part,phase:meaning,channels})=>
+  channels.flatMap(({kind,checked})=>checked.flatMap(({phase:sound,syllables})=>{
+   if(sound===meaning||![sound,meaning].some(phase=>coverage.byPhase[phase]?.length>1))return [];
+   const pairs=new Map();
+   for(const {states,example} of coverage.vectors){
+    const a=states[sound],b=states[meaning];
+    const key=JSON.stringify([a,b]);
+    if(!pairs.has(key))pairs.set(key,{sound:a,meaning:b,example});
+   }
+   const records=[...pairs.values()];
+   return [{part,kind,sound,meaning,syllables,records,
+    eachVisible:records.some(x=>x.sound==='visible')&&records.some(x=>x.meaning==='visible'),
+    visibleTogether:records.some(x=>x.sound==='visible'&&x.meaning==='visible')}];
+  })));
+}

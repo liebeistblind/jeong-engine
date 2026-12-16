@@ -2,7 +2,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptNamingOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPartSoundMeaning,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptNamingOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
@@ -527,6 +527,33 @@ function showPartSoundMeaning(view,parts,alternateRows){
    section.append(block);
   }
   panel.append(section);
+ }
+ const matches=namingPartClockContrast(view,alternateRows);
+ if(matches.length){
+  const contrast=details('Can these sound and meaning phases appear together?');
+  contrast.dataset.namingPartClockContrast='';
+  contrast.append(el('p','Each row uses one whole possible birth chart for this name part and pronunciation. No birth time is inferred.','marker-lens'));
+  const labels={visible:'visible','hidden-only':'hidden stems only','not-found':'not found'};
+  for(const comparison of matches){
+   const row=el('section');
+   row.dataset.namingPartClockTrack=comparison.kind;
+   row.dataset.namingPartClockPart=comparison.part;
+   const channel=comparison.kind==='primary'?'Sound':'Other pronunciation';
+   row.append(el('h4',parts[comparison.part].label+': '+channel+' '+comparison.sound+' / meaning '+comparison.meaning));
+   if(comparison.eachVisible&&!comparison.visibleTogether){
+    const note=el('p','Each phase can appear in visible signs, but not together in any checked chart.','marker-lens');
+    note.dataset.namingPartVisibility='separate-only';row.append(note);
+   }
+   const list=el('ul');
+   for(const {sound,meaning} of comparison.records){
+    const item=el('li','Sound phase: '+labels[sound]+'; meaning phase: '+labels[meaning]+'.');
+    item.dataset.namingPartClockPair=sound+':'+meaning;list.append(item);
+   }
+   row.append(list);contrast.append(row);
+  }
+  const lesson=el('a','Work through an example of sound and meaning');
+  lesson.href='hidden-stems.html#naming-sound-meaning-clock';lesson.className='theory-link';
+  contrast.append(lesson);panel.append(contrast);
  }
  const guide=el('a','See the Sunny example');guide.href='naming.html#meaning-and-sound-within-part';guide.className='theory-link';
  panel.append(guide);return panel;
