@@ -103,8 +103,7 @@ export function compareNamingPronunciations(parts,pronunciations){
  const variants=pronunciations.map(row=>reviewNamingParts(parts.map((part,i)=>({kind:part.kind,onsets:row[i]}))).sounds);
  const byBoundary=variants.map(({entries,adjacent})=>adjacent.filter(edge=>edge.acrossNameParts)
   .map(edge=>({relation:edge.relation,phases:edge.relation==='unresolved'?null:[entries[edge.from].phase,entries[edge.to].phase]})));
- const boundaries=parts.slice(1).map((part,i)=>{
-  const checked=byBoundary.map(edges=>edges[i]);
+ const evaluate=checked=>{
   const relations=checked.map(row=>row.relation);
   const known=[...new Set(relations.filter(relation=>relation!=='unresolved'))];
   const phasePairs=checked.map(row=>row.phases);
@@ -113,7 +112,26 @@ export function compareNamingPronunciations(parts,pronunciations){
   const status=known.length>1?'differs':partial?'unresolved':'stable';
   const pairStatus=known.length>1?'different-flow':partial?
    uniquePairs>1?'different-pairs-with-gap':'unresolved':uniquePairs>1?'same-flow-different-phases':'same-phase-pair';
-  return {fromPart:i,toPart:i+1,status,stableRelation:status==='stable'?known[0]:null,relations,phasePairs,pairStatus};
+  return {status,stableRelation:status==='stable'?known[0]:null,relations,phasePairs,pairStatus};
+ };
+ const boundaries=parts.slice(1).map((part,i)=>({fromPart:i,toPart:i+1,...evaluate(byBoundary.map(edges=>edges[i]))}));
+ const withinParts=parts.flatMap((_,i)=>{
+  const counts=pronunciations.map(row=>row[i].length);
+  if(Math.max(...counts)<2)return [];
+  if(counts.some(n=>n!==counts[0]))return [{part:i,status:'different-syllable-counts',counts,edges:[]}];
+  const rows=variants.map(({entries})=>entries.filter(entry=>entry.part===i));
+  const edges=rows[0].slice(1).flatMap((_,j)=>{
+   const evidence=evaluate(rows.map(row=>{
+    const phases=[row[j].phase,row[j+1].phase];
+    const relation=namingPhaseRelation(...phases);
+    return {relation,phases:relation==='unresolved'?null:phases};
+   }));
+   // Do not repeat pairs already visible and unchanged in both pronunciations.
+   if(evidence.pairStatus==='same-phase-pair'||evidence.phasePairs.every(row=>row===null))return [];
+   return [{fromSyllable:j,toSyllable:j+1,...evidence}];
+  });
+  return edges.length?[{part:i,status:'aligned-syllables',counts,edges}]:[];
  });
- return {profile:NAMING_REVIEW_PROFILE,experimental:true,meanings,variants,boundaries};
+ return {profile:NAMING_REVIEW_PROFILE,experimental:true,meanings,variants,boundaries,
+  ...(withinParts.length?{withinParts}:{})};
 }
