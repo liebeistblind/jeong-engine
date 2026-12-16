@@ -2506,7 +2506,9 @@ function renderOccupiedQuestionEvidence(report){
  const details=node('details',null,'hidden-card');details.dataset.occupiedQuestionEvidence=report.id;
  details.append(node('summary','Role evidence between the two observations'),
   node('p','The same role and stem at several levels count once while they overlap. Different rows may still overlap. These are elapsed chart intervals, not an estimate of how long an event will last.','marker-lens'));
- if(report.status==='partial')
+ if(report.scope==='without-ilun')
+  details.append(node('p','This range is too long for the daily timeline. Only verified decade, annual and monthly evidence is shown.','marker-lens'));
+ else if(report.status==='partial')
   details.append(node('p','Some role slots could not be verified. Shown durations cover only checked evidence.','marker-lens'));
  if(!report.factors.length){
   details.append(node('p','No role evidence for this question matched in the checked intervals.','marker-lens'));
@@ -4148,7 +4150,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
-   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,view.occupiedLifeQuestions),backdrop);
+   const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
+   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
