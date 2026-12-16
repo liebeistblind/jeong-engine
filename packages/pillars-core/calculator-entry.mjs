@@ -2508,6 +2508,8 @@ function renderOccupiedQuestionEvidence(report){
   node('p','The same role and stem at several levels count once while they overlap. Different rows may still overlap. These are elapsed chart intervals, not an estimate of how long an event will last.','marker-lens'));
  if(report.scope==='without-ilun')
   details.append(node('p','This range is too long for the daily timeline. Only verified decade, annual and monthly evidence is shown.','marker-lens'));
+ else if(report.scope==='solar-only')
+  details.append(node('p','Only verified annual and monthly evidence is shown. No decade evidence was verified for this range. The range is too long for the daily timeline.','marker-lens'));
  else if(report.status==='partial')
   details.append(node('p','Some role slots could not be verified. Shown durations cover only checked evidence.','marker-lens'));
  if(!report.factors.length){

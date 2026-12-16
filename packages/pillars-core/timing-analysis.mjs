@@ -1059,8 +1059,14 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  // path can still carry the known decade, annual and monthly role evidence.
  const longQuestionPath=ilunBetween?.reason==='span-too-long'?
   jointLongTimingPath(daeunPathBetween,solarPathBetween,{includeHeld:true}):null;
- const occupiedLongLifeQuestions=longQuestionPath?Object.keys(LIFE_QUESTIONS).map(id=>({
-  ...occupiedLifeQuestionEvidence(longQuestionPath,id),scope:'without-ilun',
+ // A skipped or unavailable decade need not hide a separately verified solar
+ // path with a confirmed Day Stem. Do not fill missing role slots with zeros.
+ const solarQuestionPath=!longQuestionPath&&ilunBetween?.reason==='span-too-long'&&
+  solarPathBetween?.status==='checked'&&solarPathBetween.spans.length&&
+  solarPathBetween.spans.every(span=>span.roles.seun?.dayStem&&span.roles.wolun?.dayStem)?solarPathBetween:null;
+ const longerQuestionPath=longQuestionPath??solarQuestionPath;
+ const occupiedLongLifeQuestions=longerQuestionPath?Object.keys(LIFE_QUESTIONS).map(id=>({
+  ...occupiedLifeQuestionEvidence(longerQuestionPath,id),scope:longQuestionPath?'without-ilun':'solar-only',
  })):[];
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),

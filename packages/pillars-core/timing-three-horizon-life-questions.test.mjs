@@ -22,10 +22,33 @@ test('a long verified path checks three horizons without treating unavailable da
  assert.ok(focus.totals.together>0);
 });
 
-test('no long fallback for unentered time or an unverified Daeun path',()=>{
+test('no long fallback for an unentered observation time or a short comparison',()=>{
  assert.deepEqual(run({...second,time:''}).occupiedLongLifeQuestions,[]);
- assert.deepEqual(run(second,{}).occupiedLongLifeQuestions,[]);
  const short=run(at('2025-04-06','18:00'));
  assert.deepEqual(short.occupiedLongLifeQuestions,[]);
  assert.equal(short.occupiedLifeQuestions.find(q=>q.id==='creative-project').status,'checked');
+});
+
+
+test('skipping Daeun retains only the separately verified two solar horizons',()=>{
+ const v=run(second,{}),q=v.occupiedLongLifeQuestions.find(x=>x.id==='creative-project');
+ assert.equal(v.daeunPathBetween,null);
+ assert.equal(q.scope,'solar-only');
+ assert.equal(q.status,'partial');
+ assert.deepEqual(q.spans.map(x=>x.startUtc),v.solarPathBetween.spans.map(x=>x.startUtc));
+ assert.equal(q.spans.reduce((n,x)=>n+x.elapsedMs,0),Date.parse(v.after.utc)-Date.parse(v.before.utc));
+ assert.ok(q.factors.length>0);
+ assert.ok(q.factors.every(f=>f.origins.every(level=>['seun','wolun'].includes(level))));
+ for(const span of q.spans)
+  assert.deepEqual(span.unknown.map(({level})=>level),['daeun','daeun','ilun','ilun']);
+ const comparison=coexist(q,'tools-and-learning','schedule-obligations');
+ assert.equal(comparison.totals['focus-only'],0);
+ assert.equal(comparison.totals['check-only'],0);
+ assert.ok(comparison.totals.unresolved>0);
+ assert.deepEqual(run({...second,time:''},{}).occupiedLongLifeQuestions,[]);
+ const heldDay=compare({...birth,birthTime:''},first,second,{});
+ assert.equal(heldDay.occupiedLongLifeQuestions.find(x=>x.id==='creative-project').scope,'solar-only');
+ const ambiguous=compare({...birth,birthTime:'',dayRule:'late-rat'},first,second,{});
+ assert.equal(ambiguous.solarPathBetween.status,'checked');
+ assert.deepEqual(ambiguous.occupiedLongLifeQuestions,[]);
 });
