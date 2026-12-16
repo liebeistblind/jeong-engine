@@ -34,8 +34,13 @@ export function occupiedLifeQuestionEvidence(path,id){
    }
   }
   for(const [key,item] of evidence){
-   const data=factors.get(key)??{id:item.id,lane:item.lane,role:item.role,elapsedMs:0,origins:new Set()};
+   const data=factors.get(key)??{id:item.id,lane:item.lane,role:item.role,elapsedMs:0,origins:new Set(),runs:[]};
    data.elapsedMs+=row.elapsedMs;
+   const last=data.runs.at(-1);
+   if(last?.endExclusiveUtc===row.startUtc){
+    last.endExclusiveUtc=row.endExclusiveUtc;
+    last.elapsedMs+=row.elapsedMs;
+   }else data.runs.push({startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs});
    for(const {level} of item.origins)data.origins.add(level);
    factors.set(key,data);
   }

@@ -2475,6 +2475,20 @@ function renderOccupiedQuestionEvidence(report){
   const item=node('li',label);item.dataset.occupiedQuestionFactor=row.id;item.dataset.elapsedMs=String(row.elapsedMs);item.dataset.role=row.role.id;
   const link=node('a',row.role.label,'theory-link');link.href='ten-gods.html#'+row.role.id;
   item.append(link,' '+row.role.stem+' · '+time.trim()+' · '+row.origins.map(level=>timingLabels[level]).join(', '));
+  if(row.runs?.length>1){
+   const runs=node('details');runs.dataset.occupiedQuestionRuns=String(row.runs.length);
+   runs.append(node('summary','See '+row.runs.length+' separate matching intervals (UTC)'));
+   const spans=node('ul');
+   const addTime=(line,utc)=>{
+    const value=node('time',utc.replace('T',' ').replace('Z',' UTC'));
+    value.dateTime=utc;line.append(value);
+   };
+   for(const span of row.runs){
+    const line=node('li');line.dataset.elapsedMs=String(span.elapsedMs);
+    addTime(line,span.startUtc);line.append(' to before ');addTime(line,span.endExclusiveUtc);spans.append(line);
+   }
+   runs.append(spans);item.append(runs);
+  }
   list.append(item);
  }
  details.append(list);
