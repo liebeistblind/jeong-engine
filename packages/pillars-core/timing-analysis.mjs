@@ -755,7 +755,7 @@ function checkedIlunChangesBetween({reading,getCandidates},first,second){
    pillar:pillar.pillar,visible:compact(visible),principal:compact(principal)}];
  });
  const conditionalRoles=[];
- if(!trace.dayStem&&trace.status==='ambiguous-day-stem'&&segments.length>1){
+ if(!trace.dayStem&&trace.status==='ambiguous-day-stem'&&segments.length){
   const charts=getCandidates()??[];
   const known=reading.candidateAgreement?.signs;
   const complete=charts.length&&charts.every(candidate=>positions.every(position=>axes.every(axis=>{
