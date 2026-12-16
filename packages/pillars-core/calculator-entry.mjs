@@ -6099,6 +6099,36 @@ function showPossibleDateBirthBranches(view,position){
  panel.append(guide);return panel;
 }
 
+function showPossibleDayWindowEvidence(view){
+ if(!view?.alternatives?.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.possibleDayWindowEvidence='';
+ panel.append(node('summary','How long would each possible birth Day branch support a rule?'),
+  node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
+ const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
+ const elapsed=ms=>ms%60000===0?number.format(ms/60000)+' min':number.format(ms/1000)+' sec';
+ for(const alt of view.alternatives){
+  const group=node('section');group.dataset.possibleDayWindowBranch=alt.natalBranch;
+  group.append(node('h5','If the birth Day branch is '+alt.natalBranch));
+  if(!alt.rules.length)group.append(node('p','No checked structural rule matched in either window.','marker-lens'));
+  const list=node('ul');
+  for(const rule of alt.rules){
+   const row=node('li');row.dataset.possibleDayWindowRule=rule.id;
+   const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;row.append(link);
+   for(const [side,label,total] of [['first','First window',view.firstElapsedMs],['second','Second window',view.secondElapsedMs]]){
+    const value=rule[side+'Ms'],signs=rule[side+'Signs'];
+    const part=node('p',label+': '+elapsed(value)+' of '+elapsed(total)+(signs.length?' ('+signs.join(', ')+').':'.'),'marker-lens');
+    part.dataset.possibleDayWindowSide=side;part.dataset.elapsedMs=String(value);row.append(part);
+   }
+   list.append(row);
+  }
+  if(list.childElementCount)group.append(list);
+  panel.append(group);
+ }
+ const link=node('a','Try an evening window with two possible birth branches','theory-link');
+ link.href='date-review-guide.html#possible-birth-day-window';panel.append(link);
+ return panel;
+}
+
 function showConcurrentDateWindows(view,zone){
  if(!view||![view.first,view.second].some(side=>side.changed.some(level=>level==='seun'||level==='wolun')))return null;
  const details=node('details',null,'tg-trace');details.dataset.concurrentDateWindows='';
@@ -6213,6 +6243,7 @@ function showPairedDateRules(review){
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
     const panel=showPossibleDateBirthBranches(branches,position);if(panel)output.append(panel);
    }
+   const possibleWindows=showPossibleDayWindowEvidence(pair.possibleDayBranchWindowEvidence);if(possibleWindows)output.append(possibleWindows);
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
     card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));

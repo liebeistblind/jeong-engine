@@ -440,6 +440,44 @@ function comparePossibleBirthBranchRules(coverage,first,second,position){
  return {status:'conditional',firstIlun:earlier,secondIlun:later,rules};
 }
 
+/** Keep each feasible natal Day branch fixed through both reviewed windows.
+ * This sums occupied time for each rule independently, not across possible
+ * birth charts or across different rules that can apply to the same time. */
+function comparePossibleDayWindows(coverage,first,second){
+ if(coverage?.status!=='conditional')return null;
+ const read=row=>{
+  const snapshot=row.window?.occupiedContext;
+  const elapsed=occupiedElapsedByPillar(snapshot);
+  if(!elapsed)return null;
+  const samples=[snapshot.start,...snapshot.cutovers.map(item=>item.after),snapshot.lastOccupied];
+  const branches=new Map();
+  for(const sample of samples){
+   const pillar=sample.pillars.ilun,branch=sample.dayEvidence?.branch?.observed;
+   if(!pillar||!branch||branches.has(pillar)&&branches.get(pillar)!==branch)return null;
+   branches.set(pillar,branch);
+  }
+  if(elapsed.byPillar.some(item=>!branches.has(item.pillar)))return null;
+  return {...elapsed,byPillar:elapsed.byPillar.map(row=>({...row,branch:branches.get(row.pillar)}))};
+ };
+ const a=read(first),b=read(second);
+ if(!a||!b)return null;
+ const alternatives=coverage.branches.map(natalBranch=>{
+  const collection=new Map();
+  for(const [side,window] of [['first',a],['second',b]])for(const span of window.byPillar){
+   const rules=natalInteractionRulesFor('branch',natalBranch,span.branch)
+    .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination');
+   for(const {id,label} of rules){
+    const rule=collection.get(id)??{id,label,firstMs:0,secondMs:0,firstSigns:[],secondSigns:[]};
+    rule[side+'Ms']+=span.elapsedMs;
+    if(!rule[side+'Signs'].includes(span.branch))rule[side+'Signs'].push(span.branch);
+    collection.set(id,rule);
+   }
+  }
+  return {natalBranch,rules:[...collection.values()]};
+ });
+ return {status:'checked',firstElapsedMs:a.elapsedMs,secondElapsedMs:b.elapsedMs,alternatives};
+}
+
 /** Compare only rows produced by one review: same birth position and clock convention.
  * Unreviewed candidates never acquire a traditional match or a negative match.
  */
@@ -475,5 +513,5 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
  }));
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
  return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods:compareConcurrentWindowPeriods(first,second),possibleHourBranchRules:comparePossibleBirthBranchRules(review.hourBranches,first,second,'hour'),
-  ...(review.dayBranches?{possibleDayBranchRules:comparePossibleBirthBranchRules(review.dayBranches,first,second,'day')}:{})};
+  ...(review.dayBranches?{possibleDayBranchRules:comparePossibleBirthBranchRules(review.dayBranches,first,second,'day'),possibleDayBranchWindowEvidence:comparePossibleDayWindows(review.dayBranches,first,second)}:{})};
 }
