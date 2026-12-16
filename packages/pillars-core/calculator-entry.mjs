@@ -5919,6 +5919,30 @@ function showPairedOccupiedDays(view,zone){
  return details;
 }
 
+function showPossibleDateHourBranches(view){
+ if(view?.status!=='conditional'||!view.rules.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.possibleDateHourBranches='';
+ panel.append(node('summary','Would the same birth hour support both dates?'),
+  node('p','The birth hour is unknown. This checks the Day branch at each chosen clock against possible birth Hour branches. It does not pick a birth time or rank either date.','marker-lens'),
+  node('p','First date Ilun: '+view.firstIlun+'; second date Ilun: '+view.secondIlun+'.','marker-lens'));
+ const labels={'shared-hour-branch':'Some possible Hour branches support this rule on both dates.',
+  'different-hour-branches':'The rule can match either date, but not both with the same Hour branch.',
+  'possible-first-only':'The rule can match only the first date under the checked Hour branches.',
+  'possible-second-only':'The rule can match only the second date under the checked Hour branches.'};
+ const list=node('ul');
+ for(const row of view.rules){
+  const item=node('li');item.dataset.possibleDateHourRule=row.id;item.dataset.possibleDateHourStatus=row.status;
+  const theory=node('a',row.label,'theory-link');theory.href='natal-interactions.html#'+row.id;
+  item.append(theory,node('p',labels[row.status],'marker-lens'),
+   node('p','First date: '+(row.first.join(', ')||'none')+'; second date: '+(row.second.join(', ')||'none')+
+    (row.shared.length?'; shared: '+row.shared.join(', '):'')+'.','marker-lens'));
+  list.append(item);
+ }
+ const guide=node('a','Try this Hour branch comparison','theory-link');
+ guide.href='date-review-guide.html#date-comparison-unknown-hour';
+ panel.append(list,guide);return panel;
+}
+
 function showConcurrentDateWindows(view,zone){
  if(!view||![view.first,view.second].some(side=>side.changed.includes('ilun')&&side.changed.some(level=>level!=='ilun')))return null;
  const details=node('details',null,'tg-trace');details.dataset.concurrentDateWindows='';
@@ -6017,6 +6041,7 @@ function showPairedDateRules(review){
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone);if(concurrent)output.append(concurrent);
+   const possibleHours=showPossibleDateHourBranches(pair.possibleHourBranchRules);if(possibleHours)output.append(possibleHours);
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
     card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
