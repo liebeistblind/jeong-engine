@@ -3416,7 +3416,11 @@ function renderIlunInsideObservations(view,zone){
   return minutes?number.format(minutes)+(minutes===1?' minute ':' minutes ')+remainder+' elapsed':remainder+' elapsed';
  };
  panel.append(node('p','Checks the entered interval under the chosen day rule. A change at the first instant is already reflected in the first chart; a change at the later instant is included.','marker-lens'));
- if(!view.events.length)panel.append(node('p','No day-pillar change was found between the entered times.','marker-lens'));
+ if(!view.events.length){
+  const message=view.startUtc===view.endUtc?'The observations are at the same instant. There is no elapsed time to assign to a day pillar.':
+   'The same day pillar remained active for the entire entered interval.';
+  panel.append(node('p',message,'marker-lens'));
+ }
  else{
   if(view.startPillar===view.endPillar)panel.append(node('p','Both observations have '+view.startPillar+', but the day pillar changes in between.'));
   const list=node('ol');
@@ -3427,7 +3431,7 @@ function renderIlunInsideObservations(view,zone){
   }
   panel.append(list);
  }
- if(view.occupied?.segments.length&&view.events.length){
+ if(view.occupied?.segments.length){
   const {dayStem,segments,conditionalRoles=[]}=view.occupied;
   const spans=node('section');spans.dataset.ilunOccupiedSpans='';
   spans.append(node('h5','Which day pillar was active, and for how long?'),
