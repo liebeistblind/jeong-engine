@@ -593,10 +593,7 @@ function relationshipExactScaleAlignment(coverage){
   a:{levels:aLevels,missing:missingA},b:{levels:bLevels,missing:missingB}};
 }
 
-/** Recheck a confirmed cross-chart cue against one shared observation clock,
- * separately at each person's own natal position. Never modify the natal result.
- */
-export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axis,ruleId,observation,daeunDirections}={}){
+function prepareRelationshipTiming(birthA,birthB,{aPosition,bPosition,axis,ruleId,daeunDirections}={}){
  const aDirection=daeunDirections?.a??'',bDirection=daeunDirections?.b??'';
  if (![aDirection,bDirection].every(direction=>['','forward','reverse','birth-rule'].includes(direction)))throw RangeError('Choose a valid Daeun direction for each chart.');
  const positions=['year','month','day','hour'];
@@ -607,8 +604,22 @@ export function relationshipTimingContext(birthA,birthB,{aPosition,bPosition,axi
  const analysis=analyzeRelationship(birthA,birthB);
  const cross=analysis.pairs.find(row=>row.aPosition===aPosition&&row.bPosition===bPosition)[axis];
  const cue={...identity,aSign:cross.left,bSign:cross.right};
- if(cross.status==='withheld')return {profile,cue,status:'birth-sign-unresolved',observation:null,layers:null};
- if(!cross.structural.some(row=>row.id===ruleId))return {profile,cue,status:'no-confirmed-cross-cue',observation:null,layers:null};
+ const withheld=cross.status==='withheld'?'birth-sign-unresolved':
+  !cross.structural.some(row=>row.id===ruleId)?'no-confirmed-cross-cue':null;
+ return {profile,cue,withheld,analysis,cross,birthA,birthB,aDirection,bDirection,daeunDirections};
+}
+
+/** Recheck a confirmed cross-chart cue against one shared observation clock,
+ * separately at each person's own natal position. Never modify the natal result.
+ */
+export function relationshipTimingContext(birthA,birthB,{observation,...cue}={}){
+ return evaluateRelationshipTiming(prepareRelationshipTiming(birthA,birthB,cue),observation);
+}
+
+function evaluateRelationshipTiming(prepared,observation){
+ const {profile,cue,withheld,analysis,cross,birthA,birthB,aDirection,bDirection,daeunDirections}=prepared;
+ const {aPosition,bPosition,axis,ruleId}=cue;
+ if(withheld)return {profile,cue,status:withheld,observation:null,layers:null};
  if(!observation?.date||!observation.zone)throw RangeError('Choose an observation date and time zone.');
  const dayRule=observation.dayRule??'midnight';
  const timing=timingAt({...observation,dayRule,allowPartialSolarRange:true});
@@ -691,11 +702,12 @@ export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-obs
 
 /** Keep each side attached to its own confirmed position across two shared clocks. */
 export function compareRelationshipTimingObservations(birthA,birthB,{first,second,...cue}={}){
- const a=relationshipTimingContext(birthA,birthB,{...cue,observation:first});
+ const prepared=prepareRelationshipTiming(birthA,birthB,cue);
+ const a=evaluateRelationshipTiming(prepared,first);
  const profile=RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE;
  const base={profile,cue:a.cue};
  if(a.status!=='compared')return {...base,status:a.status,before:null,after:null,layers:null};
- const b=relationshipTimingContext(birthA,birthB,{...cue,observation:second});
+ const b=evaluateRelationshipTiming(prepared,second);
  if(a.observation.zone!==b.observation.zone||a.observation.dayRule!==b.observation.dayRule)
   throw RangeError('Use the same observation time zone and day boundary for the two dates.');
  if(Date.parse(a.observation.utc)>Date.parse(b.observation.utc))throw RangeError('Choose the earlier observation first.');
