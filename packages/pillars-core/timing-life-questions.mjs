@@ -1,0 +1,56 @@
+import {timingCueLane} from './timing-outlook.mjs';
+
+export const TIMING_LIFE_QUESTION_PROFILE='jeong-life-question-reading@1';
+const scopes=['daeun','seun','wolun','ilun'];
+// Product reading lenses, not diagnostic categories or claims about outcomes.
+export const LIFE_QUESTIONS=Object.freeze({
+ 'shared-commitments':{label:'Relationships: making a shared commitment',anchor:'day',
+  leads:{'target-generates-day':'support-available','same-phase':'shared-pace'},checks:{'target-restrains-day':'pressure-or-boundaries'}},
+ 'career-transition':{label:'Work: considering a different role',anchor:'month',
+  leads:{'target-generates-day':'preparation','day-generates-target':'transferable-output'},checks:{'target-restrains-day':'new-requirements','day-restrains-target':'resources-for-transition'}},
+ 'team-responsibility':{label:'Work: clarifying responsibilities',anchor:'month',
+  leads:{'target-restrains-day':'clear-roles','day-generates-target':'visible-contribution'},checks:{'same-phase':'overlapping-roles'}},
+ 'resource-commitment':{label:'Resources: taking on a new commitment',anchor:'day',
+  leads:{'day-restrains-target':'resource-allocation'},checks:{'same-phase':'competing-demands','target-restrains-day':'fixed-obligations'}},
+ 'study-direction':{label:'Learning: developing a new skill',anchor:'month',
+  leads:{'target-generates-day':'learning-support','day-generates-target':'practice-and-output'},checks:{'target-restrains-day':'training-constraints'}},
+ 'family-boundaries':{label:'Family: balancing care and boundaries',anchor:'year',
+  leads:{'target-generates-day':'help-and-support','day-generates-target':'active-care'},checks:{'target-restrains-day':'expectations','same-phase':'overlapping-care'}},
+});
+
+function checkedQuestionAt(level,layer,lens){
+ const base={level,status:'period-unavailable',pillar:layer?.pillar?.pillar??null,leads:[],checks:[],anchor:null};
+ if(!layer?.pillar)return base;
+ const trace=layer.roleTrace;
+ const basis=layer.positions?.[lens.anchor]?.branch;
+ const anchor=basis?.natal?{position:lens.anchor,natal:basis.natal,observed:basis.observed,
+  rules:basis.matches.filter(row=>row.category==='structural-relation')
+   .map(({id,label})=>({id,label,lane:timingCueLane(id)}))}:null;
+ if(!trace?.dayStem)return {...base,status:'birth-day-stem-unresolved',anchor};
+ const rows=['visible','principal'].flatMap(slot=>{
+  const role=trace[slot];
+  return role?[{slot,role:role.label,roleId:role.id,relation:role.relation,stem:role.target.stem,dayStem:trace.dayStem}]:[];
+ });
+ const collect=map=>rows.filter(row=>map[row.relation]).map(row=>({...row,factor:map[row.relation]}));
+ const leads=collect(lens.leads),checks=collect(lens.checks);
+ const caution=Boolean(checks.length||anchor?.rules.some(row=>row.lane==='adjustment'));
+ const supportive=Boolean(leads.length||anchor?.rules.some(row=>row.lane==='coordination'));
+ const status=!anchor||rows.length<2?'partial':supportive&&caution?'mixed':supportive?'focus-evidence':caution?'checks-only':'no-focused-match';
+ return {...base,status,leads,checks,anchor};
+}
+
+/** Compare the current modes only; a selected reference decade is not used. */
+export function lifeQuestionAtObservation(layers,activeDaeun,id){
+ const lens=LIFE_QUESTIONS[id];
+ if(!lens)throw RangeError('Choose a supported life question.');
+ const periods={...layers,daeun:activeDaeun};
+ const byLevel=scopes.map(level=>checkedQuestionAt(level,periods[level],lens));
+ const recurrent=new Map();
+ for(const period of byLevel)for(const lane of ['leads','checks'])for(const role of period[lane]){
+  const key=[lane,role.factor,role.roleId,role.stem,role.dayStem].join(':');
+  const row=recurrent.get(key)??{lane,factor:role.factor,role:role.role,roleId:role.roleId,stem:role.stem,dayStem:role.dayStem,levels:new Set()};
+  row.levels.add(period.level);recurrent.set(key,row);
+ }
+ return {profile:TIMING_LIFE_QUESTION_PROFILE,id,label:lens.label,byLevel,
+  sharedOrigins:[...recurrent.values()].filter(row=>row.levels.size>1).map(row=>({...row,levels:[...row.levels]}))};
+}

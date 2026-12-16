@@ -2441,6 +2441,70 @@ function renderContextualRolePairs(view,caption='Read Ten Gods alongside structu
  return panel;
 }
 
+function renderLifeQuestions(questions){
+ const panel=node('section',null,'hidden-card');panel.dataset.lifeQuestions='';
+ panel.append(node('h3','Read the timing for a specific question'),
+  node('p','Choose the situation you want to examine. Each question selects different checked roles and birth positions; nothing here predicts an outcome.','marker-lens'));
+ const select=node('select');select.setAttribute('aria-label','Life question');
+ const blank=node('option','Choose a life question');blank.value='';select.append(blank);
+ for(const row of questions){const option=node('option',row.label);option.value=row.id;select.append(option);}
+ const label=node('label','Situation ');label.append(select);panel.append(label);
+ const output=node('div');output.setAttribute('aria-live','polite');panel.append(output);
+ const names={
+  'support-available':'Support available','shared-pace':'Shared pace','pressure-or-boundaries':'Pressure or boundaries',
+  'preparation':'Preparation','transferable-output':'Transferable work','new-requirements':'New requirements',
+  'resources-for-transition':'Resources needed to make the change','clear-roles':'Clear roles','visible-contribution':'Visible contribution',
+  'overlapping-roles':'Overlapping roles','resource-allocation':'Allocation of resources','competing-demands':'Competing demands',
+  'fixed-obligations':'Fixed obligations','learning-support':'Learning support','practice-and-output':'Practice and output',
+  'training-constraints':'Training constraints','help-and-support':'Help and support','active-care':'Care you can provide',
+  'expectations':'Expectations','overlapping-care':'Overlapping care responsibilities',
+ };
+ const states={
+  'period-unavailable':'Running period not verified.','birth-day-stem-unresolved':'The birth Day Stem is not confirmed; roles are not inferred.',
+  partial:'Part of the selected evidence is missing.',mixed:'A relevant factor and a separate point to check are both present.',
+  'focus-evidence':'Relevant evidence is present.','checks-only':'The checked evidence here points to a constraint or question to examine.',
+  'no-focused-match':'No evidence for this question matched at this checked level.',
+ };
+ const link=(label,page,id)=>{const a=node('a',label,'theory-link');a.href=page+'#'+id;return a;};
+ select.addEventListener('change',()=>{
+  output.replaceChildren();
+  const view=questions.find(question=>question.id===select.value);
+  if(!view)return;
+  output.dataset.lifeQuestion=view.id;
+  output.append(node('h4',view.label));
+  for(const row of view.byLevel){
+   const card=node('section');card.dataset.lifeQuestionPeriod=row.level;card.dataset.lifeQuestionStatus=row.status;
+   card.append(node('h5',timingLabels[row.level]+(row.pillar?' '+row.pillar:'')),node('p',states[row.status],'marker-lens'));
+   for(const [key,title] of [['leads','Relevant roles'],['checks','Things to check']]){
+    if(!row[key].length)continue;
+    const list=node('ul');
+    for(const entry of row[key]){
+     const item=node('li',names[entry.factor]+': ');item.dataset.lifeQuestionFactor=entry.factor;
+     item.append(link(entry.role,'ten-gods.html',entry.roleId),' ('+(entry.slot==='visible'?'visible stem':'principal hidden stem')+' '+entry.stem+').');
+     list.append(item);
+    }
+    card.append(node('p',title+':'),list);
+   }
+   if(row.anchor){
+    const anchor=node('p',positionName(row.anchor.position)+' branch '+row.anchor.natal+' with '+row.anchor.observed+': ','marker-lens');
+    anchor.dataset.lifeQuestionAnchor=row.anchor.position;
+    if(!row.anchor.rules.length)anchor.append('No structural match.');
+    for(const [i,rule] of row.anchor.rules.entries()){
+     if(i)anchor.append('; ');
+     anchor.append(link(rule.label,'natal-interactions.html',rule.id));
+    }
+    card.append(anchor);
+   }
+   output.append(card);
+  }
+  if(view.sharedOrigins.length){
+   const note=node('p','The same role and stem can repeat across periods. This is repeated evidence, not independent events.','marker-lens');
+   note.dataset.lifeQuestionRepeated='';output.append(note);
+  }
+ });
+ return panel;
+}
+
 function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundaryTimeline,daeunCoverageEdge,ilunWindow,dailyActivation,dailyActivationPossibilities,dailyActivationExamples,contextualRolePairs,ilunCivilObservation){
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
@@ -4020,7 +4084,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone},requestedDirection),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone},requestedDirection),pillars,renderLongFlow(reading.longFlow));
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){
