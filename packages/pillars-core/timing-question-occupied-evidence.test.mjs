@@ -34,12 +34,15 @@ test('identical overlapping role evidence is timed once, including when two hori
  assert.deepEqual(question(inspect({direction:'reverse',order:2}),'creative-project'),r);
 });
 
-test('missing clock or omitted decade never produces an occupied question claim',()=>{
- for(const v of [inspect({}),inspect({direction:'reverse'},{...second,time:''})]){
-  const r=question(v,'creative-project');
-  assert.equal(r.status,'path-unavailable');
-  assert.deepEqual(r.factors,[]);
- }
+test('an absent clock stays withheld; an omitted decade cannot create a four-layer claim',()=>{
+ const partial=inspect({}),fallback=question(partial,'creative-project');
+ assert.equal(partial.jointPersonalPath,null);
+ assert.equal(fallback.scope,'without-daeun');
+ assert.equal(fallback.status,'partial');
+ assert.ok(fallback.factors.length&&fallback.factors.every(f=>!f.origins.includes('daeun')));
+ const withheld=question(inspect({direction:'reverse'},{...second,time:''}),'creative-project');
+ assert.equal(withheld.status,'path-unavailable');
+ assert.deepEqual(withheld.factors,[]);
  const terminal=inspect({direction:'reverse'},{date:'2025-04-05',time:'00:00',zone});
  const r=question(terminal,'creative-project');
  assert.equal(terminal.jointPersonalPath.events.at(-1).terminal,true);

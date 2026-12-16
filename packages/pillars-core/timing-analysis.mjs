@@ -892,6 +892,10 @@ function jointPersonalTimingPath(daeun,solar,ilun){
  if(ilun?.status!=='checked'||!ilun.events.length||
   (!daeun?.boundaries.length&&!solar?.events?.length))return null;
  const longer=jointLongTimingPath(daeun,solar,{includeHeld:true});
+ return alignDailyTimingPath(longer,ilun);
+}
+
+function alignDailyTimingPath(longer,ilun){
  if(!longer||longer.startUtc!==ilun.startUtc||longer.endUtc!==ilun.endUtc)return null;
  const daily=ilun.occupied.segments,spans=[];
  let i=0,j=0;
@@ -1055,6 +1059,13 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const solarPathBetween=checkedSolarPathBetween(prepared,a,b);
  const ilunBetween=checkedIlunChangesBetween(prepared,a,b);
  const jointPersonalPath=jointPersonalTimingPath(daeunPathBetween,solarPathBetween,ilunBetween);
+ const verifiedSolarRoles=solarPathBetween?.status==='checked'&&solarPathBetween.spans.length&&
+  solarPathBetween.spans.every(span=>span.roles.seun?.dayStem&&span.roles.wolun?.dayStem);
+ // The shorter question can use the verified daily series and solar roles
+ // without claiming that the four-period calendar path exists.
+ const withoutDaeun=!jointPersonalPath&&!daeunPathBetween&&verifiedSolarRoles&&solarPathBetween.events.length&&
+  ilunBetween?.status==='checked'&&ilunBetween.events.length&&ilunBetween.occupied.dayStem?
+  alignDailyTimingPath({...solarPathBetween,events:solarPathBetween.events.map(({utc,changed:levels})=>({utc,levels}))},ilunBetween):null;
  // A long comparison cannot claim daily evidence. A separately proved long
  // path can still carry the known decade, annual and monthly role evidence.
  const longQuestionPath=ilunBetween?.reason==='span-too-long'?
@@ -1062,8 +1073,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  // A skipped or unavailable decade need not hide a separately verified solar
  // path with a confirmed Day Stem. Do not fill missing role slots with zeros.
  const solarQuestionPath=!longQuestionPath&&ilunBetween?.reason==='span-too-long'&&
-  solarPathBetween?.status==='checked'&&solarPathBetween.spans.length&&
-  solarPathBetween.spans.every(span=>span.roles.seun?.dayStem&&span.roles.wolun?.dayStem)?solarPathBetween:null;
+  verifiedSolarRoles?solarPathBetween:null;
  const longerQuestionPath=longQuestionPath??solarQuestionPath;
  const occupiedLongLifeQuestions=longerQuestionPath?Object.keys(LIFE_QUESTIONS).map(id=>({
   ...occupiedLifeQuestionEvidence(longerQuestionPath,id),scope:longQuestionPath?'without-ilun':'solar-only',
@@ -1071,7 +1081,9 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
-  ilunBetween,jointPersonalPath,occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>occupiedLifeQuestionEvidence(jointPersonalPath,id)),
+  ilunBetween,jointPersonalPath,occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
+   ...occupiedLifeQuestionEvidence(jointPersonalPath??withoutDaeun,id),...(withoutDaeun?{scope:'without-daeun'}:{}),
+  })),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }

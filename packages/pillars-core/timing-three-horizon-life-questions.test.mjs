@@ -52,3 +52,22 @@ test('skipping Daeun retains only the separately verified two solar horizons',()
  assert.equal(ambiguous.solarPathBetween.status,'checked');
  assert.deepEqual(ambiguous.occupiedLongLifeQuestions,[]);
 });
+
+
+test('a short question aligns daily and solar coverage without substituting a decade',()=>{
+ const end=at('2025-04-06','18:00');
+ const result=run(end,{}),report=result.occupiedLifeQuestions.find(q=>q.id==='creative-project');
+ assert.equal(result.jointPersonalPath,null);
+ assert.equal(result.daeunPathBetween,null);
+ assert.equal(report.scope,'without-daeun');
+ assert.equal(report.status,'partial');
+ assert.deepEqual(report.spans.map(s=>s.startUtc),[...new Set([...result.solarPathBetween.spans,...result.ilunBetween.occupied.segments].map(s=>s.startUtc))].sort());
+ assert.equal(report.spans.reduce((n,s)=>n+s.elapsedMs,0),65*3600000);
+ assert.ok(report.spans.every(s=>s.unknown.length===2&&s.unknown.every(v=>v.level==='daeun')));
+ const resource=report.factors.find(f=>f.role.id==='direct-resource'&&f.role.stem==='Gye');
+ assert.deepEqual(resource.origins,['ilun']);
+ assert.ok(resource.elapsedMs>0&&resource.elapsedMs<65*3600000);
+ assert.equal(coexist(report,'tools-and-learning','schedule-obligations').totals['focus-only'],0);
+ const noBirthStem=compare({...birth,birthTime:'',dayRule:'late-rat'},first,end,{});
+ assert.equal(noBirthStem.occupiedLifeQuestions.find(q=>q.id==='creative-project').status,'path-unavailable');
+});

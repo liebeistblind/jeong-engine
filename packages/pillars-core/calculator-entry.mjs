@@ -2510,6 +2510,8 @@ function renderOccupiedQuestionEvidence(report){
   details.append(node('p','This range is too long for the daily timeline. Only verified decade, annual and monthly evidence is shown.','marker-lens'));
  else if(report.scope==='solar-only')
   details.append(node('p','Only verified annual and monthly evidence is shown. No decade evidence was verified for this range. The range is too long for the daily timeline.','marker-lens'));
+ else if(report.scope==='without-daeun')
+  details.append(node('p','Annual, monthly and daily roles are shown. No decade evidence was verified for this range, so a role not shown could still come from Daeun.','marker-lens'));
  else if(report.status==='partial')
   details.append(node('p','Some role slots could not be verified. Shown durations cover only checked evidence.','marker-lens'));
  if(!report.factors.length){
