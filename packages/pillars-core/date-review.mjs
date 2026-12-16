@@ -125,8 +125,11 @@ function occupiedTimingContext(reading,position,clock,startUtc,endUtc,checkedCha
  if(!reading||!Number.isFinite(start)||!Number.isFinite(finish)||finish<=start)return null;
  const sample=ms=>{
   const day=ilunPillarAtInstant(ms,clock),{seun,wolun}=solarTimingAtInstant(ms);
+  const periodEvidence={ilun:timingPeriodEvidenceFor(reading,day)[position],
+   seun:seun?timingPeriodEvidenceFor(reading,seun.pillar)[position]:null,
+   wolun:wolun?timingPeriodEvidenceFor(reading,wolun.pillar)[position]:null};
   return {utc:new Date(ms).toISOString(),pillars:{ilun:day.pillar,seun:seun?.pillar.pillar??null,wolun:wolun?.pillar.pillar??null},
-   dayEvidence:timingPeriodEvidenceFor(reading,day)[position]};
+   dayEvidence:periodEvidence.ilun,periodEvidence};
  };
  const byUtc=new Map();
  for(const change of [...checkedChanges.filter(change=>change.level!=='ilun'),{level:'ilun',earlierBoundaries:dayBoundaries}]){
@@ -144,10 +147,8 @@ function occupiedTimingContext(reading,position,clock,startUtc,endUtc,checkedCha
   const before=sample(ms-1),after=sample(ms);
   const levels=[...event.levels].filter(level=>before.pillars[level]&&after.pillars[level]&&before.pillars[level]!==after.pillars[level]);
   if(!levels.length)return [];
-  const beforeSolar=solarTimingAtInstant(ms-1),afterSolar=solarTimingAtInstant(ms);
   const solarEvidence=Object.fromEntries(levels.filter(level=>level!=='ilun').map(level=>[level,{
-   before:timingPeriodEvidenceFor(reading,beforeSolar[level].pillar)[position],
-   after:timingPeriodEvidenceFor(reading,afterSolar[level].pillar)[position],
+   before:before.periodEvidence[level],after:after.periodEvidence[level],
   }]));
   return [{utc:event.utc,names:[...event.names],levels,before,after,
    ...(Object.keys(solarEvidence).length?{solarEvidence}:{})}];
@@ -391,8 +392,13 @@ function concurrentWindowPeriods(row){
  const coverage=Object.fromEntries(concurrentDateLevels.map(level=>[level,occupiedElapsedByPillar(snapshot,level)]));
  const withheld=concurrentDateLevels.filter(level=>!coverage[level]);
  if(withheld.length===concurrentDateLevels.length)return {status:'not-checked',withheld,slices:[],changed:[]};
- const availableObject=sample=>Object.fromEntries(concurrentDateLevels.map(level=>[level,coverage[level]?sample.pillars[level]:null]));
- const periods=[{utc:snapshot.start.utc,from:start,pillars:availableObject(snapshot.start),changes:[]}];
+ // Keep each rule attached to the natal anchor, sampled instant and occupied level.
+ // Never borrow the entered window's excluded finish or a different level's evidence.
+ const observed=sample=>({
+  pillars:Object.fromEntries(concurrentDateLevels.map(level=>[level,coverage[level]?sample.pillars[level]:null])),
+  natalEvidence:Object.fromEntries(concurrentDateLevels.map(level=>[level,coverage[level]?sample.periodEvidence[level]:null])),
+ });
+ const periods=[{utc:snapshot.start.utc,from:start,...observed(snapshot.start),changes:[]}];
  const allChanged=new Set();
  for(const edge of snapshot.cutovers){
   const changes=concurrentDateLevels.filter(level=>coverage[level]&&edge.levels.includes(level));
@@ -400,12 +406,11 @@ function concurrentWindowPeriods(row){
   const from=Date.parse(edge.utc);
   if(!(from>periods.at(-1).from&&from<end))continue;
   changes.forEach(level=>allChanged.add(level));
-  const nextPillars=availableObject(edge.after);
-  periods.push({utc:edge.utc,from,pillars:nextPillars,changes});
+  periods.push({utc:edge.utc,from,...observed(edge.after),changes});
  }
- const slices=periods.map(({utc,from,pillars,changes},i)=>{
+ const slices=periods.map(({utc,from,pillars,natalEvidence,changes},i)=>{
   const next=periods[i+1]?.from??end;
-  return {startUtc:utc,endExclusiveUtc:new Date(next).toISOString(),elapsedMs:next-from,pillars,changes};
+  return {startUtc:utc,endExclusiveUtc:new Date(next).toISOString(),elapsedMs:next-from,pillars,natalEvidence,changes};
  });
  return {status:withheld.length?'partial':'checked',withheld,slices,changed:concurrentDateLevels.filter(level=>allChanged.has(level))};
 }

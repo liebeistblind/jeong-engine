@@ -6248,7 +6248,35 @@ function showPossibleDayWindowEvidence(view){
  return panel;
 }
 
-function showConcurrentDateWindows(view,zone){
+function concurrentDateNatalRules(evidence,position){
+ const trace=node('details',null,'tg-trace');trace.dataset.concurrentDateNatalRules='';
+ trace.append(node('summary','Checked rules against the birth '+position+' pillar'));
+ const rows=node('ul');
+ for(const [level,axes] of Object.entries(evidence)){
+  const item=node('li');item.dataset.concurrentDateNatalLevel=level;
+  item.append(node('strong',timingLabels[level]));
+  if(!axes){item.append(node('p','Period unavailable.','marker-lens'));}
+  else for(const [axis,entry] of Object.entries(axes)){
+   const label=axis==='stem'?'Stem':'Branch';
+   const line=node('p',label+': ','marker-lens');
+   line.dataset.concurrentDateNatalAxis=axis;line.dataset.natalEvidenceStatus=entry.status;
+   if(!entry.natal)line.append(entry.status==='ambiguous'?'Birth sign is ambiguous.':'Birth sign is unknown.');
+   else{
+    line.append(entry.natal+' (birth) and '+entry.observed+' (window). ');
+    if(!entry.matches.length)line.append('No supported match.');
+    else for(const [i,match] of entry.matches.entries()){
+     if(i)line.append('; ');
+     const link=node('a',match.label,'theory-link');link.href='natal-interactions.html#'+match.id;line.append(link);
+    }
+   }
+   item.append(line);
+  }
+  rows.append(item);
+ }
+ trace.append(rows);return trace;
+}
+
+function showConcurrentDateWindows(view,zone,position){
  if(!view||![view.first,view.second].some(side=>side.changed.some(level=>level==='seun'||level==='wolun')))return null;
  const details=node('details',null,'tg-trace');details.dataset.concurrentDateWindows='';
  details.append(node('summary','See the day, month and year together'),
@@ -6278,6 +6306,7 @@ function showConcurrentDateWindows(view,zone){
    item.append(formattedTime(row.startUtc),' to ',formattedTime(row.endExclusiveUtc),duration,node('p',
     Object.entries(row.pillars).map(([level,pillar])=>timingLabels[level]+': '+(pillar??'not checked')).join('; '),'marker-lens'));
    if(row.changes.length)item.append(node('p','Changes here: '+row.changes.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
+   item.append(concurrentDateNatalRules(row.natalEvidence,position));
    list.append(item);
   }
   group.append(list);details.append(group);
@@ -6358,7 +6387,7 @@ function showPairedDateRules(review){
    if(scaleEvidence)output.append(scaleEvidence);
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
-   const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone);if(concurrent)output.append(concurrent);
+   const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)output.append(concurrent);
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
     const panel=showPossibleDateBirthBranches(branches,position);if(panel)output.append(panel);
    }
