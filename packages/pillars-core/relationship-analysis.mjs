@@ -722,7 +722,37 @@ function compareRelationshipDaeunBoundaries(before,after,firstUtc,secondUtc,mode
   }
   sides[person]=model;
  }
- return {sides,events:[...events.values()].sort((a,b)=>Date.parse(a.utc)-Date.parse(b.utc))};
+ const sorted=[...events.values()].sort((a,b)=>Date.parse(a.utc)-Date.parse(b.utc));
+ const concurrent=concurrentRelationshipDaeun(before,after,sides,sorted,firstUtc,secondUtc);
+ return {sides,events:sorted,...(concurrent?{concurrent}:{})};
+}
+
+/** Apply each validated boundary to one UTC path. A pair of pillars is shown
+ * only if both charts held them at the same time, not by matching orders. */
+function concurrentRelationshipDaeun(before,after,sides,events,firstUtc,secondUtc){
+ const supported=new Set(['same-modeled-period','changed-period','verified-sequence-between']);
+ const people=['a','b'];
+ if(!events.length||Date.parse(firstUtc)>=Date.parse(secondUtc)||
+  people.some(person=>!supported.has(sides[person].status)||!before[person].pillar||!after[person].pillar))return null;
+ let at=firstUtc,active={a:{order:before.a.order,pillar:before.a.pillar},b:{order:before.b.order,pillar:before.b.pillar}};
+ const spans=[];
+ const add=endExclusiveUtc=>{
+  const elapsedMs=Date.parse(endExclusiveUtc)-Date.parse(at);
+  if(elapsedMs>0)spans.push({startUtc:at,endExclusiveUtc,elapsedMs,periods:active});
+ };
+ for(const event of events){
+  if(Date.parse(event.utc)<=Date.parse(at)||Date.parse(event.utc)>Date.parse(secondUtc))return null;
+  add(event.utc);
+  const next={...active},seen=new Set();
+  for(const {person,kind,earlier,later} of event.changes){
+   if(!people.includes(person)||seen.has(person)||kind!=='changed-period'||active[person].pillar!==earlier||!later)return null;
+   next[person]={order:active[person].order+1,pillar:later};seen.add(person);
+  }
+  active=next;at=event.utc;
+ }
+ if(people.some(p=>active[p].order!==after[p].order||active[p].pillar!==after[p].pillar))return null;
+ add(secondUtc);
+ return spans;
 }
 
 export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';

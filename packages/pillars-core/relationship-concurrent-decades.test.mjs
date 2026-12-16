@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compareRelationshipTimingObservations as compare} from './relationship-analysis.mjs';
+const zone='Asia/Seoul',a={birthDate:'1994-03-09',birthTime:'10:10',zone},b={birthDate:'1994-03-25',birthTime:'10:10',zone};
+const at=date=>({date,time:'12:00',zone});
+const run=(begin,finish,daeunDirections={a:'reverse',b:'forward'})=>compare(a,b,{
+ aPosition:'day',bPosition:'day',axis:'branch',ruleId:'half-combination',first:at(begin),second:at(finish),daeunDirections,
+}).daeunBoundaries;
+test('different verified boundaries produce three actual paired decades including the in-between pair',()=>{
+ const r=run('2024-07-05','2028-03-01');
+ assert.deepEqual(r.concurrent.map(x=>[x.periods.a.pillar,x.periods.b.pillar]),[
+  ['Gap Ja','Gyeong O'],['Gye Hae','Gyeong O'],['Gye Hae','Sin Mi'],
+ ]);
+ assert.equal(r.concurrent[1].startUtc,r.events[0].utc);
+ assert.equal(r.concurrent[1].endExclusiveUtc,r.events[1].utc);
+ assert.equal(r.concurrent.reduce((ms,r)=>ms+r.elapsedMs,0),Date.parse('2028-03-01T03:00:00Z')-Date.parse('2024-07-05T03:00:00Z'));
+});
+test('a long shared interval covers each actual transition without inventing extra pairs',()=>{
+ const r=run('2004-03-18','2028-03-01');
+ assert.deepEqual(r.concurrent.map(x=>[x.periods.a.order,x.periods.b.order]),[[1,1],[2,1],[2,2],[3,2],[3,3],[4,3],[4,4]]);
+ assert.equal(run('2024-07-05','2028-03-01',{a:'reverse'}).concurrent,undefined);
+ assert.equal(run('1994-04-01','1998-03-01').concurrent,undefined);
+ assert.equal(run('2024-07-05','2024-07-06').concurrent,undefined);
+});
