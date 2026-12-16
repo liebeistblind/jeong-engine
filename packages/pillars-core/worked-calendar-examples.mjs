@@ -81,6 +81,13 @@ export function workedTimingExample(search=''){
 }
 
 const relationshipExamples=new Map([
+ ['relationship-decade-sequence',Object.freeze({
+  aDate:'1994-03-09',bDate:'1994-03-25',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+  lesson:'separate-decade-boundaries',
+  observation:Object.freeze({first:'2004-03-18',second:'2028-03-01',time:'12:00',
+   cue:Object.freeze({aPosition:'day',bPosition:'day',axis:'branch',ruleId:'half-combination'}),
+   directions:Object.freeze({a:'reverse',b:'forward'})}),
+ })],
  ['relationship-conditional-day-anchor',Object.freeze({
   aDate:'1998-03-18',bDate:'1994-03-18',aTime:'',bTime:'10:10',zone:'Asia/Seoul',
   dayRule:'late-rat',bDayRule:'midnight',lesson:'conditional-day-anchor',
