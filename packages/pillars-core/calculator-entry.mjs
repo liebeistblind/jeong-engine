@@ -4896,12 +4896,26 @@ function showRelationshipDaeunBoundaries(view,zone){
    notice.dataset.relationshipDaeunOverlapCoverage='partial';overlap.append(notice);
   }
   const list=node('ol');
+  const cueStatus={'same-sign-and-rule':'The same signs and rule recur.',
+   'same-rule-different-sign':'The selected rule recurs with a different sign.',
+   'different-rule':'A different rule appears: ',
+   'no-supported-match':'No checked structural rule matches.'};
+  if(view.concurrent.every(span=>span.cueEvidence))overlap.append(node('p',
+   'Each comparison uses one person’s own birth sign and active decade. These are observations about the selected rule, not a new reading of the relationship.','marker-lens'));
   const clock=(utc)=>{const label=node('span',formatter.format(new Date(utc)));label.dataset.utc=utc;label.title=utc;return label;};
   for(const span of view.concurrent){
    const row=node('li');row.dataset.relationshipDaeunOverlapSpan='';row.dataset.elapsedMs=String(span.elapsedMs);
    row.append(clock(span.startUtc),' to ',clock(span.endExclusiveUtc));
    const {a,b}=span.periods;
    row.append(node('p','Chart A: decade '+a.order+' ('+a.pillar+'); Chart B: decade '+b.order+' ('+b.pillar+').','marker-lens'));
+   if(span.cueEvidence)for(const [person,entry] of Object.entries(span.cueEvidence)){
+    const phrase=cueStatus[entry.status];
+    if(!phrase)continue;
+    const line=node('p',who(person)+' / '+entry.natal+' with '+entry.observed+': '+phrase,'marker-lens');
+    if(entry.status==='different-rule')line.append(entry.rules.map(rule=>rule.label).join(', ')+'.');
+    line.dataset.relationshipDaeunCueSide=person;line.dataset.relationshipDaeunCueStatus=entry.status;
+    row.append(line);
+   }
    list.append(row);
   }
   overlap.append(list);panel.append(overlap);
