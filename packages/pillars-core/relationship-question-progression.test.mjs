@@ -28,3 +28,23 @@ test('a missing birth anchor or skipped direction is not read as an ended return
  assert.equal(decade.b.status,'withheld');
  assert.equal(compare(a,b,options).questionProgression,null);
 });
+
+
+const alternateOptions={aPosition:'hour',bPosition:'day',axis:'branch',ruleId:'half-combination'};
+const alternateBranchB=(early,late,level='seun')=>{
+ const p=compare(a,b,{...alternateOptions,first:clock(early),second:clock(late),contextLens:'partners'});
+ return p.questionProgression.blocks.flatMap(block=>block.rows).find(row=>row.aPosition==='hour'&&
+  row.bPosition==='day'&&row.rule.id==='half-combination').levels.find(row=>row.level===level).b;
+};
+
+test('a relationship question distinguishes alternate-sign onset, retention and ending',()=>{
+ const onset=alternateBranchB('2020-05-01','2021-05-01');
+ const retained=alternateBranchB('2021-05-01','2021-05-20');
+ const ending=alternateBranchB('2021-05-01','2022-05-01');
+ assert.deepEqual([onset.alternateTransition,retained.alternateTransition,ending.alternateTransition],
+  ['appeared','retained','ended']);
+ assert.deepEqual([onset.first.observed,onset.second.observed],['Ja','Chuk']);
+ assert.equal(retained.first.observed,retained.second.observed);
+ assert.deepEqual([ending.first.observed,ending.second.observed],['Chuk','In']);
+ assert.equal(alternateBranchB('2021-05-01','2021-05-20','wolun').alternateTransition,undefined);
+});

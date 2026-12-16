@@ -920,7 +920,11 @@ function relationshipQuestionProgression(lens,before,after,prepared,original){
      const status=[first,second].some(row=>row.status==='period-unavailable')?'withheld':
       first.status===exact&&second.status!==exact?'exact-ended':first.status!==exact&&second.status===exact?'exact-appeared':
       first.status===exact?'exact-retained':first.status===similar||second.status===similar?'different-sign-evidence':'no-exact-repeat';
-     return [person,{status,first,second}];
+     const alternate=first.status===similar||second.status===similar;
+     const alternateTransition=!alternate||status==='withheld'?null:
+      first.status!==similar?'appeared':second.status!==similar?'ended':
+      'retained';
+     return [person,{status,first,second,...(alternateTransition?{alternateTransition}:{})}];
     }));
     return {level,...sides};
    });

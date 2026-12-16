@@ -5539,8 +5539,10 @@ function showRelationshipQuestionProgression(view,elapsed,zone){
  panel.append(node('summary','What changes for this relationship context?'),
   node('p','Each chart is checked against its own birth sign. An exact repeat means the same signs and rule at the chosen observation, not a change in the relationship.','marker-lens'));
  const states={'exact-ended':'exact repeat no longer appears','exact-appeared':'exact repeat now appears',
-  'exact-retained':'exact repeat at both observations','different-sign-evidence':'the same rule involves a different sign',
+  'exact-retained':'exact repeat at both observations','different-sign-evidence':'no exact repeat at either check',
   'no-exact-repeat':'no exact repeat at either checked observation',withheld:'not checked at both observations'};
+ const alternateStates={appeared:'a different sign now matches this rule',ended:'the different sign no longer matches at the later check',
+  retained:'the same alternate sign matches at both checks'};
  for(const block of view.blocks){
   const section=node('section');section.dataset.relationshipQuestionTimingBlock=block.id;
   section.append(node('h5',block.label));
@@ -5556,6 +5558,10 @@ function showRelationshipQuestionProgression(view,elapsed,zone){
      const side=level[person],detail=node('span',caption+' '+states[side.status]+
       (side.status==='withheld'?'.':' ('+side.first.observed+' to '+side.second.observed+').'));
      detail.dataset.relationshipQuestionTimingSide=person;detail.dataset.change=side.status;
+     if(side.alternateTransition){
+      const trace=node('span',' '+alternateStates[side.alternateTransition].replace(/^./,c=>c.toUpperCase())+'.');
+      trace.dataset.alternateTransition=side.alternateTransition;detail.append(trace);
+     }
      item.append(detail,person==='a'?' ':'');
     }
     evidence.append(item);
