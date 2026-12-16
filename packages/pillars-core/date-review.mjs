@@ -1,3 +1,4 @@
+import {pairedRuleDuration} from './date-paired-rule-duration.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
 import {chart,civilClockAt,natalClockCoverageFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
@@ -538,7 +539,18 @@ function comparePossibleDayWindows(coverage,first,second){
   }
   return {natalBranch,rules:[...collection.values()]};
  });
- return {status:'checked',firstElapsedMs:a.elapsedMs,secondElapsedMs:b.elapsedMs,alternatives};
+ const uniqueRules=new Map();
+ for(const alt of alternatives)for(const {id,label} of alt.rules)uniqueRules.set(id,label);
+ const bySide=(id,side)=>new Map(alternatives.map(({natalBranch,rules})=>[
+  // Both occupied intervals were read in full above. A rule missing from
+  // a fully observed candidate case is zero; unavailable windows return null.
+  natalBranch,rules.find(rule=>rule.id===id)?.[side+'Ms']??0,
+ ]));
+ const pairedComparisons=[...uniqueRules].flatMap(([id,label])=>{
+  const summary=pairedRuleDuration(bySide(id,'first'),bySide(id,'second'));
+  return summary?[{id,label,...summary}]:[];
+ });
+ return {status:'checked',firstElapsedMs:a.elapsedMs,secondElapsedMs:b.elapsedMs,alternatives,pairedComparisons};
 }
 
 /** Compare only rows produced by one review: same birth position and clock convention.

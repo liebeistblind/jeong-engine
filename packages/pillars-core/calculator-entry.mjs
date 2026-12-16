@@ -6781,6 +6781,22 @@ function showPossibleDayWindowEvidence(view){
   node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
  const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
  const elapsed=ms=>ms%60000===0?number.format(ms/60000)+' min':number.format(ms/1000)+' sec';
+ if(view.pairedComparisons?.length){
+  const list=node('ul');list.dataset.possibleDayWindowComparison='';
+  const descriptions={
+   'first-always-longer':'First window is longer in every possible birth case.',
+   'second-always-longer':'Second window is longer in every possible birth case.',
+   'always-equal':'The windows have equal checked time in every possible birth case.',
+   'first-longer-or-equal':'First window is never shorter; the windows can tie.',
+   'second-longer-or-equal':'Second window is never shorter; the windows can tie.',
+   'depends-on-possible-branch':'Which window is longer depends on the possible birth Day branch.',
+  };
+  for(const row of view.pairedComparisons){
+   const item=node('li',row.label+': '+descriptions[row.status]);
+   item.dataset.pairedRule=row.id;item.dataset.pairedOrder=row.status;list.append(item);
+  }
+  panel.append(list);
+ }
  for(const alt of view.alternatives){
   const group=node('section');group.dataset.possibleDayWindowBranch=alt.natalBranch;
   group.append(node('h5','If the birth Day branch is '+alt.natalBranch));
