@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.140.0 - Read chart evidence for a specific life situation
+
+- Timing selects different birth positions and role evidence for questions about relationships, work, resources, learning, family, moving and creative work. Comparing two observations shows what changes or stays unresolved without treating a missed check as a loss.
+- Relationship now checks different chart positions for different situations, including getting to know someone, making a commitment and repairing a disagreement. A time comparison keeps each person's evidence separate. Changing the question does not change chart calculations or the baseline temperature.
+- The four-period Timing example keeps distinct change boundaries on a shared timeline. Naming examples identify visible and hidden matching signs without guessing a birth time.
+
 ## 0.139.0 - Keep rule evidence with the intervals it describes
 
 - Date Selection can show the checked natal-stem and branch rules for each occupied year, month and day in a booked window. Missing birth signs and unsupported periods remain distinct from checked signs with no supported match.
