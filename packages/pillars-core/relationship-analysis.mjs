@@ -724,35 +724,45 @@ function compareRelationshipDaeunBoundaries(before,after,firstUtc,secondUtc,mode
  }
  const sorted=[...events.values()].sort((a,b)=>Date.parse(a.utc)-Date.parse(b.utc));
  const concurrent=concurrentRelationshipDaeun(before,after,sides,sorted,firstUtc,secondUtc);
- return {sides,events:sorted,...(concurrent?{concurrent}:{})};
+ const coveredMs=concurrent?.reduce((sum,span)=>sum+span.elapsedMs,0)??0;
+ const partial=concurrent&&coveredMs<finish-start;
+ return {sides,events:sorted,...(concurrent?{concurrent}:{}),
+  ...(partial?{concurrentCoverage:{status:'partial-modeled-coverage',coveredMs,observedMs:finish-start}}:{})};
 }
 
 /** Apply each validated boundary to one UTC path. A pair of pillars is shown
  * only if both charts held them at the same time, not by matching orders. */
 function concurrentRelationshipDaeun(before,after,sides,events,firstUtc,secondUtc){
- const supported=new Set(['same-modeled-period','changed-period','verified-sequence-between']);
+ const supported=new Set(['same-modeled-period','changed-period','verified-sequence-between','entered-coverage','left-coverage']);
  const people=['a','b'];
- if(!events.length||Date.parse(firstUtc)>=Date.parse(secondUtc)||
-  people.some(person=>!supported.has(sides[person].status)||!before[person].pillar||!after[person].pillar))return null;
- let at=firstUtc,active={a:{order:before.a.order,pillar:before.a.pillar},b:{order:before.b.order,pillar:before.b.pillar}};
+ if(!events.length||Date.parse(firstUtc)>=Date.parse(secondUtc)||people.some(person=>!supported.has(sides[person].status)))return null;
+ const state=row=>row.status==='active'&&row.pillar?{order:row.order,pillar:row.pillar}:null;
+ let at=firstUtc,active={a:state(before.a),b:state(before.b)};
  const spans=[];
  const add=endExclusiveUtc=>{
   const elapsedMs=Date.parse(endExclusiveUtc)-Date.parse(at);
-  if(elapsedMs>0)spans.push({startUtc:at,endExclusiveUtc,elapsedMs,periods:active});
+  if(elapsedMs>0&&active.a&&active.b)spans.push({startUtc:at,endExclusiveUtc,elapsedMs,periods:active});
  };
  for(const event of events){
   if(Date.parse(event.utc)<=Date.parse(at)||Date.parse(event.utc)>Date.parse(secondUtc))return null;
   add(event.utc);
   const next={...active},seen=new Set();
   for(const {person,kind,earlier,later} of event.changes){
-   if(!people.includes(person)||seen.has(person)||kind!=='changed-period'||active[person].pillar!==earlier||!later)return null;
-   next[person]={order:active[person].order+1,pillar:later};seen.add(person);
+   if(!people.includes(person)||seen.has(person))return null;
+   const prior=active[person];
+   if(kind==='entered-coverage'&&!prior&&!earlier&&later)next[person]={order:1,pillar:later};
+   else if(kind==='changed-period'&&prior?.pillar===earlier&&later)next[person]={order:prior.order+1,pillar:later};
+   else if(kind==='left-coverage'&&prior?.order===10&&prior.pillar===earlier&&!later)next[person]=null;
+   else return null;
+   seen.add(person);
   }
   active=next;at=event.utc;
  }
- if(people.some(p=>active[p].order!==after[p].order||active[p].pillar!==after[p].pillar))return null;
+ if(people.some(p=>{
+  const last=state(after[p]);return active[p]?.order!==last?.order||active[p]?.pillar!==last?.pillar;
+ }))return null;
  add(secondUtc);
- return spans;
+ return spans.length?spans:null;
 }
 
 export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';
