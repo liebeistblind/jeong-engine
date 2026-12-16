@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.133.0 - Follow active periods through the comparison
+
+- Timing can replay intervening modeled Daeun periods between two dated observations, with the Ten Gods for each occupied span. A worked exercise loads fictional inputs without running the comparison automatically.
+- Date Selection shows the elapsed portions on each side of a solar cutover even when the Day pillar stays the same.
+- Experimental Naming distinguishes replacing the first sound choices from comparing a separate pronunciation.
+
 ## 0.132.0 - Show where the modeled periods actually apply
 
 - Relationship shows only the shared portion when an observation window crosses the start or end of a chart's modeled decades. It marks partial coverage and does not assign a pair outside it.
