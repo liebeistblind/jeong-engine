@@ -6404,6 +6404,7 @@ if(toolView==='timing'){
  const example=workedTimingExample(location.search);
  if(example){
   fillSyntheticBirth(example.birthDate,example.birthTime,example);
+  if(example.explicitUnknownTime)birthTimeUnknown.checked=true;
   const practiceEntry=get('timing-practice-entry');if(practiceEntry)practiceEntry.hidden=true;
   analysisForm.elements.date.value=example.observationDate;
   analysisForm.elements.time.value=example.observationTime;
@@ -6425,6 +6426,7 @@ if(toolView==='timing'){
    pairCutoff?'Practice chart and Seoul observation loaded. Compare timing layers, then open How the day changes under Ilun. ':
    ipchun?'Practice chart and UTC observation loaded. Compare timing layers, then open the next boundary or the one just entered. ':
    dailyContext?'Practice chart loaded with Forward direction and no reference period. Compare timing layers, then open the next cutoff under How the day changes. ':
+   example.explicitUnknownTime?'Practice chart loaded with the birth time unknown. Compare timing layers, then compare the two dates to see whether one birth chart supports both. ':
    paired?'Practice chart and first observation loaded. Compare timing layers, then open the later-date comparison. ':
    dailyEcho?'Practice chart loaded. Compare timing layers, then open Which daily cues repeat in a longer period? ':
    'Practice inputs loaded. Select Compare timing layers to see what each rule contributes. ','marker-lens');
