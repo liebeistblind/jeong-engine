@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.132.0 - Show where the modeled periods actually apply
+
+- Relationship shows only the shared portion when an observation window crosses the start or end of a chart's modeled decades. It marks partial coverage and does not assign a pair outside it.
+- Ilun shows the elapsed time and natal Ten Gods for a day pillar that remains unchanged throughout the observations. A switch exactly at the end is reported without giving the new pillar elapsed time.
+
 ## 0.131.0 - Compare daily timing and alternative pronunciations
 
 - A fictional Ilun exercise follows the same observation window for two possible natal Day Stems. The guide loads inputs without estimating a birth hour or running the comparison automatically.
