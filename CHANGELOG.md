@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.143.0 - Show which period supplied an interpretation
+
+- Timing can distinguish a continuous role match from changes in the period or position that supplies it. An overlapping source does not extend the match.
+- Relationship context can show which annual or monthly scales matched a confirmed birth pair, including intervals where neither checked scale matched. An unrelated solar boundary does not create a new source interval.
+
 ## 0.142.0 - Keep separate chart evidence intervals distinct
 
 - Timing can show separate matching intervals for the same role and stem, without treating missed or unverified hours as part of a match.
