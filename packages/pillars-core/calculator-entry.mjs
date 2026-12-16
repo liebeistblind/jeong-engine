@@ -6550,12 +6550,14 @@ if(toolView==='timing'){
   const ipchun=example.lesson==='ipchun-outlook';
   const dailyEcho=example.lesson==='daily-exact-or-similar';
   const dailyContext=example.lesson==='ilun-context-cutoff';
+  const conditionalIlun=example.lesson==='conditional-ilun-spans';
   const paired=!!example.comparisonDate;
   const cue=node('p',unknownHour?'Practice chart loaded with birth time blank. Compare timing layers, then open the Ilun examples for possible counts. ':
    unknownDaeun?'Practice chart loaded with birth time blank and Forward period 2 as a reference. Compare timing layers, then check which Daeun could apply. ':
    pairCutoff?'Practice chart and Seoul observation loaded. Compare timing layers, then open How the day changes under Ilun. ':
    ipchun?'Practice chart and UTC observation loaded. Compare timing layers, then open the next boundary or the one just entered. ':
    dailyContext?'Practice chart loaded with Forward direction and no reference period. Compare timing layers, then open the next cutoff under How the day changes. ':
+   conditionalIlun?'Practice observations cross the Late Rat boundary. Calculate the timing chart, compare both clocks, then open Day-pillar changes inside the comparison. ':
    example.explicitUnknownTime?'Practice chart loaded with the birth time unknown. Compare timing layers, then compare the two dates to see whether one birth chart supports both. ':
    paired?'Practice chart and first observation loaded. Compare timing layers, then open the later-date comparison. ':
    dailyEcho?'Practice chart loaded. Compare timing layers, then open Which daily cues repeat in a longer period? ':
@@ -6565,7 +6567,7 @@ if(toolView==='timing'){
   const lesson=node('a',paired?'Return to the two-date example':trio?'Return to the solar group example':clock?'Return to the clock-change example':
    unknownHour?'Return to the possible-count example':unknownDaeun?'Return to the possible-period example':
    dailyContext?'Return to the context comparison':pairCutoff?'Return to the Midnight pairing example':ipchun?'Return to the Ipchun outlook example':dailyEcho?'Return to the daily rule comparison':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
-  lesson.href=paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
+  lesson.href=conditionalIlun?'ilun.html#conditional-ilun-spans':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
    unknownHour?'ilun.html#same-total-unknown-hour':unknownDaeun?'daeun.html#unknown-clock-observation':
    dailyContext?'ilun.html#structural-context-contrast':pairCutoff?'ilun.html#midnight-pair-cutoff':ipchun?'seun.html#ipchun-outlook':dailyEcho?'ilun.html#daily-exact-or-similar':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);
