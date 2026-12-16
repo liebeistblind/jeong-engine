@@ -209,13 +209,16 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  const rows=el('div');rows.className='naming-sound-rows';
  const add=action('Add a syllable'),remove=action('Remove last syllable');
  const buttons=el('div');buttons.className='naming-sound-actions';buttons.append(add,remove);
- const source=el('small','If you enter phonetics here, they replace the sound choices above.');
+ const source=el('small','Optional. This replaces the first-sound choices above.');
  source.id=key+'-manual-override';
- advanced.append(source);
+ const alternate=el('small','Compare a second pronunciation without changing the first sound choices.');
+ alternate.id=key+'-pronunciation-comparison';
  for(const [id,text,hint] of [['name','Name','Name as written'],['sounds','First sounds in phonetic notation','m n'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
   const input=el('input');input.name=key+'-'+id;input.placeholder=hint;input.maxLength=80;
-  if(id==='sounds'||id==='other')input.setAttribute('aria-describedby','naming-sound-format '+source.id);
+  const help=id==='sounds'?source:id==='other'?alternate:null;
+  if(help)input.setAttribute('aria-describedby','naming-sound-format '+help.id);
   (id==='name'?part:id==='meaning'?meaningFields:advanced).append(label(text,input));
+  if(help)advanced.append(help);
  }
  function showButtons(){remove.hidden=rows.childElementCount<2;add.hidden=rows.childElementCount>=12;}
  function addRow(showFocus=false){
