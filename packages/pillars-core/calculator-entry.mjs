@@ -5635,6 +5635,39 @@ function showRelationshipPairOrigins(groups,{symbolic=false}={}){
  return details;
 }
 
+function renderRelationshipQuestionEvidence(view,reflection){
+ const panel=node('section',null,'hidden-card');panel.dataset.relationshipQuestion=view.lens;
+ panel.append(node('h3',reflection.label+': which chart evidence matters here?'),
+  node('p','Changing the context changes which positions are read together. The birth charts and overall temperature do not change.','marker-lens'));
+ const states={unconfirmed:'A birth sign is not confirmed.',mixed:'Both coordination and adjustment rules appear here.',
+  coordination:'A coordination rule appears.',adjustment:'An adjustment rule appears.',
+  'other-structural':'A different structural rule appears.','no-structural-match':'No checked structural rule matches here.'};
+ for(const block of view.blocks){
+  const part=node('section');part.dataset.relationshipQuestionBlock=block.id;
+  part.append(node('h4',block.label));
+  const rows=node('ul');
+  for(const entry of block.evidence){
+   const item=node('li','Chart A '+positionName(entry.aPosition)+' '+entry.axis+' '+(entry.left??'(unknown)')+
+    ' with Chart B '+positionName(entry.bPosition)+' '+entry.axis+' '+(entry.right??'(unknown)')+'. '+states[entry.status]);
+   item.dataset.relationshipQuestionPair=entry.aPosition+'-'+entry.bPosition+'-'+entry.axis;
+   item.dataset.relationshipQuestionStatus=entry.status;
+   if(entry.rules.length){
+    const detail=node('p',null,'marker-lens');
+    for(const [i,rule] of entry.rules.entries()){
+     if(i)detail.append('; ');
+     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;detail.append(link);
+    }
+    item.append(detail);
+   }
+   rows.append(item);
+  }
+  part.append(rows);panel.append(part);
+ }
+ const guide=node('a','See how a different context changes the evidence','theory-link');
+ guide.href='relationship-temperature.html#relationship-context-evidence';panel.append(guide);
+ return panel;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  resetRelationship();
@@ -5655,7 +5688,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b}));
+   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b}),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection));
    const observation=showRelationshipTiming(r.pairs,a,b);if(observation)relationshipResults.append(observation);
    relationshipResults.append(evidence);
   }

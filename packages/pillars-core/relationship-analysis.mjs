@@ -2,6 +2,7 @@ import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-b
 import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {chart,daeunPeriodAtAge,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt} from './index.mjs';
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
+import {relationshipQuestionEvidence} from './relationship-question-evidence.mjs';
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {NATAL_INTERACTION_PROFILE,hiddenCombinationEvidence,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
@@ -482,7 +483,7 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
  })));
  const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a),clocks=new Map(),birthInputs={a:birthA,b:birthB};
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
-  reflection:{id:lens,...lenses[lens]},roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks),markerPairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks,'symbolic'),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
+  reflection:{id:lens,...lenses[lens]},questionEvidence:relationshipQuestionEvidence(pairs,lens),roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks),markerPairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks,'symbolic'),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
 }
 
 export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@2';
