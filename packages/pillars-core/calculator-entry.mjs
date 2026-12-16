@@ -8,6 +8,7 @@ import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
+let relationshipPractice=null;
 const ilunTodayStatus=get('ilun-today-status');
 get('use-today-ilun').addEventListener('click',()=>{
  ilunTodayStatus.textContent='';
@@ -4975,7 +4976,7 @@ function showJointRelationshipRoleChange(view){
  return panel;
 }
 
-function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections){
+function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections,practice=null){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
   node('p','Keep both birth charts, the chosen rule and the shared time zone. Compare one person’s evidence only against that same person’s evidence at the first observation.','marker-lens'));
@@ -4984,6 +4985,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
  const controls=node('form',null,'endpoint-controls analysis-controls');
  const date=node('input');date.type='date';date.name='laterRelationshipDate';date.required=true;date.min=first.date;
  const time=node('input');time.type='time';time.name='laterRelationshipTime';
+ if(practice){date.value=practice.second;time.value=practice.time;}
  const fold=node('select');fold.name='laterRelationshipFold';
  for(const [value,text] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
   const option=node('option',text);option.value=value;fold.append(option);
@@ -5100,11 +5102,27 @@ function showRelationshipTiming(pairs,birthA,birthB){
  decadeLesson.href='relationship-temperature.html#separate-daeun';
  const decadeGuide=node('p');decadeGuide.append(decadeLesson);directionFields.append(decadeGuide);
  form.append(directionFields);
+ const matches=(chart,date)=>chart.birthDate===date&&chart.birthTime===relationshipPractice.time&&
+  chart.zone===relationshipPractice.zone&&chart.dayRule===relationshipPractice.dayRule&&
+  (chart.birthLongitude==null||chart.birthLongitude==="");
+ const preset=relationshipPractice&&matches(birthA,relationshipPractice.aDate)&&matches(birthB,relationshipPractice.bDate)?relationshipPractice.observation:null;
+ const cueIndex=preset?cues.findIndex(item=>Object.entries(preset.cue).every(([key,value])=>item[key]===value)):-1;
+ let practice=cueIndex>=0?preset:null;
+ if(practice){
+  cue.value=String(cueIndex);date.value=practice.first;time.value=practice.time;
+  directions.a.value=practice.directions.a;directions.b.value=practice.directions.b;
+  directionFields.open=true;
+  scope.open=true;
+  scope.append(node('p','Two fictional observations are ready. Select Check this date first, then compare with the later date.','marker-lens'));
+ }
  const submit=node('button','Check this date');submit.type='submit';form.append(submit);
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');
  scope.append(form,status,results);
- form.addEventListener('input',()=>{status.textContent='';results.replaceChildren();});
+ form.addEventListener('input',()=>{
+  status.textContent='';results.replaceChildren();
+  if(practice){practice=null;relationshipPractice=null;}
+ });
  form.addEventListener('submit',event=>{
   event.preventDefault();results.replaceChildren();status.textContent='';
   const picked=cues[Number(cue.value)];if(!picked)return;
@@ -5167,7 +5185,7 @@ function showRelationshipTiming(pairs,birthA,birthB){
     results.append(card);
    }
    const pairedRoles=showRelationshipObservedRolesBetweenPeople(result.roleBetweenPeople);if(pairedRoles)results.append(pairedRoles);
-   results.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections));
+   results.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice));
   }catch(error){status.textContent=error.message;}
  });
  return scope;
@@ -6474,7 +6492,10 @@ if(toolView==='relationship'){
   relationFields.time.value=example.bTime??example.time;
   relationFields.zone.value=example.zone;
   relationFields.dayRule.value=example.bDayRule??example.dayRule;
-  const cue=node('p',example.lesson==='joint-clock-cues'?
+  relationshipPractice=example.observation?example:null;
+  const cue=node('p',relationshipPractice?
+   'Two practice births loaded. Calculate Chart A, then compare both charts to open the long Daeun comparison. ':
+   example.lesson==='joint-clock-cues'?
    'Practice charts loaded with both birth times blank. Compare the charts, then open the question about possible cue counts. ':
    example.lesson==='natal-precedent'?
    'Practice charts loaded. Compare the charts, then open What is already present in either birth chart? ':
@@ -6486,7 +6507,7 @@ if(toolView==='relationship'){
   cue.id='worked-relationship-example';
   const lesson=node('a','Return to the relationship example','theory-link');lesson.href='relationship-temperature.html#'+(example.lesson??'worked');
   cue.append(lesson);relationshipForm.prepend(cue);
-  for(const element of [form,relationshipForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
+  for(const element of [form,relationshipForm])element.addEventListener('input',()=>{cue.hidden=true;relationshipPractice=null;},{once:true});
  }
 }
 if(toolView==='timing'){
