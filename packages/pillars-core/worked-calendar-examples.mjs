@@ -131,7 +131,9 @@ const dateSeoulMinimum=Object.freeze({
  start:'1954-03-20',end:'1954-03-20',zone:'Asia/Seoul',time:'23:35',windowEnd:'23:50',
  fold:'',endFold:'',minimumMinutes:30,lesson:'seoul-clock-minimum',
 });
-const dateExamples=new Map([['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
+const uncertainBirthDay=Object.freeze({birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',
+ start:'2024-07-08',end:'2024-07-09',time:'12:00',lesson:'date-comparison-uncertain-birth-day',explicitUnknownTime:true});
+const dateExamples=new Map([['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
  ['date-selection-repeated-both',dateRepeatBoth],['date-selection-seoul-minimum',dateSeoulMinimum]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */
