@@ -104,18 +104,19 @@ function summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd){
 
 /** Hour evidence is conditional. Preserve the bounds supplied by actual
  * possible birth charts without moving any feasible chart into the confirmed result. */
-function possibleBirthHourBranches(reading,birth){
- if(!reading||birth.birthTime||reading.pillars.hour?.branch)return null;
+function possibleBirthBranches(reading,birth,position){
+ if(!reading||birth.birthTime||reading.pillars?.[position]?.branch||
+  reading.candidateAgreement?.signs?.[position]?.branch?.value)return null;
  if(birth.birthLongitude!=null&&birth.birthLongitude!=='')return {status:'withheld',reason:'longitude-correction-unresolved'};
  const {charts}=natalClockCoverageFor(birth);
  const positions=['year','month','day'];
  const consistent=charts.length&&charts.every(chart=>positions.every(position=>['stem','branch'].every(axis=>{
-  const confirmed=reading.pillars[position]?.[axis]??reading.candidateAgreement?.signs?.[position]?.[axis]?.value;
+  const confirmed=reading.pillars?.[position]?.[axis]??reading.candidateAgreement?.signs?.[position]?.[axis]?.value;
   return !confirmed||chart[position]?.[axis]===confirmed;
  })));
  if(!consistent)return {status:'withheld',reason:charts.length?'confirmed-signs-disagree':'no-supported-clock'};
- const branches=[...new Set(charts.map(chart=>chart.hour?.branch).filter(Boolean))];
- return branches.length?{status:'conditional',branches}:{status:'withheld',reason:'hour-branch-unavailable'};
+ const branches=[...new Set(charts.map(chart=>chart[position]?.branch).filter(Boolean))];
+ return branches.length?{status:'conditional',branches}:{status:'withheld',reason:position+'-branch-unavailable'};
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
@@ -254,7 +255,9 @@ export function reviewCandidateDates(birth,options={}){
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
  for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);
  return {profile:DATE_REVIEW_PROFILE,shortlist,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
-  ...(reading&&position==='hour'?{hourBranches:possibleBirthHourBranches(reading,{birthDate,birthTime,zone:birthZone,dayRule:birthRule,birthLongitude})}:{}),
+  ...(reading&&position==='hour'?{hourBranches:possibleBirthBranches(reading,{birthDate,birthTime,zone:birthZone,dayRule:birthRule,birthLongitude},'hour')}:{}),
+  ...(reading&&position==='day'&&reading.candidateAgreement?.signs?.day?.branch?.status==='ambiguous'?
+   {dayBranches:possibleBirthBranches(reading,{birthDate,birthTime,zone:birthZone,dayRule:birthRule,birthLongitude},'day')}:{}),
   clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),...(visitorEnd?{viewerEndWindow:visitorEnd}:{}),timeMode:time?'entered':'local-noon'},rows};
 }
 
@@ -413,7 +416,7 @@ function compareConcurrentWindowPeriods(first,second){
  return {first:concurrentWindowPeriods(first),second:concurrentWindowPeriods(second)};
 }
 
-function comparePossibleHourBranchRules(coverage,first,second){
+function comparePossibleBirthBranchRules(coverage,first,second,position){
  if(!coverage)return null;
  if(coverage.status!=='conditional')return {...coverage,rules:[]};
  const earlier=first.layers?.ilun?.pillar.branch,later=second.layers?.ilun?.pillar.branch;
@@ -430,7 +433,7 @@ function comparePossibleHourBranchRules(coverage,first,second){
  }
  const rules=Array.from(compareByRule.values(),row=>{
   const shared=row.first.filter(branch=>row.second.includes(branch));
-  const status=shared.length?'shared-hour-branch':row.first.length&&row.second.length?'different-hour-branches':
+  const status=shared.length?'shared-'+position+'-branch':row.first.length&&row.second.length?'different-'+position+'-branches':
    row.first.length?'possible-first-only':'possible-second-only';
   return {...row,shared,status};
  });
@@ -471,5 +474,6 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
    stem:meet(a?.evidence.stem,b?.evidence.stem),branch:meet(a?.evidence.branch,b?.evidence.branch)}];
  }));
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
- return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods:compareConcurrentWindowPeriods(first,second),possibleHourBranchRules:comparePossibleHourBranchRules(review.hourBranches,first,second)};
+ return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods:compareConcurrentWindowPeriods(first,second),possibleHourBranchRules:comparePossibleBirthBranchRules(review.hourBranches,first,second,'hour'),
+  ...(review.dayBranches?{possibleDayBranchRules:comparePossibleBirthBranchRules(review.dayBranches,first,second,'day')}:{})};
 }
