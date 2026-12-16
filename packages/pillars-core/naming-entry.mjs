@@ -532,7 +532,7 @@ function showPartSoundMeaning(view,parts,alternateRows){
  if(matches.length){
   const contrast=details('Can these sound and meaning phases appear together?');
   contrast.dataset.namingPartClockContrast='';
-  contrast.append(el('p','Each row uses one whole possible birth chart for this name part and pronunciation. No birth time is inferred.','marker-lens'));
+  contrast.append(el('p','Each row shows one example chart for that pattern. It does not estimate a birth time, count possible charts or indicate likelihood.','marker-lens'));
   const labels={visible:'visible','hidden-only':'hidden stems only','not-found':'not found'};
   for(const comparison of matches){
    const row=el('section');
@@ -545,9 +545,17 @@ function showPartSoundMeaning(view,parts,alternateRows){
     note.dataset.namingPartVisibility='separate-only';row.append(note);
    }
    const list=el('ul');
-   for(const {sound,meaning} of comparison.records){
+   for(const {sound,meaning,example} of comparison.records){
     const item=el('li','Sound phase: '+labels[sound]+'; meaning phase: '+labels[meaning]+'.');
-    item.dataset.namingPartClockPair=sound+':'+meaning;list.append(item);
+    item.dataset.namingPartClockPair=sound+':'+meaning;
+    const witness=el('p','Example chart: ','marker-lens');
+    witness.dataset.namingPartClockWitness='';
+    for(const [i,position] of ['year','month','day','hour'].entries()){
+     if(i)witness.append('; ');
+     const detail=el('span',positionLabel(position)+' '+example[position]);
+     detail.dataset.namingPartClockWitnessPosition=position;witness.append(detail);
+    }
+    item.append(witness);list.append(item);
    }
    row.append(list);contrast.append(row);
   }
