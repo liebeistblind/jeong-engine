@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.139.0 - Keep rule evidence with the intervals it describes
+
+- Date Selection can show the checked natal-stem and branch rules for each occupied year, month and day in a booked window. Missing birth signs and unsupported periods remain distinct from checked signs with no supported match.
+- Relationship tracks how long the exact selected sign and rule recur through Seun and Wolun between two entered times, independently for each person and period level. The two levels describe the same window and should not be added together; the result does not change natal temperature.
+- The new Relationship lesson loads fictional birth details, a selected cue and two clocks. Each step still requires explicit submission, and editing a birth clears the prepared comparison.
+
 ## 0.138.0 - Compare periods that change on different clocks
 
 - Timing can align Daeun, Seun and Wolun on one timeline when the observed interval crosses a covered Daeun boundary. Each row shows the periods and their separate interpretation evidence without assuming they change together.
