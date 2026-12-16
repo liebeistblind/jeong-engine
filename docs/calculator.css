@@ -165,3 +165,7 @@
 /* Keep long rule names within the origins field on narrow screens. */
 [data-relationship-pair-origins] .marker-select{display:grid;max-width:100%;gap:.25rem}
 [data-relationship-pair-origins] select{box-sizing:border-box;min-width:0;width:100%;max-width:100%}
+
+/* Keep native life-question controls inside narrow result cards. */
+[data-life-questions]>label{display:grid;gap:.3rem;min-inline-size:0;max-inline-size:100%}
+[data-life-questions]>label>select,[data-life-question-progression]>select{box-sizing:border-box;min-inline-size:0;inline-size:100%;max-inline-size:28rem}
