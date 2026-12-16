@@ -3,6 +3,7 @@ import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
+import {traditionalPartnerSymbolFor} from './traditional-partner-symbol.mjs';
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
@@ -5779,6 +5780,46 @@ function showRelationshipPairOrigins(groups,{symbolic=false}={}){
  return details;
 }
 
+function traditionalPartnerSymbolPanel(a,b){
+ const panel=node('details',null,'hidden-card');panel.dataset.traditionalPartnerSymbols='';
+ const guide=node('a','Read how this historical convention works','theory-link');
+ guide.href='relationship-temperature.html#traditional-partner-symbols';
+ panel.append(node('summary','Optional: historical partner symbols'),
+  node('p','Compare Wealth or Authority as a symbol within either birth chart. This is separate from the relationship reading. No choice is inferred from sex or from the other person’s chart.','marker-lens'),guide);
+ for(const [side,birth] of [['a',a],['b',b]]){
+  const key=side.toUpperCase(),chartLabel='Chart '+key;
+  const group=node('section');group.dataset.traditionalPartnerSymbolSide=side;
+  const label=node('label',chartLabel+' historical symbol ');
+  const select=node('select');
+  for(const [value,copy] of [['','Off'],['wealth','Wealth'],['authority','Authority']]){
+   const option=node('option',copy);option.value=value;select.append(option);
+  }
+  label.append(select);
+  const result=node('div');result.setAttribute('aria-live','polite');
+  select.addEventListener('change',()=>{
+   result.replaceChildren();delete result.dataset.traditionalPartnerSymbolResult;
+   if(!select.value)return;
+   const report=traditionalPartnerSymbolFor(birth,select.value);
+   result.dataset.traditionalPartnerSymbolResult=report.family;
+   result.append(node('p','Day branch: '+(report.dayBranch.sign??'not confirmed')+'. This position is reported separately from the selected symbol.','marker-lens'));
+   const found=node('ul'),missing=[];
+   for(const row of report.evidence)for(const slot of ['visible','principal']){
+    const v=row[slot],stemName=slot==='visible'?'visible stem':'principal hidden stem',position=positionName(row.position);
+    if(v.status==='unconfirmed')missing.push(position+' '+stemName);
+    if(v.status!=='matched')continue;
+    const link=node('a',v.role.label,'theory-link');link.href='ten-gods.html#'+v.role.id;
+    const li=node('li',position+' '+stemName+' '+v.role.stem+': ');li.append(link);found.append(li);
+   }
+   if(found.childElementCount)result.append(found);
+   else if(report.coverage!=='unresolved')
+    result.append(node('p','The selected family did not match in the checked positions.','marker-lens'));
+   if(missing.length)result.append(node('p','Unconfirmed: '+missing.join(', ')+'.','marker-lens'));
+  });
+  group.append(label,result);panel.append(group);
+ }
+ return panel;
+}
+
 function renderRelationshipQuestionEvidence(view,reflection){
  const panel=node('section',null,'hidden-card');panel.dataset.relationshipQuestion=view.lens;
  panel.append(node('h3',reflection.label+': which chart evidence matters here?'),
@@ -5833,6 +5874,8 @@ relationshipForm.addEventListener('submit',event=>{
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
    relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b}),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection));
+   if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
+    relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens);if(observation)relationshipResults.append(observation);
    relationshipResults.append(evidence);
   }
