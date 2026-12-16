@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.144.0 - Compare coexisting factors without scoring them
+
+- Timing can compare one focus factor with one point to check on the same chart timeline. It distinguishes both observed, one observed and unresolved time without treating one factor as the cancellation of another.
+- Relationship context shows alternate signs that match the same structural rule. They remain separate from an exact birth-sign repeat, even when different annual and monthly evidence overlaps.
+
 ## 0.143.0 - Show which period supplied an interpretation
 
 - Timing can distinguish a continuous role match from changes in the period or position that supplies it. An overlapping source does not extend the match.
