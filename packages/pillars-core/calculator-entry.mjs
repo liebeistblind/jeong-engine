@@ -5171,6 +5171,56 @@ function showJointRelationshipRoleChange(view){
  return panel;
 }
 
+function showRelationshipSolarIntervals(view,zone){
+ if(view?.status!=='checked'||!view.events.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.relationshipSolarIntervals='';
+ details.append(node('summary','Follow the year and month between the dates'),
+  node('p','Both levels cover the same elapsed time. Read their totals separately, without adding them. A repeat means the exact sign and selected rule, not a better or worse relationship.','marker-lens'));
+ const duration=elapsed=>{
+  const units=[[86400000,'d'],[3600000,'h'],[60000,'min']];
+  const parts=[];
+  for(const [size,unit] of units){const n=Math.floor(elapsed/size);elapsed%=size;if(n)parts.push(n+' '+unit);}
+  if(elapsed)parts.push(new Intl.NumberFormat('en-GB',{maximumFractionDigits:3}).format(elapsed/1000)+' s');
+  return parts.join(' ')||'0 s';
+ };
+ for(const [level,buckets] of Object.entries(view.totals)){
+  const totals=node('section');totals.dataset.relationshipSolarTotals=level;
+  totals.append(node('h5',timingLabels[level]+' elapsed evidence'));
+  const list=node('ul');
+  for(const [key,label] of [['both','Both charts'],['aOnly','Chart A only'],['bOnly','Chart B only'],['neither','Neither chart']]){
+   const part=node('li',label+': '+duration(buckets[key]));
+   part.dataset.relationshipSolarBucket=key;part.dataset.elapsedMs=String(buckets[key]);list.append(part);
+  }
+  totals.append(list);details.append(totals);
+ }
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const stamp=utc=>{const value=node('time',fmt.format(new Date(utc)));value.dateTime=utc;return value;};
+ const outcomes={'same-sign-and-rule':'Exact repeat','same-rule-different-sign':'Same rule, different sign',
+  'different-rule':'Different checked rule','no-supported-match':'No supported match'};
+ const list=node('ol');
+ for(const span of view.spans){
+  const item=node('li');item.dataset.relationshipSolarSpan='';item.dataset.elapsedMs=String(span.elapsedMs);
+  item.append(stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc),' ('+duration(span.elapsedMs)+')');
+  const edge=view.events.find(event=>event.utc===span.startUtc);
+  if(edge)item.append(node('p','Changes here: '+edge.changed.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
+  for(const [level,{pillar,a,b}] of Object.entries(span.evidence)){
+   const group=node('p',timingLabels[level]+' '+pillar+'. ','marker-lens');group.dataset.relationshipSolarSpanLevel=level;
+   for(const [i,[person,entry]] of [['Chart A',a],['Chart B',b]].entries()){
+    if(i)group.append(' ');
+    const line=node('span',person+' '+entry.natal+' with '+entry.observed+': '+outcomes[entry.status]+'.');
+    line.dataset.relationshipSolarSide=i?'b':'a';line.dataset.status=entry.status;group.append(line);
+   }
+   item.append(group);
+  }
+  list.append(item);
+ }
+ details.append(list,node('p','The later observation is checked separately; it contributes no elapsed time to an incoming period.','marker-lens'));
+ const guide=node('a','See a worked comparison across Ipchun','theory-link');
+ guide.href='relationship-temperature.html#occupied-solar-cues';details.append(guide);
+ return details;
+}
+
 function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections,practice=null){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
@@ -5210,6 +5260,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(alignment)results.append(alignment);
    const boundaries=showRelationshipDaeunBoundaries(view.daeunBoundaries,view.before.zone);
    if(boundaries)results.append(boundaries);
+   const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone);
+   if(solar)results.append(solar);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
     card.dataset.relationshipExactChange=layer.exactBothSides.scope;card.append(node('h4',timingLabels[level]));

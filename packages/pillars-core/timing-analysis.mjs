@@ -1,3 +1,4 @@
+import {checkedSolarInterval} from './checked-solar-interval.mjs';
 import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
@@ -781,56 +782,29 @@ function checkedIlunChangesBetween({reading,getCandidates},first,second){
    ...(conditionalRoles.length?{conditionalRoles}:{})}};
 }
 
-// Follow exact solar-month edges rather than extrapolating from nearby endpoint cutovers.
-const MAX_SOLAR_PATH_DAYS=400;
+// Follow exact solar-month edges, keeping personal interpretation outside
+// the calendar verification shared with Relationship.
 function checkedSolarPathBetween({reading},first,second){
- const start=Date.parse(first.observation.utc),end=Date.parse(second.observation.utc);
- const base={startUtc:first.observation.utc,endUtc:second.observation.utc,maxDays:MAX_SOLAR_PATH_DAYS};
- const withheld=reason=>({...base,status:'withheld',reason});
- if(first.observation.timeMode!=='entered'||second.observation.timeMode!=='entered')return withheld('observation-time-not-entered');
- if(end<=start)return withheld('no-elapsed-time');
- if(end-start>MAX_SOLAR_PATH_DAYS*86400000)return withheld('span-too-long');
- const initial=solarTimingAtInstant(start),terminal=solarTimingAtInstant(end);
  const levels=['seun','wolun'];
- if([initial,terminal].some(row=>levels.some(level=>!row[level])))return withheld('solar-period-out-of-range');
- const matches=(value,event)=>levels.every(level=>value[level]?.pillar?.pillar===event.layers[level].pillar?.pillar);
- if(!matches(initial,first)||!matches(terminal,second))return withheld('observation-evidence-disagrees');
+ const endpoint=observation=>Object.fromEntries(levels.map(level=>[level,observation.layers[level].pillar?.pillar]));
+ const path=checkedSolarInterval(solarTimingAtInstant,{
+  startUtc:first.observation.utc,endUtc:second.observation.utc,
+  entered:first.observation.timeMode==='entered'&&second.observation.timeMode==='entered',
+  firstPillars:endpoint(first),lastPillars:endpoint(second),
+ });
+ if(path.status!=='checked')return path;
  const compact=role=>role?{id:role.id,label:role.label,stem:role.target.stem}:null;
  const mini=row=>({seun:row.seun.pillar.pillar,wolun:row.wolun.pillar.pillar});
- const tracks=row=>levels.map(level=>{
-  const {dayStem,visible,principal}=timingRoleTrace(reading,row[level].pillar);
-  return [level,{dayStem,visible:compact(visible),principal:compact(principal)}];
- });
- const same=(a,b)=>levels.every(level=>a[level]?.startUtc===b[level]?.startUtc&&
-  a[level]?.endExclusiveUtc===b[level]?.endExclusiveUtc&&a[level]?.pillar?.pillar===b[level]?.pillar?.pillar);
- const spans=[],events=[];
- let cursor=start,active=initial;
- while(cursor<end){
-  const edge=Date.parse(active.wolun.endExclusiveUtc);
-  if(!(edge>cursor)||events.length>=16)return withheld('interval-evidence-disagrees');
-  const finish=Math.min(edge,end),prior=solarTimingAtInstant(finish-1);
-  if(!same(prior,active))return withheld('interval-evidence-disagrees');
-  spans.push({startUtc:new Date(cursor).toISOString(),endExclusiveUtc:new Date(finish).toISOString(),
-   elapsedMs:finish-cursor,pillars:mini(active),roles:Object.fromEntries(tracks(active))});
-  if(edge<=end){
-   const next=solarTimingAtInstant(edge);
-   const atUtc=new Date(edge).toISOString();
-   if(!next.seun||!next.wolun||next.wolun.startUtc!==atUtc||
-    (next.seun.year!==active.seun.year&&(active.seun.endExclusiveUtc!==atUtc||next.seun.startUtc!==atUtc)))
-    return withheld('interval-evidence-disagrees');
-   const changed=next.seun.year===active.seun.year?['wolun']:levels;
-   const transitions=Object.fromEntries(changed.map(level=>{
-    const roles=periodRoleTransition(reading,active[level].pillar,next[level].pillar);
+ return {...path,spans:path.spans.map(({periods,...span})=>({...span,pillars:mini(periods),
+  roles:Object.fromEntries(levels.map(level=>{
+   const {dayStem,visible,principal}=timingRoleTrace(reading,periods[level].pillar);
+   return [level,{dayStem,visible:compact(visible),principal:compact(principal)}];
+  }))})),events:path.events.map(({utc,before,after,changed})=>({
+   utc,before:mini(before),after:mini(after),changed,transitions:Object.fromEntries(changed.map(level=>{
+    const roles=periodRoleTransition(reading,before[level].pillar,after[level].pillar);
     return [level,{roles,outlook:timingOutlookBoundaryFor(roles)}];
-   }));
-   events.push({utc:atUtc,before:mini(active),after:mini(next),changed,transitions});
-   active=next;
-  }
-  cursor=finish;
- }
- if(!same(active,terminal)||spans.reduce((ms,span)=>ms+span.elapsedMs,0)!==end-start)
-  return withheld('interval-evidence-disagrees');
- return {...base,status:'checked',spans,events};
+   })),
+  }))};
 }
 
 /** Replay one exact modeled decade sequence, not the numbered study reference. */

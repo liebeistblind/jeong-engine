@@ -1,6 +1,7 @@
 import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
-import {chart,daeunPeriodAtAge,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,tenGodFor,timingAt} from './index.mjs';
+import {chart,daeunPeriodAtAge,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt} from './index.mjs';
+import {checkedSolarInterval} from './checked-solar-interval.mjs';
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {NATAL_INTERACTION_PROFILE,hiddenCombinationEvidence,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {TEN_GODS_PROFILE} from './ten-gods.mjs';
@@ -798,6 +799,40 @@ function withSharedDaeunCueEvidence(view,{cue,cross},models){
  return {...view,concurrent,exactCueElapsed:{checkedMs,buckets}};
 }
 
+/** Distinguish evidence seen together in elapsed time from the two exact
+ * endpoints, and do not sum the year and month as independent time. */
+function observedRelationshipSolarIntervals(first,second,{cue,cross}){
+ const levels=['seun','wolun'];
+ const endpoint=frame=>Object.fromEntries(levels.map(level=>[level,frame.layers[level].pillar]));
+ const frame=checkedSolarInterval(solarTimingAtInstant,{
+  startUtc:first.observation.utc,endUtc:second.observation.utc,
+  entered:first.observation.timeMode==='entered'&&second.observation.timeMode==='entered',
+  firstPillars:endpoint(first),lastPillars:endpoint(second),
+ });
+ if(frame.status!=='checked')return frame;
+ const {axis,aPosition,bPosition,ruleId}=cue;
+ const exact='same-sign-and-rule';
+ const supported=new Set([exact,'same-rule-different-sign','different-rule','no-supported-match']);
+ const totals=Object.fromEntries(levels.map(level=>[level,{both:0,aOnly:0,bOnly:0,neither:0}]));
+ const spans=[];
+ for(const {periods,...span} of frame.spans){
+  const evidence={};
+  for(const level of levels){
+   const period=periods[level];
+   const a=relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,period);
+   const b=relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,period);
+   if(!supported.has(a.status)||!supported.has(b.status))return {status:'withheld',reason:'cue-evidence-unavailable',
+    startUtc:frame.startUtc,endUtc:frame.endUtc,maxDays:frame.maxDays};
+   totals[level][a.status===exact?(b.status===exact?'both':'aOnly'):(b.status===exact?'bOnly':'neither')]+=span.elapsedMs;
+   evidence[level]={pillar:period.pillar.pillar,a,b};
+  }
+  spans.push({...span,evidence});
+ }
+ const events=frame.events.map(({utc,changed})=>({utc,changed}));
+ const checkedMs=spans.reduce((ms,span)=>ms+span.elapsedMs,0);
+ return {...frame,spans,events,checkedMs,totals};
+}
+
 export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';
 
 /** Keep each side attached to its own confirmed position across two shared clocks. */
@@ -844,5 +879,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   const path=compareRelationshipDaeunBoundaries(layers.daeun.periods.before,layers.daeun.periods.after,a.observation.utc,b.observation.utc,models);
   daeunBoundaries=withSharedDaeunCueEvidence(path,prepared,models);
  }
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals:observedRelationshipSolarIntervals(a,b,prepared),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
