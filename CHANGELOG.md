@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.127.0 - Make chart comparisons easier to inspect
+
+- Timing includes a worked two-date comparison without assuming a birth hour.
+- Relationship reuses the confirmed birth-chart comparison when checking two dates without changing its interpretation.
+- Date Selection distinguishes possible Hour branches that support both dates from possibilities that support just one. It does not infer a birth time.
+- Experimental Naming shows phase overlap among some retained options as well as phases found in every checked option. Sound and meaning remain separate.
+
 ## 0.126.0 - Follow what stays true when timing changes
 
 - Timing reuses the same birth calculation across two observations. A branch group can keep its year-and-month route even when a daily alternative changes. An unavailable period is not treated as a contradiction.
