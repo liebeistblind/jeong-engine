@@ -809,7 +809,9 @@ function verifiedDaeunPathBetween({reading,direction},first,second){
     !(to>=a&&to<b)))return null;
   if(previous){
    if(previous.end!==a||a<=from||a>to||!same(modelAt(a-1),previous)||!same(modelAt(a),current))return null;
-   boundaries.push({utc:window.startUtc,before:{order:previous.order,pillar:previous.pillar},after:current});
+   const roleTransition=periodRoleTransition(reading,previous.periodPillar,period.pillar);
+   boundaries.push({utc:window.startUtc,before:{order:previous.order,pillar:previous.pillar},after:current,
+    roleTransition,outlookTransition:timingOutlookBoundaryFor(roleTransition)});
   }
   const start=Math.max(a,from),end=Math.min(b,to);
   if(start<end){
@@ -817,7 +819,7 @@ function verifiedDaeunPathBetween({reading,direction},first,second){
    spans.push({...current,startUtc:new Date(start).toISOString(),endExclusiveUtc:new Date(end).toISOString(),
     elapsedMs:end-start,roles:{dayStem,visible:compact(visible),principal:compact(principal)}});
   }
-  previous={...current,end:b};
+  previous={...current,end:b,periodPillar:period.pillar};
  }
  if(spans.reduce((sum,row)=>sum+row.elapsedMs,0)!==to-from)return null;
  return {status:'checked',direction,startUtc:first.observation.utc,endUtc:second.observation.utc,boundaries,spans};
