@@ -9,6 +9,8 @@ import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 
 import {relationshipCueFlags,relationshipTemperature} from './relationship-temperature.mjs';
 
+import {relationshipJointPeriodEvidence} from './relationship-joint-periods.mjs';
+
 export const RELATIONSHIP_PROFILE='jeong-interpersonal-evidence@1';
 const lenses=Object.freeze({
  communication:Object.freeze({label:'Communication',prompt:'Recall one concrete exchange that went differently than intended. What did each person hear, and what wording could you try next time?'}),
@@ -981,5 +983,6 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   const path=compareRelationshipDaeunBoundaries(layers.daeun.periods.before,layers.daeun.periods.after,a.observation.utc,b.observation.utc,models);
   daeunBoundaries=withSharedDaeunCueEvidence(path,prepared,models);
  }
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals:observedRelationshipSolarIntervals(a,b,prepared,contextLens),questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+ const solarIntervals=observedRelationshipSolarIntervals(a,b,prepared,contextLens);
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
