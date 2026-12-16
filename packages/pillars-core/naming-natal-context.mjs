@@ -165,6 +165,20 @@ export function keptNamingOrderContrast(entries){
  return results;
 }
 
+/** Compare the fully mapped given parts when an unmapped outside sound
+ * prevents a whole-name comparison. Never use a meaning or alternate sound. */
+export function keptGivenNameOrderContrast(entries){
+ const given=entries.map(entry=>{
+  const sounds=entry.view?.sounds??[];
+  const known=sounds.filter(row=>entry.parts[row.part]?.kind==='given');
+  return {
+   parts:entry.parts,view:{sounds:known},
+   outsideUnknown:sounds.some(row=>entry.parts[row.part]?.kind!=='given'&&!phases.includes(row.phase)),
+  };
+ });
+ return keptNamingOrderContrast(given).filter(row=>row.options.some(i=>given[i].outsideUnknown));
+}
+
 /** Classify recorded name phases against confirmed chart slots, never choose a favorable phase. */
 export function summarizeNamingPhasePresence(view,rows){
  const first=new Map();

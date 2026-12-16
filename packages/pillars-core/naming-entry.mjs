@@ -2,7 +2,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptNamingOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
@@ -790,11 +790,14 @@ function showHeldPhaseContrast(){
   if(skipped.length)box.append(el('p','Not compared here: '+skipped.map(option).join('; ')+'.','marker-lens'));
   detail.append(box);
  }
- const order=keptNamingOrderContrast(heldNames);
- if(order.length){
-  const section=el('section');section.dataset.namingHeldOrder='';
-  section.append(el('h4','Same phases, different spoken sequence'),
-   el('p','Only fully mapped first pronunciations of the same name-part structure are compared here. This is a flow comparison, not a name grade.','marker-lens'));
+ const fullOrder=keptNamingOrderContrast(heldNames);
+ const givenOrder=keptGivenNameOrderContrast(heldNames);
+ for(const [scope,order] of [['full',fullOrder],['given',givenOrder]]){
+  if(!order.length)continue;
+  const section=el('section');section.dataset.namingHeldOrder=scope;
+  section.append(el('h4',scope==='full'?'Same phases, different spoken sequence':'Compare the given-name sequence only'),
+   el('p',scope==='full'?'Only fully mapped first pronunciations of the same name-part structure are compared here. This is a flow comparison, not a name grade.':
+    'The first pronunciations of the given names are mapped. At least one sound outside those parts is unmapped, so no whole-name sequence is compared here.','marker-lens'));
   for(const row of order){
    const pair=el('div');pair.dataset.namingOrderContrast=row.status;
    pair.append(el('h5',row.options.map(option).join(' and ')),

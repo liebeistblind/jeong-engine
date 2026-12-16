@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {keptNamingOrderContrast,namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
+import {keptNamingOrderContrast,keptGivenNameOrderContrast,namingComparisonToNatal,namingNatalContext} from './naming-natal-context.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
 const natal=namingNatalContext({birthDate:'1994-02-17',birthTime:'10:10',zone:'Asia/Seoul'});
 const entry=(onsets,kind='given')=>{
@@ -23,4 +23,20 @@ test('unmapped sounds, distinct part structure and identical traces are not fals
  const a=entry(['d','b']),missing=entry(['d',null]),alt=entry(['m','d']);
  missing.otherRows=alt.view.sounds;
  assert.deepEqual(keptNamingOrderContrast([a,missing,entry(['m','d'],'family'),entry(['n','p'])]),[]);
+});
+
+
+test('known given-name sequences remain comparable without filling in a family sound',()=>{
+ const withFamily=(given,family)=>{
+  const parts=[{kind:'given',label:'Example',onsets:given},{kind:'family',label:'Example family',onsets:family}];
+  return {parts,view:namingComparisonToNatal(natal,reviewNamingParts(parts))};
+ };
+ const a=withFamily(['d','b'],['r']),b=withFamily(['m','d'],['m']),incomplete=withFamily(['m','r'],['r']);
+ incomplete.otherRows=b.view.sounds;
+ assert.deepEqual(keptNamingOrderContrast([a,b,incomplete]),[]);
+ const only=keptGivenNameOrderContrast([a,b,incomplete]);
+ assert.equal(only.length,1);
+ assert.deepEqual(only[0].options,[0,1]);
+ assert.deepEqual(only[0].traces,[['Fire','Earth'],['Earth','Fire']]);
+ assert.deepEqual(keptGivenNameOrderContrast([withFamily(['d','b'],['m']),b]),[]);
 });
