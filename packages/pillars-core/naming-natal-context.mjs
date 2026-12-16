@@ -118,6 +118,38 @@ export function keptNamePhaseContrast(entries){
  });
 }
 
+// Only compare complete first pronunciations with the same name-part structure.
+// Meanings or an alternate pronunciation cannot fill a missing first sound.
+export function keptNamingOrderContrast(entries){
+ const paths=entries.map(({parts,view})=>{
+  const rows=view?.sounds??[];
+  if(rows.length<2||rows.some(row=>!phases.includes(row.phase)))return null;
+  const shape=rows.map(row=>[parts[row.part].kind,row.syllable]);
+  const trace=rows.map(row=>row.phase);
+  const roster=phases.filter(phase=>trace.includes(phase));
+  const counts=roster.map(phase=>trace.filter(item=>phase===item).length);
+  const edges=trace.slice(1).map((phase,i)=>namingPhaseRelation(trace[i],phase));
+  return {shape,trace,roster,counts,edges};
+ });
+ const results=[];
+ for(const [i,a] of paths.entries()){
+  if(!a)continue;
+  for(const [j,b] of paths.entries()){
+   if(!b||j<=i||JSON.stringify(a.shape)!==JSON.stringify(b.shape)||
+    a.roster.join()!==b.roster.join()||a.trace.join()===b.trace.join())continue;
+   const sameCounts=a.counts.every((count,k)=>count===b.counts[k]);
+   const firstRelationChange=a.edges.findIndex((edge,k)=>edge!==b.edges[k]);
+   results.push({options:[i,j],roster:a.roster,counts:[a.counts,b.counts],
+    status:sameCounts?'same-counts-different-order':'same-phases-different-counts',
+    traces:[a.trace,b.trace],firstRelationChange:firstRelationChange<0?null:{
+     from:firstRelationChange,to:firstRelationChange+1,
+     relations:[a.edges[firstRelationChange],b.edges[firstRelationChange]],
+    }});
+  }
+ }
+ return results;
+}
+
 /** Classify recorded name phases against confirmed chart slots, never choose a favorable phase. */
 export function summarizeNamingPhasePresence(view,rows){
  const first=new Map();
