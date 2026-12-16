@@ -921,6 +921,33 @@ form.addEventListener('submit',event=>{
     boundaries.append(row);
    }
    if(boundaries.childElementCount)card.append(el('h3','Sound at the name boundary'),boundaries);
+   if(alternatives.withinParts?.length){
+    const section=details('What changes within one name part?');
+    section.dataset.namingWithinPronunciations='';
+    section.append(el('p','This compares the same declared syllable positions within each name part. It never aligns pronunciations with different syllable counts.','marker-lens'));
+    for(const item of alternatives.withinParts){
+     const part=el('section');part.dataset.namingWithinPart=parts[item.part].kind;part.dataset.status=item.status;
+     part.append(el('h4',parts[item.part].label));
+     if(item.status==='different-syllable-counts'){
+      part.append(el('p','The two pronunciations have different syllable counts ('+item.counts.join(' and ')+'). No pairs are aligned.','marker-lens'));
+     }else{
+      const list=el('ol');
+      for(const edge of item.edges){
+       const row=el('li','Syllables '+(edge.fromSyllable+1)+' and '+(edge.toSyllable+1)+'.');
+       row.dataset.namingWithinPairStatus=edge.pairStatus;
+       for(const [n,phases] of edge.phasePairs.entries()){
+        const prefix=n===0?'First pronunciation: ':'Other pronunciation: ';
+        const sentence=phases?phaseDirection({phase:phases[0]},{phase:phases[1]},edge.relations[n]):'At least one sound phase is not classified.';
+        row.append(el('p',prefix+sentence,'marker-lens'));
+       }
+       list.append(row);
+      }
+      part.append(list);
+     }
+     section.append(part);
+    }
+    card.append(section);
+   }
   }
   card.append(el('p','These associations are not a name grade and do not predict outcomes.'));
   if(chartView)holdNamingComparison(card,chartView,otherRows,parts,{
