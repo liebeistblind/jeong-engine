@@ -1,6 +1,7 @@
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
-import {chart,civilClockAt,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
+import {chart,civilClockAt,natalClockCoverageFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
+import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
 
@@ -99,6 +100,22 @@ function summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd){
  const usable=alternatives.filter(row=>row.viewerClock);
  const count=usable.filter(row=>row.viewerStartCheck?.status==='inside-start-window'&&row.viewerEndCheck?.status==='inside-end-window').length;
  return {usable:usable.length,both:count};
+}
+
+/** Hour evidence is conditional. Preserve the bounds supplied by actual
+ * possible birth charts without moving any feasible chart into the confirmed result. */
+function possibleBirthHourBranches(reading,birth){
+ if(!reading||birth.birthTime||reading.pillars.hour?.branch)return null;
+ if(birth.birthLongitude!=null&&birth.birthLongitude!=='')return {status:'withheld',reason:'longitude-correction-unresolved'};
+ const {charts}=natalClockCoverageFor(birth);
+ const positions=['year','month','day'];
+ const consistent=charts.length&&charts.every(chart=>positions.every(position=>['stem','branch'].every(axis=>{
+  const confirmed=reading.pillars[position]?.[axis]??reading.candidateAgreement?.signs?.[position]?.[axis]?.value;
+  return !confirmed||chart[position]?.[axis]===confirmed;
+ })));
+ if(!consistent)return {status:'withheld',reason:charts.length?'confirmed-signs-disagree':'no-supported-clock'};
+ const branches=[...new Set(charts.map(chart=>chart.hour?.branch).filter(Boolean))];
+ return branches.length?{status:'conditional',branches}:{status:'withheld',reason:'hour-branch-unavailable'};
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
@@ -237,6 +254,7 @@ export function reviewCandidateDates(birth,options={}){
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
  for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);
  return {profile:DATE_REVIEW_PROFILE,shortlist,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
+  ...(reading&&position==='hour'?{hourBranches:possibleBirthHourBranches(reading,{birthDate,birthTime,zone:birthZone,dayRule:birthRule,birthLongitude})}:{}),
   clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),...(visitorEnd?{viewerEndWindow:visitorEnd}:{}),timeMode:time?'entered':'local-noon'},rows};
 }
 
@@ -395,6 +413,30 @@ function compareConcurrentWindowPeriods(first,second){
  return {first:concurrentWindowPeriods(first),second:concurrentWindowPeriods(second)};
 }
 
+function comparePossibleHourBranchRules(coverage,first,second){
+ if(!coverage)return null;
+ if(coverage.status!=='conditional')return {...coverage,rules:[]};
+ const earlier=first.layers?.ilun?.pillar.branch,later=second.layers?.ilun?.pillar.branch;
+ if(!earlier||!later)return {status:'withheld',reason:'observation-clock-unresolved',rules:[]};
+ const compareByRule=new Map();
+ for(const [index,at] of [earlier,later].entries()){
+  for(const branch of coverage.branches){
+   const rules=natalInteractionRulesFor('branch',branch,at).filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination');
+   for(const {id,label} of rules){
+    const item=compareByRule.get(id)??{id,label,first:[],second:[]};
+    item[index===0?'first':'second'].push(branch);compareByRule.set(id,item);
+   }
+  }
+ }
+ const rules=Array.from(compareByRule.values(),row=>{
+  const shared=row.first.filter(branch=>row.second.includes(branch));
+  const status=shared.length?'shared-hour-branch':row.first.length&&row.second.length?'different-hour-branches':
+   row.first.length?'possible-first-only':'possible-second-only';
+  return {...row,shared,status};
+ });
+ return {status:'conditional',firstIlun:earlier,secondIlun:later,rules};
+}
+
 /** Compare only rows produced by one review: same birth position and clock convention.
  * Unreviewed candidates never acquire a traditional match or a negative match.
  */
@@ -429,5 +471,5 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
    stem:meet(a?.evidence.stem,b?.evidence.stem),branch:meet(a?.evidence.branch,b?.evidence.branch)}];
  }));
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
- return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods:compareConcurrentWindowPeriods(first,second)};
+ return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods:compareConcurrentWindowPeriods(first,second),possibleHourBranchRules:comparePossibleHourBranchRules(review.hourBranches,first,second)};
 }

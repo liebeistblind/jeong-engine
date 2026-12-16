@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewCandidateDates,compareReviewedDateEvidence} from './date-review.mjs';
+const zone='Asia/Seoul';
+const birth={birthDate:'1994-03-18',birthTime:'',zone};
+const form={start:'2024-07-05',end:'2024-07-09',time:'12:00',zone,position:'hour'};
+const run=(person=birth,changes={})=>{
+ const options={...form,...changes};
+ const review=reviewCandidateDates(person,options);
+ return {review,pair:compareReviewedDateEvidence(review,options.start,options.end)};
+};
+test('different unconfirmed hour branches can support the same rule separately, with no confirmed match',()=>{
+ const {review,pair}=run();
+ const {rules,firstIlun,secondIlun}=pair.possibleHourBranchRules;
+ assert.deepEqual([firstIlun,secondIlun],['O','Sul']);
+ assert.equal(pair.layers.ilun.branch.status,'unconfirmed-birth-sign');
+ assert.deepEqual(pair.layers.ilun.branch.shared,[]);
+ assert.deepEqual(rules.find(row=>row.id==='six-clash'),{
+  id:'six-clash',label:'Six clash',first:['Ja'],second:['Jin'],shared:[],status:'different-hour-branches'
+ });
+ assert.deepEqual(rules.find(row=>row.id==='six-harmony').first,['Mi']);
+ assert.deepEqual(rules.find(row=>row.id==='six-harmony').second,['Myo']);
+ assert.deepEqual(review.shortlist,reviewCandidateDates(null,form).shortlist);
+});
+test('at least one possible hour can sometimes support the same rule on both dates without confirming it',()=>{
+ const {pair}=run(birth,{start:'2024-07-01',end:'2024-07-09'});
+ const route=pair.possibleHourBranchRules.rules.find(row=>row.id==='half-combination');
+ assert.equal(route.status,'shared-hour-branch');
+ assert.ok(route.shared.includes('O'));
+ assert.equal(pair.layers.ilun.branch.status,'unconfirmed-birth-sign');
+});
+test('a provided hour removes the conditional view and an unresolved correction does not infer one',()=>{
+ assert.equal(run({...birth,birthTime:'10:10'}).pair.possibleHourBranchRules,null);
+ assert.equal(run(birth,{position:'month'}).pair.possibleHourBranchRules,null);
+ const corrected=run({...birth,birthLongitude:127}).pair.possibleHourBranchRules;
+ assert.deepEqual(corrected,{status:'withheld',reason:'longitude-correction-unresolved',rules:[]});
+});
