@@ -4814,7 +4814,8 @@ function showRelationshipDaeunBoundaries(view,zone){
   panel.append(list);
  }
  for(const [person,side] of Object.entries(view.sides)){
-  if(side.status==='multiple-periods-between')panel.append(node('p',who(person)+': '+side.orderSpan+' decade transitions separate these endpoints; they are not given individual dates here.','marker-lens'));
+  if(side.status==='verified-sequence-between')panel.append(node('p',who(person)+': '+side.orderSpan+' transitions verified within the same modeled sequence.','marker-lens'));
+  if(side.status==='multiple-periods-between')panel.append(node('p',who(person)+': '+side.orderSpan+' decade transitions separate these endpoints; the full sequence could not be verified.','marker-lens'));
   if(side.status==='withheld')panel.append(node('p',who(person)+': a boundary cannot be confirmed from these two observations.','marker-lens'));
  }
  const guide=node('a','See an example with two different decade dates','theory-link');
