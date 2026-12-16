@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.131.0 - Compare daily timing and alternative pronunciations
+
+- A fictional Ilun exercise follows the same observation window for two possible natal Day Stems. The guide loads inputs without estimating a birth hour or running the comparison automatically.
+- Experimental Naming compares adjacent phases within a name part across user-declared pronunciations. It does not align alternatives with different syllable counts or assign phases to unclassified sounds.
+
 ## 0.130.0 - Try paired periods with worked inputs
 
 - Relationship shows the two Daeun pillars that were active together in each part of a verified comparison window. It does not pair decades by order or assume an unresolved direction.
