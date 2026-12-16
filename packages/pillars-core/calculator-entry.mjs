@@ -5941,28 +5941,36 @@ function showPairedOccupiedDays(view,zone){
  return details;
 }
 
-function showPossibleDateHourBranches(view){
- if(view?.status!=='conditional'||!view.rules.length)return null;
- const panel=node('details',null,'tg-trace');panel.dataset.possibleDateHourBranches='';
- panel.append(node('summary','Would the same birth hour support both dates?'),
-  node('p','The birth hour is unknown. This checks the Day branch at each chosen clock against possible birth Hour branches. It does not pick a birth time or rank either date.','marker-lens'),
+function showPossibleDateBirthBranches(view,position){
+ const day=position==='day',label=day?'Day':'Hour';
+ if(!view||(!day&&(view.status!=='conditional'||!view.rules.length)))return null;
+ const panel=node('details',null,'tg-trace');panel.dataset['possibleDate'+label+'Branches']='';
+ panel.append(node('summary',day?'Would the same birth Day branch support both dates?':'Would the same birth hour support both dates?'));
+ if(view.status!=='conditional'){
+  panel.append(node('p','The natal Day branch is unresolved and the possible branches could not be checked for these dates.','marker-lens'));
+  return panel;
+ }
+ panel.append(node('p',day?'The birth time and chosen day boundary leave more than one possible natal Day branch. This checks the Ilun branch at each chosen clock against those branches. It does not pick a birth time or rank either date.':
+  'The birth hour is unknown. This checks the Day branch at each chosen clock against possible birth Hour branches. It does not pick a birth time or rank either date.','marker-lens'),
   node('p','First date Ilun: '+view.firstIlun+'; second date Ilun: '+view.secondIlun+'.','marker-lens'));
- const labels={'shared-hour-branch':'Some possible Hour branches support this rule on both dates.',
-  'different-hour-branches':'The rule can match either date, but not both with the same Hour branch.',
-  'possible-first-only':'The rule can match only the first date under the checked Hour branches.',
-  'possible-second-only':'The rule can match only the second date under the checked Hour branches.'};
+ if(!view.rules.length)panel.append(node('p','None of the checked structural branch rules matched either date.','marker-lens'));
+ const labels={['shared-'+position+'-branch']:'Some possible '+label+' branches support this rule on both dates.',
+  ['different-'+position+'-branches']:'The rule can match either date, but not both with the same '+label+' branch.',
+  'possible-first-only':'The rule can match only the first date under the checked '+label+' branches.',
+  'possible-second-only':'The rule can match only the second date under the checked '+label+' branches.'};
  const list=node('ul');
  for(const row of view.rules){
-  const item=node('li');item.dataset.possibleDateHourRule=row.id;item.dataset.possibleDateHourStatus=row.status;
+  const item=node('li');item.dataset['possibleDate'+label+'Rule']=row.id;item.dataset['possibleDate'+label+'Status']=row.status;
   const theory=node('a',row.label,'theory-link');theory.href='natal-interactions.html#'+row.id;
   item.append(theory,node('p',labels[row.status],'marker-lens'),
    node('p','First date: '+(row.first.join(', ')||'none')+'; second date: '+(row.second.join(', ')||'none')+
     (row.shared.length?'; shared: '+row.shared.join(', '):'')+'.','marker-lens'));
   list.append(item);
  }
- const guide=node('a','Try this Hour branch comparison','theory-link');
- guide.href='date-review-guide.html#date-comparison-unknown-hour';
- panel.append(list,guide);return panel;
+ const guide=node('a',day?'Try this Day branch comparison':'Try this Hour branch comparison','theory-link');
+ guide.href='date-review-guide.html#'+(day?'date-comparison-uncertain-birth-day':'date-comparison-unknown-hour');
+ if(list.childElementCount)panel.append(list);
+ panel.append(guide);return panel;
 }
 
 function showConcurrentDateWindows(view,zone){
@@ -6063,7 +6071,9 @@ function showPairedDateRules(review){
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone);if(concurrent)output.append(concurrent);
-   const possibleHours=showPossibleDateHourBranches(pair.possibleHourBranchRules);if(possibleHours)output.append(possibleHours);
+   for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
+    const panel=showPossibleDateBirthBranches(branches,position);if(panel)output.append(panel);
+   }
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
     card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
