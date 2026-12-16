@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.135.0 - Compare what stays in place
+
+- Date Selection compares how long a rule is present in each scheduled window for the same feasible natal day branch. It keeps competing birth possibilities separate and leaves an incomplete window unmeasured.
+- Timing links each actual decade in the two-date results to the theory behind that observed period.
+- Relationship displays a verified shared span even when neither active Daeun changes. Both charts retain their own cue checks; an instant with no duration is not presented as an interval.
+
 ## 0.134.0 - Follow the evidence through time
 
 - Relationship rechecks the selected natal rule for each person in each verified shared Daeun span. It distinguishes an exact repeat, a repeat with another sign, a different rule, and no match.
