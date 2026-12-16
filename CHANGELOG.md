@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.149.0 - Keep a classical counterweight and a partial name comparison traceable
+
+- Timing shows one sourced classical example only when the observed decade and confirmed birth signs qualify. The original role relationship stays visible alongside the named supporting stem, or a note that it was not found. A selected reference decade is not treated as active.
+- Experimental Naming can compare two fully mapped given-name sequences even if another name part has an unmapped sound. It distinguishes this from a whole-name comparison and does not substitute an alternate pronunciation.
+
 ## 0.148.0 - Explain checked and unchecked time in Date Selection
 
 - The same natal rule can be compared using its checked duration and an upper bound that includes unchecked time. Touching or overlapping bounds do not establish a longer match, and an excluded booking is not comparable.
