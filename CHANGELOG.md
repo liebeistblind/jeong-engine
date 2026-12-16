@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.130.0 - Try paired periods with worked inputs
+
+- Relationship shows the two Daeun pillars that were active together in each part of a verified comparison window. It does not pair decades by order or assume an unresolved direction.
+- The long Relationship example loads fictional chart and observation inputs for a six-transition comparison. It waits for explicit user actions.
+- The Date Selection guide can load its uncertain birth-Day example without selecting a birth time or automatically running the date review.
+
 ## 0.129.0 - Compare without choosing an unknown birth time
 
 - Timing keeps each feasible natal Day Stem fixed across an entire short Ilun comparison and shows separate Ten Gods for the occupied spans, without confirming a natal stem. Historical clock changes retain exact seconds when needed.
