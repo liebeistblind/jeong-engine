@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.148.0 - Explain checked and unchecked time in Date Selection
+
+- The same natal rule can be compared using its checked duration and an upper bound that includes unchecked time. Touching or overlapping bounds do not establish a longer match, and an excluded booking is not comparable.
+- Checked matches show their actual local intervals and supplying periods. Touching intervals with the same source are joined; a change of source or a gap stays visible. The duration is not a grade for the date.
+
 ## 0.147.0 - Keep verified Timing evidence when Daeun is unavailable
 
 - A longer question comparison can still show verified annual and monthly role evidence when the decade could not be checked. It neither implies daily coverage nor treats a missing decade as evidence of absence.
