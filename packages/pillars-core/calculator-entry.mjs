@@ -6658,6 +6658,7 @@ if(toolView==='date-selection'){
  const example=workedDateExample(location.search);
  if(example){
   const uncertainBirthDay=example.lesson==='date-comparison-uncertain-birth-day';
+  const uncertainWindow=example.lesson==='possible-birth-day-window';
   const seoulMinimum=example.lesson==='seoul-clock-minimum';
   const repeatedBoth=seoulMinimum||example.lesson==='repeated-window-choices';
   const scheduleOnly=repeatedBoth||example.lesson==='repeated-start-preview';
@@ -6672,9 +6673,11 @@ if(toolView==='date-selection'){
    plan.windowEnd.value=example.windowEnd;plan.fold.value=example.fold;plan.endFold.value=example.endFold;
    dateReviewZoneIsSeparate=true;
   }
+  if(uncertainWindow)plan.windowEnd.value=example.windowEnd;
   if(seoulMinimum)plan.minimumMinutes.value=String(example.minimumMinutes);
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
-  const cue=node('p',uncertainBirthDay?'Practice birth and dates are filled in, with the birth time explicitly unknown. Add the birth chart, then review the dates and compare the checked rules. ':
+  const cue=node('p',uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
+   uncertainBirthDay?'Practice birth and dates are filled in, with the birth time explicitly unknown. Add the birth chart, then review the dates and compare the checked rules. ':
    seoulMinimum?'Seoul practice window loaded without a birth chart. Review candidate dates to see which possible interval meets 30 minutes. Neither clock is selected. ':
    repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
    scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
