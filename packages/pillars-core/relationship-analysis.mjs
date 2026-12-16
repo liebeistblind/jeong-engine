@@ -814,12 +814,27 @@ function contextualRelationshipSolarCoverage(frame,focus){
    const {axis,aPosition,bPosition,left,right}=anchor;
    const levels=['seun','wolun'];
    const union={aOnly:0,bOnly:0,both:0,neither:0};
+   const alternate={a:{elapsedWithoutExact:0,elapsedWithExact:0,spans:[]},b:{elapsedWithoutExact:0,elapsedWithExact:0,spans:[]}};
    const events=frame.spans.map(({periods,startUtc,endExclusiveUtc,elapsedMs})=>{
     const origins={a:[],b:[]};
+    const nearby={a:[],b:[]};
     for(const level of levels){
      const period=periods[level];
-     if(relationshipPeriodContext(axis,aPosition,left,right,rule.id,period).status===exact)origins.a.push(level);
-     if(relationshipPeriodContext(axis,bPosition,right,left,rule.id,period).status===exact)origins.b.push(level);
+     for(const [side,position,birth,counterpart] of [['a',aPosition,left,right],['b',bPosition,right,left]]){
+      const cue=relationshipPeriodContext(axis,position,birth,counterpart,rule.id,period);
+      if(cue.status===exact)origins[side].push(level);
+      if(cue.status==='same-rule-different-sign')nearby[side].push({level,sign:cue.observed});
+     }
+    }
+    for(const side of ['a','b']){
+     const cues=nearby[side];if(!cues.length)continue;
+     const report=alternate[side],last=report.spans.at(-1);
+     const withExact=Boolean(origins[side].length);
+     report[withExact?'elapsedWithExact':'elapsedWithoutExact']+=elapsedMs;
+     if(last?.endExclusiveUtc===startUtc&&last.withExact===withExact&&
+        last.evidence.length===cues.length&&last.evidence.every((x,i)=>x.level===cues[i].level&&x.sign===cues[i].sign)){
+      last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=elapsedMs;
+     }else report.spans.push({startUtc,endExclusiveUtc,elapsedMs,withExact,evidence:cues});
     }
     const status=origins.a.length?(origins.b.length?'both':'aOnly'):(origins.b.length?'bOnly':'neither');
     union[status]+=elapsedMs;
@@ -835,7 +850,7 @@ function contextualRelationshipSolarCoverage(frame,focus){
      last.elapsedMs+=event.elapsedMs;
     }else sourceSpans.push({...event});
    }
-   return {axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},union,events,sourceSpans};
+   return {axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},union,events,sourceSpans,alternate};
   }));
   return {id:block.id,label:block.label,rows,unconfirmed:block.evidence.filter(x=>x.status==='unconfirmed').length};
  });

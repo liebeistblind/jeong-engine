@@ -5501,6 +5501,24 @@ function showContextualRelationshipElapsed(view){
    }
    sources.append(trace);line.append(sources);
   }
+  if(row.alternate?.a.spans.length||row.alternate?.b.spans.length){
+   const alternates=node('details');alternates.dataset.relationshipContextAlternateSigns='';
+   alternates.append(node('summary','Same rule with a different sign (UTC)'),
+    node('p','A different sign can match the rule without repeating the birth pair. These intervals are not extra time in the exact repeat totals.','marker-lens'));
+   const entries=node('ul');
+   for(const side of ['a','b'])for(const span of row.alternate[side].spans){
+    const label=node('li','Chart '+side.toUpperCase()+': '+span.evidence.map(e=>e.sign+' / '+(e.level==='seun'?'Seun (annual)':'Wolun (monthly)')).join('; '));
+    label.dataset.relationshipAlternateSide=side;label.dataset.exactOverlap=String(span.withExact);
+    label.dataset.elapsedMs=String(span.elapsedMs);
+    if(span.withExact)label.append(' (an exact match also appears in another checked layer)');
+    for(const [idx,utc] of [span.startUtc,span.endExclusiveUtc].entries()){
+     label.append(idx===0?' · ':' to before ');
+     const value=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));value.dateTime=utc;label.append(value);
+    }
+    entries.append(label);
+   }
+   alternates.append(entries);line.append(alternates);
+  }
   details.append(line);
  }
  return details;
