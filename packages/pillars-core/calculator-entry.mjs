@@ -3513,6 +3513,51 @@ function renderPersonalTimingCutovers(view,zone){
  return details;
 }
 
+function renderPersonalSolarPath(view,zone){
+ if(view?.status!=='checked')return null;
+ const details=node('details',null,'tg-trace');details.dataset.personalSolarPath='';
+ details.append(node('summary','Which solar months were active between these dates?'),
+  node('p','These are the occupied intervals between the two entered clocks in '+zone+'. At Ipchun the solar year and month can change together. This is not a forecast.','marker-lens'));
+ const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ const stamp=utc=>{const t=node('time',format.format(new Date(utc)));t.dateTime=utc;return t;};
+ const titles={seun:'Seun (solar year)',wolun:'Wolun (solar month)'};
+ const list=node('ol');
+ for(const span of view.spans){
+  const row=node('li');row.dataset.personalSolarPathSpan='';row.dataset.elapsedMs=String(span.elapsedMs);
+  row.append(stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc));
+  for(const level of ['seun','wolun']){
+   const label=node('p',titles[level]+': '+span.pillars[level]+'.','marker-lens');
+   label.dataset.solarPathLevel=level;
+   const {visible,principal}=span.roles[level];
+   if(visible&&principal){
+    const role=r=>{const a=node('a',r.label,'theory-link');a.href='ten-gods.html#'+r.id;return a;};
+    label.append(' Visible stem: ',role(visible),'; principal hidden stem: ',role(principal),'.');
+   }else label.append(' Ten God roles are not confirmed.');
+   row.append(label);
+  }
+  list.append(row);
+ }
+ details.append(list);
+ for(const event of view.events){
+  const edge=node('details',null,'tg-trace');edge.dataset.personalSolarPathEvent=event.changed.join(',');
+  const heading=node('summary',event.changed.includes('seun')?'Both solar periods change: ':'Only the solar month changes: ');
+  heading.append(stamp(event.utc));edge.append(heading);
+  if(event.utc===view.endUtc)edge.append(node('p','The incoming period starts at the later clock and does not occupy any time in this comparison.','marker-lens'));
+  for(const level of event.changed){
+   const caption=node('p',titles[level]+': '+event.before[level]+' to '+event.after[level],'marker-lens');
+   caption.dataset.solarPathTransition=level;
+   edge.append(caption,
+    renderOutlookTransition(event.transitions[level].outlook));
+  }
+  details.append(edge);
+ }
+ if(!view.events.length)details.append(node('p','The solar year and month both stay active for the whole interval.','marker-lens'));
+ const lesson=node('a','Work through several solar-month boundaries','theory-link');
+ lesson.href='wolun.html#occupied-solar-months';details.append(lesson);
+ return details;
+}
+
 function renderPersonalDaeunPath(view,zone){
  const details=node('details',null,'tg-trace');details.dataset.personalDaeunPath='';
  details.append(node('summary','Which modeled decades were active between these dates?'),
@@ -3812,6 +3857,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const backdrop=node('section',null,'hidden-card');backdrop.append(node('h4','What changed on the calendar?'),list,
     renderPersonalTimingCutovers(view.cutovers,baseline.zone));
    if(view.daeunPathBetween)backdrop.append(renderPersonalDaeunPath(view.daeunPathBetween,baseline.zone));
+   const solarPath=renderPersonalSolarPath(view.solarPathBetween,baseline.zone);
+   if(solarPath)backdrop.append(solarPath);
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
