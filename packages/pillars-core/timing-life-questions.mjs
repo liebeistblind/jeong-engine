@@ -19,7 +19,7 @@ export const LIFE_QUESTIONS=Object.freeze({
 });
 
 function checkedQuestionAt(level,layer,lens){
- const base={level,status:'period-unavailable',pillar:layer?.pillar?.pillar??null,leads:[],checks:[],anchor:null};
+ const base={level,status:'period-unavailable',pillar:layer?.pillar?.pillar??null,dayStem:null,checkedSlots:[],leads:[],checks:[],anchor:null};
  if(!layer?.pillar)return base;
  const trace=layer.roleTrace;
  const basis=layer.positions?.[lens.anchor]?.branch;
@@ -36,7 +36,7 @@ function checkedQuestionAt(level,layer,lens){
  const caution=Boolean(checks.length||anchor?.rules.some(row=>row.lane==='adjustment'));
  const supportive=Boolean(leads.length||anchor?.rules.some(row=>row.lane==='coordination'));
  const status=!anchor||rows.length<2?'partial':supportive&&caution?'mixed':supportive?'focus-evidence':caution?'checks-only':'no-focused-match';
- return {...base,status,leads,checks,anchor};
+ return {...base,status,dayStem:trace.dayStem,checkedSlots:rows.map(row=>row.slot),leads,checks,anchor};
 }
 
 /** Compare the current modes only; a selected reference decade is not used. */
@@ -53,4 +53,45 @@ export function lifeQuestionAtObservation(layers,activeDaeun,id){
  }
  return {profile:TIMING_LIFE_QUESTION_PROFILE,id,label:lens.label,byLevel,
   sharedOrigins:[...recurrent.values()].filter(row=>row.levels.size>1).map(row=>({...row,levels:[...row.levels]}))};
+}
+
+function compareQuestionSlot(before,after,slot){
+ const factor=(side)=>['leads','checks'].flatMap(lane=>side[lane].filter(row=>row.slot===slot).map(row=>({...row,lane})))[0]??null;
+ const earlier=factor(before),later=factor(after);
+ if(!before.checkedSlots.includes(slot)||!after.checkedSlots.includes(slot)||before.dayStem!==after.dayStem)
+  return {slot,status:'unresolved',before:earlier,after:later};
+ const status=!earlier&&!later?'no-focused-role':
+  !earlier?'appeared':!later?'ended':
+  earlier.factor!==later.factor||earlier.lane!==later.lane?'changed-factor':
+  earlier.roleId!==later.roleId||earlier.stem!==later.stem?'changed-role-basis':'retained-exact';
+ return {slot,status,before:earlier,after:later};
+}
+
+function compareQuestionBranches(first,second){
+ if(!first||!second||first.position!==second.position||first.natal!==second.natal)return {status:'unresolved',before:first,after:second};
+ const exact=(from,to)=>from.observed===to.observed;
+ const ids=side=>new Set(side.rules.map(rule=>rule.id));
+ const a=ids(first),b=ids(second);
+ const repeats=first.rules.filter(rule=>b.has(rule.id));
+ const continued=repeats.map(rule=>({...rule,match:exact(first,second)?'same-sign-and-rule':'same-rule-different-sign'}));
+ return {status:(!a.size&&!b.size)?'no-structural-match':
+  exact(first,second)&&a.size===b.size&&a.size===repeats.length?'retained-exact':'changed',
+  before:first,after:second,continued,onlyBefore:first.rules.filter(rule=>!b.has(rule.id)),onlyAfter:second.rules.filter(rule=>!a.has(rule.id))};
+}
+
+/** A narrative change requires both evidence slots at the same natal anchor
+ * to be observed. Missing or unsupported periods never become a loss. */
+export function compareLifeQuestions(first,second){
+ return first.flatMap(before=>{
+  const after=second.find(item=>item.id===before.id);
+  if(!after)return [];
+  const byLevel=before.byLevel.flatMap(a=>{
+   const b=after.byLevel.find(row=>row.level===a.level);
+   if(!b)return [];
+   return [{level:a.level,pillars:{before:a.pillar,after:b.pillar},
+    factors:['visible','principal'].map(slot=>compareQuestionSlot(a,b,slot)),
+    branch:compareQuestionBranches(a.anchor,b.anchor)}];
+  });
+  return [{id:before.id,label:before.label,byLevel}];
+ });
 }

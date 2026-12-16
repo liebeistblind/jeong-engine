@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compareRelationshipTimingObservations as compare} from './relationship-analysis.mjs';
+const zone='Asia/Seoul',a={birthDate:'1994-03-18',birthTime:'10:10',zone},b={birthDate:'1994-03-24',birthTime:'10:10',zone};
+const clock=date=>({date,time:'12:00',zone});
+const options={aPosition:'day',bPosition:'day',axis:'branch',ruleId:'six-clash',first:clock('2024-01-20'),second:clock('2024-03-06')};
+
+test('Dating and workplace questions interpret different actual rule anchors at the same observations',()=>{
+ const p=compare(a,b,{...options,contextLens:'partners'});
+ const w=compare(a,b,{...options,contextLens:'collaboration'});
+ const shared=p.questionProgression.blocks.find(x=>x.id==='shared-commitments').rows[0];
+ assert.deepEqual([shared.aPosition,shared.bPosition,shared.rule.id],['day','day','six-clash']);
+ const month=shared.levels.find(x=>x.level==='wolun');
+ assert.equal(month.b.status,'exact-appeared');
+ assert.equal(month.a.status,'no-exact-repeat');
+ assert.deepEqual(shared.levels.map(x=>x.level),['seun','wolun','ilun']);
+ const workplace=w.questionProgression.blocks.find(x=>x.id==='individual-role').rows[0];
+ assert.deepEqual([workplace.aPosition,workplace.bPosition,workplace.rule.id],['day','month','stem-clash']);
+ assert.equal(workplace.levels.find(x=>x.level==='wolun').a.status,'exact-appeared');
+ assert.deepEqual(p.layers,w.layers);
+});
+
+test('a missing birth anchor or skipped direction is not read as an ended return',()=>{
+ const r=compare(a,{...b,birthTime:''},{...options,contextLens:'partners',daeunDirections:{a:'reverse'}});
+ const focus=r.questionProgression.blocks;
+ assert.equal(focus.find(x=>x.id==='personal-space').unconfirmed,1);
+ const decade=focus[0].rows[0].levels.find(x=>x.level==='daeun');
+ assert.equal(decade.b.status,'withheld');
+ assert.equal(compare(a,b,options).questionProgression,null);
+});

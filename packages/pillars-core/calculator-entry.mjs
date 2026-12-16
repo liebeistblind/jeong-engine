@@ -2441,16 +2441,7 @@ function renderContextualRolePairs(view,caption='Read Ten Gods alongside structu
  return panel;
 }
 
-function renderLifeQuestions(questions){
- const panel=node('section',null,'hidden-card');panel.dataset.lifeQuestions='';
- panel.append(node('h3','Read the timing for a specific question'),
-  node('p','Choose the situation you want to examine. Each question selects different checked roles and birth positions; nothing here predicts an outcome.','marker-lens'));
- const select=node('select');select.setAttribute('aria-label','Life question');
- const blank=node('option','Choose a life question');blank.value='';select.append(blank);
- for(const row of questions){const option=node('option',row.label);option.value=row.id;select.append(option);}
- const label=node('label','Situation ');label.append(select);panel.append(label);
- const output=node('div');output.setAttribute('aria-live','polite');panel.append(output);
- const names={
+const lifeQuestionFactorNames={
   'support-available':'Support available','shared-pace':'Shared pace','pressure-or-boundaries':'Pressure or boundaries',
   'preparation':'Preparation','transferable-output':'Transferable work','new-requirements':'New requirements',
   'resources-for-transition':'Resources needed to make the change','clear-roles':'Clear roles','visible-contribution':'Visible contribution',
@@ -2459,6 +2450,66 @@ function renderLifeQuestions(questions){
   'training-constraints':'Training constraints','help-and-support':'Help and support','active-care':'Care you can provide',
   'expectations':'Expectations','overlapping-care':'Overlapping care responsibilities',
  };
+
+function renderLifeQuestionProgression(views){
+ const section=node('section',null,'hidden-card');section.dataset.lifeQuestionProgression='';
+ section.append(node('h4','What changed for your question?'),
+  node('p','Compare supporting roles and points to check at each period. A skipped or unresolved period cannot count as a loss.','marker-lens'));
+ const select=node('select');select.setAttribute('aria-label','Question to compare across dates');
+ const empty=node('option','Choose a question to compare');empty.value='';select.append(empty);
+ for(const view of views){const option=node('option',view.label);option.value=view.id;select.append(option);}
+ const output=node('div');output.setAttribute('aria-live','polite');section.append(select,output);
+ const summary={appeared:'Evidence appears',ended:'Evidence no longer matches',unresolved:'Not verified at both observations',
+  'changed-factor':'Relevant factor changes','changed-role-basis':'Same factor, different role or stem',
+  'retained-exact':'Same checked evidence','no-focused-role':'No matching role for this question at either observation'};
+ function describe(data){
+  if(!data)return 'no focused role';
+  return lifeQuestionFactorNames[data.factor]+' ('+data.role+' '+data.stem+', '+(data.lane==='checks'?'check':'support')+')';
+ }
+ select.addEventListener('change',()=>{
+  output.replaceChildren();
+  const view=views.find(row=>row.id===select.value);
+  if(!view)return;
+  output.append(node('h5',view.label));
+  for(const row of view.byLevel){
+   const block=node('section');block.dataset.lifeQuestionProgressionLevel=row.level;
+   block.append(node('h6',timingLabels[row.level]+': '+(row.pillars.before??'not verified')+' / '+(row.pillars.after??'not verified')));
+   const list=node('ul');
+   for(const item of row.factors){
+    if(item.status==='no-focused-role')continue;
+    const label=item.slot==='visible'?'Visible stem':'Principal hidden stem';
+    const line=node('li',label+': '+summary[item.status]+(item.status==='unresolved'?'.':'. First: '+describe(item.before)+'; later: '+describe(item.after)+'.'));
+    line.dataset.lifeQuestionProgressionSlot=item.slot;line.dataset.change=item.status;list.append(line);
+   }
+   if(list.childElementCount)block.append(list);
+   else block.append(node('p','No matching role at either observation in the checked slots.','marker-lens'));
+   if(row.branch.status==='unresolved')block.append(node('p','The selected birth branch cannot be compared at both observations.','marker-lens'));
+   else if(row.branch.onlyBefore.length||row.branch.onlyAfter.length||row.branch.continued.length){
+    const labels=list=>list.length?list.map(rule=>rule.label).join(', '):'none';
+    const line=node('p',positionName(row.branch.before.position)+' branch '+row.branch.before.natal+': matched '
+     +labels(row.branch.before.rules)+' first, '+labels(row.branch.after.rules)+' later.','marker-lens');
+    line.dataset.lifeQuestionProgressionBranch=row.branch.status;block.append(line);
+    if(row.branch.continued.some(rule=>rule.match==='same-rule-different-sign'))
+     block.append(node('p','A shared rule uses a different observed sign.','marker-lens'));
+   }
+   output.append(block);
+  }
+ });
+ return section;
+}
+
+function renderLifeQuestions(questions){
+ const panel=node('section',null,'hidden-card');panel.dataset.lifeQuestions='';
+ panel.append(node('h3','Read the timing for a specific question'),
+  node('p','Choose the situation you want to examine. Each question selects different checked roles and birth positions; nothing here predicts an outcome.','marker-lens'));
+ const example=node('a','See one chart read for different questions','theory-link');
+ example.href='wolun.html#questions-and-evidence';panel.append(example);
+ const select=node('select');select.setAttribute('aria-label','Life question');
+ const blank=node('option','Choose a life question');blank.value='';select.append(blank);
+ for(const row of questions){const option=node('option',row.label);option.value=row.id;select.append(option);}
+ const label=node('label','Situation ');label.append(select);panel.append(label);
+ const output=node('div');output.setAttribute('aria-live','polite');panel.append(output);
+
  const states={
   'period-unavailable':'Running period not verified.','birth-day-stem-unresolved':'The birth Day Stem is not confirmed; roles are not inferred.',
   partial:'Part of the selected evidence is missing.',mixed:'A relevant factor and a separate point to check are both present.',
@@ -2479,7 +2530,7 @@ function renderLifeQuestions(questions){
     if(!row[key].length)continue;
     const list=node('ul');
     for(const entry of row[key]){
-     const item=node('li',names[entry.factor]+': ');item.dataset.lifeQuestionFactor=entry.factor;
+     const item=node('li',lifeQuestionFactorNames[entry.factor]+': ');item.dataset.lifeQuestionFactor=entry.factor;
      item.append(link(entry.role,'ten-gods.html',entry.roleId),' ('+(entry.slot==='visible'?'visible stem':'principal hidden stem')+' '+entry.stem+').');
      list.append(item);
     }
@@ -3969,7 +4020,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
-   results.append(backdrop);
+   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
@@ -5285,7 +5336,41 @@ function showRelationshipSolarIntervals(view,zone){
  return details;
 }
 
-function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections,practice=null){
+function showRelationshipQuestionProgression(view){
+ if(!view||view.status==='clock-disagrees')return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.relationshipQuestionProgression=view.lens;
+ panel.append(node('summary','What changes for this relationship context?'),
+  node('p','Each chart is checked against its own birth sign. An exact repeat means the same signs and rule at the chosen observation, not a change in the relationship.','marker-lens'));
+ const states={'exact-ended':'exact repeat no longer appears','exact-appeared':'exact repeat now appears',
+  'exact-retained':'exact repeat at both observations','different-sign-evidence':'the same rule involves a different sign',
+  'no-exact-repeat':'no exact repeat at either checked observation',withheld:'not checked at both observations'};
+ for(const block of view.blocks){
+  const section=node('section');section.dataset.relationshipQuestionTimingBlock=block.id;
+  section.append(node('h5',block.label));
+  if(block.unconfirmed)section.append(node('p','Some position pairs could not be checked because a birth sign was not confirmed.','marker-lens'));
+  if(!block.rows.length&&!block.unconfirmed)section.append(node('p','No confirmed structural rule in the time-independent comparison for these positions.','marker-lens'));
+  for(const row of block.rows){
+   const line=node('p','Chart A '+positionName(row.aPosition)+' '+row.left+' with Chart B '+positionName(row.bPosition)+' '+row.right+': ','marker-lens');
+   const source=node('a',row.rule.label,'theory-link');source.href='natal-interactions.html#'+row.rule.id;line.append(source);section.append(line);
+   const evidence=node('ul');
+   for(const level of row.levels){
+    const item=node('li',timingLabels[level.level]+': ');item.dataset.relationshipQuestionTimingLevel=level.level;
+    for(const [person,caption] of [['a','Chart A'],['b','Chart B']]){
+     const side=level[person],detail=node('span',caption+' '+states[side.status]+
+      (side.status==='withheld'?'.':' ('+side.first.observed+' to '+side.second.observed+').'));
+     detail.dataset.relationshipQuestionTimingSide=person;detail.dataset.change=side.status;
+     item.append(detail,person==='a'?' ':'');
+    }
+    evidence.append(item);
+   }
+   section.append(evidence);
+  }
+  panel.append(section);
+ }
+ return panel;
+}
+
+function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections,practice=null,contextLens=null){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
   node('p','Keep both birth charts, the chosen rule and the shared time zone. Compare one person’s evidence only against that same person’s evidence at the first observation.','marker-lens'));
@@ -5310,7 +5395,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
   event.preventDefault();status.textContent='';results.replaceChildren();
   try{
    const next={date:date.value,time:time.value,fold:fold.value,zone:first.zone};
-   const view=compareRelationshipTimingObservations(birthA,birthB,{...cue,first,second:next,daeunDirections});
+   const view=compareRelationshipTimingObservations(birthA,birthB,{...cue,first,second:next,daeunDirections,contextLens});
    status.textContent='Compared '+first.date+' with '+next.date+' in '+first.zone+'. The natal comparison is unchanged.';
    const readings={unchanged:'Same checked evidence',withheld:'Period not available at both times',
     'exact-match-ended':'Exact other-chart sign match no longer appears',
@@ -5326,6 +5411,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(boundaries)results.append(boundaries);
    const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone);
    if(solar)results.append(solar);
+   const contextual=showRelationshipQuestionProgression(view.questionProgression);
+   if(contextual)results.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
     card.dataset.relationshipExactChange=layer.exactBothSides.scope;card.append(node('h4',timingLabels[level]));
@@ -5358,7 +5445,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
  return details;
 }
 
-function showRelationshipTiming(pairs,birthA,birthB){
+function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  const cues=pairs.flatMap(pair=>['stem','branch'].flatMap(axis=>pair[axis].structural.map(rule=>({
   aPosition:pair.aPosition,bPosition:pair.bPosition,axis,ruleId:rule.id,label:rule.label,
   left:pair[axis].left,right:pair[axis].right,
@@ -5496,7 +5583,7 @@ function showRelationshipTiming(pairs,birthA,birthB){
     results.append(card);
    }
    const pairedRoles=showRelationshipObservedRolesBetweenPeople(result.roleBetweenPeople);if(pairedRoles)results.append(pairedRoles);
-   results.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice));
+   results.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice,contextLens));
   }catch(error){status.textContent=error.message;}
  });
  return scope;
@@ -5689,7 +5776,7 @@ relationshipForm.addEventListener('submit',event=>{
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
    relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b}),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection));
-   const observation=showRelationshipTiming(r.pairs,a,b);if(observation)relationshipResults.append(observation);
+   const observation=showRelationshipTiming(r.pairs,a,b,raw.lens);if(observation)relationshipResults.append(observation);
    relationshipResults.append(evidence);
   }
   evidence.append(showRelationshipTemperature(r.temperature,a,b,r.pairs),node('h3','Day Stem roles in both directions'));

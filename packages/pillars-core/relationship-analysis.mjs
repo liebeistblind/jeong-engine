@@ -834,10 +834,48 @@ function observedRelationshipSolarIntervals(first,second,{cue,cross}){
  return {...frame,spans,events,checkedMs,totals};
 }
 
+/** Revisit the selected relationship question, not just the manually
+ * selected example cue. Separate each person's natal sign and running decade. */
+function relationshipQuestionProgression(lens,before,after,prepared,original){
+ if(lens==null)return null;
+ const focus=relationshipQuestionEvidence(prepared.analysis.pairs,lens);
+ const endpoints=[before,after].map((frame,i)=>{
+  const o=frame.observation;
+  const shared=timingAt({date:original[i].date,time:original[i].time??'',zone:o.zone,dayRule:o.dayRule,
+   fold:original[i].fold??'',allowPartialSolarRange:true});
+  if(shared.observationUtc!==o.utc)return null;
+  const decades=prepared.daeunDirections?prepared.getDecades():null;
+  const personal=decades?{a:decades.a.at(o.utc),b:decades.b.at(o.utc)}:null;
+  return {shared,personal};
+ });
+ if(endpoints.some(x=>!x))return {lens,blocks:[],status:'clock-disagrees'};
+ const exact='same-sign-and-rule',similar='same-rule-different-sign';
+ const blocks=focus.blocks.map(block=>{
+  const rows=block.evidence.flatMap(item=>item.rules.flatMap(rule=>{
+   const {axis,aPosition,bPosition,left,right}=item;
+   const levels=(prepared.daeunDirections?observationScales:['seun','wolun','ilun']).map(level=>{
+    const periodFor=(end,person)=>level==='daeun'?(end.personal?.[person]?.status==='active'?end.personal[person]:null):end.shared[level];
+    const sides=Object.fromEntries(['a','b'].map(person=>{
+     const [position,natal,other]=person==='a'?[aPosition,left,right]:[bPosition,right,left];
+     const [first,second]=endpoints.map(end=>relationshipPeriodContext(axis,position,natal,other,rule.id,periodFor(end,person)));
+     const status=[first,second].some(row=>row.status==='period-unavailable')?'withheld':
+      first.status===exact&&second.status!==exact?'exact-ended':first.status!==exact&&second.status===exact?'exact-appeared':
+      first.status===exact?'exact-retained':first.status===similar||second.status===similar?'different-sign-evidence':'no-exact-repeat';
+     return [person,{status,first,second}];
+    }));
+    return {level,...sides};
+   });
+   return [{axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},levels}];
+  }));
+  return {id:block.id,label:block.label,rows,unconfirmed:block.evidence.filter(x=>x.status==='unconfirmed').length};
+ });
+ return {lens,blocks,status:blocks.some(block=>block.rows.length)?'checked':'no-confirmed-focus-rule'};
+}
+
 export const RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE='jeong-relationship-observation-comparison@1';
 
 /** Keep each side attached to its own confirmed position across two shared clocks. */
-export function compareRelationshipTimingObservations(birthA,birthB,{first,second,...cue}={}){
+export function compareRelationshipTimingObservations(birthA,birthB,{first,second,contextLens=null,...cue}={}){
  const prepared=prepareRelationshipTiming(birthA,birthB,cue);
  const a=evaluateRelationshipTiming(prepared,first);
  const profile=RELATIONSHIP_OBSERVATION_COMPARISON_PROFILE;
@@ -880,5 +918,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   const path=compareRelationshipDaeunBoundaries(layers.daeun.periods.before,layers.daeun.periods.after,a.observation.utc,b.observation.utc,models);
   daeunBoundaries=withSharedDaeunCueEvidence(path,prepared,models);
  }
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals:observedRelationshipSolarIntervals(a,b,prepared),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals:observedRelationshipSolarIntervals(a,b,prepared),questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
