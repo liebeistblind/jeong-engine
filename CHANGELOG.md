@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.136.0 - Read the time that was actually checked
+
+- Timing shows an active Daeun that spans both observations, or the two occupied spans on either side of one verified boundary. It does not create an elapsed span for an identical observation time.
+- Naming compares sound and chosen meaning for the same name part on one feasible birth chart at a time, with any alternate pronunciation kept separate.
+- Relationship describes how long the exact selected pairing reappears for both charts, for one chart, or for neither, counting only time with two verified active decades.
+
 ## 0.135.0 - Compare what stays in place
 
 - Date Selection compares how long a rule is present in each scheduled window for the same feasible natal day branch. It keeps competing birth possibilities separate and leaves an incomplete window unmeasured.
