@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.137.0 - Follow the solar months between observations
+
+- Timing verifies every occupied solar-month interval between two entered observation clocks. It shows Seun and Wolun separately, with their Ten God evidence when known, and records a joint change at Ipchun once.
+- Date Selection can load the evening example with both starts and finishes and an unknown birth time. The guide explains why a booked finish contributes no elapsed time to the incoming day, even when Timing reads that day at the observation instant.
+
 ## 0.136.0 - Read the time that was actually checked
 
 - Timing shows an active Daeun that spans both observations, or the two occupied spans on either side of one verified boundary. It does not create an elapsed span for an identical observation time.
