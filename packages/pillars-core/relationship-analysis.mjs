@@ -805,7 +805,37 @@ function withSharedDaeunCueEvidence(view,{cue,cross},models){
 
 /** Distinguish evidence seen together in elapsed time from the two exact
  * endpoints, and do not sum the year and month as independent time. */
-function observedRelationshipSolarIntervals(first,second,{cue,cross}){
+/** Use the one already checked interval for all confirmed pairs selected by
+ * the context. Across scales, an exact pair's overlapped time counts once. */
+function contextualRelationshipSolarCoverage(frame,focus){
+ const exact='same-sign-and-rule';
+ const blocks=focus.blocks.map(block=>{
+  const rows=block.evidence.flatMap(anchor=>anchor.rules.map(rule=>{
+   const {axis,aPosition,bPosition,left,right}=anchor;
+   const levels=['seun','wolun'];
+   const union={aOnly:0,bOnly:0,both:0,neither:0};
+   const events=frame.spans.map(({periods,startUtc,endExclusiveUtc,elapsedMs})=>{
+    const origins={a:[],b:[]};
+    for(const level of levels){
+     const period=periods[level];
+     if(relationshipPeriodContext(axis,aPosition,left,right,rule.id,period).status===exact)origins.a.push(level);
+     if(relationshipPeriodContext(axis,bPosition,right,left,rule.id,period).status===exact)origins.b.push(level);
+    }
+    const status=origins.a.length?(origins.b.length?'both':'aOnly'):(origins.b.length?'bOnly':'neither');
+    union[status]+=elapsedMs;
+    return {startUtc,endExclusiveUtc,elapsedMs,status,origins};
+   });
+   return {axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},union,events};
+  }));
+  return {id:block.id,label:block.label,rows,unconfirmed:block.evidence.filter(x=>x.status==='unconfirmed').length};
+ });
+ return {
+  lens:focus.lens,profile:focus.profile,blocks,
+  status:blocks.some(block=>block.rows.length)?'checked':'no-confirmed-focus-rule',
+ };
+}
+
+function observedRelationshipSolarIntervals(first,second,{cue,cross,analysis},lens=null){
  const levels=['seun','wolun'];
  const endpoint=frame=>Object.fromEntries(levels.map(level=>[level,frame.layers[level].pillar]));
  const frame=checkedSolarInterval(solarTimingAtInstant,{
@@ -834,7 +864,8 @@ function observedRelationshipSolarIntervals(first,second,{cue,cross}){
  }
  const events=frame.events.map(({utc,changed})=>({utc,changed}));
  const checkedMs=spans.reduce((ms,span)=>ms+span.elapsedMs,0);
- return {...frame,spans,events,checkedMs,totals};
+ const context=lens==null?null:contextualRelationshipSolarCoverage(frame,relationshipQuestionEvidence(analysis.pairs,lens));
+ return {...frame,spans,events,checkedMs,totals,...(context?{context}:{})};
 }
 
 /** Revisit the selected relationship question, not just the manually
@@ -921,5 +952,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   const path=compareRelationshipDaeunBoundaries(layers.daeun.periods.before,layers.daeun.periods.after,a.observation.utc,b.observation.utc,models);
   daeunBoundaries=withSharedDaeunCueEvidence(path,prepared,models);
  }
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals:observedRelationshipSolarIntervals(a,b,prepared),questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals:observedRelationshipSolarIntervals(a,b,prepared,contextLens),questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

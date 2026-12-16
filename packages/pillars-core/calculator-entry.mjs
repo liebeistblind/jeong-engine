@@ -5408,7 +5408,28 @@ function showRelationshipSolarIntervals(view,zone){
  return details;
 }
 
-function showRelationshipQuestionProgression(view){
+function showContextualRelationshipElapsed(view){
+ if(!view||view.status!=='checked')return null;
+ const details=node('details',null,'hidden-card');details.dataset.relationshipContextElapsed=view.lens;
+ const text=(ms)=>{const hours=Math.floor(ms/3600000),days=Math.floor(hours/24),remainder=hours%24;
+  return (days?days+'d ':'')+(remainder?remainder+'h ':'' )+(Math.floor(ms/60000)%60)+'m';};
+ details.append(node('summary','Exact repeats between these observations'),
+  node('p','For each checked birth pair, elapsed time counts once when the same signs and rule recur in both Seun and Wolun. The rows can overlap and are not a measure of the relationship.','marker-lens'));
+ for(const block of view.blocks)for(const row of block.rows){
+  const line=node('section');line.dataset.relationshipContextElapsedRule=row.rule.id;
+  const caption=node('p','Chart A '+positionName(row.aPosition)+' '+row.left+' with Chart B '+positionName(row.bPosition)+' '+row.right+': ');
+  const link=node('a',row.rule.label,'theory-link');link.href='natal-interactions.html#'+row.rule.id;caption.append(link);line.append(caption);
+  const lengths=node('ul');
+  for(const [id,label] of [['aOnly','Chart A only'],['bOnly','Chart B only'],['both','Both charts'],['neither','No exact repeat']]){
+   const elapsed=row.union[id];if(!elapsed)continue;
+   const one=node('li',label+': '+text(elapsed));one.dataset.relationshipContextElapsedSide=id;one.dataset.elapsedMs=String(elapsed);lengths.append(one);
+  }
+  line.append(lengths);details.append(line);
+ }
+ return details;
+}
+
+function showRelationshipQuestionProgression(view,elapsed=null){
  if(!view||view.status==='clock-disagrees')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipQuestionProgression=view.lens;
  panel.append(node('summary','What changes for this relationship context?'),
@@ -5439,6 +5460,8 @@ function showRelationshipQuestionProgression(view){
   }
   panel.append(section);
  }
+ const time=showContextualRelationshipElapsed(elapsed);
+ if(time)panel.append(time);
  return panel;
 }
 
@@ -5483,7 +5506,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(boundaries)results.append(boundaries);
    const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone);
    if(solar)results.append(solar);
-   const contextual=showRelationshipQuestionProgression(view.questionProgression);
+   const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context);
    if(contextual)results.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
