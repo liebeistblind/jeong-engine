@@ -855,8 +855,9 @@ function verifiedDaeunPathBetween({reading,direction},first,second){
 
 /** Intersect verified UTC paths. A solar cutover does not create a Daeun
  * change; a decade cutover does not create a new solar period. */
-function jointLongTimingPath(daeun,solar){
- if(!daeun?.boundaries.length||solar?.status!=='checked'||daeun.startUtc!==solar.startUtc||daeun.endUtc!==solar.endUtc)return null;
+function jointLongTimingPath(daeun,solar,{includeHeld=false}={}){
+ if(!daeun||(!includeHeld&&!daeun.boundaries.length)||solar?.status!=='checked'||
+  daeun.startUtc!==solar.startUtc||daeun.endUtc!==solar.endUtc)return null;
  const spans=[],events=[];
  let i=0,j=0;
  while(i<daeun.spans.length&&j<solar.spans.length){
@@ -882,6 +883,39 @@ function jointLongTimingPath(daeun,solar){
   events.push({utc,levels,terminal:!after});
  }
  return {startUtc:daeun.startUtc,endUtc:daeun.endUtc,spans,events};
+}
+
+/** Align a short, verified Ilun path to the actual running long periods.
+ * The numbered Daeun study reference is not calendar coverage. */
+function jointPersonalTimingPath(daeun,solar,ilun){
+ if(ilun?.status!=='checked'||!ilun.events.length||
+  (!daeun?.boundaries.length&&!solar?.events?.length))return null;
+ const longer=jointLongTimingPath(daeun,solar,{includeHeld:true});
+ if(!longer||longer.startUtc!==ilun.startUtc||longer.endUtc!==ilun.endUtc)return null;
+ const daily=ilun.occupied.segments,spans=[];
+ let i=0,j=0;
+ while(i<longer.spans.length&&j<daily.length){
+  const long=longer.spans[i],day=daily[j];
+  const finishLong=Date.parse(long.endExclusiveUtc),finishDay=Date.parse(day.endExclusiveUtc);
+  const from=Math.max(Date.parse(long.startUtc),Date.parse(day.startUtc)),to=Math.min(finishLong,finishDay);
+  if(!(to>from))return null;
+  spans.push({...long,startUtc:new Date(from).toISOString(),endExclusiveUtc:new Date(to).toISOString(),elapsedMs:to-from,
+   ilun:day.pillar,roles:{...long.roles,ilun:{dayStem:ilun.occupied.dayStem,visible:day.visible,principal:day.principal}}});
+  if(finishLong<=finishDay)i++;
+  if(finishDay<=finishLong)j++;
+ }
+ if(i!==longer.spans.length||j!==daily.length||spans[0]?.startUtc!==longer.startUtc||
+  spans.at(-1)?.endExclusiveUtc!==longer.endUtc||
+  spans.some((row,index)=>index>0&&row.startUtc!==spans[index-1].endExclusiveUtc))return null;
+ const changes=new Map(longer.events.map(({utc,levels})=>[utc,[...levels]]));
+ for(const {utc} of ilun.events)changes.set(utc,[...(changes.get(utc)??[]),'ilun']);
+ const events=[];
+ for(const [utc,levels] of [...changes].sort(([a],[b])=>Date.parse(a)-Date.parse(b))){
+  const before=spans.find(span=>span.endExclusiveUtc===utc),after=spans.find(span=>span.startUtc===utc);
+  if(!before||(!after&&utc!==longer.endUtc))return null;
+  events.push({utc,levels,terminal:!after});
+ }
+ return {startUtc:longer.startUtc,endUtc:longer.endUtc,spans,events};
 }
 
 function personalStructuralChanges(first,second){
@@ -1018,10 +1052,11 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  });
  const daeunPathBetween=verifiedDaeunPathBetween(prepared,a,b);
  const solarPathBetween=checkedSolarPathBetween(prepared,a,b);
+ const ilunBetween=checkedIlunChangesBetween(prepared,a,b);
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
-  ilunBetween:checkedIlunChangesBetween(prepared,a,b),
+  ilunBetween,jointPersonalPath:jointPersonalTimingPath(daeunPathBetween,solarPathBetween,ilunBetween),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }

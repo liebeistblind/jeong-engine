@@ -15,10 +15,12 @@ function namingPhaseClockCoverage(input,known){
   return {...base,status:'withheld',reason:charts.length?'confirmed-signs-disagree':'no-supported-clock'};
  const checked=charts.map(record=>{
   const basics=natalBasicsFor({pillars:record});
+  const rosters=basics.map(({position,branch})=>({position,branch:branch.branch,stems:hiddenStemsFor(branch.branch)}));
   return {
    chart:Object.fromEntries(basics.map(({position,pillar})=>[position,pillar.pillar])),
    visible:new Set(basics.flatMap(({stem,branch})=>[stem.element,branch.element])),
-   hidden:new Set(basics.flatMap(({branch})=>hiddenStemsFor(branch.branch).map(stem=>stem.element))),
+   hidden:new Set(rosters.flatMap(({stems})=>stems.map(stem=>stem.element))),
+   basics,rosters,
   };
  });
  const stateAt=(row,phase)=>row.visible.has(phase)?'visible':row.hidden.has(phase)?'hidden-only':'not-found';
@@ -26,7 +28,20 @@ function namingPhaseClockCoverage(input,known){
  for(const row of checked){
   const states=Object.fromEntries(phases.map(phase=>[phase,stateAt(row,phase)]));
   const key=JSON.stringify(states);
-  if(!vectors.has(key))vectors.set(key,{states,example:row.chart});
+  if(!vectors.has(key)){
+   // Keep locations from the representative chart itself. A different
+   // feasible chart with the same state vector does not supply its signs.
+   const locations=Object.fromEntries(phases.map(phase=>{
+    const state=states[phase];
+    const slots=state==='visible'?row.basics.flatMap(({position,stem,branch})=>[
+     ...(stem.element===phase?[{position,axis:'stem',sign:stem.stem}]:[]),
+     ...(branch.element===phase?[{position,axis:'branch',sign:branch.branch}]:[]),
+    ]):state==='hidden-only'?row.rosters.flatMap(({position,branch,stems})=>stems.filter(stem=>stem.element===phase)
+     .map(({stem,role})=>({position,axis:'hidden',sign:stem,branch,role}))):[];
+    return [phase,slots];
+   }));
+   vectors.set(key,{states,example:row.chart,locations});
+  }
  }
  const byPhase=Object.fromEntries(phases.map(phase=>{
   const groups=new Map();
@@ -221,10 +236,11 @@ export function namingPartClockContrast(view,alternateRows=null){
   channels.flatMap(({kind,checked})=>checked.flatMap(({phase:sound,syllables})=>{
    if(sound===meaning||![sound,meaning].some(phase=>coverage.byPhase[phase]?.length>1))return [];
    const pairs=new Map();
-   for(const {states,example} of coverage.vectors){
+   for(const {states,example,locations} of coverage.vectors){
     const a=states[sound],b=states[meaning];
     const key=JSON.stringify([a,b]);
-    if(!pairs.has(key))pairs.set(key,{sound:a,meaning:b,example});
+    if(!pairs.has(key))pairs.set(key,{sound:a,meaning:b,example,
+     soundLocations:locations?.[sound]??[],meaningLocations:locations?.[meaning]??[]});
    }
    const records=[...pairs.values()];
    return [{part,kind,sound,meaning,syllables,records,

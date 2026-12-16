@@ -3635,29 +3635,32 @@ function renderPersonalTimingCutovers(view,zone){
  return details;
 }
 
-function renderJointLongTimingPath(view,zone){
+function renderJointLongTimingPath(view,zone,{includeDay=false}={}){
  if(!view)return null;
- const box=node('details',null,'tg-trace');box.dataset.jointLongTimingPath='';
- box.append(node('summary','Which longer periods were active at the same time?'),
-  node('p','These rows align three independently checked calendars. A changed month does not mean the decade or year changed.','marker-lens'));
+ const kind=includeDay?'jointPersonalTiming':'jointLongTiming';
+ const box=node('details',null,'tg-trace');box.dataset[kind+'Path']='';
+ box.append(node('summary',includeDay?'How do the four periods fit together?':'Which longer periods were active at the same time?'),
+  node('p',includeDay?'These rows align the actual decade, solar year, solar month and civil day. A cutover changes only the levels marked at that time.':
+   'These rows align three independently checked calendars. A changed month does not mean the decade or year changed.','marker-lens'));
  const utc=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
   hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
  const stamp=v=>{const t=node('time',utc.format(new Date(v)));t.dateTime=v;return t;};
- const names={daeun:'Daeun',seun:'Seun',wolun:'Wolun'};
+ const names={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
  const byInstant=new Map(view.events.map(e=>[e.utc,e]));
  const label=e=>e.levels.map(level=>names[level]).join(' and ');
  const list=node('ol');
  for(const span of view.spans){
-  const row=node('li');row.dataset.jointLongTimingSpan='';row.dataset.elapsedMs=String(span.elapsedMs);
+  const row=node('li');row.dataset[kind+'Span']='';row.dataset.elapsedMs=String(span.elapsedMs);
   const time=node('p');time.append(stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc));row.append(time);
   const event=byInstant.get(span.startUtc);
   if(event){const note=node('p','Changed here: '+label(event)+'.','marker-lens');
-   note.dataset.jointLongTimingChange=event.levels.join(',');row.append(note);}
-  const state=node('p','Daeun '+span.daeun.order+' '+span.daeun.pillar+'; Seun '+span.seun+'; Wolun '+span.wolun+'.','marker-lens');
-  state.dataset.jointLongTimingPillars='';row.append(state);
-  const basis=node('details');basis.append(node('summary','Check the roles for these three periods'));
+   note.dataset[kind+'Change']=event.levels.join(',');row.append(note);}
+  const state=node('p','Daeun '+span.daeun.order+' '+span.daeun.pillar+'; Seun '+span.seun+'; Wolun '+span.wolun+
+   (includeDay?'; Ilun '+span.ilun:'')+'.','marker-lens');
+  state.dataset[kind+'Pillars']='';row.append(state);
+  const basis=node('details');basis.append(node('summary',includeDay?'Check the roles for these four periods':'Check the roles for these three periods'));
   for(const [key,roles] of Object.entries(span.roles)){
-   const proof=node('p',names[key]+': ','marker-lens');proof.dataset.jointLongTimingBasis=key;
+   const proof=node('p',names[key]+': ','marker-lens');proof.dataset[kind+'Basis']=key;
    if(roles.visible&&roles.principal){
     const role=r=>{const a=node('a',r.label,'theory-link');a.href='ten-gods.html#'+r.id;return a;};
     proof.append('visible ',role(roles.visible),'; principal hidden ',role(roles.principal),'.');
@@ -3669,15 +3672,33 @@ function renderJointLongTimingPath(view,zone){
  box.append(list);
  const terminal=view.events.find(e=>e.terminal);
  if(terminal){
-  const note=node('p',label(terminal)+' changes at the later observation. No elapsed time is assigned to the incoming period there.','marker-lens');
-  note.dataset.jointLongTimingTerminal='';box.append(note);
+  const note=node('p',label(terminal)+(terminal.levels.length===1?' changes':' change')+
+   ' at the later observation. No elapsed time is assigned to the incoming period there.','marker-lens');
+  note.dataset[kind+'Terminal']='';box.append(note);
  }
- const guide=node('a','See the month and decade change on different dates','theory-link');
- guide.href='wolun.html#joint-longer-periods';box.append(guide);return box;
+ const guide=node('a',includeDay?'See a worked comparison across four periods':'See the month and decade change on different dates','theory-link');
+ guide.href=includeDay?'ilun.html#four-periods-together':'wolun.html#joint-longer-periods';box.append(guide);return box;
 }
 
 function renderPersonalSolarPath(view,zone){
- if(view?.status!=='checked')return null;
+ if(!view)return null;
+ if(view.status==='withheld'){
+  const explanations={
+   'observation-time-not-entered':'A blank time uses local noon for that endpoint. Enter both times to follow the solar year and month between them.',
+   'no-elapsed-time':'Both observations are at the same instant. There is no elapsed solar interval to show.',
+   'span-too-long':'The solar timeline checks up to '+view.maxDays+' elapsed days. Shorten the interval to see its year and month changes.',
+   'solar-period-out-of-range':'The intervening solar timeline is outside the supported year or month range.',
+   'observation-evidence-disagrees':'The solar calendar and the endpoint evidence did not agree. No intervening timeline is shown.',
+   'interval-evidence-disagrees':'Not all intervening solar periods could be verified. No timeline is shown.',
+  };
+  const text=explanations[view.reason];
+  if(!text)return null;
+  const notice=node('p',text+' ','marker-lens');notice.dataset.solarPathWithheld=view.reason;
+  const help=node('a','Solar timeline limits and example','theory-link');
+  help.href='wolun.html#occupied-solar-months';notice.append(help);
+  return notice;
+ }
+ if(view.status!=='checked')return null;
  const details=node('details',null,'tg-trace');details.dataset.personalSolarPath='';
  details.append(node('summary','Which solar months were active between these dates?'),
   node('p','These are the occupied intervals between the two entered clocks in '+zone+'. At Ipchun the solar year and month can change together. This is not a forecast.','marker-lens'));
@@ -4022,8 +4043,10 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(view.daeunPathBetween)backdrop.append(renderPersonalDaeunPath(view.daeunPathBetween,baseline.zone));
    const solarPath=renderPersonalSolarPath(view.solarPathBetween,baseline.zone);
    if(solarPath)backdrop.append(solarPath);
-   const jointLongPath=renderJointLongTimingPath(view.jointLongPath,baseline.zone);
-   if(jointLongPath)backdrop.append(jointLongPath);
+   const jointPath=view.jointPersonalPath?
+    renderJointLongTimingPath(view.jointPersonalPath,baseline.zone,{includeDay:true}):
+    renderJointLongTimingPath(view.jointLongPath,baseline.zone);
+   if(jointPath)backdrop.append(jointPath);
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
@@ -7053,6 +7076,7 @@ if(toolView==='timing'){
   const dailyContext=example.lesson==='ilun-context-cutoff';
   const conditionalIlun=example.lesson==='conditional-ilun-spans';
   const decadePath=example.lesson==='between-observed-decades';
+  const fourPeriods=example.lesson==='four-periods-together';
   const paired=!!example.comparisonDate;
   const cue=node('p',unknownHour?'Practice chart loaded with birth time blank. Compare timing layers, then open the Ilun examples for possible counts. ':
    unknownDaeun?'Practice chart loaded with birth time blank and Forward period 2 as a reference. Compare timing layers, then check which Daeun could apply. ':
@@ -7060,6 +7084,7 @@ if(toolView==='timing'){
    ipchun?'Practice chart and UTC observation loaded. Compare timing layers, then open the next boundary or the one just entered. ':
    dailyContext?'Practice chart loaded with Forward direction and no reference period. Compare timing layers, then open the next cutoff under How the day changes. ':
    conditionalIlun?'Practice observations cross the Late Rat boundary. Calculate the timing chart, compare both clocks, then open Day-pillar changes inside the comparison. ':
+   fourPeriods?'Practice birth and two observations loaded. Calculate the chart, compare both clocks, then open How do the four periods fit together? ':
    decadePath?'Practice birth and two observations loaded. Calculate the chart, compare both clocks, then open Which modeled decades were active between these dates? ':
    example.explicitUnknownTime?'Practice chart loaded with the birth time unknown. Compare timing layers, then compare the two dates to see whether one birth chart supports both. ':
    paired?'Practice chart and first observation loaded. Compare timing layers, then open the later-date comparison. ':
@@ -7070,7 +7095,7 @@ if(toolView==='timing'){
   const lesson=node('a',paired?'Return to the two-date example':trio?'Return to the solar group example':clock?'Return to the clock-change example':
    unknownHour?'Return to the possible-count example':unknownDaeun?'Return to the possible-period example':
    dailyContext?'Return to the context comparison':pairCutoff?'Return to the Midnight pairing example':ipchun?'Return to the Ipchun outlook example':dailyEcho?'Return to the daily rule comparison':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
-  lesson.href=conditionalIlun?'ilun.html#conditional-ilun-spans':decadePath?'daeun.html#between-observed-decades':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
+  lesson.href=conditionalIlun?'ilun.html#conditional-ilun-spans':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
    unknownHour?'ilun.html#same-total-unknown-hour':unknownDaeun?'daeun.html#unknown-clock-observation':
    dailyContext?'ilun.html#structural-context-contrast':pairCutoff?'ilun.html#midnight-pair-cutoff':ipchun?'seun.html#ipchun-outlook':dailyEcho?'ilun.html#daily-exact-or-similar':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);

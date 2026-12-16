@@ -48,6 +48,11 @@ const pairedPersonalTiming=(birthDate,birthTime,dayRule,lesson='compare-two-obse
  comparisonDate:'2024-07-07',comparisonTime:'12:00',lesson,
 });
 const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-roles',annualRoles],
+ ['timing-four-periods',Object.freeze({
+  birthDate:'1994-03-09',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',direction:'reverse',
+  observationDate:'2025-04-04',observationTime:'01:00',observationZone:'Asia/Seoul',
+  comparisonDate:'2025-04-06',comparisonTime:'18:00',lesson:'four-periods-together',
+ })],
  ['timing-personal-march-18',pairedPersonalTiming('1994-03-18','10:10','midnight')],
  ['timing-personal-march-19',pairedPersonalTiming('1994-03-19','10:10','midnight')],
  ['timing-personal-unknown-late-rat',pairedPersonalTiming('1994-03-18','','late-rat','timing-observations-unknown-clock')],

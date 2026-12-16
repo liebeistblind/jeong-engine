@@ -545,7 +545,7 @@ function showPartSoundMeaning(view,parts,alternateRows){
     note.dataset.namingPartVisibility='separate-only';row.append(note);
    }
    const list=el('ul');
-   for(const {sound,meaning,example} of comparison.records){
+   for(const {sound,meaning,example,soundLocations,meaningLocations} of comparison.records){
     const item=el('li','Sound phase: '+labels[sound]+'; meaning phase: '+labels[meaning]+'.');
     item.dataset.namingPartClockPair=sound+':'+meaning;
     const witness=el('p','Example chart: ','marker-lens');
@@ -555,7 +555,20 @@ function showPartSoundMeaning(view,parts,alternateRows){
      const detail=el('span',positionLabel(position)+' '+example[position]);
      detail.dataset.namingPartClockWitnessPosition=position;witness.append(detail);
     }
-    item.append(witness);list.append(item);
+    item.append(witness);
+    for(const [key,phase,locations] of [['sound',comparison.sound,soundLocations],['meaning',comparison.meaning,meaningLocations]]){
+     const line=el('p',(key==='sound'?'Sound':'Meaning')+' '+phase+': ','marker-lens');
+     line.dataset.namingPartWitnessTrace=key;
+     if(!locations.length)line.append('No checked location in this example.');
+     else for(const [i,{position,axis,sign,branch,role}] of locations.entries()){
+      if(i)line.append('; ');
+      const label=axis==='hidden'?positionLabel(position)+' branch '+branch+' carries '+sign+' ('+role+' hidden stem)':
+       positionLabel(position)+' '+axis+' '+sign;
+      const slot=el('span',label);slot.dataset.namingPartWitnessLocation=axis;line.append(slot);
+     }
+     item.append(line);
+    }
+    list.append(item);
    }
    row.append(list);contrast.append(row);
   }
