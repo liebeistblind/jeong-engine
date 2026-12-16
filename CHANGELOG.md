@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.145.0 - Compare longer timing paths and exact date-window evidence
+
+- Timing compares focus and caution across verified decade, annual and monthly spans even when a range is too long for daily coverage. Unchecked daily evidence stays unresolved rather than being treated as absent.
+- Date Selection compares elapsed time for the same natal rule across two entered booking windows. Overlapping evidence counts once over the same elapsed span, and unverified intervals are reported separately.
+
 ## 0.144.0 - Compare coexisting factors without scoring them
 
 - Timing can compare one focus factor with one point to check on the same chart timeline. It distinguishes both observed, one observed and unresolved time without treating one factor as the cancellation of another.
