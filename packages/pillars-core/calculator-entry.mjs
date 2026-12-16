@@ -2455,7 +2455,32 @@ const lifeQuestionFactorNames={
   'expectations':'Expectations','overlapping-care':'Overlapping care responsibilities',
  };
 
-function renderLifeQuestionProgression(views){
+function renderOccupiedQuestionEvidence(report){
+ if(!report||report.status==='path-unavailable')return null;
+ const details=node('details',null,'hidden-card');details.dataset.occupiedQuestionEvidence=report.id;
+ details.append(node('summary','Role evidence between the two observations'),
+  node('p','The same role and stem at several levels count once while they overlap. Different rows may still overlap. These are elapsed chart intervals, not an estimate of how long an event will last.','marker-lens'));
+ if(report.status==='partial')
+  details.append(node('p','Some role slots could not be verified. Shown durations cover only checked evidence.','marker-lens'));
+ if(!report.factors.length){
+  details.append(node('p','No role evidence for this question matched in the checked intervals.','marker-lens'));
+  return details;
+ }
+ const list=node('ul');
+ for(const row of report.factors){
+  const minutes=Math.floor(row.elapsedMs/60000),hours=Math.floor(minutes/60),remainder=minutes%60;
+  const time=minutes?(hours?hours+'h ':'')+(remainder?remainder+'m':''):'less than 1 minute';
+  const label=(row.lane==='check'?'Check: ':'Relevant: ')+lifeQuestionFactorNames[row.id]+'. ';
+  const item=node('li',label);item.dataset.occupiedQuestionFactor=row.id;item.dataset.elapsedMs=String(row.elapsedMs);item.dataset.role=row.role.id;
+  const link=node('a',row.role.label,'theory-link');link.href='ten-gods.html#'+row.role.id;
+  item.append(link,' '+row.role.stem+' · '+time.trim()+' · '+row.origins.map(level=>timingLabels[level]).join(', '));
+  list.append(item);
+ }
+ details.append(list);
+ return details;
+}
+
+function renderLifeQuestionProgression(views,occupied=[]){
  const section=node('section',null,'hidden-card');section.dataset.lifeQuestionProgression='';
  section.append(node('h4','What changed for your question?'),
   node('p','Compare supporting roles and points to check at each period. A skipped or unresolved period cannot count as a loss.','marker-lens'));
@@ -2498,6 +2523,8 @@ function renderLifeQuestionProgression(views){
    }
    output.append(block);
   }
+  const inBetween=renderOccupiedQuestionEvidence(occupied.find(question=>question.id===view.id));
+  if(inBetween)output.append(inBetween);
  });
  return section;
 }
@@ -4050,7 +4077,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
-   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges),backdrop);
+   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,view.occupiedLifeQuestions),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',

@@ -1,5 +1,6 @@
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
 import {LIFE_QUESTIONS,compareLifeQuestions,lifeQuestionAtObservation} from './timing-life-questions.mjs';
+import {occupiedLifeQuestionEvidence} from './timing-question-occupied-evidence.mjs';
 import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
@@ -1053,10 +1054,11 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const daeunPathBetween=verifiedDaeunPathBetween(prepared,a,b);
  const solarPathBetween=checkedSolarPathBetween(prepared,a,b);
  const ilunBetween=checkedIlunChangesBetween(prepared,a,b);
+ const jointPersonalPath=jointPersonalTimingPath(daeunPathBetween,solarPathBetween,ilunBetween);
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
-  ilunBetween,jointPersonalPath:jointPersonalTimingPath(daeunPathBetween,solarPathBetween,ilunBetween),
+  ilunBetween,jointPersonalPath,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>occupiedLifeQuestionEvidence(jointPersonalPath,id)),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }

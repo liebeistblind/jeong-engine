@@ -1,0 +1,49 @@
+import {tenGodFor} from './index.mjs';
+import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
+
+export const OCCUPIED_LIFE_QUESTION_PROFILE='jeong-occupied-question-roles@1';
+const horizons=['daeun','seun','wolun','ilun'];
+const slots=['visible','principal'];
+
+/** Only inspect already verified, elapsed segments. Evidence has a union
+ * of elapsed milliseconds, not one duration for every matching horizon. */
+export function occupiedLifeQuestionEvidence(path,id){
+ if(!Object.hasOwn(LIFE_QUESTIONS,id))throw RangeError('Choose a supported life question.');
+ if(!path?.spans.length)return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status:'path-unavailable',spans:[],factors:[]};
+ const lens=LIFE_QUESTIONS[id],factors=new Map();
+ let previous=path.startUtc;
+ const spans=path.spans.map(row=>{
+  if(row.startUtc!==previous||row.elapsedMs<=0||Date.parse(row.endExclusiveUtc)-Date.parse(row.startUtc)!==row.elapsedMs)
+   throw RangeError('Verified elapsed timing spans must be consecutive.');
+  previous=row.endExclusiveUtc;
+  const evidence=new Map(),unknown=[];
+  for(const level of horizons){
+   const bases=row.roles[level];
+   for(const slot of slots){
+    const role=bases?.[slot];
+    if(!bases?.dayStem||!role?.stem){unknown.push({level,slot});continue;}
+    const calculated=tenGodFor(bases.dayStem,role.stem);
+    if(calculated.id!==role.id)throw RangeError('Checked role does not agree with its stems.');
+    const relation=calculated.relation;
+    const lead=lens.leads[relation],check=lens.checks[relation];
+    if(!lead&&!check)continue;
+    const id=lead??check,lane=lead?'relevant':'check';
+    const key=JSON.stringify([lane,id,role.id,bases.dayStem,role.stem]);
+    const entry=evidence.get(key)??{id,lane,role:{id:role.id,label:role.label,dayStem:bases.dayStem,stem:role.stem},origins:[]};
+    entry.origins.push({level,slot});evidence.set(key,entry);
+   }
+  }
+  for(const [key,item] of evidence){
+   const data=factors.get(key)??{id:item.id,lane:item.lane,role:item.role,elapsedMs:0,origins:new Set()};
+   data.elapsedMs+=row.elapsedMs;
+   for(const {level} of item.origins)data.origins.add(level);
+   factors.set(key,data);
+  }
+  return {startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,
+   status:unknown.length?'partial':evidence.size?'evidence':'no-focused-role',evidence:[...evidence.values()],unknown};
+ });
+ if(previous!==path.endUtc)throw RangeError('Verified elapsed timing spans must end at the observation.');
+ const status=spans.some(row=>row.unknown.length)?'partial':'checked';
+ return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,
+  factors:[...factors.values()].map(row=>({...row,origins:[...row.origins]}))};
+}
