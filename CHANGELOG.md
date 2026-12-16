@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.150.0 - Compare shared timing evidence without counting time twice
+
+- Relationship shows when the same selected birth pair recurs across checked decades, solar years, and solar months. Simultaneous support counts once, and time outside the shared coverage remains unchecked.
+- Date Selection compares each rule under the same possible birth Day Branch on both dates. The summary distinguishes a possible tie from a change in which window has more checked time for that rule.
+
 ## 0.149.0 - Keep a classical counterweight and a partial name comparison traceable
 
 - Timing shows one sourced classical example only when the observed decade and confirmed birth signs qualify. The original role relationship stays visible alongside the named supporting stem, or a note that it was not found. A selected reference decade is not treated as active.
