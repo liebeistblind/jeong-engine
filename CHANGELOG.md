@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.142.0 - Keep separate chart evidence intervals distinct
+
+- Timing can show separate matching intervals for the same role and stem, without treating missed or unverified hours as part of a match.
+- Relationship context compares confirmed natal pairs over the checked Seun and Wolun interval. Overlap counts once for each chart, and separate and shared intervals remain distinguishable.
+- Keep the confirmed-cue control inside the relationship card at narrow widths.
+
 ## 0.141.0 - Separate elapsed role evidence and historical relationship conventions
 
 - A life question can show how long an exact role basis was present between two verified observations. Overlapping appearances of the same role and sign count once. Missing clocks or unsupported periods do not become elapsed evidence.
