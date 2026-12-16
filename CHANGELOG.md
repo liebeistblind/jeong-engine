@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.138.0 - Compare periods that change on different clocks
+
+- Timing can align Daeun, Seun and Wolun on one timeline when the observed interval crosses a covered Daeun boundary. Each row shows the periods and their separate interpretation evidence without assuming they change together.
+- Naming shows one complete example chart for each sound-and-meaning pattern when birth time is unknown. The example illustrates the pattern; it is not an estimate of birth time or likelihood.
+- Relationship regression checks confirm that reversing chart order swaps only the person-specific durations, and that splitting the interval does not lose or double-count time.
+
 ## 0.137.0 - Follow the solar months between observations
 
 - Timing verifies every occupied solar-month interval between two entered observation clocks. It shows Seun and Wolun separately, with their Ten God evidence when known, and records a joint change at Ipchun once.
