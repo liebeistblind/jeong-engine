@@ -6763,7 +6763,7 @@ function concurrentDateNatalRules(evidence,position){
  trace.append(rows);return trace;
 }
 
-function showDateWindowRuleDurations(pair){
+function showDateWindowRuleDurations(pair,zone){
  const view=pair.occupiedDateRuleDurations;
  if(!view?.rules.length)return null;
  const details=node('details',null,'tg-trace');details.dataset.occupiedDateRuleDurations='';
@@ -6780,6 +6780,14 @@ function showDateWindowRuleDurations(pair){
  label.append(select);details.append(label);
  const results=node('div');results.setAttribute('aria-live','polite');details.append(results);
  const guide=node('a','See why two different windows can have equal rule time','theory-link');guide.href='date-review-guide.html#occupied-exact-rule-duration';details.append(guide);
+ const clockSettings={timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',
+  second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'};
+ const clock=new Intl.DateTimeFormat('en-GB',clockSettings);
+ const precise=new Intl.DateTimeFormat('en-GB',{...clockSettings,fractionalSecondDigits:3});
+ const stamp=utc=>{
+  const instant=new Date(utc),value=node('time',(instant.getUTCMilliseconds()?precise:clock).format(instant));
+  value.dateTime=utc;return value;
+ };
  const duration=ms=>{
   const total=Math.floor(ms/60000),h=Math.floor(total/60),m=total%60;
   return ms===0?'0 min':total?((h?h+'h ':'')+(m?m+'m':'')).trim():'less than 1 minute';
@@ -6808,6 +6816,28 @@ function showDateWindowRuleDurations(pair){
      const limits=item.durationBounds[side];
      line.append(' Checked minimum: '+boundTime(limits.observedMs)+'. Upper bound: '+boundTime(limits.upperMs)+'.');
     }
+   }
+   if(data.spans.length){
+    // Merge only a touching pair with the same checked origins. A gap or
+    // a change in the supporting level remains visible even if totals agree.
+    const spans=[];
+    for(const segment of data.spans){
+     const previous=spans.at(-1),key=segment.levels.join('/');
+     if(previous?.endExclusiveUtc===segment.startUtc&&previous.key===key){
+      previous.endExclusiveUtc=segment.endExclusiveUtc;
+      previous.elapsedMs+=segment.elapsedMs;
+     }else spans.push({...segment,key});
+    }
+    const trace=node('details');trace.dataset.occupiedDateRuleSources=side;
+    trace.append(node('summary','When and where this match was checked'),node('p','Times in '+zone+'.','marker-lens'));
+    const rows=node('ul'),levelLabels={seun:'Seun (annual)',wolun:'Wolun (monthly)',ilun:'Ilun (daily)'};
+    for(const span of spans){
+     const source=node('li');source.dataset.occupiedDateRuleSourceLevels=span.levels.join(',');
+     source.dataset.elapsedMs=String(span.elapsedMs);
+     source.append(stamp(span.startUtc),' to before ',stamp(span.endExclusiveUtc),'. '+span.levels.map(level=>levelLabels[level]).join(' and ')+'.');
+     rows.append(source);
+    }
+    trace.append(rows);line.append(trace);
    }
    list.append(line);
   }
@@ -6937,7 +6967,7 @@ function showPairedDateRules(review){
    if(scaleEvidence)output.append(scaleEvidence);
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
-   const durations=showDateWindowRuleDurations(pair);if(durations)output.append(durations);
+   const durations=showDateWindowRuleDurations(pair,review.clock.zone);if(durations)output.append(durations);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)output.append(concurrent);
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
     const panel=showPossibleDateBirthBranches(branches,position);if(panel)output.append(panel);
