@@ -5532,7 +5532,9 @@ function showRelationshipOneDecade(view,zone){
   }
   spans.append(item);
  }
- panel.append(spans);return panel;
+ const example=node('a','See a worked example with one checked decade','theory-link');
+ example.href='relationship-temperature.html#one-verified-relationship-decade';
+ panel.append(spans,example);return panel;
 }
 
 function showRelationshipJointPeriods(view,zone,includeDaily=false){
