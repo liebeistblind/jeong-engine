@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.162.0 - Explain why the fixed-decade reading changes
+
+- Explain in plain English how visible Gap changes this specific Mu–Im reading without removing the original contact. Distinguish the source text from the later visibility interpretation and give the exact optional reference.
+- Link the Timing result directly to the English worked comparison. Calendar calculations and rule conditions are unchanged.
+
 ## 0.161.0 - Open the worked two-date Timing practice
 
 - Load the fictional chart and both observation dates directly from their English Library or Wolun lesson. The existing chart stays in its own tab, and comparison requires an explicit action.
