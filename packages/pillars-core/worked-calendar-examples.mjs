@@ -101,6 +101,13 @@ export function workedTimingExample(search=''){
 }
 
 const relationshipExamples=new Map([
+ ['relationship-solar-layer-overlap',Object.freeze({
+  aDate:'1994-03-18',bDate:'1994-03-24',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+  lesson:'occupied-solar-cues',lens:'partners',
+  observation:Object.freeze({first:'2005-03-01',second:'2005-09-01',time:'12:00',
+   cue:Object.freeze({aPosition:'day',bPosition:'day',axis:'branch',ruleId:'six-clash'}),
+   directions:Object.freeze({a:'',b:''})}),
+ })],
  ['relationship-solar-intervals',Object.freeze({
   aDate:'1994-03-18',bDate:'1994-03-24',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
   lesson:'occupied-solar-cues',

@@ -5891,13 +5891,16 @@ function showContextualRelationshipElapsed(view,zone){
  if(localizedBreakdowns.length){
   const controls=node('div',null,'marker-lens');controls.dataset.relationshipScaleLanguage='';
   const label=node('label'),labelText=node('span'),select=node('select'),notice=node('p');
+  const example=node('a',null,'theory-link');
+  example.href='relationship.html?example=relationship-solar-layer-overlap#relationship-panel';
+  example.target='_blank';example.rel='noopener';
   for(const [index,title] of ['English','한국어','日本語'].entries()){
    const option=node('option',title);option.value=RELATIONSHIP_SCALE_LOCALES[index];option.lang=option.value;select.append(option);
   }
-  label.append(labelText,' ',select);controls.append(label,notice);details.insertBefore(controls,details.children[2]);
+  label.append(labelText,' ',select);controls.append(label,notice,example);details.insertBefore(controls,details.children[2]);
   const render=()=>{
    const copy=relationshipScaleCopy[locale];
-   select.value=locale;controls.lang=locale;labelText.textContent=copy.language;notice.textContent=copy.scope;
+   select.value=locale;controls.lang=locale;labelText.textContent=copy.language;notice.textContent=copy.scope;example.textContent=copy.practice;
    for(const {id,item,elapsedMs} of localizedBreakdowns){
     item.lang=locale;item.textContent=copy[id]+': '+relationshipScaleDuration(elapsedMs,locale);
    }
@@ -7808,6 +7811,7 @@ if(toolView==='relationship'){
   relationFields.time.value=example.bTime??example.time;
   relationFields.zone.value=example.zone;
   relationFields.dayRule.value=example.bDayRule??example.dayRule;
+  if(example.lens)relationFields.lens.value=example.lens;
   relationshipPractice=example.observation?example:null;
   const cue=node('p',relationshipPractice?
    (example.lesson==='occupied-solar-cues'?

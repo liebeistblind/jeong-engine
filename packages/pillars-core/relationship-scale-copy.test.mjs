@@ -5,7 +5,7 @@ import {RELATIONSHIP_SCALE_LOCALES,relationshipScaleCopy,relationshipScaleLocale
 test('relationship source breakdown has three complete locales and never selects an unsupported language',()=>{
  assert.deepEqual(RELATIONSHIP_SCALE_LOCALES,['en','ko','ja']);
  for(const locale of RELATIONSHIP_SCALE_LOCALES){
-  assert.deepEqual(Object.keys(relationshipScaleCopy[locale]),['language','scope','shared','disjoint']);
+  assert.deepEqual(Object.keys(relationshipScaleCopy[locale]),['language','scope','practice','shared','disjoint']);
   assert.ok(Object.values(relationshipScaleCopy[locale]).every(text=>text.trim()));
   assert.notEqual(relationshipScaleCopy[locale].shared,relationshipScaleCopy[locale].disjoint);
  }
