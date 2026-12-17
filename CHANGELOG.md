@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.167.0 - Read one verified cutover without losing the periods that stay fixed
+
+- When the Day Stem is confirmed, align short-window question evidence on an Ilun, solar or actual Daeun cutover even if the other verified periods stay unchanged. A change exactly at the second observation does not add an elapsed interval.
+- For a selected question, compare a verified birth-branch rule and Ten Gods factor over the same elapsed time. Distinguish matching evidence from the same period and overlapping evidence from different periods, retaining other rules and unverified inputs.
+- The English Ilun guide shows when a daily clash ends while annual schedule evidence persists. Overlap is not causation or a score.
+
 ## 0.166.0 - Compare daily Timing across possible birth cases
 
 - Keep the checked annual and monthly periods when only Ilun changes. Calculate the daily role sequence separately for each feasible natal Day Stem; no birth time or decade is inferred.
