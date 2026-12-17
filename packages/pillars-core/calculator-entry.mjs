@@ -2766,7 +2766,7 @@ function renderObservedOfficerCase(example){
  const terms=places=>places.map(position=>positionName(position)).join(', ');
  list.append(node('li','The decade at this observation is '+arriving.pillar+'. Its visible '+arriving.stem+' is Hurting Officer (Sanggwan).'),
   node('li','The birth chart has visible '+officer.stem+', Direct Officer (Jeonggwan), in: '+terms(officer.positions)+'.'));
- if(counterweight.positions.length)list.append(node('li','The book names visible '+counterweight.stem+' (Direct Resource) as a counterweight in this example. It appears in: '+terms(counterweight.positions)+'. The two original roles still appear in the reading.'));
+ if(counterweight.positions.length)list.append(node('li','This reading follows Xu Lewu’s later commentary: visible '+counterweight.stem+' (Direct Resource) is the counterweight. It appears in: '+terms(counterweight.positions)+'. The two original roles still appear in the reading.'));
  else if(counterweight.uncheckedPositions.length)list.append(node('li','No visible '+counterweight.stem+' is established in the checked stems. Not resolved: '+terms(counterweight.uncheckedPositions)+'.'));
  else list.append(node('li','No visible '+counterweight.stem+' is present in these four birth stems. This does not rule out other kinds of support.'));
  const citation=node('p','Source: ','marker-lens');
@@ -2774,7 +2774,9 @@ function renderObservedOfficerCase(example){
  link.href='https://upload.wikimedia.org/wikipedia/commons/f/fe/NLC416-11jh010455-35296_%E5%AD%90%E5%B9%B3%E7%9C%9F%E8%A9%AE.pdf#page='+source.pdfPage;
  link.target='_blank';link.rel='noopener';
  citation.append(link,'. This is one reading of an original example, not a forecast or a universal rule.');
- detail.append(list,citation);card.append(detail);
+ const explanation=node('a','Read the worked example and why Gap matters','theory-link');
+ explanation.href='library.html#library-decade-and-natal-support';
+ detail.append(list,node('p','In this reading, Mu Earth restrains natal Im Water. Visible Gap Wood can restrain Mu without erasing the original contact.','marker-lens'),citation,explanation);card.append(detail);
  return card;
 }
 
