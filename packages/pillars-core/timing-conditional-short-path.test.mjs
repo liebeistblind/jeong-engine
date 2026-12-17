@@ -56,6 +56,17 @@ test('Ipchun splits the same observed time for both births even when Ilun does n
  }
  assert.equal(compare({...input,dayRule:'midnight'},from,to).conditionalShortTiming,null);
 });
+test('the same elapsed creative-project factor can be supported by different levels under the two birth cases',()=>{
+ const from={date:'2027-02-04',time:'10:40',zone},to={...from,time:'10:52'};
+ const r=compare({...birth,birthDate:'1994-03-18'},from,to).conditionalShortTiming;
+ const choices=Object.fromEntries(r.alternatives.map(({dayStem,questions})=>[dayStem,questions.find(x=>x.id==='creative-project')]));
+ const evidence=(q,id)=>q.factors.find(x=>x.id==='making-and-sharing'&&x.role.id===id);
+ assert.equal(evidence(choices.Gye,'hurting-officer').elapsedMs,720000);
+ assert.equal(evidence(choices.Gap,'hurting-officer').elapsedMs,720000);
+ assert.deepEqual(evidence(choices.Gye,'hurting-officer').origins,['ilun','wolun']);
+ assert.deepEqual(evidence(choices.Gap,'hurting-officer').origins,['seun']);
+ assert.ok(Object.values(choices).every(q=>q.status==='partial'&&q.spans.every(row=>row.unknown.length===2&&row.unknown.every(x=>x.level==='daeun'))));
+});
 test('never adds conditional roles when the clock is missing or the birth Day Stem is known',()=>{
  assert.equal(compareUnknown({...second,time:''}).conditionalShortTiming,null);
  assert.equal(compareUnknown({...second,date:'2025-04-08'}).conditionalShortTiming,null);

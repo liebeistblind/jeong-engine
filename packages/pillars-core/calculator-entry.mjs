@@ -2557,7 +2557,22 @@ function renderOccupiedQuestionEvidence(report){
  return details;
 }
 
-function renderLifeQuestionProgression(views,occupied=[]){
+function renderConditionalQuestionEvidence(view,id){
+ if(!view?.alternatives?.length)return null;
+ const panel=node('section',null,'hidden-card');panel.dataset.conditionalQuestionEvidence=id;
+ panel.append(node('h5','Read this question for each possible birth Day Stem'),
+  node('p','Each reading holds the same observation clocks fixed and shows only its own role evidence. Birth time was not inferred and the decade is not included.','marker-lens'));
+ for(const option of view.alternatives){
+  const report=option.questions.find(row=>row.id===id);
+  const details=report?renderOccupiedQuestionEvidence({...report,scope:view.scope}):null;
+  if(!details)continue;
+  const stem=node('section');stem.dataset.conditionalQuestionStem=option.dayStem;
+  stem.append(node('h6','If the birth Day Stem is '+option.dayStem),details);panel.append(stem);
+ }
+ return panel.childElementCount>2?panel:null;
+}
+
+function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null){
  const section=node('section',null,'hidden-card');section.dataset.lifeQuestionProgression='';
  section.append(node('h4','What changed for your question?'),
   node('p','Compare supporting roles and points to check at each period. A skipped or unresolved period cannot count as a loss.','marker-lens'));
@@ -2602,6 +2617,8 @@ function renderLifeQuestionProgression(views,occupied=[]){
   }
   const inBetween=renderOccupiedQuestionEvidence(occupied.find(question=>question.id===view.id));
   if(inBetween)output.append(inBetween);
+  const underEachStem=renderConditionalQuestionEvidence(conditionalTiming,view.id);
+  if(underEachStem)output.append(underEachStem);
  });
  return section;
 }
@@ -4216,7 +4233,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const possibleRoles=renderConditionalSolarDailyRoles(view.conditionalShortTiming,baseline.zone);
    if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
-   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions),backdrop);
+   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
