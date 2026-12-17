@@ -17,3 +17,10 @@ for (const [english, entry] of Object.entries(glossary)) {
   }
 }
 console.log('Timing locale check passed for ' + Object.keys(glossary).length + ' phrases.');
+const guide = await readFile(new URL('../docs/ilun.html', import.meta.url), 'utf8');
+for (const id of ['conditional-ilun-agreement', 'overlap-with-role-factors', 'four-periods-together']) {
+  const marker = '<section class="split" id="' + id + '">';
+  assert.ok(guide.includes(marker), 'Missing worked example: ' + id);
+  const block = guide.split(marker)[1].split('</section>')[0];
+  assert.deepEqual([...block.matchAll(/<template data-guide-copy="([^"]+)"/gu)].map(match => match[1]), ['ko', 'ja'], id);
+}
