@@ -2607,7 +2607,10 @@ function renderConditionalQuestionEvidence(view,id){
    if(factor.unresolvedMs)pieces.push(duration(factor.unresolvedMs)+' unresolved within these three periods');
    item.append(pieces.join('; ')+'.');list.append(item);
   }
-  if(list.childElementCount){section.append(list);panel.append(section);}
+  if(list.childElementCount){
+   const guide=node('a','Work through a daily change with two birth cases','theory-link');guide.href='ilun.html#conditional-ilun-agreement';
+   const note=node('p');note.append(guide);section.append(list,note);panel.append(section);
+  }
  }
  for(const option of view.alternatives){
   const report=option.questions.find(row=>row.id===id);
