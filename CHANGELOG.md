@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.170.0 - Make checked absence and unequal windows easier to compare
+
+- Timing lets a reader choose any factor relevant to the question even if it was never observed in the interval. Checked absence remains separate from an unanswered comparison.
+- Relationship adds an opt-in fictional replay for annual and monthly evidence that overlaps at the same time. It opens separately and leaves the starting chart alone.
+- Date selection distinguishes elapsed time from the share of each checked booking window when their lengths differ. Unchecked time remains a bound, not a match or a date rating.
+- New controls and explanations are available in English, Korean and Japanese.
+
 ## 0.169.0 - Distinguish shared and separate solar sources in Relationship
 
 - When both charts repeat the selected birth-pair rule within the checked annual or monthly intervals, distinguish a shared period level from different period levels. Count each interval once, including intervals supported by both levels.
