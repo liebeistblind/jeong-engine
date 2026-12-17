@@ -2684,6 +2684,34 @@ function renderLifeQuestions(questions){
  return panel;
 }
 
+function renderClassicalNatalPlacement(example){
+ if(example.status==='positions-observed-example-not-established')return null;
+ const detail=node('details',null,'tg-trace');detail.dataset.classicalNatalPlacement=example.status;
+ detail.append(node('summary','Classical example: why stem placement matters'),
+  node('p','This example concerns positions in the birth chart, not the order of upcoming events. It does not decide whether a chart is favorable.','marker-lens'));
+ const headings={
+  'source-example-wealth-route':'The text describes Jeong acting before Mu, with Mu providing a route toward the Officer.',
+  'source-example-later-pressure':'The text describes earlier Mu support and hour Jeong pressure as separate parts of this reading.',
+  'commentary-counterexample-adjacent-pressure':'The commentary says the later Mu does not resolve pressure on nearby exposed Sin in this example.',
+  'commentary-counterexample-other-stems':'The commentary gives Im and Gi a separate role despite Jeong appearing in the hour.',
+  'position-unconfirmed':'A position needed for this example is not confirmed. No route is assigned.',
+ };
+ detail.append(node('p',headings[example.status],'marker-lens'));
+ const list=node('ul');
+ for(const {position,stem,role} of example.exposures){
+  const named=node('li',positionName(position)+' stem '+stem+'; ');
+  named.dataset.classicalNatalPosition=position;
+  const link=node('a',role.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' '),'theory-link');
+  link.href='ten-gods.html#'+role;named.append(link);list.append(named);
+ }
+ for(const position of example.unconfirmed)
+  list.append(node('li',positionName(position)+' stem unconfirmed.'));
+ detail.append(list);
+ const reference=node('a','See the source example and its counterexamples','theory-link');
+ reference.href='gap.html#stem-placement-in-ziping';detail.append(reference);
+ return detail;
+}
+
 function renderObservedOfficerCase(example){
  const {anchor,arriving,officer,counterweight,source}=example;
  const card=node('article',null,'hidden-card');
@@ -4350,6 +4378,8 @@ analysisForm.addEventListener('submit',event=>{
   }
   analysisResults.append(renderLifeQuestions(reading.lifeQuestions),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone},requestedDirection),pillars,renderLongFlow(reading.longFlow));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
+  const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
+  if(placement)analysisResults.append(placement);
   if(reading.dailySolarGroups)analysisResults.append(renderDailySolarGroups(reading.dailySolarGroups),
    renderSolarTransitions(reading.nextSolarTransitions,zone),renderEnteredSolarTransitions(reading.enteredSolarTransitions,zone));
   for(const [position,axes] of Object.entries(reading.byPosition)){

@@ -14,6 +14,7 @@ import {minimumObservedBranchRoutes} from './timing-branch-routes.mjs';
 import {compareObservedBranchRoutes} from './timing-branch-route-change.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 import {observedClassicalOfficerCase} from './timing-classical-officer-case.mjs';
+import {compareClassicalOfficerPlacement} from './classical-natal-placement.mjs';
 import {dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@6';
@@ -656,7 +657,7 @@ function analyzePreparedTimingLayers(prepared,observation){
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
  },layers,byPosition,lifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>lifeQuestionAtObservation(layers,activeDaeun,id)),
- natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),classicalOfficerCase:observedClassicalOfficerCase(reading,observationPeriod),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:ilunCivilObservation(timing,observationZone,reading.dayRule),daeunTransitions,boundaryTimeline,
+ natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),classicalOfficerCase:observedClassicalOfficerCase(reading,observationPeriod),classicalNatalPlacement:compareClassicalOfficerPlacement(reading),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:ilunCivilObservation(timing,observationZone,reading.dayRule),daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
