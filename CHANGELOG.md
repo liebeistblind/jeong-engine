@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.157.0 - Compare date windows without guessing a birth hour
+
+- Compare time matched by the same possible natal Hour branch on both candidate days. Keep ties and reversals visible without inferring birth time, filling missing windows, or ranking dates.
+- Add English worked examples for traditional seasonal names across time zones and for the effect of changing the question versus changing the date in personal Timing.
+
 ## 0.156.0 - Keep confirmed timing evidence when one layer is missing
 
 - Show confirmed, unresolved and ruled-out intervals for each of two selected Timing factors and for their overlap. A known match for one factor is not lost when the other factor cannot be checked.
