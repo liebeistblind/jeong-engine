@@ -1099,6 +1099,15 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const withoutDaeun=!jointPersonalPath&&!daeunPathBetween&&verifiedSolarRoles&&solarPathBetween.events.length&&
   ilunBetween?.status==='checked'&&ilunBetween.events.length&&ilunBetween.occupied.dayStem?
   alignDailyTimingPath({...solarPathBetween,events:solarPathBetween.events.map(({utc,changed:levels})=>({utc,levels}))},ilunBetween):null;
+ // An interval with no modeled cutover can still hold known roles. Keep
+ // this separate from the transition path so it cannot invent a cutover.
+ const heldQuestions=!jointPersonalPath&&!withoutDaeun&&verifiedSolarRoles&&
+  solarPathBetween.spans.length===1&&!solarPathBetween.events.length&&
+  ilunBetween?.status==='checked'&&!ilunBetween.events.length&&
+  ilunBetween.occupied.dayStem&&ilunBetween.occupied.segments.length===1&&
+  (!daeunPathBetween||(!daeunPathBetween.boundaries.length&&daeunPathBetween.spans.length===1))?
+  alignDailyTimingPath(daeunPathBetween?jointLongTimingPath(daeunPathBetween,solarPathBetween,{includeHeld:true}):
+   {...solarPathBetween,events:[]},ilunBetween):null;
  // A long comparison cannot claim daily evidence. A separately proved long
  // path can still carry the known decade, annual and monthly role evidence.
  const longQuestionPath=ilunBetween?.reason==='span-too-long'?
@@ -1115,7 +1124,9 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
-   ...occupiedLifeQuestionEvidence(jointPersonalPath??withoutDaeun,id),...(withoutDaeun?{scope:'without-daeun'}:{}),
+   ...occupiedLifeQuestionEvidence(jointPersonalPath??withoutDaeun??heldQuestions,id),
+   ...(withoutDaeun||(heldQuestions&&!daeunPathBetween)?{scope:'without-daeun'}:{}),
+   ...(heldQuestions?{held:true}:{}),
   })),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};

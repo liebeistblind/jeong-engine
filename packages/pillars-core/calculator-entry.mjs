@@ -2530,6 +2530,10 @@ function renderOccupiedQuestionEvidence(report){
  const details=node('details',null,'hidden-card');details.dataset.occupiedQuestionEvidence=report.id;
  details.append(node('summary','Role evidence between the two observations'),
   node('p','The same role and stem at several levels count once while they overlap. Different rows may still overlap. These are elapsed chart intervals, not an estimate of how long an event will last.','marker-lens'));
+ if(report.held){
+  const example=node('a','Follow a one-hour example','theory-link');example.href='wolun.html#held-question-hour';
+  details.append(node('p','No verified period changed between these clocks. The report checks which roles stayed present, not when an event began.','marker-lens'),example);
+ }
  if(report.scope==='without-ilun')
   details.append(node('p','This range is too long for the daily timeline. Only verified decade, annual and monthly evidence is shown.','marker-lens'));
  else if(report.scope==='solar-only')
