@@ -2492,6 +2492,30 @@ function renderQuestionFactorCoexistence(report){
    line.dataset.elapsedMs=String(elapsedMs);list.append(line);
   }
   results.append(list);
+  if(evidence.status==='partial'&&evidence.coverage){
+   const coverage=node('div',null,'marker-lens');coverage.dataset.questionFactorCoverage='';
+   coverage.append(node('p','What can still be confirmed separately?'));
+   const rows=node('ul');
+   for(const [key,label] of [
+    ['focus',lifeQuestionFactorNames[focus.value]],
+    ['check',lifeQuestionFactorNames[check.value]],
+    ['together','Both in the same interval'],
+   ]){
+    const row=evidence.coverage[key],li=node('li');
+    li.dataset.questionCoverageLane=key;
+    li.dataset.observedMs=String(row.observedMs);
+    li.dataset.ruledOutMs=String(row.ruledOutMs);
+    li.dataset.unresolvedMs=String(row.unresolvedMs);
+    li.append(node('strong',label+': '));
+    const parts=[row.observedMs?duration(row.observedMs)+' confirmed':'no confirmed match'];
+    if(row.unresolvedMs)parts.push(duration(row.unresolvedMs)+' still unresolved');
+    if(row.ruledOutMs)parts.push(duration(row.ruledOutMs)+' without a match in the model');
+    li.append(parts.join('; ')+'.');
+    rows.append(li);
+   }
+   coverage.append(rows,node('p','These are separate views of the same time. Do not add the rows. A role that was not checked is not a negative result.'));
+   results.append(coverage);
+  }
  };
  focus.addEventListener('change',render);check.addEventListener('change',render);
  return panel;

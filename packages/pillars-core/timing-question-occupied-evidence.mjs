@@ -69,7 +69,10 @@ export function coexistingQuestionFactors(report,supportId,checkId){
  const keys=['together','focus-only','check-only','not-observed','unresolved'];
  const totals=Object.fromEntries(keys.map(key=>[key,0]));
  const base={question:report.id,supportId,checkId,totals};
- if(report.status==='path-unavailable'||!report.spans.length)return {...base,status:'path-unavailable',spans:[]};
+ if(report.status==='path-unavailable'||!report.spans.length)return {...base,status:'path-unavailable',spans:[],coverage:null};
+ const coverage={elapsedMs:0,focus:{observedMs:0,ruledOutMs:0,unresolvedMs:0},
+  check:{observedMs:0,ruledOutMs:0,unresolvedMs:0},together:{observedMs:0,ruledOutMs:0,unresolvedMs:0}};
+ const count=(lane,state,ms)=>{coverage[lane][state==='present'?'observedMs':state==='not-observed'?'ruledOutMs':'unresolvedMs']+=ms;};
  const spans=report.spans.map(row=>{
   const focus=row.evidence.filter(item=>item.lane==='relevant'&&item.id===supportId);
   const check=row.evidence.filter(item=>item.lane==='check'&&item.id===checkId);
@@ -78,8 +81,17 @@ export function coexistingQuestionFactors(report,supportId,checkId){
   const status=focusState==='unresolved'||checkState==='unresolved'?'unresolved':
    focus.length?(check.length?'together':'focus-only'):(check.length?'check-only':'not-observed');
   totals[status]+=row.elapsedMs;
+  coverage.elapsedMs+=row.elapsedMs;
+  count('focus',focusState,row.elapsedMs);
+  count('check',checkState,row.elapsedMs);
+  // One unverified role slot cannot satisfy two disjoint factor lanes.
+  // Two or more unverified slots leave coexistence unresolved, not confirmed.
+  const together=focusState==='not-observed'||checkState==='not-observed'||
+   (focusState==='unresolved'&&checkState==='unresolved'&&row.unknown.length===1)?'not-observed':
+   focusState==='present'&&checkState==='present'?'present':'unresolved';
+  count('together',together,row.elapsedMs);
   return {startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,status,
    focus:{status:focusState,evidence:focus},check:{status:checkState,evidence:check}};
  });
- return {...base,status:totals.unresolved?'partial':'checked',spans};
+ return {...base,status:totals.unresolved?'partial':'checked',spans,coverage};
 }
