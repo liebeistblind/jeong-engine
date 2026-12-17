@@ -28,3 +28,24 @@ test('a missing active decade never appears as evidence ending',()=>{
  assert.equal(row.branch.status,'unresolved');
  assert.ok(row.factors.every(x=>x.status==='unresolved'&&!x.before&&!x.after));
 });
+
+test('home and creative questions use distinct branch locations on the same monthly dates',()=>{
+ for(const birthTime of ['10:10','']){
+  const result=compare({...birth,birthTime,dayRule:'midnight'},at('2025-04-03'),at('2025-04-05'),{});
+  const move=take(result,'moving-home','wolun');
+  const creative=take(result,'creative-project','wolun');
+  assert.deepEqual(move.pillars,{before:'Gi Myo',after:'Gyeong Jin'});
+  assert.deepEqual(move.pillars,creative.pillars);
+  assert.deepEqual([move.branch.before.position,move.branch.before.natal,move.branch.before.observed,move.branch.after.observed],['year','Sul','Myo','Jin']);
+  assert.deepEqual(move.branch.onlyBefore.map(x=>x.id),['six-harmony']);
+  assert.deepEqual(move.branch.onlyAfter.map(x=>x.id),['six-clash']);
+  if(birthTime){
+   assert.deepEqual([creative.branch.status,creative.branch.before.position,creative.branch.before.natal],['no-structural-match','hour','Sa']);
+  }else{
+   assert.deepEqual(creative.branch,{status:'unresolved',before:null,after:null});
+  }
+  assert.deepEqual(creative.factors.map(({before,after})=>[before?.factor,after?.factor]),[
+   ['project-resources','schedule-obligations'],[undefined,'project-resources'],
+  ]);
+ }
+});
