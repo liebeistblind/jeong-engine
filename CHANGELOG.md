@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.164.0 - Identify the birth branch even when there is no match
+
+- In Timing question comparisons, name the confirmed birth branch when no checked rule matches at either observation. If the branch cannot be compared, name the position the question uses instead of implying that no rule matches.
+- Keep the monthly stem evidence visible in both cases. The rules and timings themselves are unchanged.
+
 ## 0.163.0 - Compare moving home and making time to create
 
 - Reuse the same two dates in the English Library. Compare the moving question’s Year-branch match with the creative question’s Hour-branch check, and distinguish both from the monthly stem roles.
