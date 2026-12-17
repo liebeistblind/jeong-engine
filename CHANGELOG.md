@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.169.0 - Distinguish shared and separate solar sources in Relationship
+
+- When both charts repeat the selected birth-pair rule within the checked annual or monthly intervals, distinguish a shared period level from different period levels. Count each interval once, including intervals supported by both levels.
+- The new Relationship breakdown is available in English, Korean and Japanese. Timing also translates its instructions for choosing a decade reference and an observation time zone.
+
 ## 0.168.0 - Separate mixed timing evidence and make Timing easier to find
 
 - A branch match and role factor can now share the same period while the factor also has evidence from a different period. The result names both origins and counts the overlapping interval once.
