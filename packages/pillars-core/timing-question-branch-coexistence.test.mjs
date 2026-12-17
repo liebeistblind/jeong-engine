@@ -15,10 +15,14 @@ test('same rule time distinguishes the origin of overlapping Ten Gods and counts
  const caution=overlap(q,'schedule-obligations','ilun:Sa:six-clash');
  const resource=overlap(q,'project-resources','ilun:Sa:six-clash');
  assert.deepEqual(caution.spans.map(x=>x.status),['other-horizon','factor-only']);
- assert.deepEqual(resource.spans.map(x=>x.status),['same-horizon','factor-only']);
+ assert.deepEqual(resource.spans.map(x=>x.status),['both-horizons','factor-only']);
+ const dailyOnly=structuredClone(q);
+ for(const factor of dailyOnly.spans[0].evidence.filter(x=>x.id==='project-resources')) factor.origins=factor.origins.filter(o=>o.level==='ilun');
+ dailyOnly.spans[0].evidence=dailyOnly.spans[0].evidence.filter(factor=>factor.origins.length);
+ assert.equal(overlap(dailyOnly,'project-resources','ilun:Sa:six-clash').totals['same-horizon'],7200000);
  assert.deepEqual(caution.spans[0].evidence.flatMap(x=>x.origins.map(o=>o.level)),['seun']);
  assert.equal(caution.totals['other-horizon'],7200000);
- assert.equal(resource.totals['same-horizon'],7200000);
+ assert.equal(resource.totals['both-horizons'],7200000);
  assert.equal(caution.totals['factor-only'],10800000);
  assert.equal(Object.values(caution.totals).reduce((a,b)=>a+b),18000000);
  const monthly=overlap(q,'schedule-obligations','wolun:In:six-harmony');
@@ -43,4 +47,23 @@ test('unobserved role under partial coverage remains unresolved instead of branc
  const comparison=overlap(q,'schedule-obligations','ilun:Sa:six-clash');
  assert.equal(comparison.totals.unresolved,7200000);
  assert.equal(comparison.totals['branch-only'],0);
+});
+
+test('verified daily and slower support in the same interval stays distinct without double counting',()=>{
+ const first=at('2027-02-01','21:00'),second=at('2027-02-02','02:00');
+ const reading=(direction)=>compare(birth,first,second,direction?{direction}:{}).occupiedLifeQuestions.find(q=>q.id==='shared-commitments');
+ for(const direction of ['forward',null]){
+  const q=reading(direction);
+  const result=overlap(q,'support-available','ilun:Hae:half-combination');
+  assert.deepEqual(result.spans.map(x=>x.status),['both-horizons','factor-only']);
+  assert.equal(result.totals['both-horizons'],7200000);
+  assert.equal(result.totals['same-horizon'],0);
+  assert.equal(result.totals['other-horizon'],0);
+  assert.equal(result.totals['factor-only'],10800000);
+  assert.equal(Object.values(result.totals).reduce((a,b)=>a+b),18000000);
+  const levels=span=>[...new Set(span.evidence.flatMap(x=>x.origins.map(o=>o.level)))];
+  assert.deepEqual(levels(result.spans[0]),direction?['daeun','wolun','ilun']:['wolun','ilun']);
+  assert.deepEqual(levels(result.spans[1]),direction?['daeun','wolun']:['wolun']);
+  assert.ok(result.spans[1].otherRules.some(x=>x.id==='mutual-punishment'));
+ }
 });

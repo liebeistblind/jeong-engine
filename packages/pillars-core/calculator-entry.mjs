@@ -2554,6 +2554,7 @@ function renderQuestionBranchOverlap(report){
   return [h?h+'h':'',m?m+'m':'',s?Number(s.toFixed(3))+'s':''].filter(Boolean).join(' ')||'0 min';
  };
  const statuses={'same-horizon':'Match and factor in the same period','other-horizon':'Match and factor in different periods',
+  'both-horizons':'Factor supported by the matching period and another period',
   'factor-only':'Factor present, checked branch rule not matched','branch-only':'Branch match, factor not observed',
   neither:'Neither matched in the checked evidence',unresolved:'Not enough verified information for both checks'};
  const render=()=>{

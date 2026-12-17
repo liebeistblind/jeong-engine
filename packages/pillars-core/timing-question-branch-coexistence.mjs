@@ -1,6 +1,6 @@
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 const horizons=['daeun','seun','wolun','ilun'];
-const states=['same-horizon','other-horizon','factor-only','branch-only','neither','unresolved'];
+const states=['same-horizon','both-horizons','other-horizon','factor-only','branch-only','neither','unresolved'];
 const branchOf=(span,level)=>{
  const value=level==='daeun'?span.daeun?.pillar:span[level]??span.pillars?.[level];
  return typeof value==='string'?value.split(' ')[1]??null:null;
@@ -43,8 +43,10 @@ export function coexistingQuestionBranchRule(report,factorId,branchKey){
   const relationState=!observed.branch?'unresolved':observed.rules.some(x=>x.key===branchKey)?'observed':'not-observed';
   const factorState=evidence.length?'observed':row.unknown.length?'unresolved':'not-observed';
   const same=evidence.some(x=>x.origins.some(o=>o.level===relation.level));
+  const other=evidence.some(x=>x.origins.some(o=>o.level!==relation.level));
+  // In a mixed interval, retain both verified origins without counting elapsed time twice.
   const status=relationState==='unresolved'||factorState==='unresolved'?'unresolved':
-   relationState==='observed'?(factorState==='observed'?(same?'same-horizon':'other-horizon'):'branch-only'):
+   relationState==='observed'?(factorState==='observed'?(same?(other?'both-horizons':'same-horizon'):'other-horizon'):'branch-only'):
    factorState==='observed'?'factor-only':'neither';
   totals[status]+=row.elapsedMs;
   elapsedMs+=row.elapsedMs;

@@ -554,6 +554,10 @@ export const glossary = Object.freeze({
     "ko": "원국 {position}의 지지 {sign}을 선택한 운의 글자와 규칙에 대조합니다. 지지 관계와 십성 요인은 같은 주기나 다른 주기에서 나타날 수 있습니다. 둘이 겹친다고 해서 인과관계가 생기는 것은 아닙니다.",
     "ja": "原局の{position}の地支「{sign}」を、選択した運の干支と規則に照らし合わせます。地支の関係と十神の要素は同じ周期にも別の周期にも現れます。重なりは因果関係を示しません。"
   },
+  "Factor supported by the matching period and another period": {
+    "ko": "\uc9c0\uc9c0 \uaddc\uce59\uc774 \uc131\ub9bd\ud55c \uc8fc\uae30\uc640 \ub2e4\ub978 \uc8fc\uae30\uc5d0\uc11c \ubaa8\ub450 \uadfc\uac70 \ud655\uc778",
+    "ja": "\u5730\u652f\u306e\u95a2\u4fc2\u304c\u6210\u7acb\u3057\u305f\u5468\u671f\u3068\u5225\u306e\u5468\u671f\u306e\u4e21\u65b9\u3067\u6839\u62e0\u3092\u78ba\u8a8d"
+  },
   "Match and factor in the same period": {
     "ko": "같은 주기에서 지지 관계와 십성 요인이 함께 확인됨",
     "ja": "同じ周期で地支の関係と十神の要素を確認"
