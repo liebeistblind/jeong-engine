@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {comparePersonalTimingObservations as compare} from './timing-analysis.mjs';
+import {tenGodFor} from './index.mjs';
+const zone='Asia/Seoul',birth={birthDate:'1994-03-09',birthTime:'',dayRule:'late-rat',zone};
+const first={date:'2025-04-04',time:'01:00',zone},second={date:'2025-04-06',time:'18:00',zone};
+const compareUnknown=(last=second)=>compare(birth,first,last,{direction:'reverse'});
+
+test('one feasible Day Stem stays fixed through the same three observed horizons',()=>{
+ const out=compareUnknown(),r=out.conditionalShortTiming;
+ assert.equal(out.jointPersonalPath,null);
+ assert.equal(out.daeunPathBetween,null);
+ assert.equal(r.scope,'without-daeun');
+ assert.ok(r.alternatives.length>=2);
+ const starts=[...new Set([...out.solarPathBetween.spans,...out.ilunBetween.occupied.segments].map(x=>x.startUtc))].sort();
+ for(const {dayStem,spans,questions} of r.alternatives){
+  assert.deepEqual(spans.map(x=>x.startUtc),starts);
+  assert.equal(spans.reduce((sum,row)=>sum+row.elapsedMs,0),65*3600000);
+  for(const span of spans){
+   assert.deepEqual(Object.keys(span.roles).sort(),['ilun','seun','wolun']);
+   for(const roles of Object.values(span.roles)){
+    assert.equal(roles.dayStem,dayStem);
+    assert.equal(tenGodFor(dayStem,roles.visible.stem).id,roles.visible.id);
+    assert.equal(tenGodFor(dayStem,roles.principal.stem).id,roles.principal.id);
+   }
+  }
+  assert.equal(questions.find(x=>x.id==='creative-project').status,'partial');
+  assert.ok(questions.every(q=>q.spans.every(span=>span.unknown.length===2&&span.unknown.every(x=>x.level==='daeun'))));
+ }
+ const [a,b]=r.alternatives;
+ assert.notEqual(a.spans[0].roles.seun.visible.id,b.spans[0].roles.seun.visible.id);
+ assert.deepEqual(a.spans.map(s=>[s.seun,s.wolun,s.ilun]),b.spans.map(s=>[s.seun,s.wolun,s.ilun]));
+ assert.equal(out.occupiedLifeQuestions.find(x=>x.id==='creative-project').status,'path-unavailable');
+});
+
+test('Ipchun splits the same observed time for both births even when Ilun does not change',()=>{
+ const from={date:'2027-02-04',time:'10:40',zone},to={...from,time:'10:52'};
+ const input={...birth,birthDate:'1994-03-18'};
+ const read=compare(input,from,to),r=read.conditionalShortTiming;
+ assert.equal(read.ilunBetween.events.length,0);
+ assert.equal(read.daeunPathBetween,null);
+ assert.equal(r.alternatives.length,2);
+ const expected={
+  Gye:[['direct-wealth','indirect-resource','hurting-officer'],['indirect-wealth','rival','hurting-officer']],
+  Gap:[['eating-god','direct-officer','peer'],['hurting-officer','indirect-resource','peer']],
+ };
+ const witnesses={Gye:'22:59',Gap:'23:01'};
+ for(const {dayStem,spans} of r.alternatives){
+  assert.deepEqual(spans.map(s=>[s.seun,s.wolun,s.ilun]),[['Byeong O','Sin Chuk','Gap In'],['Jeong Mi','Im In','Gap In']]);
+  assert.deepEqual(spans.map(s=>['seun','wolun','ilun'].map(level=>s.roles[level].visible.id)),expected[dayStem]);
+  assert.equal(spans.reduce((sum,row)=>sum+row.elapsedMs,0),12*60000);
+  const witness=compare({...input,birthTime:witnesses[dayStem]},from,to);
+  assert.equal(witness.conditionalShortTiming,null);
+  assert.equal(witness.solarPathBetween.spans[0].roles.seun.dayStem,dayStem);
+  assert.equal(witness.ilunBetween.occupied.segments[0].visible.id,spans[0].roles.ilun.visible.id);
+ }
+ assert.equal(compare({...input,dayRule:'midnight'},from,to).conditionalShortTiming,null);
+});
+test('never adds conditional roles when the clock is missing or the birth Day Stem is known',()=>{
+ assert.equal(compareUnknown({...second,time:''}).conditionalShortTiming,null);
+ assert.equal(compareUnknown({...second,date:'2025-04-08'}).conditionalShortTiming,null);
+ const known=compare({...birth,birthTime:'10:10'},first,second);
+ assert.equal(known.conditionalShortTiming,null);
+ assert.equal(known.occupiedLifeQuestions.find(x=>x.id==='creative-project').scope,'without-daeun');
+});

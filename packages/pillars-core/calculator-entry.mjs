@@ -4121,6 +4121,41 @@ function renderPairedConditionalDecades(birth,view,direction){
  panel.append(entries);return panel;
 }
 
+function renderConditionalSolarDailyRoles(view,zone){
+ if(!view?.alternatives?.length)return null;
+ const box=node('details',null,'tg-trace');
+ box.dataset.personalConditionalElapsedRoles='';
+ box.append(node('summary','How do the roles change under each possible Day Stem?'),
+  node('p','Both readings use the same checked annual, monthly and daily clocks. Each keeps one possible birth Day Stem fixed. No birth time is chosen and the decade is not included.','marker-lens'));
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ const stamp=utc=>{const value=node('time',fmt.format(new Date(utc)));value.dateTime=utc;return value;};
+ for(const choice of view.alternatives){
+  const details=node('details',null,'tg-trace');details.dataset.conditionalElapsedStem=choice.dayStem;
+  details.append(node('summary','If the birth Day Stem is '+choice.dayStem));
+  const spans=node('ol');
+  for(const span of choice.spans){
+   const row=node('li');row.dataset.conditionalElapsedSpan=String(span.elapsedMs);
+   row.append(stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc));
+   const list=node('ul');
+   for(const level of ['seun','wolun','ilun']){
+    const line=node('li',timingLabels[level]+' ('+span[level]+'): ');
+    line.dataset.conditionalElapsedLevel=level;
+    const slots=span.roles[level];
+    for(const [slot,label] of [['visible','visible'],['principal','principal hidden']]){
+     const role=slots[slot];
+     const link=node('a',role.label,'theory-link');link.href='ten-gods.html#'+role.id;link.dataset.conditionalRole=slot;
+     line.append(label+' '+role.stem+' ',link,slot==='visible'?'; ':'.');
+    }
+    list.append(line);
+   }
+   row.append(list);spans.append(row);
+  }
+  details.append(spans);box.append(details);
+ }
+ return box;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -4178,6 +4213,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
+   const possibleRoles=renderConditionalSolarDailyRoles(view.conditionalShortTiming,baseline.zone);
+   if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
    results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',

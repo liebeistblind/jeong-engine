@@ -896,6 +896,37 @@ function jointPersonalTimingPath(daeun,solar,ilun){
  return alignDailyTimingPath(longer,ilun);
 }
 
+/** Observe the same annual, monthly and daily clock under each feasible
+ * natal Day Stem. No case is chosen, counted as more likely, or given Daeun. */
+function conditionalShortTimingPath(solar,ilun){
+ if(solar?.status!=='checked'||!solar.events.length||ilun?.status!=='checked'||
+    ilun.occupied.roleStatus!=='ambiguous-day-stem'||!ilun.occupied.conditionalRoles?.length)return null;
+ const compact=role=>role?{id:role.id,label:role.label,stem:role.target.stem}:null;
+ const alternatives=[];
+ for(const {dayStem,periods} of ilun.occupied.conditionalRoles){
+  const chart={pillars:{day:{stem:dayStem}}};
+  const frame={...solar,events:solar.events.map(({utc,changed:levels})=>({utc,levels})),spans:solar.spans.map(span=>{
+   const roles=Object.fromEntries(Object.entries(span.pillars).map(([level,pillar])=>{
+    const [stem,branch]=pillar.split(' ');
+    const {visible,principal}=timingRoleTrace(chart,{stem,branch});
+    return [level,{dayStem,visible:compact(visible),principal:compact(principal)}];
+   }));
+   return {...span,...span.pillars,roles};
+  })};
+  const daily={...ilun,occupied:{dayStem,segments:ilun.occupied.segments.map((span,i)=>{
+   const data=periods[i];
+   if(!data||data.startUtc!==span.startUtc)return null;
+   return {...span,visible:data.visible,principal:data.principal};
+  })}};
+  if(daily.occupied.segments.some(row=>!row)||
+     frame.spans.some(row=>Object.values(row.roles).some(roles=>!roles.visible||!roles.principal)))return null;
+  const path=alignDailyTimingPath(frame,daily);
+  if(!path)return null;
+  alternatives.push({dayStem,spans:path.spans,questions:Object.keys(LIFE_QUESTIONS).map(id=>occupiedLifeQuestionEvidence(path,id))});
+ }
+ return {startUtc:solar.startUtc,endUtc:solar.endUtc,scope:'without-daeun',alternatives};
+}
+
 function alignDailyTimingPath(longer,ilun){
  if(!longer||longer.startUtc!==ilun.startUtc||longer.endUtc!==ilun.endUtc)return null;
  const daily=ilun.occupied.segments,spans=[];
@@ -1082,7 +1113,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
-  ilunBetween,jointPersonalPath,occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
+  ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
    ...occupiedLifeQuestionEvidence(jointPersonalPath??withoutDaeun,id),...(withoutDaeun?{scope:'without-daeun'}:{}),
   })),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
