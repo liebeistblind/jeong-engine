@@ -547,8 +547,14 @@ function comparePossibleDayWindows(coverage,first,second){
   natalBranch,rules.find(rule=>rule.id===id)?.[side+'Ms']??0,
  ]));
  const pairedComparisons=[...uniqueRules].flatMap(([id,label])=>{
-  const summary=pairedRuleDuration(bySide(id,'first'),bySide(id,'second'));
-  return summary?[{id,label,...summary}]:[];
+  const firstCases=bySide(id,'first'),secondCases=bySide(id,'second');
+  const summary=pairedRuleDuration(firstCases,secondCases);
+  if(!summary)return [];
+  const branchCases=[...firstCases].map(([natalBranch,firstMs])=>{
+   const secondMs=secondCases.get(natalBranch);
+   return {natalBranch,firstMs,secondMs,differenceMs:firstMs-secondMs};
+  });
+  return [{id,label,...summary,branchCases}];
  });
  return {status:'checked',firstElapsedMs:a.elapsedMs,secondElapsedMs:b.elapsedMs,alternatives,pairedComparisons};
 }

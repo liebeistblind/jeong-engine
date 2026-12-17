@@ -6832,7 +6832,20 @@ function showPossibleDayWindowEvidence(view){
   };
   for(const row of view.pairedComparisons){
    const item=node('li',row.label+': '+descriptions[row.status]);
-   item.dataset.pairedRule=row.id;item.dataset.pairedOrder=row.status;list.append(item);
+   item.dataset.pairedRule=row.id;item.dataset.pairedOrder=row.status;
+   if(row.branchCases?.length){
+    const cases=node('ul');
+    for(const {natalBranch,firstMs,secondMs,differenceMs} of row.branchCases){
+     const explanation=differenceMs===0
+      ?(firstMs?'Equal on both ('+elapsed(firstMs)+' each).':'No match in either window.')
+      :(differenceMs>0?'First':'Second')+' window has '+elapsed(Math.abs(differenceMs))+' more matched time.';
+     const witness=node('li',natalBranch+': '+explanation);
+     witness.dataset.pairedBranch=natalBranch;witness.dataset.differenceMs=String(differenceMs);
+     cases.append(witness);
+    }
+    item.append(cases);
+   }
+   list.append(item);
   }
   panel.append(list);
  }

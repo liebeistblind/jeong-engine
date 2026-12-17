@@ -18,6 +18,14 @@ test('one shared natal case per pair distinguishes a possible tie from a reversa
  assert.deepEqual(minutes(clash('23:00')),['depends-on-possible-branch',-30,30]);
  assert.equal(clash(''),undefined);
 });
+test('makes the tied branch and both directions in a reversal independently inspectable',()=>{
+ const cases=(windowEnd,swap=false)=>Object.fromEntries(clash(windowEnd,swap).branchCases.map(c=>[
+  c.natalBranch,[c.firstMs/60000,c.secondMs/60000,c.differenceMs/60000],
+ ]));
+ assert.deepEqual(cases('23:30'),{Myo:[30,0,30],Jin:[30,30,0]});
+ assert.deepEqual(cases('23:00'),{Myo:[30,0,30],Jin:[0,30,-30]});
+ assert.deepEqual(cases('23:00',true),{Myo:[0,30,-30],Jin:[30,0,30]});
+});
 test('same per-candidate bounds can support a different conclusion after changing case keys',()=>{
  const first=new Map([['Myo',45],['Jin',75]]);
  const second=new Map([['Jin',60],['Myo',30]]);
