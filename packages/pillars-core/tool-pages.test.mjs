@@ -70,3 +70,11 @@ test('Only the dedicated Timing route offers a manual local-today date control',
  assert.match(timing,/<select name="direction"><option value="">Use birth-chart direction, if set<\/option><option value="skip">Skip Daeun<\/option>/);
  for(const other of [relationship,dates])assert.doesNotMatch(other,/id="daeun-sex"/);
 });
+
+test('Only Timing generates the three supported display languages with English first',async()=>{
+ const {relationship,timing,'date-selection':dates}=await buildToolPages(new URL('../../docs/',import.meta.url),{write:false});
+ assert.match(timing,/<script type="module" src="timing-locale[.]mjs"><\/script>/u);
+ const options=timing.match(/<select id="timing-locale">([\s\S]*?)<\/select>/u)?.[1]??'';
+ assert.deepEqual([...options.matchAll(/<option value="([^"]+)"/gu)].map(x=>x[1]),['en','ko','ja']);
+ for(const other of [relationship,dates])assert.doesNotMatch(other,/timing-locale/);
+});

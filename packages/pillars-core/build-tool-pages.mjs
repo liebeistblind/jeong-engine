@@ -55,6 +55,10 @@ export async function buildToolPages(docs,{write=true}={}){
    }
   }
   if(tool.name==='timing'){
+   const workbench='<div class="workbench">';
+   if(!html.includes('</head>')||!html.includes(workbench))throw Error('Timing language entry markers changed');
+   html=html.replace('</head>',"<link rel=\"stylesheet\" href=\"timing-locale.css\"><script type=\"module\" src=\"timing-locale.mjs\"></script>"+'</head>')
+    .replace(workbench,"<div id=\"timing-locale-control\" class=\"timing-locale\"><label for=\"timing-locale\">Language / &#xC5B8;&#xC5B4;</label><select id=\"timing-locale\"><option value=\"en\" lang=\"en\">English</option><option value=\"ko\" lang=\"ko\">&#xD55C;&#xAD6D;&#xC5B4;</option><option value=\"ja\" lang=\"ja\">&#x65E5;&#x672C;&#x8A9E;</option></select><small id=\"timing-locale-note\" aria-live=\"polite\" hidden></small></div>"+workbench);
    const clock='<label>Observation time <input type="time" name="time"><small>Leave blank for local noon.</small></label>';
    const introLine='<p>'+tool.intro+'</p>';
    html=html.replace(introLine,introLine+'<p class="marker-lens" id="timing-practice-entry"><a class="theory-link" href="timing.html?example=timing-annual-roles#layered-timing-panel" target="_blank" rel="noopener">Open a practice reading</a> or <a class="theory-link" href="timing.html?example=timing-personal-march-18#layered-timing-panel" target="_blank" rel="noopener">compare two dates with a sample chart</a>. Both open in a new tab. No birth details needed.</p>');
