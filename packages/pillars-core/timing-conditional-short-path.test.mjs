@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {comparePersonalTimingObservations as compare} from './timing-analysis.mjs';
-import {tenGodFor} from './index.mjs';
+import {chart,tenGodFor} from './index.mjs';
 import {conditionalLifeQuestionAgreement} from './timing-question-occupied-evidence.mjs';
 const zone='Asia/Seoul',birth={birthDate:'1994-03-09',birthTime:'',dayRule:'late-rat',zone};
 const first={date:'2025-04-04',time:'01:00',zone},second={date:'2025-04-06',time:'18:00',zone};
@@ -128,4 +128,37 @@ test('shared creative factors and candidate-only cautions keep distinct sources 
  assert.equal(conditionalLifeQuestionAgreement(altered,'creative-project').factors.find(x=>x.id==='schedule-obligations').unresolvedMs,7200000);
  gap.spans[0].startUtc='2027-02-07T12:30:00.000Z';
  assert.equal(conditionalLifeQuestionAgreement(altered,'creative-project'),null);
+});
+
+test('all 60 consecutive natal days preserve both late-Rat witnesses at an Ilun-only cutover',()=>{
+ const from={date:'2027-02-07',time:'21:00',zone},to={date:'2027-02-08',time:'02:00',zone};
+ const recordedDayStems=new Set(),visibleRoles=new Set(),datedPillars=new Set();
+ const start=Date.UTC(1994,2,18);
+ for(let day=0;day<60;day++){
+  const birthDate=new Date(start+86400000*day).toISOString().slice(0,10);
+  const input={...birth,birthDate};
+  datedPillars.add(chart({...input,birthTime:'22:59'}).pillars.day.pillar);
+  const unknown=compare(input,from,to);
+  const alternatives=unknown.conditionalShortTiming.alternatives;
+  assert.equal(alternatives.length,2,birthDate);
+  for(const birthTime of ['22:59','23:01']){
+   const known=compare({...input,birthTime},from,to);
+   const expected=known.ilunBetween.occupied;
+   const found=alternatives.find(x=>x.dayStem===expected.dayStem);
+   assert.ok(found,birthDate+' '+birthTime);
+   recordedDayStems.add(expected.dayStem);
+   assert.deepEqual(found.spans.map(x=>x.elapsedMs),[7200000,10800000]);
+   assert.deepEqual(found.spans.map(x=>[x.roles.ilun.visible.id,x.roles.ilun.principal.id]),
+    expected.segments.map(x=>[x.visible.id,x.principal.id]),birthDate+' '+birthTime);
+   for(const x of found.spans)visibleRoles.add(x.roles.ilun.visible.id);
+  }
+  for(const question of alternatives[0].questions){
+   const agreement=conditionalLifeQuestionAgreement(alternatives,question.id);
+   assert.equal(agreement.elapsedMs,18000000);
+   assert.ok(agreement.factors.every(x=>x.allMs+x.someMs+x.noneMs+x.unresolvedMs===agreement.elapsedMs));
+  }
+ }
+ assert.equal(datedPillars.size,60);
+ assert.equal(recordedDayStems.size,10);
+ assert.equal(visibleRoles.size,10);
 });
