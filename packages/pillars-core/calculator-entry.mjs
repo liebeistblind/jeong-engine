@@ -1,3 +1,4 @@
+import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
@@ -5814,6 +5815,9 @@ function showRelationshipSolarIntervals(view,zone){
 function showContextualRelationshipElapsed(view,zone){
  if(!view||view.status!=='checked')return null;
  const details=node('details',null,'hidden-card');details.dataset.relationshipContextElapsed=view.lens;
+ const localizedBreakdowns=[];
+ let locale='en';
+ try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
  const clockOptions={timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',
   minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'};
  const clock=new Intl.DateTimeFormat('en-GB',clockOptions);
@@ -5837,6 +5841,16 @@ function showContextualRelationshipElapsed(view,zone){
    const one=node('li',label+': '+text(elapsed));one.dataset.relationshipContextElapsedSide=id;one.dataset.elapsedMs=String(elapsed);lengths.append(one);
   }
   line.append(lengths);
+  const scaleRows=[];
+  for(const [id,key] of [['shared','sharedMs'],['disjoint','disjointMs']]){
+   const elapsedMs=row.simultaneousScales?.[key];if(!elapsedMs)continue;
+   const item=node('li');item.dataset.relationshipScaleEvidence=id;item.dataset.elapsedMs=String(elapsedMs);
+   scaleRows.push({id,item,elapsedMs});localizedBreakdowns.push({id,item,elapsedMs});
+  }
+  if(scaleRows.length){
+   const both=lengths.querySelector('[data-relationship-context-elapsed-side=both]');
+   const breakdown=node('ul');breakdown.append(...scaleRows.map(row=>row.item));both?.append(breakdown);
+  }
   if(row.sourceSpans?.length>1&&row.sourceSpans.some(span=>span.status!=='neither')){
    const sources=node('details');sources.dataset.relationshipContextSourceSpans=String(row.sourceSpans.length);
    sources.append(node('summary','When the annual or monthly source changes'),
@@ -5873,6 +5887,27 @@ function showContextualRelationshipElapsed(view,zone){
    alternates.append(entries);line.append(alternates);
   }
   details.append(line);
+ }
+ if(localizedBreakdowns.length){
+  const controls=node('div',null,'marker-lens');controls.dataset.relationshipScaleLanguage='';
+  const label=node('label'),labelText=node('span'),select=node('select'),notice=node('p');
+  for(const [index,title] of ['English','한국어','日本語'].entries()){
+   const option=node('option',title);option.value=RELATIONSHIP_SCALE_LOCALES[index];option.lang=option.value;select.append(option);
+  }
+  label.append(labelText,' ',select);controls.append(label,notice);details.insertBefore(controls,details.children[2]);
+  const render=()=>{
+   const copy=relationshipScaleCopy[locale];
+   select.value=locale;controls.lang=locale;labelText.textContent=copy.language;notice.textContent=copy.scope;
+   for(const {id,item,elapsedMs} of localizedBreakdowns){
+    item.lang=locale;item.textContent=copy[id]+': '+relationshipScaleDuration(elapsedMs,locale);
+   }
+  };
+  select.addEventListener('change',()=>{
+   locale=relationshipScaleLocale(select.value);
+   try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
+   render();
+  });
+  render();
  }
  return details;
 }
