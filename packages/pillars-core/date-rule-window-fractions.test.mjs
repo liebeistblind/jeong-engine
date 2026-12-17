@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dateRuleWindowFractions as fractions} from './date-rule-window-fractions.mjs';
+import {reviewCandidateDates as review,compareReviewedDateEvidence as compare} from './date-review.mjs';
+
+test('an extra elapsed hour at a DST boundary can have the same share of the window',()=>{
+ const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
+ const zone='America/New_York',time='00:30',windowEnd='05:30',h=3600000;
+ for(const sample of [
+  {start:'2024-03-09',end:'2024-03-10',id:'stem-clash',natal:'Gye',observed:'Jeong',first:5*h,second:4*h,absolute:'first-longer'},
+  {start:'2024-11-02',end:'2024-11-03',id:'six-harm',natal:'Myo',observed:'Jin',first:5*h,second:6*h,absolute:'second-longer'},
+ ]){
+  const run=review(birth,{start:sample.start,end:sample.end,zone,time,windowEnd});
+  const row=compare(run,sample.start,sample.end).occupiedDateRuleDurations.rules.find(r=>r.id===sample.id&&r.natal===sample.natal&&r.observed===sample.observed);
+  assert.equal(row.durationBounds.comparison,sample.absolute);
+  assert.deepEqual(row.windowFractions,{comparison:'equal-checked-share',
+   first:{observedMs:sample.first,upperMs:sample.first,windowMs:sample.first},
+   second:{observedMs:sample.second,upperMs:sample.second,windowMs:sample.second}});
+ }
+});
+
+test('a longer number of minutes can have a smaller window share',()=>{
+ const first={observedMs:30,upperMs:30,windowMs:120};
+ const second={observedMs:20,upperMs:20,windowMs:40};
+ assert.deepEqual(fractions(first,second),{comparison:'second-larger-share',first,second});
+ assert.equal(fractions(second,first).comparison,'first-larger-share');
+});
+
+test('touching partial fractions remain unresolved and missing windows do not become zero',()=>{
+ const first={observedMs:1,upperMs:2,windowMs:3};
+ const second={observedMs:4,upperMs:4,windowMs:6};
+ assert.equal(fractions(first,second).comparison,'ordering-unresolved');
+ assert.equal(fractions(first,{...second,observedMs:5,upperMs:5}).comparison,'second-larger-share');
+ assert.equal(fractions(null,second).comparison,'not-comparable');
+ assert.equal(fractions({...first,upperMs:4},second).first,null);
+ assert.equal(fractions(first,{observedMs:0,upperMs:0,windowMs:0}).second,null);
+ assert.equal(fractions({observedMs:1,upperMs:1,windowMs:3},{observedMs:2,upperMs:2,windowMs:6}).comparison,'equal-checked-share');
+});

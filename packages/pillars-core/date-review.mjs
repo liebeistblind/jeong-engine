@@ -1,3 +1,4 @@
+import {dateRuleWindowFractions} from './date-rule-window-fractions.mjs';
 import {pairedRuleDuration} from './date-paired-rule-duration.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
@@ -476,7 +477,8 @@ function compareOccupiedDateRuleDurations(windows){
    left.observedMs>right.upperMs?'first-longer':
    right.observedMs>left.upperMs?'second-longer':
    first.unresolvedMs||second.unresolvedMs?'ordering-unresolved':'equal-checked';
-  return {axis,natal,observed,id,label,first,second,durationBounds:{first:left,second:right,comparison}};
+  const fractions=dateRuleWindowFractions(left&&{...left,windowMs:a.elapsedMs},right&&{...right,windowMs:b.elapsedMs});
+  return {axis,natal,observed,id,label,first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions};
  })};
 }
 
