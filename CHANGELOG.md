@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.152.0 - Explain which checked evidence changes an interpretation
+
+- Relationship compares exact repeats across Daeun, Seun, Wolun and Ilun when both entered clocks and modeled decades support the same elapsed interval. It counts simultaneous sources once and leaves the longer comparison available when day-by-day coverage is not checked.
+- Date Selection names the possible Day branch behind a tie or a difference in checked rule minutes. The comparison holds the same possible birth chart fixed on both dates; it does not choose a birth time or rank the dates.
+- Timing shows evidence for the selected life question separately under each possible birth Day Stem. The same factor may come from different periods; missing decades remain outside the conditional comparison.
+
 ## 0.151.0 - Compare the same timing window under each possible Day Stem
 
 - When an unknown birth clock leaves more than one possible natal Day Stem, the Timing comparison can show the Ten Gods each possibility gives to the same checked year, month, and day spans. It does not choose a birth time.
