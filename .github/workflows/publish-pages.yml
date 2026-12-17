@@ -29,6 +29,8 @@ jobs:
           npm test
           npm run build
           git diff --exit-code -- ../../docs/calculator.bundle.js ../../docs/hidden-stems.html
+      - name: Verify Timing localization coverage
+        run: node verification/check-timing-locales.mjs
       - name: Stage tracked site files only
         run: |
           mkdir -p _site

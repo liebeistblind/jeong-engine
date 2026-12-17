@@ -1,0 +1,476 @@
+export const languages = Object.freeze(['en', 'ko', 'ja']);
+
+export const glossary = Object.freeze({
+  "Calculator": {
+    "ko": "만세력",
+    "ja": "万年暦"
+  },
+  "Timing": {
+    "ko": "운세 분석",
+    "ja": "運勢の分析"
+  },
+  "Relationship": {
+    "ko": "궁합",
+    "ja": "相性"
+  },
+  "Date selection": {
+    "ko": "택일",
+    "ja": "日取り選び"
+  },
+  "Naming": {
+    "ko": "작명",
+    "ja": "命名"
+  },
+  "Theory": {
+    "ko": "이론",
+    "ja": "理論"
+  },
+  "Library": {
+    "ko": "자료실",
+    "ja": "資料室"
+  },
+  "Skip to content": {
+    "ko": "본문으로 건너뛰기",
+    "ja": "本文へ移動"
+  },
+  "Timing interpretation.": {
+    "ko": "운세 분석",
+    "ja": "運勢の分析"
+  },
+  "Compare decade, annual, monthly and daily cycles against one birth chart. See what changes at each boundary and what cannot be read from the available signs.": {
+    "ko": "한 사람의 원국에 대운·세운·월운·일운을 대조합니다. 각 경계에서 무엇이 바뀌는지, 주어진 명식으로 어디까지 해석할 수 있는지 살펴보세요.",
+    "ja": "ひとつの命式に大運・年運・月運・日運を重ね、切り替わりで何が変わるか、分かっている情報からどこまで読めるかを確認できます。"
+  },
+  "Open a practice reading": {
+    "ko": "연습용 명식 열기",
+    "ja": "練習用の命式を開く"
+  },
+  "or": {
+    "ko": "또는",
+    "ja": "または"
+  },
+  "compare two dates with a sample chart": {
+    "ko": "예시 명식으로 두 날짜 비교하기",
+    "ja": "サンプル命式で2つの日付を比較"
+  },
+  ". Both open in a new tab. No birth details needed.": {
+    "ko": ". 둘 다 새 탭에서 열리며 출생 정보는 필요하지 않아요.",
+    "ja": "。どちらも新しいタブで開き、出生情報は不要です。"
+  },
+  "Birth chart for timing": {
+    "ko": "운세 분석용 출생 정보",
+    "ja": "運勢分析用の出生情報"
+  },
+  "Input calendar": {
+    "ko": "입력 달력",
+    "ja": "入力する暦"
+  },
+  "Gregorian": {
+    "ko": "양력",
+    "ja": "新暦"
+  },
+  "Korean lunar": {
+    "ko": "한국 음력",
+    "ja": "韓国の旧暦"
+  },
+  "Leap lunar month": {
+    "ko": "윤달",
+    "ja": "閏月"
+  },
+  "Korean lunar years 1901–2050. Check only if the date was recorded in a leap month.": {
+    "ko": "한국 음력 1901~2050년을 지원합니다. 윤달로 기록된 날짜만 선택하세요.",
+    "ja": "韓国の旧暦1901～2050年に対応します。出生記録が閏月の場合のみ選択してください。"
+  },
+  "Birth date": {
+    "ko": "생년월일",
+    "ja": "生年月日"
+  },
+  "YYYY-MM-DD or YYYYMMDD.": {
+    "ko": "YYYY-MM-DD 또는 YYYYMMDD.",
+    "ja": "YYYY-MM-DD または YYYYMMDD。"
+  },
+  "Local time": {
+    "ko": "현지 출생 시각",
+    "ja": "現地の出生時刻"
+  },
+  "HH:MM or HHMM, 24-hour clock.": {
+    "ko": "24시간제로 HH:MM 또는 HHMM.",
+    "ja": "24時間制で HH:MM または HHMM。"
+  },
+  "HH:MM, optional": {
+    "ko": "HH:MM, 선택",
+    "ja": "HH:MM（任意）"
+  },
+  "Birth time unknown": {
+    "ko": "출생 시각 모름",
+    "ja": "出生時刻不明"
+  },
+  "Birth city / time zone": {
+    "ko": "출생 도시 / 시간대",
+    "ja": "出生地・タイムゾーン"
+  },
+  "Choose the civil clock that applied at birth. A city selects time-zone rules, not the optional longitude correction.": {
+    "ko": "출생 당시의 현지 표준시를 선택하세요. 도시는 시간대 규칙을 선택하며, 별도의 경도 보정은 적용하지 않습니다.",
+    "ja": "出生時に使われていた現地時刻を選びます。都市の選択はタイムゾーン規則を指定し、経度補正は行いません。"
+  },
+  "How to choose": {
+    "ko": "선택 방법",
+    "ja": "選び方"
+  },
+  "Seoul": {
+    "ko": "서울",
+    "ja": "ソウル"
+  },
+  "Tokyo": {
+    "ko": "도쿄",
+    "ja": "東京"
+  },
+  "Shanghai / Beijing": {
+    "ko": "상하이 / 베이징",
+    "ja": "上海・北京"
+  },
+  "South Korea": {
+    "ko": "대한민국",
+    "ja": "韓国"
+  },
+  "Japan": {
+    "ko": "일본",
+    "ja": "日本"
+  },
+  "China": {
+    "ko": "중국",
+    "ja": "中国"
+  },
+  "Sex (for traditional Daeun)": {
+    "ko": "성별 (전통 대운 계산용)",
+    "ja": "性別（伝統的な大運の計算用）"
+  },
+  "Not specified": {
+    "ko": "지정 안 함",
+    "ja": "指定しない"
+  },
+  "Male": {
+    "ko": "남성",
+    "ja": "男性"
+  },
+  "Female": {
+    "ko": "여성",
+    "ja": "女性"
+  },
+  "Sets the direction of the ten-year sequence, not the Four Pillars.": {
+    "ko": "대운의 순행·역행에만 쓰이며 사주팔자는 바뀌지 않습니다.",
+    "ja": "大運の順行・逆行を決めるために使い、四柱は変わりません。"
+  },
+  "Day boundary": {
+    "ko": "하루의 경계",
+    "ja": "日付の境界"
+  },
+  "00:00 · Midnight": {
+    "ko": "00:00 · 자정",
+    "ja": "00:00・午前0時"
+  },
+  "23:00 · Late Rat": {
+    "ko": "23:00 · 자시 시작",
+    "ja": "23:00・子の刻の始まり"
+  },
+  "Repeated time during a clock change": {
+    "ko": "시계 변경으로 겹치는 시각",
+    "ja": "時計変更で重複する時刻"
+  },
+  "Clock occurrence": {
+    "ko": "중복 시간 선택",
+    "ja": "重複時刻の選択"
+  },
+  "Ask if ambiguous": {
+    "ko": "모호하면 확인",
+    "ja": "曖昧なら確認"
+  },
+  "Earlier occurrence": {
+    "ko": "먼저 나타난 시간",
+    "ja": "先に現れる時刻"
+  },
+  "Later occurrence": {
+    "ko": "나중에 나타난 시간",
+    "ja": "後に現れる時刻"
+  },
+  "Birth longitude and mean solar time (optional)": {
+    "ko": "출생지 경도와 평균태양시 (선택)",
+    "ja": "出生地の経度と平均太陽時（任意）"
+  },
+  "Birth longitude in decimal degrees": {
+    "ko": "출생지 경도 (십진수)",
+    "ja": "出生地の経度（十進数）"
+  },
+  "East positive, west negative. Leave blank for civil clock time. Applied only to the birth day/hour reference when a birth time is entered; no equation-of-time adjustment.": {
+    "ko": "동경은 양수, 서경은 음수입니다. 비워 두면 현지 시계 시간을 사용합니다. 출생 시각을 입력한 경우에만 일주·시주 기준에 적용하며 균시차는 보정하지 않습니다.",
+    "ja": "東経は正、西経は負です。空欄なら現地の時計時刻を使います。出生時刻が入力された場合の日柱・時柱にのみ適用し、均時差の補正は行いません。"
+  },
+  "Daeun direction options": {
+    "ko": "대운 순행·역행 설정",
+    "ja": "大運の順行・逆行設定"
+  },
+  "Direction": {
+    "ko": "진행 방향",
+    "ja": "進行方向"
+  },
+  "Use sex selection, if specified": {
+    "ko": "성별을 선택했다면 전통 규칙 적용",
+    "ja": "性別を指定した場合は従来の規則を使用"
+  },
+  "Forward": {
+    "ko": "순행",
+    "ja": "順行"
+  },
+  "Reverse": {
+    "ko": "역행",
+    "ja": "逆行"
+  },
+  "Compare both": {
+    "ko": "양쪽 비교",
+    "ja": "両方を比較"
+  },
+  "Seun annual overlay (optional)": {
+    "ko": "세운 (선택)",
+    "ja": "年運（任意）"
+  },
+  "Solar-cycle year": {
+    "ko": "절기 기준 연도",
+    "ja": "節気で区切る年"
+  },
+  "Leave blank to skip. Each annual pillar starts at Ipchun.": {
+    "ko": "비우면 세운을 표시하지 않습니다. 세운은 입춘에 바뀝니다.",
+    "ja": "空欄なら年運を表示しません。年運の境界は立春です。"
+  },
+  "Wolun solar-month overlay (optional)": {
+    "ko": "월운 (선택)",
+    "ja": "月運（任意）"
+  },
+  "Ipchun cycle year": {
+    "ko": "입춘 기준 연도",
+    "ja": "立春を起点とする年"
+  },
+  "Solar month": {
+    "ko": "절기월",
+    "ja": "節月"
+  },
+  "Do not show": {
+    "ko": "표시 안 함",
+    "ja": "表示しない"
+  },
+  "These are consecutive solar-term intervals, not civil calendar months.": {
+    "ko": "달력의 월이 아니라 절기로 구분한 기간입니다.",
+    "ja": "暦の月ではなく節気で区切った期間です。"
+  },
+  "Ilun daily overlay (optional)": {
+    "ko": "일운 (선택)",
+    "ja": "日運（任意）"
+  },
+  "Observation date": {
+    "ko": "분석 날짜",
+    "ja": "分析日"
+  },
+  "Observation time": {
+    "ko": "분석 시각",
+    "ja": "分析時刻"
+  },
+  "Observation clock occurrence": {
+    "ko": "분석 시각이 겹칠 때",
+    "ja": "分析時刻が重複する場合"
+  },
+  "Calculate today at local noon": {
+    "ko": "오늘 현지 정오 기준 계산",
+    "ja": "今日の現地正午で計算"
+  },
+  "Calculate timing chart": {
+    "ko": "운세 분석하기",
+    "ja": "運勢を分析"
+  },
+  "Calculated on this device. No birth data is sent or saved.": {
+    "ko": "이 기기에서 계산하며 출생 정보는 전송하거나 저장하지 않습니다.",
+    "ja": "この端末で計算し、出生情報は送信・保存しません。"
+  },
+  "The four pillars": {
+    "ko": "사주팔자",
+    "ja": "四柱"
+  },
+  "What the two signs mean": {
+    "ko": "천간과 지지의 의미",
+    "ja": "干支の意味"
+  },
+  "What the four positions mean": {
+    "ko": "년·월·일·시주의 의미",
+    "ja": "年柱・月柱・日柱・時柱の意味"
+  },
+  "Enter a birth date to compare the timing layers.": {
+    "ko": "출생일을 입력하면 운의 흐름을 비교할 수 있어요.",
+    "ja": "出生年月日を入力すると運勢の流れを比較できます。"
+  },
+  "Four Pillars at a glance": {
+    "ko": "사주 한눈에 보기",
+    "ja": "四柱の概要"
+  },
+  "Birth clock and calendar settings": {
+    "ko": "출생 시각과 달력 설정",
+    "ja": "出生時刻と暦の設定"
+  },
+  "Visible signs": {
+    "ko": "겉으로 드러난 글자",
+    "ja": "表に出る干支"
+  },
+  "Five Phases": {
+    "ko": "오행",
+    "ja": "五行"
+  },
+  "Yin & Yang": {
+    "ko": "음양",
+    "ja": "陰陽"
+  },
+  "Hidden Stems": {
+    "ko": "지장간",
+    "ja": "蔵干"
+  },
+  "Ten Gods": {
+    "ko": "십성",
+    "ja": "十神"
+  },
+  "Twelve Branch Markers": {
+    "ko": "십이신살",
+    "ja": "十二神殺"
+  },
+  "Twelve Stages": {
+    "ko": "십이운성",
+    "ja": "十二運"
+  },
+  "Natal Interactions": {
+    "ko": "원국의 관계",
+    "ja": "命式内の関係"
+  },
+  "Void Branches": {
+    "ko": "공망",
+    "ja": "空亡"
+  },
+  "Daeun decade sequence": {
+    "ko": "대운 · 10년의 흐름",
+    "ja": "大運・10年ごとの流れ"
+  },
+  "Seun annual overlay": {
+    "ko": "세운 · 해의 흐름",
+    "ja": "年運・年ごとの流れ"
+  },
+  "Wolun solar-month overlay": {
+    "ko": "월운 · 절기월의 흐름",
+    "ja": "月運・節月ごとの流れ"
+  },
+  "Ilun daily overlay": {
+    "ko": "일운 · 하루의 흐름",
+    "ja": "日運・日ごとの流れ"
+  },
+  "Year and month at this same instant": {
+    "ko": "같은 시각의 세운과 월운",
+    "ja": "同じ時刻の年運と月運"
+  },
+  "Year": {
+    "ko": "년주",
+    "ja": "年柱"
+  },
+  "Month": {
+    "ko": "월주",
+    "ja": "月柱"
+  },
+  "Day": {
+    "ko": "일주",
+    "ja": "日柱"
+  },
+  "Hour": {
+    "ko": "시주",
+    "ja": "時柱"
+  },
+  "Wood": {
+    "ko": "목",
+    "ja": "木"
+  },
+  "Fire": {
+    "ko": "화",
+    "ja": "火"
+  },
+  "Earth": {
+    "ko": "토",
+    "ja": "土"
+  },
+  "Metal": {
+    "ko": "금",
+    "ja": "金"
+  },
+  "Water": {
+    "ko": "수",
+    "ja": "水"
+  },
+  "Indirect Resource": {
+    "ko": "편인",
+    "ja": "偏印"
+  },
+  "Direct Resource": {
+    "ko": "정인",
+    "ja": "印綬"
+  },
+  "Friend": {
+    "ko": "비견",
+    "ja": "比肩"
+  },
+  "Rob Wealth": {
+    "ko": "겁재",
+    "ja": "劫財"
+  },
+  "Eating God": {
+    "ko": "식신",
+    "ja": "食神"
+  },
+  "Hurting Officer": {
+    "ko": "상관",
+    "ja": "傷官"
+  },
+  "Indirect Wealth": {
+    "ko": "편재",
+    "ja": "偏財"
+  },
+  "Direct Wealth": {
+    "ko": "정재",
+    "ja": "正財"
+  },
+  "Seven Killings": {
+    "ko": "편관",
+    "ja": "偏官"
+  },
+  "Direct Officer": {
+    "ko": "정관",
+    "ja": "正官"
+  },
+  "Compare four timing layers": {
+    "ko": "대운·세운·월운·일운 비교",
+    "ja": "大運・年運・月運・日運を比較"
+  },
+  "Compare timing layers": {
+    "ko": "운의 흐름 비교",
+    "ja": "運勢の流れを比較"
+  },
+  "Gregorian observation date": {
+    "ko": "분석 날짜 (양력)",
+    "ja": "分析日（新暦）"
+  },
+  "Observation time zone": {
+    "ko": "분석 시간대",
+    "ja": "分析のタイムゾーン"
+  },
+  "Daeun direction": {
+    "ko": "대운 방향",
+    "ja": "大運の方向"
+  },
+  "Use today's date": {
+    "ko": "오늘 날짜 사용",
+    "ja": "今日の日付を使う"
+  },
+  "Compare the two observation clocks": {
+    "ko": "두 분석 시각 비교",
+    "ja": "2つの分析時刻を比較"
+  }
+});
