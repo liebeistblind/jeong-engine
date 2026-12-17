@@ -3,7 +3,7 @@ import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
-import {traditionalPartnerSymbolFor} from './traditional-partner-symbol.mjs';
+import {traditionalPartnerSymbolFor,possibleHourPartnerSymbolsFor} from './traditional-partner-symbol.mjs';
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
@@ -6201,6 +6201,39 @@ function traditionalPartnerSymbolPanel(a,b){
    else if(report.coverage!=='unresolved')
     result.append(node('p','The selected family did not match in the checked positions.','marker-lens'));
    if(missing.length)result.append(node('p','Unconfirmed: '+missing.join(', ')+'.','marker-lens'));
+   if(!birth.birthTime){
+    const optional=node('details',null,'tg-trace');optional.dataset.historicalHourPossibilities='';
+    const possibleGuide=node('a','Follow the worked example','theory-link');
+    possibleGuide.href='relationship-temperature.html#possible-partner-hour-example';
+    optional.append(node('summary','Could any possible birth Hour match?'),possibleGuide);
+    optional.addEventListener('toggle',()=>{
+     if(!optional.open||optional.dataset.historicalHourStatus)return;
+     const models=possibleHourPartnerSymbolsFor(birth,select.value);
+     optional.dataset.historicalHourStatus=models.status;
+     if(models.status==='withheld'){
+      optional.append(node('p','The possible birth clocks cannot be compared while preserving the confirmed signs. No possible Hour match is reported.','marker-lens'));return;
+     }
+     const matching=models.options.filter(row=>row.placements.some(p=>p.matched));
+     optional.append(node('p',matching.length+' of '+models.options.length+' modeled Day Stem and Hour combinations match the selected family in at least one Hour slot. These are distinct chart combinations, not odds or a selected birth time.','marker-lens'));
+     const items=node('ul');
+     for(const row of models.options){
+      const entry=node('li','Day Stem '+row.dayStem+' / Hour '+row.hour+': ');
+      entry.dataset.historicalHourPillar=row.hour;entry.dataset.historicalHourDayStem=row.dayStem;
+      const placements=row.placements.filter(p=>p.matched);
+      if(!placements.length)entry.append('neither checked Hour slot matches.');
+      for(const [i,p] of placements.entries()){
+       if(i)entry.append('; ');
+       entry.append((p.slot==='visible'?'visible stem ':'principal hidden stem ')+p.stem+' (');
+       const link=node('a',p.label,'theory-link');link.href='ten-gods.html#'+p.roleId;
+       entry.append(link,')');
+      }
+      if(placements.length)entry.append('.');
+      items.append(entry);
+     }
+     optional.append(items);
+    });
+    result.append(optional);
+   }
   });
   group.append(label,result);panel.append(group);
  }
