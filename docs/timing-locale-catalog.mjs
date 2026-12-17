@@ -472,5 +472,141 @@ export const glossary = Object.freeze({
   "Compare the two observation clocks": {
     "ko": "두 분석 시각 비교",
     "ja": "2つの分析時刻を比較"
+  },
+  "When do a branch rule and a role factor overlap?": {
+    "ko": "지지 규칙과 십성 요인은 언제 겹치나요?",
+    "ja": "地支の規則と十神の要素はいつ重なりますか？"
+  },
+  "Role factor to compare with a branch rule": {
+    "ko": "지지 규칙과 비교할 십성 요인",
+    "ja": "地支の規則と比較する十神の要素"
+  },
+  "Branch rule to compare with a role factor": {
+    "ko": "십성 요인과 비교할 지지 규칙",
+    "ja": "十神の要素と比較する地支の規則"
+  },
+  "Choose a role factor": {
+    "ko": "십성 요인 선택",
+    "ja": "十神の要素を選択"
+  },
+  "Choose a period and branch rule": {
+    "ko": "운의 주기와 지지 규칙 선택",
+    "ja": "運の周期と地支の規則を選択"
+  },
+  "Role factor": {
+    "ko": "십성 요인",
+    "ja": "十神の要素"
+  },
+  "Period sign and branch rule": {
+    "ko": "해당 운의 글자와 지지 규칙",
+    "ja": "該当する運の干支と地支の規則"
+  },
+  "Read a worked example with a branch rule and a role factor": {
+    "ko": "지지 규칙과 십성 요인을 함께 보는 예시",
+    "ja": "地支の規則と十神の要素を併せて読む例"
+  },
+  "Check sources and other branch matches by interval": {
+    "ko": "구간별 근거와 다른 지지 관계 확인",
+    "ja": "区間ごとの根拠と他の地支の関係を確認"
+  },
+  "to before": {
+    "ko": "부터 이 시각 직전까지",
+    "ja": "からこの時刻の直前まで"
+  },
+  "Verified boundaries near the two observations": {
+    "ko": "두 관측 시각에 인접한 확인된 경계",
+    "ja": "2つの観測時刻に近い確認済みの境界"
+  },
+  "This checks the next boundary from the first observation and the last entered boundary at the later observation. It does not list every boundary between the dates.": {
+    "ko": "첫 관측 다음의 경계와 두 번째 관측까지 가장 최근에 지난 경계를 확인합니다. 사이의 모든 경계를 보여주는 것은 아닙니다.",
+    "ja": "最初の観測の次の境界と、後の観測時点までに最後に通過した境界を確認します。区間内の全境界を列挙するものではありません。"
+  },
+  "No endpoint-adjacent boundary was verified inside this interval.": {
+    "ko": "이 구간에서 양 끝 관측과 인접한 경계는 확인되지 않았어요.",
+    "ja": "この区間では両端の観測に近い境界を確認できませんでした。"
+  },
+  "How do the four periods fit together?": {
+    "ko": "대운·세운·월운·일운은 어떻게 겹치나요?",
+    "ja": "大運・年運・月運・日運はどう重なりますか？"
+  },
+  "These rows align the actual decade, solar year, solar month and civil day. A cutover changes only the levels marked at that time.": {
+    "ko": "실제 적용되는 대운·세운·월운·일운을 같은 시간축에 놓았습니다. 경계에서는 그 시각에 표시된 주기만 바뀝니다.",
+    "ja": "実際に適用される大運・年運・月運・日運を同じ時間軸で示します。境界では、その時刻に表示された周期だけが切り替わります。"
+  },
+  "Check the roles for these four periods": {
+    "ko": "네 주기의 십성 확인",
+    "ja": "4つの周期の十神を確認"
+  },
+  "Ten God roles are not confirmed.": {
+    "ko": "십성이 확인되지 않았어요.",
+    "ja": "十神を確認できませんでした。"
+  },
+  "See a worked comparison across four periods": {
+    "ko": "네 주기를 함께 보는 예시",
+    "ja": "4つの周期を併せて比較する例"
+  },
+  "This question uses the birth {position} branch. It is not confirmed, so the branch comparison is withheld. The checked role evidence stays above.": {
+    "ko": "이 질문은 원국의 {position} 지지를 사용합니다. 해당 지지가 확정되지 않아 지지 비교를 표시하지 않지만, 확인된 십성 근거는 위에 남겨둡니다.",
+    "ja": "この質問では原局の{position}の地支を使います。地支が確定していないため比較を表示しません。確認できた十神の根拠は上に残します。"
+  },
+  "Compare the birth {position} branch {sign} with a specific period sign and rule. A matching rule and a Ten Gods factor may come from the same period or from different periods. Neither causes the other.": {
+    "ko": "원국 {position}의 지지 {sign}을 선택한 운의 글자와 규칙에 대조합니다. 지지 관계와 십성 요인은 같은 주기나 다른 주기에서 나타날 수 있습니다. 둘이 겹친다고 해서 인과관계가 생기는 것은 아닙니다.",
+    "ja": "原局の{position}の地支「{sign}」を、選択した運の干支と規則に照らし合わせます。地支の関係と十神の要素は同じ周期にも別の周期にも現れます。重なりは因果関係を示しません。"
+  },
+  "Match and factor in the same period": {
+    "ko": "같은 주기에서 지지 관계와 십성 요인이 함께 확인됨",
+    "ja": "同じ周期で地支の関係と十神の要素を確認"
+  },
+  "Match and factor in different periods": {
+    "ko": "서로 다른 주기에서 지지 관계와 십성 요인이 확인됨",
+    "ja": "異なる周期で地支の関係と十神の要素を確認"
+  },
+  "Factor present, checked branch rule not matched": {
+    "ko": "십성 요인은 확인됐지만 비교한 지지 규칙은 성립하지 않음",
+    "ja": "十神の要素は確認、照合した地支の規則は不成立"
+  },
+  "Branch match, factor not observed": {
+    "ko": "지지 규칙은 성립했지만 십성 요인은 관측되지 않음",
+    "ja": "地支の規則は成立、十神の要素は観測されず"
+  },
+  "Neither matched in the checked evidence": {
+    "ko": "확인한 근거에서 둘 다 성립하지 않음",
+    "ja": "確認した範囲ではいずれも不成立"
+  },
+  "Not enough verified information for both checks": {
+    "ko": "두 가지를 모두 확인하기에는 정보가 부족함",
+    "ja": "両方を確認するには情報が不足"
+  },
+  "{status}: {duration}.": {
+    "ko": "{status}: {duration}.",
+    "ja": "{status}：{duration}。"
+  },
+  "Checked sign: {sign}.": {
+    "ko": "비교한 글자: {sign}.",
+    "ja": "比較した干支：{sign}。"
+  },
+  "Changed here: {periods}.": {
+    "ko": "이 시각에 바뀐 주기: {periods}.",
+    "ja": "この時刻に変わる周期：{periods}。"
+  },
+  "Daeun": {
+    "ko": "대운",
+    "ja": "大運"
+  },
+  "Seun": {
+    "ko": "세운",
+    "ja": "年運"
+  },
+  "Wolun": {
+    "ko": "월운",
+    "ja": "月運"
+  },
+  "Ilun": {
+    "ko": "일운",
+    "ja": "日運"
+  },
+  "Match": {
+    "ko": "일치",
+    "ja": "一致"
   }
 });

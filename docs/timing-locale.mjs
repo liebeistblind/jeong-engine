@@ -10,11 +10,37 @@ const attrs = new Map([...document.querySelectorAll("[placeholder],optgroup[labe
 let active = "en";
 const supported = candidate => languages.includes(candidate) ? candidate : "en";
 try { active = supported(localStorage.getItem(key)); } catch {}
+const localizedKeys = Object.keys(glossary);
+const patterns = localizedKeys.filter(x => x.includes("{")).map(key => {
+  const params = [];
+  const escape = value => value.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
+  const parts = key.split(/(\{\w+\})/gu);
+  const source = parts.map(part => {
+    if (!/^\{\w+\}$/u.test(part)) return escape(part);
+    params.push(part.slice(1, -1));
+    return "(.+?)";
+  }).join("");
+  return [key, new RegExp("^"+source+"$", "u"), params];
+}).sort((a,b)=>b[0].replace(/\{\w+\}/g,"").length-a[0].replace(/\{\w+\}/g,"").length);
+function phrase(words) {
+  if (Object.hasOwn(glossary, words)) return glossary[words][active];
+  for (const [key, pattern, params] of patterns) {
+    const hit = pattern.exec(words);
+    if (!hit) continue;
+    const values = Object.fromEntries(params.map((p,i)=>[p,hit[i+1]]));
+    if (values.status && !Object.hasOwn(glossary,values.status)) continue;
+    if (values.duration && !/^(?:\d+(?:\.\d+)?(?:h|m|s)(?: |$)|0 min)+$/u.test(values.duration)) continue;
+    const term = t => Object.hasOwn(glossary,t) ? glossary[t][active] : t;
+    if (values.periods) values.periods=values.periods.split(" and ").map(term).join(active==="ko"?"·":"・");
+    return glossary[key][active].replace(/\{(\w+)\}/gu,(_,token)=>term(values[token]));
+  }
+  return words;
+}
+
 function translate(source) {
   if (active === "en") return source;
   return source.replace(/^(\s*)(\S[\s\S]*?)(\s*)$/u, (whole, lead, words, tail) => {
-    const forms = Object.hasOwn(glossary, words) ? glossary[words] : null;
-    return forms ? lead + forms[active] + tail : whole;
+    return lead + phrase(words) + tail;
   });
 }
 function apply(root) {
