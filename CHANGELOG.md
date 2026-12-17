@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.154.0 - Separate a classical birth-chart example from timing
+
+- In Timing, examine a documented natal placement alongside contrasting examples from the same edition. An unknown birth position stays unresolved, and a later period cannot stand in for a natal placement.
+- Read six original English lessons in the Theory Library, with worked chart examples and counterexamples before optional source notes.
+- Update the GitHub Pages artifact action to its Node 24 release without changing the deployment schedule or published files.
+
 ## 0.153.0 - Keep checked relationship evidence when a decade is unknown
 
 - Compare exact repeats on the shared annual, monthly, and daily clocks without assuming either person's Daeun.
