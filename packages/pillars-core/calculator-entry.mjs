@@ -5797,8 +5797,16 @@ function showRelationshipQuestionProgression(view,elapsed,zone){
  for(const block of view.blocks){
   const section=node('section');section.dataset.relationshipQuestionTimingBlock=block.id;
   section.append(node('h5',block.label));
-  if(block.unconfirmed)section.append(node('p','Some position pairs could not be checked because a birth sign was not confirmed.','marker-lens'));
-  if(!block.rows.length&&!block.unconfirmed)section.append(node('p','No confirmed structural rule in the time-independent comparison for these positions.','marker-lens'));
+  for(const pair of block.pairsWithoutTimedRows){
+   const side=(person,position,sign)=>'Chart '+person+' '+positionName(position)+' '+pair.axis+' '+(sign??'(unknown)');
+   const checked=pair.status==='no-structural-match';
+   const line=node('p',side('A',pair.aPosition,pair.left)+' with '+side('B',pair.bPosition,pair.right)+
+    (checked?': checked both birth signs. No supported structural rule for this pair.':
+     ': not checked. The birth sign marked unknown is needed for this comparison.'),'marker-lens');
+   line.dataset.relationshipQuestionTimingPair=pair.aPosition+'-'+pair.bPosition+'-'+pair.axis;
+   line.dataset.relationshipQuestionTimingStatus=pair.status;
+   section.append(line);
+  }
   for(const row of block.rows){
    const line=node('p','Chart A '+positionName(row.aPosition)+' '+row.left+' with Chart B '+positionName(row.bPosition)+' '+row.right+': ','marker-lens');
    const source=node('a',row.rule.label,'theory-link');source.href='natal-interactions.html#'+row.rule.id;line.append(source);section.append(line);

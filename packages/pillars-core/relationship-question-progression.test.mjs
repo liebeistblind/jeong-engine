@@ -48,3 +48,22 @@ test('a relationship question distinguishes alternate-sign onset, retention and 
  assert.deepEqual([ending.first.observed,ending.second.observed],['Chuk','In']);
  assert.equal(alternateBranchB('2021-05-01','2021-05-20','wolun').alternateTransition,undefined);
 });
+
+test('repair follow-through keeps a checked nonmatch separate from the unrecorded sign on the other chart',()=>{
+ const repair=(b)=>compare(a,b,{...options,contextLens:'partners-repair'}).questionProgression;
+ const known=repair(b), unknown=repair({...b,birthTime:''});
+ const block=(r)=>r.blocks.find(x=>x.id==='repair-follow-through');
+ const pick=(r)=>block(r).pairsWithoutTimedRows.map(x=>[x.aPosition,x.bPosition,x.axis,x.left,x.right,x.status]);
+ assert.deepEqual(pick(known),[
+  ['day','hour','stem','Gye','Gi','no-structural-match'],
+  ['hour','day','stem','Jeong','Gi','no-structural-match'],
+ ]);
+ assert.deepEqual(pick(unknown),[
+  ['day','hour','stem','Gye',null,'unconfirmed'],
+  ['hour','day','stem','Jeong','Gi','no-structural-match'],
+ ]);
+ assert.equal(block(known).unconfirmed,0);
+ assert.equal(block(unknown).unconfirmed,1);
+ assert.deepEqual(unknown.blocks[0].rows,known.blocks[0].rows);
+ assert.equal(known.blocks[0].rows[0].rule.id,'six-clash');
+});

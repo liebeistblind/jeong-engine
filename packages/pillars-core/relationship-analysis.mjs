@@ -971,7 +971,10 @@ function relationshipQuestionProgression(lens,before,after,prepared,original){
    });
    return [{axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},levels}];
   }));
-  return {id:block.id,label:block.label,rows,unconfirmed:block.evidence.filter(x=>x.status==='unconfirmed').length};
+  const pairsWithoutTimedRows=block.evidence.filter(item=>!item.rules.length)
+   .map(({aPosition,bPosition,axis,left,right,status})=>({aPosition,bPosition,axis,left,right,status}));
+  return {id:block.id,label:block.label,rows,pairsWithoutTimedRows,
+   unconfirmed:pairsWithoutTimedRows.filter(x=>x.status==='unconfirmed').length};
  });
  return {lens,blocks,status:blocks.some(block=>block.rows.length)?'checked':'no-confirmed-focus-rule'};
 }
