@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.155.0 - Compare two perspectives and two competing chart relations
+
+- Follow the same pair of charts in both directions. The branch relation stays fixed while the Day Stem roles change with the reference point.
+- Compare a morning and evening chart alongside a specific passage in The True Exposition of Ziping. Keep the observed relations separate from the author's interpretation and from what a missing Hour cannot establish.
+
 ## 0.154.0 - Separate a classical birth-chart example from timing
 
 - In Timing, examine a documented natal placement alongside contrasting examples from the same edition. An unknown birth position stays unresolved, and a later period cannot stand in for a natal placement.
