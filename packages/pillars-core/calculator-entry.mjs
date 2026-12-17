@@ -2632,8 +2632,18 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null)
    }
    if(list.childElementCount)block.append(list);
    else block.append(node('p','No matching role at either observation in the checked slots.','marker-lens'));
-   if(row.branch.status==='unresolved')block.append(node('p','The selected birth branch cannot be compared at both observations.','marker-lens'));
-   else if(row.branch.onlyBefore.length||row.branch.onlyAfter.length||row.branch.continued.length){
+   if(row.branch.status==='unresolved'){
+    const anchor=LIFE_QUESTIONS[view.id]?.anchor;
+    const note=node('p','The selected birth branch cannot be compared at both observations.'+
+     (anchor?' This question uses the '+positionName(anchor)+' branch.':''),'marker-lens');
+    note.dataset.lifeQuestionProgressionBranch='unresolved';
+    block.append(note);
+   }else if(row.branch.status==='no-structural-match'){
+    const note=node('p',positionName(row.branch.before.position)+' branch '+row.branch.before.natal+
+     ': no checked structural match at either observation.','marker-lens');
+    note.dataset.lifeQuestionProgressionBranch=row.branch.status;
+    block.append(note);
+   }else if(row.branch.onlyBefore.length||row.branch.onlyAfter.length||row.branch.continued.length){
     const labels=list=>list.length?list.map(rule=>rule.label).join(', '):'none';
     const line=node('p',positionName(row.branch.before.position)+' branch '+row.branch.before.natal+': matched '
      +labels(row.branch.before.rules)+' first, '+labels(row.branch.after.rules)+' later.','marker-lens');
