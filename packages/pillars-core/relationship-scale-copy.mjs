@@ -38,4 +38,3 @@ export function relationshipScaleDuration(elapsedMs,locale){
  }
  return parts.join(' ');
 }
-
