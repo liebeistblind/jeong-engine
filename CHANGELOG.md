@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.165.0 - Distinguish checked pairs from unknown birth signs in Relationship
+
+- In two-date Relationship comparisons, name the chart positions checked even if no structural rule matches. An unrecorded Hour is identified as unknown without removing a checked result on the other chart.
+- The original English guide walks through this distinction in a fictional disagreement-repair reading. Open it from the result to reproduce the two checks. Existing matched timing evidence is unchanged.
+
 ## 0.164.0 - Identify the birth branch even when there is no match
 
 - In Timing question comparisons, name the confirmed birth branch when no checked rule matches at either observation. If the branch cannot be compared, name the position the question uses instead of implying that no rule matches.
