@@ -504,10 +504,10 @@ function comparePossibleBirthBranchRules(coverage,first,second,position){
  return {status:'conditional',firstIlun:earlier,secondIlun:later,rules};
 }
 
-/** Keep each feasible natal Day branch fixed through both reviewed windows.
+/** Keep each feasible natal branch fixed through both reviewed windows.
  * This sums occupied time for each rule independently, not across possible
  * birth charts or across different rules that can apply to the same time. */
-function comparePossibleDayWindows(coverage,first,second){
+function comparePossibleBranchWindows(coverage,first,second){
  if(coverage?.status!=='conditional')return null;
  const read=row=>{
   const snapshot=row.window?.occupiedContext;
@@ -595,5 +595,6 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
  const concurrentWindowPeriods=compareConcurrentWindowPeriods(first,second);
  return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods,occupiedDateRuleDurations:compareOccupiedDateRuleDurations(concurrentWindowPeriods),possibleHourBranchRules:comparePossibleBirthBranchRules(review.hourBranches,first,second,'hour'),
-  ...(review.dayBranches?{possibleDayBranchRules:comparePossibleBirthBranchRules(review.dayBranches,first,second,'day'),possibleDayBranchWindowEvidence:comparePossibleDayWindows(review.dayBranches,first,second)}:{})};
+  ...(review.dayBranches?{possibleDayBranchRules:comparePossibleBirthBranchRules(review.dayBranches,first,second,'day'),possibleDayBranchWindowEvidence:comparePossibleBranchWindows(review.dayBranches,first,second)}:{}),
+  ...(review.hourBranches?{possibleHourBranchWindowEvidence:comparePossibleBranchWindows(review.hourBranches,first,second)}:{})};
 }

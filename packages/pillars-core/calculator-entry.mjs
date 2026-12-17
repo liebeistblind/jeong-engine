@@ -6927,22 +6927,24 @@ function showPossibleDateBirthBranches(view,position){
  panel.append(guide);return panel;
 }
 
-function showPossibleDayWindowEvidence(view){
+function showPossibleBranchWindowEvidence(view, position){
  if(!view?.alternatives?.length)return null;
- const panel=node('details',null,'tg-trace');panel.dataset.possibleDayWindowEvidence='';
- panel.append(node('summary','How long would each possible birth Day branch support a rule?'),
+ const label=position==='hour'?'Hour':'Day';
+ const field=suffix=>'possible'+label+'Window'+suffix;
+ const panel=node('details',null,'tg-trace');panel.dataset[field('Evidence')]='';
+ panel.append(node('summary','How long would each possible birth '+label+' branch support a rule?'),
   node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
  const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
  const elapsed=ms=>ms%60000===0?number.format(ms/60000)+' min':number.format(ms/1000)+' sec';
  if(view.pairedComparisons?.length){
-  const list=node('ul');list.dataset.possibleDayWindowComparison='';
+  const list=node('ul');list.dataset[field('Comparison')]='';
   const descriptions={
    'first-always-longer':'First window is longer in every possible birth case.',
    'second-always-longer':'Second window is longer in every possible birth case.',
    'always-equal':'The windows have equal checked time in every possible birth case.',
    'first-longer-or-equal':'First window is never shorter; the windows can tie.',
    'second-longer-or-equal':'Second window is never shorter; the windows can tie.',
-   'depends-on-possible-branch':'Which window is longer depends on the possible birth Day branch.',
+   'depends-on-possible-branch':'Which window is longer depends on the possible birth '+label+' branch.',
   };
   for(const row of view.pairedComparisons){
    const item=node('li',row.label+': '+descriptions[row.status]);
@@ -6964,25 +6966,25 @@ function showPossibleDayWindowEvidence(view){
   panel.append(list);
  }
  for(const alt of view.alternatives){
-  const group=node('section');group.dataset.possibleDayWindowBranch=alt.natalBranch;
-  group.append(node('h5','If the birth Day branch is '+alt.natalBranch));
+  const group=node('section');group.dataset[field('Branch')]=alt.natalBranch;
+  group.append(node('h5','If the birth '+label+' branch is '+alt.natalBranch));
   if(!alt.rules.length)group.append(node('p','No checked structural rule matched in either window.','marker-lens'));
   const list=node('ul');
   for(const rule of alt.rules){
-   const row=node('li');row.dataset.possibleDayWindowRule=rule.id;
+   const row=node('li');row.dataset[field('Rule')]=rule.id;
    const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;row.append(link);
    for(const [side,label,total] of [['first','First window',view.firstElapsedMs],['second','Second window',view.secondElapsedMs]]){
     const value=rule[side+'Ms'],signs=rule[side+'Signs'];
     const part=node('p',label+': '+elapsed(value)+' of '+elapsed(total)+(signs.length?' ('+signs.join(', ')+').':'.'),'marker-lens');
-    part.dataset.possibleDayWindowSide=side;part.dataset.elapsedMs=String(value);row.append(part);
+    part.dataset[field('Side')]=side;part.dataset.elapsedMs=String(value);row.append(part);
    }
    list.append(row);
   }
   if(list.childElementCount)group.append(list);
   panel.append(group);
  }
- const link=node('a','Try an evening window with two possible birth branches','theory-link');
- link.href='date-review-guide.html#possible-birth-day-window';panel.append(link);
+ const link=node('a',position==='hour'?'Try two windows with an unknown birth hour':'Try an evening window with two possible birth branches','theory-link');
+ link.href='date-review-guide.html#possible-birth-'+position+'-window';panel.append(link);
  return panel;
 }
 
@@ -7223,7 +7225,9 @@ function showPairedDateRules(review){
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
     const panel=showPossibleDateBirthBranches(branches,position);if(panel)output.append(panel);
    }
-   const possibleWindows=showPossibleDayWindowEvidence(pair.possibleDayBranchWindowEvidence);if(possibleWindows)output.append(possibleWindows);
+   for(const [position,windows] of [['day',pair.possibleDayBranchWindowEvidence],['hour',pair.possibleHourBranchWindowEvidence]]){
+    const possibleWindows=showPossibleBranchWindowEvidence(windows,position);if(possibleWindows)output.append(possibleWindows);
+   }
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
     card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
