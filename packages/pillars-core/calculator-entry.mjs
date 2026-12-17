@@ -5829,6 +5829,11 @@ function showRelationshipQuestionProgression(view,elapsed,zone){
   }
   panel.append(section);
  }
+ if(view.lens==='partners-repair'){
+  const guide=node('a','See why an unknown birth sign is not a nonmatch','theory-link');
+  guide.href='relationship-temperature.html#relationship-repair-checked-pairs';
+  const reference=node('p');reference.append(guide);panel.append(reference);
+ }
  const time=showContextualRelationshipElapsed(elapsed,zone);
  if(time)panel.append(time);
  return panel;
