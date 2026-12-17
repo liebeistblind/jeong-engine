@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.156.0 - Keep confirmed timing evidence when one layer is missing
+
+- Show confirmed, unresolved and ruled-out intervals for each of two selected Timing factors and for their overlap. A known match for one factor is not lost when the other factor cannot be checked.
+- Add a worked comparison of verified periods with and without Daeun. Durations describe symbolic matches under the chosen rules, not events or probabilities.
+
 ## 0.155.0 - Compare two perspectives and two competing chart relations
 
 - Follow the same pair of charts in both directions. The branch relation stays fixed while the Day Stem roles change with the reference point.
