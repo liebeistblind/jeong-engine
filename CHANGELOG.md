@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.153.0 - Keep checked relationship evidence when a decade is unknown
+
+- Compare exact repeats on the shared annual, monthly, and daily clocks without assuming either person's Daeun.
+- When one chart has an independently verified active decade, keep its observed contribution separate from the other chart's missing decade. Distinguish confirmed overlap, intervals ruled out by checked periods, and intervals that remain unresolved.
+- Follow the result to a worked example that explains why the same elapsed interval counts once, even when several levels supply the same repeat.
+
 ## 0.152.0 - Explain which checked evidence changes an interpretation
 
 - Relationship compares exact repeats across Daeun, Seun, Wolun and Ilun when both entered clocks and modeled decades support the same elapsed interval. It counts simultaneous sources once and leaves the longer comparison available when day-by-day coverage is not checked.
