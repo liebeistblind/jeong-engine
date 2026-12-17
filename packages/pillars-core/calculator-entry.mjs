@@ -2701,8 +2701,22 @@ function renderLifeQuestions(questions){
    output.append(card);
   }
   if(view.sharedOrigins.length){
-   const note=node('p','The same role and stem can repeat across periods. This is repeated evidence, not independent events.','marker-lens');
-   note.dataset.lifeQuestionRepeated='';output.append(note);
+   const repeats=node('details',null,'tg-trace');repeats.dataset.lifeQuestionRepeated='';
+   repeats.append(node('summary','Where does the same evidence repeat?'),
+    node('p','The same role and stem can repeat across periods. A visible stem and a principal hidden stem remain different placements. This is repeated evidence, not independent events.','marker-lens'));
+   const list=node('ul');
+   for(const row of view.sharedOrigins){
+    const item=node('li',lifeQuestionFactorNames[row.factor]+': ');item.dataset.lifeQuestionRepeatedFactor=row.factor;
+    item.dataset.lifeQuestionRepeatedLane=row.lane;
+    item.append(link(row.role,'ten-gods.html',row.roleId),' '+row.stem+'.');
+    const sources=node('ul');
+    for(const origin of row.origins){
+     const placement=node('li',timingLabels[origin.level]+' '+origin.pillar+': '+(origin.slot==='visible'?'visible stem.':'principal hidden stem.'));
+     placement.dataset.lifeQuestionRepeatedLayer=origin.level;placement.dataset.lifeQuestionRepeatedSlot=origin.slot;sources.append(placement);
+    }
+    item.append(sources);list.append(item);
+   }
+   repeats.append(list,link('Follow the repeated-role example','wolun.html','repeated-roles-across-periods'));output.append(repeats);
   }
  });
  return panel;

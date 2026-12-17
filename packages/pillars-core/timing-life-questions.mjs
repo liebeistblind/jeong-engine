@@ -52,8 +52,10 @@ export function lifeQuestionAtObservation(layers,activeDaeun,id){
  const recurrent=new Map();
  for(const period of byLevel)for(const lane of ['leads','checks'])for(const role of period[lane]){
   const key=[lane,role.factor,role.roleId,role.stem,role.dayStem].join(':');
-  const row=recurrent.get(key)??{lane,factor:role.factor,role:role.role,roleId:role.roleId,stem:role.stem,dayStem:role.dayStem,levels:new Set()};
-  row.levels.add(period.level);recurrent.set(key,row);
+  const row=recurrent.get(key)??{lane,factor:role.factor,role:role.role,roleId:role.roleId,stem:role.stem,dayStem:role.dayStem,levels:new Set(),origins:[]};
+  row.levels.add(period.level);
+  row.origins.push({level:period.level,pillar:period.pillar,slot:role.slot});
+  recurrent.set(key,row);
  }
  return {profile:TIMING_LIFE_QUESTION_PROFILE,id,label:lens.label,byLevel,
   sharedOrigins:[...recurrent.values()].filter(row=>row.levels.size>1).map(row=>({...row,levels:[...row.levels]}))};
