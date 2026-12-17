@@ -5,6 +5,7 @@ const select = document.getElementById("timing-locale");
 const note = document.getElementById("timing-locale-note");
 const notes = ["English", "\uc785\ub825 \ud56d\ubaa9\uacfc \uc8fc\uc694 \uc6a9\uc5b4\ub97c \ubc88\uc5ed\ud588\uc2b5\ub2c8\ub2e4. \uc138\ubd80 \ud574\uc124\uacfc \uc774\ub860 \ub9c1\ud06c\ub294 \uc601\uc5b4\ub85c \ud45c\uc2dc\ub420 \uc218 \uc788\uc2b5\ub2c8\ub2e4.", "\u5165\u529b\u9805\u76ee\u3068\u4e3b\u306a\u7528\u8a9e\u3092\u7ffb\u8a33\u3057\u3066\u3044\u307e\u3059\u3002\u8a73\u7d30\u306a\u89e3\u8aac\u3084\u7406\u8ad6\u30da\u30fc\u30b8\u306f\u82f1\u8a9e\u306e\u5834\u5408\u304c\u3042\u308a\u307e\u3059\u3002"];
 const original = new WeakMap();
+const ariaMemo = new WeakMap();
 const translated = new WeakMap();
 const attrs = new Map([...document.querySelectorAll("[placeholder],optgroup[label]")].map(el => [el,[...["placeholder","label"].filter(a => el.hasAttribute(a)).map(a=>[a,el.getAttribute(a)])]]));
 let active = "en";
@@ -44,6 +45,19 @@ function translate(source) {
   });
 }
 function apply(root) {
+  const updateLabel = el => {
+    if (!el.hasAttribute("aria-label")) return;
+    const value = el.getAttribute("aria-label");
+    let memo = ariaMemo.get(el);
+    if (!memo || value !== memo.applied) memo = { source: value };
+    memo.applied = translate(memo.source);
+    ariaMemo.set(el, memo);
+    if (value !== memo.applied) el.setAttribute("aria-label", memo.applied);
+  };
+  if (root.nodeType === Node.ELEMENT_NODE) {
+    updateLabel(root);
+    for (const el of root.querySelectorAll("[aria-label]")) updateLabel(el);
+  }
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: node => node.parentElement?.closest("script,style,#timing-locale-control")
       ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,

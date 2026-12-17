@@ -608,5 +608,125 @@ export const glossary = Object.freeze({
   "Match": {
     "ko": "일치",
     "ja": "一致"
+  },
+  "Role evidence between the two observations": {
+    "ko": "두 관측 시각 사이의 십성 근거",
+    "ja": "2つの観測時刻の間に確認した十神の根拠"
+  },
+  "The same role and stem at several levels count once while they overlap. Different rows may still overlap. These are elapsed chart intervals, not an estimate of how long an event will last.": {
+    "ko": "여러 주기에서 같은 천간과 십성이 겹치면 그 시간은 한 번만 셉니다. 서로 다른 행의 시간은 겹칠 수 있습니다. 이 시간은 명식에서 확인한 구간이며 실제 사건의 지속 시간 예측이 아닙니다.",
+    "ja": "複数の周期で同じ天干と十神が重なる間は一度だけ数えます。異なる行の区間は重なる場合があります。これは命式上の区間であり、実際の出来事の長さを予測するものではありません。"
+  },
+  "What changed for your question?": {
+    "ko": "이 질문에 관련해 무엇이 바뀌었나요?",
+    "ja": "この問いに関して何が変わりましたか？"
+  },
+  "Compare supporting roles and points to check at each period. A skipped or unresolved period cannot count as a loss.": {
+    "ko": "각 주기에서 도움이 되는 십성과 확인할 점을 비교합니다. 건너뛰었거나 확정되지 않은 주기를 불리한 변화로 계산하지 않습니다.",
+    "ja": "各周期で後押しする十神と確認点を比較します。省略した周期や確定できない周期を不利な変化として扱いません。"
+  },
+  "Question to compare across dates": {
+    "ko": "날짜별로 비교할 질문",
+    "ja": "日付をまたいで比較する問い"
+  },
+  "Choose a question to compare": {
+    "ko": "비교할 질문 선택",
+    "ja": "比較する問いを選択"
+  },
+  "No verified period changed between these clocks. The report checks which roles stayed present, not when an event began.": {
+    "ko": "두 시각 사이에 바뀐 것으로 확인된 주기가 없습니다. 이 결과는 어떤 십성이 유지됐는지 보여주며, 사건의 시작 시각을 말하지 않습니다.",
+    "ja": "2つの時刻の間に、切り替わりを確認できた周期はありません。示すのは継続した十神であり、出来事の開始時刻ではありません。"
+  },
+  "No role evidence for this question matched in the checked intervals.": {
+    "ko": "확인한 구간에서는 이 질문에 맞는 십성 근거가 없었습니다.",
+    "ja": "確認した区間では、この問いに該当する十神の根拠は見つかりませんでした。"
+  },
+  "Some role slots could not be verified. Shown durations cover only checked evidence.": {
+    "ko": "일부 위치의 십성을 확인할 수 없었습니다. 표시된 시간은 확인된 근거만 포함합니다.",
+    "ja": "一部の位置の十神は確認できませんでした。表示時間には確認済みの根拠のみを含みます。"
+  },
+  "This range is too long for the daily timeline. Only verified decade, annual and monthly evidence is shown.": {
+    "ko": "조회 기간이 길어 일운은 확인하지 않습니다. 확인된 대운·세운·월운 근거만 표시합니다.",
+    "ja": "範囲が長いため日運は確認できません。確認済みの大運・年運・月運の根拠のみを表示します。"
+  },
+  "Only verified annual and monthly evidence is shown. No decade evidence was verified for this range. The range is too long for the daily timeline.": {
+    "ko": "확인된 세운·월운 근거만 표시합니다. 이 기간의 대운은 확인되지 않았고, 일운을 확인하기에는 조회 기간이 깁니다.",
+    "ja": "確認済みの年運・月運のみを表示します。この範囲の大運は確認できず、範囲が長いため日運も表示しません。"
+  },
+  "Annual, monthly and daily roles are shown. No decade evidence was verified for this range, so a role not shown could still come from Daeun.": {
+    "ko": "세운·월운·일운의 십성을 표시합니다. 이 기간의 대운은 확인되지 않았으므로 여기에서 보이지 않는 십성이 대운에서 나올 수 있습니다.",
+    "ja": "年運・月運・日運の十神を表示します。この範囲の大運は確認できなかったため、表示のない十神が大運に現れる可能性は残ります。"
+  },
+  "See which period and slot supplied this role (UTC)": {
+    "ko": "어느 주기의 어느 글자에서 이 십성이 나왔는지 확인 (UTC)",
+    "ja": "どの周期のどの位置から十神が出たかを確認（UTC）"
+  },
+  "The source can change without ending the match. Overlapping sources are not extra time.": {
+    "ko": "근거가 바뀌어도 일치는 이어질 수 있습니다. 근거가 겹친 기간을 더해서 세지 않습니다.",
+    "ja": "根拠が切り替わっても一致は続く場合があります。重複する根拠の時間は加算しません。"
+  },
+  "Check: {factor}.": {
+    "ko": "확인할 점: {factor}.",
+    "ja": "確認点：{factor}。"
+  },
+  "Relevant: {factor}.": {
+    "ko": "관련 요인: {factor}.",
+    "ja": "関連要素：{factor}。"
+  },
+  "Tools and learning": {
+    "ko": "도구와 배움",
+    "ja": "道具と学び"
+  },
+  "Making and sharing the work": {
+    "ko": "작업을 만들고 공유하기",
+    "ja": "制作と発表"
+  },
+  "Resources the project would take": {
+    "ko": "프로젝트에 필요한 자원",
+    "ja": "プロジェクトに必要な資源"
+  },
+  "Obligations that compete for time": {
+    "ko": "시간을 두고 충돌하는 의무",
+    "ja": "時間が競合する予定や責任"
+  },
+  "Support in the new place": {
+    "ko": "새로운 곳에서 받을 수 있는 도움",
+    "ja": "新しい場所で得られる支援"
+  },
+  "Resources to make a move": {
+    "ko": "이동에 필요한 자원",
+    "ja": "移動に必要な資源"
+  },
+  "Conditions outside your control": {
+    "ko": "스스로 바꿀 수 없는 조건",
+    "ja": "自分では変えられない条件"
+  },
+  "Existing ties to weigh": {
+    "ko": "고려해야 할 기존 관계",
+    "ja": "考慮すべき既存のつながり"
+  },
+  "Evidence appears": {
+    "ko": "근거가 새로 확인됨",
+    "ja": "根拠が新たに確認された"
+  },
+  "Evidence no longer matches": {
+    "ko": "기존 근거가 더는 맞지 않음",
+    "ja": "以前の根拠が当てはまらなくなった"
+  },
+  "Not verified at both observations": {
+    "ko": "두 시각 모두에서 확인되지는 않음",
+    "ja": "両方の観測時刻で確認できていない"
+  },
+  "Same checked evidence": {
+    "ko": "확인된 근거가 유지됨",
+    "ja": "確認済みの根拠は同じ"
+  },
+  "visible stem": {
+    "ko": "드러난 천간",
+    "ja": "表の天干"
+  },
+  "principal hidden stem": {
+    "ko": "정기 지장간",
+    "ja": "本気の蔵干"
   }
 });
