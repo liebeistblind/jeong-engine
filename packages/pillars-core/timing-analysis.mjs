@@ -891,8 +891,8 @@ function jointLongTimingPath(daeun,solar,{includeHeld=false}={}){
 /** Align a short, verified Ilun path to the actual running long periods.
  * The numbered Daeun study reference is not calendar coverage. */
 function jointPersonalTimingPath(daeun,solar,ilun){
- if(ilun?.status!=='checked'||!ilun.events.length||
-  (!daeun?.boundaries.length&&!solar?.events?.length))return null;
+ if(ilun?.status!=='checked'||!ilun.occupied.dayStem||
+  (!ilun.events.length&&!daeun?.boundaries.length&&!solar?.events?.length))return null;
  const longer=jointLongTimingPath(daeun,solar,{includeHeld:true});
  return alignDailyTimingPath(longer,ilun);
 }
@@ -1096,8 +1096,8 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   solarPathBetween.spans.every(span=>span.roles.seun?.dayStem&&span.roles.wolun?.dayStem);
  // The shorter question can use the verified daily series and solar roles
  // without claiming that the four-period calendar path exists.
- const withoutDaeun=!jointPersonalPath&&!daeunPathBetween&&verifiedSolarRoles&&solarPathBetween.events.length&&
-  ilunBetween?.status==='checked'&&ilunBetween.events.length&&ilunBetween.occupied.dayStem?
+ const withoutDaeun=!jointPersonalPath&&!daeunPathBetween&&verifiedSolarRoles&&
+  ilunBetween?.status==='checked'&&ilunBetween.occupied.dayStem&&(solarPathBetween.events.length||ilunBetween.events.length)?
   alignDailyTimingPath({...solarPathBetween,events:solarPathBetween.events.map(({utc,changed:levels})=>({utc,levels}))},ilunBetween):null;
  // An interval with no modeled cutover can still hold known roles. Keep
  // this separate from the transition path so it cannot invent a cutover.
