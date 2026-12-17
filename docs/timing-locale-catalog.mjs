@@ -728,5 +728,93 @@ export const glossary = Object.freeze({
   "principal hidden stem": {
     "ko": "정기 지장간",
     "ja": "本気の蔵干"
+  },
+  "Other branch matches in this period: {rules}.": {
+    "ko": "이 주기의 다른 지지 관계: {rules}.",
+    "ja": "この周期にある他の地支の関係：{rules}。"
+  },
+  "Factor evidence: {origins}.": {
+    "ko": "십성 요인의 근거: {origins}.",
+    "ja": "十神の要素の根拠：{origins}。"
+  },
+  "Daeun {order} {decade}; Seun {year}; Wolun {month}; Ilun {day}.": {
+    "ko": "대운 {order}번 {decade} · 세운 {year} · 월운 {month} · 일운 {day}.",
+    "ja": "大運 {order}番 {decade}・年運 {year}・月運 {month}・日運 {day}。"
+  },
+  "{period} {observed} / {rule}": {
+    "ko": "{period} {observed} / {rule}",
+    "ja": "{period} {observed} / {rule}"
+  },
+  ": {sources}": {
+    "ko": ": {sources}",
+    "ja": "：{sources}"
+  },
+  "See {count} separate matching intervals (UTC)": {
+    "ko": "성립한 {count}개 구간 보기 (UTC)",
+    "ja": "一致した{count}区間を見る（UTC）"
+  },
+  "Six clash": {
+    "ko": "육충",
+    "ja": "六冲"
+  },
+  "Six Clash": {
+    "ko": "육충",
+    "ja": "六冲"
+  },
+  "Six harmony": {
+    "ko": "육합",
+    "ja": "六合"
+  },
+  "Six Harmony": {
+    "ko": "육합",
+    "ja": "六合"
+  },
+  "Six break": {
+    "ko": "육파",
+    "ja": "六破"
+  },
+  "Six Break": {
+    "ko": "육파",
+    "ja": "六破"
+  },
+  "Six harm": {
+    "ko": "육해",
+    "ja": "六害"
+  },
+  "Six Harm": {
+    "ko": "육해",
+    "ja": "六害"
+  },
+  "Punishment": {
+    "ko": "형",
+    "ja": "刑"
+  },
+  "Self-punishment": {
+    "ko": "자형",
+    "ja": "自刑"
+  },
+  "Wonjin": {
+    "ko": "원진",
+    "ja": "怨嗔"
+  },
+  "Gwimun": {
+    "ko": "귀문",
+    "ja": "鬼門"
+  },
+  "hour": {
+    "ko": "시주",
+    "ja": "時柱"
+  },
+  "day": {
+    "ko": "일주",
+    "ja": "日柱"
+  },
+  "month": {
+    "ko": "월주",
+    "ja": "月柱"
+  },
+  "year": {
+    "ko": "년주",
+    "ja": "年柱"
   }
 });

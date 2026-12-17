@@ -33,6 +33,21 @@ function phrase(words) {
     if (values.duration && !/^(?:\d+(?:\.\d+)?(?:h|m|s)(?: |$)|0 min)+$/u.test(values.duration)) continue;
     const term = t => Object.hasOwn(glossary,t) ? glossary[t][active] : t;
     if (values.periods) values.periods=values.periods.split(" and ").map(term).join(active==="ko"?"·":"・");
+    const translateSource = source => {
+      const match = /^(Daeun|Seun|Wolun|Ilun) (?:\/ )?(visible stem|principal hidden stem)$/u.exec(source);
+      return match ? term(match[1]) + " / " + term(match[2]) : source;
+    };
+    if (values.sources) {
+      if (!/^(?:(?:Daeun|Seun|Wolun|Ilun) \/ (?:visible stem|principal hidden stem)(?:; |$))+$/u.test(values.sources)) continue;
+      values.sources = values.sources.split("; ").map(translateSource).join("; ");
+    }
+    if (values.rules) values.rules = values.rules.split(", ").map(term).join(active === "ja" ? "、" : ", ");
+    if (values.origins) values.origins = values.origins.split("; ").map(origin => {
+      const match = /^(.*?) (\S+) from (.+)$/u.exec(origin);
+      return match ? term(match[1]) + " " + match[2] + " (" + translateSource(match[3]) + ")" : origin;
+    }).join("; ");
+    if (values.period && !["Daeun","Seun","Wolun","Ilun"].includes(values.period)) continue;
+    if (values.count && !/^\d+$/u.test(values.count)) continue;
     return glossary[key][active].replace(/\{(\w+)\}/gu,(_,token)=>term(values[token]));
   }
   return words;
