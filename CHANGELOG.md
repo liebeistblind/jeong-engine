@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.161.0 - Open the worked two-date Timing practice
+
+- Load the fictional chart and both observation dates directly from their English Library or Wolun lesson. The existing chart stays in its own tab, and comparison requires an explicit action.
+- Verify that repeated civil times keep their actual elapsed interval, without treating identical wall-clock labels as identical instants or inventing a pillar cutover.
+
 ## 0.160.0 - Keep question evidence through a held interval
 
 - Keep verified timing roles available when two entered observations bound a continuous interval with no observed period change. Do not fill an omitted Daeun or invent a cutover.
