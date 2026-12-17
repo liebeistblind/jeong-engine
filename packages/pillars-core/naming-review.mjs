@@ -101,8 +101,10 @@ export function compareNamingPronunciations(parts,pronunciations){
   throw RangeError('Give two to eight spoken alternatives, each with a syllable list for every part.');
  const meanings=reviewNamingParts(parts).meanings;
  const variants=pronunciations.map(row=>reviewNamingParts(parts.map((part,i)=>({kind:part.kind,onsets:row[i]}))).sounds);
+ const witnesses=(left,right)=>[left,right].map(({phase,status})=>({phase,status}));
+ const edgeEvidence=(left,right,relation)=>({relation,phases:relation==='unresolved'?null:[left.phase,right.phase],witnesses:witnesses(left,right)});
  const byBoundary=variants.map(({entries,adjacent})=>adjacent.filter(edge=>edge.acrossNameParts)
-  .map(edge=>({relation:edge.relation,phases:edge.relation==='unresolved'?null:[entries[edge.from].phase,entries[edge.to].phase]})));
+  .map(edge=>edgeEvidence(entries[edge.from],entries[edge.to],edge.relation)));
  const evaluate=checked=>{
   const relations=checked.map(row=>row.relation);
   const known=[...new Set(relations.filter(relation=>relation!=='unresolved'))];
@@ -112,7 +114,10 @@ export function compareNamingPronunciations(parts,pronunciations){
   const status=known.length>1?'differs':partial?'unresolved':'stable';
   const pairStatus=known.length>1?'different-flow':partial?
    uniquePairs>1?'different-pairs-with-gap':'unresolved':uniquePairs>1?'same-flow-different-phases':'same-phase-pair';
-  return {status,stableRelation:status==='stable'?known[0]:null,relations,phasePairs,pairStatus};
+  const partialWitnesses=partial&&checked.some(row=>row.witnesses.some(endpoint=>endpoint.phase))?
+   checked.map(row=>row.witnesses):null;
+  return {status,stableRelation:status==='stable'?known[0]:null,relations,phasePairs,pairStatus,
+   ...(partialWitnesses?{partialWitnesses}:{})};
  };
  const boundaries=parts.slice(1).map((part,i)=>({fromPart:i,toPart:i+1,...evaluate(byBoundary.map(edges=>edges[i]))}));
  const withinParts=parts.flatMap((_,i)=>{
@@ -124,10 +129,10 @@ export function compareNamingPronunciations(parts,pronunciations){
    const evidence=evaluate(rows.map(row=>{
     const phases=[row[j].phase,row[j+1].phase];
     const relation=namingPhaseRelation(...phases);
-    return {relation,phases:relation==='unresolved'?null:phases};
+    return edgeEvidence(row[j],row[j+1],relation);
    }));
    // Do not repeat pairs already visible and unchanged in both pronunciations.
-   if(evidence.pairStatus==='same-phase-pair'||evidence.phasePairs.every(row=>row===null))return [];
+   if(evidence.pairStatus==='same-phase-pair'||(evidence.phasePairs.every(row=>row===null)&&!evidence.partialWitnesses))return [];
    return [{fromSyllable:j,toSyllable:j+1,...evidence}];
   });
   return edges.length?[{part:i,status:'aligned-syllables',counts,edges}]:[];

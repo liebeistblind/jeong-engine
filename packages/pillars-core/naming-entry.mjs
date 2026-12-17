@@ -1,3 +1,5 @@
+import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleLocale} from './relationship-scale-copy.mjs';
+import {namingPartialWitnessCopy} from './naming-partial-witness-copy.mjs';
 import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets,summarizeNamingSequence,namingFlowDirections} from './naming-review.mjs';
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
@@ -317,6 +319,49 @@ function clearStaleResult(){
  }
 }
 form.addEventListener('input',clearStaleResult);
+function namingPartialWitnessSection(alternatives,parts){
+ const groups=alternatives.boundaries.flatMap(edge=>edge.partialWitnesses?[
+  {kind:'boundary',first:parts[edge.fromPart].label,second:parts[edge.toPart].label,rows:edge.partialWitnesses}]:[]);
+ for(const part of alternatives.withinParts??[])for(const edge of part.edges){
+  if(edge.partialWitnesses)groups.push({kind:'syllables',first:edge.fromSyllable+1,second:edge.toSyllable+1,part:parts[part.part].label,rows:edge.partialWitnesses});
+ }
+ if(!groups.length)return null;
+ const section=details('One known sound does not establish a pair');section.dataset.namingPartialWitnesses='';
+ const heading=section.querySelector('summary'),label=el('label'),prompt=el('span'),select=el('select'),scope=el('p'),list=el('ul');
+ for(const [index,text] of ['English','한국어','日本語'].entries()){
+  const option=el('option',text);option.value=RELATIONSHIP_SCALE_LOCALES[index];option.lang=option.value;select.append(option);
+ }
+ label.append(prompt,' ',select);section.append(label,scope,list);
+ let locale='en';
+ try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
+ const render=()=>{
+  const copy=namingPartialWitnessCopy[locale];
+  section.lang=locale;select.value=locale;heading.textContent=copy.title;prompt.textContent=copy.language;scope.textContent=copy.scope;
+  list.replaceChildren();
+  for(const group of groups){
+   const title=copy[group.kind].replace('{first}',group.first).replace('{second}',group.second);
+   const item=el('li',group.part?group.part+': '+title:title),variants=el('ul');
+   for(const [i,pair] of group.rows.entries()){
+    const row=el('li',i?copy.other:copy.first);row.dataset.namingPartialVariant=String(i);
+    for(const [position,witness] of pair.entries()){
+     const known=witness.phase?copy[witness.phase]:copy[witness.status];
+     const detail=el('p',(position?copy.right:copy.left)+': '+known);
+     detail.dataset.namingWitnessSide=position?'right':'left';
+     detail.dataset.namingWitnessPhase=witness.phase??'';detail.dataset.namingWitnessStatus=witness.status;row.append(detail);
+    }
+    variants.append(row);
+   }
+   item.append(variants);list.append(item);
+  }
+ };
+ select.addEventListener('change',()=>{
+  locale=relationshipScaleLocale(select.value);
+  try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
+  render();
+ });
+ render();return section;
+}
+
 function phaseDirection(a,b,relation){
  return {
   'same-phase':'Both are '+a.phase+'.',
@@ -975,6 +1020,8 @@ form.addEventListener('submit',event=>{
     boundaries.append(row);
    }
    if(boundaries.childElementCount)card.append(el('h3','Sound at the name boundary'),boundaries);
+   const witnesses=namingPartialWitnessSection(alternatives,parts);
+   if(witnesses)card.append(witnesses);
    if(alternatives.withinParts?.length){
     const section=details('What changes within one name part?');
     section.dataset.namingWithinPronunciations='';
