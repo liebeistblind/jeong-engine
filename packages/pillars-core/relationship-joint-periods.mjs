@@ -2,14 +2,35 @@ const people=['a','b'],solarLevels=['seun','wolun'];
 const exact='same-sign-and-rule';
 const states=new Set([exact,'same-rule-different-sign','different-rule','no-supported-match']);
 
+function solarAndDaily(solar,daily){
+ if(!daily||daily.startUtc!==solar.startUtc||daily.endUtc!==solar.endUtc)return null;
+ const spans=[];
+ let i=0,j=0;
+ while(i<solar.spans.length&&j<daily.spans.length){
+  const a=solar.spans[i],b=daily.spans[j],aEnd=Date.parse(a.endExclusiveUtc),bEnd=Date.parse(b.endExclusiveUtc);
+  const start=Math.max(Date.parse(a.startUtc),Date.parse(b.startUtc)),end=Math.min(aEnd,bEnd);
+  if(!(start<end))return null;
+  spans.push({startUtc:new Date(start).toISOString(),endExclusiveUtc:new Date(end).toISOString(),
+   elapsedMs:end-start,evidence:{...a.evidence,ilun:b.evidence}});
+  if(aEnd<=bEnd)i++;
+  if(bEnd<=aEnd)j++;
+ }
+ if(i!==solar.spans.length||j!==daily.spans.length||spans[0]?.startUtc!==solar.startUtc||
+    spans.at(-1)?.endExclusiveUtc!==solar.endUtc||
+    spans.some((span,k)=>k>0&&span.startUtc!==spans[k-1].endExclusiveUtc))return null;
+ return spans;
+}
+
 /** Clip the exact selected-pair evidence to time jointly verified in both
  * decades and the annual/monthly interval. Different period labels are not
  * extra time; an unresolved decade never becomes an absent repeat. */
-export function relationshipJointPeriodEvidence(decades,solar){
+export function relationshipJointPeriodEvidence(decades,solar,daily=undefined){
  if(solar?.status!=='checked'||!decades?.exactCueElapsed||!decades.concurrent?.length)return null;
  const {startUtc,endUtc}=solar,observedMs=Date.parse(endUtc)-Date.parse(startUtc);
  if(!(observedMs>0))return null;
- const date=(utc)=>Date.parse(utc),a=decades.concurrent,b=solar.spans;
+ const date=(utc)=>Date.parse(utc),a=decades.concurrent,b=daily===undefined?solar.spans:solarAndDaily(solar,daily);
+ if(!b)return null;
+ const levels=daily===undefined?solarLevels:[...solarLevels,'ilun'];
  const buckets={both:0,aOnly:0,bOnly:0,neither:0},spans=[];
  let checkedMs=0,i=0,j=0;
  while(i<a.length&&j<b.length){
@@ -21,9 +42,9 @@ export function relationshipJointPeriodEvidence(decades,solar){
    if(lo<date(startUtc)||hi>date(endUtc)||date(spans.at(-1)?.endExclusiveUtc)>lo)return null;
    const origins={};
    for(const p of people){
-    const status=[left.cueEvidence?.[p]?.status,...solarLevels.map(level=>right.evidence?.[level]?.[p]?.status)];
+    const status=[left.cueEvidence?.[p]?.status,...levels.map(level=>right.evidence?.[level]?.[p]?.status)];
     if(status.some(s=>!states.has(s)))return null;
-    origins[p]=['daeun',...solarLevels].filter((_,k)=>status[k]===exact);
+    origins[p]=['daeun',...levels].filter((_,k)=>status[k]===exact);
    }
    const kind=origins.a.length?(origins.b.length?'both':'aOnly'):(origins.b.length?'bOnly':'neither');
    const elapsedMs=hi-lo;

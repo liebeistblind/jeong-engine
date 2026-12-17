@@ -10,6 +10,8 @@ import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 import {relationshipCueFlags,relationshipTemperature} from './relationship-temperature.mjs';
 
 import {relationshipJointPeriodEvidence} from './relationship-joint-periods.mjs';
+import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
+import {civilClockAt,ilunPillarAtInstant} from './index.mjs';
 
 export const RELATIONSHIP_PROFILE='jeong-interpersonal-evidence@1';
 const lenses=Object.freeze({
@@ -862,6 +864,42 @@ function contextualRelationshipSolarCoverage(frame,focus){
  };
 }
 
+/** Verify every change of the observation's civil Day Pillar over a short
+ * interval, including a clock rollback and a change exactly at the endpoint. */
+function relationshipDailyInterval(start,end,{cue,cross}){
+ if(start.observation.timeMode!=='entered'||end.observation.timeMode!=='entered')return null;
+ const from=Date.parse(start.observation.utc),to=Date.parse(end.observation.utc);
+ if(!(to>from)||to-from>72*3600000)return null;
+ const {zone,dayRule}=start.observation,clock={zone,dayRule};
+ if([from,to].map(ms=>civilClockAt(ms,zone).date).some(date=>date<'1901-01-01'||date>'2099-12-31'))return null;
+ const at=ms=>ilunPillarAtInstant(ms,clock);
+ if(at(from).pillar!==start.layers.ilun.pillar||at(to).pillar!==end.layers.ilun.pillar)return null;
+ const events=observedIlunCutovers(clock,from,to);
+ const boundaries=[from,...events.map(e=>Date.parse(e.utc)),to],spans=[];
+ const {axis,aPosition,bPosition,ruleId}=cue;
+ let seen=start.layers.ilun.pillar;
+ for(let i=0;i<boundaries.length-1;i++){
+  const a=boundaries[i],b=boundaries[i+1];
+  if(!Number.isFinite(a)||!Number.isFinite(b)||a>b)return null;
+  const pillar=at(a);
+  if(i&&at(a-1).pillar!==seen)return null;
+  if(a===b){
+   if(a!==to||pillar.pillar!==end.layers.ilun.pillar)return null;
+   continue;
+  }
+  if(at(b-1).pillar!==pillar.pillar)return null;
+  seen=pillar.pillar;
+  const period={pillar};
+  const evidence={
+   a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,period),
+   b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,period),
+  };
+  spans.push({startUtc:new Date(a).toISOString(),endExclusiveUtc:new Date(b).toISOString(),elapsedMs:b-a,evidence});
+ }
+ if(spans.reduce((ms,span)=>ms+span.elapsedMs,0)!==to-from)return null;
+ return {startUtc:start.observation.utc,endUtc:end.observation.utc,spans};
+}
+
 function observedRelationshipSolarIntervals(first,second,{cue,cross,analysis},lens=null){
  const levels=['seun','wolun'];
  const endpoint=frame=>Object.fromEntries(levels.map(level=>[level,frame.layers[level].pillar]));
@@ -984,5 +1022,6 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   daeunBoundaries=withSharedDaeunCueEvidence(path,prepared,models);
  }
  const solarIntervals=observedRelationshipSolarIntervals(a,b,prepared,contextLens);
- return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+ return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
+  jointDailyPeriodEvidence:daeunBoundaries?.exactCueElapsed&&solarIntervals.status==='checked'?relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals,relationshipDailyInterval(a,b,prepared)):null,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

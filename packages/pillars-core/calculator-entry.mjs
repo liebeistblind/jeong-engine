@@ -5483,10 +5483,11 @@ function showJointRelationshipRoleChange(view){
  return panel;
 }
 
-function showRelationshipJointPeriods(view,zone){
+function showRelationshipJointPeriods(view,zone,includeDaily=false){
  if(view?.status!=='checked')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipJointPeriods='';
- panel.append(node('summary','When did the exact pair recur across decade, year and month?'),
+ panel.dataset.relationshipJointScale=includeDaily?'four-periods':'three-periods';
+ panel.append(node('summary',includeDaily?'When did the exact pair recur across decade, year, month and day?':'When did the exact pair recur across decade, year and month?'),
   node('p','Only time checked on both charts is included. If two periods support the pair at the same time, that time counts once. A different sign with the same rule does not count.','marker-lens'));
  const duration=elapsed=>{
   const parts=[];
@@ -5724,7 +5725,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(boundaries)results.append(boundaries);
    const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone);
    if(solar)results.append(solar);
-   const joint=showRelationshipJointPeriods(view.jointPeriodEvidence,view.before.zone);
+   const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
+   const joint=showRelationshipJointPeriods(dailyJoint??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
    if(joint)results.append(joint);
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone);
    if(contextual)results.append(contextual);
