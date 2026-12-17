@@ -900,7 +900,7 @@ function jointPersonalTimingPath(daeun,solar,ilun){
 /** Observe the same annual, monthly and daily clock under each feasible
  * natal Day Stem. No case is chosen, counted as more likely, or given Daeun. */
 function conditionalShortTimingPath(solar,ilun){
- if(solar?.status!=='checked'||!solar.events.length||ilun?.status!=='checked'||
+ if(solar?.status!=='checked'||ilun?.status!=='checked'||(!solar.events.length&&!ilun.events.length)||
     ilun.occupied.roleStatus!=='ambiguous-day-stem'||!ilun.occupied.conditionalRoles?.length)return null;
  const compact=role=>role?{id:role.id,label:role.label,stem:role.target.stem}:null;
  const alternatives=[];

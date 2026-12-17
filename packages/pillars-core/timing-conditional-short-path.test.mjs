@@ -74,3 +74,30 @@ test('never adds conditional roles when the clock is missing or the birth Day St
  assert.equal(known.conditionalShortTiming,null);
  assert.equal(known.occupiedLifeQuestions.find(x=>x.id==='creative-project').scope,'without-daeun');
 });
+
+test('an Ilun-only cutover keeps each feasible birth case alongside the held Seun and Wolun',()=>{
+ const input={...birth,birthDate:'1994-03-18'};
+ const from={date:'2027-02-07',time:'21:00',zone},to={date:'2027-02-08',time:'02:00',zone};
+ const read=compare(input,from,to),report=read.conditionalShortTiming;
+ assert.equal(read.solarPathBetween.events.length,0);
+ assert.equal(read.ilunBetween.events.length,1);
+ assert.equal(read.daeunPathBetween,null);
+ assert.equal(report.scope,'without-daeun');
+ const cases={Gye:{clock:'22:59',dayRoles:['indirect-wealth','direct-officer']},Gap:{clock:'23:01',dayRoles:['hurting-officer','indirect-wealth']}};
+ assert.deepEqual(report.alternatives.map(x=>x.dayStem).sort(),Object.keys(cases).sort());
+ for(const {dayStem,spans,questions} of report.alternatives){
+  const witness=compare({...input,birthTime:cases[dayStem].clock},from,to);
+  assert.deepEqual(spans.map(x=>x.elapsedMs),[7200000,10800000]);
+  assert.equal(spans[1].startUtc,'2027-02-07T14:00:00.000Z');
+  assert.equal(spans[0].seun,spans[1].seun);
+  assert.equal(spans[0].wolun,spans[1].wolun);
+  assert.deepEqual(spans.map(x=>x.roles.ilun.visible.id),cases[dayStem].dayRoles);
+  assert.deepEqual(spans.map(x=>x.roles.ilun.visible.id),witness.ilunBetween.occupied.segments.map(x=>x.visible.id));
+  for(const level of ['seun','wolun']){
+   assert.equal(spans[0].roles[level].visible.id,witness.solarPathBetween.spans[0].roles[level].visible.id);
+   assert.equal(spans[0].roles[level].principal.id,witness.solarPathBetween.spans[0].roles[level].principal.id);
+  }
+  assert.ok(questions.every(q=>q.spans.every(span=>span.unknown.every(x=>x.level==='daeun'))));
+ }
+ assert.equal(compare(input,from,{...from,time:'22:00'}).conditionalShortTiming,null);
+});
