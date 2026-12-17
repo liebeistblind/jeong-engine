@@ -1,3 +1,4 @@
+import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
@@ -7225,6 +7226,43 @@ function concurrentDateNatalRules(evidence,position){
  trace.append(rows);return trace;
 }
 
+function renderDateWindowShares(fractions,pair){
+ if(!fractions?.first||!fractions.second||fractions.first.windowMs===fractions.second.windowMs)return null;
+ const summary=node('summary'),panel=node('details',null,'marker-lens');
+ panel.dataset.dateWindowShare=fractions.comparison;
+ const label=node('label'),name=node('span'),select=node('select'),disclaimer=node('p'),outcome=node('p');
+ for(const [index,title] of ['English','한국어','日本語'].entries()){
+  const option=node('option',title);option.value=RELATIONSHIP_SCALE_LOCALES[index];option.lang=option.value;select.append(option);
+ }
+ label.append(name,' ',select);
+ const list=node('ul'),items=[];
+ for(const side of ['first','second']){
+  const data=fractions[side],item=node('li');
+  item.dataset.dateWindowShareSide=side;item.dataset.windowMs=String(data.windowMs);
+  item.dataset.observedMs=String(data.observedMs);item.dataset.upperMs=String(data.upperMs);
+  items.push({item,data,date:pair[side].date});list.append(item);
+ }
+ panel.append(summary,label,disclaimer,list,outcome);
+ let locale='en';
+ try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
+ const render=()=>{
+  const copy=dateWindowShareCopy[locale];
+  panel.lang=locale;select.value=locale;summary.textContent=copy.title;name.textContent=copy.language;
+  disclaimer.textContent=copy.scope;outcome.textContent=copy[fractions.comparison];
+  for(const {item,data,date} of items){
+   const min=dateWindowSharePercent(data.observedMs,data.windowMs,locale),max=dateWindowSharePercent(data.upperMs,data.windowMs,locale);
+   const text=data.observedMs===data.upperMs?min:copy.range.replace('{min}',min).replace('{max}',max);
+   item.textContent=date+': '+text;
+  }
+ };
+ select.addEventListener('change',()=>{
+  locale=relationshipScaleLocale(select.value);
+  try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
+  render();
+ });
+ render();return panel;
+}
+
 function showDateWindowRuleDurations(pair,zone){
  const view=pair.occupiedDateRuleDurations;
  if(!view?.rules.length)return null;
@@ -7314,6 +7352,8 @@ function showDateWindowRuleDurations(pair,zone){
   const note=node('p',explanations[outcome],'marker-lens');
   note.dataset.occupiedDateRuleTimingComparison=outcome;
   results.append(list,note);
+  const shares=renderDateWindowShares(item.windowFractions,pair);
+  if(shares)results.append(shares);
  });
  return details;
 }
