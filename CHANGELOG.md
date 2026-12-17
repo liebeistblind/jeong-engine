@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.168.0 - Separate mixed timing evidence and make Timing easier to find
+
+- A branch match and role factor can now share the same period while the factor also has evidence from a different period. The result names both origins and counts the overlapping interval once.
+- The Timing workbench is now in the shared navigation after Calculator. Users can switch its supported text and linked worked examples among English, Korean and Japanese. English is the default.
+
 ## 0.167.0 - Read one verified cutover without losing the periods that stay fixed
 
 - When the Day Stem is confirmed, align short-window question evidence on an Ilun, solar or actual Daeun cutover even if the other verified periods stay unchanged. A change exactly at the second observation does not add an elapsed interval.
