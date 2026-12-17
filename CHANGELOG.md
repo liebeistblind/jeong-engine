@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.159.0 - Show conditional historical Hour evidence
+
+- For an explicitly selected historical partner symbol, compare visible and principal hidden Hour roles using whole feasible birth charts. The unknown birth time stays unconfirmed and the cases are not probabilities.
+- Add a worked Date Selection comparison and regression check showing that changing the birth clock reference may change an exact branch match without changing the observation windows.
+
 ## 0.158.0 - Show where repeated Timing roles come from
 
 - Trace a repeated role to the named observation periods and distinguish visible stems from principal hidden stems. Repetition does not count as independent events.
