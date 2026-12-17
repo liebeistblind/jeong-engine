@@ -49,3 +49,19 @@ test('verified years, months and days are compared without treating missing Daeu
  assert.equal(observe('2027-11-01','2027-11-08',{daeunDirections:{}}).solarDailyPeriodEvidence,null);
  assert.equal(observe('2027-11-10','2027-11-12',{daeunDirections:{},second:{date:'2027-11-12',time:'',zone}}).solarDailyPeriodEvidence,null);
 });
+
+test('one confirmed decade recovers elapsed overlap without crediting a missing decade',()=>{
+ const a=born('1994-03-09'),b=born('1994-03-25');
+ const clocks={first:{date:'2027-11-03',time:'12:00',zone},second:{date:'2027-11-04',time:'12:00',zone}};
+ const x=compare(a,b,{...opt,...clocks,daeunDirections:{b:'forward'}});
+ const r=x.singleDecadeDailyEvidence;
+ assert.equal(r.totals.confirmed,86400000);
+ assert.equal(x.solarDailyPeriodEvidence.buckets.both,0);
+ assert.ok(r.spans.every(s=>s.byPerson.b.sources.includes('daeun')&&s.byPerson.a.decade==='unverified'));
+ const other=compare(b,a,{...opt,...clocks,daeunDirections:{a:'forward'}}).singleDecadeDailyEvidence;
+ assert.deepEqual(other.totals,r.totals);
+ assert.deepEqual(other.spans.map(s=>[s.startUtc,s.endExclusiveUtc,s.byPerson.b,s.byPerson.a]),
+  r.spans.map(s=>[s.startUtc,s.endExclusiveUtc,s.byPerson.a,s.byPerson.b]));
+ assert.equal(compare(a,b,{...opt,...clocks}).singleDecadeDailyEvidence,null);
+ assert.equal(compare(a,b,{...opt,...clocks,second:{...clocks.second,time:''},daeunDirections:{b:'forward'}}).singleDecadeDailyEvidence,null);
+});

@@ -9,7 +9,8 @@ import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 
 import {relationshipCueFlags,relationshipTemperature} from './relationship-temperature.mjs';
 
-import {relationshipJointPeriodEvidence,relationshipSolarDailyEvidence} from './relationship-joint-periods.mjs';
+import {relationshipJointPeriodEvidence,relationshipSolarDailyEvidence,solarAndDaily} from './relationship-joint-periods.mjs';
+import {checkedOneDecadeSpans,partialRelationshipOverlap} from './relationship-one-decade.mjs';
 import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {civilClockAt,ilunPillarAtInstant} from './index.mjs';
 
@@ -1025,6 +1026,17 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
  const daily=solarIntervals.status==='checked'?relationshipDailyInterval(a,b,prepared):null;
  const jointDailyPeriodEvidence=daily?relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals,daily):null;
  const solarDailyPeriodEvidence=daily&&!jointDailyPeriodEvidence?relationshipSolarDailyEvidence(solarIntervals,daily):null;
+ let singleDecadeDailyEvidence=null;
+ if(solarDailyPeriodEvidence&&layers.daeun){
+  const models=prepared.getDecades();
+  const {cue:{axis,aPosition,bPosition,ruleId},cross}=prepared;
+  const {startUtc,endUtc}=daily;
+  const sides=Object.fromEntries(['a','b'].map(p=>[p,checkedOneDecadeSpans(models[p],startUtc,endUtc,period=>
+   relationshipPeriodContext(axis,p==='a'?aPosition:bPosition,p==='a'?cross.left:cross.right,p==='a'?cross.right:cross.left,ruleId,period).status)]));
+  if(Boolean(sides.a.length)!==Boolean(sides.b.length)){
+   singleDecadeDailyEvidence=partialRelationshipOverlap(solarAndDaily(solarIntervals,daily),sides,startUtc,endUtc);
+  }
+ }
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
-  jointDailyPeriodEvidence,solarDailyPeriodEvidence,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+  jointDailyPeriodEvidence,solarDailyPeriodEvidence,singleDecadeDailyEvidence,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

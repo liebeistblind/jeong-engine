@@ -20,7 +20,7 @@ function elapsedCollector(){
  })};
 }
 
-function solarAndDaily(solar,daily){
+export function solarAndDaily(solar,daily){
  if(!daily||daily.startUtc!==solar.startUtc||daily.endUtc!==solar.endUtc)return null;
  const spans=[];
  let i=0,j=0;

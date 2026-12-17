@@ -5500,6 +5500,41 @@ function showJointRelationshipRoleChange(view){
  return panel;
 }
 
+function showRelationshipOneDecade(view,zone){
+ if(!view?.spans?.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.relationshipOneDecade='';
+ panel.append(node('summary','What does one checked decade add?'),
+  node('p','The year, month and day were checked for both charts. A decade is included only where that chart has a verified active period. An unchecked decade cannot rule out a match.','marker-lens'));
+ const display=ms=>{
+  const hours=Math.floor(ms/3600000),minutes=Math.floor((ms%3600000)/60000),seconds=(ms%60000)/1000;
+  const items=[hours?hours+' h':'',minutes?minutes+' min':'',seconds?new Intl.NumberFormat('en-GB',{maximumFractionDigits:3}).format(seconds)+' s':''];
+  return items.filter(Boolean).join(' ')||'0 s';
+ };
+ const labels={confirmed:'Exact repeat confirmed on both charts',ruledOut:'Exact repeat ruled out on at least one chart',unresolved:'Exact repeat remains unresolved'};
+ const totals=node('ul');
+ for(const [key,label] of Object.entries(labels)){
+  const item=node('li',label+': '+display(view.totals[key]));item.dataset.oneDecadeBucket=key;
+  item.dataset.elapsedMs=String(view.totals[key]);totals.append(item);
+ }
+ panel.append(totals);
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+ const stamp=utc=>{const value=node('time',fmt.format(new Date(utc)));value.dateTime=utc;return value;};
+ const spans=node('ol');
+ for(const row of view.spans){
+  const item=node('li');item.dataset.oneDecadeSpan=row.status;
+  item.append(stamp(row.startUtc),' to before ',stamp(row.endExclusiveUtc),node('p',labels[row.status]+'.','marker-lens'));
+  for(const [p,name] of [['a','Chart A'],['b','Chart B']]){
+   const {decade,sources}=row.byPerson[p];
+   const line=node('p',name+': '+(sources.length?sources.map(period=>timingLabels[period]).join(', ')+' matched. ':'No exact repeat in the checked periods. ')+
+    (decade==='checked'?'Daeun checked.':'Daeun not verified.'),'marker-lens');
+   line.dataset.oneDecadePerson=p;line.dataset.decadeCoverage=decade;item.append(line);
+  }
+  spans.append(item);
+ }
+ panel.append(spans);return panel;
+}
+
 function showRelationshipJointPeriods(view,zone,includeDaily=false){
  if(view?.status!=='checked')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipJointPeriods='';
@@ -5749,6 +5784,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
    const joint=showRelationshipJointPeriods(dailyJoint??view.solarDailyPeriodEvidence??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
    if(joint)results.append(joint);
+   const independent=showRelationshipOneDecade(view.singleDecadeDailyEvidence,view.before.zone);
+   if(independent)results.append(independent);
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone);
    if(contextual)results.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
