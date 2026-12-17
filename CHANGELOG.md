@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.166.0 - Compare daily Timing across possible birth cases
+
+- Keep the checked annual and monthly periods when only Ilun changes. Calculate the daily role sequence separately for each feasible natal Day Stem; no birth time or decade is inferred.
+- For a selected question, compare elapsed evidence shared across all checked birth cases against evidence verified in only some. Keep role origins separate, count each interval once, and do not read the comparison as likelihood or fortune.
+- A worked English reading shows why a shared creative factor can use different evidence while a caution stays conditional.
+
 ## 0.165.0 - Distinguish checked pairs from unknown birth signs in Relationship
 
 - In two-date Relationship comparisons, name the chart positions checked even if no structural rule matches. An unrecorded Hour is identified as unknown without removing a checked result on the other chart.
