@@ -95,3 +95,41 @@ export function coexistingQuestionFactors(report,supportId,checkId){
  });
  return {...base,status:totals.unresolved?'partial':'checked',spans,coverage};
 }
+
+/** Compare one named question across complete alternatives on the same
+ * Seun/Wolun/Ilun clock. Agreement on a factor is not agreement on its stem,
+ * slot or rule, and the uncomputed Daeun is outside the comparison. */
+export function conditionalLifeQuestionAgreement(alternatives,id){
+ const lens=LIFE_QUESTIONS[id];
+ if(!Object.hasOwn(LIFE_QUESTIONS,id)||alternatives.length<2||
+    new Set(alternatives.map(x=>x.dayStem)).size!==alternatives.length)return null;
+ const cases=alternatives.map(({dayStem,questions})=>({dayStem,report:questions.find(q=>q.id===id)}));
+ const frame=cases[0].report?.spans;
+ if(!frame?.length||cases.some(({report})=>report?.spans.length!==frame.length))return null;
+ const scope=['seun','wolun','ilun'];
+ const horizon=new Set(scope);
+ const factors=[...new Set(Object.values(lens.leads))].map(id=>({id,lane:'relevant'}))
+  .concat([...new Set(Object.values(lens.checks))].map(id=>({id,lane:'check'})));
+ const result=factors.map(item=>({...item,allMs:0,someMs:0,noneMs:0,unresolvedMs:0,intervals:[]}));
+ let elapsedMs=0;
+ for(const [i,span] of frame.entries()){
+  const aligned=cases.map(({dayStem,report})=>({dayStem,row:report.spans[i]}));
+  if(aligned.some(({row})=>row.startUtc!==span.startUtc||row.endExclusiveUtc!==span.endExclusiveUtc||row.elapsedMs!==span.elapsedMs))return null;
+  elapsedMs+=span.elapsedMs;
+  for(const factor of result){
+   const byStem=aligned.map(({dayStem,row})=>{
+    const evidence=row.evidence.filter(x=>x.id===factor.id&&x.lane===factor.lane).flatMap(x=>{
+     const origins=x.origins.filter(o=>horizon.has(o.level));
+     return origins.length?[{role:x.role,origins}]:[];
+    });
+    const state=evidence.length?'observed':row.unknown.some(x=>horizon.has(x.level))?'unresolved':'not-observed';
+    return {dayStem,state,evidence};
+   });
+   const observed=byStem.filter(x=>x.state==='observed').length;
+   const status=observed===byStem.length?'all':byStem.some(x=>x.state==='unresolved')?'unresolved':observed?'some':'none';
+   factor[status+'Ms']+=span.elapsedMs;
+   factor.intervals.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,status,byStem});
+  }
+ }
+ return {id,scope,elapsedMs,factors:result};
+}

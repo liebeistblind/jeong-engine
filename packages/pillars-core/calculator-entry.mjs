@@ -7,7 +7,7 @@ import {traditionalPartnerSymbolFor,possibleHourPartnerSymbolsFor} from './tradi
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
-import {coexistingQuestionFactors} from './timing-question-occupied-evidence.mjs';
+import {coexistingQuestionFactors,conditionalLifeQuestionAgreement} from './timing-question-occupied-evidence.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -2590,6 +2590,25 @@ function renderConditionalQuestionEvidence(view,id){
  const panel=node('section',null,'hidden-card');panel.dataset.conditionalQuestionEvidence=id;
  panel.append(node('h5','Read this question for each possible birth Day Stem'),
   node('p','Each reading holds the same observation clocks fixed and shows only its own role evidence. Birth time was not inferred and the decade is not included.','marker-lens'));
+ const agreement=conditionalLifeQuestionAgreement(view.alternatives,id);
+ if(agreement){
+  const section=node('section');section.dataset.conditionalQuestionAgreement=id;
+  section.append(node('h6','What the possible birth charts agree on'),
+   node('p','This compares checked annual, monthly and daily evidence only. A shared factor can have different sources; it does not settle the birth time.','marker-lens'));
+  const duration=ms=>ms%60000===0?(ms/60000)+' min':new Intl.NumberFormat('en',{maximumFractionDigits:3}).format(ms/1000)+' sec';
+  const list=node('ul');
+  for(const factor of agreement.factors.filter(x=>x.allMs||x.someMs)){
+   const item=node('li',lifeQuestionFactorNames[factor.id]+': ');
+   item.dataset.conditionalAgreementFactor=factor.id;
+   item.dataset.allMs=String(factor.allMs);item.dataset.someMs=String(factor.someMs);item.dataset.unresolvedMs=String(factor.unresolvedMs);
+   const pieces=[];
+   if(factor.allMs)pieces.push(duration(factor.allMs)+' verified in every case');
+   if(factor.someMs)pieces.push(duration(factor.someMs)+' verified only in some cases');
+   if(factor.unresolvedMs)pieces.push(duration(factor.unresolvedMs)+' unresolved within these three periods');
+   item.append(pieces.join('; ')+'.');list.append(item);
+  }
+  if(list.childElementCount){section.append(list);panel.append(section);}
+ }
  for(const option of view.alternatives){
   const report=option.questions.find(row=>row.id===id);
   const details=report?renderOccupiedQuestionEvidence({...report,scope:view.scope}):null;

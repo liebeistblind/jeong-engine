@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {comparePersonalTimingObservations as compare} from './timing-analysis.mjs';
 import {tenGodFor} from './index.mjs';
+import {conditionalLifeQuestionAgreement} from './timing-question-occupied-evidence.mjs';
 const zone='Asia/Seoul',birth={birthDate:'1994-03-09',birthTime:'',dayRule:'late-rat',zone};
 const first={date:'2025-04-04',time:'01:00',zone},second={date:'2025-04-06',time:'18:00',zone};
 const compareUnknown=(last=second)=>compare(birth,first,last,{direction:'reverse'});
@@ -100,4 +101,31 @@ test('an Ilun-only cutover keeps each feasible birth case alongside the held Seu
   assert.ok(questions.every(q=>q.spans.every(span=>span.unknown.every(x=>x.level==='daeun'))));
  }
  assert.equal(compare(input,from,{...from,time:'22:00'}).conditionalShortTiming,null);
+});
+
+test('shared creative factors and candidate-only cautions keep distinct sources and count each interval once',()=>{
+ const input={...birth,birthDate:'1994-03-18'};
+ const from={date:'2027-02-07',time:'21:00',zone},to={date:'2027-02-08',time:'02:00',zone};
+ const alternatives=compare(input,from,to).conditionalShortTiming.alternatives;
+ const report=conditionalLifeQuestionAgreement(alternatives,'creative-project');
+ assert.deepEqual(report.scope,['seun','wolun','ilun']);
+ assert.equal(report.elapsedMs,18000000);
+ const factor=id=>report.factors.find(x=>x.id===id);
+ assert.equal(factor('making-and-sharing').allMs,18000000);
+ assert.equal(factor('project-resources').allMs,18000000);
+ assert.equal(factor('schedule-obligations').someMs,18000000);
+ assert.equal(factor('tools-and-learning').someMs,18000000);
+ const start=factor('making-and-sharing').intervals[0];
+ const evidence=stem=>start.byStem.find(x=>x.dayStem===stem).evidence;
+ assert.deepEqual(evidence('Gye').flatMap(x=>x.origins.map(o=>o.level)),['wolun']);
+ assert.deepEqual([...new Set(evidence('Gap').flatMap(x=>x.origins.map(o=>o.level)))],['seun','ilun']);
+ assert.deepEqual(factor('schedule-obligations').intervals[0].byStem.map(x=>x.state).sort(),['not-observed','observed']);
+ assert.ok(report.factors.every(x=>x.allMs+x.someMs+x.noneMs+x.unresolvedMs===report.elapsedMs));
+ assert.equal(conditionalLifeQuestionAgreement([alternatives[0]],'creative-project'),null);
+ const altered=structuredClone(alternatives);
+ const gap=altered.find(x=>x.dayStem==='Gap').questions.find(q=>q.id==='creative-project');
+ gap.spans[0].unknown.push({level:'ilun',slot:'visible'});
+ assert.equal(conditionalLifeQuestionAgreement(altered,'creative-project').factors.find(x=>x.id==='schedule-obligations').unresolvedMs,7200000);
+ gap.spans[0].startUtc='2027-02-07T12:30:00.000Z';
+ assert.equal(conditionalLifeQuestionAgreement(altered,'creative-project'),null);
 });
