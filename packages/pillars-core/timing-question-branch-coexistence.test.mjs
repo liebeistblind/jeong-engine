@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {comparePersonalTimingObservations as compare} from './timing-analysis.mjs';
+import {coexistingQuestionBranchRule as overlap} from './timing-question-branch-coexistence.mjs';
+const zone='Asia/Seoul',birth={birthDate:'1994-03-18',birthTime:'22:59',dayRule:'late-rat',zone};
+const at=(date,time)=>({date,time,zone});
+const first=at('2027-02-07','21:00'),second=at('2027-02-08','02:00');
+const run=(b=birth,o={direction:'forward'},end=second)=>compare(b,first,end,o).occupiedLifeQuestions.find(x=>x.id==='creative-project');
+
+test('same rule time distinguishes the origin of overlapping Ten Gods and counts each interval once',()=>{
+ const q=run();
+ assert.deepEqual([q.branchEvidence.position,q.branchEvidence.natal],['hour','Hae']);
+ const after=q.branchEvidence.spans[1].levels.ilun;
+ assert.deepEqual(after,{branch:'O',rules:[]});
+ const caution=overlap(q,'schedule-obligations','ilun:Sa:six-clash');
+ const resource=overlap(q,'project-resources','ilun:Sa:six-clash');
+ assert.deepEqual(caution.spans.map(x=>x.status),['other-horizon','factor-only']);
+ assert.deepEqual(resource.spans.map(x=>x.status),['same-horizon','factor-only']);
+ assert.deepEqual(caution.spans[0].evidence.flatMap(x=>x.origins.map(o=>o.level)),['seun']);
+ assert.equal(caution.totals['other-horizon'],7200000);
+ assert.equal(resource.totals['same-horizon'],7200000);
+ assert.equal(caution.totals['factor-only'],10800000);
+ assert.equal(Object.values(caution.totals).reduce((a,b)=>a+b),18000000);
+ const monthly=overlap(q,'schedule-obligations','wolun:In:six-harmony');
+ assert.equal(monthly.totals['other-horizon'],18000000);
+ assert.ok(monthly.spans.every(x=>x.otherRules.some(rule=>rule.id==='six-break')));
+ assert.equal(overlap(q,'schedule-obligations','ilun:O:six-clash'),null);
+ assert.equal(overlap(q,'wrong factor','ilun:Sa:six-clash'),null);
+});
+test('an unknown birth position or unentered observation cannot masquerade as failed matches',()=>{
+ const unknown=run({...birth,birthTime:'',dayRule:'midnight'},{});
+ assert.equal(unknown.branchEvidence.status,'anchor-unconfirmed');
+ assert.equal(overlap(unknown,'schedule-obligations','ilun:Sa:six-clash'),null);
+ const noDaeun=run(birth,{});
+ assert.equal(noDaeun.branchEvidence.spans.every(x=>x.levels.daeun.branch===null),true);
+ const q=run(birth,{direction:'forward'},at('2027-02-08',''));
+ assert.equal(q.branchEvidence,null);
+ assert.equal(overlap(q,'schedule-obligations','ilun:Sa:six-clash'),null);
+});
+test('unobserved role under partial coverage remains unresolved instead of branch-only',()=>{
+ const q=structuredClone(run(birth,{}));
+ q.spans[0].evidence=q.spans[0].evidence.filter(x=>x.id!=='schedule-obligations');
+ const comparison=overlap(q,'schedule-obligations','ilun:Sa:six-clash');
+ assert.equal(comparison.totals.unresolved,7200000);
+ assert.equal(comparison.totals['branch-only'],0);
+});

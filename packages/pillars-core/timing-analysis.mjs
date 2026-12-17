@@ -1,6 +1,7 @@
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
 import {LIFE_QUESTIONS,compareLifeQuestions,lifeQuestionAtObservation} from './timing-life-questions.mjs';
 import {occupiedLifeQuestionEvidence} from './timing-question-occupied-evidence.mjs';
+import {occupiedQuestionBranchEvidence} from './timing-question-branch-coexistence.mjs';
 import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
@@ -1125,6 +1126,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
    ...occupiedLifeQuestionEvidence(jointPersonalPath??withoutDaeun??heldQuestions,id),
+   branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
    ...(withoutDaeun||(heldQuestions&&!daeunPathBetween)?{scope:'without-daeun'}:{}),
    ...(heldQuestions?{held:true}:{}),
   })),

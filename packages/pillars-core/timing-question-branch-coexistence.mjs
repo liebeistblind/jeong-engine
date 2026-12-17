@@ -1,0 +1,55 @@
+import {natalInteractionRulesFor} from './natal-interactions.mjs';
+const horizons=['daeun','seun','wolun','ilun'];
+const states=['same-horizon','other-horizon','factor-only','branch-only','neither','unresolved'];
+const branchOf=(span,level)=>{
+ const value=level==='daeun'?span.daeun?.pillar:span[level]??span.pillars?.[level];
+ return typeof value==='string'?value.split(' ')[1]??null:null;
+};
+const key=(level,observed,id)=>[level,observed,id].join(':');
+
+/** One question selects a natal position, not an assumed or substitute birth sign. */
+export function occupiedQuestionBranchEvidence(path,position,known){
+ if(!path?.spans.length)return null;
+ const anchor=known.find(row=>row.position===position);
+ if(!anchor)return {status:'anchor-unconfirmed',position,spans:[],choices:[]};
+ const choices=new Map();
+ const spans=path.spans.map(span=>{
+  const levels=Object.fromEntries(horizons.map(level=>{
+   const branch=branchOf(span,level);
+   const rules=branch?natalInteractionRulesFor('branch',anchor.sign,branch)
+    .filter(x=>x.category==='structural-relation'&&x.id!=='hidden-combination')
+    .map(({id,label})=>({id,label,key:key(level,branch,id)})):[];
+   for(const rule of rules)if(!choices.has(rule.key))choices.set(rule.key,{...rule,level,observed:branch});
+   return [level,{branch,rules}];
+  }));
+  return {startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,levels};
+ });
+ return {status:'checked',position,natal:anchor.sign,spans,choices:[...choices.values()]};
+}
+
+/** Overlap is elapsed time on one verified chart, not evidence that one rule causes the other. */
+export function coexistingQuestionBranchRule(report,factorId,branchKey){
+ const b=report?.branchEvidence;
+ const relation=b?.choices.find(x=>x.key===branchKey);
+ if(!relation||!report.factors.some(x=>x.id===factorId)||!report.spans.length||report.spans.length!==b.spans.length)return null;
+ const totals=Object.fromEntries(states.map(id=>[id,0]));
+ let elapsedMs=0;
+ const spans=[];
+ for(const [i,row] of report.spans.entries()){
+  const branch=b.spans[i];
+  if(row.startUtc!==branch.startUtc||row.endExclusiveUtc!==branch.endExclusiveUtc||row.elapsedMs!==branch.elapsedMs)return null;
+  const observed=branch.levels[relation.level];
+  const evidence=row.evidence.filter(x=>x.id===factorId);
+  const relationState=!observed.branch?'unresolved':observed.rules.some(x=>x.key===branchKey)?'observed':'not-observed';
+  const factorState=evidence.length?'observed':row.unknown.length?'unresolved':'not-observed';
+  const same=evidence.some(x=>x.origins.some(o=>o.level===relation.level));
+  const status=relationState==='unresolved'||factorState==='unresolved'?'unresolved':
+   relationState==='observed'?(factorState==='observed'?(same?'same-horizon':'other-horizon'):'branch-only'):
+   factorState==='observed'?'factor-only':'neither';
+  totals[status]+=row.elapsedMs;
+  elapsedMs+=row.elapsedMs;
+  spans.push({startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,
+   status,relationState,factorState,evidence,observed:observed.branch,otherRules:observed.rules.filter(x=>x.key!==branchKey)});
+ }
+ return {position:b.position,natal:b.natal,factorId,relation,totals,elapsedMs,spans};
+}
