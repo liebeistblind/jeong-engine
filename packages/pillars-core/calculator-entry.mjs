@@ -9,7 +9,7 @@ import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersona
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 import {coexistingQuestionFactors,conditionalLifeQuestionAgreement} from './timing-question-occupied-evidence.mjs';
-import {coexistingQuestionBranchRule} from './timing-question-branch-coexistence.mjs';
+import {coexistingQuestionBranchRule,questionBranchFactorChoices} from './timing-question-branch-coexistence.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -2528,16 +2528,18 @@ function renderQuestionBranchOverlap(report){
  if(!branch)return null;
  if(branch.status==='anchor-unconfirmed')return node('p',
   'This question uses the birth '+positionName(branch.position)+' branch. It is not confirmed, so the branch comparison is withheld. The checked role evidence stays above.','marker-lens');
- if(!branch.choices.length||!report.factors.length)return null;
+ const factors=questionBranchFactorChoices(report.id);
+ if(!branch.choices.length||!factors.length)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.questionBranchOverlap='';
  panel.append(node('summary','When do a branch rule and a role factor overlap?'),
   node('p','Compare the birth '+positionName(branch.position)+' branch '+branch.natal+' with a specific period sign and rule. A matching rule and a Ten Gods factor may come from the same period or from different periods. Neither causes the other.','marker-lens'));
+ panel.append(node('p','Choose any factor for the question. No match in the checked evidence differs from a result that cannot be confirmed.','marker-lens'));
  const factor=node('select');factor.setAttribute('aria-label','Role factor to compare with a branch rule');
  const relation=node('select');relation.setAttribute('aria-label','Branch rule to compare with a role factor');
  for(const [select,label] of [[factor,'Choose a role factor'],[relation,'Choose a period and branch rule']]){
   const blank=node('option',label);blank.value='';select.append(blank);
  }
- for(const id of [...new Set(report.factors.map(x=>x.id))]){
+ for(const id of factors){
   const option=node('option',lifeQuestionFactorNames[id]);option.value=id;factor.append(option);
  }
  for(const rule of branch.choices){

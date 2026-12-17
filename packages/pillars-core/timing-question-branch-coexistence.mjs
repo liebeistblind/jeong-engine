@@ -1,4 +1,5 @@
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
+import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 const horizons=['daeun','seun','wolun','ilun'];
 const states=['same-horizon','both-horizons','other-horizon','factor-only','branch-only','neither','unresolved'];
 const branchOf=(span,level)=>{
@@ -27,11 +28,17 @@ export function occupiedQuestionBranchEvidence(path,position,known){
  return {status:'checked',position,natal:anchor.sign,spans,choices:[...choices.values()]};
 }
 
+export function questionBranchFactorChoices(questionId){
+ if(!Object.hasOwn(LIFE_QUESTIONS,questionId))return [];
+ const {leads,checks}=LIFE_QUESTIONS[questionId];
+ return [...new Set([...Object.values(leads),...Object.values(checks)])];
+}
+
 /** Overlap is elapsed time on one verified chart, not evidence that one rule causes the other. */
 export function coexistingQuestionBranchRule(report,factorId,branchKey){
  const b=report?.branchEvidence;
  const relation=b?.choices.find(x=>x.key===branchKey);
- if(!relation||!report.factors.some(x=>x.id===factorId)||!report.spans.length||report.spans.length!==b.spans.length)return null;
+ if(!relation||!questionBranchFactorChoices(report.id).includes(factorId)||!report.spans.length||report.spans.length!==b.spans.length)return null;
  const totals=Object.fromEntries(states.map(id=>[id,0]));
  let elapsedMs=0;
  const spans=[];

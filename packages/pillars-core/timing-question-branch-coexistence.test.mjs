@@ -67,3 +67,22 @@ test('verified daily and slower support in the same interval stays distinct with
   assert.ok(result.spans[1].otherRules.some(x=>x.id==='mutual-punishment'));
  }
 });
+
+test('a supported factor not observed anywhere is selectable without turning an unchecked period into absence',()=>{
+ const first=at('2027-02-01','21:00'),second=at('2027-02-02','02:00');
+ const read=options=>compare(birth,first,second,options).occupiedLifeQuestions.find(q=>q.id==='career-transition');
+ const full=read({direction:'forward'});
+ assert.ok(!full.factors.some(f=>f.id==='transferable-output'));
+ const confirmed=overlap(full,'transferable-output','ilun:Hae:half-combination');
+ assert.deepEqual(confirmed.spans.map(x=>x.factorState),['not-observed','not-observed']);
+ assert.equal(confirmed.totals['branch-only'],7200000);
+ assert.equal(confirmed.totals.neither,10800000);
+ assert.equal(confirmed.elapsedMs,18000000);
+ const partial=read({});
+ assert.ok(!partial.factors.some(f=>f.id==='transferable-output'));
+ const unknown=overlap(partial,'transferable-output','ilun:Hae:half-combination');
+ assert.deepEqual(unknown.spans.map(x=>x.factorState),['unresolved','unresolved']);
+ assert.equal(unknown.totals.unresolved,18000000);
+ assert.equal(unknown.totals['branch-only'],0);
+ assert.equal(overlap(full,'making-and-sharing','ilun:Hae:half-combination'),null);
+});
