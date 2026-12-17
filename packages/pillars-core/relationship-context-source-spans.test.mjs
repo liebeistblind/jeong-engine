@@ -28,3 +28,32 @@ test('an unrelated solar boundary folds into one source span and a genuinely abs
  const reversed=row(run('2024-01-20','2024-03-06',b,a));
  assert.deepEqual(reversed.sourceSpans.map(x=>x.origins.a),gap.sourceSpans.map(x=>x.origins.b));
 });
+
+test('simultaneous exact solar evidence can come from different scales',()=>{
+ const r=row(run('2005-03-01','2005-09-01'));
+ assert.deepEqual(r.simultaneousScales,{sharedMs:0,disjointMs:2609349478});
+ assert.equal(r.union.both,2609349478);
+ const both=r.sourceSpans.filter(span=>span.status==='both');
+ assert.equal(both.length,1);
+ assert.deepEqual(both[0].origins,{a:['seun'],b:['wolun']});
+ assert.deepEqual(both[0].sharedLevels,[]);
+ assert.equal(both[0].startUtc,'2005-03-05T11:45:12.781Z');
+ assert.equal(both[0].endExclusiveUtc,'2005-04-04T16:34:22.259Z');
+ const reverse=row(run('2005-03-01','2005-09-01',b,a));
+ assert.deepEqual(reverse.simultaneousScales,r.simultaneousScales);
+ assert.deepEqual(reverse.sourceSpans.find(span=>span.status==='both').origins,{a:['wolun'],b:['seun']});
+ const absent=row(run('2024-01-20','2024-03-06'));
+ assert.deepEqual(absent.simultaneousScales,{sharedMs:0,disjointMs:0});
+ assert.equal(absent.union.both,0);
+});
+
+test('several shared solar scales do not multiply a simultaneous exact interval',()=>{
+ const [x,y]=['1994-03-02','1994-03-14'].map(birthDate=>({birthDate,birthTime:'10:10',zone}));
+ const v=compare(x,y,{axis:'branch',aPosition:'day',bPosition:'day',ruleId:'self-punishment',
+  contextLens:'partners',first:at('2007-10-01'),second:at('2007-12-31')}).solarIntervals;
+ const r=v.context.blocks.flatMap(b=>b.rows).find(r=>r.rule.id==='self-punishment'&&r.aPosition==='day'&&r.bPosition==='day');
+ assert.equal(r.union.both,91*86400000);
+ assert.deepEqual(r.simultaneousScales,{sharedMs:r.union.both,disjointMs:0});
+ assert.deepEqual(r.sourceSpans.map(span=>span.sharedLevels),[['seun'],['seun','wolun'],['seun']]);
+ assert.equal(r.sourceSpans.reduce((sum,span)=>sum+span.elapsedMs,0),r.union.both);
+});

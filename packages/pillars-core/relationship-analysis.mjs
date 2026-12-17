@@ -819,6 +819,7 @@ function contextualRelationshipSolarCoverage(frame,focus){
    const {axis,aPosition,bPosition,left,right}=anchor;
    const levels=['seun','wolun'];
    const union={aOnly:0,bOnly:0,both:0,neither:0};
+   const simultaneousScales={sharedMs:0,disjointMs:0};
    const alternate={a:{elapsedWithoutExact:0,elapsedWithExact:0,spans:[]},b:{elapsedWithoutExact:0,elapsedWithExact:0,spans:[]}};
    const events=frame.spans.map(({periods,startUtc,endExclusiveUtc,elapsedMs})=>{
     const origins={a:[],b:[]};
@@ -843,7 +844,10 @@ function contextualRelationshipSolarCoverage(frame,focus){
     }
     const status=origins.a.length?(origins.b.length?'both':'aOnly'):(origins.b.length?'bOnly':'neither');
     union[status]+=elapsedMs;
-    return {startUtc,endExclusiveUtc,elapsedMs,status,origins};
+    // Both people may match at the same clock without matching on the same scale.
+    const sharedLevels=origins.a.filter(level=>origins.b.includes(level));
+    if(status==='both')simultaneousScales[sharedLevels.length?'sharedMs':'disjointMs']+=elapsedMs;
+    return {startUtc,endExclusiveUtc,elapsedMs,status,origins,sharedLevels};
    });
    const sourceSpans=[];
    for(const event of events){
@@ -855,7 +859,7 @@ function contextualRelationshipSolarCoverage(frame,focus){
      last.elapsedMs+=event.elapsedMs;
     }else sourceSpans.push({...event});
    }
-   return {axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},union,events,sourceSpans,alternate};
+   return {axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},union,simultaneousScales,events,sourceSpans,alternate};
   }));
   return {id:block.id,label:block.label,rows,unconfirmed:block.evidence.filter(x=>x.status==='unconfirmed').length};
  });
