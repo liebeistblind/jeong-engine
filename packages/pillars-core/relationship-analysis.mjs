@@ -9,7 +9,7 @@ import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 
 import {relationshipCueFlags,relationshipTemperature} from './relationship-temperature.mjs';
 
-import {relationshipJointPeriodEvidence} from './relationship-joint-periods.mjs';
+import {relationshipJointPeriodEvidence,relationshipSolarDailyEvidence} from './relationship-joint-periods.mjs';
 import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {civilClockAt,ilunPillarAtInstant} from './index.mjs';
 
@@ -1022,6 +1022,9 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   daeunBoundaries=withSharedDaeunCueEvidence(path,prepared,models);
  }
  const solarIntervals=observedRelationshipSolarIntervals(a,b,prepared,contextLens);
+ const daily=solarIntervals.status==='checked'?relationshipDailyInterval(a,b,prepared):null;
+ const jointDailyPeriodEvidence=daily?relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals,daily):null;
+ const solarDailyPeriodEvidence=daily&&!jointDailyPeriodEvidence?relationshipSolarDailyEvidence(solarIntervals,daily):null;
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
-  jointDailyPeriodEvidence:daeunBoundaries?.exactCueElapsed&&solarIntervals.status==='checked'?relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals,relationshipDailyInterval(a,b,prepared)):null,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+  jointDailyPeriodEvidence,solarDailyPeriodEvidence,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

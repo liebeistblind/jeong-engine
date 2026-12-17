@@ -34,3 +34,18 @@ test('does not infer daily elapsed coverage from noon defaults, missing decades 
  assert.equal(observe('2027-11-10','2027-11-12',{second:{date:'2027-11-12',time:'',zone}}).jointDailyPeriodEvidence,null);
  assert.equal(observe('2027-11-10','2027-11-12',{daeunDirections:{a:'reverse'}}).jointDailyPeriodEvidence,null);
 });
+
+test('verified years, months and days are compared without treating missing Daeun as absent',()=>{
+ const narrower=observe('2027-11-10','2027-11-12',{daeunDirections:{a:'reverse'}});
+ assert.equal(narrower.jointDailyPeriodEvidence,null);
+ const found=narrower.solarDailyPeriodEvidence;
+ assert.equal(found.scope,'without-daeun');
+ assert.deepEqual(found.buckets,{both:0,aOnly:0,bOnly:86400000,neither:86400000});
+ assert.equal(found.checkedMs,48*3600000);
+ assert.deepEqual(found.spans.map(row=>row.origins.b),[[],['ilun'],[]]);
+ const skipped=observe('2027-11-10','2027-11-12',{daeunDirections:{}});
+ assert.deepEqual(skipped.solarDailyPeriodEvidence,found);
+ assert.equal(observe('2027-11-10','2027-11-12').solarDailyPeriodEvidence,null);
+ assert.equal(observe('2027-11-01','2027-11-08',{daeunDirections:{}}).solarDailyPeriodEvidence,null);
+ assert.equal(observe('2027-11-10','2027-11-12',{daeunDirections:{},second:{date:'2027-11-12',time:'',zone}}).solarDailyPeriodEvidence,null);
+});

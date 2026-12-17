@@ -5503,9 +5503,12 @@ function showJointRelationshipRoleChange(view){
 function showRelationshipJointPeriods(view,zone,includeDaily=false){
  if(view?.status!=='checked')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipJointPeriods='';
- panel.dataset.relationshipJointScale=includeDaily?'four-periods':'three-periods';
- panel.append(node('summary',includeDaily?'When did the exact pair recur across decade, year, month and day?':'When did the exact pair recur across decade, year and month?'),
+ const withoutDaeun=view.scope==='without-daeun';
+ panel.dataset.relationshipJointScale=withoutDaeun?'solar-daily':includeDaily?'four-periods':'three-periods';
+ panel.append(node('summary',withoutDaeun?'When did the exact pair recur across year, month and day?':
+  includeDaily?'When did the exact pair recur across decade, year, month and day?':'When did the exact pair recur across decade, year and month?'),
   node('p','Only time checked on both charts is included. If two periods support the pair at the same time, that time counts once. A different sign with the same rule does not count.','marker-lens'));
+ if(withoutDaeun)panel.append(node('p','Daeun is not included for either chart in this comparison. A match not shown here could still occur in a decade.','marker-lens'));
  const duration=elapsed=>{
   const parts=[];
   for(const [size,unit] of [[86400000,'d'],[3600000,'h'],[60000,'min']]){
@@ -5518,7 +5521,8 @@ function showRelationshipJointPeriods(view,zone,includeDaily=false){
   const note=node('p','Outside shared coverage: '+duration(view.uncheckedMs)+'. This time is not counted under either chart.','marker-lens');
   note.dataset.relationshipJointUnchecked=String(view.uncheckedMs);panel.append(note);
  }
- const labels={both:'Both charts',aOnly:'Chart A only',bOnly:'Chart B only',neither:'No exact repeat on either chart'};
+ const labels={both:'Both charts',aOnly:'Chart A only',bOnly:'Chart B only',
+  neither:withoutDaeun?'No exact repeat in the checked periods':'No exact repeat on either chart'};
  const totals=node('ul');
  for(const [key,label] of Object.entries(labels)){
   const ms=view.buckets[key],row=node('li',label+': '+duration(ms));
@@ -5743,7 +5747,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone);
    if(solar)results.append(solar);
    const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
-   const joint=showRelationshipJointPeriods(dailyJoint??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
+   const joint=showRelationshipJointPeriods(dailyJoint??view.solarDailyPeriodEvidence??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
    if(joint)results.append(joint);
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone);
    if(contextual)results.append(contextual);

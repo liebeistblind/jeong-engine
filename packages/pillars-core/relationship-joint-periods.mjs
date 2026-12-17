@@ -2,6 +2,24 @@ const people=['a','b'],solarLevels=['seun','wolun'];
 const exact='same-sign-and-rule';
 const states=new Set([exact,'same-rule-different-sign','different-rule','no-supported-match']);
 
+function elapsedCollector(){
+ const buckets={both:0,aOnly:0,bOnly:0,neither:0},spans=[];
+ let checkedMs=0;
+ function add(start,end,origins){
+  const kind=origins.a.length?(origins.b.length?'both':'aOnly'):(origins.b.length?'bOnly':'neither');
+  const elapsedMs=end-start;
+  const startUtc=new Date(start).toISOString(),endExclusiveUtc=new Date(end).toISOString();
+  const previous=spans.at(-1);
+  if(previous?.endExclusiveUtc===startUtc&&people.every(p=>previous.origins[p].join(',')===origins[p].join(','))){
+   previous.endExclusiveUtc=endExclusiveUtc;previous.elapsedMs+=elapsedMs;
+  }else spans.push({startUtc,endExclusiveUtc,elapsedMs,kind,origins});
+  checkedMs+=elapsedMs;buckets[kind]+=elapsedMs;
+ }
+ return {add,spans,report:(startUtc,endUtc,observedMs)=>({
+  status:'checked',startUtc,endUtc,checkedMs,uncheckedMs:observedMs-checkedMs,buckets,spans,
+ })};
+}
+
 function solarAndDaily(solar,daily){
  if(!daily||daily.startUtc!==solar.startUtc||daily.endUtc!==solar.endUtc)return null;
  const spans=[];
@@ -31,8 +49,8 @@ export function relationshipJointPeriodEvidence(decades,solar,daily=undefined){
  const date=(utc)=>Date.parse(utc),a=decades.concurrent,b=daily===undefined?solar.spans:solarAndDaily(solar,daily);
  if(!b)return null;
  const levels=daily===undefined?solarLevels:[...solarLevels,'ilun'];
- const buckets={both:0,aOnly:0,bOnly:0,neither:0},spans=[];
- let checkedMs=0,i=0,j=0;
+ const {add,spans,report}=elapsedCollector();
+ let i=0,j=0;
  while(i<a.length&&j<b.length){
   const left=a[i],right=b[j];
   const aEnd=date(left.endExclusiveUtc),bEnd=date(right.endExclusiveUtc);
@@ -46,18 +64,34 @@ export function relationshipJointPeriodEvidence(decades,solar,daily=undefined){
     if(status.some(s=>!states.has(s)))return null;
     origins[p]=['daeun',...levels].filter((_,k)=>status[k]===exact);
    }
-   const kind=origins.a.length?(origins.b.length?'both':'aOnly'):(origins.b.length?'bOnly':'neither');
-   const elapsedMs=hi-lo;
-   const before=new Date(lo).toISOString(),after=new Date(hi).toISOString();
-   const previous=spans.at(-1);
-   if(previous?.endExclusiveUtc===before&&people.every(p=>previous.origins[p].join(',')===origins[p].join(','))){
-    previous.endExclusiveUtc=after;previous.elapsedMs+=elapsedMs;
-   }else spans.push({startUtc:before,endExclusiveUtc:after,elapsedMs,kind,origins});
-   checkedMs+=elapsedMs;buckets[kind]+=elapsedMs;
+   add(lo,hi,origins);
   }
   if(aEnd<=bEnd)i++;
   if(bEnd<=aEnd)j++;
  }
+ const result=report(startUtc,endUtc,observedMs),{checkedMs}=result;
  if(!checkedMs||checkedMs>observedMs||checkedMs!==decades.exactCueElapsed.checkedMs||solar.checkedMs!==observedMs)return null;
- return {status:'checked',startUtc,endUtc,checkedMs,uncheckedMs:observedMs-checkedMs,buckets,spans};
+ return result;
+}
+
+/** A narrower comparison: both charts are checked on the same solar and daily
+ * clocks. Daeun is outside scope even if either chart has a usable decade. */
+export function relationshipSolarDailyEvidence(solar,daily){
+ if(solar?.status!=='checked')return null;
+ const {startUtc,endUtc}=solar,observedMs=Date.parse(endUtc)-Date.parse(startUtc);
+ if(!(observedMs>0)||solar.checkedMs!==observedMs)return null;
+ const aligned=solarAndDaily(solar,daily);
+ if(!aligned)return null;
+ const {add,report}=elapsedCollector(),levels=[...solarLevels,'ilun'];
+ for(const row of aligned){
+  const origins={};
+  for(const p of people){
+   const status=levels.map(level=>row.evidence?.[level]?.[p]?.status);
+   if(status.some(s=>!states.has(s)))return null;
+   origins[p]=levels.filter((_,i)=>status[i]===exact);
+  }
+  add(Date.parse(row.startUtc),Date.parse(row.endExclusiveUtc),origins);
+ }
+ const result=report(startUtc,endUtc,observedMs);
+ return result.checkedMs===observedMs?{...result,scope:'without-daeun'}:null;
 }
