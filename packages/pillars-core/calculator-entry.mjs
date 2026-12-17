@@ -8,6 +8,7 @@ import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersona
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 import {coexistingQuestionFactors,conditionalLifeQuestionAgreement} from './timing-question-occupied-evidence.mjs';
+import {coexistingQuestionBranchRule} from './timing-question-branch-coexistence.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
 const get=id=>document.getElementById(id);
 const form=get('chart-form');
@@ -2521,6 +2522,73 @@ function renderQuestionFactorCoexistence(report){
  return panel;
 }
 
+function renderQuestionBranchOverlap(report){
+ const branch=report.branchEvidence;
+ if(!branch)return null;
+ if(branch.status==='anchor-unconfirmed')return node('p',
+  'This question uses the birth '+positionName(branch.position)+' branch. It is not confirmed, so the branch comparison is withheld. The checked role evidence stays above.','marker-lens');
+ if(!branch.choices.length||!report.factors.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.questionBranchOverlap='';
+ panel.append(node('summary','When do a branch rule and a role factor overlap?'),
+  node('p','Compare the birth '+positionName(branch.position)+' branch '+branch.natal+' with a specific period sign and rule. A matching rule and a Ten Gods factor may come from the same period or from different periods. Neither causes the other.','marker-lens'));
+ const factor=node('select');factor.setAttribute('aria-label','Role factor to compare with a branch rule');
+ const relation=node('select');relation.setAttribute('aria-label','Branch rule to compare with a role factor');
+ for(const [select,label] of [[factor,'Choose a role factor'],[relation,'Choose a period and branch rule']]){
+  const blank=node('option',label);blank.value='';select.append(blank);
+ }
+ for(const id of [...new Set(report.factors.map(x=>x.id))]){
+  const option=node('option',lifeQuestionFactorNames[id]);option.value=id;factor.append(option);
+ }
+ for(const rule of branch.choices){
+  const option=node('option',timingLabels[rule.level]+' '+rule.observed+' / '+rule.label);
+  option.value=rule.key;relation.append(option);
+ }
+ const controls=node('div',null,'analysis-controls');
+ const a=node('label','Role factor');a.append(factor);
+ const b=node('label','Period sign and branch rule');b.append(relation);
+ controls.append(a,b);panel.append(controls);
+ const result=node('div');result.setAttribute('aria-live','polite');panel.append(result);
+ const guide=node('a','Read a worked example with a branch rule and a role factor','theory-link');guide.href='ilun.html#overlap-with-role-factors';panel.append(guide);
+ const duration=ms=>{
+  const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=ms%60000/1000;
+  return [h?h+'h':'',m?m+'m':'',s?Number(s.toFixed(3))+'s':''].filter(Boolean).join(' ')||'0 min';
+ };
+ const statuses={'same-horizon':'Match and factor in the same period','other-horizon':'Match and factor in different periods',
+  'factor-only':'Factor present, checked branch rule not matched','branch-only':'Branch match, factor not observed',
+  neither:'Neither matched in the checked evidence',unresolved:'Not enough verified information for both checks'};
+ const render=()=>{
+  result.replaceChildren();
+  if(!factor.value||!relation.value)return;
+  const view=coexistingQuestionBranchRule(report,factor.value,relation.value);
+  if(!view)return;
+  const totals=node('ul');
+  for(const [status,ms] of Object.entries(view.totals)){
+   if(!ms)continue;
+   const line=node('li',statuses[status]+': '+duration(ms)+'.');line.dataset.questionBranchOverlapTotal=status;line.dataset.elapsedMs=String(ms);totals.append(line);
+  }
+  result.append(totals);
+  const provenance=node('details');provenance.append(node('summary','Check sources and other branch matches by interval'));
+  const list=node('ul');
+  const source=o=>timingLabels[o.level]+' '+(o.slot==='visible'?'visible stem':'principal hidden stem');
+  for(const span of view.spans){
+   const row=node('li');row.dataset.questionBranchOverlapInterval=span.status;
+   for(const [i,utc] of [span.startUtc,span.endExclusiveUtc].entries()){
+    const stamp=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));stamp.dateTime=utc;
+    if(i)row.append(' to before ');row.append(stamp);
+   }
+   row.append(': '+statuses[span.status]+'. ');
+   if(span.observed)row.append('Checked sign: '+span.observed+'. ');
+   const origins=[...new Set(span.evidence.flatMap(x=>x.origins.map(o=>x.role.label+' '+x.role.stem+' from '+source(o))))];
+   if(origins.length)row.append('Factor evidence: '+origins.join('; ')+'. ');
+   if(span.otherRules.length)row.append('Other branch matches in this period: '+span.otherRules.map(x=>x.label).join(', ')+'.');
+   list.append(row);
+  }
+  provenance.append(list);result.append(provenance);
+ };
+ factor.addEventListener('change',render);relation.addEventListener('change',render);
+ return panel;
+}
+
 function renderOccupiedQuestionEvidence(report){
  if(!report||report.status==='path-unavailable')return null;
  const appendTime=(line,utc)=>{
@@ -2582,6 +2650,8 @@ function renderOccupiedQuestionEvidence(report){
  details.append(list);
  const paired=renderQuestionFactorCoexistence(report);
  if(paired)details.append(paired);
+ const branchOverlap=renderQuestionBranchOverlap(report);
+ if(branchOverlap)details.append(branchOverlap);
  return details;
 }
 
