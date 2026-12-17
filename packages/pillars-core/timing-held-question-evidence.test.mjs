@@ -42,3 +42,28 @@ test('no held report for a missing comparison time, zero interval or an unknown 
   assert.equal(report(view).status,'path-unavailable');
  }
 });
+
+const nyFold=fold=>({date:'2024-11-03',time:'01:30',zone:'America/New_York',fold});
+const resources=view=>view.occupiedLifeQuestions.find(q=>q.id==='resource-commitment');
+
+test('a repeated civil label retains an hour of combined evidence without a pillar cutover',()=>{
+ const view=compare(birth,nyFold('earlier'),nyFold('later'),{});
+ const q=resources(view);
+ const c=coexist(q,'resource-allocation','fixed-obligations').coverage;
+ assert.deepEqual(view.solarPathBetween.events,[]);
+ assert.deepEqual(view.ilunBetween.events,[]);
+ assert.equal(q.held,true);
+ assert.equal(q.scope,'without-daeun');
+ assert.equal(q.spans.length,1);
+ for(const k of ['focus','check','together']){
+  assert.deepEqual(c[k],{observedMs:h,ruledOutMs:0,unresolvedMs:0});
+ }
+});
+
+test('the same repeated occurrence has no held support, reversed or unselected occurrences are rejected',()=>{
+ const same=resources(compare(birth,nyFold('earlier'),nyFold('earlier'),{}));
+ assert.equal(same.held,undefined);
+ assert.equal(same.status,'path-unavailable');
+ assert.throws(()=>compare(birth,nyFold('later'),nyFold('earlier'),{}),/cannot precede/);
+ assert.throws(()=>compare(birth,nyFold('earlier'),nyFold(''),{}),/occurred twice/);
+});
