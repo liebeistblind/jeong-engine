@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.151.0 - Compare the same timing window under each possible Day Stem
+
+- When an unknown birth clock leaves more than one possible natal Day Stem, the Timing comparison can show the Ten Gods each possibility gives to the same checked year, month, and day spans. It does not choose a birth time.
+- The conditional comparison leaves the decade out. Missing observation times do not produce a checked timeline, and a known Day Stem keeps its normal reading.
+
 ## 0.150.0 - Compare shared timing evidence without counting time twice
 
 - Relationship shows when the same selected birth pair recurs across checked decades, solar years, and solar months. Simultaneous support counts once, and time outside the shared coverage remains unchecked.
