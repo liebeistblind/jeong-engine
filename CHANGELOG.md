@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.163.0 - Compare moving home and making time to create
+
+- Reuse the same two dates in the English Library. Compare the moving question’s Year-branch match with the creative question’s Hour-branch check, and distinguish both from the monthly stem roles.
+- Check that an unrecorded Hour remains unresolved without discarding the Year or monthly stem evidence.
+
 ## 0.162.0 - Explain why the fixed-decade reading changes
 
 - Explain in plain English how visible Gap changes this specific Mu–Im reading without removing the original contact. Distinguish the source text from the later visibility interpretation and give the exact optional reference.
