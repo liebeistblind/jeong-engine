@@ -1,6 +1,7 @@
 export const languages = Object.freeze(['en', 'ko', 'ja']);
 
 export const glossary = Object.freeze({
+  "Main": {ko:"\uc8fc \uba54\ub274",ja:"\u30e1\u30a4\u30f3\u30e1\u30cb\u30e5\u30fc"},
   "Calculator": {
     "ko": "만세력",
     "ja": "万年暦"

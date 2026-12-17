@@ -1,12 +1,12 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 
 export const MAIN_PAGES=Object.freeze([
- ['calculator.html','Calculator'],['relationship.html','Relationship'],
+ ['calculator.html','Calculator'],['timing.html','Timing'],['relationship.html','Relationship'],
  ['date-selection.html','Date selection'],['naming.html','Naming'],
  ['theory.html','Theory'],['library.html','Library'],
 ]);
 export function primaryPageFor(name){
- if(name==='index.html'||name==='timing.html')return '';
+ if(name==='index.html')return '';
  return MAIN_PAGES.some(([path])=>path===name)?name:'theory.html';
 }
 export function primaryNavigation(name){
