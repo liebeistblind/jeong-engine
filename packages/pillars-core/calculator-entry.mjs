@@ -8303,9 +8303,15 @@ dateReviewForm.addEventListener('submit',event=>{
 const calendarBasicFields=new Set(['stem','branch','stem-role','principal-role','hidden']);
 let showExtraNatalRows=false,calendarLayout;
 const calendarLayoutCopy={
- en:{heading:'Birth chart',principalRole:'Principal Qi Ten God',caption:'Only confirmed birth signs are shown.',now:'Current periods',names:['Daeun','Annual','Monthly','Daily'],nowText:(z,d)=>d+' · '+z,sequence:n=>'Cycle '+n,showRows:'Show stages, voids, and markers',hideRows:'Hide supplementary rows',details:'See period tables and calendar',groups:['Birth time, solar terms, and chart details','Interactions and markers','Period tables and calendar'],unknown:'Not determined',reasons:{'direction-not-selected':'Select sex or set the direction.','birth-time-required':'An exact birth time is needed.','birth-month-unresolved':'The birth Month Pillar is unresolved.','before-birth':'The observation is before birth.','before-first':'The first cycle has not started.','after-coverage':'Beyond the available cycles.','outside-supported-range':'Outside the supported dates.'}},
- ko:{heading:'사주 원국',principalRole:'본기 십성',caption:'확인된 원국 정보만 표시합니다.',now:'현재 운세',names:['대운','세운','월운','일운'],nowText:(z,d)=>d+' · '+z+' 기준',sequence:n=>n+'번째 대운',showRows:'12운성·공망·신살 더 보기',hideRows:'추가 항목 접기',details:'운세 표와 달력 보기',groups:['출생 시각·절기·원국 세부 정보','합충 관계·공망·신살','운세 표와 달력'],unknown:'미확정',reasons:{'direction-not-selected':'성별 또는 순행·역행을 선택하세요.','birth-time-required':'출생 시각이 있어야 확인할 수 있습니다.','birth-month-unresolved':'월주를 확정할 수 없습니다.','before-birth':'출생 전입니다.','before-first':'첫 대운이 시작되지 않았습니다.','after-coverage':'표시할 수 있는 대운 범위를 벗어났습니다.','outside-supported-range':'계산할 수 있는 날짜 범위를 벗어났습니다.'}},
- ja:{heading:'出生の命式',principalRole:'本気の通変星',caption:'確認できた命式だけを表示します。',now:'現在の運勢',names:['大運','年運','月運','日運'],nowText:(z,d)=>d+' · '+z+' の現地時刻',sequence:n=>'第'+n+'大運',showRows:'十二運・空亡・神殺を見る',hideRows:'補足項目を閉じる',details:'運勢表とカレンダーを見る',groups:['出生時刻・節入り・命式の詳細','合冲の関係・空亡・神殺','運勢表とカレンダー'],unknown:'未確定',reasons:{'direction-not-selected':'性別または順行・逆行を選んでください。','birth-time-required':'出生時刻が必要です。','birth-month-unresolved':'月柱を確定できません。','before-birth':'出生前です。','before-first':'最初の大運はまだ始まっていません。','after-coverage':'表示できる大運の範囲外です。','outside-supported-range':'計算対象の日付の範囲外です。'}},
+ en:{heading:'Birth chart',principalRole:'Principal Qi Ten God',caption:'Only confirmed birth signs are shown.',now:'Current periods',names:['Daeun','Annual','Monthly','Daily'],nowText:(z,d)=>d+' · '+z,sequence:n=>'Cycle '+n,dayRollover:d=>'The 23:00 rule uses the day pillar for '+d+'.',showRows:'Show stages, voids, and markers',hideRows:'Hide supplementary rows',details:'See period tables and calendar',groups:['Birth time, solar terms, and chart details','Interactions and markers','Period tables and calendar'],unknown:'Not determined',reasons:{'direction-not-selected':'Select sex or set the direction.','birth-time-required':'An exact birth time is needed.','birth-month-unresolved':'The birth Month Pillar is unresolved.','before-birth':'The observation is before birth.','before-first':'The first cycle has not started.','after-coverage':'Beyond the available cycles.','outside-supported-range':'Outside the supported dates.'}},
+ ko:{heading:'사주 원국',principalRole:'본기 십성',caption:'확인된 원국 정보만 표시합니다.',now:'현재 운세',names:['대운','세운','월운','일운'],nowText:(z,d)=>d+' · '+z+' 기준',sequence:n=>n+'번째 대운',dayRollover:d=>'23시부터 '+d+'의 일진을 적용합니다.',showRows:'12운성·공망·신살 더 보기',hideRows:'추가 항목 접기',details:'운세 표와 달력 보기',groups:['출생 시각·절기·원국 세부 정보','합충 관계·공망·신살','운세 표와 달력'],unknown:'미확정',reasons:{'direction-not-selected':'성별 또는 순행·역행을 선택하세요.','birth-time-required':'출생 시각이 있어야 확인할 수 있습니다.','birth-month-unresolved':'월주를 확정할 수 없습니다.','before-birth':'출생 전입니다.','before-first':'첫 대운이 시작되지 않았습니다.','after-coverage':'표시할 수 있는 대운 범위를 벗어났습니다.','outside-supported-range':'계산할 수 있는 날짜 범위를 벗어났습니다.'}},
+ ja:{heading:'出生の命式',principalRole:'本気の通変星',caption:'確認できた命式だけを表示します。',now:'現在の運勢',names:['大運','年運','月運','日運'],nowText:(z,d)=>d+' · '+z+' の現地時刻',sequence:n=>'第'+n+'大運',dayRollover:d=>'23時から'+d+'の日柱で計算します。',showRows:'十二運・空亡・神殺を見る',hideRows:'補足項目を閉じる',details:'運勢表とカレンダーを見る',groups:['出生時刻・節入り・命式の詳細','合冲の関係・空亡・神殺','運勢表とカレンダー'],unknown:'未確定',reasons:{'direction-not-selected':'性別または順行・逆行を選んでください。','birth-time-required':'出生時刻が必要です。','birth-month-unresolved':'月柱を確定できません。','before-birth':'出生前です。','before-first':'最初の大運はまだ始まっていません。','after-coverage':'表示できる大運の範囲外です。','outside-supported-range':'計算対象の日付の範囲外です。'}},
+};
+const currentPeriodGuides={
+ daeun:'daeun.html#modeled-calendar-span',
+ seun:'seun.html#boundary',
+ wolun:'wolun.html#interval',
+ ilun:'ilun.html#time',
 };
 const calendarLabels=new WeakMap();
 function calendarLabel(tag,format,cls){
@@ -8374,13 +8380,21 @@ function showCurrentCalendar(periods){
  for(const [i,key] of ['daeun','seun','wolun','ilun'].entries()){
   const item=periods[key];
   const row=node('div');row.dataset.currentPeriod=key;row.dataset.status=item.status;
-  const title=calendarLabel('dt',t=>t.names[i]);
+  const title=node('dt');
+  const guide=calendarLabel('a',t=>t.names[i],'theory-link');
+  guide.href=currentPeriodGuides[key];title.append(guide);
   const values=node('dd');
   if(item.pillar){
    row.dataset.currentPillar=item.pillar.pillar;
    values.append(calendarLabel('strong',(_,l)=>untimedPillarText(item.pillar.pillar,l)));
    if(item.pillar.characters){const signs=node('span',item.pillar.characters,'calendar-current-hanja');signs.lang='ko-Hani';values.append(signs);}
    if(item.order!=null)values.append(calendarLabel('small',t=>t.sequence(item.order)));
+   if(key==='ilun'&&item.pillarDate!==item.date){
+    const note=calendarLabel('small',(t,l)=>t.dayRollover(new Intl.DateTimeFormat(
+     {en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{timeZone:'UTC',dateStyle:'medium'}
+    ).format(new Date(item.pillarDate+'T00:00:00Z'))),'calendar-current-day-basis');
+    note.dataset.pillarDate=item.pillarDate;values.append(note);
+   }
   }else{
    values.append(calendarLabel('strong',t=>t.unknown,'calendar-current-unknown'));
    if(calendarLayoutCopy.en.reasons[item.status])values.append(calendarLabel('small',t=>t.reasons[item.status]));

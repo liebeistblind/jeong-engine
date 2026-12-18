@@ -47,6 +47,9 @@ export function currentCalendarPeriods({birthClock,daeun,zone,dayRule}={},instan
  const seun=solar?.seun;
  const wolun=solar?.wolun;
  const daySupported=clock.date>=FIRST_CIVIL_DATE&&clock.date<=LAST_CIVIL_DATE;
+ // The civil date and the date used for the day pillar can differ after Late Rat.
+ const dayPillarDate=daySupported&&dayRule==='late-rat'&&clock.time>='23:00:00'
+  ?new Date(Date.parse(clock.date+'T00:00:00Z')+86400000).toISOString().slice(0,10):clock.date;
  return Object.freeze({
   observationUtc:new Date(instantMs).toISOString(),zone,clock,
   daeun:currentDaeun(daeun,birthClock,instantMs),
@@ -54,7 +57,7 @@ export function currentCalendarPeriods({birthClock,daeun,zone,dayRule}={},instan
    :unresolved('outside-supported-range'),
   wolun:wolun?current({pillar:wolun.pillar,cycleYear:wolun.cycleYear,ordinal:wolun.ordinal,startUtc:wolun.startUtc,endExclusiveUtc:wolun.endExclusiveUtc})
    :unresolved('outside-supported-range'),
-  ilun:daySupported?current({pillar:ilunPillarAtInstant(instantMs,{zone,dayRule}),date:clock.date})
+  ilun:daySupported?current({pillar:ilunPillarAtInstant(instantMs,{zone,dayRule}),date:clock.date,pillarDate:dayPillarDate})
    :unresolved('outside-supported-range'),
  });
 }

@@ -17,6 +17,11 @@ test('current periods share the exact current instant; Ilun changes at the chart
  assert.equal(current.observationUtc,'2026-12-18T14:00:00.000Z');
  assert.equal(current.clock.offsetSeconds,32400);
  assert.notEqual(before.ilun.pillar.pillar,current.ilun.pillar.pillar);
+ assert.equal(before.ilun.date,'2026-12-18');
+ assert.equal(before.ilun.pillarDate,'2026-12-18');
+ assert.equal(current.ilun.date,'2026-12-18');
+ assert.equal(current.ilun.pillarDate,'2026-12-19');
+ assert.equal(currentCalendarPeriods(chart({...base,dayRule:'midnight'}),now).ilun.pillarDate,'2026-12-18');
  assert.deepEqual(current.ilun.pillar,ilunPillarAtInstant(now,base));
  assert.equal(before.seun.pillar.pillar,current.seun.pillar.pillar);
  assert.equal(before.wolun.pillar.pillar,current.wolun.pillar.pillar);
@@ -26,6 +31,7 @@ test('current periods share the exact current instant; Ilun changes at the chart
 
  const other=currentCalendarPeriods(chart({...base,zone:'America/Los_Angeles'}),now);
  assert.equal(other.clock.time,'06:00:00');
+ assert.equal(other.ilun.pillarDate,other.clock.date);
  assert.equal(other.seun.pillar.pillar,current.seun.pillar.pillar);
  assert.equal(other.wolun.pillar.pillar,current.wolun.pillar.pillar);
  assert.notEqual(other.ilun.pillar.pillar,current.ilun.pillar.pillar);

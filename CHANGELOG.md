@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.191.0 - Explain the current calendar period at its source
+
+- Link the four current-period labels to their respective calculation guides.
+- When the 23:00 day rule moves Ilun into the next day, distinguish the local observation date from the date used for its day pillar. The underlying pillars and manually selected dates stay the same.
+
 ## 0.190.0 - Open the current Daeun comparison by default
 
 - On the calendar, start the detailed Daeun selector at the same confirmed cycle as the current summary; leave it as a reference when the current period cannot be determined.
