@@ -8,7 +8,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { chart,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { chart,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -292,11 +292,22 @@ function renderBirthClockFields(info,rows,dateLabel='Recorded local date'){
   const offset='UTC'+(info.utcOffsetSeconds<0?'−':'+')+clock.map(x=>String(x).padStart(2,'0')).join(':');
   add('UTC offset used',offset);
   add('Resolved UTC instant',info.utc.replace('T',' ').replace('.000Z',' UTC'));
-  if(info.selectedOccurrence)add('Repeated local time',info.selectedOccurrence==='earlier'?'Earlier occurrence':'Later occurrence');
+  if(info.selectedOccurrence){
+   const clockLabels={
+    en:['Repeated local time','Earlier occurrence','Later occurrence'],
+    ko:['중복 출생 시각','앞선 시각','나중 시각'],
+    ja:['重複した出生時刻','早い方の時刻','遅い方の時刻'],
+   };
+   rows.append(dateWindowText('dt',l=>clockLabels[l][0]),
+    dateWindowText('dd',l=>clockLabels[l][info.selectedOccurrence==='earlier'?1:2]));
+  }
  }else{
   add('UTC instant and offset','Not selected without a birth time.');
  }
- add('Day pillar boundary',info.thresholdLocal==='23:00'?'23:00 (next day’s pillar)':'00:00 (midnight)');
+ add('Day pillar boundary','');
+ rows.lastElementChild.replaceWith(dateWindowText('dd',l=>(info.thresholdLocal==='23:00'?
+  {en:'23:00 (next day’s pillar)',ko:'23:00 (다음 날 일주)',ja:'23:00（翌日の日柱）'}:
+  {en:'00:00 (midnight)',ko:'00:00 (자정)',ja:'00:00（午前0時）'})[l]));
  if(info.dayPillarDate&&info.dayPillarDate!==info.civilDate)add('Date used for the Day Pillar',info.dayPillarDate);
   if(info.clockBasis==='mean-solar'){
   const shift=info.longitudeCorrectionSeconds;
@@ -9495,6 +9506,36 @@ function syncBirthTimeUnknown(){
  if(birthTimeUnknown.checked)time.value='';
 }
 birthTimeUnknown.addEventListener('change',syncBirthTimeUnknown);
+// Check the recorded birth clock before replacing the last valid result. The
+// occurrence selector is in settings, so bring it to the user when needed.
+function recordedBirthClockIssue(){
+ try{
+  const f=form.elements,{birthDate,birthTime}=normalizeBirthFields(get('birth-date').value,get('birth-time').value);
+  if(!birthTime||get('birth-time').disabled)return null;
+  const date=f.calendarInput.value==='korean-lunar'?koreanLunarToGregorian(birthDate,{leap:get('birth-lunar-leap').checked}).gregorian:birthDate;
+  const options=utcOptions(date,birthTime,f.zone.value);
+  return options.length===0?'birthGap':options.length>1&&!f.fold.value?'birthRepeat':null;
+ }catch{return null;}
+}
+const recordedClockCopies={
+ birthGap:{en:'This birth time did not occur in the selected time zone. Check the time on the birth record.',ko:'선택한 시간대에 이 출생 시각은 없었습니다. 출생 기록의 시각을 확인하세요.',ja:'選択した時間帯にこの出生時刻はありません。出生記録の時刻を確認してください。'},
+ birthRepeat:{en:'This birth time occurred twice. Select the earlier or later occurrence from the birth record.',ko:'같은 출생 시각이 두 번 있었습니다. 출생 기록에 해당하는 앞선 시각 또는 뒤의 시각을 선택하세요.',ja:'同じ出生時刻が二度ありました。出生記録に合う方を選んでください。'},
+};
+const recordedTimeField=get('birth-time');
+let recordedClockAlert=null,recordedClockDescription=null;
+function clearRecordedClockAlert(){
+ if(!recordedClockAlert)return;
+ recordedClockAlert.remove();recordedClockAlert=null;
+ recordedTimeField.removeAttribute('aria-invalid');
+ if(recordedClockDescription===null)recordedTimeField.removeAttribute('aria-describedby');
+ else recordedTimeField.setAttribute('aria-describedby',recordedClockDescription);
+}
+for(const type of ['input','change'])form.addEventListener(type,clearRecordedClockAlert);
+for(const id of ['birth-date','birth-time','birth-time-zone','birth-calendar','birth-lunar-leap','birth-time-unknown']){
+ const field=get(id);
+ field.addEventListener(field.type==='text'?'input':'change',()=>{form.elements.fold.value='';});
+}
+
 // The settings use the original controls so calculation rules, validation and
 // language switches all keep the same input values and form submission path.
 function mountChartSettings(){
@@ -9554,7 +9595,7 @@ function mountChartSettings(){
  const invalid=(field,reason)=>{
   clearError();
   errorField=field;oldDescription=field.getAttribute('aria-describedby');
-  errorNode=dateWindowText('span',l=>errors[reason][l],'chart-settings-error');
+  errorNode=dateWindowText('span',l=>(errors[reason]??recordedClockCopies[reason])[l],'chart-settings-error');
   errorNode.id='chart-settings-error';errorNode.setAttribute('role','alert');
   field.setAttribute('aria-invalid','true');
   field.setAttribute('aria-describedby',[oldDescription,errorNode.id].filter(Boolean).join(' '));
@@ -9570,6 +9611,7 @@ function mountChartSettings(){
   if(annual&&!validYear(annual))return invalid(f.seunYear,'year');
   if((year||month)&&!validYear(year))return invalid(f.wolunYear,'year');
   if(year&&!month)return invalid(f.wolunOrdinal,'month');
+  if(recordedBirthClockIssue()==='birthRepeat')return invalid(f.fold,'birthRepeat');
   if(today)return true;
   const date=f.ilunDate.value,time=f.ilunTime.value;
   if(!date&&(time||f.ilunFold.value))return invalid(f.ilunDate,'missingDate');
@@ -9595,7 +9637,8 @@ function mountChartSettings(){
   if(dialog.open)dialog.close();
   trigger.focus({preventScroll:true});
  };
- trigger.addEventListener('click',()=>{saved=fields.map(fieldValue);dialog.showModal();});
+ const show=()=>{if(!dialog.open){saved=fields.map(fieldValue);dialog.showModal();}};
+ trigger.addEventListener('click',show);
  // Draft changes must not invalidate the currently shown analysis.
  for(const event of ['input','change'])dialog.addEventListener(event,e=>{
   if(e.target===errorField)clearError();
@@ -9613,8 +9656,10 @@ function mountChartSettings(){
  // before hiding the dialog, rather than leaving a stale value for a tick.
  dialog.addEventListener('cancel',e=>{e.preventDefault();settle(false);});
  dialog.addEventListener('close',()=>{if(!dialog.open)settle(false);});
+ form.addEventListener('input',badgePaint);
  form.addEventListener('change',badgePaint);
  form.addEventListener('submit',badgePaint);
+ return {revealBirthFold(){show();invalid(form.elements.fold,'birthRepeat');}};
 }
 
 function syncCalendarInput(){
@@ -9791,9 +9836,24 @@ if(toolView==='timing'){
 }
 syncBirthTimeUnknown();
 syncCalendarInput();
-mountChartSettings();
+const chartSettings=mountChartSettings();
 form.addEventListener('submit',event=>{
- event.preventDefault();update();
+ event.preventDefault();clearRecordedClockAlert();
+ const clockIssue=recordedBirthClockIssue();
+ if(clockIssue){
+  if(clockIssue==='birthRepeat'&&chartSettings){chartSettings.revealBirthFold();return;}
+  const focus=clockIssue==='birthGap'?recordedTimeField:form.elements.fold;
+  const alert=dateWindowText('span',l=>recordedClockCopies[clockIssue][l],'chart-settings-error');
+  alert.id='recorded-birth-clock-error';alert.setAttribute('role','alert');
+  recordedClockAlert=alert;
+  recordedClockDescription=recordedTimeField.getAttribute('aria-describedby');
+  recordedTimeField.setAttribute('aria-invalid','true');
+  recordedTimeField.setAttribute('aria-describedby',[recordedClockDescription,alert.id].filter(Boolean).join(' '));
+  recordedTimeField.insertAdjacentElement('afterend',alert);
+  if(clockIssue==='birthRepeat'&&focus.closest('details'))focus.closest('details').open=true;
+  focus.focus();return;
+ }
+ update();
  if(toolView==='date-selection'){
   dateChartNeedsUpdate=!dailyCalendarContext?.chartInput&&!!get('birth-date').value.trim();
   dateReviewPanel.hidden=false;dateReviewPanel.open=true;describeDateChartMode();

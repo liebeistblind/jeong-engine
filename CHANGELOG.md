@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.215.0
+
+- Leave the previous chart visible when the recorded birth clock is skipped or repeated. For a repeated time, open settings at the occurrence selector rather than guessing.
+- Clear the selected occurrence when the birth clock changes, and keep the calculation button steady as the selection indicator updates.
+
 ## 0.214.0
 
 - Group the Naming birth chart’s calendar and clock options in a small settings dialog, separate from the name fields.

@@ -301,6 +301,43 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Validated settings errors and Cancel in English, Korean and Japanese.');
+ for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width:390,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   const panel=p.locator('#calendar-overview');await panel.waitFor();
+   const prior=await panel.innerText();
+   const birthTime=p.locator('#birth-time'),birthDate=p.locator('#birth-date'),submit=p.locator('#chart-form button[type=submit]');
+   await p.locator('#birth-time-zone').selectOption('America/New_York');
+   await birthDate.fill('2024-03-10');await birthTime.fill('02:15');await submit.click();
+   const alert=p.locator('#recorded-birth-clock-error');
+   assert.equal(await alert.getAttribute('lang'),lang);
+   assert.equal(await birthTime.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await panel.innerText(),prior);
+   await birthDate.fill('2024-11-03');await birthTime.fill('01:30');await submit.click();
+   const dialog=p.locator('#chart-settings'),fold=dialog.locator('[name=fold]');
+   await dialog.waitFor();
+   assert.equal(await fold.getAttribute('aria-invalid'),'true');
+   assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await dialog.locator('#chart-settings-error').getAttribute('lang'),lang);
+   assert.equal(await panel.innerText(),prior);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   assert.equal(await fold.inputValue(),'');assert.equal(await panel.innerText(),prior);
+   await submit.click();await fold.selectOption('later');
+   await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});
+   assert.notEqual(await panel.innerText(),prior);
+   assert.match(await p.locator('#birth-clock-fields').textContent(),/(?:UTC|GMT)[−-]05:00/u);
+   const trace=await p.locator('#birth-clock-fields').textContent();
+   assert.ok(trace.includes({en:'Repeated local time',ko:'중복 출생 시각',ja:'重複した出生時刻'}[lang]));
+   assert.ok(trace.includes({en:'00:00 (midnight)',ko:'00:00 (자정)',ja:'00:00（午前0時）'}[lang]));
+   await birthDate.fill('2025-11-02');assert.equal(await fold.inputValue(),'');
+   await submit.click();await dialog.waitFor();assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+  }finally{await ctx.close();}
+ }
+ console.log('Calculator: verified skipped birth time and explicit second occurrence in three languages.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

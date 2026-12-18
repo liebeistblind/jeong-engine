@@ -436,3 +436,5 @@ html[lang=ja] .calendar-current-hanja{display:none}
 
 .chart-settings-error{display:block;font-weight:600;color:#7b3127}
 .chart-settings [aria-invalid="true"]{border-color:#9b493b}
+
+#recorded-birth-clock-error{color:#ffe0cf;font-size:.82rem;line-height:1.45;overflow-wrap:break-word}
