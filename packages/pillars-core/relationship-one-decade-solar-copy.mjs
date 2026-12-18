@@ -15,7 +15,10 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "unverified": "Daeun not verified",
     "matched": "Exact repeat in {periods}",
     "none": "No exact repeat in the checked periods",
-    "toBefore": " to before "
+    "toBefore": " to before ",
+    "practice": "Try a week with only one verified Daeun (new tab)",
+    "ready": "Two practice charts are ready. Calculate Chart A, compare the two charts, then check both observation dates. Only Chart B has a selected Daeun direction.",
+    "returnToLesson": "Read how one verified decade is handled"
   },
   "ko": {
     "title": "확인된 한 사람의 대운을 세운·월운과 함께 보면?",
@@ -33,7 +36,10 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "unverified": "대운 미확인",
     "matched": "{periods}에서 같은 규칙 확인",
     "none": "확인한 운에서는 같은 규칙이 나타나지 않음",
-    "toBefore": "부터 다음 시각 직전까지: "
+    "toBefore": "부터 다음 시각 직전까지: ",
+    "practice": "한 사람의 대운만 확인된 일주일 예제 (새 탭)",
+    "ready": "연습용 명식 두 개를 불러왔습니다. A 명식을 계산하고 두 명식을 비교한 후, 두 관측 날짜를 확인하세요. 대운 방향은 B 명식에만 설정돼 있습니다.",
+    "returnToLesson": "한 사람의 대운만 확인되는 경우 읽기"
   },
   "ja": {
     "title": "一人の大運を年運・月運とあわせて確認すると？",
@@ -51,6 +57,9 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "unverified": "大運は未確認",
     "matched": "{periods}で同じ規則を確認",
     "none": "確認した運では同じ規則の再現なし",
-    "toBefore": "から次の時刻の直前まで："
+    "toBefore": "から次の時刻の直前まで：",
+    "practice": "一人の大運だけを確認する一週間の例（新しいタブ）",
+    "ready": "練習用の二つの命式を読み込みました。命式Aを計算し、二つの命式を比較してから、二つの観測日を確認してください。大運の進行方向は命式Bにだけ設定されています。",
+    "returnToLesson": "一人の大運だけを確認する仕組みを読む"
   }
 });

@@ -101,6 +101,13 @@ export function workedTimingExample(search=''){
 }
 
 const relationshipExamples=new Map([
+ ['relationship-one-decade-long',Object.freeze({
+  aDate:'1994-03-09',bDate:'1994-03-25',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+  lesson:'one-verified-relationship-decade',lens:'partners',oneDecadeLong:true,
+  observation:Object.freeze({first:'2027-11-03',second:'2027-11-10',time:'12:00',
+   cue:Object.freeze({aPosition:'day',bPosition:'day',axis:'branch',ruleId:'half-combination'}),
+   directions:Object.freeze({a:'',b:'forward'})}),
+ })],
  ['relationship-solar-layer-overlap',Object.freeze({
   aDate:'1994-03-18',bDate:'1994-03-24',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
   lesson:'occupied-solar-cues',lens:'partners',

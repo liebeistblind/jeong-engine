@@ -297,3 +297,13 @@ test('the worked conditional share example keeps the birth clock unknown and the
   ['',true,'Asia/Seoul','America/New_York','hour',1]);
  assert.equal(workedDateExample('?example='+key+'&example='+key),null);
 });
+
+test('the long one-decade practice presets only Chart B and rejects duplicate example keys',()=>{
+ const name='relationship-one-decade-long';
+ const sample=workedRelationshipExample('?example='+name+'&aDate=1901-01-01&directionA=reverse');
+ assert.ok(sample.oneDecadeLong&&Object.isFrozen(sample.observation));
+ assert.equal(sample.aDate,'1994-03-09');
+ assert.deepEqual(sample.observation.directions,{a:'',b:'forward'});
+ assert.deepEqual([sample.observation.first,sample.observation.second],['2027-11-03','2027-11-10']);
+ assert.equal(workedRelationshipExample('?example='+name+'&example=relationship-solar-layer-overlap'),null);
+});
