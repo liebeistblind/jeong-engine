@@ -1,4 +1,4 @@
-<a href="https://liebeistblind.github.io/jeong-engine/"><img src="docs/readme-banner.svg" alt="Jeong Engine: Korean Saju, with an illustration of the four pillars" width="1120"></a>
+<a href="https://liebeistblind.github.io/jeong-engine/"><img src="docs/readme-banner.svg?v=e82494a7954b" alt="Jeong Engine: Korean Saju, with an illustration of the four pillars" width="1120"></a>
 
 # Jeong Engine
 
