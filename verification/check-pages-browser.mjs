@@ -431,6 +431,39 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing: verified observation settings, draft restore, skipped time and repeated time in three languages.');
+
+ // The same computed instant must be the old period's exclusive end and
+ // the new period's inclusive start; never flatten it to the whole minute.
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#layered-timing-form'),submit=f.locator('button[type=submit]'),t=f.locator('[name=time]');
+   await f.locator('[name=date]').fill('2024-02-04');
+   const edge='2024-02-04T08:26:49.630Z';
+   for(const [time,position] of [['17:26',1],['17:27',0]]){
+    await t.fill(time);await submit.click();
+    for(const level of ['seun','wolun']){
+     const row=p.locator('[data-outlook-level='+level+']');await row.locator(':scope > summary').click();
+     const interval=row.locator('[data-timing-solar-interval]'),clock=interval.locator('time').nth(position);
+     assert.equal(await clock.getAttribute('datetime'),edge);
+     assert.equal(await clock.getAttribute('lang'),lang);
+     assert.match(await clock.innerText(),{en:/17:26:49\.630 GMT\+9/u,ko:/17시 26분 49\.630초 GMT\+9/u,ja:/17時26分49\.630秒 GMT\+9/u}[lang]);
+     assert.match(await interval.innerText(),{en:/but not including/u,ko:/직전까지/u,ja:/直前まで/u}[lang]);
+     assert.ok(await interval.evaluate(e=>e.scrollWidth<=e.clientWidth+1),width+' '+lang+' '+level+' boundary text overflow');
+     const heading=row.locator('.timing-outlook-pillar');
+     const label=(level==='seun'?
+      (position?{en:'Gye Myo',ko:'계묘',ja:'癸卯'}:{en:'Gap Jin',ko:'갑진',ja:'甲辰'}):
+      (position?{en:'Eul Chuk',ko:'을축',ja:'乙丑'}:{en:'Byeong In',ko:'병인',ja:'丙寅'}))[lang];
+     assert.ok((await heading.innerText()).endsWith(label));
+    }
+   }
+  }finally{await ctx.close();}
+ }
+ console.log('Timing solar interval: exact shared Ipchun cutover, exclusive previous end and inclusive new start in all three locales.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{

@@ -2389,22 +2389,43 @@ function modeledDecadeCalendar(window,zone){
  return region;
 }
 
+function timingSolarBoundaryTime(iso,zone){
+ const instant=new Date(iso);
+ const stamp=dateWindowText('time',lang=>new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[lang],{
+  timeZone:zone,year:'numeric',month:lang==='en'?'short':'numeric',day:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset',
+  ...(instant.getUTCMilliseconds()?{fractionalSecondDigits:3}:{}),
+ }).format(instant));
+ stamp.dateTime=iso;
+ return stamp;
+}
+function timingSolarOutlookInterval(bounds,zone){
+ const line=node('p',null,'marker-lens');
+ line.dataset.timingSolarInterval='';
+ const text=copy=>dateWindowText('span',lang=>copy[lang]);
+ line.append(
+  text({en:'Calculated solar-term interval: ',ko:'절입 시각 기준: ',ja:'節入りで区切った期間：'}),
+  timingSolarBoundaryTime(bounds.startUtc,zone),
+  text({en:' up to (but not including) ',ko:'부터 ',ja:'から'}),
+  timingSolarBoundaryTime(bounds.endExclusiveUtc,zone),
+  text({en:'.',ko:' 직전까지.',ja:'の直前まで。'}),
+ );
+ return line;
+}
+
 function appendTimingBounds(value,bounds,zone,fit,observationPeriod,observationWindow){
  if(!bounds)return;
  const details=node('details',null,'tg-trace');
  details.append(node('summary','When this period changes'));
  const age=x=>x.toFixed(2);
  if(bounds.kind==='solar-term-interval'){
-  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-   hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
   const interval=node('dl',null,'birth-date-pair');
-  const line=(label,iso)=>{
-   const stamp=node('time',fmt.format(new Date(iso)));
-   stamp.dateTime=iso;
-   const dd=node('dd');dd.append(stamp);interval.append(node('dt',label),dd);
+  const line=(labels,iso)=>{
+   const dd=node('dd');dd.append(timingSolarBoundaryTime(iso,zone));
+   interval.append(dateWindowText('dt',lang=>labels[lang]),dd);
   };
-  line('Starts at the solar term',bounds.startUtc);
-  line('Next period starts',bounds.endExclusiveUtc);
+  line({en:'Starts at the calculated solar term',ko:'이 운의 시작',ja:'この運の始まり'},bounds.startUtc);
+  line({en:'Next period starts',ko:'다음 운의 시작',ja:'次の運の始まり'},bounds.endExclusiveUtc);
   details.append(interval);
  }else if(bounds.kind==='civil-day-rule'){
   details.append(node('p','Local date '+bounds.date+' in '+bounds.zone+'. '+
@@ -3565,7 +3586,9 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
    row.emphases.forEach((role,i)=>{if(i)summary.append(' / ');summary.append(node('span',role.label));});
   }
   details.append(summary,node('p',row.horizon,'marker-lens'));
-  if(row.bounds?.startUtc){
+  if(row.bounds?.startUtc&&(level==='seun'||level==='wolun')){
+   details.append(timingSolarOutlookInterval(row.bounds,zone));
+  }else if(row.bounds?.startUtc){
    const show=value=>fmt.format(new Date(value));
    details.append(node('p',(level==='daeun'?'Modeled active decade: ':'Solar interval: ')+show(row.bounds.startUtc)+' to '+show(row.bounds.endExclusiveUtc)+' (end excluded).','marker-lens'));
   }

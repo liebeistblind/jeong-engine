@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.223.0
+
+- Show the calculated solar-term cutover with seconds and its UTC offset in the annual and monthly reading. The same exact instant ends the previous period and begins the next.
+
 ## 0.222.0
 
 - Enter in a settings input follows the Apply action instead of submitting the tool behind the window. Invalid drafts stay open and Escape leaves the previous results intact.
