@@ -7501,18 +7501,111 @@ function renderRelationshipQuestionEvidence(view,reflection){
  return panel;
 }
 
+function relationshipBirthInput(){
+ const raw=Object.fromEntries(new FormData(relationshipForm));
+ const birthFields=normalizeBirthFields(raw.date,raw.time);
+ const b={...birthFields,zone:raw.zone,fold:raw.fold,
+  ...resolveBirthClockConvention({...raw,...birthFields,recorded:raw.recordedBirthClock==='on'})};
+ if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
+ return {raw,b};
+}
+function relationshipClockIssue(b){
+ if(!b.birthTime)return null;
+ const options=utcOptions(b.birthDate,b.birthTime,b.zone);
+ return options.length===0?'gap':options.length>1&&!b.fold?'repeat':null;
+}
+function mountComparisonBirthSettings(){
+ const dialog=node('dialog',null,'chart-settings comparison-birth-settings');
+ if(toolView!=='relationship'||typeof dialog.showModal!=='function')return null;
+ dialog.id='comparison-birth-settings';dialog.setAttribute('aria-labelledby','comparison-birth-settings-title');
+ const copy={
+  en:{open:'Chart B settings',title:'Chart B birth settings',cancel:'Cancel',apply:'Apply',longitude:'Enter longitude between −180 and 180.',repeat:'The birth time occurred twice. Choose the earlier or later occurrence.',gap:'The birth time did not occur in this time zone. Cancel and check the recorded time.',date:'Check Chart B’s birth date, calendar and time.'},
+  ko:{open:'B 명식 설정',title:'B 명식 계산 설정',cancel:'취소',apply:'적용',longitude:'경도는 -180에서 180 사이의 숫자로 입력하세요.',repeat:'같은 출생 시각이 두 번 있었습니다. 앞선 시각과 나중 시각 중 하나를 선택하세요.',gap:'선택한 시간대에 이 출생 시각은 없었습니다. 취소한 뒤 기록된 시각을 확인하세요.',date:'B의 출생일, 양력·음력 구분과 출생 시각을 확인하세요.'},
+  ja:{open:'命式Bの設定',title:'命式Bの計算設定',cancel:'キャンセル',apply:'適用',longitude:'経度は−180から180までの数値で入力してください。',repeat:'同じ出生時刻が二度ありました。早い方か遅い方を選んでください。',gap:'この時間帯に指定の出生時刻はありません。キャンセルして記録された時刻を確認してください。',date:'Bの生年月日、暦、出生時刻を確認してください。'},
+ };
+ const text=(tag,key,cls)=>dateWindowText(tag,l=>copy[l][key],cls);
+ const trigger=text('button','open','comparison-settings-open'),cancel=text('button','cancel','chart-settings-cancel'),apply=text('button','apply','chart-settings-apply');
+ for(const button of [trigger,cancel,apply])button.type='button';
+ trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);
+ const header=node('header',null,'chart-settings-header'),title=text('h2','title');
+ title.id='comparison-birth-settings-title';header.append(title);
+ const body=node('div',null,'chart-settings-body'),actions=node('div',null,'chart-settings-actions');
+ const entry=node('div',null,'comparison-settings-entry');
+ const previous=get('relationship-birth-longitude-options');
+ previous.before(entry,dialog);entry.append(trigger,relationshipForm.querySelector('button[type=submit]'),get('relationship-swap'));
+ const fields=[relationFields.dayRule,relationFields.fold,relationFields.birthLongitude];
+ for(const field of fields)body.append(field.closest('label'));
+ previous.open=true;body.append(previous);
+ if(secondaryBirthClock?.pick)fields.push(secondaryBirthClock.pick);
+ actions.append(cancel,apply);dialog.append(header,body,actions);
+ const value=e=>e.type==='checkbox'?e.checked:e.value;
+ let draft=null,alert=null,invalidField=null,previousDescription=null,forced=false;
+ function clear(){
+  alert?.remove();alert=null;
+  if(!invalidField)return;
+  invalidField.removeAttribute('aria-invalid');
+  if(previousDescription===null)invalidField.removeAttribute('aria-describedby');
+  else invalidField.setAttribute('aria-describedby',previousDescription);
+  invalidField=null;
+ }
+ function error(reason,field){
+  clear();alert=text('p',reason,'chart-settings-error');
+  alert.id='comparison-birth-settings-alert';alert.setAttribute('role','alert');
+  if(field){
+   invalidField=field;previousDescription=field.getAttribute('aria-describedby');
+   field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',[previousDescription,alert.id].filter(Boolean).join(' '));
+   field.closest('label').after(alert);field.focus();
+  }else{body.prepend(alert);cancel.focus();}
+ }
+ function show(repeat=false){
+  if(!dialog.open){draft=fields.map(value);forced=repeat;dialog.showModal();}
+  if(repeat)error('repeat',relationFields.fold);
+ }
+ function close(accept){
+  if(!draft)return;
+  if(!accept)fields.forEach((e,i)=>{if(e.type==='checkbox')e.checked=draft[i];else e.value=draft[i];});
+  draft=null;clear();if(dialog.open)dialog.close();
+  trigger.focus({preventScroll:true});
+ }
+ trigger.addEventListener('click',()=>show());
+ cancel.addEventListener('click',()=>close(false));
+ dialog.addEventListener('cancel',e=>{e.preventDefault();close(false);});
+ dialog.addEventListener('close',()=>{if(!dialog.open)close(false);});
+ for(const type of ['input','change'])dialog.addEventListener(type,e=>{clear();e.stopPropagation();});
+ apply.addEventListener('click',()=>{
+  if(!(draft&&fields.some((e,i)=>value(e)!==draft[i]))&&!forced){close(true);return;}
+  try{parseBirthLongitude(relationFields.birthLongitude.value);}
+  catch{error('longitude',relationFields.birthLongitude);return;}
+  if(relationFields.date.value.trim()){
+   try{
+    const issue=relationshipClockIssue(relationshipBirthInput().b);
+    if(issue){error(issue,issue==='repeat'?relationFields.fold:null);return;}
+   }catch{error('date',null);return;}
+  }
+  const refresh=forced||relationshipResults.childElementCount>0;
+  close(true);
+  if(refresh&&relationshipForm.reportValidity())relationshipForm.requestSubmit();
+ });
+ return {show};
+}
+
+for(const name of ['date','time','zone','calendar','leap']){
+ const field=relationFields[name];field.addEventListener(field.type==='text'?'input':'change',()=>{relationFields.fold.value='';});
+}
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
- resetRelationship();
  const a=dailyCalendarContext?.chartInput;
- if(!a){relationshipStatus.textContent='Calculate Chart A before comparing the two charts.';get('birth-date').focus();return;}
+ if(!a){resetRelationship();relationshipStatus.textContent='Calculate Chart A before comparing the two charts.';get('birth-date').focus();return;}
  try{
-  const raw=Object.fromEntries(new FormData(relationshipForm));
-  const birthFields=normalizeBirthFields(raw.date,raw.time);
-  const b={...birthFields,zone:raw.zone,fold:raw.fold,
-   ...resolveBirthClockConvention({...raw,...birthFields,recorded:raw.recordedBirthClock==='on'})};
-  if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
+  const {raw,b}=relationshipBirthInput();
+  const clockIssue=relationshipClockIssue(b);
+  if(clockIssue==='repeat'&&comparisonBirthSettings){comparisonBirthSettings.show(true);return;}
+  if(clockIssue==='gap'){
+   relationshipStatus.replaceChildren(dateWindowText('span',l=>recordedClockCopies.birthGap[l]));
+   relationFields.time.focus();return;
+  }
   const r=analyzeRelationship(a,b,raw.lens);
+  resetRelationship();
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Unconfirmed signs are withheld.';
   const dedicated=toolView==='relationship';
   const evidence=dedicated?node('details',null,'calendar-trace'):relationshipResults;
@@ -9837,6 +9930,7 @@ if(toolView==='timing'){
 syncBirthTimeUnknown();
 syncCalendarInput();
 const chartSettings=mountChartSettings();
+const comparisonBirthSettings=mountComparisonBirthSettings();
 form.addEventListener('submit',event=>{
  event.preventDefault();clearRecordedClockAlert();
  const clockIssue=recordedBirthClockIssue();

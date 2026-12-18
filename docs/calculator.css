@@ -438,3 +438,17 @@ html[lang=ja] .calendar-current-hanja{display:none}
 .chart-settings [aria-invalid="true"]{border-color:#9b493b}
 
 #recorded-birth-clock-error{color:#ffe0cf;font-size:.82rem;line-height:1.45;overflow-wrap:break-word}
+
+#relationship-form .comparison-settings-entry{grid-column:1/-1}
+#relationship-form .comparison-settings-open,#relationship-form .chart-settings-cancel{background:transparent;color:var(--moss);border-color:var(--rule)}
+#relationship-form .comparison-birth-settings{width:min(calc(100% - 1.5rem),28rem)}
+#relationship-form .comparison-birth-settings .chart-settings-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem}
+#relationship-form .comparison-birth-settings .chart-settings-header h2{font-family:system-ui,sans-serif;font-weight:650}
+#relationship-form .comparison-birth-settings .chart-settings-actions button{width:auto;min-width:5rem}
+
+#relationship-form .comparison-settings-entry{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+
+#relationship-form .comparison-birth-settings :is(input[type=text],select){background:var(--paper,#f8f4eb);color:var(--ink);border:1px solid #a9ad99;border-radius:5px;padding:.45rem}
+#relationship-form .comparison-birth-settings details{padding:0}
+#relationship-form .comparison-birth-settings details > summary{display:none}
+#relationship-form .comparison-birth-settings :is(label,small){word-break:keep-all;overflow-wrap:break-word}#relationship-form .comparison-birth-settings input[type=checkbox]{accent-color:var(--moss)}

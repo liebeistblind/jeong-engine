@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.216.0
+
+- Keep the second chart’s day boundary, repeated birth time and longitude in a separate Relationship settings dialog. Show invalid settings without clearing the displayed comparison.
+- Ask which occurrence to use when Chart B’s recorded birth time appeared twice. Leave both the recorded time and choice explicit.
+
 ## 0.215.0
 
 - Leave the previous chart visible when the recorded birth clock is skipped or repeated. For a repeated time, open settings at the occurrence selector rather than guessing.

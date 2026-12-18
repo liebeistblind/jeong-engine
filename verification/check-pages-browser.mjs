@@ -337,6 +337,39 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Calculator: verified skipped birth time and explicit second occurrence in three languages.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/relationship.html?example=relationship-staggered-decade-short');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+   await a.locator('button[type=submit]').click();await submit.click();
+   const result=p.locator('#relationship-results');assert.ok(await result.innerText());
+   const prior=await result.innerText(),trigger=b.locator('.comparison-settings-open'),dialog=b.locator('#comparison-birth-settings');
+   const longitude=dialog.locator('[name=birthLongitude]'),apply=dialog.locator('.chart-settings-apply');
+   assert.equal(await longitude.isVisible(),false);
+   await trigger.click();assert.ok(await dialog.isVisible());
+   const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width);
+   if(process.env.JEONG_RELATIONSHIP_PROOF && lang==='ko')await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-'+width+'.png'});
+   await longitude.fill('181');await apply.click();
+   assert.equal(await longitude.getAttribute('aria-invalid'),'true');
+   assert.equal(await longitude.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await dialog.locator('[role=alert]').getAttribute('lang'),lang);
+   assert.equal(await result.innerText(),prior);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await longitude.inputValue(),'');
+   assert.equal(await result.innerText(),prior);assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
+   await trigger.click();await longitude.fill('126.98');await apply.click();await dialog.waitFor({state:'hidden'});
+   assert.equal(await longitude.inputValue(),'126.98');assert.ok(await result.innerText());
+   await b.locator('[name=zone]').selectOption('America/New_York');await b.locator('[name=date]').fill('2024-11-03');
+   await b.locator('[name=time]').fill('01:30');await submit.click();
+   const fold=dialog.locator('[name=fold]');await dialog.waitFor();
+   assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   await fold.selectOption('later');await apply.click();await dialog.waitFor({state:'hidden'});
+   assert.ok(await result.innerText());assert.equal(await fold.inputValue(),'later');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship: verified Chart B settings draft, longitude error and repeated birth time in three languages.');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
