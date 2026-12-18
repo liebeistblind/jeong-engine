@@ -1088,11 +1088,14 @@ function renderCheonbok(marker){
  return line;
 }
 
-function daeunPossibleAge(range,order=1){
+function daeunPossibleAgeRange(range,order=1){
  const offset=(order-1)*10;
  const low=(Math.floor((range.minYears+offset)*100)/100).toFixed(2);
  const high=(Math.ceil((range.maxYears+offset)*100)/100).toFixed(2);
- return 'Possible start age: '+low+'–'+high+' years';
+ return low+'–'+high;
+}
+function daeunPossibleAge(range,order=1){
+ return 'Possible start age: '+daeunPossibleAgeRange(range,order)+' years';
 }
 
 function daeunTheoryValue(value,anchor){
@@ -1122,33 +1125,57 @@ function daeunStartingAges(info){
  return line;
 }
 
+const daeunConditionalCopy={
+ en:{split:(term,clock)=>term+' at '+clock+' separates these two cases. Neither is assumed to be the birth time.',
+  before:p=>'Before the solar term · '+p,after:p=>'At or after the solar term · '+p,
+  year:(s,p)=>'Birth-year stem '+s+' ('+p+'): ',yang:'Yang',yin:'Yin',
+  clocks:(first,last)=>'Possible birth times: '+first+' to '+last+'.',
+  boundary:(term,clock)=>'Solar term used to estimate the starting age: '+term+' ('+clock+').',
+  inspect:'Inspect a Daeun pillar in this case',choose:'Daeun period to inspect '},
+ ko:{split:(term,clock)=>clock+'에 '+term+'이 들어 가능한 월주와 대운을 두 경우로 나눕니다. 어느 쪽도 실제 출생 시각으로 확정하지 않습니다.',
+  before:p=>'절입 전 · '+p+' 월주',after:p=>'절입 시각부터 · '+p+' 월주',
+  year:(s,p)=>'태어난 해의 천간 '+s+'('+p+') 기준: ',yang:'양',yin:'음',
+  clocks:(first,last)=>'가능한 출생 시각: '+first+'부터 '+last+'까지',
+  boundary:(term,clock)=>'대운 시작 나이 계산에 쓰는 절입: '+term+'('+clock+')',
+  inspect:'이 경우의 대운 간지 살펴보기',choose:'살펴볼 대운 '},
+ ja:{split:(term,clock)=>clock+'の'+term+'を境に、月柱と大運の候補が二つに分かれます。実際の出生時刻は確定しません。',
+  before:p=>'節入り前：'+p+'の月柱',after:p=>'節入り以降：'+p+'の月柱',
+  year:(s,p)=>'出生年の天干'+s+'（'+p+'）を基準に：',yang:'陽',yin:'陰',
+  clocks:(first,last)=>'出生時刻の候補：'+first+'から'+last+'まで',
+  boundary:(term,clock)=>'開始年齢の計算に使う節入り：'+term+'（'+clock+'）',
+  inspect:'この場合の大運の干支を見る',choose:'確認する大運 '},
+};
 function renderDaeunAlternatives(info,zone,slot){
  if(!info.conditionalSequences?.length)return;
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
- const show=utc=>fmt.format(new Date(utc));
- const intro=node('p',info.cutover.name+' at '+show(info.cutover.utc)+
-  ' splits the possibilities below. A condition is not an assumed birth time.','period-coverage-note');
- slot.append(intro);
+ const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(daeunConditionalCopy[l],l),klass);
+ const show=(utc,l)=>calendarNoonClock(utc,zone,l);
+ const intro=word('p',(t,l)=>t.split(solarTermDisplayName(info.cutover.name,l),show(info.cutover.utc,l)),'period-coverage-note');
+ intro.dataset.daeunAlternativeCutover=info.cutover.utc;slot.append(intro);
  for(const alternative of info.conditionalSequences){
-  const group=node('details',null,'hidden-card daeun-alternative');
-  const when=alternative.condition==='before'?'Before the solar term':'At or after the solar term';
-  group.append(node('summary',when+' · '+alternative.monthPillar));
+  const group=node('details',null,'hidden-card daeun-alternative');group.dataset.daeunAlternative=alternative.condition;
+  const when=alternative.condition==='before'?'before':'after';
+  group.append(word('summary',(t,l)=>t[when](untimedPillarText(alternative.monthPillar,l))));
   if(alternative.direction){
-   const basis=node('p',alternative.yearStemPolarity+' year stem: ','marker-lens');
-   basis.append(daeunTheoryValue(alternative.direction==='forward'?'Forward':'Reverse','direction'),' ('+alternative.yearStem+').');group.append(basis);
+   const basis=node('p',null,'marker-lens');
+   const direction=daeunCalendarText('a',t=>t[alternative.direction],'theory-link');
+   direction.href='daeun.html#direction';
+   basis.append(word('span',(t,l)=>t.year(branchOverlapGlyph(alternative.yearStem,l,false),t[alternative.yearStemPolarity==='Yang'?'yang':'yin'])),direction);
+   group.append(basis);
   }
-  group.append(node('p','Selectable clocks: '+show(alternative.firstClockUtc)+' to '+show(alternative.lastClockUtc)+'.','marker-lens'));
+  group.append(word('p',(t,l)=>t.clocks(show(alternative.firstClockUtc,l),show(alternative.lastClockUtc,l)),'marker-lens'));
   const ages=daeunStartingAges(alternative);if(ages)group.append(ages);
-  group.append(node('p','Age boundary: '+alternative.firstAgeRange.boundary.name+
-   ' ('+show(alternative.firstAgeRange.boundary.utc)+').','marker-lens'));
+  const bound=alternative.firstAgeRange.boundary;
+  group.append(word('p',(t,l)=>t.boundary(solarTermDisplayName(bound.name,l),show(bound.utc,l)),'marker-lens'));
   const list=node('ol');
-  for(const period of alternative.periods)list.append(node('li',period.pillar.pillar+' · '+daeunPossibleAge(alternative.firstAgeRange,period.order)));
-    const fieldStudy=node('details',null,'calendar-trace');
-  fieldStudy.append(node('summary','Inspect pillar fields for this condition'));
-  const label=node('label','Daeun period in this condition '),choice=node('select');
+  for(const period of alternative.periods)list.append(daeunCalendarText('li',(t,l)=>untimedPillarText(period.pillar.pillar,l)
+   +' · '+t.range(daeunPossibleAgeRange(alternative.firstAgeRange,period.order))));
+  const fieldStudy=node('details',null,'calendar-trace');
+  fieldStudy.append(word('summary',t=>t.inspect));
+  const label=node('label'),choice=node('select');choice.dataset.daeunAlternativeChoice='';
+  label.append(word('span',t=>t.choose));
   for(const p of alternative.periods){
-   const option=node('option','Period '+p.order+': '+p.pillar.pillar);option.value=String(p.order);choice.append(option);
+   const option=daeunCalendarText('option',(t,l)=>t.option(p.order,untimedPillarText(p.pillar.pillar,l)));
+   option.value=String(p.order);choice.append(option);
   }
   label.append(choice);
   const fields=node('div',null,'daeun-current-fields');

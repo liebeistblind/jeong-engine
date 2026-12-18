@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.198.0 - Localize conditional Daeun choices at a birth-month boundary
+
+- Show both candidate month pillars, directions, clock ranges and term timestamps in the selected language when the birth time is unknown near a solar boundary.
+- Keep the selected detail and original input while switching language. Neither possibility becomes a confirmed direction or start age.
+
 ## 0.197.0 - Accept standard notation for a declared naming onset
 
 - Accept a supported single consonant with or without IPA slashes or brackets. The same declared sound uses the same phase in both input and pronunciation comparisons.
