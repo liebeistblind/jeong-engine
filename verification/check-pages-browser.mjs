@@ -452,7 +452,7 @@ try{
    if(process.env.JEONG_DATE_SETTINGS_PROOF&&lang==='ko')await p.screenshot({path:process.env.JEONG_DATE_SETTINGS_PROOF+'-'+width+'.png'});
    await dialog.locator('[name=endDayOffset]').selectOption('0');
    await end.fill('');await minimum.fill('30');assert.equal(await result.innerText(),prior);
-   await apply.click();assert.ok(await dialog.isVisible());
+   await minimum.press('Enter');assert.ok(await dialog.isVisible());
    const error=dialog.locator('[role=alert]');assert.equal(await error.getAttribute('lang'),lang);
    assert.equal(await result.innerText(),prior);
    await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
@@ -460,10 +460,10 @@ try{
    assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
    assert.equal(await result.innerText(),prior);
    await trigger.click();await f.locator('[name=windowEnd]').fill('02:30');await minimum.fill('45');
-   await apply.click();await dialog.waitFor({state:'hidden'});assert.notEqual(await result.innerText(),prior);
+   await minimum.press('Enter');await dialog.waitFor({state:'hidden'});assert.notEqual(await result.innerText(),prior);
   }finally{await ctx.close();}
  }
- console.log('Date selection: verified invalid duration, draft restore and valid apply in three languages.');
+ console.log('Date selection: verified invalid duration, Escape draft restore and valid Enter-to-Apply in three languages.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
@@ -480,14 +480,14 @@ try{
    await trigger.click();assert.ok(await dialog.isVisible());
    const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width);
    if(process.env.JEONG_RELATIONSHIP_PROOF && lang==='ko')await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-'+width+'.png'});
-   await longitude.fill('181');await apply.click();
+   await longitude.fill('181');await longitude.press('Enter');
    assert.equal(await longitude.getAttribute('aria-invalid'),'true');
    assert.equal(await longitude.evaluate(e=>document.activeElement===e),true);
    assert.equal(await dialog.locator('[role=alert]').getAttribute('lang'),lang);
    assert.equal(await result.innerText(),prior);
    await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await longitude.inputValue(),'');
    assert.equal(await result.innerText(),prior);assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
-   await trigger.click();await longitude.fill('126.98');await apply.click();await dialog.waitFor({state:'hidden'});
+   await trigger.click();await longitude.fill('126.98');await longitude.press('Enter');await dialog.waitFor({state:'hidden'});
    assert.equal(await longitude.inputValue(),'126.98');assert.ok(await result.innerText());
    await b.locator('[name=zone]').selectOption('America/New_York');await b.locator('[name=date]').fill('2024-11-03');
    await b.locator('[name=time]').fill('01:30');await submit.click();
@@ -498,7 +498,7 @@ try{
    assert.ok(await result.innerText());assert.equal(await fold.inputValue(),'later');
   }finally{await ctx.close();}
  }
- console.log('Relationship: verified Chart B settings draft, longitude error and repeated birth time in three languages.');
+ console.log('Relationship: verified Chart B Enter-to-Apply, longitude error and repeated birth time in three languages.');
 
 
 

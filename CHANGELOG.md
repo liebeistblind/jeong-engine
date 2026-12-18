@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.222.0
+
+- Enter in a settings input follows the Apply action instead of submitting the tool behind the window. Invalid drafts stay open and Escape leaves the previous results intact.
+
 ## 0.221.0
 
 - Scroll the settings controls separately from the header and buttons so keyboard focus cannot move behind the footer on short screens.

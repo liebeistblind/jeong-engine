@@ -1,3 +1,4 @@
+import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
 import {namingJointWitnessCopy} from './naming-joint-witness-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleLocale} from './relationship-scale-copy.mjs';
 import {resolveBirthClockConvention,mountRegionalBirthClock,namingKoreanManseCopy} from './korean-manse-reference.mjs';
@@ -239,6 +240,7 @@ function mountNamingSettings(){
  const primary=birthForm.querySelector('button[type=submit]');
  options.before(actions,dialog);actions.append(trigger,primary);
  options.open=true;body.append(options,hint);dialog.append(header,body,footer);
+ bindSettingsSubmit(dialog,birthForm,apply);
  const fields=[...options.querySelectorAll('input,select')],read=e=>e.type==='checkbox'?e.checked:e.value;
  let before=null,foldTexts=null,messageIndex=null,retry=false;
  const leapRow=document.getElementById('naming-leap-option');

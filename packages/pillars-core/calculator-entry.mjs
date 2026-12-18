@@ -1,3 +1,4 @@
+import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
 import {solarTermDisplayName} from '../../docs/solar-term-display.mjs';
 import {currentCalendarPeriods,currentDaeunOptions} from './current-calendar-periods.mjs';
 import {modeledDaeunCalendarWindow} from './daeun-windows.mjs';
@@ -4502,6 +4503,7 @@ function mountTimingObservationSettings(){
  const body=node('div',null,'chart-settings-body'),footer=node('div',null,'chart-settings-actions');
  for(const field of fields)body.append(field.closest('label'));
  actions.prepend(trigger);footer.append(cancel,apply);dialog.append(header,body,footer);analysisForm.append(dialog);
+ bindSettingsSubmit(dialog,analysisForm,apply);
  let draft=null,alert=null,active=null,forced=false,description=null;
  function clear(){
   alert?.remove();alert=null;
@@ -7651,6 +7653,7 @@ function mountComparisonBirthSettings(){
  previous.open=true;body.append(previous);
  if(secondaryBirthClock?.pick)fields.push(secondaryBirthClock.pick);
  actions.append(cancel,apply);dialog.append(header,body,actions);
+ bindSettingsSubmit(dialog,relationshipForm,apply);
  const value=e=>e.type==='checkbox'?e.checked:e.value;
  let draft=null,alert=null,invalidField=null,previousDescription=null,forced=false;
  function clear(){
@@ -9063,6 +9066,7 @@ function mountDateReviewSettings(){
  const firstDisclosure=sections[0].querySelector('summary');
  for(const section of sections)body.append(section);
  footer.append(cancel,apply);dialog.append(header,body,footer);dateReviewForm.append(dialog);
+ bindSettingsSubmit(dialog,dateReviewForm,apply);
  const fields=[...body.querySelectorAll('input,select')],value=f=>f.type==='checkbox'?f.checked:f.value;
  let saved=null,inlineError=null;
  function clear(){inlineError?.remove();inlineError=null;}
@@ -9954,7 +9958,7 @@ function mountChartSettings(){
   }
   e.stopPropagation();
  });
- dialog.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();apply.click();}});
+ bindSettingsSubmit(dialog,form,apply);
  cancel.addEventListener('click',()=>settle(false));
  apply.addEventListener('click',()=>{if(!validateDraft())return;settle(true);if(form.reportValidity())form.requestSubmit();});
  dialog.addEventListener('click',e=>{
