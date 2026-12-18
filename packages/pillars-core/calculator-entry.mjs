@@ -2584,6 +2584,17 @@ function renderQuestionBranchOverlap(report){
  panel.append(node('summary','When do a branch rule and a role factor overlap?'),
   node('p','Compare the birth '+positionName(branch.position)+' branch '+branch.natal+' with a specific period sign and rule. A matching rule and a Ten Gods factor may come from the same period or from different periods. Neither causes the other.','marker-lens'));
  panel.append(node('p','Choose any factor for the question. No match in the checked evidence differs from a result that cannot be confirmed.','marker-lens'));
+ const conditional=report.conditionalBranchEvidence;
+ const locale=relationshipScaleLocale(get('timing-locale')?.value);
+ const copy={
+  en:['The birth branch for this question is confirmed independently of the possible Day Stem. The role factor in this row still belongs only to the displayed birth case.','Annual, monthly and daily only','Annual and monthly only'],
+  ko:['이 질문에서 사용하는 출생 지지는 일간 후보와 별개로 확인됐습니다. 이 행의 십성 근거는 표시된 일간 후보에만 해당합니다.','세운·월운·일운만','세운·월운만'],
+  ja:['この問いで使う出生の地支は、日干候補とは別に確認できています。この行の通変星の根拠は、表示された日干候補だけに当てはまります。','年運・月運・日運のみ','年運・月運のみ'],
+ }[locale];
+ if(conditional){
+  panel.dataset.conditionalBranchOverlap=branch.natal;
+  const basis=node('p',copy[0],'marker-lens');basis.lang=locale;panel.append(basis);
+ }
  const factor=node('select');factor.setAttribute('aria-label','Role factor to compare with a branch rule');
  const relation=node('select');relation.setAttribute('aria-label','Branch rule to compare with a role factor');
  for(const [select,label] of [[factor,'Choose a role factor'],[relation,'Choose a period and branch rule']]){
@@ -2601,11 +2612,15 @@ function renderQuestionBranchOverlap(report){
  const b=node('label','Period sign and branch rule');b.append(relation);
  const scope=node('select');scope.setAttribute('aria-label','Periods to check');scope.dataset.questionBranchOverlapScope='';
  const isLong=['solar-only','without-ilun'].includes(report.scope);
- const scopeOptions=[['all-periods','All four periods']];
- if(isLong){
-  if(report.scope==='without-ilun')scopeOptions.push(['decade-year-month','Decade, year and month only']);
-  scopeOptions.push(['year-month','Year and month only']);
- }else scopeOptions.push(['year-month-day','Year, month and day only']);
+ const scopeOptions=conditional?
+  [isLong?['year-month',copy[2]]:['year-month-day',copy[1]]]:
+  [['all-periods','All four periods']];
+ if(!conditional){
+  if(isLong){
+   if(report.scope==='without-ilun')scopeOptions.push(['decade-year-month','Decade, year and month only']);
+   scopeOptions.push(['year-month','Year and month only']);
+  }else scopeOptions.push(['year-month-day','Year, month and day only']);
+ }
  for(const [value,label] of scopeOptions){
   const option=node('option',label);option.value=value;scope.append(option);
  }
@@ -2799,7 +2814,10 @@ function renderLongConditionalQuestionEvidence(view,id){
     }
     values.append(item);
    }
-   group.append(values.childElementCount?values:node('p',copy.none,'marker-lens'));details.append(group);
+   group.append(values.childElementCount?values:node('p',copy.none,'marker-lens'));
+   const branchOverlap=renderQuestionBranchOverlap({...report,scope:'solar-only'});
+   if(branchOverlap)group.append(branchOverlap);
+   details.append(group);
   }
   panel.append(details);
  };
