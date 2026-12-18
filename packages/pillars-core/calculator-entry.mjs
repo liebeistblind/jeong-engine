@@ -6178,8 +6178,12 @@ function showRelationshipSolarIntervals(view,zone){
 function showContextualRelationshipElapsed(view,zone){
  if(!view||view.status!=='checked')return null;
  const details=node('details',null,'hidden-card');details.dataset.relationshipContextElapsed=view.lens;
- const short=view.scales?.includes('ilun');
- if(short){delete details.dataset.relationshipContextElapsed;details.dataset.relationshipContextShortElapsed=view.lens;}
+ const short=view.scales?.includes('ilun'),joint=view.scope==='with-both-personal-decades';
+ if(short){
+  delete details.dataset.relationshipContextElapsed;
+  if(joint)details.dataset.relationshipContextJointElapsed=view.lens;
+  else details.dataset.relationshipContextShortElapsed=view.lens;
+ }
  const localizedBreakdowns=[];
  let locale='en';
  try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
@@ -6198,12 +6202,16 @@ function showContextualRelationshipElapsed(view,zone){
   ko:{title:'일운을 포함한 짧은 구간의 일치 근거',scope:'이 질문에 해당하는 간지 쌍마다 세운·월운·일운을 함께 확인합니다. 같은 시간에 두 가지 이상의 운에서 규칙이 성립해도 한 쌍당 한 번만 셉니다. 각자의 대운은 이 표에 포함하지 않습니다.',sources:'세운·월운·일운 중 일치 근거가 바뀌는 시점',none:'확인한 세 운에서는 같은 간지 쌍에 해당하는 관계가 없습니다.',scaleScope:'세운·월운·일운에서 확인한 간지 관계를 보여 줄 뿐, 두 사람의 관계에 점수를 매기지 않습니다.',ilun:'일운',wolun:'월운',seun:'세운'},
   ja:{title:'日運を含めた短い区間の一致',scope:'この問いに関連する命式の組ごとに、年運・月運・日運を合わせて確認します。同じ時間に複数の運で一致しても、組ごとに一度だけ数えます。この表に個人の大運は含めません。',sources:'年運・月運・日運の一致の根拠が変わる時刻',none:'確認した三つの運に同じ組の一致なし',scaleScope:'この内訳は年運・月運・日運の一致を示し、関係を評価するものではありません。',ilun:'日運',wolun:'月運',seun:'年運'},
  }:null;
- const shortCopy=shortTexts?.[locale];
- const shortScopes=shortTexts&&Object.fromEntries(Object.entries(shortTexts).map(([id,words])=>[id,words.scaleScope]));
+ const jointText={"title": "Include both verified ten-year cycles", "scope": "Both personal ten-year cycles are confirmed throughout this interval. For each pair in the selected question, this wider comparison counts overlapping time only once. The calendar-only results above are unchanged.", "sources": "When the source changes across the four checked cycles", "none": "No exact repeat across the four checked cycles", "daeun": "Daeun (personal ten-year cycle)"};
+ const shortCopy=joint?{...shortTexts.en,...jointText}:shortTexts?.[locale];
+ const shortScopes=joint?{"en": "This comparison uses four verified cycles. It does not rate the relationship.", "ko": "\ud655\uc778\ud55c \ub300\uc6b4\u00b7\uc138\uc6b4\u00b7\uc6d4\uc6b4\u00b7\uc77c\uc6b4\uc744 \ud568\uaed8 \ube44\uad50\ud558\uba70, \uad00\uacc4\ub97c \ud3c9\uac00\ud558\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.", "ja": "\u78ba\u8a8d\u3057\u305f\u5927\u904b\u30fb\u5e74\u904b\u30fb\u6708\u904b\u30fb\u65e5\u904b\u3092\u6bd4\u8f03\u3059\u308b\u3082\u306e\u3067\u3001\u95a2\u4fc2\u3092\u8a55\u4fa1\u3059\u308b\u3082\u306e\u3067\u306f\u3042\u308a\u307e\u305b\u3093\u3002"}:shortTexts&&Object.fromEntries(Object.entries(shortTexts).map(([id,words])=>[id,words.scaleScope]));
  const labelForLevel=level=>shortCopy?.[level]??(level==='seun'?'Seun (annual)':'Wolun (monthly)');
  details.append(node('summary',shortCopy?.title??'Exact repeats between these observations'),
   node('p',shortCopy?.scope??'For each checked birth pair, an exact repeat can come from the year (Seun), the month (Wolun), or both. The same time counts only once for that pair. Different pairs may overlap, and these totals do not measure the relationship.','marker-lens'));
- if(short){
+ if(joint){
+  const reference=node('p'),practice=node('a',"Read why adding a verified ten-year cycle can change the overlap",'theory-link');
+  practice.href='relationship-temperature.html#short-question-personal-decades';reference.append(practice);details.append(reference);
+ }else if(short){
   const captions={en:'Try a worked example with overlapping daily and monthly evidence',ko:'월운과 일운에서 근거가 겹치는 예시 보기',ja:'月運と日運が重なる例を見る'};
   const practice=node('a',captions[locale],'theory-link');
   practice.href='relationship-temperature.html#short-relationship-question';practice.lang=locale;
@@ -6211,7 +6219,8 @@ function showContextualRelationshipElapsed(view,zone){
  }
  for(const block of view.blocks)for(const row of block.rows){
   const line=node('section');line.dataset.relationshipContextElapsedRule=row.rule.id;
-  const caption=node('p','Chart A '+positionName(row.aPosition)+' '+row.left+' with Chart B '+positionName(row.bPosition)+' '+row.right+': ');
+  const axis=joint?' '+row.axis+' ': ' ';
+  const caption=node('p','Chart A '+positionName(row.aPosition)+axis+row.left+' with Chart B '+positionName(row.bPosition)+axis+row.right+': ');
   const link=node('a',row.rule.label,'theory-link');link.href='natal-interactions.html#'+row.rule.id;caption.append(link);line.append(caption);
   const lengths=node('ul');
   for(const [id,label] of [['aOnly','Chart A only'],['bOnly','Chart B only'],['both','Both charts'],['neither','No exact repeat']]){
@@ -6223,6 +6232,7 @@ function showContextualRelationshipElapsed(view,zone){
   for(const [id,key] of [['shared','sharedMs'],['disjoint','disjointMs']]){
    const elapsedMs=row.simultaneousScales?.[key];if(!elapsedMs)continue;
    const item=node('li');item.dataset.relationshipScaleEvidence=id;item.dataset.elapsedMs=String(elapsedMs);
+   if(joint)item.textContent=relationshipScaleCopy.en[id]+': '+relationshipScaleDuration(elapsedMs,'en');
    scaleRows.push({id,item,elapsedMs});localizedBreakdowns.push({id,item,elapsedMs});
   }
   if(scaleRows.length){
@@ -6233,16 +6243,19 @@ function showContextualRelationshipElapsed(view,zone){
    const sources=node('details');sources.dataset.relationshipContextSourceSpans=String(row.sourceSpans.length);
    sources.append(node('summary',shortCopy?.sources??'When the annual or monthly source changes'),
     node('p','Times in '+zone+'.','marker-lens'));
+   if(joint)sources.append(node('p','Intervals include the first instant but not the last one.','marker-lens'));
    const trace=node('ul');
    for(const span of row.sourceSpans){
     const item=node('li');
     item.dataset.elapsedMs=String(span.elapsedMs);
     item.dataset.relationshipContextSourceStatus=span.status;
-    item.append(stamp(span.startUtc),' to before ',stamp(span.endExclusiveUtc));
+    item.append(stamp(span.startUtc),joint?' – ':' to before ',stamp(span.endExclusiveUtc));
     const sides=['a','b'].filter(side=>span.origins[side].length).map(side=>
      'Chart '+side.toUpperCase()+': '+span.origins[side].map(labelForLevel).join(' and '));
     const text=node('span',sides.length?' · '+sides.join('; '):' · '+(shortCopy?.none??'No exact repeat in either checked layer'));
-    text.dataset.relationshipContextSourceLabels='';item.append(text);trace.append(item);
+    text.dataset.relationshipContextSourceLabels='';
+    if(joint){text.dataset.originA=span.origins.a.join(',');text.dataset.originB=span.origins.b.join(',');}
+    item.append(text);trace.append(item);
    }
    sources.append(trace);line.append(sources);
   }
@@ -6254,6 +6267,7 @@ function showContextualRelationshipElapsed(view,zone){
    for(const side of ['a','b'])for(const span of row.alternate[side].spans){
     const label=node('li','Chart '+side.toUpperCase()+': '+span.evidence.map(e=>e.sign+' / '+labelForLevel(e.level)).join('; '));
     label.dataset.relationshipAlternateSide=side;label.dataset.exactOverlap=String(span.withExact);
+    if(joint){label.dataset.jointAlternateEvidence=JSON.stringify(span.evidence);label.dataset.natalAxis=row.axis;}
     label.dataset.elapsedMs=String(span.elapsedMs);
     if(span.withExact)label.append(' (an exact match also appears in another checked layer)');
     for(const [idx,utc] of [span.startUtc,span.endExclusiveUtc].entries()){
@@ -6266,7 +6280,7 @@ function showContextualRelationshipElapsed(view,zone){
   }
   details.append(line);
  }
- if(localizedBreakdowns.length){
+ if(localizedBreakdowns.length&&!joint){
   const controls=node('div',null,'marker-lens');controls.dataset.relationshipScaleLanguage='';
   const label=node('label'),labelText=node('span'),select=node('select'),notice=node('p');
   const example=node('a',null,'theory-link');
@@ -6293,7 +6307,90 @@ function showContextualRelationshipElapsed(view,zone){
  return details;
 }
 
-function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null){
+const oneContextDecadeEditors=new WeakMap();
+document.addEventListener('jeong:site-language',event=>{
+ const language=relationshipScaleLocale(event.detail?.language);
+ for(const root of document.querySelectorAll('[data-relationship-context-one-decade]'))
+  oneContextDecadeEditors.get(root)?.(language);
+});
+const oneContextDecadeText={
+ en:{title:'When only one ten-year cycle is verified',note:'Only Chart {side} has a verified personal ten-year cycle in this comparison. Each pair below shows where both charts repeat the same rule and signs, where a fully checked chart rules out overlap, or where a missing cycle leaves the answer open. These are not ratings of the relationship.',
+  confirmed:'Overlap confirmed',ruledOut:'Overlap ruled out',unresolved:'Not enough evidence yet',show:'View the time windows and their evidence',checked:'Ten-year cycle verified',unchecked:'Ten-year cycle not verified',none:'No exact repeat in the checked periods',zero:'0 minutes',zone:'Times in {zone}. The end time is not included.',levels:['Ten-year','Annual','Monthly','Daily'],positions:['Year','Month','Day','Hour'],axis:['Stem','Branch']},
+ ko:{title:'한 사람의 대운만 확인했을 때',note:'이 비교에는 {side}의 확인된 대운만 반영합니다. 간지와 규칙이 두 명식에 같은 시각에 나타난 구간, 한쪽에서 확인한 운을 근거로 겹침이 없다고 판단한 구간, 대운을 몰라 아직 판단할 수 없는 구간을 구분합니다. 궁합에 점수를 매기는 것이 아닙니다.',
+  confirmed:'두 명식에서 일치 확인',ruledOut:'두 명식의 일치가 겹치지 않음',unresolved:'근거가 부족해 판단 보류',show:'시간대별 근거 보기',checked:'대운 확인',unchecked:'대운 미확인',none:'확인한 운에서 같은 간지와 규칙이 나타나지 않음',zero:'0분',zone:'{zone} 현지 시각입니다. 종료 시각은 구간에 포함되지 않습니다.',levels:['대운','세운','월운','일운'],positions:['연','월','일','시'],axis:['간','지']},
+ ja:{title:'片方の大運だけ確認できた場合',note:'この比較では、{side}の大運だけを反映します。二人の命式に同じ干支と規則が同時に現れた区間、片方の運を確認した結果、重なりがなかった区間、大運が未確認で判断できない区間を分けて示します。相性を点数で評価するものではありません。',
+  confirmed:'重なりを確認',ruledOut:'重なりなしと確認',unresolved:'確認できる根拠が不足',show:'時間帯ごとの根拠を見る',checked:'大運を確認済み',unchecked:'大運は未確認',none:'確認した運に同じ干支と規則は現れない',zero:'0分',zone:'{zone} の現地時刻です。終了時刻は区間に含めません。',levels:['大運','年運','月運','日運'],positions:['年','月','日','時'],axis:['干','支']},
+};
+const contextualPairNames={
+ 'stem-combination':['천간합','天干五合'],'stem-clash':['천간충','天干相冲'],
+ 'six-harmony':['육합','六合'],'six-clash':['충','六冲'],'six-harm':['해','六害'],'six-break':['파','六破'],
+ 'mutual-punishment':['자묘형','子卯の刑'],'self-punishment':['자형','自刑'],'punishment-pair':['삼형에 속하는 두 지지','三刑をなす二支'],
+ 'half-combination':['반합','半合'],wonjin:['원진','怨嗔'],gwimun:['귀문관살','鬼門関殺'],
+ 'hidden-combination':['암합','暗合'],'heavenly-net':['천라','天羅'],'earthly-net':['지망','地網'],
+};
+function contextDecadeSign(sign,axis,language){
+ if(language==='en')return sign;
+ const list=axis==='stem'?'Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye':'Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae';
+ const letters=axis==='stem'?(language==='ko'?'갑을병정무기경신임계':'甲乙丙丁戊己庚辛壬癸'):
+  (language==='ko'?'자축인묘진사오미신유술해':'子丑寅卯辰巳午未申酉戌亥');
+ return letters[list.split(' ').indexOf(sign)]??sign;
+}
+function renderOneContextDecade(view,zone){
+ if(!view?.blocks?.length||view.scope!=='question-with-one-personal-decade')return null;
+ const root=node('details',null,'hidden-card');
+ root.dataset.relationshipContextOneDecade=view.verifiedPerson;root.translate=false;
+ const binds=[];let language=relationshipScaleLocale(document.documentElement.lang);
+ const write=(tag,format,cls)=>{
+  const el=node(tag,null,cls);binds.push(()=>{el.textContent=format(oneContextDecadeText[language],language);});return el;
+ };
+ const stamp=utc=>{
+  const el=write('time',(_,l)=>new Intl.DateTimeFormat(l==='en'?'en-GB':l,{
+   timeZone:zone,year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',
+   ...(new Date(utc).getUTCMilliseconds()?{fractionalSecondDigits:3}:{}),hourCycle:'h23',timeZoneName:'shortOffset',
+  }).format(new Date(utc)));
+  el.dateTime=utc;return el;
+ };
+ const setLanguage=l=>{language=l;root.lang=l;for(const draw of binds)draw();};
+ const paintSide=(side,p,axis,sign,copy,l)=>{
+  const label=copy.positions[['year','month','day','hour'].indexOf(p)];
+  const letter=side.toUpperCase();
+  if(l==='en')return 'Chart '+letter+' '+label+' '+copy.axis[axis==='stem'?0:1].toLowerCase()+' '+sign;
+  return letter+(l==='ja'?'の':' ')+label+copy.axis[axis==='stem'?0:1]+' '+contextDecadeSign(sign,axis,l);
+ };
+ root.append(write('summary',t=>t.title),write('p',t=>t.note.replace('{side}',view.verifiedPerson.toUpperCase()),'marker-lens'));
+ for(const block of view.blocks)for(const row of block.rows){
+  const section=node('section');section.dataset.contextOneDecadeRule=row.rule.id;
+  section.dataset.aPosition=row.aPosition;section.dataset.bPosition=row.bPosition;
+  const pair=write('span',(t,l)=>paintSide('a',row.aPosition,row.axis,row.left,t,l)+' / '+paintSide('b',row.bPosition,row.axis,row.right,t,l)+' · ');
+  const link=write('a',(_,l)=>contextualPairNames[row.rule.id]?.[l==='ko'?0:l==='ja'?1:-1]??row.rule.label,'theory-link');
+  link.href='natal-interactions.html#'+row.rule.id;
+  const p=node('p');p.append(pair,link);
+  const list=node('ul');
+  for(const id of ['confirmed','ruledOut','unresolved']){
+   const elapsed=row.totals[id];
+   const li=write('li',(t,l)=>t[id]+(l==='ja'?'：':': ')+(relationshipScaleDuration(elapsed,l)||t.zero));
+   li.dataset.contextOneDecadeState=id;li.dataset.elapsedMs=String(elapsed);list.append(li);
+  }
+  const interval=node('details');
+  interval.append(write('summary',t=>t.show),write('p',t=>t.zone.replace('{zone}',zone),'marker-lens'));
+  const spans=node('ol');
+  for(const span of row.spans){
+   const li=node('li');li.dataset.contextOneDecadeSpan=span.status;
+   li.append(write('strong',t=>t[span.status]),' · ',stamp(span.startUtc),' – ',stamp(span.endExclusiveUtc));
+   for(const [side,entry] of Object.entries(span.byPerson)){
+    li.append(write('p',(t,l)=>{
+     const names=entry.sources.map(level=>t.levels[['daeun','seun','wolun','ilun'].indexOf(level)]);
+     return side.toUpperCase()+(l==='ja'?'：':': ')+(entry.decade==='checked'?t.checked:t.unchecked)+' · '+(names.join(l==='en'?', ':'・')||t.none);
+    },'marker-lens'));
+   }
+   spans.append(li);
+  }
+  interval.append(spans);section.append(p,list,interval);root.append(section);
+ }
+ oneContextDecadeEditors.set(root,setLanguage);setLanguage(language);return root;
+}
+
+function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null,jointShortElapsed=null,oneDecadeElapsed=null){
  if(!view||view.status==='clock-disagrees')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipQuestionProgression=view.lens;
  panel.append(node('summary','What changes for this relationship context?'),
@@ -6345,6 +6442,10 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
  }
  const short=showContextualRelationshipElapsed(shortElapsed,zone);
  if(short)panel.append(short);
+ const joint=showContextualRelationshipElapsed(jointShortElapsed,zone);
+ if(joint)panel.append(joint);
+ const single=renderOneContextDecade(oneDecadeElapsed,zone);
+ if(single)panel.append(single);
  const time=showContextualRelationshipElapsed(elapsed,zone);
  if(time)panel.append(time);
  return panel;
@@ -6413,7 +6514,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(independent)results.append(independent);
    const staggered=showRelationshipOneDecadeSolar(view.staggeredDecadeDailyEvidence??view.staggeredDecadeSolarEvidence,view.before.zone);
    if(staggered)results.append(staggered);
-   const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone,view.questionShortElapsed);
+   const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone,view.questionShortElapsed,view.questionShortJointElapsed,view.questionShortOneDecadeElapsed);
    if(contextual)results.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;

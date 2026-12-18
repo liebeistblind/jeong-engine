@@ -491,6 +491,9 @@ export function nativeTraceText(source,language,route,natalAxis){
   m=/^: ([A-Z][a-z]*) \/ ([A-Z][a-z]*) \($/u.exec(txt);
   if(m&&(natalAxis==='stem'||natalAxis==='branch')&&fmt(m[1],natalAxis)&&fmt(m[2],natalAxis))
    return wrap((ja?'：':': ')+fmt(m[1],natalAxis)+' / '+fmt(m[2],natalAxis)+' (');
+
+  m=/^Chart A (Year|Month|Day|Hour) (stem|branch) ([A-Z][a-z]*) with Chart B (Year|Month|Day|Hour) (stem|branch) ([A-Z][a-z]*):$/u.exec(txt);
+  if(m&&fmt(m[3],m[2])&&fmt(m[6],m[5]))return wrap(person('A')+' '+position(m[1],m[2])+' '+fmt(m[3],m[2])+(ja?'／':' / ')+person('B')+' '+position(m[4],m[5])+' '+fmt(m[6],m[5])+(ja?'：':':'));
   const slots={carryover:['여기','余気'],intermediate:['중기','中気'],principal:['본기','本気']};
   m=/^A ([A-Z][a-z]*) \((carryover|intermediate|principal)\) with B ([A-Z][a-z]*) \((carryover|intermediate|principal)\)(?:; associated phase (Wood|Fire|Earth|Metal|Water))?\.$/u.exec(txt);
   if(m&&fmt(m[1],'stem')&&fmt(m[3],'stem')){
@@ -1156,6 +1159,52 @@ if(header){
   return !!lang&&lang.getAttribute('lang').toLowerCase()!=='en';
  };
  function displayTranslation(value,element){
+  if((active==='ko'||active==='ja')&&element?.closest('[data-relationship-context-joint-elapsed]')){
+   const ja=active==='ja',i=ja?1:0;
+
+   if(element.dataset.jointAlternateEvidence&&/^Chart [AB]: /u.test(normalizeSiteText(value))){
+    try{
+     const rows=JSON.parse(element.dataset.jointAlternateEvidence),axis=element.dataset.natalAxis;
+     const maps=axis==='stem'?(ja?kanjiStems:stemNames):axis==='branch'?(ja?kanjiBranches:branchNames):null;
+     const names={daeun:['대운','大運'],seun:['세운','年運'],wolun:['월운','月運'],ilun:['일운','日運']};
+     const labels=rows.map(({level,sign})=>maps?.has(sign)&&Object.hasOwn(names,level)?maps.get(sign)+' / '+names[level][i]:null);
+     const side=element.dataset.relationshipAlternateSide?.toUpperCase();
+     if((side==='A'||side==='B')&&labels.length&&labels.every(Boolean))
+      return (ja?'命式':'명식 ')+side+(ja?'：':': ')+labels.join(ja?'、':'; ');
+    }catch{}
+   }
+   const bucket=element.dataset.relationshipContextElapsedSide,breakdown=element.dataset.relationshipScaleEvidence;
+   if((bucket||breakdown)&&element.dataset.elapsedMs){
+    const labels={
+     aOnly:['명식 A에서만 일치','命式Aだけが一致'],bOnly:['명식 B에서만 일치','命式Bだけが一致'],
+     both:['두 명식에서 함께 일치','両方の命式で一致'],neither:['두 명식 모두 같은 관계 없음','両方とも同じ関係なし'],
+     shared:['두 명식에서 같은 종류의 운에 일치한 시간','両方が同じ種類の運で該当した時間'],
+     disjoint:['두 명식에서 서로 다른 종류의 운에 일치한 시간','二人が異なる種類の運で該当した時間'],
+    };
+    const ticks=Number(element.dataset.elapsedMs),label=labels[bucket??breakdown]?.[i];
+    if(label&&Number.isSafeInteger(ticks)&&ticks>0){
+     let rest=ticks;
+     const parts=[];
+     for(const [unit,ms] of [['day',86400000],['hour',3600000],['minute',60000],['second',1000]]){
+      const n=unit==='second'?rest/ms:Math.floor(rest/ms);rest%=ms;
+      if(n){
+      const formatted=new Intl.NumberFormat(active,{style:'unit',unit,unitDisplay:'short',maximumFractionDigits:3}).format(n);
+      parts.push(ja?formatted.replace(/(\d)\s+(?=[\u65e5\u6642\u5206\u79d2])/gu,'$1'):formatted);
+     }
+     }
+     return label+(ja?'：':': ')+parts.join(ja?'':' ');
+    }
+   }
+   if(element.matches('[data-relationship-context-source-labels]')){
+    const names={daeun:['대운','大運'],seun:['세운','年運'],wolun:['월운','月運'],ilun:['일운','日運']};
+    const known=['a','b'].flatMap(side=>{
+     const keys=(element.dataset[side==='a'?'originA':'originB']??'').split(',').filter(Boolean);
+     return keys.length&&keys.every(key=>Object.hasOwn(names,key))?[(ja?'命式':'명식 ')+side.toUpperCase()+(ja?'：':': ')+keys.map(key=>names[key][i]).join(ja?'・':'·')]:[];
+    });
+    if(known.length)return ' · '+known.join(ja?'／':' / ');
+   }
+  }
+
   if((active==='ko'||active==='ja')&&activeToolRoute==='relationship.html'&&element?.matches('option')&&element.closest('[data-traditional-partner-symbols]')){
    const values={'':['선택 안 함','指定なし'],wealth:['재성','財星'],authority:['관성','官星']},known=values[element.value];
    if(known&&['Off','Wealth','Authority'].includes(normalizeSiteText(value)))return known[active==='ja'?1:0];

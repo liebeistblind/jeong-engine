@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.179.0 - Read shared timing with one or two verified ten-year cycles
+
+- Compare exact matches at each relevant natal position across the same observed interval. Show the calendar-only answer separately from a result that includes personal Daeun.
+- If only one person's Daeun is confirmed, distinguish confirmed overlap, confirmed non-overlap, and intervals that still need evidence. A missing Daeun is not a negative.
+- Add fictional examples and Korean, English, and Japanese explanations. These comparisons do not score a relationship.
+
 ## 0.178.0 - Read Korean Saju in three languages
 
 - Rewrite the explanations and tool results in Korean, English, and Japanese. Keep birth and observation details unchanged when switching languages.
