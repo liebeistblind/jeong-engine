@@ -5314,22 +5314,52 @@ function renderPersonalTimingComparison(birth,baseline,direction){
   box.append(node('p','Practice dates loaded. Select Compare the two observation clocks to see the result.','marker-lens'));
  }
  const fold=node('select');fold.name='comparisonFold';
- for(const [value,text] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
-  const option=node('option',text);option.value=value;fold.append(option);
+ const copy={
+  en:{fold:'Repeated later time',ask:'Choose an occurrence',earlier:'Earlier occurrence',later:'Later occurrence',before:'The second observation must not precede the first.'},
+  ko:{fold:'나중 날짜의 중복 시각',ask:'순서 선택',earlier:'앞선 시각',later:'뒤의 시각',before:'나중 시각이 처음 시각보다 앞설 수 없습니다.'},
+  ja:{fold:'後の日に二度あった時刻',ask:'どちらかを選ぶ',earlier:'早い方',later:'遅い方',before:'後の観測時刻は最初の観測時刻より前にできません。'},
+ };
+ const local=(tag,key)=>dateWindowText(tag,l=>copy[l][key]);
+ for(const [value,key] of [['','ask'],['earlier','earlier'],['later','later']]){
+  const option=local('option',key);option.value=value;fold.append(option);
  }
- for(const [caption,input] of [['Later observation date',date],['Later local time (noon if blank)',time],['Repeated later time',fold]]){
-  const label=node('label',caption);label.append(input);controls.append(label);
+ for(const [titles,input] of [
+  [{en:'Later date',ko:'비교할 날짜',ja:'後の日付'},date],
+  [{en:'Later time (noon if blank)',ko:'비교할 시각 (기본: 정오)',ja:'後の時刻（未入力は正午）'},time],
+ ]){
+  const label=node('label');label.append(dateWindowText('span',l=>titles[l]),input);controls.append(label);
  }
+ const foldLabel=node('label');foldLabel.append(local('span','fold'),fold);controls.append(foldLabel);
+ function laterOptions(){
+  let options=null;
+  if(date.value)try{options=utcOptions(date.value,time.value||'12:00',baseline.zone);}catch{}
+  const show=!!options&&options.length>1;
+  foldLabel.hidden=!show;fold.disabled=!show;
+  repeatOffsetNote(fold,options,baseline.zone);
+  return options;
+ }
+ laterOptions();
  const button=node('button','Compare the two observation clocks');button.type='submit';controls.append(button);
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');
  box.append(controls,status,results);
- controls.addEventListener('input',()=>{status.textContent='';results.replaceChildren();});
+ function statusWith(message){
+  status.replaceChildren(message);
+  if(results.childElementCount)status.append(' ',timingSettingsText('span','stale'));
+ }
+ controls.addEventListener('input',event=>{
+  if(event.target===date||event.target===time){fold.value='';laterOptions();}
+  status.replaceChildren(...(results.childElementCount?[timingSettingsText('span','stale')]:[]));
+ });
  controls.addEventListener('submit',event=>{
-  event.preventDefault();status.textContent='';results.replaceChildren();
+  event.preventDefault();
+  const options=laterOptions();
+  if(!options){statusWith(timingSettingsText('span','date'));date.focus();return;}
+  if(!options.length){statusWith(timingSettingsText('span','gap'));time.focus();return;}
+  if(options.length>1&&!fold.value){statusWith(timingSettingsText('span','repeat'));fold.focus();return;}
   try{
    const view=comparePersonalTimingObservations(birth,baseline,{date:date.value,time:time.value,fold:fold.value,zone:baseline.zone},{direction});
-   status.textContent='Compared '+view.before.date+' with '+view.after.date+' in '+baseline.zone+'.';
+   const pending=document.createDocumentFragment();
    const list=node('ul');
    for(const [level,row] of Object.entries(view.layers)){
     const line=node('li',timingLabels[level]+': ');line.dataset.personalTimingHorizon=level;line.dataset.change=row.periodStatus;
@@ -5356,7 +5386,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const possibleRoles=renderConditionalSolarDailyRoles(view.conditionalShortTiming,baseline.zone);
    if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
-   results.append(personalTimingDailySummary(view.dailyActivationChange),
+   pending.append(personalTimingDailySummary(view.dailyActivationChange),
     renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
@@ -5399,8 +5429,13 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(sharedBirthRoutes)structural.append(sharedBirthRoutes);
    const retainedRoutes=birth.birthTime?renderRetainedTimingRoutes(view.branchRoutesAcrossObservations):null;
    if(retainedRoutes)structural.append(retainedRoutes);
-   results.append(themes,structural);
-  }catch(error){status.textContent=error.message;}
+   pending.append(themes,structural);
+   results.replaceChildren(pending);
+   results.dataset.laterObservationUtc=view.after.utc;
+   status.textContent='Compared '+view.before.date+' with '+view.after.date+' in '+baseline.zone+'.';
+  }catch(error){
+   statusWith(error.message.includes('cannot precede')?local('span','before'):timingSettingsText('span','date'));
+  }
  });
  return box;
 }

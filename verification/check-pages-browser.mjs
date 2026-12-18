@@ -510,6 +510,41 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing daily comparison: equal counts with changed month-branch evidence and withheld overall score for unknown birth time verified.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#layered-timing-form');
+   await f.locator('[name=date]').fill('2024-11-01');await f.locator('[name=observationZone]').selectOption('America/New_York');
+   await f.locator('button[type=submit]').click();
+   const panel=p.locator('#personal-timing-comparison');await panel.locator(':scope > summary').click();
+   const d=panel.locator('[name=comparisonDate]'),t=panel.locator('[name=comparisonTime]'),
+    fold=panel.locator('[name=comparisonFold]'),submit=panel.locator('button[type=submit]');
+   assert.equal(await fold.isVisible(),false);
+   await d.fill('2024-11-03');await t.fill('01:30');
+   assert.ok(await fold.isVisible());
+   await fold.selectOption('later');await submit.click();
+   const result=panel.locator('[data-later-observation-utc]');
+   assert.equal(await result.getAttribute('data-later-observation-utc'),'2024-11-03T06:30:00.000Z');
+   const first=await result.innerText();
+   await d.fill('2025-11-02');assert.equal(await fold.inputValue(),'');
+   assert.equal(await result.innerText(),first);
+   await submit.click();assert.equal(await p.evaluate(()=>document.activeElement.name),'comparisonFold');
+   const offsets=panel.locator('.repeated-clock-offsets');
+   assert.equal(await offsets.getAttribute('lang'),lang);
+   assert.match(await offsets.innerText(),/UTC−04:00.*UTC−05:00/u);
+   assert.ok((await fold.getAttribute('aria-describedby')).includes(await offsets.getAttribute('id')));
+   assert.equal(await result.getAttribute('data-later-observation-utc'),'2024-11-03T06:30:00.000Z');
+   await fold.selectOption('earlier');await submit.click();
+   assert.equal(await result.getAttribute('data-later-observation-utc'),'2025-11-02T05:30:00.000Z');
+   await t.fill('02:35');assert.equal(await fold.inputValue(),'');assert.equal(await fold.isVisible(),false);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing later date: repeated time must be chosen anew, offsets show, and prior result stays until valid comparison.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{

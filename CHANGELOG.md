@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.228.0
+
+- In the two-date timing comparison, keep the previous result while editing the later clock. Only show duplicate-time choices and their UTC offsets when needed, and ask again after the clock changes.
+
 ## 0.227.0
 
 - Explain both Day Stem perspectives in the first relationship reading. Keep roles from the other chart’s visible Day Stem and its Day Branch’s main hidden stem separate; swapping charts reverses the references, not the relationship temperature.
