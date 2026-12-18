@@ -9,6 +9,7 @@ import { dateWindowShareCopy } from '../packages/pillars-core/date-window-share-
 import { namingPhoneticHelpCopy } from '../packages/pillars-core/naming-phonetic-help-copy.mjs';
 import { regionalBirthClockCopy, namingKoreanManseCopy } from '../packages/pillars-core/korean-manse-reference.mjs';
 import { namingPartialWitnessCopy } from '../packages/pillars-core/naming-partial-witness-copy.mjs';
+import { namingJointWitnessCopy } from '../packages/pillars-core/naming-joint-witness-copy.mjs';
 import { longConditionalSolarCopy } from '../packages/pillars-core/long-conditional-solar-copy.mjs';
 
 assert.deepEqual(languages, ['en', 'ko', 'ja']);
@@ -49,6 +50,7 @@ for (const [surface, catalog] of [
   ['Date Selection window share', dateWindowShareCopy],
   ['Conditional Date window share', pairedDateWindowShareCopy],
   ['Naming pronunciation', namingPartialWitnessCopy],
+  ['Naming whole-chart witness', namingJointWitnessCopy],
   ['Korean birth clock defaults', regionalBirthClockCopy],
   ['Naming Korean birth clock evidence', namingKoreanManseCopy],
   ['Naming phonetics input instructions', namingPhoneticHelpCopy],

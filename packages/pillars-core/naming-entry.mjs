@@ -1,3 +1,4 @@
+import {namingJointWitnessCopy} from './naming-joint-witness-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleLocale} from './relationship-scale-copy.mjs';
 import {resolveBirthClockConvention,mountRegionalBirthClock,namingKoreanManseCopy} from './korean-manse-reference.mjs';
 import {namingPhoneticHelpCopy} from './naming-phonetic-help-copy.mjs';
@@ -542,30 +543,56 @@ function showNamingPhaseClockCoverage(view,alternateRows){
  return panel;
 }
 function showJointNamingPhaseCoverage(view,alternateRows){
- const groups=[['sound','Sound',view.sounds],['meaning','Chosen meaning',view.meanings]];
- if(alternateRows)groups.splice(1,0,['alternate','Other pronunciation',alternateRows]);
+ const locale=savedNamingLocale(),copy=namingJointWitnessCopy[locale];
+ const groups=[['sound',copy.sound,view.sounds],['meaning',copy.meaning,view.meanings]];
+ if(alternateRows)groups.splice(1,0,['alternate',copy.alternate,alternateRows]);
  const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows)})).filter(row=>row.view);
  if(!covered.length)return null;
- const panel=details('Which phases can appear together?');panel.dataset.namingJointPhases='';
- panel.append(el('p','Each row checks the selected phases against one whole possible birth chart. Rows are examples, not probabilities or estimates of your birth time.','marker-lens'));
- const labels={visible:'visible','hidden-only':'hidden stems only','not-found':'not found'};
+ const panel=details(copy.heading);panel.dataset.namingJointPhases='';panel.lang=locale;
+ panel.append(el('p',copy.scope,'marker-lens'));
+ const labels={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
+ const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
  for(const {kind,label,view:row} of covered){
   const section=el('section');section.dataset.namingJointChannel=kind;section.append(el('h4',label));
+  for(const [phase,status] of Object.entries(row.constant)){
+   const line=el('p',fill(copy.constant,{phase:copy[phase],status:labels[status]}),'marker-lens');
+   line.dataset.namingJointConstant=phase;line.dataset.presence=status;section.append(line);
+  }
   if(row.separatelyVisible.length>1&&!row.jointVisible){
-   const note=el('p',row.separatelyVisible.join(' and ')+' can each be visible, but no checked full chart shows them visible together.','marker-lens');
+   const phases=new Intl.ListFormat(locale,{type:'conjunction'}).format(row.separatelyVisible.map(phase=>copy[phase]));
+   const note=el('p',fill(copy.separate,{phases}),'marker-lens');
    note.dataset.noJointVisibility='';section.append(note);
   }
   const records=el('ul');
-  for(const {states} of row.records){
-   const item=el('li',Object.entries(states).map(([phase,state])=>phase+': '+labels[state]).join('; '));
+  for(const {states,example,locations} of row.records){
+   const item=el('li',Object.entries(states).map(([phase,status])=>fill(copy.pattern,{phase:copy[phase],status:labels[status]})).join('; '));
    item.dataset.namingJointPattern=Object.entries(states).map(([phase,state])=>phase+':'+state).join(',');
-   records.append(item);
+   const witness=details(copy.witness);witness.dataset.namingJointWitness='';
+   const signs=el('p',null,'marker-lens');
+   for(const [i,position] of ['year','month','day','hour'].entries()){
+    if(i)signs.append('; ');
+    const value=el('span',copy[position]+' '+example[position]);value.dataset.witnessPosition=position;signs.append(value);
+   }
+   witness.append(signs);
+   const traces=el('ul');
+   for(const [phase,slots] of Object.entries(locations)){
+    const line=el('li',copy[phase]+': ');line.dataset.namingJointWitnessPhase=phase;
+    if(!slots.length)line.append(copy.noLocation);
+    else for(const [i,{position,axis,sign,branch}] of slots.entries()){
+     if(i)line.append('; ');
+     const slot=el('span',fill(axis==='hidden'?copy.hidden:copy.where,{position:copy[position],axis:copy[axis],sign,branch}));
+     slot.dataset.namingJointWitnessSlot=axis;slot.dataset.position=position;slot.dataset.sign=sign;line.append(slot);
+    }
+    traces.append(line);
+   }
+   witness.append(traces);item.append(witness);records.append(item);
   }
   section.append(records);panel.append(section);
  }
- const guide=el('a','See an example with two phases');guide.href='hidden-stems.html#naming-joint-phase-presence';
+ const guide=el('a',copy.guide);guide.href='hidden-stems.html#naming-joint-phase-presence';
  guide.className='theory-link';panel.append(guide);return panel;
 }
+
 function showPartSoundMeaning(view,parts,alternateRows){
  const rows=namingPartSoundMeaning(view,alternateRows);
  if(!rows.length)return null;
