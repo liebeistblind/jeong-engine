@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.184.0 - Keep Date Selection percentages in the site language
+
+- Show the share of each scheduled window in the same language as the selected rule, including when a clock change makes the windows unequal.
+- Keep scheduled durations, rule choices and checked percentages unchanged when switching languages.
+
 ## 0.183.0 - Read how long a birth-chart rule matches
 
 - Compare exact sign pairs or all signs that support the same rule with Korean, English and Japanese labels.

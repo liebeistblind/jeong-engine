@@ -7861,39 +7861,22 @@ function concurrentDateNatalRules(evidence,position){
 
 function renderDateWindowShares(fractions,pair){
  if(!fractions?.first||!fractions.second||fractions.first.windowMs===fractions.second.windowMs)return null;
- const summary=node('summary'),panel=node('details',null,'marker-lens');
- panel.dataset.dateWindowShare=fractions.comparison;
- const label=node('label'),name=node('span'),select=node('select'),disclaimer=node('p'),outcome=node('p');
- for(const [index,title] of ['English','한국어','日本語'].entries()){
-  const option=node('option',title);option.value=RELATIONSHIP_SCALE_LOCALES[index];option.lang=option.value;select.append(option);
- }
- label.append(name,' ',select);
- const list=node('ul'),items=[];
+ const write=(tag,fn,cls)=>dateWindowText(tag,l=>fn(dateWindowShareCopy[l],l),cls);
+ const panel=node('details',null,'marker-lens');
+ panel.dataset.dateWindowShare=fractions.comparison;panel.translate=false;
+ const list=node('ul');
  for(const side of ['first','second']){
-  const data=fractions[side],item=node('li');
+  const data=fractions[side],item=write('li',(copy,l)=>{
+   const min=dateWindowSharePercent(data.observedMs,data.windowMs,l),max=dateWindowSharePercent(data.upperMs,data.windowMs,l);
+   const text=data.observedMs===data.upperMs?min:copy.range.replace('{min}',min).replace('{max}',max);
+   return pair[side].date+(l==='ja'?'：':': ')+text;
+  });
   item.dataset.dateWindowShareSide=side;item.dataset.windowMs=String(data.windowMs);
   item.dataset.observedMs=String(data.observedMs);item.dataset.upperMs=String(data.upperMs);
-  items.push({item,data,date:pair[side].date});list.append(item);
+  list.append(item);
  }
- panel.append(summary,label,disclaimer,list,outcome);
- let locale='en';
- try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
- const render=()=>{
-  const copy=dateWindowShareCopy[locale];
-  panel.lang=locale;select.value=locale;summary.textContent=copy.title;name.textContent=copy.language;
-  disclaimer.textContent=copy.scope;outcome.textContent=copy[fractions.comparison];
-  for(const {item,data,date} of items){
-   const min=dateWindowSharePercent(data.observedMs,data.windowMs,locale),max=dateWindowSharePercent(data.upperMs,data.windowMs,locale);
-   const text=data.observedMs===data.upperMs?min:copy.range.replace('{min}',min).replace('{max}',max);
-   item.textContent=date+': '+text;
-  }
- };
- select.addEventListener('change',()=>{
-  locale=relationshipScaleLocale(select.value);
-  try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
-  render();
- });
- render();return panel;
+ panel.append(write('summary',t=>t.title),write('p',t=>t.scope),list,write('p',t=>t[fractions.comparison]));
+ return panel;
 }
 
 const dateRuleFamilyCopy={

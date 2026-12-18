@@ -1,8 +1,7 @@
 export const dateWindowShareCopy=Object.freeze({
  en:{
   title:'Share of each scheduled window',
-  language:'Language for this breakdown',
-  scope:'These percentages describe checked time, not the quality of a date. Only this breakdown changes language here. Your choice is saved for other translated tools.',
+  scope:'These percentages describe the share of each booked window that matches the rule. They do not rank the dates.',
   'equal-checked-share':'The rule matches the same share of both windows.',
   'first-larger-share':'The rule matches a larger share of the first window.',
   'second-larger-share':'The rule matches a larger share of the second window.',
@@ -11,8 +10,7 @@ export const dateWindowShareCopy=Object.freeze({
  },
  ko:{
   title:'예정된 일정 중 규칙이 성립한 시간의 비율',
-  language:'이 항목의 표시 언어',
-  scope:'확인한 구간에서 규칙이 성립한 시간의 비율이며 날짜의 길흉 점수가 아닙니다.',
+  scope:'각 일정의 전체 시간 중 이 관계가 성립하는 비율입니다. 날짜의 좋고 나쁨을 나타내지는 않습니다.',
   'equal-checked-share':'두 일정에서 이 규칙이 적용되는 비율이 같습니다.',
   'first-larger-share':'첫 번째 일정에서 이 규칙이 적용되는 비율이 더 높습니다.',
   'second-larger-share':'두 번째 일정에서 이 규칙이 적용되는 비율이 더 높습니다.',
@@ -21,8 +19,7 @@ export const dateWindowShareCopy=Object.freeze({
  },
  ja:{
   title:'予定した時間帯のうち該当する割合',
-  language:'この内訳の表示言語',
-  scope:'この割合は確認した時間を示すもので、日取りの吉凶を表す点数ではありません。このページではこの内訳だけが翻訳され、選んだ言語は他の翻訳対応ツールでも使われます。',
+  scope:'それぞれの予定時間のうち、関係が成立する割合です。日取りの吉凶を示すものではありません。',
   'equal-checked-share':'この規則が該当する割合は、両方の時間帯で同じです。',
   'first-larger-share':'この規則が該当する割合は、最初の時間帯のほうが大きくなります。',
   'second-larger-share':'この規則が該当する割合は、二つ目の時間帯のほうが大きくなります。',
