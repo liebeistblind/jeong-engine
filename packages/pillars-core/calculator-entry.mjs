@@ -1,6 +1,7 @@
 import {effectiveBirthLongitude,koreanManseReferenceCopy} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
+import {relationshipOneDecadeSolarCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
@@ -5765,6 +5766,48 @@ function showRelationshipOneDecade(view,zone){
  panel.append(spans,example);return panel;
 }
 
+function showRelationshipOneDecadeSolar(view,zone){
+ if(view?.scope!=='one-decade-with-solar-periods'||!view.spans.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.relationshipOneDecadeSolar='';
+ const title=node('summary'),scope=node('p',null,'marker-lens'),label=node('label'),caption=node('span'),select=node('select');
+ const result=node('div');result.setAttribute('aria-live','polite');
+ let locale='en';try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
+ for(const [i,id] of RELATIONSHIP_SCALE_LOCALES.entries()){
+  const option=node('option',['English','한국어','日本語'][i]);option.value=id;option.lang=id;select.append(option);
+ }
+ const render=()=>{
+  const copy=relationshipOneDecadeSolarCopy[locale];
+  title.textContent=copy.title;scope.textContent=copy.scope;caption.textContent=copy.language;select.value=locale;panel.lang=locale;
+  result.replaceChildren();
+  const totals=node('ul'),intervals=node('ol');
+  for(const [id,ms] of Object.entries(view.totals)){
+   const line=node('li',copy[id]+': '+(relationshipScaleDuration(ms,locale)||'0'));
+   line.dataset.oneDecadeBucket=id;line.dataset.elapsedMs=String(ms);totals.append(line);
+  }
+  const fmt=new Intl.DateTimeFormat(locale,{timeZone:zone,year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
+  const stamp=utc=>{const x=node('time',fmt.format(new Date(utc)));x.dateTime=utc;return x;};
+  for(const row of view.spans){
+   const item=node('li');item.dataset.oneDecadeSpan=row.status;item.dataset.elapsedMs=String(row.elapsedMs);
+   item.append(stamp(row.startUtc),copy.toBefore,stamp(row.endExclusiveUtc),node('p',copy[row.status],'marker-lens'));
+   for(const p of ['a','b']){
+    const {decade,sources}=row.byPerson[p];
+    const what=sources.length?copy.matched.replace('{periods}',sources.map(level=>copy[level]).join(', ')):copy.none;
+    const line=node('p',copy[p]+': '+what+' · '+copy[decade],'marker-lens');
+    line.dataset.oneDecadePerson=p;line.dataset.decadeCoverage=decade;item.append(line);
+   }
+   intervals.append(item);
+  }
+  result.append(totals,intervals);
+ };
+ select.addEventListener('change',()=>{
+  locale=relationshipScaleLocale(select.value);
+  try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
+  render();
+ });
+ label.append(caption,' ',select);
+ panel.append(title,scope,label,result);render();return panel;
+}
+
 function showRelationshipJointPeriods(view,zone,includeDaily=false){
  if(view?.status!=='checked')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipJointPeriods='';
@@ -6063,7 +6106,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
    const joint=showRelationshipJointPeriods(dailyJoint??view.solarDailyPeriodEvidence??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
    if(joint)results.append(joint);
-   const independent=showRelationshipOneDecade(view.singleDecadeDailyEvidence,view.before.zone);
+   const independent=showRelationshipOneDecade(view.singleDecadeDailyEvidence,view.before.zone)??
+    showRelationshipOneDecadeSolar(view.singleDecadeSolarEvidence,view.before.zone);
    if(independent)results.append(independent);
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone);
    if(contextual)results.append(contextual);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { glossary, languages } from '../docs/timing-locale-catalog.mjs';
 
+import { relationshipOneDecadeSolarCopy } from '../packages/pillars-core/relationship-one-decade-solar-copy.mjs';
 import { relationshipScaleCopy } from '../packages/pillars-core/relationship-scale-copy.mjs';
 import { pairedDateWindowShareCopy } from '../packages/pillars-core/date-paired-window-share-copy.mjs';
 import { dateWindowShareCopy } from '../packages/pillars-core/date-window-share-copy.mjs';
@@ -42,6 +43,7 @@ for (const id of ['conditional-ilun-agreement', 'overlap-with-role-factors', 'fo
 // Cover each independently rendered breakdown as well as the Timing glossary.
 for (const [surface, catalog] of [
   ['Relationship overlap', relationshipScaleCopy],
+  ['Relationship long one-decade overlap', relationshipOneDecadeSolarCopy],
   ['Date Selection window share', dateWindowShareCopy],
   ['Conditional Date window share', pairedDateWindowShareCopy],
   ['Naming pronunciation', namingPartialWitnessCopy],
