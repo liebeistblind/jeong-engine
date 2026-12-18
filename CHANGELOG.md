@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.193.0 - Explain actual clock changes in a relationship comparison
+
+- When an observed clock adjustment changes the Day Pillar between the selected times, show both signs and each chart’s checked cue immediately before and at that instant. Compare the resolved instants rather than requiring calendar labels to increase.
+- Keep the existing elapsed totals: a change exactly at the end has no occupied time, and no evidence is invented from a noon default.
+
 ## 0.192.0 - Compare Ten Gods when a real clock change moves the day pillar
 
 - Check the active day pillar one millisecond before and at each verified transition. Compare the visible stem and principal hidden stem with the same confirmed birth Day Stem.

@@ -881,6 +881,13 @@ function relationshipDailyInterval(start,end,{cue,cross}){
  const events=observedIlunCutovers(clock,from,to);
  const boundaries=[from,...events.map(e=>Date.parse(e.utc)),to],spans=[];
  const {axis,aPosition,bPosition,ruleId}=cue;
+ const forPillar=pillar=>{
+  const period={pillar};
+  return {
+   a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,period),
+   b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,period),
+  };
+ };
  let seen=start.layers.ilun.pillar;
  for(let i=0;i<boundaries.length-1;i++){
   const a=boundaries[i],b=boundaries[i+1];
@@ -894,14 +901,20 @@ function relationshipDailyInterval(start,end,{cue,cross}){
   if(at(b-1).pillar!==pillar.pillar)return null;
   seen=pillar.pillar;
   const period={pillar};
-  const evidence={
-   a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,period),
-   b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,period),
-  };
+  const evidence=forPillar(pillar);
   spans.push({startUtc:new Date(a).toISOString(),endExclusiveUtc:new Date(b).toISOString(),elapsedMs:b-a,evidence,periods:{ilun:period}});
  }
  if(spans.reduce((ms,span)=>ms+span.elapsedMs,0)!==to-from)return null;
- return {startUtc:start.observation.utc,endUtc:end.observation.utc,spans};
+ // Only report clock adjustments already verified to change the day pillar.
+ // A cutover at the final instant is shown, but receives no elapsed credit.
+ const clockChanges=events.filter(mark=>mark.kind==='clock-change').map(mark=>{
+  const ms=Date.parse(mark.utc),before=at(ms-1),after=at(ms);
+  const a=forPillar(before),b=forPillar(after);
+  return {utc:mark.utc,direction:civilClockAt(ms,zone).offsetSeconds<civilClockAt(ms-1,zone).offsetSeconds?'back':'ahead',
+   beforePillar:before.pillar,afterPillar:after.pillar,endpoint:ms===to,
+   byPerson:Object.fromEntries(['a','b'].map(side=>[side,{before:a[side],after:b[side]}]))};
+ });
+ return {startUtc:start.observation.utc,endUtc:end.observation.utc,spans,clockChanges};
 }
 
 function observedRelationshipSolarIntervals(first,second,{cue,cross,analysis},lens=null){
@@ -1166,5 +1179,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   }
  }
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
-  jointDailyPeriodEvidence,solarDailyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+  jointDailyPeriodEvidence,dailyClockChanges:daily?.clockChanges??null,solarDailyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

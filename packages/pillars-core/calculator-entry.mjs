@@ -6568,6 +6568,44 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
  return panel;
 }
 
+const relationshipDailyClockCopy={
+ en:{title:'When a clock change moves the daily pillar',intro:'The two birth charts stay the same. This checks the selected rule against each chart at the clock change.',
+  move:{back:'Clock moved back',ahead:'Clock moved forward'},persons:{a:'Chart A',b:'Chart B'},endpoint:'The change occurred at the final observation, so it adds no time to the interval.',
+  statuses:{'same-sign-and-rule':'exact sign and rule match','same-rule-different-sign':'same rule, different sign','different-rule':'a different rule matches','no-supported-match':'no matching rule was found'},
+  guide:'Why the same local time can occur twice'},
+ ko:{title:'시계가 바뀔 때 일운에서 달라진 점',intro:'두 사람의 원국은 그대로 두고, 시계가 바뀌기 전후에 선택한 관계가 각각 어떻게 나타나는지 확인합니다.',
+  move:{back:'시계를 뒤로 돌림',ahead:'시계를 앞으로 돌림'},persons:{a:'A 명식',b:'B 명식'},endpoint:'두 번째 조회 시각에 바뀌었으므로, 바뀐 뒤의 시간은 이 구간에 포함하지 않습니다.',
+  statuses:{'same-sign-and-rule':'글자와 관계가 모두 일치','same-rule-different-sign':'관계는 같고 글자는 다름','different-rule':'다른 관계가 성립','no-supported-match':'해당 관계 없음'},
+  guide:'같은 현지 시각이 두 번 나타나는 이유'},
+ ja:{title:'時計が変わると日運の何が変わるか',intro:'二人の出生の命式は変えず、時計が切り替わる前後で、選んだ関係がそれぞれどう現れるかを確認します。',
+  move:{back:'時計を戻した',ahead:'時計を進めた'},persons:{a:'Aの命式',b:'Bの命式'},endpoint:'2回目の観測時刻で変わったため、切り替え後の時間はこの区間に含めません。',
+  statuses:{'same-sign-and-rule':'文字と関係の両方が一致','same-rule-different-sign':'関係は同じだが文字は異なる','different-rule':'別の関係が成立','no-supported-match':'該当する関係なし'},
+  guide:'同じ現地時刻が二度現れる理由'},
+};
+function showRelationshipDailyClockChanges(changes,zone){
+ if(!changes?.length)return null;
+ const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(relationshipDailyClockCopy[l],l),klass);
+ const box=node('details',null,'tg-trace');box.dataset.relationshipDailyClockChanges='';
+ box.append(word('summary',t=>t.title),word('p',t=>t.intro,'marker-lens'));
+ for(const change of changes){
+  const section=node('section');section.dataset.relationshipClockJump=change.direction;
+  const time=word('time',(_,l)=>calendarNoonClock(change.utc,zone,l));time.dateTime=change.utc;
+  const header=node('h5');header.append(word('span',t=>t.move[change.direction]+' · '),time);section.append(header);
+  section.append(word('p',(_,l)=>untimedPillarText(change.beforePillar,l)+' → '+untimedPillarText(change.afterPillar,l)));
+  const rows=node('ul');
+  for(const [person,{before,after}] of Object.entries(change.byPerson)){
+   const item=word('li',t=>t.persons[person]+': '+t.statuses[before.status]+' → '+t.statuses[after.status]);
+   item.dataset.relationshipClockPerson=person;item.dataset.statusBefore=before.status;item.dataset.statusAfter=after.status;
+   rows.append(item);
+  }
+  section.append(rows);
+  if(change.endpoint)section.append(word('p',t=>t.endpoint,'marker-lens'));
+  box.append(section);
+ }
+ const link=word('a',t=>t.guide,'theory-link');link.href='ilun.html#repeated-clock-day-pillar';
+ box.append(link);return box;
+}
+
 function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections,practice=null,contextLens=null){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
@@ -6575,7 +6613,9 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
  const link=node('a','See an example where the exact match changes sides','theory-link');link.href='relationship-temperature.html#two-observations';
  const intro=node('p');intro.append(link);details.append(intro);
  const controls=node('form',null,'endpoint-controls analysis-controls');
- const date=node('input');date.type='date';date.name='laterRelationshipDate';date.required=true;date.min=first.date;
+ // A rollback can make a later instant carry an earlier civil date.
+ // Validate the resolved UTC order in compareRelationshipTimingObservations instead.
+ const date=node('input');date.type='date';date.name='laterRelationshipDate';date.required=true;date.min='1901-01-01';date.max='2099-12-31';
  const time=node('input');time.type='time';time.name='laterRelationshipTime';
  if(practice){date.value=practice.second;time.value=practice.secondTime??practice.time;}
  const fold=node('select');fold.name='laterRelationshipFold';
@@ -6626,6 +6666,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
    const joint=showRelationshipJointPeriods(dailyJoint??view.solarDailyPeriodEvidence??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
    if(joint)results.append(joint);
+   const dailyClockChanges=showRelationshipDailyClockChanges(view.dailyClockChanges,view.before.zone);
+   if(dailyClockChanges)results.append(dailyClockChanges);
    const independent=showRelationshipOneDecade(view.singleDecadeDailyEvidence,view.before.zone)??
     showRelationshipOneDecadeSolar(view.singleDecadeSolarEvidence,view.before.zone);
    if(independent)results.append(independent);

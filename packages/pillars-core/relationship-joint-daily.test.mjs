@@ -28,6 +28,22 @@ test('a clock rollback can interrupt an exact daily cue even with the same signs
  const cue=spans.map(row=>[row.origins.a.includes('ilun'),row.elapsedMs]);
  assert.deepEqual(cue,[[true,60000],[false,3540000],[true,60000]]);
  assert.equal(x.jointDailyPeriodEvidence.checkedMs,3660000);
+ assert.equal(x.dailyClockChanges.length,1);
+ const [event]=x.dailyClockChanges;
+ assert.deepEqual([event.utc,event.direction,event.beforePillar,event.afterPillar,event.endpoint],
+  ['2010-11-07T02:31:00.000Z','back','Sin Yu','Gyeong Sin',false]);
+ assert.equal(event.byPerson.a.before.status,'same-sign-and-rule');
+ assert.notEqual(event.byPerson.a.after.status,'same-sign-and-rule');
+ const withoutDecades=compare(born('1994-03-18'),born('1994-03-24'),{...opt,ruleId:'six-clash',daeunDirections:{},
+  first:at('00:00','earlier'),second:at('00:01','later')});
+ assert.deepEqual(withoutDecades.dailyClockChanges,x.dailyClockChanges);
+ assert.equal(withoutDecades.solarDailyPeriodEvidence.checkedMs,3660000);
+ assert.equal(compare(born('1994-03-18'),born('1994-03-24'),{...opt,ruleId:'six-clash',
+  first:at('00:00','earlier'),second:at('','')}).dailyClockChanges,null);
+ const finished=compare(born('1994-03-18'),born('1994-03-24'),{...opt,ruleId:'six-clash',
+  first:at('00:00','earlier'),second:{date:'2010-11-06',time:'23:01',zone:'America/St_Johns',fold:'later'}});
+ assert.equal(finished.dailyClockChanges[0].endpoint,true);
+ assert.equal(finished.jointDailyPeriodEvidence.checkedMs,60000);
 });
 test('does not infer daily elapsed coverage from noon defaults, missing decades or long spans',()=>{
  assert.equal(observe('2027-11-01','2027-11-08').jointDailyPeriodEvidence,null);
