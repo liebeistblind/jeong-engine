@@ -8,7 +8,7 @@
 
 **[Open the site](https://liebeistblind.github.io/jeong-engine/)** · [Try the tools](#use-the-tools) · [Read the theory](https://liebeistblind.github.io/jeong-engine/theory.html) · [Run locally](#run-and-contribute)
 
-## <img src="docs/readme-icons/tools.svg" width="24" height="24" alt=""> &nbsp;Use the tools
+## Use the tools <img src="docs/readme-icons/tools.svg" width="24" height="24" alt="">
 
 <table>
 <tr>
@@ -29,7 +29,7 @@ Jeong Engine computes a Korean Saju birth chart and shows how it can be read. Th
 
 The calculator runs in the browser without sending birth inputs to a server. The [published commit](https://liebeistblind.github.io/jeong-engine/site-commit.txt) identifies the live snapshot; the source repository can be ahead of it.
 
-## <img src="docs/readme-icons/roots.svg" width="24" height="24" alt=""> &nbsp;Why Korean Saju?
+## Why Korean Saju? <img src="docs/readme-icons/roots.svg" width="24" height="24" alt="">
 
 Saju is Korea's Four Pillars tradition. A chart represents the year, month, day, and hour of birth as pairs of signs from a repeating calendar. The work of reading the relationships between those signs is called *myeongrihak*. It draws on a shared East Asian lineage, but Korean practitioners have developed their own conventions, vocabulary, and ways of teaching it. An English search for Four Pillars often starts with BaZi; that can be an entry point, but it does not explain which choices a Korean reading makes or why.
 
@@ -51,7 +51,7 @@ The name comes from [*jeong*](https://folkency.nfm.go.kr/en/topic/detail/12143),
 
 East Asian philosophy gives this work a vocabulary for contrast, change, and context. Contemporary writing about expectations, perspective, and practical judgment gives an English-speaking reader a way to engage with it. The project brings those ways of thinking into conversation without treating them as interchangeable. An old interpretation can tell us how people once read a chart; it does not oblige us to repeat old assumptions about gender, family, or status. Where Jeong Engine offers a modern reading, it says so.
 
-## <img src="docs/readme-icons/evidence.svg" width="24" height="24" alt=""> &nbsp;How to read the results
+## How to read the results <img src="docs/readme-icons/evidence.svg" width="24" height="24" alt="">
 
 A chart gives you the starting information. A reading depends on what the question is, which part of the chart matters for it, and what longer and shorter periods are doing at the same time. Jeong Engine checks those pieces separately and keeps the reasons attached to the result.
 
@@ -69,7 +69,7 @@ The engine names the conventions it uses. When a birth time is missing, the part
 
 The [engine design](ENGINE_DESIGN.md) explains how rules and conventions are kept separate. The [verification suite](verification/README.md) includes synthetic regression cases and optional Lean 4 proofs for selected formal rules. Those checks can show whether a calculation follows the rules; they cannot validate a prediction about someone's life.
 
-## <img src="docs/readme-icons/maintenance.svg" width="24" height="24" alt=""> &nbsp;What open maintenance makes possible
+## What open maintenance makes possible <img src="docs/readme-icons/maintenance.svg" width="24" height="24" alt="">
 
 Finishing the calendar is only one part of the work. The difficult part is handling rules that point in different directions, preserving genuine disagreement between sources, and writing clearly about the cases where a reading should stop. An open implementation lets someone reproduce a result, challenge a translation, or show exactly where a rule fails. That is the part worth maintaining over time. A closed calculator can produce the right answer and still leave a reader with no way to discover which rule it used. Publishing the rules alongside the code and explanations gives people something they can question and improve, even if they never use the site as a personal reading tool.
 
@@ -89,7 +89,7 @@ The work I want to continue has three practical priorities:
 
 As a solo maintainer, I use coding assistants to compare implementations, generate edge-case candidates, and review changes that touch both code and explanations. The lasting benefit is the work that remains in public: reviewed rules, reproducible tests, and English material that another contributor can improve without relying on the original author or on access to any particular AI tool.
 
-## <img src="docs/readme-icons/contribute.svg" width="24" height="24" alt=""> &nbsp;Run and contribute
+## Run and contribute <img src="docs/readme-icons/contribute.svg" width="24" height="24" alt="">
 
 Use Node.js 24 to match the verification workflow.
 
