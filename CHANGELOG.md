@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.172.0 - Compare timing within a chosen scope
+
+- Timing can check Seun, Wolun and Ilun without drawing a conclusion about an uncomputed Daeun. The default still asks about all four periods, and unchecked evidence inside the chosen scope remains unresolved.
+- Relationship keeps seconds in exact elapsed totals, including matches shorter than a minute. This changes display precision, not the match rules.
+- Naming explains what to type for the first consonant of a syllable, including clusters, across its English, Korean and Japanese input help.
+
 ## 0.171.0 - Keep known sound evidence in pronunciation comparisons
 
 - Naming shows a confirmed phase even when the neighboring sound is missing or cannot be classified. It distinguishes absent consonant onsets, unrecorded sounds and sounds outside the experiment’s map without inferring a flow or rating the name.
