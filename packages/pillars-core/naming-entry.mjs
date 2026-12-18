@@ -639,7 +639,8 @@ function showNamingPronunciationClockContrast(view,alternateRows){
   row.append(namingWholeChartWitness(copy,fill,example,locations));list.append(row);
  }
  panel.append(list);
- const guide=el('a',copy.guide);guide.href='hidden-stems.html#naming-joint-phase-presence';
+ const caption={en:'Read the two-pronunciation example',ko:'두 발음 비교 예제 읽기',ja:'二つの発音を比べる例を読む'};
+ const guide=el('a',caption[locale]);guide.href='hidden-stems.html#naming-pronunciations-one-clock';
  guide.className='theory-link';panel.append(guide);
  return panel;
 }
