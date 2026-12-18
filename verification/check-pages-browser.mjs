@@ -301,6 +301,70 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Validated settings errors and Cancel in English, Korean and Japanese.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),edit=p.locator('#naming-birth-step > summary');
+   const dialog=p.locator('#naming-settings'),trigger=birth.locator('.chart-settings-open');
+   const calendar=dialog.locator('[name=calendar]'),leap=dialog.locator('[name=leap]');
+   const choose=lang==='ko'?'설정':lang==='ja'?'設定':'Settings';
+   assert.equal(await trigger.innerText(),choose);
+   assert.equal(await calendar.isVisible(),false);
+   await birth.locator('[name=date]').fill('2024-05-20');
+   await birth.locator('button[type=submit]').click();
+   const chart=p.locator('#naming-chart-result');await chart.waitFor();
+   const prior=await chart.innerText();
+   const form=p.locator('#naming-form'),sounds=form.locator('[name=given-sounds]');
+   await form.locator('details').filter({has:p.locator('[name=given-sounds]')}).last().locator(':scope > summary').click();
+   await form.locator('[name=given-name]').fill('Mina');await sounds.fill('m n');
+   await form.locator('button[type=submit]').click();
+   const name=p.locator('#naming-result');await name.locator('[data-naming-first-look]').waitFor();
+   const previousName=await name.innerText();
+   await edit.click();await trigger.click();
+   assert.ok(await dialog.isVisible());
+   const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width);
+   if(process.env.JEONG_NAMING_PROOF && lang==='ko')await p.screenshot({path:process.env.JEONG_NAMING_PROOF+'-'+width+'.png'});
+   await calendar.selectOption('korean-lunar');await leap.check();
+   assert.equal(await chart.innerText(),prior);
+   await dialog.locator('.chart-settings-apply').click();
+   assert.ok(await dialog.isVisible());
+   assert.notEqual(await dialog.locator('[role=alert]').innerText(),'');
+   assert.equal(await chart.innerText(),prior);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   assert.equal(await calendar.inputValue(),'gregorian');
+   assert.equal(await leap.isChecked(),false);
+   assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await chart.innerText(),prior);
+   assert.equal(await name.innerText(),previousName);
+   await trigger.click();await dialog.locator('.chart-settings-apply').click();
+   assert.equal(await name.innerText(),previousName);
+   await trigger.click();await calendar.selectOption('korean-lunar');
+   await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});
+   assert.notEqual(await chart.innerText(),prior);
+   assert.equal(await calendar.inputValue(),'korean-lunar');
+   await edit.click();
+   await birth.locator('[name=zone]').selectOption('America/New_York');
+   await birth.locator('[name=date]').fill('2024-11-03');
+   await birth.locator('[name=time]').fill('01:30');
+   await trigger.click();await calendar.selectOption('gregorian');
+   await dialog.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   const fold=dialog.locator('[name=fold]');
+   assert.ok(await dialog.isVisible());
+   assert.equal(await fold.getAttribute('aria-invalid'),'true');
+   assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   await fold.selectOption('later');
+   await dialog.locator('.chart-settings-apply').click();
+   await dialog.waitFor({state:'hidden'});await chart.waitFor();
+   assert.equal(await fold.inputValue(),'later');
+
+  }finally{await ctx.close();}
+ }
+ console.log('Naming: verified private draft, invalid leap month, Escape and valid apply in three languages on mobile and desktop.');
+
  for(const width of [320,1280]){
   for(const language of ['en','ko','ja']){
    const ctx=await browser.newContext({viewport:{width,height:900}});

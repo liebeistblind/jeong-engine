@@ -64,3 +64,18 @@
 #naming-example-personal-evidence:not(:empty){margin-top:.7rem;padding-top:.65rem;border-top:1px solid var(--rule)}
 @media (min-width:980px){.naming-example-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 @media (max-width:680px){.naming-example-controls :is(label,button){width:100%}}
+
+/* Share the chart settings sheet without putting secondary options in the main form. */
+#naming-birth-form .naming-settings-entry{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
+#naming-birth-form .naming-settings-entry button{width:auto;margin:0}
+#naming-birth-form .chart-settings-open{color:#f8f4eb;background:transparent;border-color:#a0b0a0}
+#naming-birth-form .chart-settings-open:hover{background:#304c3e}
+#naming-birth-form .naming-settings-body{display:block}
+#naming-birth-form .naming-settings-body details{color:inherit;margin:0;padding:0;border:0;background:transparent}
+#naming-birth-form .naming-settings-body details > summary{display:none}
+#naming-birth-form .naming-settings-body label{color:inherit}
+#naming-birth-form .naming-settings-body [hidden]{display:none}
+#naming-birth-form #naming-settings{width:min(calc(100% - 1.5rem),28rem)}
+#naming-birth-form .chart-settings-actions>button{width:auto;min-width:5rem}
+#naming-birth-form .chart-settings-actions>.chart-settings-apply{background:var(--moss);color:#f8f4eb}
+#naming-birth-form .chart-settings-header h2{font-family:system-ui,sans-serif;font-weight:650}

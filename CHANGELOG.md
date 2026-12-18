@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.214.0
+
+- Group the Naming birth chart’s calendar and clock options in a small settings dialog, separate from the name fields.
+- Leave the displayed chart and name comparison alone while settings are edited. Validate changes before recalculating, and return to the repeated-clock choice when a local time occurs twice.
+
 ## 0.213.0
 
 - Keep the previous chart visible when a draft setting is invalid. Focus the invalid field and show its message in the active language.
