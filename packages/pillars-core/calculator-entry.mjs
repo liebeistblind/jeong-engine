@@ -3764,38 +3764,61 @@ function renderObservedIlunClockChange(view,zone){
  const line=node('p');line.append(guide);section.append(line);return section;
 }
 
+const ilunBoundaryCopy={
+ en:{title:'When the day pillar changes',rule:(time,zone)=>'The day pillar normally changes at '+time+' local time ('+zone+'). The longitude correction for the birth chart does not change this cutoff.',
+  duration:n=>'Time between the two verified cutoffs: '+n+'.',why:' A clock adjustment made this day longer or shorter than 24 hours. ',
+  lesson:'Compare shorter and longer calendar days',next:'Next cutoff under the day rule',entered:'Cutoff that starts the current day pillar',
+  gap:'The local clock skipped this time. There is no exact cutoff at that label.',
+  repeated:'This local time occurred twice. The rule alone does not pick one occurrence.',
+  range:'The adjacent date is outside the supported calendar.',other:'A unique adjacent day-pillar change could not be verified.',
+  local:(date,time,why)=>date+' at '+time+': '+why,transition:(a,b)=>a+' → '+b+' · '},
+ ko:{title:'일진이 바뀌는 시각',rule:(time,zone)=>'조회 지역('+zone+')의 현지 시각 '+time+'에 일진이 바뀌는 기준입니다. 출생지 경도 보정은 이 시각에 영향을 주지 않습니다.',
+  duration:n=>'확인된 두 교체 시각 사이의 간격은 '+n+'입니다.',why:' 시계 조정으로 이날의 길이가 24시간과 달랐습니다. ',
+  lesson:'24시간보다 짧거나 긴 날 비교',next:'규칙상 다음 일진이 시작되는 시각',entered:'규칙상 현재 일진이 시작된 시각',
+  gap:'시계를 앞으로 조정하면서 이 시각을 건너뛰었습니다. 이 시각 자체를 교체 시점으로 볼 수 없습니다.',
+  repeated:'이 현지 시각은 두 번 있었습니다. 규칙만으로 어느 쪽인지 정할 수 없습니다.',
+  range:'앞뒤 날짜 중 하나가 계산 범위를 벗어났습니다.',other:'일진이 바뀐 시점을 하나로 확인할 수 없습니다.',
+  local:(date,time,why)=>date+' '+time+' · '+why,transition:(a,b)=>a+' → '+b+' · '},
+ ja:{title:'日柱が切り替わる時刻',rule:(time,zone)=>'日柱は観測地（'+zone+'）の現地時刻'+time+'を境に切り替わります。出生地の経度補正はこの時刻に影響しません。',
+  duration:n=>'確認できた二つの日替わり時刻の間隔：'+n,why:' 時計の調整により、この日は24時間とは異なります。 ',
+  lesson:'24時間より短い日と長い日を比べる',next:'規則上、次の日柱が始まる時刻',entered:'規則上、現在の日柱が始まった時刻',
+  gap:'時計を進めたため、この時刻は存在しません。この時刻を切り替わりの基準にはできません。',
+  repeated:'この現地時刻は二度ありました。規則だけではどちらか一方に決められません。',
+  range:'前後いずれかの日付が計算範囲外です。',other:'日柱が切り替わった時刻を一つに特定できません。',
+  local:(date,time,why)=>date+' '+time+'：'+why,transition:(a,b)=>a+' → '+b+' · '},
+};
 function renderIlunOutlookTransitions(view,zone,window,ilunCivilObservation){
  const box=node('details',null,'tg-trace');box.dataset.ilunOutlook='true';
- const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
- const rule=view.next.dayRule==='late-rat'?'Late Rat (23:00)':'Midnight (00:00)';
- box.append(node('summary','How the day changes'),
-  node('p','Using '+rule+' on the observation clock in '+zone+'. Birth longitude correction does not move this cutoff.','marker-lens'));
+ const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(ilunBoundaryCopy[l],l),klass);
+ const rule=view.next.dayRule==='late-rat'?'23:00':'00:00';
+ const basis=word('p',t=>t.rule(rule,zone),'marker-lens');basis.dataset.ilunNominalRule=rule;
+ box.append(word('summary',t=>t.title),basis);
  const witnessed=renderObservedIlunClockChange(ilunCivilObservation,zone);if(witnessed)box.append(witnessed);
  if(window){
-  const hours=Math.floor(window.elapsedMs/3600000),minutes=Math.floor(window.elapsedMs/60000)%60,seconds=window.elapsedMs%60000/1000;
-  const units=[[hours,'hour'],[minutes,'minute'],[seconds,'second']].filter(([n])=>n>0);
-  const duration=units.map(([n,name])=>n+' '+name+(n===1?'':'s')).join(' ');
-  const note=node('p','Elapsed between the two checked cutoffs: '+duration+'.','marker-lens');
+  const note=node('p',null,'marker-lens');
   note.dataset.ilunElapsedMs=window.elapsedMs;
+  note.append(word('span',(t,l)=>t.duration(relationshipScaleDuration(window.elapsedMs,l))));
   if(window.elapsedMs!==86400000){
-   const lesson=node('a','Compare a shorter and longer observation day','theory-link');lesson.href='ilun.html#civil-clock-duration';
-   note.append(' A change in the local clock makes this interval different from 24 hours. ',lesson);
+   const lesson=word('a',t=>t.lesson,'theory-link');lesson.href='ilun.html#civil-clock-duration';
+   note.append(word('span',t=>t.why),lesson);
   }
   box.append(note);
  }
- const withheld={'clock-gap':'This local cutoff did not occur. No exact before/after comparison is shown.',
-  'clock-repeated':'This local cutoff occurred twice. No single instant is selected.',
-  'outside-supported-range':'The adjacent day is outside the supported calendar.',
-  'non-adjacent':'A unique adjacent pillar change could not be confirmed.'};
- for(const [key,title] of [['next','Next day-rule cutoff'],['entered','Cutoff for the current day pillar']]){
+ const reasons={'clock-gap':'gap','clock-repeated':'repeated','outside-supported-range':'range','non-adjacent':'other'};
+ for(const key of ['next','entered']){
   const boundary=view[key],panel=node('section');panel.dataset.ilunTransition=key;
-  panel.append(node('h4',title));
+  panel.append(word('h4',t=>t[key]));
   if(!boundary.atUtc){
-   panel.append(node('p',boundary.date+' at '+boundary.time+': '+(withheld[boundary.status]??withheld['non-adjacent']),'marker-lens'));
+   const note=word('p',(t,l)=>{
+    const date=new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{dateStyle:'medium',timeZone:'UTC'})
+     .format(new Date(boundary.date+'T00:00:00Z'));
+    return t.local(date,boundary.time,t[reasons[boundary.status]??'other']);
+   },'marker-lens');
+   note.dataset.ilunNominalStatus=boundary.status;panel.append(note);
   }else{
-   const stamp=node('time',when.format(new Date(boundary.atUtc)));stamp.dateTime=boundary.atUtc;
+   const stamp=word('time',(_,l)=>calendarNoonClock(boundary.atUtc,zone,l));stamp.dateTime=boundary.atUtc;
    const trace=node('details',null,'tg-trace'),summary=node('summary');
-   summary.append(boundary.before.pillar+' to '+boundary.after.pillar+' on ',stamp);
+   summary.append(word('span',(t,l)=>t.transition(untimedPillarText(boundary.before.pillar,l),untimedPillarText(boundary.after.pillar,l))),stamp);
    trace.append(summary,renderOutlookTransition(boundary.outlookTransition,'ilun'),renderStructuralPeriodChanges(boundary.positions,'ilun'));
    const context=renderIlunContextAtCutoff(boundary.structuralContextTransition);
    if(context)trace.append(context);

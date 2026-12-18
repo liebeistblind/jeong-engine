@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.195.0 - Separate the nominal daily cutoff from the actual clock change
+
+- Explain the chosen local cutoff, including repeated and skipped clock times, in the selected site language.
+- Localize adjacent pillar names, exact timestamps and elapsed-day explanations without changing the calculations or inferring a clock occurrence.
+
 ## 0.194.0 - Name the checked relationship rules around a clock change
 
 - Show the two signs used in each chart’s check and link the exact rule, including a different rule that matched before the switch. Distinguish a checked structural pair with no match from a conclusion about the two people.
