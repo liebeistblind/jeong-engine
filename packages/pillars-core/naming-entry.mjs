@@ -1,4 +1,5 @@
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleLocale} from './relationship-scale-copy.mjs';
+import {effectiveBirthLongitude,koreanManseReferenceCopy,namingKoreanManseCopy} from './korean-manse-reference.mjs';
 import {namingPhoneticHelpCopy} from './naming-phonetic-help-copy.mjs';
 import {namingPartialWitnessCopy} from './naming-partial-witness-copy.mjs';
 import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets,summarizeNamingSequence,namingFlowDirections} from './naming-review.mjs';
@@ -61,6 +62,15 @@ for(const {label,locations} of CHART_ZONE_GROUPS){
  birthForm.elements.zone.append(group);
 }
 birthForm.elements.zone.value=DEFAULT_CHART_ZONE;
+const namingManseRow=el('div'),namingManseLabel=el('label'),namingManse=el('input'),namingManseHelp=el('small');
+namingManse.type='checkbox';namingManse.id='naming-korean-manse-reference';namingManse.name='koreanManse';
+namingManseHelp.id=namingManse.id+'-help';namingManse.setAttribute('aria-describedby',namingManseHelp.id);
+const namingManseLocale=savedNamingLocale();namingManseRow.lang=namingManseLocale;
+namingManseHelp.textContent=namingKoreanManseCopy[namingManseLocale].help;
+namingManseLabel.append(namingManse,' ',koreanManseReferenceCopy[namingManseLocale].choice,namingManseHelp);
+namingManseRow.append(namingManseLabel);birthForm.elements.zone.closest('label').after(namingManseRow);
+function syncNamingManseZone(){namingManseRow.hidden=birthForm.elements.zone.value!=='Asia/Seoul';namingManse.disabled=namingManseRow.hidden;if(namingManse.disabled)namingManse.checked=false;}
+birthForm.addEventListener('change',syncNamingManseZone);birthForm.addEventListener('reset',()=>queueMicrotask(syncNamingManseZone));syncNamingManseZone();
 modeButton.addEventListener('click',()=>{
  practiceMode=!practiceMode;resetExampleChartEvidence();
  status.textContent='';result.replaceChildren();
@@ -99,7 +109,7 @@ function clearFoldOnClockChange({target}){
 birthForm.addEventListener('input',clearFoldOnClockChange);
 birthForm.addEventListener('change',clearFoldOnClockChange);
 function birthFields(data){
- return Object.fromEntries(['date','time','zone','calendar','leap','dayRule','fold'].map(name=>[name,data.get(name)]));
+ return Object.fromEntries(['date','time','zone','calendar','leap','dayRule','fold','koreanManse'].map(name=>[name,data.get(name)]));
 }
 function sameBirthFields(fields){
  return confirmedBirthFields&&Object.keys(fields).every(name=>fields[name]===confirmedBirthFields[name]);
@@ -130,6 +140,11 @@ function renderNamingBirthChart(){
  const when=birthRecord.time?birthRecord.time+' '+birthRecord.offset+(birthRecord.occurrence?' ('+birthRecord.occurrence+' occurrence)':''):'Time unknown; no clock time or offset was selected';
  shown.append(el('p','Date used: '+birthRecord.date+(birthRecord.lunar?' (Gregorian equivalent of the entered Korean lunar date)':' (Gregorian)')),
   el('p','Birth clock: '+when),el('p','Time zone: '+birthRecord.zone+'; day boundary: '+(birthRecord.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.'));
+ if(birthRecord.birthLongitude){
+  const copy=namingKoreanManseCopy[namingManseLocale],reference=natal.birthClock?.pillarReferenceTime;
+  const line=el('p',copy.trace+': '+(reference?reference.replace('T',' '):copy.unknown));
+  line.id='naming-birth-reference-time';line.lang=namingManseLocale;shown.append(line);
+ }
  record.append(shown);chartResult.append(record);
  chartResult.append(renderPreNamePhaseEvidence(natal));
 }
@@ -165,9 +180,10 @@ birthForm.addEventListener('submit',event=>{
   const birthDate=lunar?koreanLunarToGregorian(date,{leap:data.has('leap')}).gregorian:date;
   const birthTime=String(data.get('time')),zone=String(data.get('zone')),dayRule=String(data.get('dayRule')),fold=String(data.get('fold'));
   const options=labelFoldChoices(birthDate,birthTime,zone);
-  natal=namingNatalContext({birthDate,birthTime,zone,dayRule,fold});
+  const birthLongitude=effectiveBirthLongitude(zone,undefined,data.has('koreanManse'));
+  natal=namingNatalContext({birthDate,birthTime,zone,dayRule,fold,birthLongitude});
   const offset=birthTime?namingOffset(civilClockAt(fold==='later'?options.at(-1):options[0],zone).offsetSeconds):null;
-  birthRecord={date:birthDate,lunar,time:birthTime,zone,dayRule,offset,occurrence:options.length>1?fold:null};
+  birthRecord={date:birthDate,lunar,time:birthTime,zone,dayRule,offset,occurrence:options.length>1?fold:null,birthLongitude};
   confirmedBirthFields=fields;
   birthStatus.textContent='Birth chart calculated.'+(clearHeldNames()?' Previous kept comparisons were cleared.':'');
   chartSummary.textContent='1. Birth chart calculated (edit)';

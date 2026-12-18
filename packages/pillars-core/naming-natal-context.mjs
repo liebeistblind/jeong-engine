@@ -83,7 +83,7 @@ export function namingNatalContext(input){
  const hiddenPositionsChecked=evidence.filter(row=>Array.isArray(row.hiddenStems)).length;
  const confirmedSigns=Object.values(visibleLocations).reduce((total,entries)=>total+entries.length,0);
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',
-  dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked,
+  dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked,birthClock:reading.birthClock,
   ...(input.birthTime?{}:{phaseClockCoverage:namingPhaseClockCoverage(input,positions)})};
 }
 
