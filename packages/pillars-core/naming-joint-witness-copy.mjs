@@ -26,7 +26,9 @@ export const namingJointWitnessCopy=Object.freeze({
     "Fire": "Fire",
     "Earth": "Earth",
     "Metal": "Metal",
-    "Water": "Water"
+    "Water": "Water",
+    "civilClockBasis": "With birth time unknown, these examples use recorded local time without longitude correction.",
+    "solarClockBasis": "These examples use the specified mean solar time reference. No birth time is selected."
   },
   "ko": {
     "heading": "어떤 오행이 같은 명식에 함께 나타날까?",
@@ -55,7 +57,9 @@ export const namingJointWitnessCopy=Object.freeze({
     "Fire": "화",
     "Earth": "토",
     "Metal": "금",
-    "Water": "수"
+    "Water": "수",
+    "civilClockBasis": "출생 시각을 모르는 경우, 이 예시는 경도 보정을 하지 않은 현지 기록 시각을 기준으로 합니다.",
+    "solarClockBasis": "이 예시는 지정한 평균태양시를 기준으로 하며 출생 시각을 정하지 않습니다."
   },
   "ja": {
     "heading": "同じ命式に現れる五行はどれか",
@@ -84,6 +88,8 @@ export const namingJointWitnessCopy=Object.freeze({
     "Fire": "火",
     "Earth": "土",
     "Metal": "金",
-    "Water": "水"
+    "Water": "水",
+    "civilClockBasis": "出生時刻が不明な場合、この例では経度補正を適用せず、現地の記録時刻を使っています。",
+    "solarClockBasis": "この例では指定した平均太陽時を基準とし、出生時刻は確定しません。"
   }
 });

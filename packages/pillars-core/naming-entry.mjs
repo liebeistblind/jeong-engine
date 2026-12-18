@@ -511,6 +511,15 @@ function namingPersonalPresence(view,alternateRows){
  detail.append(el('p','A phase not found in the chart is not automatically needed or favorable.'));
  return detail;
 }
+function namingWitnessClockBasis(coverage){
+ const locale=savedNamingLocale(),copy=namingJointWitnessCopy[locale];
+ const label=coverage?.clockBasis==='civil'?copy.civilClockBasis:
+  coverage?.clockBasis==='mean-solar'?copy.solarClockBasis:null;
+ if(!label)return null;
+ const note=el('p',label);note.className='marker-lens';note.lang=locale;
+ note.dataset.namingWitnessClockBasis=coverage.clockBasis;
+ return note;
+}
 function showNamingPhaseClockCoverage(view,alternateRows){
  const coverage=view.phaseClockCoverage;
  if(coverage?.status!=='checked')return null;
@@ -524,6 +533,7 @@ function showNamingPhaseClockCoverage(view,alternateRows){
  const panel=details('What can change without a birth time?');
  panel.dataset.namingPhaseClockCoverage='';
  panel.append(el('p','Each row comes from a whole possible chart for the recorded birth date. A row is an example, not a guessed time or a likelihood.','marker-lens'));
+ const basis=namingWitnessClockBasis(coverage);if(basis)panel.append(basis);
  const labels={visible:'In the visible signs','hidden-only':'In hidden stems only','not-found':'Not found in that chart'};
  for(const [phase,options] of comparable){
   const group=el('section');group.dataset.namingClockPhase=phase;
@@ -550,6 +560,7 @@ function showJointNamingPhaseCoverage(view,alternateRows){
  if(!covered.length)return null;
  const panel=details(copy.heading);panel.dataset.namingJointPhases='';panel.lang=locale;
  panel.append(el('p',copy.scope,'marker-lens'));
+ const basis=namingWitnessClockBasis(view.phaseClockCoverage);if(basis)panel.append(basis);
  const labels={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
  const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
  for(const {kind,label,view:row} of covered){
