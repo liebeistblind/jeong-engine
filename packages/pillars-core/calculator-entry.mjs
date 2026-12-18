@@ -1,4 +1,4 @@
-import {effectiveBirthLongitude,koreanManseReferenceCopy} from './korean-manse-reference.mjs';
+import {resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy} from './relationship-one-decade-solar-copy.mjs';
@@ -23,7 +23,7 @@ get('use-today-ilun').addEventListener('click',()=>{
  ilunTodayStatus.textContent='';
  try{
   const fields=form.elements;
-  const today=todayIlunAt(Date.now(),{zone:fields.zone.value,dayRule:fields.dayRule.value});
+  const today=todayIlunAt(Date.now(),{zone:fields.zone.value,dayRule:resolveBirthClockConvention({zone:fields.zone.value,dayRule:fields.dayRule.value,recorded:fields.recordedBirthClock?.checked}).dayRule});
   fields.ilunDate.value=today.date;
   fields.ilunTime.value='';
   fields.ilunFold.value='';
@@ -4589,29 +4589,11 @@ analysisForm.addEventListener('submit',event=>{
 });
 
 const toolView=document.body.dataset.toolView??'calendar';
-const koreaReference=mountKoreanManseReference(form,'korean-manse-reference');
-function mountKoreanManseReference(owner,id){
- const zone=owner.elements.zone,location=zone.closest('label');
- const row=node('div'),label=node('label'),pick=node('input'),title=node('span'),hint=node('small');
- row.dataset.koreanManseReference='';pick.type='checkbox';pick.id=id;
- hint.id=id+'-help';pick.setAttribute('aria-describedby',hint.id);
- label.append(pick,' ',title,hint);row.append(label);location.after(row);
- const syncZone=()=>{row.hidden=zone.value!=='Asia/Seoul';if(row.hidden)pick.checked=false;};
- const render=locale=>{const language=relationshipScaleLocale(locale),copy=koreanManseReferenceCopy[language];
-  row.lang=language;title.textContent=copy.choice;hint.textContent=copy.help;
- };
- zone.addEventListener('change',syncZone);
- owner.addEventListener('input',syncZone);
- owner.addEventListener('submit',syncZone);
- owner.addEventListener('reset',()=>queueMicrotask(syncZone));
- queueMicrotask(syncZone);
- const selector=get('timing-locale');
- let locale='en';
- try{locale=localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY);}catch{}
- render(selector?.value===locale?selector.value:locale);syncZone();
- selector?.addEventListener('change',()=>render(selector.value));
- return pick;
-}
+let birthClockLocale='en';
+try{birthClockLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
+const primaryBirthClock=mountRegionalBirthClock(form,{id:'recorded-birth-clock',advanced:get('birth-longitude-options'),locale:birthClockLocale});
+const birthClockSelector=get('timing-locale');
+birthClockSelector?.addEventListener('change',()=>primaryBirthClock.localize(birthClockSelector.value));
 const relationshipPanel=get('relationship-panel');
 const relationshipForm=get('relationship-form');
 const relationshipStatus=get('relationship-status');
@@ -4619,7 +4601,7 @@ const relationshipResults=get('relationship-results');
 const relationFields=relationshipForm.elements;
 relationFields.zone.replaceChildren(...[...form.elements.zone.children].map(o=>o.cloneNode(true)));
 relationFields.zone.value=form.elements.zone.value;
-const relationshipKoreaReference=toolView==='relationship'?mountKoreanManseReference(relationshipForm,'relationship-korean-manse-reference'):null;
+const secondaryBirthClock=toolView==='relationship'?mountRegionalBirthClock(relationshipForm,{id:'relationship-recorded-birth-clock',advanced:get('relationship-birth-longitude-options'),locale:birthClockLocale}):null;
 
 function resetRelationship(){
  relationshipStatus.textContent='';
@@ -6538,8 +6520,9 @@ relationshipForm.addEventListener('submit',event=>{
  if(!a){relationshipStatus.textContent='Calculate Chart A before comparing the two charts.';get('birth-date').focus();return;}
  try{
   const raw=Object.fromEntries(new FormData(relationshipForm));
-  const b={...normalizeBirthFields(raw.date,raw.time),zone:raw.zone,dayRule:raw.dayRule,
-   fold:raw.fold,birthLongitude:effectiveBirthLongitude(raw.zone,raw.birthLongitude,relationshipKoreaReference?.checked)};
+  const birthFields=normalizeBirthFields(raw.date,raw.time);
+  const b={...birthFields,zone:raw.zone,fold:raw.fold,
+   ...resolveBirthClockConvention({...raw,...birthFields,recorded:raw.recordedBirthClock==='on'})};
   if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
   const r=analyzeRelationship(a,b,raw.lens);
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Unconfirmed signs are withheld.';
@@ -7837,8 +7820,8 @@ function update({skipBirth=false}={}){
  if(skipBirth){status.textContent='No birth chart is attached.';return;}
  try{
   const input=Object.fromEntries(new FormData(form));
-  input.birthLongitude=effectiveBirthLongitude(input.zone,input.birthLongitude,koreaReference.checked);
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
+  Object.assign(input,resolveBirthClockConvention({...input,recorded:input.recordedBirthClock==='on'}));
   const conversion=input.calendarInput==='korean-lunar'
    ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
   const chartInput={...input,birthDate:conversion?.gregorian??input.birthDate};
@@ -7946,6 +7929,7 @@ function loadWorkedCalendarExample(){
  form.elements.dayRule.value=example.dayRule??'midnight';
  form.elements.fold.value='';
  form.elements.birthLongitude.value='';
+ primaryBirthClock.pick.checked=true;
  const branchStudy=example.lesson==='day-pillar-branch-study';
  const dayStudy=branchStudy||example.lesson==='day-pillar-studies';
  const rootStudy=example.lesson==='month-root-clock-alternatives';
@@ -7963,6 +7947,7 @@ function fillSyntheticBirth(date,time,{zone,dayRule}){
  get('birth-time').value=time;
  form.elements.zone.value=zone;
  form.elements.dayRule.value=dayRule;
+ primaryBirthClock.pick.checked=zone==='Asia/Seoul';
 }
 if(toolView==='calendar')loadWorkedCalendarExample();
 if(toolView==='date-selection'){
@@ -8016,6 +8001,7 @@ if(toolView==='relationship'){
   relationFields.time.value=example.bTime??example.time;
   relationFields.zone.value=example.zone;
   relationFields.dayRule.value=example.bDayRule??example.dayRule;
+  secondaryBirthClock.pick.checked=example.zone==='Asia/Seoul';
   if(example.lens)relationFields.lens.value=example.lens;
   relationshipPractice=example.observation?example:null;
   let exampleLocale='en';
@@ -8115,7 +8101,7 @@ if(toolView==='relationship'){
     const b=relationFields[key],field=key==='leap'?'checked':'value';
     [a[field],b[field]]=[b[field],a[field]];
    }
-   [koreaReference.checked,relationshipKoreaReference.checked]=[relationshipKoreaReference.checked,koreaReference.checked];
+   [primaryBirthClock.pick.checked,secondaryBirthClock.pick.checked]=[secondaryBirthClock.pick.checked,primaryBirthClock.pick.checked];
    birthTimeUnknown.checked=false;
    syncBirthTimeUnknown();
    syncCalendarInput();

@@ -1,5 +1,5 @@
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleLocale} from './relationship-scale-copy.mjs';
-import {effectiveBirthLongitude,koreanManseReferenceCopy,namingKoreanManseCopy} from './korean-manse-reference.mjs';
+import {resolveBirthClockConvention,mountRegionalBirthClock,namingKoreanManseCopy} from './korean-manse-reference.mjs';
 import {namingPhoneticHelpCopy} from './naming-phonetic-help-copy.mjs';
 import {namingPartialWitnessCopy} from './naming-partial-witness-copy.mjs';
 import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets,summarizeNamingSequence,namingFlowDirections} from './naming-review.mjs';
@@ -62,15 +62,8 @@ for(const {label,locations} of CHART_ZONE_GROUPS){
  birthForm.elements.zone.append(group);
 }
 birthForm.elements.zone.value=DEFAULT_CHART_ZONE;
-const namingManseRow=el('div'),namingManseLabel=el('label'),namingManse=el('input'),namingManseHelp=el('small');
-namingManse.type='checkbox';namingManse.id='naming-korean-manse-reference';namingManse.name='koreanManse';
-namingManseHelp.id=namingManse.id+'-help';namingManse.setAttribute('aria-describedby',namingManseHelp.id);
-const namingManseLocale=savedNamingLocale();namingManseRow.lang=namingManseLocale;
-namingManseHelp.textContent=namingKoreanManseCopy[namingManseLocale].help;
-namingManseLabel.append(namingManse,' ',koreanManseReferenceCopy[namingManseLocale].choice,namingManseHelp);
-namingManseRow.append(namingManseLabel);birthForm.elements.zone.closest('label').after(namingManseRow);
-function syncNamingManseZone(){namingManseRow.hidden=birthForm.elements.zone.value!=='Asia/Seoul';namingManse.disabled=namingManseRow.hidden;if(namingManse.disabled)namingManse.checked=false;}
-birthForm.addEventListener('change',syncNamingManseZone);birthForm.addEventListener('reset',()=>queueMicrotask(syncNamingManseZone));syncNamingManseZone();
+const namingManseLocale=savedNamingLocale();
+mountRegionalBirthClock(birthForm,{id:'naming-recorded-birth-clock',advanced:document.getElementById('naming-birth-clock-options'),locale:namingManseLocale});
 modeButton.addEventListener('click',()=>{
  practiceMode=!practiceMode;resetExampleChartEvidence();
  status.textContent='';result.replaceChildren();
@@ -109,7 +102,7 @@ function clearFoldOnClockChange({target}){
 birthForm.addEventListener('input',clearFoldOnClockChange);
 birthForm.addEventListener('change',clearFoldOnClockChange);
 function birthFields(data){
- return Object.fromEntries(['date','time','zone','calendar','leap','dayRule','fold','koreanManse'].map(name=>[name,data.get(name)]));
+ return Object.fromEntries(['date','time','zone','calendar','leap','dayRule','fold','recordedBirthClock'].map(name=>[name,data.get(name)]));
 }
 function sameBirthFields(fields){
  return confirmedBirthFields&&Object.keys(fields).every(name=>fields[name]===confirmedBirthFields[name]);
@@ -178,9 +171,9 @@ birthForm.addEventListener('submit',event=>{
  try{
   const date=String(data.get('date')),lunar=data.get('calendar')==='korean-lunar';
   const birthDate=lunar?koreanLunarToGregorian(date,{leap:data.has('leap')}).gregorian:date;
-  const birthTime=String(data.get('time')),zone=String(data.get('zone')),dayRule=String(data.get('dayRule')),fold=String(data.get('fold'));
+  const birthTime=String(data.get('time')),zone=String(data.get('zone')),fold=String(data.get('fold'));
+  const {dayRule,birthLongitude}=resolveBirthClockConvention({zone,birthTime,dayRule:data.get('dayRule'),recorded:data.has('recordedBirthClock')});
   const options=labelFoldChoices(birthDate,birthTime,zone);
-  const birthLongitude=effectiveBirthLongitude(zone,undefined,data.has('koreanManse'));
   natal=namingNatalContext({birthDate,birthTime,zone,dayRule,fold,birthLongitude});
   const offset=birthTime?namingOffset(civilClockAt(fold==='later'?options.at(-1):options[0],zone).offsetSeconds):null;
   birthRecord={date:birthDate,lunar,time:birthTime,zone,dayRule,offset,occurrence:options.length>1?fold:null,birthLongitude};

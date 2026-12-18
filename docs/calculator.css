@@ -177,3 +177,5 @@
 [data-paired-date-shares] .analysis-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
 [data-paired-date-shares] label{display:grid;min-width:0;gap:.2rem}
 [data-paired-date-shares] select{min-width:0;width:100%}
+.calc-panel label.regional-recorded-clock:not([hidden]),.analysis-controls label.regional-recorded-clock:not([hidden]){display:flex;align-items:flex-start;gap:.45rem;margin-top:.4rem}.calc-panel .regional-recorded-clock input,.analysis-controls .regional-recorded-clock input{inline-size:1rem;block-size:1rem;min-height:0;flex:none;margin:.1rem 0 0;padding:0}
+#relationship-birth-longitude-options{grid-column:1/-1}.regional-birth-hint:not([hidden]){display:block;margin-top:.2rem}

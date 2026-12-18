@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Naming experiment | Jeong Engine</title><link rel="stylesheet" href="styles.css?v=be2c53dc3ca7"><link rel="stylesheet" href="calculator.css?v=ae4196f28a55"><link rel="stylesheet" href="naming.css?v=96eec4e2d58e"><link rel="icon" href="mark.svg" type="image/svg+xml"><script src="naming.bundle.js?v=3672488c4b6b" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Naming experiment | Jeong Engine</title><link rel="stylesheet" href="styles.css?v=be2c53dc3ca7"><link rel="stylesheet" href="calculator.css?v=03c1d0ed7f07"><link rel="stylesheet" href="naming.css?v=96eec4e2d58e"><link rel="icon" href="mark.svg" type="image/svg+xml"><script src="naming.bundle.js?v=594fa9ca0ccf" defer></script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site wrap"><a class="brand" href="./"><span class="seal" aria-hidden="true">J</span> Jeong Engine</a><nav aria-label="Main"><a href="calculator.html">Calculator</a><a href="timing.html">Timing</a><a href="relationship.html">Relationship</a><a href="date-selection.html">Date selection</a><a href="naming.html" aria-current="page">Naming</a><a href="theory.html">Theory</a><a href="library.html">Library</a></nav></header>
 <main class="wrap studio" id="main"><section class="calc-intro"><p class="kicker">NAMING / EXPERIMENTAL</p><h1>Explore a <em>name.</em></h1><p>Start with a Korean Saju birth chart. Then see how a name’s declared sounds and meaning relate to its confirmed signs. A name-only practice mode is optional. <a class="theory-link" href="#naming-flow-examples">See worked English name examples</a> without entering birth details.</p></section>
 <div class="workbench"><aside class="calc-panel">
@@ -8,10 +8,10 @@
 <label>Birth date <input type="date" name="date" min="1901-01-01" max="2099-12-31" required></label>
 <label>Birth time (optional) <input type="time" name="time"><small>Leave blank if unknown. Unsettled signs stay unset.</small></label>
 <label>Birth time zone <select name="zone" aria-label="Birth time zone"></select></label>
-<details><summary>Calendar and clock options</summary>
+<details id="naming-birth-clock-options"><summary>Calendar and clock options</summary>
 <label>Calendar <select name="calendar"><option value="gregorian">Gregorian</option><option value="korean-lunar">Korean lunar</option></select></label>
 <label id="naming-leap-option" hidden><input type="checkbox" name="leap"> Leap lunar month</label>
-<label>Day boundary <select name="dayRule"><option value="midnight">Midnight</option><option value="late-rat">Late Rat, 23:00</option></select></label>
+<label>Day boundary <select name="dayRule"><option value="">Default for birth time zone</option><option value="midnight">Midnight</option><option value="late-rat">Late Rat, 23:00</option></select></label>
 <label>Repeated time <select name="fold"><option value="">Ask if ambiguous</option><option value="earlier">Earlier occurrence</option><option value="later">Later occurrence</option></select></label>
 </details>
 <button type="submit" disabled>Calculate birth chart</button>
