@@ -1,8 +1,20 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {SITE_LANGUAGES} from './site-locale-core.mjs';
+import {SITE_LANGUAGES,SITE_LANGUAGE_KEY} from './site-locale-core.mjs';
 const localeAssets=['site-locale.mjs','site-locale-core.mjs','site-locale.css','site-locale-data.json'];
+const bootMark=/<style data-site-locale-critical>[^<]*<\/style><script data-site-locale-boot="[a-f\d]+">[^<]*<\/script>/gu;
 const mark=/<link rel="stylesheet" href="site-locale\.css\?v=[a-f\d]+" data-site-locale-style><script type="module" src="site-locale\.mjs\?v=[a-f\d]+" data-site-locale-runtime><\/script>/gu;
+// Run while the head is still parsing, before the English HTML can paint.
+const bootStyle='html[data-site-locale-pending] body{visibility:hidden}'+
+ 'html[data-site-locale-pending]::before{content:attr(data-site-locale-pending);position:fixed;inset:0;display:grid;place-items:center;visibility:visible;pointer-events:none;font:1rem system-ui,sans-serif;opacity:0;animation:siteLocaleLoading .18s step-end forwards}'+
+ '@keyframes siteLocaleLoading{to{opacity:1}}';
+const bootScript="(()=>{let l;try{l=localStorage.getItem("+JSON.stringify(SITE_LANGUAGE_KEY)+")??localStorage.getItem('jeong.timing.locale')}catch{}"+
+ "const note={ko:'한국어 화면을 불러오는 중…',ja:'日本語のページを読み込み中…'}[l];if(!Object.prototype.hasOwnProperty.call({ko:1,ja:1},l))return;"+
+ "const r=document.documentElement;r.setAttribute('data-site-locale-pending',note);"+
+ "const t=setTimeout(()=>{r.setAttribute('data-site-locale-fallback','');r.removeAttribute('data-site-locale-pending')},4000);"+
+ "document.addEventListener('jeong:site-locale-settled',()=>{clearTimeout(t);r.removeAttribute('data-site-locale-pending')},{once:true});"+
+ "const pre=document.createElement('link');pre.rel='preload';pre.as='fetch';pre.crossOrigin='anonymous';"+
+ "pre.href='site-locale-data.json?v='+document.currentScript.dataset.siteLocaleBoot;document.head.append(pre)})();";
 const read=(docs,file)=>readFile(new URL(file,docs),'utf8');
 // Git stores text with LF even when a workstation checks it out as CRLF.
 export function localeShardFingerprint(content){
@@ -38,11 +50,12 @@ export async function localePublicationTags(docs,pages){
  }
  const contents=await Promise.all(localeAssets.map(file=>read(docs,file)));
  const version=createHash('sha256').update(contents.map(s=>s.replace(/\r\n/g,'\n')).join('\0')).digest('hex').slice(0,12);
- return '<link rel="stylesheet" href="site-locale.css?v='+version+'" data-site-locale-style>'+
+ return '<style data-site-locale-critical>'+bootStyle+'</style><script data-site-locale-boot="'+version+'">'+bootScript+'</script>'+
+  '<link rel="stylesheet" href="site-locale.css?v='+version+'" data-site-locale-style>'+
   '<script type="module" src="site-locale.mjs?v='+version+'" data-site-locale-runtime></script>';
 }
 export function pinSiteLocaleTags(html,tags){
- const unpinned=html.replace(mark,'');
+ const unpinned=html.replace(bootMark,'').replace(mark,'');
  if(!tags)return unpinned;
  if((unpinned.match(/<\/head>/gu)??[]).length!==1)throw Error('Site localization needs one head closing tag');
  return unpinned.replace('</head>',tags+'</head>');

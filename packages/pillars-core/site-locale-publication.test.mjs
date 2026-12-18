@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,unlink,rmdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,sep} from 'node:path';
+import {runInNewContext} from 'node:vm';
 import {pathToFileURL} from 'node:url';
 import {localePublicationTags,pinSiteLocaleTags} from './site-locale-publication.mjs';
 
@@ -28,6 +29,34 @@ test('publish the shared picker only with exact route/locale coverage and all as
   const pinned=pinSiteLocaleTags(original,tags);
   assert.equal(pinSiteLocaleTags(pinned,tags),pinned);
   assert.equal(pinSiteLocaleTags(pinned,''),original);
+  const boot=tags.match(/<script data-site-locale-boot="([a-f0-9]{12})">([^<]+)</);
+  assert.ok(boot);
+  assert.ok(pinned.indexOf('data-site-locale-boot')<pinned.indexOf('<body>'));
+  const simulate=(value,legacy=null)=>{
+   const attrs=new Map(),events=new Map(),head=[],clock=new Map();
+   const root={setAttribute:(key,v)=>attrs.set(key,v),removeAttribute:key=>attrs.delete(key)};
+   runInNewContext(boot[2],{
+    localStorage:{getItem:key=>key==='jeong.site.locale'?value:legacy},
+    document:{documentElement:root,currentScript:{dataset:{siteLocaleBoot:boot[1]}},addEventListener:(name,fn)=>events.set(name,fn),head:{append:x=>head.push(x)},createElement:()=>({})},
+    setTimeout:(fn,ms)=>(assert.equal(ms,4000),clock.set(1,fn),1),clearTimeout:id=>clock.delete(id),
+   });
+   return {attrs,events,head,clock};
+  };
+  const ko=simulate('ko');
+  assert.match(ko.attrs.get('data-site-locale-pending'),/한국어/);
+  assert.equal(ko.head[0].href,'site-locale-data.json?v='+boot[1]);
+  ko.events.get('jeong:site-locale-settled')();
+  assert.equal(ko.attrs.has('data-site-locale-pending'),false);
+  assert.equal(ko.clock.size,0);
+  const ja=simulate(null,'ja');
+  assert.match(ja.attrs.get('data-site-locale-pending'),/日本語/);
+  ja.clock.get(1)();
+  assert.ok(ja.attrs.has('data-site-locale-fallback'));
+  assert.equal(ja.attrs.has('data-site-locale-pending'),false);
+  for(const invalid of [null,'en','zh','toString']){
+   assert.equal(simulate(invalid).attrs.size,0);
+   assert.equal(simulate(invalid).head.length,0);
+  }
   await write('site-locale.css','changed content');
   assert.notEqual(await localePublicationTags(docs,routes),tags);
   const payload=JSON.stringify({both:{Hello:['안녕하세요','こんにちは']}});

@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.185.0 - Use K-사주 in the Korean edition
+
+- Use the same Korean label across the homepage, theory and tool screens. Keep English and Japanese terminology and calculation rules unchanged.
+- Keep saved Korean and Japanese selections from flashing English during navigation. Show a localized loading notice on slower connections and keep English available if translation cannot load.
+
 ## 0.184.0 - Keep Date Selection percentages in the site language
 
 - Show the share of each scheduled window in the same language as the selected rule, including when a clock change makes the windows unequal.

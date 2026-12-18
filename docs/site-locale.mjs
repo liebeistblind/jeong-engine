@@ -1400,12 +1400,14 @@ if(header){
   }
   controlChange=false;
  }
- async function changeLanguage(language,persist){
+ async function changeLanguage(language,persist,initial=false){
   const wanted=normalizeSiteLocale(language),current=++request;
   select.value=wanted;status.textContent='';
   try{
+   if(initial&&root.hasAttribute('data-site-locale-fallback'))throw Error('Initial localization timed out');
    const next=wanted==='en'?glossaryOnly.translate:await loadCatalogs();
    if(current!==request)return;
+   if(initial&&root.hasAttribute('data-site-locale-fallback'))throw Error('Initial localization timed out');
    observer.disconnect();
    trans=next;active=wanted;root.lang=wanted;
    name.textContent=copy[wanted].name;select.setAttribute('aria-label',copy[wanted].name);
@@ -1418,7 +1420,10 @@ if(header){
    if(current!==request)return;
    select.value=active;status.textContent=copy[wanted].error;status.lang=wanted;
   }finally{
-   if(current===request)observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:knownAttrs});
+   if(current===request){
+    observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:knownAttrs});
+    document.dispatchEvent(new Event('jeong:site-locale-settled'));
+   }
   }
  }
  select.addEventListener('change',()=>{void changeLanguage(select.value,true);});
@@ -1426,5 +1431,5 @@ if(header){
   old.addEventListener('change',()=>{if(!controlChange)void changeLanguage(old.value,true);});
  }
  window.addEventListener('storage',event=>{if(event.key===SITE_LANGUAGE_KEY)void changeLanguage(event.newValue,false);});
- void changeLanguage(requested,false);
+ void changeLanguage(requested,false,true);
 }
