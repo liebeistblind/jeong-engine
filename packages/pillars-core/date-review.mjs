@@ -526,8 +526,11 @@ function comparePossibleBranchWindows(coverage,first,second){
   return {...elapsed,byPillar:elapsed.byPillar.map(row=>({...row,branch:branches.get(row.pillar)}))};
  };
  const a=read(first),b=read(second);
- const clockIssue=row=>row.status==='reviewed'&&['end-clock-gap','end-clock-ambiguous'].includes(row.window?.clockIssue)?
-  row.window.clockIssue:null;
+ const clockIssue=row=>{
+  if(row.status==='reviewed'&&['end-clock-gap','end-clock-ambiguous'].includes(row.window?.clockIssue))return row.window.clockIssue;
+  if(row.status==='unavailable'&&['clock-gap','clock-ambiguous'].includes(row.reason))return row.reason;
+  return null;
+ };
  if(!a&&!b||!a&&!clockIssue(first)||!b&&!clockIssue(second))return null;
  const partial=!a||!b;
  const alternatives=coverage.branches.map(natalBranch=>{

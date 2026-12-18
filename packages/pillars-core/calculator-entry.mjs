@@ -7702,8 +7702,9 @@ function showOccupiedSolarPeriods(view){
 }
 
 function showPairedDateRules(review){
- const options=review.rows.filter(row=>row.layers);
- if(options.length<2)return null;
+ const hasStartIssue=row=>review.clock.windowEnd&&row.status==='unavailable'&&['clock-gap','clock-ambiguous'].includes(row.reason);
+ const options=review.rows.filter(row=>row.layers||hasStartIssue(row));
+ if(options.length<2||!options.some(row=>row.layers))return null;
  const scope=node('details',null,'calendar-trace');scope.id='paired-date-rules';
  scope.append(node('summary','Compare the chart evidence on two dates'),
   node('p','Both dates use the same birth position and observation clock settings. This does not change scheduling fit or rank either date.','marker-lens'));
@@ -7714,7 +7715,9 @@ function showPairedDateRules(review){
   const select=node('select');select.name=index?'pairDateSecond':'pairDateFirst';select.required=true;
   const blank=node('option','Choose a date');blank.value='';select.append(blank);
   for(const row of options){
-   const option=node('option',row.date);option.value=row.date;select.append(option);
+   const copy=pairedDateWindowShareCopy[birthClockLocale]??pairedDateWindowShareCopy.en;
+   const option=node('option',row.date+(hasStartIssue(row)?' ('+copy.unresolvedStart+')':''));
+   option.value=row.date;select.append(option);
   }
   const title=node('label',label);title.append(select);controls.append(title);return select;
  });

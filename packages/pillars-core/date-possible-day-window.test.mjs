@@ -55,3 +55,18 @@ test('a repeated booking finish is withheld until its own occurrence is chosen',
  assert.equal(earlier.secondElapsedMs,4500000);
  assert.equal(later.secondElapsedMs,8100000);
 });
+
+test('an unresolved booking start does not erase the other reviewed window',()=>{
+ const same={...options,zone:'America/New_York',start:'2024-03-09',end:'2024-03-10',time:'02:30',windowEnd:'04:30'};
+ const read=(args,patch={})=>compare(reviewCandidateDates(birth,{...args,...patch}),args.start,args.end).possibleDayBranchWindowEvidence;
+ const skipped=read(same);
+ assert.equal(skipped.status,'partial');
+ assert.deepEqual(skipped.clockIssues,{first:null,second:'clock-gap'});
+ assert.deepEqual([skipped.firstElapsedMs,skipped.secondElapsedMs],[7200000,null]);
+ assert.deepEqual(skipped.pairedComparisons,[]);
+ const fall={...same,start:'2024-11-02',end:'2024-11-03',time:'01:30',windowEnd:'03:00'};
+ const repeated=read(fall);
+ assert.equal(repeated.status,'partial');
+ assert.deepEqual(repeated.clockIssues,{first:null,second:'clock-ambiguous'});
+ assert.deepEqual([read(fall,{fold:'earlier'}).secondElapsedMs,read(fall,{fold:'later'}).secondElapsedMs],[9000000,5400000]);
+});

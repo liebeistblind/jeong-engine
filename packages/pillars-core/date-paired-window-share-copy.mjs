@@ -1,6 +1,13 @@
 export const pairedDateWindowShareCopy=Object.freeze({
   "en": {
-  "partial":"Only the booking with a verified end time is checked. The other booking is not zero, and the two cannot be ranked.","unchecked":"Not checked.","noneChecked":"No structural rule matched in the checked booking.","end-clock-gap":"The end time did not occur on this date.","end-clock-ambiguous":"The end time occurred twice; choose the intended occurrence.",
+    "unresolvedStart": "Start time unresolved",
+    "clock-gap": "The start time did not occur on this date.",
+    "clock-ambiguous": "The start time occurred twice; choose the intended occurrence.",
+    "partial":"Only the booking with verified start and end times is checked. The other booking is not zero, and the two cannot be ranked.",
+    "unchecked":"Not checked.",
+    "noneChecked":"No structural rule matched in the checked booking.",
+    "end-clock-gap":"The end time did not occur on this date.",
+    "end-clock-ambiguous":"The end time occurred twice; choose the intended occurrence.",
     "title": "Compare shares for one possible birth branch",
     "language": "Language for this breakdown",
     "scope": "These percentages use each window’s actual elapsed length. The same possible birth branch is used for both windows. This does not establish a birth time or rate the dates.",
@@ -17,7 +24,14 @@ export const pairedDateWindowShareCopy=Object.freeze({
     "dayPractice": "Open a Day-branch example across the New York clock change (new tab)"
   },
   "ko": {
-  "partial":"종료 시각을 확인한 일정만 계산했습니다. 다른 일정은 0분으로 간주하지 않으며 두 일정을 비교하지 않습니다.","unchecked":"확인하지 못했습니다.","noneChecked":"확인한 일정에는 일치하는 구조 규칙이 없습니다.","end-clock-gap":"이 날짜에는 해당 종료 시각이 존재하지 않습니다.","end-clock-ambiguous":"종료 시각이 두 번 있었습니다. 어느 시각인지 선택하세요.",
+    "unresolvedStart": "시작 시각 미확인",
+    "clock-gap": "이 날짜에는 해당 시작 시각이 존재하지 않습니다.",
+    "clock-ambiguous": "시작 시각이 두 번 있었습니다. 어느 시각인지 선택하세요.",
+    "partial":"시작과 종료 시각을 모두 확인한 일정만 계산했습니다. 다른 일정은 0분으로 간주하지 않으며 두 일정을 비교하지 않습니다.",
+    "unchecked":"확인하지 못했습니다.",
+    "noneChecked":"확인한 일정에는 일치하는 구조 규칙이 없습니다.",
+    "end-clock-gap":"이 날짜에는 해당 종료 시각이 존재하지 않습니다.",
+    "end-clock-ambiguous":"종료 시각이 두 번 있었습니다. 어느 시각인지 선택하세요.",
     "title": "가능한 출생 지지별로 일치 비율 비교",
     "language": "이 항목의 표시 언어",
     "scope": "각 시간대의 실제 길이를 기준으로 비율을 계산하고, 두 시간대에 같은 출생 지지 후보를 적용합니다. 출생 시각을 확정하거나 날짜를 평가하지는 않습니다.",
@@ -34,7 +48,14 @@ export const pairedDateWindowShareCopy=Object.freeze({
     "dayPractice": "뉴욕 시계 변경과 일지 후보 예제 열기 (새 탭)"
   },
   "ja": {
-  "partial":"終了時刻を確認できた予定だけを計算しました。もう一方を0分とはせず、両方の順位も付けません。","unchecked":"未確認です。","noneChecked":"確認した予定では構造上の規則に一致しませんでした。","end-clock-gap":"この日には指定された終了時刻が存在しませんでした。","end-clock-ambiguous":"終了時刻が二度ありました。どちらの時刻かを選んでください。",
+    "unresolvedStart": "開始時刻は未確認",
+    "clock-gap": "この日には指定された開始時刻が存在しませんでした。",
+    "clock-ambiguous": "開始時刻が二度ありました。どちらの時刻かを選んでください。",
+    "partial":"開始と終了の両方を確認できた予定だけを計算しました。もう一方を0分とはせず、両方の順位も付けません。",
+    "unchecked":"未確認です。",
+    "noneChecked":"確認した予定では構造上の規則に一致しませんでした。",
+    "end-clock-gap":"この日には指定された終了時刻が存在しませんでした。",
+    "end-clock-ambiguous":"終了時刻が二度ありました。どちらの時刻かを選んでください。",
     "title": "出生時の地支候補ごとに一致の割合を比較",
     "language": "この内訳の言語",
     "scope": "各時間枠の実際の長さを使い、二つの時間枠に同じ出生時の地支候補を当てはめます。出生時刻を確定したり、日取りを評価したりするものではありません。",
