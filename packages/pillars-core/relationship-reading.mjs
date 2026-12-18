@@ -81,6 +81,7 @@ export function relationshipPerspectiveRoles(roles){
  return [['aFromB','A','B'],['bFromA','B','A']].map(([direction,reference,other])=>{
   const row=roles[direction],visible=row.role??null,hidden=row.principal?.role??null;
   return {direction,reference,other,anchor:row.anchor??null,visible,hidden,
+   visibleStem:row.target??null,hiddenBranch:row.principal?.branch??null,hiddenStem:row.principal?.stem??null,
    comparison:visible&&hidden?(visible.id===hidden.id?'same-role':'different-role'):
     visible?'visible-only':hidden?'hidden-only':'withheld'};
  });

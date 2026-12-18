@@ -58,6 +58,7 @@
 .relationship-reading{margin-block:1rem;padding-block:1rem;border-top:1px solid var(--rule)}
 .relationship-reading h2{font-size:clamp(1.6rem,3vw,2.4rem);line-height:1.1}
 .relationship-reading h3{font-size:.98rem;margin:0 0 .45rem}
+.relationship-reading [data-relationship-perspective-role]{white-space:nowrap}
 .relationship-reading-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem;margin-block:1rem}
 .relationship-reading-cards>section{border:1px solid var(--rule);border-radius:.45rem;background:var(--paper);padding:.85rem}
 .relationship-reading-cards>[data-relationship-reading-lane=adjustment]{background:var(--sheet)}

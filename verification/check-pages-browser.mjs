@@ -663,10 +663,19 @@ try{
    };
    const original=[[['#hurting-officer',lang],['#direct-officer',lang]],[['#direct-resource',lang],['#rival',lang]]];
    assert.deepEqual(await read(),original);
+   const sources=()=>panel.locator('[data-perspective-stem]').evaluateAll(rows=>rows.map(e=>[e.dataset.perspectiveStem,e.dataset.perspectiveBranch??null,e.textContent.trim(),e.lang]));
+   const expected={
+    en:[['Gap',null,'Gap'],['Mu','Jin','Mu in Jin'],['Gye',null,'Gye'],['Eul','Myo','Eul in Myo']],
+    ko:[['Gap',null,'갑'],['Mu','Jin','진의 무'],['Gye',null,'계'],['Eul','Myo','묘의 을']],
+    ja:[['Gap',null,'甲'],['Mu','Jin','辰の戊'],['Gye',null,'癸'],['Eul','Myo','卯の乙']],
+   }[lang].map(row=>[...row,lang]);
+   assert.deepEqual(await sources(),expected);
+   assert.ok(await panel.locator("[data-relationship-perspective-role]").evaluateAll(links=>links.every(link=>getComputedStyle(link).whiteSpace==="nowrap")));
    const tone=p.locator('[data-relationship-overview-temperature]');
    const before=await tone.getAttribute('data-relationship-overview-temperature');
    await b.locator('#relationship-swap').click();await submit.click();
    assert.deepEqual(await read(),[...original].reverse());
+   assert.deepEqual(await sources(),[...expected.slice(2),...expected.slice(0,2)]);
    assert.equal(await tone.getAttribute('data-relationship-overview-temperature'),before);
   }finally{await ctx.close();}
  }

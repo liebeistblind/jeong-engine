@@ -109,6 +109,10 @@ test('Day-role sources swap direction without inventing missing roles',()=>{
   ['Gap','direct-resource','rival','different-role'],
  ]);
  assert.deepEqual(facts(roles(b,a)),[...original].reverse());
+ const signSources=rows=>rows.map(r=>[r.visibleStem,r.hiddenBranch,r.hiddenStem]);
+ assert.deepEqual(signSources(roles(a,b)),[['Gap','Jin','Mu'],['Gye','Myo','Eul']]);
+ assert.deepEqual(signSources(roles(b,a)),[['Gye','Myo','Eul'],['Gap','Jin','Mu']]);
  const incomplete=roles(a,{...b,birthTime:'',dayRule:'late-rat'});
+ assert.deepEqual(signSources(incomplete),[[null,null,null],['Gye','Myo','Eul']]);
  assert.deepEqual(incomplete.map(r=>[r.visible,r.hidden,r.comparison]),[[null,null,'withheld'],[null,null,'withheld']]);
 });

@@ -6446,6 +6446,17 @@ function showRelationshipPerspectiveSummary(roles){
   const add=(isVisible,role)=>{
    line.append(text('span',isVisible?{en:'Day Stem ',ko:'상대 일간 ',ja:'相手の日干 '}:{
     en:'Day Branch main hidden stem ',ko:'상대 일지 본기 ',ja:'相手の日支の本気 '}));
+   const stem=isVisible?row.visibleStem:row.hiddenStem,branch=isVisible?null:row.hiddenBranch;
+   if(stem||branch){
+    const sign=dateWindowText('span',l=>{
+     const target=contextDecadeSign(stem,'stem',l),source=contextDecadeSign(branch,'branch',l);
+     if(target&&source)return {en:target+' in '+source,ko:source+'의 '+target,ja:source+'の'+target}[l];
+     return target??source;
+    });
+    if(stem)sign.dataset.perspectiveStem=stem;
+    if(branch)sign.dataset.perspectiveBranch=branch;
+    line.append(sign,' → ');
+   }
    if(!role){line.append(text('span',{en:'not confirmed',ko:'미확정',ja:'未確定'}));return;}
    const link=dateWindowText('a',l=>longSolarRoleName(role,l),'theory-link');
    link.dataset.relationshipPerspectiveRole=role.id;link.href='ten-gods.html#'+role.id;line.append(link);
