@@ -1,4 +1,4 @@
-import {dateRuleWindowFractions} from './date-rule-window-fractions.mjs';
+import {compareOccupiedDateRuleDurations,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
 import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
@@ -381,29 +381,27 @@ function compareOccupiedSolarPeriods(first,second){
  return {levels,changesInside};
 }
 
-const concurrentDateLevels=['seun','wolun','ilun'];
-
 function concurrentWindowPeriods(row){
  const snapshot=row.window?.occupiedContext;
  if(!snapshot)return {status:row.status==='excluded'?'outside-plan':
   row.window?.clockIssue?'finish-clock-unresolved':row.reason==='clock-gap'||row.reason==='clock-ambiguous'?'start-clock-unresolved':'not-checked',
-  withheld:concurrentDateLevels,slices:[],changed:[]};
+  withheld:DATE_WINDOW_LEVELS,slices:[],changed:[]};
  const start=Date.parse(snapshot.start.utc),end=Date.parse(snapshot.finish.utc);
  if(!(end>start)||Date.parse(snapshot.lastOccupied.utc)!==end-1)
-  return {status:'not-checked',withheld:concurrentDateLevels,slices:[],changed:[]};
- const coverage=Object.fromEntries(concurrentDateLevels.map(level=>[level,occupiedElapsedByPillar(snapshot,level)]));
- const withheld=concurrentDateLevels.filter(level=>!coverage[level]);
- if(withheld.length===concurrentDateLevels.length)return {status:'not-checked',withheld,slices:[],changed:[]};
+  return {status:'not-checked',withheld:DATE_WINDOW_LEVELS,slices:[],changed:[]};
+ const coverage=Object.fromEntries(DATE_WINDOW_LEVELS.map(level=>[level,occupiedElapsedByPillar(snapshot,level)]));
+ const withheld=DATE_WINDOW_LEVELS.filter(level=>!coverage[level]);
+ if(withheld.length===DATE_WINDOW_LEVELS.length)return {status:'not-checked',withheld,slices:[],changed:[]};
  // Keep each rule attached to the natal anchor, sampled instant and occupied level.
  // Never borrow the entered window's excluded finish or a different level's evidence.
  const observed=sample=>({
-  pillars:Object.fromEntries(concurrentDateLevels.map(level=>[level,coverage[level]?sample.pillars[level]:null])),
-  natalEvidence:Object.fromEntries(concurrentDateLevels.map(level=>[level,coverage[level]?sample.periodEvidence[level]:null])),
+  pillars:Object.fromEntries(DATE_WINDOW_LEVELS.map(level=>[level,coverage[level]?sample.pillars[level]:null])),
+  natalEvidence:Object.fromEntries(DATE_WINDOW_LEVELS.map(level=>[level,coverage[level]?sample.periodEvidence[level]:null])),
  });
  const periods=[{utc:snapshot.start.utc,from:start,...observed(snapshot.start),changes:[]}];
  const allChanged=new Set();
  for(const edge of snapshot.cutovers){
-  const changes=concurrentDateLevels.filter(level=>coverage[level]&&edge.levels.includes(level));
+  const changes=DATE_WINDOW_LEVELS.filter(level=>coverage[level]&&edge.levels.includes(level));
   if(!changes.length)continue;
   const from=Date.parse(edge.utc);
   if(!(from>periods.at(-1).from&&from<end))continue;
@@ -414,96 +412,13 @@ function concurrentWindowPeriods(row){
   const next=periods[i+1]?.from??end;
   return {startUtc:utc,endExclusiveUtc:new Date(next).toISOString(),elapsedMs:next-from,pillars,natalEvidence,changes};
  });
- return {status:withheld.length?'partial':'checked',withheld,slices,changed:concurrentDateLevels.filter(level=>allChanged.has(level))};
+ return {status:withheld.length?'partial':'checked',withheld,slices,changed:DATE_WINDOW_LEVELS.filter(level=>allChanged.has(level))};
 }
 
 /** Read the observed pillars together on the same elapsed interval, never as a cross-product. */
 function compareConcurrentWindowPeriods(first,second){
  if(!first.window&&!second.window)return null;
  return {first:concurrentWindowPeriods(first),second:concurrentWindowPeriods(second)};
-}
-
-/** Compare observed exact natal-rule duration, not the number of levels
- * showing that rule. A date with missing clock or anchor has no negative. */
-function compareOccupiedDateRuleDurations(windows){
- if(!windows)return null;
- const axes=['stem','branch'];
- const read=window=>{
-  const rows=new Map(),families=new Map();
-  const unresolved=Object.fromEntries(axes.map(axis=>[axis,0]));
-  const elapsedMs=window.slices.reduce((total,slice)=>total+slice.elapsedMs,0);
-  for(const slice of window.slices)for(const axis of axes){
-   const layers=concurrentDateLevels.map(level=>[level,slice.natalEvidence[level]?.[axis]]);
-   const partial=layers.some(([,basis])=>!basis?.natal||!basis.observed);
-   if(partial)unresolved[axis]+=slice.elapsedMs;
-   const observed=new Map();
-   for(const [level,basis] of layers){
-    if(!basis?.natal||!basis.observed)continue;
-    for(const rule of basis.matches){
-     if(rule.category!=='structural-relation'||rule.id==='hidden-combination')continue;
-     const key=JSON.stringify([axis,basis.natal,basis.observed,rule.id]);
-     const item=observed.get(key)??{axis,natal:basis.natal,observed:basis.observed,id:rule.id,label:rule.label,levels:[]};
-     item.levels.push(level);observed.set(key,item);
-    }
-   }
-   const duringSlice=new Map();
-   for(const [key,item] of observed){
-    const familyKey=JSON.stringify([item.axis,item.natal,item.id]);
-    const matched=duringSlice.get(familyKey)??{axis:item.axis,natal:item.natal,id:item.id,label:item.label,signs:new Set()};
-    matched.signs.add(item.observed);duringSlice.set(familyKey,matched);
-    const row=rows.get(key)??{...item,elapsedMs:0,partlyCheckedWhenPresentMs:0,spans:[]};
-    row.elapsedMs+=slice.elapsedMs;
-    if(partial)row.partlyCheckedWhenPresentMs+=slice.elapsedMs;
-    row.spans.push({startUtc:slice.startUtc,endExclusiveUtc:slice.endExclusiveUtc,elapsedMs:slice.elapsedMs,levels:item.levels});
-    rows.set(key,row);
-   }
-   // A rule family may match different signs on two occupied levels at once.
-   // Count each elapsed slice only once, and keep the separate sign set.
-   for(const [key,{signs,...identity}] of duringSlice){
-    const family=families.get(key)??{...identity,signs:new Set(),elapsedMs:0,partlyCheckedWhenPresentMs:0,spans:[]};
-    family.elapsedMs+=slice.elapsedMs;
-    if(partial)family.partlyCheckedWhenPresentMs+=slice.elapsedMs;
-    for(const sign of signs)family.signs.add(sign);
-    families.set(key,family);
-   }
-  }
-  return {status:window.status,elapsedMs:elapsedMs||null,unresolved,rows,families};
- };
- const a=read(windows.first),b=read(windows.second);
- const info=({status,elapsedMs,unresolved})=>({status,elapsedMs,unresolved});
- const side=(window,key,axis,lane)=>{
-  if(window.elapsedMs===null)return {status:window.status,elapsedMs:null,unresolvedMs:null,spans:[]};
-  const row=window[lane].get(key),elapsedMs=row?.elapsedMs??0;
-  const unresolvedMs=window.unresolved[axis]-(row?.partlyCheckedWhenPresentMs??0);
-  return {status:unresolvedMs?'partial':'checked',elapsedMs,unresolvedMs,spans:row?.spans??[]};
- };
- const compareRows=(key,axis,lane)=>{
-  const first=side(a,key,axis,lane),second=side(b,key,axis,lane);
-  // A known match already covers its slice even if a layer is missing.
-  // Only the remaining unidentified time can extend the checked duration.
-  const limits=entry=>entry.elapsedMs===null?null:{
-   observedMs:entry.elapsedMs,upperMs:entry.elapsedMs+entry.unresolvedMs,
-  };
-  const left=limits(first),right=limits(second);
-  const comparison=!left||!right?'not-comparable':
-   left.observedMs>right.upperMs?'first-longer':
-   right.observedMs>left.upperMs?'second-longer':
-   first.unresolvedMs||second.unresolvedMs?'ordering-unresolved':'equal-checked';
-  const fractions=dateRuleWindowFractions(left&&{...left,windowMs:a.elapsedMs},right&&{...right,windowMs:b.elapsedMs});
-  return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions};
- };
- const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{
-  const {axis,natal,observed,id,label}=a.rows.get(key)??b.rows.get(key);
-  return {axis,natal,observed,id,label,...compareRows(key,axis,'rows')};
- });
- const ruleFamilies=[...new Set([...a.families.keys(),...b.families.keys()])].flatMap(key=>{
-  const left=a.families.get(key),right=b.families.get(key);
-  const {axis,natal,id,label}=left??right;
-  const signs={first:[...left?.signs??[]],second:[...right?.signs??[]]};
-  if(new Set([...signs.first,...signs.second]).size<2)return [];
-  return [{axis,natal,id,label,signs,...compareRows(key,axis,'families')}];
- });
- return {first:info(a),second:info(b),rules,ruleFamilies};
 }
 
 function comparePossibleBirthBranchRules(coverage,first,second,position){
