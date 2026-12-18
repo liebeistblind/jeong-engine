@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.174.0 - Keep separately verified relationship periods and birth clocks
+
+- A long relationship comparison can now use one person’s verified Daeun together with checked Seun and Wolun. The other person’s Daeun remains unconfirmed, and this longer comparison does not include Ilun.
+- A worked example reproduces one week of the relationship comparison and opens with fictional inputs without submitting or replacing the reader’s chart.
+- Relationship, Date Selection and Naming offer the same optional Korean Manse birth reference as the Calculator. Relationship choices are independent and travel with each birth record when the charts are swapped.
+- The new controls and explanations are available in English, Korean and Japanese.
+
 ## 0.173.0 - Offer the Korean Manse birth reference and keep comparison scopes explicit
 
 - The Calculator and Timing forms offer a Korean Manse reference at 127.5°E. This is an explicit choice for Korean births, preserves historical civil clock changes, and gives precedence to a custom longitude.
