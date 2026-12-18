@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.187.0 - Put the birth chart beside the current periods
+
+- Keep the four natal columns together, with a short current Daeun, Seun, Wolun and Ilun view where space allows, or directly below when it does not.
+- Use the chart's time zone and day boundary at the moment of calculation; leave Daeun unresolved when its inputs are not known. Keep the original calendar and manual reference dates accessible separately.
+- Move supplementary chart rows and rule traces into disclosures. Correct Korean and Japanese chart terminology and localize mixed result labels, including unknown-hour candidates.
+
 ## 0.186.0 - Introduce K-Saju to English readers
 
 - Introduce Korean Saju by name on the homepage and README. Use K-Saju on entry points and simply Saju in explanations once the term is clear.

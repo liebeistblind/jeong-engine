@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chart, ilunPillarAtInstant, solarTerms} from './index.mjs';
+import {DAEUN_ELAPSED_YEAR_MS, modeledDaeunCalendarWindow} from './daeun-windows.mjs';
+import {currentCalendarPeriods} from './current-calendar-periods.mjs';
+
+const base={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'late-rat'};
+const now=Date.parse('2026-12-18T14:00:00Z');
+
+test('current periods share the exact current instant; Ilun changes at the chart-specific cutoff',()=>{
+ const result=chart({...base,daeunSex:'male'});
+ const before=currentCalendarPeriods(result,now-1);
+ const current=currentCalendarPeriods(result,now);
+ assert.equal(before.clock.date,current.clock.date);
+ assert.equal(before.clock.time,'22:59:59');
+ assert.equal(current.clock.time,'23:00:00');
+ assert.equal(current.observationUtc,'2026-12-18T14:00:00.000Z');
+ assert.equal(current.clock.offsetSeconds,32400);
+ assert.notEqual(before.ilun.pillar.pillar,current.ilun.pillar.pillar);
+ assert.deepEqual(current.ilun.pillar,ilunPillarAtInstant(now,base));
+ assert.equal(before.seun.pillar.pillar,current.seun.pillar.pillar);
+ assert.equal(before.wolun.pillar.pillar,current.wolun.pillar.pillar);
+ assert.equal(current.daeun.status,'current');
+ assert.ok(current.daeun.order>1);
+ assert.ok(Date.parse(current.daeun.startUtc)<=now&&now<Date.parse(current.daeun.endExclusiveUtc));
+
+ const other=currentCalendarPeriods(chart({...base,zone:'America/Los_Angeles'}),now);
+ assert.equal(other.clock.time,'06:00:00');
+ assert.equal(other.seun.pillar.pillar,current.seun.pillar.pillar);
+ assert.equal(other.wolun.pillar.pillar,current.wolun.pillar.pillar);
+ assert.notEqual(other.ilun.pillar.pillar,current.ilun.pillar.pillar);
+ assert.equal(other.daeun.status,'direction-not-selected');
+});
+
+test('Ipchun changes the yearly and monthly pillars at the exact instant, independently of the daily pillar',()=>{
+ const result=chart(base);
+ const at=solarTerms(2024).find(term=>term.cycleYear===2024&&term.index===0).at;
+ const before=currentCalendarPeriods(result,at-1);
+ const after=currentCalendarPeriods(result,at);
+ assert.equal(before.seun.year,2023);
+ assert.equal(before.wolun.ordinal,12);
+ assert.equal(after.seun.year,2024);
+ assert.equal(after.wolun.ordinal,1);
+ assert.equal(before.seun.endExclusiveUtc,after.seun.startUtc);
+ assert.equal(before.wolun.endExclusiveUtc,after.wolun.startUtc);
+ assert.equal(before.ilun.pillar.pillar,after.ilun.pillar.pillar);
+});
+
+test('solar and civil supported ranges are independent',()=>{
+ const result=chart(base);
+ const early=currentCalendarPeriods(result,Date.parse('1901-01-02T12:00:00Z'));
+ assert.equal(early.seun.status,'outside-supported-range');
+ assert.equal(early.wolun.status,'outside-supported-range');
+ assert.equal(early.ilun.status,'current');
+ const late=currentCalendarPeriods(result,Date.parse('2100-01-08T12:00:00Z'));
+ assert.equal(late.seun.status,'current');
+ assert.equal(late.seun.year,2099);
+ assert.equal(late.wolun.status,'current');
+ assert.deepEqual(late.ilun,{status:'outside-supported-range',pillar:null});
+});
+
+test('Daeun does not infer a direction or a birth time, and distinguishes the end of model coverage',()=>{
+ const absent=chart(base);
+ const untimed=chart({...base,birthTime:'',daeunDirection:'forward'});
+ assert.equal(currentCalendarPeriods(absent,now).daeun.status,'direction-not-selected');
+ assert.equal(currentCalendarPeriods(untimed,now).daeun.status,'birth-time-required');
+
+ // The untimed Ipchun date can give distinct birth-month anchors.
+ const unresolved=chart({...base,birthDate:'2024-02-04',birthTime:'',daeunDirection:'forward'});
+ assert.equal(unresolved.daeun.status,'chart-unresolved');
+ assert.equal(currentCalendarPeriods(unresolved,now).daeun.status,'birth-month-unresolved');
+
+ const directed=chart({...base,daeunDirection:'forward'});
+ const utc=Date.parse(directed.birthClock.utc);
+ assert.equal(currentCalendarPeriods(directed,utc-1).daeun.status,'before-birth');
+ assert.equal(currentCalendarPeriods(directed,utc).daeun.status,'before-first');
+ const order=directed.daeun.periods[0];
+ const window=modeledDaeunCalendarWindow({status:'active',order:1,startAgeYears:order.startsAtAgeYears,
+  endAgeYearsExclusive:order.startsAtAgeYears+10},utc);
+ assert.equal(currentCalendarPeriods(directed,Date.parse(window.startUtc)-1).daeun.status,'before-first');
+ assert.equal(currentCalendarPeriods(directed,Date.parse(window.startUtc)).daeun.order,1);
+ assert.equal(currentCalendarPeriods(directed,Date.parse(window.endExclusiveUtc)).daeun.order,2);
+ const outside=utc+Math.ceil((order.startsAtAgeYears+100)*DAEUN_ELAPSED_YEAR_MS)+1;
+ assert.deepEqual(currentCalendarPeriods(directed,outside).daeun,{status:'after-coverage',pillar:null});
+});
+
+test('a selected traditional sex changes the Daeun without changing current calendar pillars',()=>{
+ const male=chart({...base,daeunSex:'male'});
+ const female=chart({...base,daeunSex:'female'});
+ const a=currentCalendarPeriods(male,now), b=currentCalendarPeriods(female,now);
+ assert.notEqual(a.daeun.direction,b.daeun.direction);
+ assert.notEqual(a.daeun.pillar.pillar,b.daeun.pillar.pillar);
+ assert.deepEqual(a.seun,b.seun);
+ assert.deepEqual(a.wolun,b.wolun);
+ assert.deepEqual(a.ilun,b.ilun);
+ assert.ok(Object.isFrozen(a)&&Object.isFrozen(a.clock)&&Object.isFrozen(a.daeun.pillar));
+ assert.ok(!Object.isFrozen(male.daeun.periods[0].pillar));
+ assert.throws(()=>currentCalendarPeriods(male,now+.5), /exact UTC/);
+});

@@ -287,6 +287,142 @@ export function dateWindowBoundaryDisplay(value,language,scope){
  const levels={Seun:['세운','年運'],Wolun:['월운','月運']};
  return terms.get(name).split('|')[i]+(ja?'（':' (')+[first,second].filter(Boolean).map(x=>levels[x][i]).join(ja?'・':'·')+(ja?'）：':'): ');
 }
+
+const calculatorScopes=[
+ ['basics','#natal-basic-summary'],['candidate','#pillars'],['solar','#calendar-trace'],
+ ['ten','#ten-gods-pillars'],['spirits','#spirits-pillars'],['stages','#stages-pillars'],
+ ['hidden','#hidden-stem-visibility'],['roots','#day-stem-roots'],['hour-candidates','#birth-hour-possibilities'],['void','#void-results'],['cheonmun','#cheonmun-results'],
+ ['day-marker','#day-stem-marker-results'],['month-marker','#month-branch-marker-results'],['pair-marker','#pillar-pair-marker-results'],
+ ];
+const calculatorScopeSelector=calculatorScopes.map(([,selector])=>selector).join(',');
+const calculatorScopeById=new Map(calculatorScopes.map(([scope,selector])=>[selector.slice(1),scope]));
+export function calculatorResultDisplay(source,language,scope,monthAxis){
+ if(language!=='ko'&&language!=='ja')return null;
+ const text=normalizeSiteText(source),ja=language==='ja',i=ja?1:0;
+ const stem=v=>(ja?kanjiStems:stemNames).get(v);
+ const branch=v=>(ja?kanjiBranches:branchNames).get(v);
+ const pillar=v=>(ja?kanjiPillars:pillarNames).get(v);
+ const place=v=>{const label=positionCodes[v[0].toUpperCase()+v.slice(1).toLowerCase()]?.[i];return label?label+(ja?'柱':'주'):null;};
+ const sep=ja?'：':': ',join=ja?'・':' · ';
+ const wrap=s=>source.match(/^\s*/u)[0]+s+source.match(/\s*$/u)[0];
+ const status={
+  Match:['해당','該当'],'No match':['해당 없음','該当なし'],
+  'Comparison withheld':['판정 보류','判定保留'],
+  'Candidates disagree. Comparison withheld.':['명식 후보마다 달라 판정할 수 없습니다.','命式の候補によって異なるため判定できません。'],
+  Ambiguous:['후보가 여럿','候補が複数'],Unknown:['미상','不明'],
+  'Birth hour unknown':['생시 미상','出生時刻不明'],
+  'Not seen in known positions':['확인된 기둥에는 없음','確認できた柱にはなし'],
+ };
+ const verdict=v=>status[v]?.[i];
+ const role=v=>timingVocabulary[v]?.[i];
+ let m;
+ if(scope==='candidate'){
+  m=/^Year ([A-Z][a-z]* [A-Z][a-z]*) · Month ([A-Z][a-z]* [A-Z][a-z]*) · Day ([A-Z][a-z]* [A-Z][a-z]*)$/u.exec(text);
+  if(m&&m.slice(1).every(pillar))return wrap(['Year','Month','Day'].map((p,j)=>place(p)+sep+pillar(m[j+1])).join(join));
+  m=/^(.+) · (.+) \(([A-Za-z0-9_+\-]+(?:\/[A-Za-z0-9_+\-]+)*)\) · ((?:year|month|day)(?: and (?:year|month|day))*) can change$/u.exec(text);
+  if(m){
+   const boundary=m[1]==='Late Rat boundary'?(ja?'夜子時の始まり':'야자시가 시작되는 시각'):calendarTermLabel.get(m[1])?.[i];
+   const clock=dateWindowBoundaryDisplay(m[2],language,'clock');
+   const fields=m[4].split(' and ').map(place);
+   if(boundary&&clock&&fields.every(Boolean))return wrap(boundary+join+clock+' ('+m[3]+')'+join+fields.join(ja?'・':'·')+(ja?'が変わる場合があります。':'가 바뀔 수 있습니다.'));
+  }
+ }
+ if(scope==='solar'){
+  m=/^(.+?) \((.+?), inclusive\) to (.+?) \((.+?), exclusive\), local time in ([A-Za-z0-9_+\-]+(?:\/[A-Za-z0-9_+\-]+)*) \(shown to the second\)\.$/u.exec(text);
+  if(m){
+   const prior=calendarTermLabel.get(m[1])?.[i],next=calendarTermLabel.get(m[3])?.[i];
+   const a=dateWindowBoundaryDisplay(m[2],language,'clock'),b=dateWindowBoundaryDisplay(m[4],language,'clock');
+   if(prior&&next&&a&&b)return wrap(ja?m[5]+'の現地時刻で、'+prior+'（'+a+'）から'+next+'（'+b+'）の直前までです。':m[5]+' 현지 시각으로 '+prior+'('+a+')부터 '+next+'('+b+') 직전까지입니다.');
+  }
+ }
+ if(scope==='hour-candidates'){
+  m=/^([A-Z][a-z]* [A-Z][a-z]*) · (\d{1,2}) clock windows?$/u.exec(text);
+  if(m&&pillar(m[1])&&+m[2]>0)return wrap(pillar(m[1])+join+(ja?'時間帯'+m[2]+'件':'시간대 '+m[2]+'곳'));
+ }
+ if(scope==='roots'){
+  m=/^([A-Z][a-z]*) Day Stem \/ ([A-Z][a-z]*) Month$/u.exec(text);
+  if(m&&stem(m[1])&&branch(m[2]))return wrap((ja?'日干 ':'일간 ')+stem(m[1])+join+(ja?'月支 ':'월지 ')+branch(m[2]));
+  m=/^Principal Hidden Stem ([A-Z][a-z]*):$/u.exec(text);
+  if(m&&stem(m[1]))return wrap((ja?'月支の本気 ':'월지 본기 ')+stem(m[1])+(ja?'：':':'));
+  m=/^Root evidence: (.+)\.$/u.exec(text);
+  if(m){
+   const slots={carryover:['여기','余気'],intermediate:['중기','中気'],principal:['본기','本気']};
+   const hits=m[1].split(', ').map(row=>{
+    const x=/^([A-Z][a-z]*) \((carryover|intermediate|principal)\)$/u.exec(row);
+    return x&&stem(x[1])?stem(x[1])+'('+slots[x[2]][i]+')':null;
+   });
+   if(hits.length<=3&&hits.every(Boolean))return wrap((ja?'通根を支える蔵干：':'통근을 보는 지장간: ')+hits.join(ja?'・':', ')+(ja?'。':'.'));
+  }
+ }
+ if(scope==='basics'&&['Ambiguous','Unknown'].includes(text))return wrap(verdict(text));
+ if(scope==='hidden'){
+  if(text==='No confirmed visible match; unresolved positions remain.')return wrap(ja?'確定した天干には現れていません。まだ確定していない柱があります。':'확인된 천간에는 드러나지 않았습니다. 아직 확정되지 않은 기둥이 있습니다.');
+  m=/^Visible in ((?:Year|Month|Day|Hour)(?:, (?:Year|Month|Day|Hour))*)$/u.exec(text);
+  if(m){const cols=m[1].split(', ').map(place);return wrap(cols.join(ja?'・':'·')+(ja?'の天干に現れます':' 천간에 드러남'));}
+ }
+ if(scope==='ten'){
+  m=/^(visible|carryover|intermediate|principal) · ([A-Z][a-z]*)$/u.exec(text);
+  if(m&&stem(m[2])){
+   const slot={visible:['천간','天干'],carryover:['여기','余気'],intermediate:['중기','中気'],principal:['본기','本気']}[m[1]][i];
+   return wrap(slot+join+stem(m[2]));
+  }
+  m=/^Principal branch role: ([A-Z][a-z]*) → ([A-Z][a-z]*) →$/u.exec(text);
+  if(m&&branch(m[1])&&stem(m[2]))return wrap((ja?'地支の本気から見る通変星：':'본기의 십성: ')+branch(m[1])+' → '+stem(m[2])+' →');
+ }
+ if(scope==='spirits'){
+  if(text==='Being seen')return wrap(ja?'人目を引く':'눈에 띄는 모습');
+  m=/^Target: ([A-Z][a-z]*) · cycle position (\d{1,2})$/u.exec(text);
+  if(m&&branch(m[1])&&+m[2]>=1&&+m[2]<=12)return wrap((ja?'地支：':'지지: ')+branch(m[1])+join+(ja?'巡りの'+m[2]+'番目':'순서 '+m[2]+'번째'));
+ }
+ if(scope==='stages'){
+  m=/^Target: ([A-Z][a-z]*) · (\d{1,2}) steps from ([A-Z][a-z]*)$/u.exec(text);
+  if(m&&branch(m[1])&&branch(m[3])&&+m[2]<=11)return wrap((ja?'地支：':'지지: ')+branch(m[1])+join+branch(m[3])+(ja?'から'+m[2]+'つ目':'에서 '+m[2]+'칸'));
+ }
+ if(['void','cheonmun','day-marker','month-marker','pair-marker'].includes(scope)){
+  if(['Comparison withheld','Unknown','Birth hour unknown','Candidates disagree. Comparison withheld.'].includes(text))return wrap(verdict(text));
+  m=/^(Year|Month|Day|Hour): (Comparison withheld|Birth hour unknown|Unknown)$/u.exec(text);
+  if(m)return wrap(place(m[1])+sep+verdict(m[2]));
+  m=/^(?:(Year|Month|Day|Hour): )?([A-Z][a-z]*) · (Match|No match)$/u.exec(text);
+  if(m){
+   const sign=scope==='month-marker'?(monthAxis==='stem'?stem(m[2]):monthAxis==='branch'?branch(m[2]):null):scope==='pair-marker'?null:branch(m[2]);
+   if(sign)return wrap((m[1]?place(m[1])+sep:'')+sign+join+verdict(m[3]));
+  }
+ }
+ if(scope==='day-marker'){
+  m=/^Day stem: ([A-Z][a-z]*) · Targets: ([A-Z][a-z]*(?: \/ [A-Z][a-z]*)*)$/u.exec(text);
+  if(m&&stem(m[1])){
+   const targets=m[2].split(' / ').map(branch);
+   if(targets.every(Boolean))return wrap((ja?'日干：':'일간: ')+stem(m[1])+join+(ja?'対象の地支：':'대상 지지: ')+targets.join(ja?'・':'·'));
+  }
+  m=/^(Previous|Following) branch ([A-Z][a-z]*): (.*)$/u.exec(text);
+  if(m&&branch(m[2])){
+   const found=m[3].split(', ').map(place);
+   const info=verdict(m[3])??(found.every(Boolean)?found.join(ja?'・':'·'):null);
+   if(info)return wrap((m[1]==='Previous'?(ja?'一つ前の地支 ':'앞 지지 '):(ja?'一つ後の地支 ':'뒤 지지 '))+branch(m[2])+sep+info);
+  }
+  m=/^Geollok: ([A-Z][a-z]*) · (Four branches back|Checks its Six Harmony partner)$/u.exec(text);
+  if(m&&branch(m[1]))return wrap((ja?'建禄の地支：':'건록 지지: ')+branch(m[1])+join+(m[2]==='Four branches back'?(ja?'この地支から四つ前':'여기서 네 칸 앞'):(ja?'この地支と六合する地支を確認':'이 지지와 육합하는 지지를 확인')));
+  m=/^Eating God stem: ([A-Z][a-z]*) · Uses that stem’s fixed Geollok$/u.exec(text);
+  if(m&&stem(m[1]))return wrap((ja?'食神の天干：':'식신에 해당하는 천간: ')+stem(m[1])+join+(ja?'この天干の建禄を確認':'이 천간의 건록을 확인'));
+  m=/^Target: ([A-Z][a-z]*)$/u.exec(text);
+  if(m&&branch(m[1]))return wrap((ja?'対象の地支：':'대상 지지: ')+branch(m[1]));
+ }
+ if(scope==='month-marker'){
+  m=/^Month branch: ([A-Z][a-z]*) · Target: (Stem|Branch) ([A-Z][a-z]*)$/u.exec(text);
+  if(m&&branch(m[1])){
+   const target=m[2]==='Stem'?stem(m[3]):branch(m[3]);
+   if(target)return wrap((ja?'月支：':'월지: ')+branch(m[1])+join+(m[2]==='Stem'?(ja?'対象の天干：':'대상 천간: '):(ja?'対象の地支：':'대상 지지: '))+target);
+  }
+ }
+ if(scope==='pair-marker'){
+  m=/^Uses the ([A-Z][a-z]*) day stem for every branch\. Only Indirect Resource matches\.$/u.exec(text);
+  if(m&&stem(m[1]))return wrap(ja?'各地支の本気を日干'+stem(m[1])+'と照合し、偏印に当たる位置を示します。':'각 지지의 본기와 일간 '+stem(m[1])+'을 비교해 편인이 나오는 자리를 표시합니다.');
+  m=/^(Year|Month|Day|Hour): ([A-Z][a-z]*) · ([A-Za-z ]+) · (Match|No match)$/u.exec(text);
+  if(m&&stem(m[2])&&role(m[3]))return wrap(place(m[1])+sep+stem(m[2])+join+role(m[3])+join+verdict(m[4]));
+ }
+ return null;
+}
+
 export function nativeTraceText(source,language,route,natalAxis){
  if(language!=='ko'&&language!=='ja')return null;
  if(!['timing.html','relationship.html','calculator.html','date-selection.html'].includes(route))return null;
@@ -1257,6 +1393,18 @@ if(header){
   if(element?.matches('.daily-calendar-cell')){
    const aria=dailyCalendarAriaLabel(value,active);
    if(aria!==null)return aria;
+  }
+  if(activeToolRoute==='calculator.html'&&active!=='en'&&element&&!element.closest('[data-user-text],input,textarea')){
+   const selected=calculatorScopeById.get(element.closest(calculatorScopeSelector)?.id);
+   if(selected){
+    let monthAxis;
+    if(selected==='month-marker'){
+     const lead=element.closest('.hidden-card')?.querySelector(':scope > .marker-lens')?.firstChild;
+     monthAxis=/ · Target: (Stem|Branch) /u.exec(originals.get(lead)?.source??lead?.data??'')?.[1]?.toLowerCase();
+    }
+    const text=calculatorResultDisplay(value,active,selected,monthAxis);
+    if(text!==null)return text;
+   }
   }
   const authored=nativeText[normalizeSiteText(value)]?.[active];
   if(typeof authored==='string')return value.match(/^\s*/u)[0]+authored.trim()+(active==='ja'&&authored.endsWith('：')?'':value.match(/\s*$/u)[0]);
