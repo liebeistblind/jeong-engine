@@ -6053,6 +6053,12 @@ function showContextualRelationshipElapsed(view,zone){
  const labelForLevel=level=>shortCopy?.[level]??(level==='seun'?'Seun (annual)':'Wolun (monthly)');
  details.append(node('summary',shortCopy?.title??'Exact repeats between these observations'),
   node('p',shortCopy?.scope??'For each checked birth pair, an exact repeat can come from the year (Seun), the month (Wolun), or both. The same time counts only once for that pair. Different pairs may overlap, and these totals do not measure the relationship.','marker-lens'));
+ if(short){
+  const captions={en:'Try a worked example with overlapping daily and monthly evidence',ko:'월운과 일운이 겹치는 예제 보기',ja:'月運と日運が重なる例を見る'};
+  const practice=node('a',captions[locale],'theory-link');
+  practice.href='relationship-temperature.html#short-relationship-question';practice.lang=locale;
+  const reference=node('p');reference.append(practice);details.append(reference);
+ }
  for(const block of view.blocks)for(const row of block.rows){
   const line=node('section');line.dataset.relationshipContextElapsedRule=row.rule.id;
   const caption=node('p','Chart A '+positionName(row.aPosition)+' '+row.left+' with Chart B '+positionName(row.bPosition)+' '+row.right+': ');
@@ -8228,7 +8234,9 @@ if(toolView==='relationship'){
   try{exampleLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
   const longCopy=example.staggeredShort?{...relationshipStaggeredDecadeSolarCopy[exampleLocale],...relationshipStaggeredDecadeDailyCopy[exampleLocale]}:example.staggeredLong?relationshipStaggeredDecadeSolarCopy[exampleLocale]:example.oneDecadeLong?relationshipOneDecadeSolarCopy[exampleLocale]:null;
   const cue=node('p',longCopy?longCopy.ready+' ':relationshipPractice?
-   (example.lesson==='occupied-solar-cues'?
+   (example.lesson==='short-relationship-question'?
+    'Two fictional births and two dates loaded. Calculate both charts, then compare the two observations to follow the daily and monthly evidence. ':
+    example.lesson==='occupied-solar-cues'?
     'Two fictional births loaded. Calculate Chart A, then compare both charts to try the year and month comparison. ':
     'Two practice births loaded. Calculate Chart A, then compare both charts to open the long Daeun comparison. '):
    example.lesson==='joint-clock-cues'?
