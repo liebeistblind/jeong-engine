@@ -2671,6 +2671,12 @@ function renderOccupiedQuestionEvidence(report){
   const example=node('a','Follow a one-hour example','theory-link');example.href='wolun.html#held-question-hour';
   details.append(node('p','No verified period changed between these clocks. The report checks which roles stayed present, not when an event began.','marker-lens'),example);
  }
+ if(report.firstDaeunEntryUtc){
+  const note=node('p','Daeun evidence starts at the first modeled decade. The earlier time keeps its checked evidence, but it does not count as a Daeun non-match.','marker-lens');
+  note.dataset.firstModeledDaeunEntry=report.firstDaeunEntryUtc;
+  note.append(' ',node('span','First modeled start:'),' ');appendTime(note,report.firstDaeunEntryUtc);
+  details.append(note);
+ }
  if(report.scope==='without-ilun')
   details.append(node('p','This range is too long for the daily timeline. Only verified decade, annual and monthly evidence is shown.','marker-lens'));
  else if(report.scope==='solar-only')

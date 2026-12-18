@@ -1,6 +1,8 @@
 export const languages = Object.freeze(['en', 'ko', 'ja']);
 
 export const glossary = Object.freeze({
+  "Daeun evidence starts at the first modeled decade. The earlier time keeps its checked evidence, but it does not count as a Daeun non-match.": {ko:"대운 근거는 계산 가능한 첫 대운부터 반영합니다. 그 전 구간의 다른 근거는 유지하며, 대운 불일치로 세지 않습니다.",ja:"大運の根拠は計算できる最初の大運から反映します。それ以前の確認済みの根拠は残し、大運の不一致には数えません。"},
+  "First modeled start:": {ko:"계산 가능한 첫 대운 시작:",ja:"計算できる最初の大運の開始："},
   "Which roles stay in view under each possible Day Stem?": {ko:"가능한 일간별로 어떤 십성이 유지되나요?",ja:"日干の候補ごとに、どの通変星が続きますか？"},
   "The annual, monthly and daily pillars did not change during this checked interval. The two birth cases can still have different roles.": {ko:"확인한 구간에는 세운·월운·일운의 간지가 바뀌지 않았습니다. 그래도 일간 후보에 따라 십성이 다를 수 있습니다.",ja:"確認した時間帯では年運・月運・日運の干支は変わりませんでした。それでも日干の候補によって通変星は異なり得ます。"},
   "Support available": {ko:"받을 수 있는 지원",ja:"利用できる支援"},

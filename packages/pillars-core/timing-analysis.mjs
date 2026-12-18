@@ -857,6 +857,31 @@ function verifiedDaeunPathBetween({reading,direction},first,second){
  return {status:'checked',direction,startUtc:first.observation.utc,endUtc:second.observation.utc,boundaries,spans};
 }
 
+/** Keep the observed solar clock before the first modeled Daeun,
+ * and attach decade roles only to the independently verified later span. */
+function firstEntryDaeunTimingPath({reading,direction},first,second,solar){
+ if(!direction||solar?.status!=='checked'||first.observation.timeMode!=='entered'||second.observation.timeMode!=='entered')return null;
+ const left=first.layers.daeun,right=second.layers.daeun;
+ const edge=left.coverageEdge,window=right.observationWindow,active=right.observationPeriod;
+ if(edge?.kind!=='first-start'||left.observationPeriod?.status!=='before-first'||active?.status!=='active'||
+  active.order!==1||window?.startUtc!==edge.utc)return null;
+ const birth=Date.parse(reading.birthClock?.utc),from=Date.parse(solar.startUtc),to=Date.parse(solar.endUtc),start=Date.parse(edge.utc);
+ if(!Number.isFinite(birth)||!(from<start&&start<to&&to<Date.parse(window.endExclusiveUtc)))return null;
+ const modelAt=ms=>daeunPeriodAtAge(reading.daeun,(ms-birth)/DAEUN_ELAPSED_YEAR_MS);
+ if(modelAt(start-1).status!=='before-first'||[modelAt(start),modelAt(to-1)].some(x=>
+  x.status!=='active'||x.order!==1||x.pillar.pillar!==active.pillar.pillar))return null;
+ const {dayStem,visible,principal}=timingRoleTrace(reading,active.pillar);
+ if(!dayStem||!visible||!principal)return null;
+ const compact=x=>({id:x.id,label:x.label,stem:x.target.stem});
+ const coverage={startUtc:solar.startUtc,endUtc:solar.endUtc,boundaries:[{utc:edge.utc}],spans:[
+  {startUtc:solar.startUtc,endExclusiveUtc:edge.utc,elapsedMs:start-from,order:null,pillar:null,roles:undefined},
+  {startUtc:edge.utc,endExclusiveUtc:solar.endUtc,elapsedMs:to-start,order:1,pillar:active.pillar.pillar,
+   roles:{dayStem,visible:compact(visible),principal:compact(principal)}},
+ ]};
+ const aligned=jointLongTimingPath(coverage,solar);
+ return aligned?{...aligned,firstDaeunEntryUtc:edge.utc}:null;
+}
+
 /** Intersect verified UTC paths. A solar cutover does not create a Daeun
  * change; a decade cutover does not create a new solar period. */
 function jointLongTimingPath(daeun,solar,{includeHeld=false}={}){
@@ -1127,6 +1152,9 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const solarPathBetween=checkedSolarPathBetween(prepared,a,b);
  const ilunBetween=checkedIlunChangesBetween(prepared,a,b);
  const jointPersonalPath=jointPersonalTimingPath(daeunPathBetween,solarPathBetween,ilunBetween);
+ const firstDaeunEntryPath=firstEntryDaeunTimingPath(prepared,a,b,solarPathBetween);
+ const firstDaeunEntryDaily=firstDaeunEntryPath&&ilunBetween?.status==='checked'&&ilunBetween.occupied.dayStem?
+  alignDailyTimingPath(firstDaeunEntryPath,ilunBetween):null;
  const verifiedSolarRoles=solarPathBetween?.status==='checked'&&solarPathBetween.spans.length&&
   solarPathBetween.spans.every(span=>span.roles.seun?.dayStem&&span.roles.wolun?.dayStem);
  // The shorter question can use the verified daily series and solar roles
@@ -1146,7 +1174,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  // A long comparison cannot claim daily evidence. A separately proved long
  // path can still carry the known decade, annual and monthly role evidence.
  const longQuestionPath=ilunBetween?.reason==='span-too-long'?
-  jointLongTimingPath(daeunPathBetween,solarPathBetween,{includeHeld:true}):null;
+  (jointLongTimingPath(daeunPathBetween,solarPathBetween,{includeHeld:true})??firstDaeunEntryPath):null;
  // A skipped or unavailable decade need not hide a separately verified solar
  // path with a confirmed Day Stem. Do not fill missing role slots with zeros.
  const solarQuestionPath=!longQuestionPath&&ilunBetween?.reason==='span-too-long'&&
@@ -1155,15 +1183,17 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const occupiedLongLifeQuestions=longerQuestionPath?Object.keys(LIFE_QUESTIONS).map(id=>({
   ...occupiedLifeQuestionEvidence(longerQuestionPath,id),scope:longQuestionPath?'without-ilun':'solar-only',
   branchEvidence:occupiedQuestionBranchEvidence(longerQuestionPath,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
+  ...(longQuestionPath?.firstDaeunEntryUtc?{firstDaeunEntryUtc:longQuestionPath.firstDaeunEntryUtc}:{}),
  })):[];
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
-   ...occupiedLifeQuestionEvidence(jointPersonalPath??withoutDaeun??heldQuestions,id),
-   branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
-   ...(withoutDaeun||(heldQuestions&&!daeunPathBetween)?{scope:'without-daeun'}:{}),
-   ...(heldQuestions?{held:true}:{}),
+   ...occupiedLifeQuestionEvidence(jointPersonalPath??firstDaeunEntryDaily??withoutDaeun??heldQuestions,id),
+   branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??firstDaeunEntryDaily??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
+   ...(firstDaeunEntryDaily?{firstDaeunEntryUtc:firstDaeunEntryPath.firstDaeunEntryUtc}:
+    withoutDaeun||(heldQuestions&&!daeunPathBetween)?{scope:'without-daeun'}:{}),
+   ...(heldQuestions&&!firstDaeunEntryDaily?{held:true}:{}),
   })),
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
