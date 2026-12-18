@@ -934,9 +934,24 @@ function jointPersonalTimingPath(daeun,solar,ilun){
  return alignDailyTimingPath(longer,ilun);
 }
 
+/** A branch may be checked inside one complete Day Stem case, without
+ * becoming a globally confirmed birth sign. Never combine two birth cases. */
+function conditionalQuestionEvidence(path,id,prepared,dayStem){
+ const position=LIFE_QUESTIONS[id].anchor;
+ const known=prepared.branchAnchors.known;
+ const global=occupiedQuestionBranchEvidence(path,position,known);
+ const base={...occupiedLifeQuestionEvidence(path,id),conditionalBranchEvidence:true};
+ if(position!=='day'||global?.status!=='anchor-unconfirmed')return {...base,branchEvidence:global};
+ const charts=(prepared.getCandidates()??[]).filter(row=>row.day?.stem===dayStem);
+ const sign=charts[0]?.[position]?.branch;
+ if(!sign||!charts.every(row=>row[position]?.branch===sign))return {...base,branchEvidence:global};
+ return {...base,conditionalBranchAnchor:true,
+  branchEvidence:occupiedQuestionBranchEvidence(path,position,[{position,sign}])};
+}
+
 /** Observe the same annual, monthly and daily clock under each feasible
  * natal Day Stem. No case is chosen, counted as more likely, or given Daeun. */
-function conditionalShortTimingPath(solar,ilun,knownBranches){
+function conditionalShortTimingPath(solar,ilun,prepared){
  if(solar?.status!=='checked'||ilun?.status!=='checked'||
     ilun.occupied.roleStatus!=='ambiguous-day-stem'||!ilun.occupied.conditionalRoles?.length)return null;
  const held=solar.events.length===0&&ilun.events.length===0;
@@ -962,10 +977,7 @@ function conditionalShortTimingPath(solar,ilun,knownBranches){
      frame.spans.some(row=>Object.values(row.roles).some(roles=>!roles.visible||!roles.principal)))return null;
   const path=alignDailyTimingPath(frame,daily);
   if(!path)return null;
-  alternatives.push({dayStem,spans:path.spans,questions:Object.keys(LIFE_QUESTIONS).map(id=>({
-   ...occupiedLifeQuestionEvidence(path,id),conditionalBranchEvidence:true,
-   branchEvidence:occupiedQuestionBranchEvidence(path,LIFE_QUESTIONS[id].anchor,knownBranches),
-  }))});
+  alternatives.push({dayStem,spans:path.spans,questions:Object.keys(LIFE_QUESTIONS).map(id=>conditionalQuestionEvidence(path,id,prepared,dayStem))});
  }
  return {startUtc:solar.startUtc,endUtc:solar.endUtc,scope:'without-daeun',alternatives,...(held?{held:true}:{})};
 }
@@ -997,10 +1009,7 @@ function conditionalLongSolarTimingPath(solar,ilun,prepared){
   });
   if(spans.some(r=>Object.values(r.roles).some(v=>!v.visible||!v.principal)))return null;
   const path={startUtc:solar.startUtc,endUtc:solar.endUtc,spans};
-  alternatives.push({dayStem,spans,questions:Object.keys(LIFE_QUESTIONS).map(id=>({
-   ...occupiedLifeQuestionEvidence(path,id),conditionalBranchEvidence:true,
-   branchEvidence:occupiedQuestionBranchEvidence(path,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
-  }))});
+  alternatives.push({dayStem,spans,questions:Object.keys(LIFE_QUESTIONS).map(id=>conditionalQuestionEvidence(path,id,prepared,dayStem))});
  }
  return {startUtc:solar.startUtc,endUtc:solar.endUtc,scope:'solar-only',alternatives};
 }
@@ -1205,7 +1214,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
-  ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared.branchAnchors.known),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
+  ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
    ...occupiedLifeQuestionEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,id),
    branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
    ...(daeunCoverageEdgeDaily?daeunCoverageEdgePath.coverageMetadata:

@@ -2579,13 +2579,18 @@ function renderQuestionBranchOverlap(report){
  if(branch.status==='anchor-unconfirmed')return node('p',
   'This question uses the birth '+positionName(branch.position)+' branch. It is not confirmed, so the branch comparison is withheld. The checked role evidence stays above.','marker-lens');
  const factors=questionBranchFactorChoices(report.id);
+ const locale=relationshipScaleLocale(get('timing-locale')?.value);
+ if(!branch.choices.length&&report.conditionalBranchAnchor){
+  const note=node('p','No named branch rule matched the checked signs in this Day Stem case. The birth branch and birth time are still unconfirmed.','marker-lens');
+  note.dataset.conditionalBranchNone=branch.natal;
+  return note;
+ }
  if(!branch.choices.length||!factors.length)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.questionBranchOverlap='';
  panel.append(node('summary','When do a branch rule and a role factor overlap?'),
   node('p','Compare the birth '+positionName(branch.position)+' branch '+branch.natal+' with a specific period sign and rule. A matching rule and a Ten Gods factor may come from the same period or from different periods. Neither causes the other.','marker-lens'));
  panel.append(node('p','Choose any factor for the question. No match in the checked evidence differs from a result that cannot be confirmed.','marker-lens'));
  const conditional=report.conditionalBranchEvidence;
- const locale=relationshipScaleLocale(get('timing-locale')?.value);
  const copy={
   en:['The birth branch for this question is confirmed independently of the possible Day Stem. The role factor in this row still belongs only to the displayed birth case.','Annual, monthly and daily only','Annual and monthly only'],
   ko:['이 질문에서 사용하는 출생 지지는 일간 후보와 별개로 확인됐습니다. 이 행의 십성 근거는 표시된 일간 후보에만 해당합니다.','세운·월운·일운만','세운·월운만'],
@@ -2593,7 +2598,10 @@ function renderQuestionBranchOverlap(report){
  }[locale];
  if(conditional){
   panel.dataset.conditionalBranchOverlap=branch.natal;
-  const basis=node('p',copy[0],'marker-lens');basis.lang=locale;panel.append(basis);
+  const basis=report.conditionalBranchAnchor?
+   'This birth branch and role factor apply only to the displayed Day Stem case. Neither the branch nor the birth time is confirmed.':
+   'The birth branch for this question is confirmed independently of the possible Day Stem. The role factor in this row still belongs only to the displayed birth case.';
+  panel.append(node('p',basis,'marker-lens'));
  }
  const factor=node('select');factor.setAttribute('aria-label','Role factor to compare with a branch rule');
  const relation=node('select');relation.setAttribute('aria-label','Branch rule to compare with a role factor');
