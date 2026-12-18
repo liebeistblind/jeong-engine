@@ -2,7 +2,7 @@ import {longConditionalSolarCopy} from './long-conditional-solar-copy.mjs';
 import {resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
-import {relationshipOneDecadeSolarCopy} from './relationship-one-decade-solar-copy.mjs';
+import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
@@ -5817,8 +5817,10 @@ function showRelationshipOneDecade(view,zone){
 }
 
 function showRelationshipOneDecadeSolar(view,zone){
- if(view?.scope!=='one-decade-with-solar-periods'||!view.spans.length)return null;
- const panel=node('details',null,'tg-trace');panel.dataset.relationshipOneDecadeSolar='';
+ const staggered=view?.scope==='staggered-decades-with-solar-periods';
+ if((!staggered&&view?.scope!=='one-decade-with-solar-periods')||!view.spans.length)return null;
+ const panel=node('details',null,'tg-trace');
+ if(staggered)panel.dataset.relationshipStaggeredDecadeSolar='';else panel.dataset.relationshipOneDecadeSolar='';
  const practice=node('a',null,'theory-link');practice.href='relationship.html?example=relationship-one-decade-long#relationship-panel';
  practice.target='_blank';practice.rel='noopener';
  const title=node('summary'),scope=node('p',null,'marker-lens'),label=node('label'),caption=node('span'),select=node('select');
@@ -5828,7 +5830,8 @@ function showRelationshipOneDecadeSolar(view,zone){
   const option=node('option',['English','한국어','日本語'][i]);option.value=id;option.lang=id;select.append(option);
  }
  const render=()=>{
-  const copy=relationshipOneDecadeSolarCopy[locale];
+  const base=relationshipOneDecadeSolarCopy[locale];
+  const copy=staggered?{...base,...relationshipStaggeredDecadeSolarCopy[locale]}:base;
   title.textContent=copy.title;scope.textContent=copy.scope;caption.textContent=copy.language;practice.textContent=copy.practice;select.value=locale;panel.lang=locale;
   result.replaceChildren();
   const totals=node('ul'),intervals=node('ol');
@@ -5857,7 +5860,7 @@ function showRelationshipOneDecadeSolar(view,zone){
   render();
  });
  label.append(caption,' ',select);
- panel.append(title,scope,label,result,practice);render();return panel;
+ panel.append(title,scope,label,result);if(!staggered)panel.append(practice);render();return panel;
 }
 
 function showRelationshipJointPeriods(view,zone,includeDaily=false){
@@ -6161,6 +6164,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const independent=showRelationshipOneDecade(view.singleDecadeDailyEvidence,view.before.zone)??
     showRelationshipOneDecadeSolar(view.singleDecadeSolarEvidence,view.before.zone);
    if(independent)results.append(independent);
+   const staggered=showRelationshipOneDecadeSolar(view.staggeredDecadeSolarEvidence,view.before.zone);
+   if(staggered)results.append(staggered);
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone);
    if(contextual)results.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
