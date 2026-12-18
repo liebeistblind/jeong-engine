@@ -7452,11 +7452,31 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  const time=node('input');time.type='time';time.name='time';
  const zone=relationshipForm.elements.zone.cloneNode(true);zone.removeAttribute('id');zone.value=birthA.zone;zone.name='zone';
  const fold=node('select');fold.name='fold';
- for(const [value,label] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
-  const item=node('option',label);item.value=value;fold.append(item);
+ const foldCopy={
+  en:{label:'Repeated observation time',ask:'Choose an occurrence',earlier:'Earlier occurrence',later:'Later occurrence'},
+  ko:{label:'중복 시각',ask:'순서 선택',earlier:'앞선 시각',later:'뒤의 시각'},
+  ja:{label:'二度あった時刻',ask:'どちらかを選ぶ',earlier:'早い方',later:'遅い方'},
+ };
+ const localFold=(tag,key)=>dateWindowText(tag,l=>foldCopy[l][key]);
+ for(const [value,key] of [['','ask'],['earlier','earlier'],['later','later']]){
+  const item=localFold('option',key);item.value=value;fold.append(item);
  }
- for(const [title,field] of [['Confirmed cue',cue],['Observation date',date],['Observation time (local noon if blank)',time],['Shared time zone',zone],['Repeated time',fold]]){
-  const label=node('label',title);label.append(field);form.append(label);
+ for(const [title,field] of [
+  [{en:'Confirmed rule',ko:'확인된 규칙',ja:'確認済みの規則'},cue],
+  [{en:'Observation date',ko:'비교 날짜',ja:'比較日'},date],
+  [{en:'Time (noon if blank)',ko:'비교 시각 (기본: 정오)',ja:'比較時刻（未入力は正午）'},time],
+  [{en:'Shared time zone',ko:'공통 시간대',ja:'共通の時間帯'},zone],
+ ]){
+  const label=node('label');label.append(dateWindowText('span',l=>title[l]),field);form.append(label);
+ }
+ const foldLabel=node('label');foldLabel.append(localFold('span','label'),fold);form.append(foldLabel);
+ function clockOptions(){
+  let options=null;
+  if(date.value)try{options=utcOptions(date.value,time.value||'12:00',zone.value);}catch{}
+  const repeated=!!options&&options.length>1;
+  foldLabel.hidden=!repeated;fold.disabled=!repeated;
+  repeatOffsetNote(fold,options,zone.value);
+  return options;
  }
  const directionFields=node('details',null,'tg-trace');
  directionFields.append(node('summary','Add each person’s Daeun (optional)'));
@@ -7501,22 +7521,34 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  const submit=node('button','Check this date');submit.type='submit';form.append(submit);
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');
- scope.append(form,status,results);
- form.addEventListener('input',()=>{
-  status.textContent='';results.replaceChildren();
+ scope.append(form,status,results);clockOptions();
+ function statusWith(message){
+  status.replaceChildren(message);
+  if(results.childElementCount)status.append(' ',timingSettingsText('span','stale'));
+ }
+ form.addEventListener('input',event=>{
+  if([date,time,zone].includes(event.target)){fold.value='';clockOptions();}
+  status.replaceChildren(...(results.childElementCount?[timingSettingsText('span','stale')]:[]));
   if(practice){practice=null;relationshipPractice=null;}
  });
  form.addEventListener('submit',event=>{
-  event.preventDefault();results.replaceChildren();status.textContent='';
+  event.preventDefault();
   const picked=cues[Number(cue.value)];if(!picked)return;
+  const options=clockOptions();
+  if(!options){statusWith(timingSettingsText('span','date'));date.focus();return;}
+  if(!options.length){statusWith(timingSettingsText('span','gap'));time.focus();return;}
+  if(options.length>1&&!fold.value){statusWith(timingSettingsText('span','repeat'));fold.focus();return;}
   try{
    const daeunDirections=directions.a.value||directions.b.value?{a:directions.a.value,b:directions.b.value}:undefined;
    const observation={date:date.value,time:time.value,zone:zone.value,fold:fold.value};
    const sourceA=directions.a.value==='birth-rule'?{...birthA,daeunSex:sexRules.a.value}:birthA;
    const sourceB=directions.b.value==='birth-rule'?{...birthB,daeunSex:sexRules.b.value}:birthB;
    const result=relationshipTimingContext(sourceA,sourceB,{...picked,daeunDirections,observation});
-   if(result.status!=='compared'){status.textContent='This cue does not have two confirmed birth signs.';return;}
-   status.textContent='One observation in '+result.observation.zone+' using the midnight day boundary.';
+   if(result.status!=='compared'){
+    statusWith(dateWindowText('span',l=>({en:'This cue does not have two confirmed birth signs.',ko:'이 관계를 확인하려면 두 출생 명식의 해당 글자가 모두 확정되어야 합니다.',ja:'この関係を確認するには、両方の命式で該当する干支が確定している必要があります。'})[l]));
+    return;
+   }
+   const pending=document.createDocumentFragment();
    const descriptions={'same-sign-and-rule':'The period repeats the other person’s sign and the selected rule.',
     'same-rule-different-sign':'The selected rule recurs with a different sign.',
     'different-rule':'A different traditional rule matches here.',
@@ -7566,11 +7598,14 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
      card.append(note);
     }
     }
-    results.append(card);
+    pending.append(card);
    }
-   const pairedRoles=showRelationshipObservedRolesBetweenPeople(result.roleBetweenPeople);if(pairedRoles)results.append(pairedRoles);
-   results.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice,contextLens));
-  }catch(error){status.textContent=error.message;}
+   const pairedRoles=showRelationshipObservedRolesBetweenPeople(result.roleBetweenPeople);if(pairedRoles)pending.append(pairedRoles);
+   pending.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice,contextLens));
+   results.replaceChildren(pending);
+   results.dataset.relationshipObservationUtc=result.observation.utc;
+   status.textContent='One observation in '+result.observation.zone+' using the midnight day boundary.';
+  }catch(error){statusWith(node('span',error.message));}
  });
  return scope;
 }
