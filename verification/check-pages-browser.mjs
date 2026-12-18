@@ -341,6 +341,42 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Calculator: verified skipped birth time and explicit second occurrence in three languages.');
+ for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width:390,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   await p.locator('#calendar-overview').waitFor();
+   const zone=p.locator('#birth-time-zone');await zone.selectOption('America/New_York');
+   const trigger=p.locator('.chart-settings-open'),dialog=p.locator('#chart-settings'),apply=dialog.locator('.chart-settings-apply');
+   const d=dialog.locator('[name=ilunDate]'),t=dialog.locator('[name=ilunTime]'),fold=dialog.locator('[name=ilunFold]');
+   const section=dialog.locator('#ilun-options'),overview=p.locator('#calendar-overview');
+   await trigger.click();if(!await section.evaluate(e=>e.open))await section.locator('summary').first().click();
+   await d.fill('2024-11-03');await t.fill('01:30');await apply.click();
+   assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   await fold.selectOption('later');await apply.click();await dialog.waitFor({state:'hidden'});
+   const original=await overview.innerText();
+   await trigger.click();assert.equal(await fold.inputValue(),'later');
+   await d.fill('2025-11-02');assert.equal(await fold.inputValue(),'');
+   await apply.click();assert.ok(await dialog.isVisible());
+   assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await overview.innerText(),original);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   assert.equal(await d.inputValue(),'2024-11-03');assert.equal(await fold.inputValue(),'later');
+   assert.equal(await overview.innerText(),original);
+   await trigger.click();await t.fill('01:35');assert.equal(await fold.inputValue(),'');
+   await dialog.locator('.chart-settings-cancel').click();await dialog.waitFor({state:'hidden'});
+   assert.equal(await t.inputValue(),'01:30');assert.equal(await fold.inputValue(),'later');
+   await zone.selectOption('America/Toronto');assert.equal(await fold.inputValue(),'');
+   await p.locator('#chart-form button[type=submit]').click();
+   await dialog.waitFor();assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await overview.innerText(),original);
+   await fold.selectOption('earlier');await apply.click();await dialog.waitFor({state:'hidden'});
+   assert.equal(await fold.inputValue(),'earlier');
+  }finally{await ctx.close();}
+ }
+ console.log('Calculator: changing the daily date, time or zone clears only the prior clock occurrence; Cancel/Escape restores the applied draft.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{

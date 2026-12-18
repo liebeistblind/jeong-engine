@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.220.0
+
+- Clear the chosen occurrence when the calculator’s daily observation date, time or zone changes. Ask again when the new time occurs twice, without erasing the chart.
+- Cancel restores the entire prior observation, including the previously selected occurrence.
+
 ## 0.219.0
 
 - Group optional date review controls for schedule, availability and chart comparison in one settings dialog. Keep the date range, start time and zone on the main form.

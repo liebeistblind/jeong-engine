@@ -9860,6 +9860,15 @@ function mountChartSettings(){
  const apply=dateWindowText('button',l=>copy[l].apply,'chart-settings-apply');apply.type='button';
  end.append(cancel,apply);dialog.append(header,contents,end);advanced.replaceWith(actions,dialog);
  let saved=null,errorField=null,errorNode=null,oldDescription=null;
+ const dailyClockKey=()=>JSON.stringify([form.elements.ilunDate.value,form.elements.ilunTime.value,form.elements.zone.value]);
+ let dailyClock=dailyClockKey();
+ function syncDailyClockChoice(){
+  const next=dailyClockKey();
+  if(next===dailyClock)return;
+  dailyClock=next;
+  form.elements.ilunFold.value='';
+  repeatOffsetNote(form.elements.ilunFold,null,null);
+ }
  const errors={
   longitude:{en:'Enter longitude from −180 to 180, in decimal degrees.',ko:'경도를 -180도부터 180도 사이의 숫자로 입력하세요.',ja:'経度は −180〜180 の十進度で入力してください。'},
   year:{en:'Enter a four-digit year from 1901 through 2099.',ko:'연도를 1901년부터 2099년 사이의 네 자리 숫자로 입력하세요.',ja:'年は1901〜2099の4桁で入力してください。'},
@@ -9921,11 +9930,13 @@ function mountChartSettings(){
   clearError();
   const before=saved;saved=null;
   if(!accept)fields.forEach((e,n)=>{if(e.type==='checkbox')e.checked=before[n];else e.value=before[n];});
+  dailyClock=dailyClockKey();
   badgePaint();
   if(dialog.open)dialog.close();
   trigger.focus({preventScroll:true});
  };
  const show=()=>{if(!dialog.open){
+  syncDailyClockChoice();
   saved=fields.map(fieldValue);
   const clock=recordedBirthClockOptions();
   repeatOffsetNote(form.elements.fold,clock?.options,clock?.zone);
@@ -9936,7 +9947,10 @@ function mountChartSettings(){
  // Draft changes must not invalidate the currently shown analysis.
  for(const event of ['input','change'])dialog.addEventListener(event,e=>{
   if(e.target===errorField)clearError();
-  if(['ilunDate','ilunTime'].includes(e.target.name))repeatOffsetNote(form.elements.ilunFold,null,null);
+  if(['ilunDate','ilunTime'].includes(e.target.name)){
+   if(errorField===form.elements.ilunFold)clearError();
+   syncDailyClockChoice();
+  }
   e.stopPropagation();
  });
  dialog.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();apply.click();}});
@@ -9951,10 +9965,23 @@ function mountChartSettings(){
  // before hiding the dialog, rather than leaving a stale value for a tick.
  dialog.addEventListener('cancel',e=>{e.preventDefault();settle(false);});
  dialog.addEventListener('close',()=>{if(!dialog.open)settle(false);});
- form.addEventListener('input',badgePaint);
- form.addEventListener('change',badgePaint);
- form.addEventListener('submit',badgePaint);
- return {revealBirthFold(){show();invalid(form.elements.fold,'birthRepeat');}};
+ const syncBadge=()=>{syncDailyClockChoice();badgePaint();};
+ form.addEventListener('input',syncBadge);
+ form.addEventListener('change',syncBadge);
+ form.addEventListener('submit',syncBadge);
+ return {
+  revealBirthFold(){show();invalid(form.elements.fold,'birthRepeat');},
+  guardDailyClock(){
+   const {ilunDate,ilunTime,ilunFold,zone}=form.elements;
+   if(!ilunDate.value)return true;
+   let candidates;try{candidates=utcOptions(ilunDate.value,ilunTime.value||'12:00',zone.value);}catch{return true;}
+   if(!candidates.length){show();return invalid(ilunTime,'gap');}
+   if(candidates.length>1&&!ilunFold.value){
+    show();repeatOffsetNote(ilunFold,candidates,zone.value);return invalid(ilunFold,'repeat');
+   }
+   return true;
+  },
+ };
 }
 
 function syncCalendarInput(){
@@ -10151,6 +10178,7 @@ form.addEventListener('submit',event=>{
   if(clockIssue==='birthRepeat'&&focus.closest('details'))focus.closest('details').open=true;
   focus.focus();return;
  }
+ if(chartSettings&&!chartSettings.guardDailyClock())return;
  update();
  if(toolView==='date-selection'){
   dateChartNeedsUpdate=!dailyCalendarContext?.chartInput&&!!get('birth-date').value.trim();
