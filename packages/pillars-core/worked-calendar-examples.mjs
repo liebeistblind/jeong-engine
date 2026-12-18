@@ -198,7 +198,10 @@ const possibleHourWindowShares=Object.freeze({
 const possibleDayWindowShares=Object.freeze({...possibleHourWindowShares,
  start:'2024-11-02',end:'2024-11-14',position:'day',lesson:'possible-day-window-shares',
 });
-const dateExamples=new Map([['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
+const partialDayWindow=Object.freeze({...possibleDayWindowShares,
+ start:'2024-03-08',end:'2024-03-10',time:'00:30',windowEnd:'02:30',endDayOffset:0,lesson:'one-unresolved-booking-window',
+});
+const dateExamples=new Map([['date-selection-missing-window-finish',partialDayWindow],['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
  ['date-selection-repeated-both',dateRepeatBoth],['date-selection-seoul-minimum',dateSeoulMinimum]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */

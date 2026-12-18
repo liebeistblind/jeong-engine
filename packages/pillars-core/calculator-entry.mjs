@@ -7456,8 +7456,9 @@ function showPossibleBranchWindowEvidence(view, position){
   if(list.childElementCount)group.append(list);
   panel.append(group);
  }
- const link=node('a',position==='hour'?'Try two windows with an unknown birth hour':'Try an evening window with two possible birth branches','theory-link');
- link.href='date-review-guide.html#possible-birth-'+position+'-window';panel.append(link);
+ const link=node('a',partial?copy.partialGuide:position==='hour'?'Try two windows with an unknown birth hour':'Try an evening window with two possible birth branches','theory-link');
+ link.href=partial?'date-review-guide.html#one-unresolved-booking-window':'date-review-guide.html#possible-birth-'+position+'-window';
+ if(partial)link.lang=birthClockLocale;panel.append(link);
  return panel;
 }
 
@@ -8096,7 +8097,8 @@ if(toolView==='date-selection'){
   const plan=dateReviewForm.elements;
   plan.start.value=example.start;plan.end.value=example.end;
   plan.time.value=example.time;plan.zone.value=example.observationZone??example.zone;
-  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares');
+  const partialWindowExample=example.lesson==='one-unresolved-booking-window';
+  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample);
   if(pairedShareExample){
    plan.windowEnd.value=example.windowEnd;plan.endDayOffset.value=String(example.endDayOffset);
    plan.position.value=example.position;get('date-position-options').open=true;
@@ -8111,7 +8113,7 @@ if(toolView==='date-selection'){
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
   let exampleLocale='en';
   try{exampleLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
-  const cue=node('p',pairedShareExample?pairedDateWindowShareCopy[exampleLocale].ready+' ':uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
+  const cue=node('p',pairedShareExample?pairedDateWindowShareCopy[exampleLocale][partialWindowExample?'partialReady':'ready']+' ':uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
    uncertainBirthDay?'Practice birth and dates are filled in, with the birth time explicitly unknown. Add the birth chart, then review the dates and compare the checked rules. ':
    seoulMinimum?'Seoul practice window loaded without a birth chart. Review candidate dates to see which possible interval meets 30 minutes. Neither clock is selected. ':
    repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
