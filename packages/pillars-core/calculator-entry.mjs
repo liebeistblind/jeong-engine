@@ -9533,17 +9533,26 @@ function mountChartSettings(){
  const cancel=dateWindowText('button',l=>copy[l].cancel,'chart-settings-cancel');cancel.type='button';
  const apply=dateWindowText('button',l=>copy[l].apply,'chart-settings-apply');apply.type='button';
  end.append(cancel,apply);dialog.append(header,contents,end);advanced.replaceWith(actions,dialog);
- let saved=[],accepted=false;
- const save=()=>{saved=fields.map(fieldValue);accepted=false;};
- const restore=()=>{fields.forEach((e,n)=>{if(e.type==='checkbox')e.checked=saved[n];else e.value=saved[n];});};
- trigger.addEventListener('click',()=>{save();dialog.showModal();});
+ let saved=null;
+ const settle=accept=>{
+  if(!saved)return;
+  const before=saved;saved=null;
+  if(!accept)fields.forEach((e,n)=>{if(e.type==='checkbox')e.checked=before[n];else e.value=before[n];});
+  badgePaint();
+  if(dialog.open)dialog.close();
+  trigger.focus({preventScroll:true});
+ };
+ trigger.addEventListener('click',()=>{saved=fields.map(fieldValue);dialog.showModal();});
  // Draft changes must not invalidate the currently shown analysis.
  for(const event of ['input','change'])dialog.addEventListener(event,e=>e.stopPropagation());
  dialog.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();apply.click();}});
- cancel.addEventListener('click',()=>dialog.close());
- apply.addEventListener('click',()=>{accepted=true;dialog.close();if(form.reportValidity())form.requestSubmit();});
- dialog.addEventListener('click',e=>{if(e.target.closest('#use-today-ilun')){accepted=true;dialog.close();}},true);
- dialog.addEventListener('close',()=>{if(!accepted)restore();badgePaint();if(!accepted)trigger.focus();});
+ cancel.addEventListener('click',()=>settle(false));
+ apply.addEventListener('click',()=>{settle(true);if(form.reportValidity())form.requestSubmit();});
+ dialog.addEventListener('click',e=>{if(e.target.closest('#use-today-ilun'))settle(true);},true);
+ // The Escape event precedes the scheduled close event. Restore the draft
+ // before hiding the dialog, rather than leaving a stale value for a tick.
+ dialog.addEventListener('cancel',e=>{e.preventDefault();settle(false);});
+ dialog.addEventListener('close',()=>{if(!dialog.open)settle(false);});
  form.addEventListener('change',badgePaint);
  form.addEventListener('submit',badgePaint);
 }

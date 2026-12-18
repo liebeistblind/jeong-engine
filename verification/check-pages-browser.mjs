@@ -237,6 +237,11 @@ try{
    await settings.locator('[name=birthLongitude]').fill('-74');
    await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
    assert.equal(await settings.locator('[name=birthLongitude]').inputValue(),'-74');
+   await trigger.click();
+   await settings.locator('[name=birthLongitude]').fill('-72');
+   await settings.locator('.chart-settings-cancel').click();await settings.waitFor({state:'hidden'});
+   assert.equal(await settings.locator('[name=birthLongitude]').inputValue(),'-74');
+   assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
    assert.ok(await trigger.locator('.chart-settings-count').isVisible());
    assert.deepEqual(await dimensions(),original,width+' '+lang+' optional settings shifted the basic fields');
    const spill=await page.evaluate(()=>[...document.querySelectorAll('main *')].flatMap(e=>{
