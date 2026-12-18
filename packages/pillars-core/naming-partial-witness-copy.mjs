@@ -2,7 +2,7 @@ export const namingPartialWitnessCopy=Object.freeze({
  "en": {
   "title": "One known sound does not establish a pair",
   "language": "Language for this breakdown",
-  "scope": "Only this breakdown changes language here. The choice is saved for the other translated tools. A missing phase does not imply a match or a name rating.",
+  "scope": "Changing language here updates this breakdown and the phonetic input instructions. The choice is saved for the other translated tools. A missing phase does not imply a match or a name rating.",
   "first": "First pronunciation",
   "other": "Other pronunciation",
   "left": "Earlier sound",
@@ -21,7 +21,7 @@ export const namingPartialWitnessCopy=Object.freeze({
  "ko": {
   "title": "한쪽 소리를 알아도 두 소리의 흐름은 확정할 수 없어요",
   "language": "이 항목의 표시 언어",
-  "scope": "이 페이지에서는 이 항목만 번역됩니다. 선택한 언어는 다른 번역 도구에도 저장됩니다. 오행을 모른다는 것은 일치하거나 이름이 좋고 나쁘다는 뜻이 아닙니다.",
+  "scope": "여기서 언어를 바꾸면 이 항목과 발음 입력 안내에 적용됩니다. 선택은 다른 번역 도구에도 저장됩니다. 오행을 모른다는 것이 일치하거나 이름을 평가한다는 뜻은 아닙니다.",
   "first": "첫 번째 발음",
   "other": "다른 발음",
   "left": "앞 소리",
@@ -40,7 +40,7 @@ export const namingPartialWitnessCopy=Object.freeze({
  "ja": {
   "title": "片方の音が分かっても、二音の関係は確定できません",
   "language": "この内訳の表示言語",
-  "scope": "このページではこの内訳だけが翻訳されます。選択した言語は他の翻訳対応ツールにも保存されます。五行が不明でも、一致や名前の良し悪しを意味しません。",
+  "scope": "ここで言語を変更すると、この内訳と発音の入力案内に反映されます。選択は他の翻訳対応ツールにも保存されます。五行が不明でも、一致や名前の評価を意味するわけではありません。",
   "first": "最初の発音",
   "other": "別の発音",
   "left": "前の音",

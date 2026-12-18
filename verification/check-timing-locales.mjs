@@ -4,6 +4,7 @@ import { glossary, languages } from '../docs/timing-locale-catalog.mjs';
 
 import { relationshipScaleCopy } from '../packages/pillars-core/relationship-scale-copy.mjs';
 import { dateWindowShareCopy } from '../packages/pillars-core/date-window-share-copy.mjs';
+import { namingPhoneticHelpCopy } from '../packages/pillars-core/naming-phonetic-help-copy.mjs';
 import { namingPartialWitnessCopy } from '../packages/pillars-core/naming-partial-witness-copy.mjs';
 
 assert.deepEqual(languages, ['en', 'ko', 'ja']);
@@ -41,6 +42,7 @@ for (const [surface, catalog] of [
   ['Relationship overlap', relationshipScaleCopy],
   ['Date Selection window share', dateWindowShareCopy],
   ['Naming pronunciation', namingPartialWitnessCopy],
+  ['Naming phonetics input instructions', namingPhoneticHelpCopy],
 ]) {
   assert.deepEqual(Object.keys(catalog), languages, surface);
   const keys = Object.keys(catalog.en).sort();

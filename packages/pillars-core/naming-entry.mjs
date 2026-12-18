@@ -1,4 +1,5 @@
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleLocale} from './relationship-scale-copy.mjs';
+import {namingPhoneticHelpCopy} from './naming-phonetic-help-copy.mjs';
 import {namingPartialWitnessCopy} from './naming-partial-witness-copy.mjs';
 import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets,summarizeNamingSequence,namingFlowDirections} from './naming-review.mjs';
 import {namingSoundChoices} from './naming-sound-choices.mjs';
@@ -195,9 +196,19 @@ function action(text){const button=el('button',text);button.type='button';return
 function details(text){
  const node=el('details');node.className='tg-trace';node.append(el('summary',text));return node;
 }
+function savedNamingLocale(){
+ try{return relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{return 'en';}
+}
+function renderNamingPhoneticHints(locale){
+ for(const hint of document.querySelectorAll('[data-naming-phonetic-format]')){
+  hint.lang=locale;hint.textContent=namingPhoneticHelpCopy[locale].format;
+ }
+}
 for(const [key,title] of [['given','Given name'],['family','family name'],['additional','additional name']]){
  const part=el('fieldset');part.className='naming-part';part.append(el('legend',title[0].toUpperCase()+title.slice(1)));
  const advanced=details('Enter phonetics or compare pronunciations');
+ const format=el('p');format.id=key+'-sound-format';format.dataset.namingPhoneticFormat='';
+ advanced.append(format);
  const meaningFields=details('Add a meaning (optional)');
  const meaningHint=el('small','Use a starting example or write your own. This uses your association, not a claim about the name’s origin.');
  meaningHint.id=key+'-meaning-hint';
@@ -218,7 +229,7 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  for(const [id,text,hint] of [['name','Name','Name as written'],['sounds','First sounds in phonetic notation','m n'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
   const input=el('input');input.name=key+'-'+id;input.placeholder=hint;input.maxLength=80;
   const help=id==='sounds'?source:id==='other'?alternate:null;
-  if(help)input.setAttribute('aria-describedby','naming-sound-format '+help.id);
+  if(help)input.setAttribute('aria-describedby',format.id+' '+help.id);
   (id==='name'?part:id==='meaning'?meaningFields:advanced).append(label(text,input));
   if(help)advanced.append(help);
  }
@@ -267,8 +278,9 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
 const human=value=>value?.replaceAll('-',' ')??'unresolved';
 const soundGuide=el('details');soundGuide.id='naming-sound-guide';soundGuide.className='tg-trace';
 soundGuide.append(el('summary','Which sounds can this test version read?'),
- el('p','An onset is the first consonant sound of a syllable, not its first written letter. For example, the sound /m/ at the start of “map” is written m here.'),
+ el('p'),
  el('p','The symbolic phase assignments below belong to this experiment. Sounds outside the list are shown without a phase.'));
+soundGuide.querySelector('p').dataset.namingPhoneticFormat='';
 const dictionary=el('dl');dictionary.className='birth-date-pair';
 for(const {phase,symbols} of supportedNamingOnsets()){
  const row=el('dd',symbols.join(', '));row.dataset.namingOnsetPhase=phase;
@@ -307,6 +319,7 @@ practice.addEventListener('click',()=>{
  status.textContent='Practice inputs loaded. The example labels are fictional; the sounds and meanings are chosen separately.';
 });
 soundGuide.append(dictionary,practice);result.before(soundGuide);
+renderNamingPhoneticHints(savedNamingLocale());
 function clearNamingProblem(field){
  field.removeAttribute('aria-invalid');field.removeAttribute('aria-errormessage');
 }
@@ -332,8 +345,7 @@ function namingPartialWitnessSection(alternatives,parts){
   const option=el('option',text);option.value=RELATIONSHIP_SCALE_LOCALES[index];option.lang=option.value;select.append(option);
  }
  label.append(prompt,' ',select);section.append(label,scope,list);
- let locale='en';
- try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
+ let locale=savedNamingLocale();
  const render=()=>{
   const copy=namingPartialWitnessCopy[locale];
   section.lang=locale;select.value=locale;heading.textContent=copy.title;prompt.textContent=copy.language;scope.textContent=copy.scope;
@@ -357,7 +369,7 @@ function namingPartialWitnessSection(alternatives,parts){
  select.addEventListener('change',()=>{
   locale=relationshipScaleLocale(select.value);
   try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
-  render();
+  renderNamingPhoneticHints(locale);render();
  });
  render();return section;
 }
