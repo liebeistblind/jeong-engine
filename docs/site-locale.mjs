@@ -32,6 +32,7 @@ const kanjiStems=new Map([...stemNames.keys()].map((s,i)=>[s,'甲乙丙丁戊己
 const kanjiBranches=new Map([...branchNames.keys()].map((s,i)=>[s,'子丑寅卯辰巳午未申酉戌亥'[i]]));
 const kanjiPillars=new Map([...kanjiStems].flatMap(([stem,kanji],i)=>[...kanjiBranches].flatMap(([branch,b],j)=>i%2===j%2?[[stem+' '+branch,kanji+b]]:[])));
 const jaStages=new Map([...stages.keys()].map((s,i)=>[s,'長生 沐浴 冠帯 建禄 帝旺 衰 病 死 墓 絶 胎 養'.split(' ')[i]]));
+const stageLabelNames=new Map('Growth|Exposure|Assuming a Role|Establishment|Peak|Easing|Strain|Closure|Storage|Discontinuity|Formation|Nurture'.split('|').map((label,i)=>[label,[...stages.keys()][i]]));
 const jaGroups=new Map([['Peer','比劫'],['Output','食傷'],['Wealth','財星'],['Authority','官星'],['Resource','印星']]);
 const jaHeadings=new Map(Object.entries({
  'Stem Ten God':'天干の通変星','Main hidden Ten God':'蔵干の通変星（本気）','Day Master':'日干','Hidden stems':'蔵干',
@@ -69,7 +70,7 @@ export function chartDisplayText(value,language,{group=false,stage=false}={}){
   }
   return pillars.get(s)??stems.get(s)??branches.get(s)??null;
  };
- let out=(group?(ja?jaGroups:tenGodGroups).get(text):undefined)??(ja?jaHeadings:chartHeadings).get(text)??(stage?(ja?jaStages:stages).get(text):undefined)
+ let out=(group?(ja?jaGroups:tenGodGroups).get(text):undefined)??(ja?jaHeadings:chartHeadings).get(text)??(stage?(ja?jaStages:stages).get(stageLabelNames.get(text)??text):undefined)
   ??markers.get(text)??unit(text);
  if(!out){
   const parts=text.split(/( +(?:·|\/|→) +)/u);
@@ -241,11 +242,50 @@ const displayMonths='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 const positionCodes={Year:['연','年'],Month:['월','月'],Day:['일','日'],Hour:['시','時']};
 
 function pairedLocalClockText(value,ja){
- const m=/^(\d{1,2}) ([A-Za-z]{3}), ((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?) (GMT[+-]\d{1,2}(?::[0-5]\d)?)$/u.exec(value);
+ const m=/^(\d{1,2}) ([A-Za-z]{3}), ((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?) (GMT(?:[+-]\d{1,2}(?::[0-5]\d)?)?)$/u.exec(value);
  if(!m)return null;
  const month=displayMonths.indexOf(m[2])+1,day=Number(m[1]);
  if(!month||day<1||day>31)return null;
  return (ja?month+'月'+day+'日 ':month+'월 '+day+'일 ')+m[3]+' '+m[4];
+}
+
+export function dateWindowBoundaryDisplay(value,language,scope){
+ if(language!=='ko'&&language!=='ja')return null;
+ const ja=language==='ja',i=ja?1:0,txt=normalizeSiteText(value);
+ if(scope==='clock'){
+  const date=pairedLocalClockText(txt,ja);
+  if(date)return date;
+  const dated=/^(\d{1,2}) ([A-Za-z]{3}) (\d{4}), (.+)$/u.exec(txt);
+  if(!dated)return null;
+  const short=pairedLocalClockText(dated[1]+' '+dated[2]+', '+dated[4],ja);
+  return short?dated[3]+(ja?'年':'년 ')+short:null;
+ }
+ if(scope==='sample'){
+  const labels={'Start:':['시작 시각: ','開始時：'],
+   'Last included instant:':['비교 구간의 마지막 시각: ','比較区間に含まれる最後の時刻：'],
+   'Finish (not included):':['종료 시각(구간에 포함되지 않음): ','終了時刻（区間外）：']};
+  return labels[txt]?.[i]??null;
+ }
+ if(scope!=='cutover')return null;
+ if(txt==='(at the end, not during the scheduled window)')return ja?'（終了と同時。比較区間には含まれません）':' (종료 시각과 같아 비교 구간에 포함되지 않습니다)';
+ const m=/^(.+) \((Seun|Wolun|Ilun)(?: and (Wolun|Ilun))?\):$/u.exec(txt);
+ if(!m)return null;
+ const [,name,first,second]=m;
+ if(first==='Ilun'&&!second){
+  const civil={'Local midnight':['자정에 일운이 바뀌는 시각: ','日運が切り替わる午前0時：'],
+   Midnight:['자정에 일운이 바뀌는 시각: ','日運が切り替わる午前0時：'],
+   'Late Rat':['야자시 기준으로 일운이 바뀌는 시각: ','日運が切り替わる夜子時の始まり：']};
+  return civil[name]?.[i]??null;
+ }
+ const terms=new Map([
+  ['Minor Cold','소한|小寒'],['Start of Spring','입춘|立春'],['Awakening of Insects','경칩|啓蟄'],
+  ['Clear and Bright','청명|清明'],['Start of Summer','입하|立夏'],['Grain in Ear','망종|芒種'],
+  ['Minor Heat','소서|小暑'],['Start of Autumn','입추|立秋'],['White Dew','백로|白露'],
+  ['Cold Dew','한로|寒露'],['Start of Winter','입동|立冬'],['Major Snow','대설|大雪'],
+ ]);
+ if(!terms.has(name)||first==='Ilun'||second==='Ilun'||first===second)return null;
+ const levels={Seun:['세운','年運'],Wolun:['월운','月運']};
+ return terms.get(name).split('|')[i]+(ja?'（':' (')+[first,second].filter(Boolean).map(x=>levels[x][i]).join(ja?'・':'·')+(ja?'）：':'): ');
 }
 export function nativeTraceText(source,language,route,natalAxis){
  if(language!=='ko'&&language!=='ja')return null;
@@ -257,6 +297,31 @@ export function nativeTraceText(source,language,route,natalAxis){
  const token=x=>timingVocabulary[x]?.[i]??x;
  const wrap=x=>source.match(/^\s*/u)[0]+x+source.match(/\s*$/u)[0];
  const position=(p,axis)=>positionCodes[p][i]+(axis==='stem'?(ja?'干':'간'):(ja?'支':'지'));
+ if(route==='calculator.html'){
+  const sign=(value,axis)=>axis==='branch'?fmt(value,'branch'):(ja?kanjiPillars:pillarNames).get(value);
+  const labels={Year:['연주','年柱'],Month:['월주','月柱'],Day:['일주','日柱'],Hour:['시주','時柱']};
+  const sep=ja?'：':': ', join=ja?'・':' · ';
+  let z=/^(Year|Month|Day|Hour): ([A-Z][a-z]* [A-Z][a-z]*) · (Match|No match)$/u.exec(txt);
+  if(z&&sign(z[2]))return labels[z[1]][i]+sep+sign(z[2])+join+(z[3]==='Match'?['해당','該当']:['해당 없음','該当なし'])[i];
+  z=/^([A-Z][a-z]* [A-Z][a-z]*) · (block starts at|Own stem target:|Anchor)(?: ([A-Z][a-z]*(?: [A-Z][a-z]*)?))?$/u.exec(txt);
+  if(z&&sign(z[1])){
+   if(z[2]==='Anchor'&&!z[3])return sign(z[1])+join+(ja?'判定の基準':'판정 기준');
+   const target=sign(z[3],z[2]==='Own stem target:'?'branch':'pillar');
+   if(target)return sign(z[1])+join+(z[2]==='block starts at'?['이 순의 첫 간지: ','同じ旬の最初の干支：']:['판정 기준 천간에 대응하는 지지: ','判定の基準にした天干に対応する地支：'])[i]+target;
+  }
+  z=/^Six-pair day comparison: ([A-Z][a-z]* [A-Z][a-z]*) · (Match|No match)$/u.exec(txt);
+  if(z&&sign(z[1]))return (ja?'六つの対象日柱と照合：':'대상 일주 여섯 쌍과 비교: ')+sign(z[1])+join+(z[2]==='Match'?['해당','該当']:['해당 없음','該当なし'])[i];
+  z=/^([A-Z][a-z]* [A-Z][a-z]*), pair (\d{1,2}) of 60: open its directory entry$/u.exec(txt);
+  if(z&&sign(z[1])&&+z[2]>=1&&+z[2]<=60)return ja?sign(z[1])+'（六十干支の第'+z[2]+'番）の解説を開く':sign(z[1])+' (육십갑자 '+z[2]+'번째) 해설 열기';
+  if(/^(?:year|month|day|hour) [A-Z][a-z]*(?: · (?:year|month|day|hour) [A-Z][a-z]*)+$/u.test(txt)){
+   const parts=txt.split(' · ').map(part=>{
+    const [p,b]=part.split(' '),v=sign(b,'branch');
+    return v?position(p[0].toUpperCase()+p.slice(1),'branch')+' '+v:null;
+   });
+   if(parts.every(Boolean))return parts.join(join);
+  }
+ }
+
  let m=/^(\d{1,2}) ([A-Za-z]{3}) (\d{4}), ((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?)( GMT[+-]\d{1,2}(?::[0-5]\d)?)?$/u.exec(txt);
  if(m){
   const month=displayMonths.indexOf(m[2])+1,day=Number(m[1]),year=Number(m[3]);
@@ -1105,6 +1170,12 @@ if(header){
    }
   }
 
+  if(activeToolRoute==='date-selection.html'&&element?.closest('[data-date-occupied-sample],.date-window-boundaries')){
+   const scope=element.matches('time')?'clock':element.closest('[data-date-occupied-sample]')?'sample':'cutover';
+   const localized=dateWindowBoundaryDisplay(value,active,scope);
+   if(localized)return localized;
+  }
+
   if((active==='ko'||active==='ja')&&activeToolRoute==='date-selection.html'&&element?.closest('[data-paired-occupied-sequence]')){
    const ja=active==='ja',txt=normalizeSiteText(value);
    const markers={'At the start:':['시작 시각: ','開始時：'],'At a checked change:':['간지가 바뀐 시각: ','干支の切り替え時：'],'Last included instant:':['마지막으로 포함한 시각: ','区間に含める最後の時点：']};
@@ -1157,6 +1228,36 @@ if(header){
   }
   const japaneseSign=active==='ja'?element?.closest('[data-ja-sign-source]'):null;
   if(japaneseSign&&normalizeSiteText(value)===japaneseSign.dataset.jaSignSource)return japaneseSign.dataset.jaSign;
+  if(active==='ja'&&!resultRoot&&element?.closest('main table :is(th,td)')){
+   const text=normalizeSiteText(value);
+   const anchor=element.closest('a[href]');
+   const href=anchor?.getAttribute('href')??'';
+   const axis=/^(?:stems\.html)?#stem-/u.test(href)?kanjiStems:
+    /^(?:branches\.html)?#branch-/u.test(href)?kanjiBranches:null;
+   const referenceCell=element.closest('th,td');
+   const page=location.pathname.split('/').at(-1);
+   let columnAxis=axis;
+   if(!columnAxis&&page==='twelve-stages.html'&&referenceCell.closest('#derive')){
+    if(referenceCell.matches('th[scope="row"]'))columnAxis=kanjiStems;
+    else if([1,2].includes(referenceCell.cellIndex))columnAxis=kanjiBranches;
+   }
+   if(!columnAxis&&page==='twelve-stages.html'&&referenceCell.closest('tr[id^="workshop-"]')&&referenceCell.cellIndex===1)columnAxis=kanjiBranches;
+   if(!columnAxis&&page==='twelve-spirits.html'&&referenceCell.cellIndex>0)columnAxis=kanjiBranches;
+   if(!columnAxis&&page==='yin-yang.html'&&referenceCell.closest('#calendar')&&referenceCell.matches('td')){
+    if(referenceCell.cellIndex===1)columnAxis=kanjiStems;
+    else if(referenceCell.cellIndex===2)columnAxis=kanjiBranches;
+   }
+   if(!columnAxis&&page==='void-branches.html'&&referenceCell.cellIndex===2)columnAxis=kanjiBranches;
+   let localized=columnAxis?.get(text)??kanjiPillars.get(text);
+   if(!localized&&columnAxis===kanjiBranches&&text.includes(' · ')){
+    const branchSet=text.split(' · ').map(sign=>kanjiBranches.get(sign));
+    if(branchSet.every(Boolean))localized=branchSet.join('・');
+   }
+   if(localized){
+    const existing=element.querySelector(':scope > [lang="ko-Hani"]')?.textContent?.trim();
+    return existing===localized?' ':localized;
+   }
+  }
   if(active==='ko'&&!resultRoot&&element?.closest('main table :is(th,td)')){
    const notation=koreanReferenceSigns(value);
    if(notation!==null)return notation;
@@ -1185,10 +1286,14 @@ if(header){
    if(contextual!==null)return contextual;
   }
   if((active==='ko'||active==='ja')&&element?.closest('.calc-results,#layered-timing-results')){
+   if(element.closest('#natal-basic-summary')){
+    const suffix=/^· (year|month|day|hour)$/u.exec(normalizeSiteText(value));
+    if(suffix){const labels={year:['연주','年柱'],month:['월주','月柱'],day:['일주','日柱'],hour:['시주','時柱']};return ' · '+labels[suffix[1]][active==='ja'?1:0];}
+   }
    const group=Boolean(element.closest('#ten-gods-visible-counts,#ten-gods-principal-counts'));
    const row=element.closest('tr');
    const stage=Boolean(element.closest('#stages-layer,[data-stage]')||
-     row?.querySelector('th')?.textContent?.trim().match(/^(?:Twelve Stages|12운성|十二運星)$/u));
+     row?.querySelector('th')?.textContent?.trim().match(/^(?:Twelve Stages|12운성|십이운성|十二運星)$/u));
    const localized=chartDisplayText(value,active,{group,stage});
    if(localized!==null)return localized;
   }

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chartDisplayText,koreanChartText,nativeCalculatedPhrase,nativeTraceText,koreanReferenceSigns,dailyCalendarAriaLabel} from '../../docs/site-locale.mjs';
+import {chartDisplayText,koreanChartText,nativeCalculatedPhrase,nativeTraceText,koreanReferenceSigns,dailyCalendarAriaLabel,dateWindowBoundaryDisplay} from '../../docs/site-locale.mjs';
 
 test('Korean chart display spells all sixty valid pillars without changing their token identities',()=>{
  const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
@@ -114,4 +114,35 @@ test('conditional relationship text distinguishes resolved counts from withheld 
  assert.match(t('Checked 4 of 24 possible position triples; 20 could not be checked.','ja'),/全24組.*20組は未確認/u);
  assert.equal(t('Checked 8 of 24 possible position triples; 20 could not be checked.'),null);
  assert.equal(t('Yang Wood Gap is the reference for Yin Water Gye.'),'기준: 양목 (갑) · 비교 대상: 음수 (계)');
+});
+
+test('Date detail sampling keeps the exact endpoint and localizes its labels and clock',()=>{
+ assert.equal(dateWindowBoundaryDisplay('Last included instant:','ko','sample'),'비교 구간의 마지막 시각: ');
+ assert.equal(dateWindowBoundaryDisplay('Finish (not included):','ja','sample'),'終了時刻（区間外）：');
+ assert.equal(dateWindowBoundaryDisplay('9 Jul, 23:29:59.999 GMT+9','ko','clock'),'7월 9일 23:29:59.999 GMT+9');
+ assert.equal(dateWindowBoundaryDisplay('9 Jul 2024, 23:29:59.999 GMT','ja','clock'),'2024年7月9日 23:29:59.999 GMT');
+ assert.equal(dateWindowBoundaryDisplay('Late Rat (Ilun):','ko','cutover'),'야자시 기준으로 일운이 바뀌는 시각: ');
+ assert.equal(dateWindowBoundaryDisplay('Local midnight (Ilun):','ja','cutover'),'日運が切り替わる午前0時：');
+ assert.equal(dateWindowBoundaryDisplay('Start of Spring (Seun and Wolun):','ja','cutover'),'立春（年運・月運）：');
+ assert.equal(dateWindowBoundaryDisplay('White Dew (Wolun):','ko','cutover'),'백로 (월운): ');
+ assert.equal(dateWindowBoundaryDisplay('Late Rat (Ilun):','en','cutover'),null);
+ assert.equal(dateWindowBoundaryDisplay('Last included instant:','ko','cutover'),null);
+});
+
+test('Calculator marker and Void Pair summaries use valid localized sign tokens',()=>{
+ const f=(v,l='ko')=>nativeTraceText(v,l,'calculator.html');
+ assert.equal(f('Year: Gap Sul · No match'),'연주: 갑술 · 해당 없음');
+ assert.equal(f('Day: Gye Myo · Match','ja'),'日柱：癸卯・該当');
+ assert.equal(f('Gap Sul · block starts at Gap Sul'),'갑술 · 이 순의 첫 간지: 갑술');
+ assert.equal(f('Gye Myo · Own stem target: Sin','ja'),'癸卯・判定の基準にした天干に対応する地支：申');
+ assert.equal(f('Gye Myo, pair 40 of 60: open its directory entry'),'계묘 (육십갑자 40번째) 해설 열기');
+ assert.equal(f('Year: Gap Hae · No match'),null);
+ assert.equal(f('year Sul · month Myo · day Myo'),'연지 술 · 월지 묘 · 일지 묘');
+});
+
+test('A stage label uses native terminology only when the caller identifies the stage axis',()=>{
+ assert.equal(chartDisplayText('Growth','ko',{stage:true}),'장생');
+ assert.equal(chartDisplayText('Easing','ja',{stage:true}),'衰');
+ assert.equal(chartDisplayText('Formation','ko',{stage:true}),'태');
+ assert.equal(chartDisplayText('Growth','ko'),null);
 });
