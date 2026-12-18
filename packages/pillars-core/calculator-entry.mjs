@@ -6208,7 +6208,21 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
   try{
    const next={date:date.value,time:time.value,fold:fold.value,zone:first.zone};
    const view=compareRelationshipTimingObservations(birthA,birthB,{...cue,first,second:next,daeunDirections,contextLens});
+   const noonDates=[...new Set([[view.before,first.date],[view.after,next.date]]
+    .filter(([observation])=>observation.timeMode==='local-noon').map(([,date])=>date))];
    status.textContent='Compared '+first.date+' with '+next.date+' in '+first.zone+'. The natal comparison is unchanged.';
+   if(noonDates.length){
+    let locale='en';try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
+    const dates=noonDates.join(', ');
+    const copy={
+     en:'No observation time was entered for '+dates+', so this comparison uses local noon for that date. Any Daeun duration shown uses that reference. Enter both times to check annual and monthly changes within the interval, or daily changes in a short interval.',
+     ko:'관찰 시각을 입력하지 않은 날짜('+dates+')는 현지 정오를 기준으로 비교했습니다. 표시된 대운의 경과 시간도 이 정오를 기준으로 합니다. 구간 내 세운과 월운, 또는 짧은 구간의 일운 변화를 확인하려면 두 시각을 모두 입력하세요.',
+     ja:'時刻を入力していない日（'+dates+'）は現地の正午を基準に比較しました。表示される大運の経過時間もこの正午を基準にしています。区間内の年運・月運や、短い区間の日運の変化を確認するには、両方の時刻を入力してください。',
+    };
+    const note=node('p',copy[locale],'marker-lens');note.lang=locale;
+    note.dataset.relationshipComparisonNoon='';
+    results.append(note);
+   }
    const readings={unchanged:'Same checked evidence',withheld:'Period not available at both times',
     'exact-match-ended':'Exact other-chart sign match no longer appears',
     'exact-match-appeared':'Exact other-chart sign match now appears',
