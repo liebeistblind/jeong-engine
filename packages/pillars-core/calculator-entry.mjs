@@ -7545,6 +7545,39 @@ function renderDateWindowShares(fractions,pair){
  render();return panel;
 }
 
+const dateRuleFamilyCopy={
+ en:{heading:'Compare the same rule with different signs',scope:'Different signs stay separate. When more than one sign supports this rule at the same moment, elapsed time counts once.',none:'No checked sign matched',matched:'Checked match time',upper:'Possible upper bound',unknown:'Window not checked'},
+ ko:{heading:'같은 규칙이 다른 글자에 적용된 시간 비교',scope:'글자는 따로 표시합니다. 같은 시각에 여러 글자에서 같은 규칙이 확인돼도 시간은 한 번만 셉니다.',none:'확인한 글자 중 일치 없음',matched:'확인된 일치 시간',upper:'가능한 최대 시간',unknown:'일정 시간 미확인'},
+ ja:{heading:'異なる干支に当てはまる同じ規則を比較',scope:'干支は別々に示します。同じ時間に複数の干支で規則が当てはまっても、その時間は一度だけ数えます。',none:'確認した干支に一致なし',matched:'確認できた一致時間',upper:'最大で一致し得る時間',unknown:'予定時間は未確認'},
+};
+function showDateRuleFamilyWindows(pair){
+ const families=pair.occupiedDateRuleDurations?.ruleFamilies;
+ if(!families?.length)return null;
+ const locale=birthClockLocale,copy=dateRuleFamilyCopy[locale]??dateRuleFamilyCopy.en;
+ const panel=node('details',null,'tg-trace');panel.dataset.dateWindowRuleFamilies='';panel.lang=locale;
+ panel.append(node('summary',copy.heading),node('p',copy.scope,'marker-lens'));
+ for(const item of families){
+  const section=node('section');section.dataset.dateWindowRuleFamily=item.id;section.dataset.natalSign=item.natal;
+  section.dataset.durationComparison=item.durationBounds.comparison;
+  section.append(node('h5',item.natal+' · '+item.label));
+  const list=node('ul');
+  for(const side of ['first','second']){
+   const bounds=item.durationBounds[side],signs=item.signs[side];
+   const row=node('li',pair[side].date+': ');row.dataset.dateWindowRuleFamilySide=side;row.dataset.observedSigns=signs.join(',');
+   if(!bounds){
+    row.dataset.coverage='unresolved';row.append(copy.unknown);
+   }else{
+    row.dataset.elapsedMs=String(bounds.observedMs);row.dataset.upperMs=String(bounds.upperMs);
+    row.append((signs.length?signs.join(', '):copy.none)+' · '+copy.matched+': '+(relationshipScaleDuration(bounds.observedMs,locale)||'0')+'.');
+    if(bounds.upperMs!==bounds.observedMs)row.append(' '+copy.upper+': '+relationshipScaleDuration(bounds.upperMs,locale)+'.');
+   }
+   list.append(row);
+  }
+  section.append(list);panel.append(section);
+ }
+ return panel;
+}
+
 function showDateWindowRuleDurations(pair,zone){
  const view=pair.occupiedDateRuleDurations;
  if(!view?.rules.length)return null;
@@ -7755,6 +7788,7 @@ function showPairedDateRules(review){
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
    const durations=showDateWindowRuleDurations(pair,review.clock.zone);if(durations)output.append(durations);
+   const ruleFamilies=showDateRuleFamilyWindows(pair);if(ruleFamilies)output.append(ruleFamilies);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)output.append(concurrent);
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
     const panel=showPossibleDateBirthBranches(branches,position);if(panel)output.append(panel);

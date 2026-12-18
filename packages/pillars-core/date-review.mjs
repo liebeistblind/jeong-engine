@@ -429,7 +429,7 @@ function compareOccupiedDateRuleDurations(windows){
  if(!windows)return null;
  const axes=['stem','branch'];
  const read=window=>{
-  const rows=new Map();
+  const rows=new Map(),families=new Map();
   const unresolved=Object.fromEntries(axes.map(axis=>[axis,0]));
   const elapsedMs=window.slices.reduce((total,slice)=>total+slice.elapsedMs,0);
   for(const slice of window.slices)for(const axis of axes){
@@ -446,27 +446,39 @@ function compareOccupiedDateRuleDurations(windows){
      item.levels.push(level);observed.set(key,item);
     }
    }
+   const duringSlice=new Map();
    for(const [key,item] of observed){
+    const familyKey=JSON.stringify([item.axis,item.natal,item.id]);
+    const matched=duringSlice.get(familyKey)??{axis:item.axis,natal:item.natal,id:item.id,label:item.label,signs:new Set()};
+    matched.signs.add(item.observed);duringSlice.set(familyKey,matched);
     const row=rows.get(key)??{...item,elapsedMs:0,partlyCheckedWhenPresentMs:0,spans:[]};
     row.elapsedMs+=slice.elapsedMs;
     if(partial)row.partlyCheckedWhenPresentMs+=slice.elapsedMs;
     row.spans.push({startUtc:slice.startUtc,endExclusiveUtc:slice.endExclusiveUtc,elapsedMs:slice.elapsedMs,levels:item.levels});
     rows.set(key,row);
    }
+   // A rule family may match different signs on two occupied levels at once.
+   // Count each elapsed slice only once, and keep the separate sign set.
+   for(const [key,{signs,...identity}] of duringSlice){
+    const family=families.get(key)??{...identity,signs:new Set(),elapsedMs:0,partlyCheckedWhenPresentMs:0,spans:[]};
+    family.elapsedMs+=slice.elapsedMs;
+    if(partial)family.partlyCheckedWhenPresentMs+=slice.elapsedMs;
+    for(const sign of signs)family.signs.add(sign);
+    families.set(key,family);
+   }
   }
-  return {status:window.status,elapsedMs:elapsedMs||null,unresolved,rows};
+  return {status:window.status,elapsedMs:elapsedMs||null,unresolved,rows,families};
  };
  const a=read(windows.first),b=read(windows.second);
  const info=({status,elapsedMs,unresolved})=>({status,elapsedMs,unresolved});
- const side=(window,key,axis)=>{
+ const side=(window,key,axis,lane)=>{
   if(window.elapsedMs===null)return {status:window.status,elapsedMs:null,unresolvedMs:null,spans:[]};
-  const row=window.rows.get(key),elapsedMs=row?.elapsedMs??0;
+  const row=window[lane].get(key),elapsedMs=row?.elapsedMs??0;
   const unresolvedMs=window.unresolved[axis]-(row?.partlyCheckedWhenPresentMs??0);
   return {status:unresolvedMs?'partial':'checked',elapsedMs,unresolvedMs,spans:row?.spans??[]};
  };
- return {first:info(a),second:info(b),rules:[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{
-  const {axis,natal,observed,id,label}=a.rows.get(key)??b.rows.get(key);
-  const first=side(a,key,axis),second=side(b,key,axis);
+ const compareRows=(key,axis,lane)=>{
+  const first=side(a,key,axis,lane),second=side(b,key,axis,lane);
   // A known match already covers its slice even if a layer is missing.
   // Only the remaining unidentified time can extend the checked duration.
   const limits=entry=>entry.elapsedMs===null?null:{
@@ -478,8 +490,20 @@ function compareOccupiedDateRuleDurations(windows){
    right.observedMs>left.upperMs?'second-longer':
    first.unresolvedMs||second.unresolvedMs?'ordering-unresolved':'equal-checked';
   const fractions=dateRuleWindowFractions(left&&{...left,windowMs:a.elapsedMs},right&&{...right,windowMs:b.elapsedMs});
-  return {axis,natal,observed,id,label,first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions};
- })};
+  return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions};
+ };
+ const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{
+  const {axis,natal,observed,id,label}=a.rows.get(key)??b.rows.get(key);
+  return {axis,natal,observed,id,label,...compareRows(key,axis,'rows')};
+ });
+ const ruleFamilies=[...new Set([...a.families.keys(),...b.families.keys()])].flatMap(key=>{
+  const left=a.families.get(key),right=b.families.get(key);
+  const {axis,natal,id,label}=left??right;
+  const signs={first:[...left?.signs??[]],second:[...right?.signs??[]]};
+  if(new Set([...signs.first,...signs.second]).size<2)return [];
+  return [{axis,natal,id,label,signs,...compareRows(key,axis,'families')}];
+ });
+ return {first:info(a),second:info(b),rules,ruleFamilies};
 }
 
 function comparePossibleBirthBranchRules(coverage,first,second,position){

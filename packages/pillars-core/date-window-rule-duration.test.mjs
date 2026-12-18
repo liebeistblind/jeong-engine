@@ -68,3 +68,18 @@ test('checked equality, definite longer time and overlapping bounds are distinct
  const uncertain=at('1901-02-02','1901-02-07').find(r=>r.id==='six-harm'&&r.natal==='Myo'&&r.observed==='Jin');
  assert.deepEqual(uncertain.durationBounds,{comparison:'ordering-unresolved',first:{observedMs:0,upperMs:hour},second:{observedMs:hour,upperMs:hour}});
 });
+
+test('a rule with different observed signs counts each occupied slice only once',()=>{
+ const b={...birth,birthDate:'1994-03-27'};
+ const options={...base,dayRule:'late-rat',start:'2024-03-06',end:'2024-03-08',time:'08:00',windowEnd:'07:00'};
+ const view=compare(b,options).occupiedDateRuleDurations;
+ const r=view.ruleFamilies.find(r=>r.axis==='branch'&&r.natal==='Ja'&&r.id==='half-combination');
+ assert.deepEqual(r.signs,{first:['Jin'],second:['Jin','Sin']});
+ assert.deepEqual([r.first.elapsedMs,r.second.elapsedMs],[23*hour,23*hour]);
+ assert.equal(r.durationBounds.comparison,'equal-checked');
+ assert.equal(r.windowFractions.comparison,'equal-checked-share');
+ assert.equal(view.rules.filter(x=>x.natal==='Ja'&&x.id===r.id).reduce((n,x)=>n+x.second.elapsedMs,0),31*hour);
+ const swap=compare(b,options,true).occupiedDateRuleDurations.ruleFamilies.find(x=>x.id===r.id);
+ assert.deepEqual(swap.signs,{first:['Jin','Sin'],second:['Jin']});
+ assert.equal(compare(b,{...options,unavailableDates:[options.end]}).occupiedDateRuleDurations.ruleFamilies.some(x=>x.id===r.id),false);
+});
