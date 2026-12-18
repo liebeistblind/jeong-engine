@@ -9,7 +9,7 @@
 
 - A long relationship comparison can now use one person’s verified Daeun together with checked Seun and Wolun. The other person’s Daeun remains unconfirmed, and this longer comparison does not include Ilun.
 - A worked example reproduces one week of the relationship comparison and opens with fictional inputs without submitting or replacing the reader’s chart.
-- Relationship, Date Selection and Naming offer the same optional Korean Manse birth reference as the Calculator. Relationship choices are independent and travel with each birth record when the charts are swapped.
+- For Korean births, the birth tools now use the Korean Manse default: 127.5° east for known birth times and the 23:00 day boundary. Overseas defaults are unchanged. The recorded clock remains available, and historical gaps and repeated times are handled explicitly.
 - The new controls and explanations are available in English, Korean and Japanese.
 
 ## 0.173.0 - Offer the Korean Manse birth reference and keep comparison scopes explicit
