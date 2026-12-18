@@ -11,6 +11,9 @@ INVARIANT={'J','Jeong Engine','English','UTC','GMT','KASI','IANA','Lean 4','MIT'
 def normal(value):return ' '.join(value.split())
 def invariant(s):
  if s in INVARIANT or not re.search('[A-Za-z]',s):return True
+ words=re.findall(r'[A-Za-z]+',s)
+ pillar_tokens={'Gap','Eul','Byeong','Jeong','Mu','Gi','Gyeong','Sin','Im','Gye','Ja','Chuk','In','Myo','Jin','Sa','O','Mi','Sul','Hae','Yu'}
+ if s in {'YYYY-MM-DD','s','n','k','s m','h m'} or (words and all(x in pillar_tokens for x in words)):return True
  if re.fullmatch(r'(?:https?://\S+|(?:[A-Za-z]+/)+[A-Za-z_]+|CORE v?\d+(?:\.\d+)+|(?:[+-]?\d+(?::\d+|\.\d+)?\s*(?:Z|UTC|GMT|ms|s|min|h|°[EW]?)?[\s,./:()–—-]*)+)',s):return True
  return False
 class Inventory(HTMLParser):

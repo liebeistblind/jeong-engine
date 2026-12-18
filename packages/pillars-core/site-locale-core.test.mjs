@@ -47,3 +47,20 @@ test('only opt-in derived captures use exact bilingual components',()=>{
  assert.equal(catalog.translate('Evidence for Name: Support / Z.','ja'),'Nameの根拠: 支援 / Z。');
  assert.equal(catalog.translate('Evidence for Name: <script>.','ko'),'Name의 근거: <script>.');
 });
+
+
+test('reviewed leading captures need anchored literal text or an exact typed calendar shape',()=>{
+ const pattern=[
+  {source:'{0} dates checked; {1} withheld.',ko:'확인 {0}일, 보류 {1}일.',ja:'確認{0}日、保留{1}日。',anchored:true},
+  {source:'{0} Aug {1}',ko:'{1}년 8월 {0}일',ja:'{1}年8月{0}日',anchored:true,captureTypes:{'0':'day','1':'year'}},
+  {source:'{0} x {1}',ko:'{0}의 {1}',ja:'{0}の{1}',anchored:true},
+  {source:'{0} {1} {2}',ko:'{0} {1} {2}',ja:'{0} {1} {2}',anchored:true},
+ ];
+ const catalog=createSiteTextTranslator([{patterns:pattern}]);
+ assert.equal(catalog.patterns,2);
+ assert.equal(catalog.translate('8 dates checked; 2 withheld.','ko'),'확인 8일, 보류 2일.');
+ assert.equal(catalog.translate('10 Aug 1961','ja'),'1961年8月10日');
+ assert.equal(catalog.translate('32 Aug 1961','ja'),'32 Aug 1961');
+ assert.equal(catalog.translate('10 Aug unknown','ja'),'10 Aug unknown');
+ assert.equal(catalog.translate('foo x 123','ja'),'foo x 123');
+});

@@ -7,16 +7,23 @@ function compilePattern(row){
  if(!row||typeof row.source!=='string'||typeof row.ko!=='string'||typeof row.ja!=='string')return null;
  const keys=[];
  const pieces=normalizeSiteText(row.source).split(/(\{\d+\})/u);
- if(!pieces[0]||pieces[0].length<3)return null;
+ const numericDate=/^\{0\} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \{1\}$/u.test(row.source)&&
+  row.captureTypes?.['0']==='day'&&row.captureTypes?.['1']==='year';
+ const literal=pieces.filter((_,i)=>i%2===0).join('').trim();
+ if(pieces[0].length<3&&!(row.anchored===true&&(literal.length>=8||numericDate)))return null;
+ if(pieces.some((piece,i)=>i%2===0&&i>0&&i<pieces.length-1&&!piece.trim()))return null;
+ const typed={day:'[0-9]{1,2}',year:'[0-9]{4}'};
  const source=pieces.map(item=>{
   if(!/^\{\d+\}$/u.test(item))return escapeRegExp(item);
-  keys.push(item.slice(1,-1));return '(.+?)';
+  const key=item.slice(1,-1);keys.push(key);
+  const kind=row.captureTypes?.[key];
+  return '('+(Object.hasOwn(typed,kind)?typed[kind]:'.{1,800}?')+')';
  }).join('');
- if(!keys.length)return null;
+ if(!keys.length||keys.length>6)return null;
  if([row.ko,row.ja].some(target=>[...target.matchAll(/\{(\d+)\}/gu)].some(match=>!keys.includes(match[1]))||
   keys.some(key=>!target.includes('{'+key+'}'))))return null;
  const translateCaptures=new Set(Array.isArray(row.translateCaptures)?row.translateCaptures.filter(key=>keys.includes(key)):[]);
- return {regex:new RegExp('^'+source+'$','u'),keys,translateCaptures,ko:row.ko,ja:row.ja,specificity:pieces.filter(p=>!p.startsWith('{')).join('').length};
+ return {regex:new RegExp('^'+source+'$','u'),keys,translateCaptures,captureTypes:row.captureTypes??{},ko:row.ko,ja:row.ja,specificity:pieces.filter(p=>!p.startsWith('{')).join('').length};
 }
 /** The visitor's inputs and the scientific/model inputs never enter the catalog. */
 export function createSiteTextTranslator(catalogs=[],baseGlossary={}){
@@ -39,6 +46,7 @@ export function createSiteTextTranslator(catalogs=[],baseGlossary={}){
    const hit=pattern.regex.exec(text);if(!hit)continue;
    const values=Object.fromEntries(pattern.keys.map((key,i)=>[key,hit[i+1]]));
    if(pattern.keys.some((key,i)=>values[key]!==hit[i+1]))continue;
+   if(pattern.keys.some(key=>pattern.captureTypes[key]==='day'&&(!Number(values[key])||Number(values[key])>31)))continue;
    const exact=value=>pairs.get(normalizeSiteText(value))?.[locale==='ko'?0:1];
    const capture=(key)=>{
     const value=values[key];
