@@ -4,7 +4,7 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "scope": "The annual and monthly periods are checked for both charts. A decade is counted only where verified; an unchecked decade remains unknown. Daily periods are outside this comparison.",
     "language": "Language for this breakdown",
     "confirmed": "Exact repeat confirmed on both charts",
-    "ruledOut": "Exact repeat ruled out in the checked scope",
+    "ruledOut": "No exact repeat on both charts in the checked interval",
     "unresolved": "Exact repeat remains unresolved",
     "a": "Chart A",
     "b": "Chart B",
@@ -21,12 +21,12 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "returnToLesson": "Read how one verified decade is handled"
   },
   "ko": {
-    "title": "확인된 한 사람의 대운을 세운·월운과 함께 보면?",
-    "scope": "두 명식의 세운·월운을 확인했습니다. 대운은 확인된 구간만 반영하며 다른 쪽의 미확인 대운은 그대로 둡니다. 일운은 이 비교에 포함하지 않습니다.",
+    "title": "한 사람의 대운만 확인됐을 때 세운·월운과 어떻게 함께 보나요?",
+    "scope": "두 사람의 세운·월운을 비교하고, 대운은 확인할 수 있는 사람의 구간만 반영합니다. 다른 사람의 대운은 확인하지 않으며 일운은 이 비교에 넣지 않습니다.",
     "language": "이 항목의 표시 언어",
     "confirmed": "두 명식에서 같은 규칙이 다시 확인됨",
-    "ruledOut": "확인 범위에서는 두 명식이 동시에 일치할 수 없음",
-    "unresolved": "동시 일치 여부 미확인",
+    "ruledOut": "확인한 구간에서는 두 명식의 일치가 동시에 재현되지 않음",
+    "unresolved": "두 명식에 같은 규칙이 동시에 성립하는지 확인 못 함",
     "a": "명식 A",
     "b": "명식 B",
     "daeun": "대운",
@@ -37,8 +37,8 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "matched": "{periods}에서 같은 규칙 확인",
     "none": "확인한 운에서는 같은 규칙이 나타나지 않음",
     "toBefore": "부터 다음 시각 직전까지: ",
-    "practice": "한 사람의 대운만 확인된 일주일 예제 (새 탭)",
-    "ready": "연습용 명식 두 개를 불러왔습니다. A 명식을 계산하고 두 명식을 비교한 후, 두 관측 날짜를 확인하세요. 대운 방향은 B 명식에만 설정돼 있습니다.",
+    "practice": "한 사람의 대운만 확인할 수 있는 일주일 예시 (새 탭)",
+    "ready": "연습용 명식 두 개를 불러왔습니다. 명식 A를 계산하고 두 명식을 비교한 뒤, 두 날짜를 각각 확인하세요. 대운 방향은 명식 B에만 미리 지정했습니다.",
     "returnToLesson": "한 사람의 대운만 확인되는 경우 읽기"
   },
   "ja": {
@@ -46,7 +46,7 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "scope": "両方の命式の年運・月運を確認しました。大運は確認できた区間だけを対象とし、未確認の大運は不明のままです。日運はこの比較に含めません。",
     "language": "この内訳の言語",
     "confirmed": "両方の命式で同じ規則の再現を確認",
-    "ruledOut": "確認範囲では両方同時の一致なし",
+    "ruledOut": "確認した区間では両命式の一致が同時には再現しない",
     "unresolved": "両方同時の一致は未確認",
     "a": "命式A",
     "b": "命式B",
@@ -73,7 +73,7 @@ export const relationshipStaggeredDecadeSolarCopy=Object.freeze({
   },
   "ko": {
     "title": "두 사람의 대운 시작이 다를 때 어디까지 확인할 수 있을까?",
-    "scope": "두 명식의 세운·월운을 확인하고 대운은 각자 확인된 구간에서만 반영합니다. 대운이 미확인이라는 사실만으로 불일치로 보지 않습니다. 한쪽 명식에서 확인된 대운까지 살폈는데도 같은 관계가 없으면 그 구간에는 두 명식이 동시에 일치할 수 없습니다. 일운은 포함하지 않습니다.",
+    "scope": "두 명식에서 세운·월운을 확인하고, 대운은 각자 확인할 수 있는 구간에 한해 함께 봅니다. 대운을 확인하지 못했다고 불일치로 보지는 않습니다. 한쪽에서 확인할 수 있는 대운까지 살펴도 해당 관계가 없었다면, 그 시간에는 두 명식 모두에서 같은 관계가 성립할 수 없습니다. 이 비교에 일운은 포함하지 않습니다.",
     "ready": "가상의 명식 두 개를 불러왔습니다. A 명식을 계산하고 두 명식을 비교한 뒤, 첫 날짜와 나중 날짜를 확인하세요. 각 명식의 대운 방향은 따로 정해져 있습니다.",
     "returnToLesson": "대운 시작이 다른 두 사례 읽기"
   },
@@ -96,7 +96,7 @@ export const relationshipStaggeredDecadeDailyCopy=Object.freeze({
     "title": "전체 구간에서는 무엇을 확인할 수 있나요?",
     "scope": "앞의 표는 두 사람의 대운을 모두 확인한 시간만 다룹니다. 이 표는 전체 구간에서 세운·월운·일운과 각자 확인된 대운을 봅니다. 확인하지 못한 대운을 불일치로 처리하지 않습니다.",
     "ilun": "일운",
-    "returnToLesson": "짧은 전체 구간 예제 읽기"
+    "returnToLesson": "두 날짜 사이 전체를 비교하는 예시 읽기"
   },
   "ja": {
     "title": "観測区間全体では何を確認できますか？",

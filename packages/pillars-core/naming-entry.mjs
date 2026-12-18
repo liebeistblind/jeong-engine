@@ -4,7 +4,7 @@ import {resolveBirthClockConvention,mountRegionalBirthClock,namingKoreanManseCop
 import {namingPhoneticHelpCopy} from './naming-phonetic-help-copy.mjs';
 import {namingPartialWitnessCopy} from './naming-partial-witness-copy.mjs';
 import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,supportedNamingOnsets,summarizeNamingSequence,namingFlowDirections} from './naming-review.mjs';
-import {namingSoundChoices} from './naming-sound-choices.mjs';
+import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
 import {keptNamePhaseContrast,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
@@ -119,25 +119,47 @@ function changeBirthEntry(){
 }
 birthForm.addEventListener('input',changeBirthEntry);
 birthForm.addEventListener('change',changeBirthEntry);
-function chartSign(sign){return sign?sign.sign+' '+sign.character+' ('+sign.phase+')':'Not confirmed';}
+const nativeChartSignReading={甲:'갑',乙:'을',丙:'병',丁:'정',戊:'무',己:'기',庚:'경',辛:'신',壬:'임',癸:'계',子:'자',丑:'축',寅:'인',卯:'묘',辰:'진',巳:'사',午:'오',未:'미',申:'신',酉:'유',戌:'술',亥:'해'};
+function chartSign(sign,lang){
+ if(!sign)return {ko:'미확정',ja:'未確定'}[lang]??'Not confirmed';
+ if(lang==='ko')return (nativeChartSignReading[sign.character]??sign.sign)+'('+sign.character+', '+localNamingPhase(sign.phase,lang)+')';
+ if(lang==='ja')return sign.character+'（'+localNamingPhase(sign.phase,lang)+'）';
+ return sign.sign+' '+sign.character+' ('+sign.phase+')';
+}
 function renderNamingBirthChart(){
  const heading=el('h2','Your birth chart');heading.tabIndex=-1;
  chartResult.replaceChildren(heading);
  const list=el('dl');
  for(const item of natal.positions){
-  list.append(el('dt',positionLabel(item.position)),el('dd',chartSign(item.stem)+' / '+chartSign(item.branch)));
+  list.append(localizedNamingNote('dt',lang=>({ko:{year:'연주',month:'월주',day:'일주',hour:'시주'},ja:{year:'年柱',month:'月柱',day:'日柱',hour:'時柱'}})[lang]?.[item.position]??positionLabel(item.position)),
+   localizedNamingNote('dd',lang=>chartSign(item.stem,lang)+' / '+chartSign(item.branch,lang)));
  }
  chartResult.append(list,el('p',natal.confirmedSigns+' of '+natal.totalSigns+' visible signs confirmed. This is not a strength count.'));
  const record=details('Check which birth details were used');
  record.id='naming-birth-record';
  const shown=el('div');
- const when=birthRecord.time?birthRecord.time+' '+birthRecord.offset+(birthRecord.occurrence?' ('+birthRecord.occurrence+' occurrence)':''):'Time unknown; no clock time or offset was selected';
- shown.append(el('p','Date used: '+birthRecord.date+(birthRecord.lunar?' (Gregorian equivalent of the entered Korean lunar date)':' (Gregorian)')),
-  el('p','Birth clock: '+when),el('p','Time zone: '+birthRecord.zone+'; day boundary: '+(birthRecord.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.'));
+ const date={...birthRecord};
+ shown.append(localizedNamingNote('p',lang=>{
+  if(lang==='ko')return '계산에 사용한 양력 날짜: '+date.date+(date.lunar?' (입력한 한국 음력을 양력으로 환산)':'');
+  if(lang==='ja')return '計算に使った新暦の日付：'+date.date+(date.lunar?'（入力された韓国の旧暦から換算）':'');
+  return 'Date used: '+date.date+(date.lunar?' (Gregorian equivalent of the entered Korean lunar date)':' (Gregorian)');
+ }),localizedNamingNote('p',lang=>{
+  const occurrence=date.occurrence?({ko:{earlier:'앞선 시각',later:'뒤 시각'},ja:{earlier:'先の時刻',later:'後の時刻'}})[lang]?.[date.occurrence]??date.occurrence+' occurrence':'';
+  const when=date.time?date.time+' '+date.offset+(occurrence?' ('+occurrence+')':''):({ko:'미상 (시각과 UTC 시차를 정하지 않음)',ja:'不明（時刻とUTCとの時差は未確定）'}[lang]??'Time unknown; no clock time or offset was selected');
+  return ({ko:'기록한 출생 시각: ',ja:'記録上の出生時刻：'}[lang]??'Birth clock: ')+when;
+ }),localizedNamingNote('p',lang=>{
+  const time=date.dayRule==='late-rat'?'23:00':'00:00';
+  if(lang==='ko')return '출생 시간대: '+date.zone+' · 일주가 바뀌는 시각: '+time;
+  if(lang==='ja')return '出生地の時間帯：'+date.zone+'／日柱の切り替え：'+time;
+  return 'Time zone: '+date.zone+'; day boundary: '+time+(date.dayRule==='late-rat'?' (Late Rat).':' (Midnight).');
+ }));
  if(birthRecord.birthLongitude){
-  const copy=namingKoreanManseCopy[namingManseLocale],reference=natal.birthClock?.pillarReferenceTime;
-  const line=el('p',copy.trace+': '+(reference?reference.replace('T',' '):copy.unknown));
-  line.id='naming-birth-reference-time';line.lang=namingManseLocale;shown.append(line);
+  const reference=natal.birthClock?.pillarReferenceTime;
+  const line=localizedNamingNote('p',lang=>{
+   const copy=namingKoreanManseCopy[lang];
+   return copy.trace+': '+(reference?reference.replace('T',' '):copy.unknown);
+  });
+  line.id='naming-birth-reference-time';shown.append(line);
  }
  record.append(shown);chartResult.append(record);
  chartResult.append(renderPreNamePhaseEvidence(natal));
@@ -198,10 +220,28 @@ birthForm.querySelector('button[type=submit]').disabled=false;
 modeButton.disabled=false;
 showNamingMode();
 const meaningExamples=[
- ['Wood','Growth or renewal'],['Fire','Warmth or expression'],['Earth','Stability or care'],
+ ['Wood','Growth or renewal'],['Fire','Warmth or expression'],['Earth','Stability or a firm footing'],
  ['Metal','Clarity or precision'],['Water','Adaptability or depth'],
 ];
 const pickers=new Map();
+const meaningExampleCopy={
+ ko:['의미 예시 선택','성장이나 새 시작 (목)','따뜻함이나 표현 (화)','안정이나 든든한 바탕 (토)','명확함이나 정교함 (금)','유연함이나 깊이 (수)'],
+ ja:['意味の例を選択','成長や新たな始まり（木）','温かさや表現（火）','安定や確かな土台（土）','明確さや緻密さ（金）','柔軟さや奥深さ（水）'],
+};
+const activeNamingLanguage=()=>relationshipScaleLocale(document.documentElement.lang);
+function renderNamingPickers(lang=activeNamingLanguage(),root=form){
+ for(const group of root.querySelectorAll('optgroup[data-naming-sound-group]')){
+  group.label=namingSoundGroupLabel(Number(group.dataset.namingSoundGroup),lang);
+ }
+ for(const choice of root.querySelectorAll('option[data-naming-sound]')){
+  choice.textContent=namingSoundOptionLabel(choice.value,lang);
+ }
+ for(const choice of root.querySelectorAll('option[data-naming-meaning]')){
+  const index=Number(choice.dataset.namingMeaning);
+  choice.textContent=meaningExampleCopy[lang]?.[index]??(index?meaningExamples[index-1][1]+' ('+meaningExamples[index-1][0]+')':'Choose an example');
+ }
+}
+document.addEventListener('jeong:site-language',()=>renderNamingPickers());
 function action(text){const button=el('button',text);button.type='button';return button;}
 function details(text){
  const node=el('details');node.className='tg-trace';node.append(el('summary',text));return node;
@@ -224,10 +264,10 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  meaningHint.id=key+'-meaning-hint';
  const meaningExample=el('select');meaningExample.setAttribute('aria-label','Use a meaning example');
  meaningExample.setAttribute('aria-describedby',meaningHint.id);
- meaningExample.append(el('option','Choose an example'));meaningExample.options[0].value='';
- for(const [phase,description] of meaningExamples){
-  const option=el('option',description+' ('+phase+')');option.value=phase;meaningExample.append(option);
+ for(const [index,value] of ['', ...meaningExamples.map(row=>row[0])].entries()){
+  const option=el('option');option.value=value;option.dataset.namingMeaning=String(index);option.translate=false;meaningExample.append(option);
  }
+ renderNamingPickers(activeNamingLanguage(),meaningExample);
  meaningFields.append(meaningHint,label('Use a meaning example',meaningExample));
  const rows=el('div');rows.className='naming-sound-rows';
  const add=action('Add a syllable'),remove=action('Remove last syllable');
@@ -247,14 +287,15 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  function addRow(showFocus=false){
   const index=rows.childElementCount+1;
   const select=el('select');
-  select.append(el('option','Choose a first sound'));select.options[0].value='';
-  for(const {label:caption,options} of namingSoundChoices){
-   const group=el('optgroup');group.label=caption;
-   for(const [value,text] of options){
-    const option=el('option',text);option.value=value;group.append(option);
+  const blank=el('option');blank.value='';blank.dataset.namingSound='';blank.translate=false;select.append(blank);
+  for(const [index,{options}] of namingSoundChoices.entries()){
+   const group=el('optgroup');group.dataset.namingSoundGroup=String(index);group.translate=false;
+   for(const [value] of options){
+    const option=el('option');option.value=value;option.dataset.namingSound='';option.translate=false;group.append(option);
    }
    select.append(group);
   }
+  renderNamingPickers(activeNamingLanguage(),select);
   const caption=index===1?'First sound':'First sound of syllable '+index;
   select.setAttribute('aria-label',caption);
   rows.append(label(caption,select));
@@ -342,6 +383,36 @@ function clearStaleResult(){
  }
 }
 form.addEventListener('input',clearStaleResult);
+const namingPanelLocales=new WeakMap();
+document.addEventListener('jeong:site-language',()=>{
+ for(const panel of document.querySelectorAll('[data-naming-local-panel]'))namingPanelLocales.get(panel)?.();
+});
+function bindNamingPanelLanguage(panel,render){
+ panel.dataset.namingLocalPanel='';namingPanelLocales.set(panel,render);
+}
+function namingSignToken(value,locale,axis){
+ if(locale==='en')return value;
+ const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
+ const branches='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
+ const i=(axis==='branch'?branches:stems).indexOf(value);
+ const chars=axis==='branch'?'子丑寅卯辰巳午未申酉戌亥':'甲乙丙丁戊己庚辛壬癸';
+ return i>=0?(locale==='ja'?chars[i]:nativeChartSignReading[chars[i]]):value;
+}
+function namingPillarToken(value,locale){
+ if(locale==='en'||typeof value!=='string')return value;
+ const [stem,branch,...rest]=value.split(' ');
+ return branch&&!rest.length?namingSignToken(stem,locale,'stem')+namingSignToken(branch,locale,'branch'):value;
+}
+function refreshNamingPanelContents(panel,create){
+ bindNamingPanelLanguage(panel,()=>{
+  const latest=create();
+  if(!latest)return;
+  const status=[...panel.querySelectorAll('details')].map(el=>el.open);
+  panel.lang=latest.lang;panel.replaceChildren(...latest.childNodes);
+  [...panel.querySelectorAll('details')].forEach((el,i)=>{el.open=status[i]??false;});
+ });
+ return panel;
+}
 function namingPartialWitnessSection(alternatives,parts){
  const groups=alternatives.boundaries.flatMap(edge=>edge.partialWitnesses?[
   {kind:'boundary',first:parts[edge.fromPart].label,second:parts[edge.toPart].label,rows:edge.partialWitnesses}]:[]);
@@ -355,7 +426,7 @@ function namingPartialWitnessSection(alternatives,parts){
   const option=el('option',text);option.value=RELATIONSHIP_SCALE_LOCALES[index];option.lang=option.value;select.append(option);
  }
  label.append(prompt,' ',select);section.append(label,scope,list);
- let locale=savedNamingLocale();
+ let locale=activeNamingLanguage();
  const render=()=>{
   const copy=namingPartialWitnessCopy[locale];
   section.lang=locale;select.value=locale;heading.textContent=copy.title;prompt.textContent=copy.language;scope.textContent=copy.scope;
@@ -381,6 +452,10 @@ function namingPartialWitnessSection(alternatives,parts){
   try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
   renderNamingPhoneticHints(locale);render();
  });
+ bindNamingPanelLanguage(section,()=>{
+  locale=activeNamingLanguage();label.hidden=true;render();
+ });
+ if(document.getElementById('site-locale'))label.hidden=true;
  render();return section;
 }
 
@@ -396,19 +471,33 @@ function phaseDirection(a,b,relation){
 function describeNamingFlow(items){
  return {...summarizeNamingSequence(items),directions:namingFlowDirections(items)};
 }
-function namingDirectionSentence(directions){
+function namingDirectionSentence(directions,lang='en',meaning=false){
  const reverse=directions.reverse;
  if(!reverse.generation&&!reverse.restraint)return '';
+ if(lang==='ko'||lang==='ja'){
+  const ko=lang==='ko';
+  const count=x=>['generation','restraint'].filter(k=>x[k]>0)
+   .map(k=>(k==='generation'?'상생':'상극')+' '+x[k]+'쌍').join('·');
+  const local=x=>ko?count(x):['generation','restraint'].filter(k=>x[k]>0)
+   .map(k=>(k==='generation'?'相生':'相剋')+x[k]+'組').join('・');
+  const forward=local(directions.forward),backward=local(reverse);
+  if(ko)return ' '+(forward?(meaning?'입력 순서':'발음 순서')+'에서는 '+forward+', ':'')+'거꾸로 보면 '+backward+'입니다.';
+  return (forward?(meaning?'入力順':'発音順')+'では'+forward+'、':'')+'逆の順では'+backward+'です。';
+ }
  const count=values=>['generation','restraint'].filter(key=>values[key]>0).map(key=>
   values[key]+' '+key+' '+(values[key]===1?'pair':'pairs')).join(' and ');
  const forward=count(directions.forward);
- return (forward?' Along the spoken order: '+forward+'.':'')+' Opposite the spoken order: '+count(reverse)+'.';
+ return (forward?' Along the '+(meaning?'entered':'spoken')+' order: '+forward+'.':'')+' In the opposite order: '+count(reverse)+'.';
 }
-function namingFlowSentence({type,counts,directions}){
- const names={mixed:'Mixed generation and restraint',generation:'Generation without a checked restraint',restraint:'Restraint without a checked generation',phase:'Repeated phase without a checked directional pair',unresolved:'No pair can be classified yet'};
- return names[type]+'. '+counts.generation+' generation, '+counts.restraint+' restraint, '+counts.same+' same-phase and '+counts.unresolved+' unclassified adjacent pairs.'+
-  (directions?namingDirectionSentence(directions):'');
+function namingFlowSentence({type,counts,directions},lang='en',meaning=false){
+ const ko={mixed:'상생과 상극이 함께 나타납니다.',generation:'확인한 짝에는 상생만 있습니다.',restraint:'확인한 짝에는 상극만 있습니다.',phase:'같은 오행이 이어집니다.',unresolved:'아직 오행 관계를 확인할 수 있는 짝이 없습니다.'};
+ const ja={mixed:'相生と相剋の両方があります。',generation:'確認した組では相生のみです。',restraint:'確認した組では相剋のみです。',phase:'同じ五行が続いています。',unresolved:'五行の関係を確認できる組はまだありません。'};
+ const en={mixed:'The sequence contains both generation and restraint',generation:'The checked pairs show generation, not restraint',restraint:'The checked pairs show restraint, not generation',phase:'The checked pairs repeat the same phase',unresolved:'None of the pairs can be classified yet'};
+ if(lang==='ko')return ko[type]+' 이웃한 항목을 두 개씩 비교한 결과는 상생 '+counts.generation+'쌍, 상극 '+counts.restraint+'쌍, 같은 오행 '+counts.same+'쌍, 미분류 '+counts.unresolved+'쌍입니다.'+(directions?namingDirectionSentence(directions,lang,meaning):'');
+ if(lang==='ja')return ja[type]+'隣り合う項目を比べると、相生が'+counts.generation+'組、相剋が'+counts.restraint+'組、同じ五行が'+counts.same+'組、分類できないものが'+counts.unresolved+'組です。'+(directions?namingDirectionSentence(directions,lang,meaning):'');
+ return en[type]+'. Among adjacent pairs, '+counts.generation+' generate, '+counts.restraint+' restrain, '+counts.same+' share a phase and '+counts.unresolved+' remain unclassified.'+(directions?namingDirectionSentence(directions,lang,meaning):'');
 }
+
 function listRows(section,label,rows,adjacent,parts){
  section.append(el('h3',label));
  const list=el('ul');
@@ -426,7 +515,7 @@ function listRows(section,label,rows,adjacent,parts){
  section.append(list);
  if(!adjacent.length)return;
  const pattern=describeNamingFlow(adjacent);
- const summary=el('p',namingFlowSentence(pattern));
+ const summary=localizedNamingNote('p',lang=>namingFlowSentence(pattern,lang,label==='Chosen meanings'));
  const {partial}=pattern;
  summary.dataset.namingSequenceSummary=label;
  section.append(summary);
@@ -447,13 +536,28 @@ function describeNamingLink(name,anchor,relation){
  if(!relation||!anchor)return 'Not compared; one phase is not confirmed.';
  return phaseDirection({phase:name},{phase:anchor.phase},relation);
 }
+function describeNativeNamingLink(left,anchor,relation,lang,scope,englishLead){
+ if(lang==='en')return englishLead+describeNamingLink(left,anchor,relation);
+ const ko=lang==='ko';
+ if(!relation||!anchor)return ko?'오행을 확인하지 못해 비교를 보류합니다.':'五行を確定できないため、比較は行いません。';
+ const a=localNamingPhase(left,lang),b=localNamingPhase(anchor.phase,lang);
+ const names=ko?{name:'이름',month:'월지',day:'일간'}:{name:'名前',month:'月支',day:'日干'};
+ const leftActor=scope==='month-to-day'?names.month:names.name,rightActor=scope==='name-to-month'?names.month:names.day;
+ const subject=(who,phase)=>who+'의 '+phase+(['목','금'].includes(phase)?'이':'가');
+ const object=(who,phase)=>who+'의 '+phase+(['목','금'].includes(phase)?'을':'를');
+ if(relation==='same-phase')return ko?leftActor+'와 '+rightActor+'의 오행은 같습니다. 둘 다 '+a+'에 해당합니다.':leftActor+'と'+rightActor+'は、ともに'+a+'です。';
+ const reverse=relation.startsWith('reverse-');
+ const source=reverse?[rightActor,b]:[leftActor,a],target=reverse?[leftActor,a]:[rightActor,b];
+ if(ko)return subject(...source)+' '+object(...target)+(relation.endsWith('generation')?' 생합니다.':' 극합니다.');
+ return source.join('の')+'が'+target.join('の')+(relation.endsWith('generation')?'を生じます。':'を剋します。');
+}
 function showNamingBirthBasis(view,{beforeName=false}={}){
  const evidence=el('details');evidence.className='tg-trace';
  if(beforeName)evidence.dataset.namingChartBasis='';
  else evidence.dataset.namingBirthBasis='';
  evidence.append(el('summary','How the Month relates to the Day Stem'));
  const basis=view.birthBasis;
- if(basis.monthToDay)evidence.append(el('p','Month Branch compared with Day Stem: '+describeNamingLink(view.monthBranch.phase,view.dayStem,basis.monthToDay)));
+ if(basis.monthToDay)evidence.append(localizedNamingNote('p',lang=>describeNativeNamingLink(view.monthBranch.phase,view.dayStem,basis.monthToDay,lang,'month-to-day','Month Branch compared with Day Stem: ')));
  else evidence.append(el('p','The Month-to-Day relation is withheld until both anchors are confirmed.'));
  if(basis.monthPrincipal)evidence.append(el('p','Principal hidden stem of this Month Branch: '+basis.monthPrincipal.stem+' ('+basis.monthPrincipal.phase+').'));
  const root={
@@ -552,12 +656,12 @@ function showNamingPhaseClockCoverage(view,alternateRows){
  panel.append(lesson);
  return panel;
 }
-function namingWholeChartWitness(copy,fill,example,locations){
+function namingWholeChartWitness(copy,fill,example,locations,locale){
  const witness=details(copy.witness);witness.dataset.namingJointWitness='';
  const signs=el('p',null,'marker-lens');
  for(const [i,position] of ['year','month','day','hour'].entries()){
   if(i)signs.append('; ');
-  const value=el('span',copy[position]+' '+example[position]);value.dataset.witnessPosition=position;signs.append(value);
+  const value=el('span',copy[position]+' '+namingPillarToken(example[position],locale));value.dataset.witnessPosition=position;signs.append(value);
  }
  witness.append(signs);
  const traces=el('ul');
@@ -566,7 +670,7 @@ function namingWholeChartWitness(copy,fill,example,locations){
   if(!slots.length)line.append(copy.noLocation);
   else for(const [i,{position,axis,sign,branch}] of slots.entries()){
    if(i)line.append('; ');
-   const slot=el('span',fill(axis==='hidden'?copy.hidden:copy.where,{position:copy[position],axis:copy[axis],sign,branch}));
+   const slot=el('span',fill(axis==='hidden'?copy.hidden:copy.where,{position:copy[position],axis:copy[axis],sign:namingSignToken(sign,locale,axis),branch:namingSignToken(branch,locale,'branch')}));
    slot.dataset.namingJointWitnessSlot=axis;slot.dataset.position=position;slot.dataset.sign=sign;line.append(slot);
   }
   traces.append(line);
@@ -575,8 +679,8 @@ function namingWholeChartWitness(copy,fill,example,locations){
  return witness;
 }
 
-function showJointNamingPhaseCoverage(view,alternateRows){
- const locale=savedNamingLocale(),copy=namingJointWitnessCopy[locale];
+function buildJointNamingPhaseCoverage(view,alternateRows){
+ const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
  const groups=[['sound',copy.sound,view.sounds],['meaning',copy.meaning,view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate',copy.alternate,alternateRows]);
  const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows)})).filter(row=>row.view);
@@ -601,7 +705,7 @@ function showJointNamingPhaseCoverage(view,alternateRows){
   for(const {states,example,locations} of row.records){
    const item=el('li',Object.entries(states).map(([phase,status])=>fill(copy.pattern,{phase:copy[phase],status:labels[status]})).join('; '));
    item.dataset.namingJointPattern=Object.entries(states).map(([phase,state])=>phase+':'+state).join(',');
-   item.append(namingWholeChartWitness(copy,fill,example,locations));records.append(item);
+   item.append(namingWholeChartWitness(copy,fill,example,locations,locale));records.append(item);
   }
   section.append(records);panel.append(section);
  }
@@ -609,15 +713,19 @@ function showJointNamingPhaseCoverage(view,alternateRows){
  guide.className='theory-link';panel.append(guide);return panel;
 }
 
+function showJointNamingPhaseCoverage(view,alternateRows){
+ const create=()=>buildJointNamingPhaseCoverage(view,alternateRows);
+ const initial=create();return initial?refreshNamingPanelContents(initial,create):null;
+}
 const namingPronunciationClockCopy={
  en:{title:'Compare both pronunciations on the same possible chart',scope:'Each row checks both sets of declared sounds on one feasible birth chart. A phase found in one chart cannot fill a gap in another. These examples do not choose a birth time or a pronunciation.',primary:'First pronunciation'},
- ko:{title:'같은 명식 후보에서 두 발음 비교',scope:'각 줄은 가능한 명식 하나에 두 발음의 오행을 대조합니다. 한 명식에 있는 오행을 다른 명식에 보태지 않습니다. 출생 시각이나 어느 발음이 더 나은지는 판단하지 않습니다.',primary:'첫 번째 발음'},
+ ko:{title:'같은 명식 후보에서 두 발음 비교',scope:'명식 후보 하나씩 두 발음의 오행을 나란히 봅니다. 서로 다른 명식의 오행을 섞지 않고, 출생 시각을 정하거나 발음의 우열을 가리지 않습니다.',primary:'첫 번째 발음'},
  ja:{title:'同じ命式候補で二つの発音を比較',scope:'各行では一つの命式候補に二つの発音の五行を照らし合わせます。別の候補にある五行を補いません。出生時刻や、どちらの発音が良いかを判定するものではありません。',primary:'最初の発音'},
 };
-function showNamingPronunciationClockContrast(view,alternateRows){
+function buildNamingPronunciationClockContrast(view,alternateRows){
  const contrasted=namingPronunciationClockContrast(view,alternateRows);
  if(!contrasted)return null;
- const locale=savedNamingLocale(),copy=namingJointWitnessCopy[locale],labels=namingPronunciationClockCopy[locale];
+ const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale],labels=namingPronunciationClockCopy[locale];
  const panel=details(labels.title);panel.dataset.namingPronunciationClockContrast='';panel.lang=locale;
  panel.append(el('p',labels.scope,'marker-lens'));
  const basis=namingWitnessClockBasis(view.phaseClockCoverage);if(basis)panel.append(basis);
@@ -636,15 +744,53 @@ function showNamingPronunciationClockContrast(view,alternateRows){
    }
    row.append(side);
   }
-  row.append(namingWholeChartWitness(copy,fill,example,locations));list.append(row);
+  row.append(namingWholeChartWitness(copy,fill,example,locations,locale));list.append(row);
  }
  panel.append(list);
- const caption={en:'Read the two-pronunciation example',ko:'두 발음 비교 예제 읽기',ja:'二つの発音を比べる例を読む'};
+ const caption={en:'Read the two-pronunciation example',ko:'두 발음을 비교하는 예시 읽기',ja:'二つの発音を比べる例を読む'};
  const guide=el('a',caption[locale]);guide.href='hidden-stems.html#naming-pronunciations-one-clock';
  guide.className='theory-link';panel.append(guide);
  return panel;
 }
 
+function showNamingPronunciationClockContrast(view,alternateRows){
+ const create=()=>buildNamingPronunciationClockContrast(view,alternateRows);
+ const initial=create();return initial?refreshNamingPanelContents(initial,create):null;
+}
+const localizedNamingMeaningNotes=new WeakMap();
+const meaningNotePhases={Wood:['목','木'],Fire:['화','火'],Earth:['토','土'],Metal:['금','金'],Water:['수','水']};
+function localNamingPhase(phase,lang){
+ return lang==='en'?phase:meaningNotePhases[phase]?.[lang==='ko'?0:1];
+}
+document.addEventListener('jeong:site-language',()=>{
+ for(const node of document.querySelectorAll('[data-native-naming-description]'))localizedNamingMeaningNotes.get(node)?.();
+});
+function localizedNamingNote(tag,write,cls){
+ const e=el(tag);
+ if(cls)e.className=cls;
+ e.dataset.nativeNamingDescription='';
+ const paint=()=>{const lang=activeNamingLanguage();e.lang=lang;e.textContent=write(lang);};
+ localizedNamingMeaningNotes.set(e,paint);paint();return e;
+}
+function namingRelationWithMeaning(sound,meaning,relation,lang){
+ const a=localNamingPhase(sound,lang),b=localNamingPhase(meaning,lang);
+ if(lang==='ko'){
+  const named=(who,phase)=>who+'의 '+phase;
+  const subject=(who,phase)=>named(who,phase)+(['목','금'].includes(phase)?'이':'가');
+  const object=(who,phase)=>named(who,phase)+(['목','금'].includes(phase)?'을':'를');
+  if(relation==='same-phase')return '발음과 뜻이 모두 '+b+'에 해당합니다.';
+  const reverse=relation.startsWith('reverse-');
+  return (reverse?subject('뜻',b)+' '+object('발음',a):subject('발음',a)+' '+object('뜻',b))+(relation.endsWith('generation')?' 생합니다.':' 극합니다.');
+ }
+ if(lang==='ja'){
+  if(relation==='same-phase')return '発音と意味は、ともに'+b+'です。';
+  const reverse=relation.startsWith('reverse-');
+  return (reverse?'意味の'+b+'は発音の'+a:'発音の'+a+'は意味の'+b)+(relation.endsWith('generation')?'を生じます。':'を剋します。');
+ }
+ if(relation==='same-phase')return 'The sound and meaning both map to '+b+'.';
+ const reverse=relation.startsWith('reverse-');
+ return (reverse?'The meaning’s '+b:'The sound’s '+a)+(relation.endsWith('generation')?' generates ':' restrains ')+(reverse?'the sound’s '+a:'the meaning’s '+b)+'.';
+}
 function showPartSoundMeaning(view,parts,alternateRows){
  const rows=namingPartSoundMeaning(view,alternateRows);
  if(!rows.length)return null;
@@ -654,20 +800,28 @@ function showPartSoundMeaning(view,parts,alternateRows){
   'meaning-and-other-sound-phases':'One checked sound phase matches the meaning, and another differs.',
   'different-checked-phases':'The checked sound phases differ from the chosen meaning phase.',
   'no-classified-sounds':'No sound in this part can be classified from the recorded inputs.'};
+ const unclassified={ko:{'unsupported-onset':'아직 오행으로 분류하지 않는 첫소리입니다.','missing-onset':'입력한 정보만으로는 첫소리를 확인하기 어렵습니다.'},ja:{'unsupported-onset':'この試験では五行に対応づけていない最初の音です。','missing-onset':'入力された情報だけでは最初の音を確認できません。'}};
  for(const row of rows){
   const section=el('section');section.dataset.namingSoundMeaningPart=row.part;
-  section.append(el('h4',parts[row.part].label),el('p','Chosen meaning: '+row.meaning+' ('+row.phase+').','marker-lens'));
+  const heading=el('h4',parts[row.part].label);heading.translate=false;
+  section.append(heading,localizedNamingNote('p',lang=>{
+   const phase=localNamingPhase(row.phase,lang);
+   return lang==='ko'?'입력한 뜻: '+row.meaning+' ('+phase+')':lang==='ja'?'入力した意味：'+row.meaning+'（'+phase+'）':'Chosen meaning: '+row.meaning+' ('+phase+').';
+  },'marker-lens'));
   for(const track of row.channels){
    const block=el('div');block.dataset.namingSoundMeaningTrack=track.kind;block.dataset.namingSoundMeaningStatus=track.status;
    block.append(el('h5',track.kind==='primary'?'Sound':'Other pronunciation'),el('p',statuses[track.status],'marker-lens'));
    const list=el('ul');
-   for(const {phase,syllables,relation} of track.checked){
-    const text={'same-phase':'both use '+row.phase,'forward-generation':phase+' generates the meaning phase '+row.phase,
-     'reverse-generation':row.phase+' generates the sound phase '+phase,'forward-restraint':phase+' restrains the meaning phase '+row.phase,
-     'reverse-restraint':row.phase+' restrains the sound phase '+phase}[relation];
-    list.append(el('li',(syllables.length===1?'Syllable ':'Syllables ')+syllables.map(x=>x+1).join(', ')+': '+text+'.'));
-   }
-   for(const item of track.unclassified)list.append(el('li','Syllable '+(item.syllable+1)+': not classified ('+human(item.status)+').'));
+   const syllableLead=(syllables,lang)=>{
+    const nums=syllables.map(i=>i+1);
+    if(lang==='ko')return nums.map(n=>n===1?'첫째':n===2?'둘째':n+'번째').join('·')+(nums.length===1?' 음절: ':' 음절들: ');
+    if(lang==='ja')return '第'+nums.join('・')+'音節：';
+    return (nums.length===1?'Syllable ':'Syllables ')+nums.join(', ')+': ';
+   };
+   for(const {phase,syllables,relation} of track.checked)
+    list.append(localizedNamingNote('li',lang=>syllableLead(syllables,lang)+namingRelationWithMeaning(phase,row.phase,relation,lang)));
+   for(const item of track.unclassified)list.append(localizedNamingNote('li',lang=>syllableLead([item.syllable],lang)+(
+    lang==='en'?'not classified ('+human(item.status)+').':unclassified[lang][item.status]??(lang==='ko'?'이 첫소리의 오행은 분류하지 않았습니다.':'この最初の音は五行に分類していません。'))));
    if(list.childElementCount)block.append(list);
    section.append(block);
   }
@@ -691,13 +845,20 @@ function showPartSoundMeaning(view,parts,alternateRows){
    }
    const list=el('ul');
    for(const {sound,meaning,example,soundLocations,meaningLocations} of comparison.records){
-    const item=el('li','Sound phase: '+labels[sound]+'; meaning phase: '+labels[meaning]+'.');
+    const item=el('li');
+    item.append(localizedNamingNote('span',locale=>{
+     const copy=namingJointWitnessCopy[locale];
+     const presence={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
+     return locale==='ko'?'발음의 오행: '+presence[sound]+' · 뜻의 오행: '+presence[meaning]:
+      locale==='ja'?'発音の五行：'+presence[sound]+'／意味の五行：'+presence[meaning]:
+      'Sound phase: '+labels[sound]+'; meaning phase: '+labels[meaning]+'.';
+    }));
     item.dataset.namingPartClockPair=sound+':'+meaning;
     const witness=el('p','Example chart: ','marker-lens');
     witness.dataset.namingPartClockWitness='';
     for(const [i,position] of ['year','month','day','hour'].entries()){
      if(i)witness.append('; ');
-     const detail=el('span',positionLabel(position)+' '+example[position]);
+     const detail=localizedNamingNote('span',locale=>namingJointWitnessCopy[locale][position]+' '+namingPillarToken(example[position],locale));
      detail.dataset.namingPartClockWitnessPosition=position;witness.append(detail);
     }
     item.append(witness);
@@ -707,9 +868,13 @@ function showPartSoundMeaning(view,parts,alternateRows){
      if(!locations.length)line.append('No checked location in this example.');
      else for(const [i,{position,axis,sign,branch,role}] of locations.entries()){
       if(i)line.append('; ');
-      const label=axis==='hidden'?positionLabel(position)+' branch '+branch+' carries '+sign+' ('+role+' hidden stem)':
-       positionLabel(position)+' '+axis+' '+sign;
-      const slot=el('span',label);slot.dataset.namingPartWitnessLocation=axis;line.append(slot);
+      const slot=localizedNamingNote('span',locale=>{
+       const copy=namingJointWitnessCopy[locale];const name=namingSignToken(sign,locale,axis),target=namingSignToken(branch,locale,'branch');
+       if(locale==='en')return axis==='hidden'?positionLabel(position)+' branch '+branch+' carries '+sign+' ('+role+' hidden stem)':positionLabel(position)+' '+axis+' '+sign;
+       const loc={ko:{carryover:'여기',intermediate:'중기',principal:'본기'},ja:{carryover:'余気',intermediate:'中気',principal:'本気'}}[locale];
+       if(locale==='ko')return axis==='hidden'?copy[position]+' 지지 '+target+'의 지장간 '+loc[role]+' '+name:copy[position]+' '+copy[axis]+' '+name;
+       return axis==='hidden'?copy[position]+'の地支'+target+'、蔵干の'+loc[role]+'は'+name:copy[position]+'の'+copy[axis]+name;
+      });slot.dataset.namingPartWitnessLocation=axis;line.append(slot);
      }
      item.append(line);
     }
@@ -759,8 +924,8 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
    const item=el('li');item.dataset.namingChartPhase=row.phase;
    item.append(el('strong',caption+' ('+row.phase+')'));
    const detail=el('ul');
-   detail.append(el('li','With the Day Stem: '+describeNamingLink(row.phase,view.dayStem,row.dayStemRelation)),
-    el('li','With the Month Branch: '+describeNamingLink(row.phase,view.monthBranch,row.monthBranchRelation)),
+   detail.append(localizedNamingNote('li',lang=>describeNativeNamingLink(row.phase,view.dayStem,row.dayStemRelation,lang,'name-to-day','With the Day Stem: ')),
+    localizedNamingNote('li',lang=>describeNativeNamingLink(row.phase,view.monthBranch,row.monthBranchRelation,lang,'name-to-month','With the Month Branch: ')),
     el('li',row.visibleInChart.length?row.phase+' already appears in confirmed signs: '+row.visibleInChart.map(s=>positionLabel(s.position)+' '+s.axis+' '+s.sign).join(', ')+'.':
      row.phase+' does not appear in the confirmed visible signs. This is not proof that the chart needs it.'));
    if(row.hiddenInChart.length)detail.append(el('li','Confirmed hidden stems also contain '+row.phase+': '+
@@ -823,8 +988,8 @@ flowSample.addEventListener('toggle',()=>{
    directions.append(el('li',phaseDirection(sample.sequence[i],sample.sequence[i+1],relation)));
   }
   section.append(el('h5','Within the spoken name'),directions);
-  const orientation=namingDirectionSentence(namingFlowDirections(sample.edges));
-  if(orientation)section.append(el('p',orientation.trim()));
+  const orientation=namingFlowDirections(sample.edges);
+  if(orientation.reverse.generation||orientation.reverse.restraint)section.append(localizedNamingNote('p',lang=>namingDirectionSentence(orientation,lang).trim()));
   section.append(el('h5','In this example birth chart'),namingPresenceList(sample.presence));
   examples.append(section);
  }
@@ -875,8 +1040,8 @@ fitSample.addEventListener('toggle',()=>{
   item.dataset.namingFitExample=name.toLowerCase();
   item.append(el('strong',name+' · '+sound+' · '+row.phase),
    el('p',meetsExampleGoal?'Fits this example goal.':'Does not fit this example goal.'),
-   el('p','Day Stem: '+describeNamingLink(row.phase,dayStem,row.dayStemRelation)),
-   el('p','Month Branch: '+describeNamingLink(row.phase,monthBranch,row.monthBranchRelation)));
+   localizedNamingNote('p',lang=>describeNativeNamingLink(row.phase,dayStem,row.dayStemRelation,lang,'name-to-day','Day Stem: ')),
+   localizedNamingNote('p',lang=>describeNativeNamingLink(row.phase,monthBranch,row.monthBranchRelation,lang,'name-to-month','Month Branch: ')));
   rows.append(item);
  }
  fitSample.append(rows,el('p','Notice that Sam fits the Day Stem goal but also restrains the Month Branch. Meeting one goal is not a verdict on the name. A different chart or goal can change the comparison.'));
@@ -904,8 +1069,8 @@ sample.addEventListener('toggle',()=>{
   for(const row of view.sounds){
    const item=el('li');item.dataset.namingContrastPhase=row.phase;
    item.append(el('strong','Syllable '+(row.syllable+1)+' · '+row.phase));
-   item.append(el('p','Day Stem: '+describeNamingLink(row.phase,view.dayStem,row.dayStemRelation)),
-    el('p','Month Branch: '+describeNamingLink(row.phase,view.monthBranch,row.monthBranchRelation)));
+   item.append(localizedNamingNote('p',lang=>describeNativeNamingLink(row.phase,view.dayStem,row.dayStemRelation,lang,'name-to-day','Day Stem: ')),
+    localizedNamingNote('p',lang=>describeNativeNamingLink(row.phase,view.monthBranch,row.monthBranchRelation,lang,'name-to-month','Month Branch: ')));
    list.append(item);
   }
   sampleResult.dataset.namingContrastChart=example.id;
@@ -1002,13 +1167,13 @@ function renderHeldNames(){
    const list=el('ul');
    for(const row of phases){
     const item=el('li',row.phase+': ');
-    item.append('Day Stem: '+describeNamingLink(row.phase,entry.view.dayStem,row.dayStemRelation)+' ',
-     'Month Branch: '+describeNamingLink(row.phase,entry.view.monthBranch,row.monthBranchRelation));
+    item.append(localizedNamingNote('span',lang=>describeNativeNamingLink(row.phase,entry.view.dayStem,row.dayStemRelation,lang,'name-to-day','Day Stem: ')),' ',
+     localizedNamingNote('span',lang=>describeNativeNamingLink(row.phase,entry.view.monthBranch,row.monthBranchRelation,lang,'name-to-month','Month Branch: ')));
     list.append(item);
    }
    card.append(el('h5',label));
    if(pattern&&pattern.type!=='none'){
-    const narrative=el('p',namingFlowSentence(pattern));narrative.className='marker-lens';narrative.dataset.namingKeptFlow=label;
+    const narrative=localizedNamingNote('p',lang=>namingFlowSentence(pattern,lang,label==='Meaning'),'marker-lens');narrative.dataset.namingKeptFlow=label;
     card.append(narrative);
    }
    card.append(list);
@@ -1130,7 +1295,9 @@ form.addEventListener('submit',event=>{
     section.append(el('p','This compares the same declared syllable positions within each name part. It never aligns pronunciations with different syllable counts.','marker-lens'));
     for(const item of alternatives.withinParts){
      const part=el('section');part.dataset.namingWithinPart=parts[item.part].kind;part.dataset.status=item.status;
-     part.append(el('h4',parts[item.part].label));
+     const title=el('h4',parts[item.part].label);
+     if(get(parts[item.part].kind+'-name'))title.setAttribute('translate','no');
+     part.append(title);
      if(item.status==='different-syllable-counts'){
       part.append(el('p','The two pronunciations have different syllable counts ('+item.counts.join(' and ')+'). No pairs are aligned.','marker-lens'));
      }else{

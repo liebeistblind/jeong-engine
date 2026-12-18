@@ -25,7 +25,7 @@ const lenses=Object.freeze({
  'partners-commitment':Object.freeze({label:'Making a commitment',prompt:'Choose a joint decision. What do you want to share, and what should remain each person’s own choice?'}),
  'partners-repair':Object.freeze({label:'Repairing a disagreement',prompt:'Take one disagreement. What did each person expect, and what one change would make the next conversation easier?'}),
  mentoring:Object.freeze({label:'Mentoring and learning',prompt:'Name one skill the learner wants to practice. What feedback would be welcome, and how can either person ask to slow down or change direction?'}),
- care:Object.freeze({label:'Care and boundaries',prompt:'Think of a recent request for help. What support was asked for, and what limit could be stated without guessing what the other person wants?'}),
+ care:Object.freeze({label:'Sharing responsibilities',prompt:'Think of a task the two of you share. Who agreed to do what? Is there anything either person wants to handle differently?'}),
 });
 
 function visiblePart(a,b,kind){

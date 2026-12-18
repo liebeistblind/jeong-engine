@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.178.0 - Read Korean Saju in three languages
+
+- Rewrite the explanations and tool results in Korean, English, and Japanese. Keep birth and observation details unchanged when switching languages.
+- Add worked lessons on the month pillar at a solar-term boundary and on visible versus hidden stems at a day boundary. Separate the calculation, the traditional rule, and the interpretation.
+- Clarify what could be checked in Timing, Relationship, Date Selection, and Naming. An unconfirmed sign or clock is not a negative result, and a missing elapsed duration is not zero.
+- Use the sign's actual stem or branch role to display its character. The two signs romanized as Sin remain distinct in Japanese.
+- Improve the labels for calendar dates, comparison controls, and theory links without changing calculation defaults.
+
 ## 0.177.0 - One language choice across the site
 
 - Every page now shares an English, Korean and Japanese language choice. English is the default; language changes keep chart and form values intact.

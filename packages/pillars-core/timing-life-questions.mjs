@@ -18,7 +18,7 @@ export const LIFE_QUESTIONS=Object.freeze({
   leads:{'target-generates-day':'local-support','day-restrains-target':'relocation-capacity'},checks:{'target-restrains-day':'external-conditions','same-phase':'existing-ties'}},
  'creative-project':{label:'Creative life: making time for a project',anchor:'hour',
   leads:{'day-generates-target':'making-and-sharing','target-generates-day':'tools-and-learning'},checks:{'day-restrains-target':'project-resources','target-restrains-day':'schedule-obligations'}},
- 'family-boundaries':{label:'Family: balancing care and boundaries',anchor:'year',
+ 'family-boundaries':{label:'Family: sharing responsibilities',anchor:'year',
   leads:{'target-generates-day':'help-and-support','day-generates-target':'active-care'},checks:{'target-restrains-day':'expectations','same-phase':'overlapping-care'}},
 });
 

@@ -19,9 +19,9 @@ export const namingPartialWitnessCopy=Object.freeze({
   "Water": "Water"
  },
  "ko": {
-  "title": "한쪽 소리를 알아도 두 소리의 흐름은 확정할 수 없어요",
+  "title": "소리 하나만 알아서는 두 소리의 관계를 판단할 수 없습니다",
   "language": "이 항목의 표시 언어",
-  "scope": "여기서 언어를 바꾸면 이 항목과 발음 입력 안내에 적용됩니다. 선택은 다른 번역 도구에도 저장됩니다. 오행을 모른다는 것이 일치하거나 이름을 평가한다는 뜻은 아닙니다.",
+  "scope": "이 언어 선택은 아래 결과와 발음 입력 안내에 적용되며, 다른 번역 도구에서도 유지됩니다. 오행이 확인되지 않은 경우는 일치로 세지 않으며, 이 결과로 이름을 평가하지 않습니다.",
   "first": "첫 번째 발음",
   "other": "다른 발음",
   "left": "앞 소리",
@@ -30,7 +30,7 @@ export const namingPartialWitnessCopy=Object.freeze({
   "boundary": "{first}에서 {second}로",
   "unrecorded": "소리를 입력하지 않음",
   "no-consonant-onset": "첫 자음 없음",
-  "outside-profile": "실험에서 분류하지 않는 소리",
+  "outside-profile": "이 시험 버전에서 분류하지 않는 소리",
   "Wood": "목",
   "Fire": "화",
   "Earth": "토",

@@ -23,7 +23,12 @@ function update(){
   tile.hidden=!matchesChapter(searchable,criteria);
   if(!tile.hidden)total++;
  }
- count.textContent=total===tiles.length?'All '+total+' chapters':total+' of '+tiles.length+' chapters';
+ const lang=document.documentElement.lang;
+ count.textContent=lang==='ko'
+  ? (total===tiles.length?'전체 '+total+'편':'전체 '+tiles.length+'편 중 '+total+'편')
+  : lang==='ja'
+   ? (total===tiles.length?'全'+total+'件':'全'+tiles.length+'件中'+total+'件')
+   : (total===tiles.length?'All '+total+' chapters':total+' of '+tiles.length+' chapters');
  empty.hidden=total!==0;
 }
 form.addEventListener('submit',event=>{event.preventDefault();update();});

@@ -44,12 +44,34 @@ class Inventory(HTMLParser):
   for i in range(len(self.frames)-1,-1,-1):
    if self.frames[i]['tag']==tag:self.frames=self.frames[:i];break
  def handle_data(self,data):self.add(data)
+class InlineStructure(HTMLParser):
+ def __init__(self,value):
+  super().__init__(convert_charrefs=True);self.tags=[];self.feed(value)
+ def handle_starttag(self,tag,attrs):self.tags.append((tag,tuple(sorted(attrs))))
+ def handle_endtag(self,tag):self.tags.append(('/'+tag,()))
 def main():
  root=Path(sys.argv[1]); catalogs=json.loads((root/'site-locale-data.json').read_text(encoding='utf-8'))
  common=catalogs.get('common',{}).get('both',{})
  routes={}
  for file in sorted(root.glob('*.html')):
-  parser=Inventory();parser.feed(file.read_text(encoding='utf-8'))
+  source=file.read_text(encoding='utf-8')
+  authored=catalogs.get('nativeBlocks',{}).get(file.name,[])
+  authored_errors=[]
+  def structure(value):
+   return re.findall(r'<[^>]+>',value)
+  for block in authored:
+   text=block['source']
+   if source.count('>'+text+'<')!=1 or any(
+    not isinstance(block.get(lang),str) or InlineStructure(text).tags!=InlineStructure(block[lang]).tags
+    or not re.search(script,block[lang])
+    for lang,script in [('ko',r'[가-힣]'),('ja',r'[ぁ-ヿ一-龯]')]
+   ):
+    authored_errors.append('Invalid localized paragraph: '+block['id'])
+    continue
+   # The browser proof resolves the selector and exercises the original link or control.
+   # Keep markup so that nested title and aria-label attributes are still inventoried.
+   source=source.replace('>'+text+'<','>'+''.join(structure(text))+'<',1)
+  parser=Inventory();parser.feed(source)
   group=catalogs.get('pages',{}).get(file.name,{})
   def shard(href):
    if not isinstance(href,str) or not re.fullmatch(r'site-locale-[a-z-]+\.json\?v=[a-f0-9]{12}',href):
@@ -59,7 +81,7 @@ def main():
   dynamic=shard(catalogs['dynamic']) if file.name in catalogs.get('tools',[]) else {}
   chosen={**dynamic,**common,**page_owned,**catalogs.get('vettedOverrides',{}).get('both',{})}
   guide_managed=set()
-  unresolved={}
+  unresolved=dict.fromkeys(authored_errors,True)
   for section,english in parser.found:
    if parser.guide[section]=={'ko','ja'}:guide_managed.add(english);continue
    if not isinstance(chosen.get(english),list) or len(chosen[english])!=2 or any(not t.strip() or t==english for t in chosen[english]):
@@ -67,8 +89,8 @@ def main():
   for english in guide_managed:
    if english in unresolved and all(parser.guide[sec]=={'ko','ja'} for sec,phrase in parser.found if phrase==english):
     unresolved.pop(english,None)
-  routes[file.name]=dict(unique=len({v for _,v in parser.found}),coveredByExistingGuide=len(guide_managed),missing=len(unresolved),untranslated=list(unresolved))
- summary=dict(routes=len(routes),routesWithGaps=sum(bool(x['missing']) for x in routes.values()),missingRouteStrings=sum(x['missing'] for x in routes.values()),scope='static DOM text and selected attributes; dynamic results checked separately')
+  routes[file.name]=dict(unique=len({v for _,v in parser.found}),coveredByExistingGuide=len(guide_managed),authoredBlocks=len(authored)-len(authored_errors),missing=len(unresolved),untranslated=list(unresolved))
+ summary=dict(routes=len(routes),routesWithGaps=sum(bool(x['missing']) for x in routes.values()),missingRouteStrings=sum(x['missing'] for x in routes.values()),authoredBlocks=sum(x['authoredBlocks'] for x in routes.values()),scope='static DOM text and selected attributes; dynamic results checked separately')
  if len(sys.argv)>2:Path(sys.argv[2]).write_text(json.dumps({'summary':summary,'pages':routes},ensure_ascii=False,indent=2),encoding='utf-8')
  print(json.dumps(summary))
  for name,d in sorted(routes.items(),key=lambda x:-x[1]['missing'])[:12]:print(name,d['missing'])

@@ -39,18 +39,18 @@ export const longConditionalSolarCopy=Object.freeze({
       "schedule-obligations": "Obligations that compete for time",
       "training-constraints": "Training constraints",
       "help-and-support": "Help and support",
-      "active-care": "Care you can provide",
+      "active-care": "Support you can offer",
       "expectations": "Expectations",
-      "overlapping-care": "Overlapping care responsibilities"
+      "overlapping-care": "Overlapping responsibilities"
     }
   },
   "ko": {
-    "heading": "긴 구간에서 가능한 일간별로 비교",
+    "heading": "긴 기간의 세운·월운을 일간 후보별로 비교",
     "note": "같은 세운·월운 구간을 두 경우에 적용해 비교합니다. 출생 시각을 추정하지 않고, 대운과 일운은 이 비교에 포함하지 않습니다.",
-    "show": "경우가 일치하거나 갈리는 근거 보기",
+    "show": "일간 후보에 따라 어떤 근거가 같고 다른지 보기",
     "all": "모든 경우에 확인",
     "some": "일부 경우에만 확인",
-    "unknown": "모든 경우에서 확인되지 않음",
+    "unknown": "아직 확인하지 못한 후보가 있음",
     "none": "확인한 구간에서는 이 질문에 해당하는 근거가 없습니다.",
     "case": "가능한 일간:",
     "role": "확인된 근거",
@@ -61,32 +61,32 @@ export const longConditionalSolarCopy=Object.freeze({
     "names": {
       "support-available": "받을 수 있는 도움",
       "shared-pace": "함께 맞출 속도",
-      "pressure-or-boundaries": "압박이나 경계",
+      "pressure-or-boundaries": "부담이 되는 요구나 각자의 한계",
       "preparation": "준비",
-      "transferable-output": "다른 곳에도 활용할 수 있는 작업",
+      "transferable-output": "새 역할에도 살릴 수 있는 경험과 성과",
       "new-requirements": "새 조건",
       "resources-for-transition": "변화에 필요한 자원",
       "clear-roles": "명확한 역할",
       "visible-contribution": "눈에 보이는 기여",
       "overlapping-roles": "겹치는 역할",
       "resource-allocation": "자원 배분",
-      "competing-demands": "서로 경합하는 요구",
-      "fixed-obligations": "고정된 의무",
+      "competing-demands": "동시에 감당하기 어려운 요구",
+      "fixed-obligations": "이미 정해진 의무",
       "learning-support": "학습 지원",
       "practice-and-output": "연습과 결과물",
       "local-support": "새로운 곳에서 받을 도움",
       "relocation-capacity": "이사에 필요한 자원",
       "external-conditions": "통제하기 어려운 외부 여건",
-      "existing-ties": "고려할 기존 관계",
-      "making-and-sharing": "작업을 만들고 공유하기",
+      "existing-ties": "고려해야 할 기존 인연",
+      "making-and-sharing": "작업물을 만들어 나누기",
       "tools-and-learning": "도구와 학습",
       "project-resources": "프로젝트에 필요한 자원",
-      "schedule-obligations": "일정과 겹치는 의무",
-      "training-constraints": "훈련의 제약",
+      "schedule-obligations": "같은 시간을 써야 하는 다른 일",
+      "training-constraints": "배우고 연습하는 데 제약이 되는 조건",
       "help-and-support": "도움과 지원",
-      "active-care": "제공할 수 있는 돌봄",
+      "active-care": "내가 해줄 수 있는 일",
       "expectations": "기대하는 바",
-      "overlapping-care": "겹치는 돌봄 책임"
+      "overlapping-care": "가족을 위해 맡은 일이 겹치는 경우"
     }
   },
   "ja": {
@@ -129,9 +129,28 @@ export const longConditionalSolarCopy=Object.freeze({
       "schedule-obligations": "時間が重なる義務",
       "training-constraints": "訓練の制約",
       "help-and-support": "援助と支援",
-      "active-care": "提供できるケア",
+      "active-care": "力になれること",
       "expectations": "期待されること",
       "overlapping-care": "重なるケア責任"
     }
   }
 });
+
+const solarStemNames={
+ Gap:['갑','甲'],Eul:['을','乙'],Byeong:['병','丙'],Jeong:['정','丁'],Mu:['무','戊'],
+ Gi:['기','己'],Gyeong:['경','庚'],Sin:['신','辛'],Im:['임','壬'],Gye:['계','癸'],
+};
+const solarRoleNames={
+ peer:['비견','比肩'],rival:['겁재','劫財'],'eating-god':['식신','食神'],'hurting-officer':['상관','傷官'],
+ 'direct-wealth':['정재','正財'],'indirect-wealth':['편재','偏財'],'direct-officer':['정관','正官'],
+ 'seven-killings':['편관','偏官'],'direct-resource':['정인','印綬'],'indirect-resource':['편인','偏印'],
+};
+export function longSolarStemLabel(stem,locale){
+ const index=locale==='ko'?0:locale==='ja'?1:-1;
+ return solarStemNames[stem]?.[index]??stem;
+}
+export function longSolarRoleLabel(role,locale){
+ const index=locale==='ko'?0:locale==='ja'?1:-1;
+ const name=solarRoleNames[role.id]?.[index],stem=longSolarStemLabel(role.stem,locale);
+ return name?name+(locale==='ja'?'（'+stem+'）':' ('+stem+')'):role.label+' '+role.stem;
+}
