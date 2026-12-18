@@ -8,20 +8,20 @@
 
 **[Open the site](https://liebeistblind.github.io/jeong-engine/)** · [Try the tools](#use-the-tools) · [Read the theory](https://liebeistblind.github.io/jeong-engine/theory.html) · [Run locally](#run-and-contribute)
 
-## Use the tools <img src="docs/readme-icons/tools.svg" width="28" height="28" alt="Tool compass">
+## <img src="docs/readme-icons/tools.svg" width="24" height="24" alt=""> &nbsp;Use the tools
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/calculator.html"><img src="docs/readme-icons/calculator.svg" width="44" height="44" alt=""><br><strong>Four Pillars calculator</strong></a><br>Cast a chart using a Gregorian or Korean lunar birth date, with the selected clock and calendar conventions visible.</td>
-<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/timing.html"><img src="docs/readme-icons/timing.svg" width="44" height="44" alt=""><br><strong>Timing</strong></a><br>Compare two observation dates and see what changes, what remains in place, and what could not be checked.</td>
+<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/calculator.html"><img src="docs/readme-icons/calculator.svg" width="72" height="72" alt=""><br><strong>Four Pillars calculator</strong></a></p><p>Cast a chart using a Gregorian or Korean lunar birth date, with the selected clock and calendar conventions visible.</p></td>
+<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/timing.html"><img src="docs/readme-icons/timing.svg" width="72" height="72" alt=""><br><strong>Timing</strong></a></p><p>Compare two observation dates and see what changes, what remains in place, and what could not be checked.</p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/relationship.html"><img src="docs/readme-icons/relationship.svg" width="44" height="44" alt=""><br><strong>Relationship</strong></a><br>Compare two charts and explore how the evidence changes with the kind of relationship question you ask.</td>
-<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/date-selection.html"><img src="docs/readme-icons/calendar.svg" width="44" height="44" alt=""><br><strong>Date Selection</strong></a><br>Compare candidate dates while keeping practical availability separate from chart interpretation.</td>
+<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/relationship.html"><img src="docs/readme-icons/relationship.svg" width="72" height="72" alt=""><br><strong>Relationship</strong></a></p><p>Compare two charts and explore how the evidence changes with the kind of relationship question you ask.</p></td>
+<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/date-selection.html"><img src="docs/readme-icons/calendar.svg" width="72" height="72" alt=""><br><strong>Date Selection</strong></a></p><p>Compare candidate dates while keeping practical availability separate from chart interpretation.</p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/naming.html"><img src="docs/readme-icons/naming.svg" width="44" height="44" alt=""><br><strong>Naming</strong></a><br>Explore how a name&#x27;s sound or meaning is represented alongside a chart. This feature is experimental.</td>
-<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/library.html"><img src="docs/readme-icons/library.svg" width="44" height="44" alt=""><br><strong>English theory and reading room</strong></a><br>Read the underlying concepts and worked examples in English, with source notes for further reading.</td>
+<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/naming.html"><img src="docs/readme-icons/naming.svg" width="72" height="72" alt=""><br><strong>Naming</strong></a></p><p>Explore how a name&#x27;s sound or meaning is represented alongside a chart. This feature is experimental.</p></td>
+<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/library.html"><img src="docs/readme-icons/library.svg" width="72" height="72" alt=""><br><strong>English theory and reading room</strong></a></p><p>Read the underlying concepts and worked examples in English, with source notes for further reading.</p></td>
 </tr>
 </table>
 
@@ -29,7 +29,7 @@ Jeong Engine computes a Korean Saju birth chart and shows how it can be read. Th
 
 The calculator runs in the browser without sending birth inputs to a server. The [published commit](https://liebeistblind.github.io/jeong-engine/site-commit.txt) identifies the live snapshot; the source repository can be ahead of it.
 
-## Why Korean Saju? <img src="docs/readme-icons/roots.svg" width="28" height="28" alt="Growing branch">
+## <img src="docs/readme-icons/roots.svg" width="24" height="24" alt=""> &nbsp;Why Korean Saju?
 
 Saju is Korea's Four Pillars tradition. A chart represents the year, month, day, and hour of birth as pairs of signs from a repeating calendar. The work of reading the relationships between those signs is called *myeongrihak*. It draws on a shared East Asian lineage, but Korean practitioners have developed their own conventions, vocabulary, and ways of teaching it. An English search for Four Pillars often starts with BaZi; that can be an entry point, but it does not explain which choices a Korean reading makes or why.
 
@@ -51,7 +51,7 @@ The name comes from [*jeong*](https://folkency.nfm.go.kr/en/topic/detail/12143),
 
 East Asian philosophy gives this work a vocabulary for contrast, change, and context. Contemporary writing about expectations, perspective, and practical judgment gives an English-speaking reader a way to engage with it. The project brings those ways of thinking into conversation without treating them as interchangeable. An old interpretation can tell us how people once read a chart; it does not oblige us to repeat old assumptions about gender, family, or status. Where Jeong Engine offers a modern reading, it says so.
 
-## How to read the results <img src="docs/readme-icons/evidence.svg" width="28" height="28" alt="Checked layers">
+## <img src="docs/readme-icons/evidence.svg" width="24" height="24" alt=""> &nbsp;How to read the results
 
 A chart gives you the starting information. A reading depends on what the question is, which part of the chart matters for it, and what longer and shorter periods are doing at the same time. Jeong Engine checks those pieces separately and keeps the reasons attached to the result.
 
@@ -69,7 +69,7 @@ The engine names the conventions it uses. When a birth time is missing, the part
 
 The [engine design](ENGINE_DESIGN.md) explains how rules and conventions are kept separate. The [verification suite](verification/README.md) includes synthetic regression cases and optional Lean 4 proofs for selected formal rules. Those checks can show whether a calculation follows the rules; they cannot validate a prediction about someone's life.
 
-## What open maintenance makes possible <img src="docs/readme-icons/maintenance.svg" width="28" height="28" alt="Branching paths">
+## <img src="docs/readme-icons/maintenance.svg" width="24" height="24" alt=""> &nbsp;What open maintenance makes possible
 
 Finishing the calendar is only one part of the work. The difficult part is handling rules that point in different directions, preserving genuine disagreement between sources, and writing clearly about the cases where a reading should stop. An open implementation lets someone reproduce a result, challenge a translation, or show exactly where a rule fails. That is the part worth maintaining over time. A closed calculator can produce the right answer and still leave a reader with no way to discover which rule it used. Publishing the rules alongside the code and explanations gives people something they can question and improve, even if they never use the site as a personal reading tool.
 
@@ -89,7 +89,7 @@ The work I want to continue has three practical priorities:
 
 As a solo maintainer, I use coding assistants to compare implementations, generate edge-case candidates, and review changes that touch both code and explanations. The lasting benefit is the work that remains in public: reviewed rules, reproducible tests, and English material that another contributor can improve without relying on the original author or on access to any particular AI tool.
 
-## Run and contribute <img src="docs/readme-icons/contribute.svg" width="28" height="28" alt="Terminal prompt">
+## <img src="docs/readme-icons/contribute.svg" width="24" height="24" alt=""> &nbsp;Run and contribute
 
 Use Node.js 24 to match the verification workflow.
 
