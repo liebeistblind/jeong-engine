@@ -33,7 +33,15 @@ test('a clock rollback can interrupt an exact daily cue even with the same signs
  assert.deepEqual([event.utc,event.direction,event.beforePillar,event.afterPillar,event.endpoint],
   ['2010-11-07T02:31:00.000Z','back','Sin Yu','Gyeong Sin',false]);
  assert.equal(event.byPerson.a.before.status,'same-sign-and-rule');
- assert.notEqual(event.byPerson.a.after.status,'same-sign-and-rule');
+ assert.deepEqual([event.byPerson.a.before.natal,event.byPerson.a.before.observed],['Myo','Yu']);
+ assert.deepEqual(event.byPerson.a.before.rules.map(rule=>rule.id),['six-clash']);
+ assert.deepEqual([event.byPerson.b.before.natal,event.byPerson.b.before.observed],['Yu','Yu']);
+ assert.deepEqual(event.byPerson.b.before.rules.map(rule=>rule.id),['self-punishment']);
+ for(const side of ['a','b']){
+  assert.equal(event.byPerson[side].after.observed,'Sin');
+  assert.equal(event.byPerson[side].after.status,'no-supported-match');
+  assert.deepEqual(event.byPerson[side].after.rules,[]);
+ }
  const withoutDecades=compare(born('1994-03-18'),born('1994-03-24'),{...opt,ruleId:'six-clash',daeunDirections:{},
   first:at('00:00','earlier'),second:at('00:01','later')});
  assert.deepEqual(withoutDecades.dailyClockChanges,x.dailyClockChanges);

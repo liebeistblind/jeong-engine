@@ -6572,17 +6572,26 @@ const relationshipDailyClockCopy={
  en:{title:'When a clock change moves the daily pillar',intro:'The two birth charts stay the same. This checks the selected rule against each chart at the clock change.',
   move:{back:'Clock moved back',ahead:'Clock moved forward'},persons:{a:'Chart A',b:'Chart B'},endpoint:'The change occurred at the final observation, so it adds no time to the interval.',
   statuses:{'same-sign-and-rule':'exact sign and rule match','same-rule-different-sign':'same rule, different sign','different-rule':'a different rule matches','no-supported-match':'no matching rule was found'},
-  guide:'Why the same local time can occur twice'},
+  guide:'Why the same local time can occur twice',basis:'Which signs and rules were checked?',
+  parts:{before:'Before',after:'After'},pair:(side,a,b)=>side+': birth '+a+' with daily '+b,
+  none:'No match among the checked structural pair rules.'},
  ko:{title:'시계가 바뀔 때 일운에서 달라진 점',intro:'두 사람의 원국은 그대로 두고, 시계가 바뀌기 전후에 선택한 관계가 각각 어떻게 나타나는지 확인합니다.',
   move:{back:'시계를 뒤로 돌림',ahead:'시계를 앞으로 돌림'},persons:{a:'A 명식',b:'B 명식'},endpoint:'두 번째 조회 시각에 바뀌었으므로, 바뀐 뒤의 시간은 이 구간에 포함하지 않습니다.',
   statuses:{'same-sign-and-rule':'글자와 관계가 모두 일치','same-rule-different-sign':'관계는 같고 글자는 다름','different-rule':'다른 관계가 성립','no-supported-match':'해당 관계 없음'},
-  guide:'같은 현지 시각이 두 번 나타나는 이유'},
+  guide:'같은 현지 시각이 두 번 나타나는 이유',basis:'어떤 글자와 관계를 확인했나요?',
+  parts:{before:'교체 전',after:'교체 후'},pair:(side,a,b)=>side+': 원국 '+a+'와 일운 '+b,
+  none:'대조한 간지 관계 가운데 성립한 것이 없습니다.'},
  ja:{title:'時計が変わると日運の何が変わるか',intro:'二人の出生の命式は変えず、時計が切り替わる前後で、選んだ関係がそれぞれどう現れるかを確認します。',
   move:{back:'時計を戻した',ahead:'時計を進めた'},persons:{a:'Aの命式',b:'Bの命式'},endpoint:'2回目の観測時刻で変わったため、切り替え後の時間はこの区間に含めません。',
   statuses:{'same-sign-and-rule':'文字と関係の両方が一致','same-rule-different-sign':'関係は同じだが文字は異なる','different-rule':'別の関係が成立','no-supported-match':'該当する関係なし'},
-  guide:'同じ現地時刻が二度現れる理由'},
+  guide:'同じ現地時刻が二度現れる理由',basis:'照合した文字と関係',
+  parts:{before:'切り替え前',after:'切り替え後'},pair:(side,a,b)=>side+'：命式の'+a+'と日運の'+b,
+  none:'照合した二文字の規則に該当する関係はありません。'},
 };
-function showRelationshipDailyClockChanges(changes,zone){
+const relationshipClockStemRules={
+ 'Stem combination':['천간합','天干の合'],'Stem clash':['천간충','天干の冲'],
+};
+function showRelationshipDailyClockChanges(changes,zone,axis){
  if(!changes?.length)return null;
  const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(relationshipDailyClockCopy[l],l),klass);
  const box=node('details',null,'tg-trace');box.dataset.relationshipDailyClockChanges='';
@@ -6594,9 +6603,28 @@ function showRelationshipDailyClockChanges(changes,zone){
   section.append(word('p',(_,l)=>untimedPillarText(change.beforePillar,l)+' → '+untimedPillarText(change.afterPillar,l)));
   const rows=node('ul');
   for(const [person,{before,after}] of Object.entries(change.byPerson)){
-   const item=word('li',t=>t.persons[person]+': '+t.statuses[before.status]+' → '+t.statuses[after.status]);
+   const item=node('li');
+   item.append(word('span',t=>t.persons[person]+': '+t.statuses[before.status]+' → '+t.statuses[after.status]));
    item.dataset.relationshipClockPerson=person;item.dataset.statusBefore=before.status;item.dataset.statusAfter=after.status;
-   rows.append(item);
+   const proof=node('details',null,'tg-trace');proof.dataset.relationshipClockBasis=axis;
+   proof.append(word('summary',t=>t.basis));
+   const signs=node('ul');
+   for(const [side,evidence] of Object.entries({before,after})){
+    const line=node('li');line.dataset.relationshipClockBasisSide=side;
+    line.append(word('span',(t,l)=>t.pair(t.parts[side],branchOverlapGlyph(evidence.natal,l,axis==='branch'),
+     branchOverlapGlyph(evidence.observed,l,axis==='branch'))+'. '));
+    if(!evidence.rules.length)line.append(word('span',t=>t.none));
+    for(const [i,rule] of evidence.rules.entries()){
+     if(i)line.append(', ');
+     const link=word('a',(_,l)=>{
+      const names=(axis==='branch'?branchOverlapRules:relationshipClockStemRules)[rule.label];
+      return l==='en'?rule.label:names?.[l==='ko'?0:1]??rule.label;
+     },'theory-link');
+     link.href='natal-interactions.html#'+rule.id;line.append(link);
+    }
+    signs.append(line);
+   }
+   proof.append(signs);item.append(proof);rows.append(item);
   }
   section.append(rows);
   if(change.endpoint)section.append(word('p',t=>t.endpoint,'marker-lens'));
@@ -6666,7 +6694,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
    const joint=showRelationshipJointPeriods(dailyJoint??view.solarDailyPeriodEvidence??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
    if(joint)results.append(joint);
-   const dailyClockChanges=showRelationshipDailyClockChanges(view.dailyClockChanges,view.before.zone);
+   const dailyClockChanges=showRelationshipDailyClockChanges(view.dailyClockChanges,view.before.zone,cue.axis);
    if(dailyClockChanges)results.append(dailyClockChanges);
    const independent=showRelationshipOneDecade(view.singleDecadeDailyEvidence,view.before.zone)??
     showRelationshipOneDecadeSolar(view.singleDecadeSolarEvidence,view.before.zone);

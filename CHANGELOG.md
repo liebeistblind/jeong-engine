@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.194.0 - Name the checked relationship rules around a clock change
+
+- Show the two signs used in each chart’s check and link the exact rule, including a different rule that matched before the switch. Distinguish a checked structural pair with no match from a conclusion about the two people.
+- The calculation, elapsed totals and two original chart inputs are unchanged.
+
 ## 0.193.0 - Explain actual clock changes in a relationship comparison
 
 - When an observed clock adjustment changes the Day Pillar between the selected times, show both signs and each chart’s checked cue immediately before and at that instant. Compare the resolved instants rather than requiring calendar labels to increase.
