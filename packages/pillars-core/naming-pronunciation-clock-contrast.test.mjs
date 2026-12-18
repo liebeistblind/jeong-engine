@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {namingNatalContext,namingComparisonToNatal,namingPronunciationClockContrast} from './naming-natal-context.mjs';
+import {reviewNamingParts} from './naming-review.mjs';
+import {natalBasicsFor,natalClockCoverageFor,hiddenStemsFor} from './index.mjs';
+const birth={birthDate:'1988-07-01',zone:'Asia/Seoul',dayRule:'midnight'};
+const view=(natal,onsets,meaning)=>namingComparisonToNatal(natal,reviewNamingParts([{kind:'given',onsets,meaning}]));
+
+test('compare both declared pronunciations from identical possible birth charts',()=>{
+ const natal=namingNatalContext(birth);
+ const a=view(natal,['s','m'],{label:'river',phase:'Water'}),b=view(natal,['h','m']);
+ const result=namingPronunciationClockContrast(a,b.sounds);
+ assert.deepEqual([result.primary,result.alternate],[['Earth','Metal'],['Earth','Water']]);
+ const cases=result.records.map(row=>[row.allVisible.primary,row.allVisible.alternate]);
+ for(const wanted of [[true,true],[true,false],[false,true],[false,false]])assert.ok(cases.some(c=>JSON.stringify(c)===JSON.stringify(wanted)));
+ const charts=natalClockCoverageFor(birth).charts.map(pillars=>natalBasicsFor({pillars}));
+ for(const {example,states,locations} of result.records){
+  const chart=charts.find(signs=>signs.every(x=>x.pillar.pillar===example[x.position]));
+  assert.ok(chart);
+  for(const [phase,status] of Object.entries(states)){
+   const visible=chart.some(row=>row.stem.element===phase||row.branch.element===phase);
+   const hidden=chart.some(row=>hiddenStemsFor(row.branch.branch).some(stem=>stem.element===phase));
+   assert.equal(status,visible?'visible':hidden?'hidden-only':'not-found');
+   for(const {position,axis,sign} of locations[phase]){
+    const row=chart.find(x=>x.position===position);
+    if(axis==='hidden') assert.ok(hiddenStemsFor(row.branch.branch).some(stem=>stem.stem===sign&&stem.element===phase));
+    else assert.equal(row[axis].element,phase);
+   }
+  }
+ }
+ const swap=namingPronunciationClockContrast(b,a.sounds);
+ assert.deepEqual(swap.records.map(r=>[r.states,r.allVisible]),result.records.map(r=>
+  [r.states,{primary:r.allVisible.alternate,alternate:r.allVisible.primary}]));
+ assert.equal(natal.positions.find(p=>p.position==='hour').stem,null);
+});
+
+test('do not substitute a meaning, omitted part, unmapped sound or unrelated known clock',()=>{
+ const run=(birthInput,one,two)=>{const natal=namingNatalContext(birthInput),a=view(natal,one);return namingPronunciationClockContrast(a,view(natal,two).sounds);};
+ assert.equal(run(birth,['s','m'],['m','z']),null);
+ assert.equal(run(birth,['s','m'],['h',null]),null);
+ assert.equal(run(birth,['s',null],['h','m']),null);
+ assert.equal(run({...birth,birthTime:'10:10'},['s','m'],['h','m']),null);
+ const natal=namingNatalContext(birth),a=view(natal,['s','m']),b=view(natal,['h','m']);
+ assert.equal(namingPronunciationClockContrast(a,b.sounds.map(row=>({...row,part:1}))),null);
+ assert.equal(namingPronunciationClockContrast(a,null),null);
+});

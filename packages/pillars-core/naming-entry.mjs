@@ -7,7 +7,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 
 const form=document.getElementById('naming-form');
@@ -552,6 +552,29 @@ function showNamingPhaseClockCoverage(view,alternateRows){
  panel.append(lesson);
  return panel;
 }
+function namingWholeChartWitness(copy,fill,example,locations){
+ const witness=details(copy.witness);witness.dataset.namingJointWitness='';
+ const signs=el('p',null,'marker-lens');
+ for(const [i,position] of ['year','month','day','hour'].entries()){
+  if(i)signs.append('; ');
+  const value=el('span',copy[position]+' '+example[position]);value.dataset.witnessPosition=position;signs.append(value);
+ }
+ witness.append(signs);
+ const traces=el('ul');
+ for(const [phase,slots] of Object.entries(locations)){
+  const line=el('li',copy[phase]+': ');line.dataset.namingJointWitnessPhase=phase;
+  if(!slots.length)line.append(copy.noLocation);
+  else for(const [i,{position,axis,sign,branch}] of slots.entries()){
+   if(i)line.append('; ');
+   const slot=el('span',fill(axis==='hidden'?copy.hidden:copy.where,{position:copy[position],axis:copy[axis],sign,branch}));
+   slot.dataset.namingJointWitnessSlot=axis;slot.dataset.position=position;slot.dataset.sign=sign;line.append(slot);
+  }
+  traces.append(line);
+ }
+ witness.append(traces);
+ return witness;
+}
+
 function showJointNamingPhaseCoverage(view,alternateRows){
  const locale=savedNamingLocale(),copy=namingJointWitnessCopy[locale];
  const groups=[['sound',copy.sound,view.sounds],['meaning',copy.meaning,view.meanings]];
@@ -578,30 +601,47 @@ function showJointNamingPhaseCoverage(view,alternateRows){
   for(const {states,example,locations} of row.records){
    const item=el('li',Object.entries(states).map(([phase,status])=>fill(copy.pattern,{phase:copy[phase],status:labels[status]})).join('; '));
    item.dataset.namingJointPattern=Object.entries(states).map(([phase,state])=>phase+':'+state).join(',');
-   const witness=details(copy.witness);witness.dataset.namingJointWitness='';
-   const signs=el('p',null,'marker-lens');
-   for(const [i,position] of ['year','month','day','hour'].entries()){
-    if(i)signs.append('; ');
-    const value=el('span',copy[position]+' '+example[position]);value.dataset.witnessPosition=position;signs.append(value);
-   }
-   witness.append(signs);
-   const traces=el('ul');
-   for(const [phase,slots] of Object.entries(locations)){
-    const line=el('li',copy[phase]+': ');line.dataset.namingJointWitnessPhase=phase;
-    if(!slots.length)line.append(copy.noLocation);
-    else for(const [i,{position,axis,sign,branch}] of slots.entries()){
-     if(i)line.append('; ');
-     const slot=el('span',fill(axis==='hidden'?copy.hidden:copy.where,{position:copy[position],axis:copy[axis],sign,branch}));
-     slot.dataset.namingJointWitnessSlot=axis;slot.dataset.position=position;slot.dataset.sign=sign;line.append(slot);
-    }
-    traces.append(line);
-   }
-   witness.append(traces);item.append(witness);records.append(item);
+   item.append(namingWholeChartWitness(copy,fill,example,locations));records.append(item);
   }
   section.append(records);panel.append(section);
  }
  const guide=el('a',copy.guide);guide.href='hidden-stems.html#naming-joint-phase-presence';
  guide.className='theory-link';panel.append(guide);return panel;
+}
+
+const namingPronunciationClockCopy={
+ en:{title:'Compare both pronunciations on the same possible chart',scope:'Each row checks both sets of declared sounds on one feasible birth chart. A phase found in one chart cannot fill a gap in another. These examples do not choose a birth time or a pronunciation.',primary:'First pronunciation'},
+ ko:{title:'같은 명식 후보에서 두 발음 비교',scope:'각 줄은 가능한 명식 하나에 두 발음의 오행을 대조합니다. 한 명식에 있는 오행을 다른 명식에 보태지 않습니다. 출생 시각이나 어느 발음이 더 나은지는 판단하지 않습니다.',primary:'첫 번째 발음'},
+ ja:{title:'同じ命式候補で二つの発音を比較',scope:'各行では一つの命式候補に二つの発音の五行を照らし合わせます。別の候補にある五行を補いません。出生時刻や、どちらの発音が良いかを判定するものではありません。',primary:'最初の発音'},
+};
+function showNamingPronunciationClockContrast(view,alternateRows){
+ const contrasted=namingPronunciationClockContrast(view,alternateRows);
+ if(!contrasted)return null;
+ const locale=savedNamingLocale(),copy=namingJointWitnessCopy[locale],labels=namingPronunciationClockCopy[locale];
+ const panel=details(labels.title);panel.dataset.namingPronunciationClockContrast='';panel.lang=locale;
+ panel.append(el('p',labels.scope,'marker-lens'));
+ const basis=namingWitnessClockBasis(view.phaseClockCoverage);if(basis)panel.append(basis);
+ const presence={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
+ const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
+ const list=el('ul');
+ for(const {states,locations,example,allVisible} of contrasted.records){
+  const row=el('li');row.dataset.namingClockPronunciationPattern='';
+  for(const [kind,channel] of [['primary',labels.primary],['alternate',copy.alternate]]){
+   const side=el('p');side.dataset.namingClockPronunciationKind=kind;side.dataset.allVisible=String(allVisible[kind]);
+   side.append(el('strong',channel+': '));
+   for(const [i,phase] of contrasted[kind].entries()){
+    if(i)side.append('; ');
+    const value=el('span',fill(copy.pattern,{phase:copy[phase],status:presence[states[phase]]}));
+    value.dataset.phase=phase;value.dataset.presence=states[phase];side.append(value);
+   }
+   row.append(side);
+  }
+  row.append(namingWholeChartWitness(copy,fill,example,locations));list.append(row);
+ }
+ panel.append(list);
+ const guide=el('a',copy.guide);guide.href='hidden-stems.html#naming-joint-phase-presence';
+ guide.className='theory-link';panel.append(guide);
+ return panel;
 }
 
 function showPartSoundMeaning(view,parts,alternateRows){
@@ -696,6 +736,8 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  if(clockCoverage)box.append(clockCoverage);
  const jointCoverage=showJointNamingPhaseCoverage(view,alternateRows);
  if(jointCoverage)box.append(jointCoverage);
+ const pronunciationContrast=showNamingPronunciationClockContrast(view,alternateRows);
+ if(pronunciationContrast)box.append(pronunciationContrast);
  const soundMeaning=showPartSoundMeaning(view,parts,alternateRows);
  if(soundMeaning)box.append(soundMeaning);
  if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));

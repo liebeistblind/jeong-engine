@@ -264,3 +264,31 @@ export function namingPartClockContrast(view,alternateRows=null){
     visibleTogether:records.some(x=>x.sound==='visible'&&x.meaning==='visible')}];
   })));
 }
+
+/** Compare two complete declared sound paths on the same possible natal
+ * chart. This is about visible phase evidence, not a pronunciation grade. */
+export function namingPronunciationClockContrast(view,alternateRows){
+ const coverage=view.phaseClockCoverage,first=view.sounds;
+ if(coverage?.status!=='checked'||!coverage.vectors?.length||
+  !Array.isArray(alternateRows)||!first?.length||!alternateRows.length||
+  [first,alternateRows].some(rows=>rows.some(row=>!phases.includes(row.phase))))return null;
+ const parts=rows=>[...new Set(rows.map(row=>row.part))].sort((a,b)=>a-b).join(',');
+ if(parts(first)!==parts(alternateRows))return null;
+ const roster=rows=>phases.filter(phase=>rows.some(row=>row.phase===phase));
+ const primary=roster(first),alternate=roster(alternateRows);
+ if(primary.join()===alternate.join())return null;
+ const selected=phases.filter(phase=>primary.includes(phase)||alternate.includes(phase));
+ const records=new Map();
+ for(const {states,example,locations} of coverage.vectors){
+  const summary=Object.fromEntries(selected.map(phase=>[phase,states[phase]]));
+  const key=Object.values(summary).join(',');
+  if(records.has(key))continue;
+  records.set(key,{states:summary,example,
+   locations:Object.fromEntries(selected.map(phase=>[phase,locations[phase]??[]])),
+   allVisible:{primary:primary.every(phase=>summary[phase]==='visible'),
+    alternate:alternate.every(phase=>summary[phase]==='visible')}});
+ }
+ const result=[...records.values()];
+ return result.some(row=>row.allVisible.primary!==row.allVisible.alternate)?
+  {primary,alternate,records:result}:null;
+}
