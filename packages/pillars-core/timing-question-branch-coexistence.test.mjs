@@ -86,3 +86,31 @@ test('a supported factor not observed anywhere is selectable without turning an 
  assert.equal(unknown.totals['branch-only'],0);
  assert.equal(overlap(full,'making-and-sharing','ilun:Hae:half-combination'),null);
 });
+
+test('an explicit short scope checks Year, Month and Day without treating missing Daeun as absence',()=>{
+ const start=at('2027-02-01','21:00'),end=at('2027-02-02','02:00');
+ const question=(id,options)=>compare(birth,start,end,options).occupiedLifeQuestions.find(q=>q.id===id);
+ const key='ilun:Hae:half-combination';
+ const q=question('career-transition',{});
+ const full=overlap(q,'transferable-output',key);
+ assert.equal(full.scope,'all-periods');
+ assert.equal(full.totals.unresolved,18000000);
+ const short=overlap(q,'transferable-output',key,'year-month-day');
+ assert.deepEqual(short.levels,['seun','wolun','ilun']);
+ assert.equal(short.totals['branch-only'],7200000);
+ assert.equal(short.totals.neither,10800000);
+ assert.equal(short.totals.unresolved,0);
+ assert.equal(overlap(q,'transferable-output',key,'invalid'),null);
+ const partial=structuredClone(q);
+ partial.spans[0].unknown.push({level:'seun',slot:'visible'});
+ assert.equal(overlap(partial,'transferable-output',key,'year-month-day').totals.unresolved,7200000);
+ const supported=question('shared-commitments',{direction:'forward'});
+ const supportedFull=overlap(supported,'support-available',key);
+ const supportedShort=overlap(supported,'support-available',key,'year-month-day');
+ assert.ok(supportedFull.spans[0].evidence.some(x=>x.origins.some(o=>o.level==='daeun')));
+ assert.ok(supportedShort.spans.every(s=>s.evidence.every(x=>x.origins.every(o=>o.level!=='daeun'))));
+ assert.equal(supportedShort.totals['both-horizons'],7200000);
+ const decadeRule=supported.branchEvidence.choices.find(x=>x.level==='daeun');
+ assert.ok(decadeRule);
+ assert.equal(overlap(supported,'support-available',decadeRule.key,'year-month-day'),null);
+});

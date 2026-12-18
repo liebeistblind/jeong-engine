@@ -2550,7 +2550,12 @@ function renderQuestionBranchOverlap(report){
  const controls=node('div',null,'analysis-controls');
  const a=node('label','Role factor');a.append(factor);
  const b=node('label','Period sign and branch rule');b.append(relation);
- controls.append(a,b);panel.append(controls);
+ const scope=node('select');scope.setAttribute('aria-label','Periods to check');scope.dataset.questionBranchOverlapScope='';
+ for(const [value,label] of [['all-periods','All four periods'],['year-month-day','Year, month and day only']]){
+  const option=node('option',label);option.value=value;scope.append(option);
+ }
+ const c=node('label','Periods to check');c.append(scope);
+ controls.append(a,b,c);panel.append(controls);
  const result=node('div');result.setAttribute('aria-live','polite');panel.append(result);
  const guide=node('a','Read a worked example with a branch rule and a role factor','theory-link');guide.href='ilun.html#overlap-with-role-factors';panel.append(guide);
  const duration=ms=>{
@@ -2564,8 +2569,13 @@ function renderQuestionBranchOverlap(report){
  const render=()=>{
   result.replaceChildren();
   if(!factor.value||!relation.value)return;
-  const view=coexistingQuestionBranchRule(report,factor.value,relation.value);
-  if(!view)return;
+  const view=coexistingQuestionBranchRule(report,factor.value,relation.value,scope.value);
+  if(!view){
+   if(scope.value==='year-month-day'&&relation.value.startsWith('daeun:'))
+    result.append(node('p','To compare a Daeun branch rule, switch back to all four periods.','marker-lens'));
+   return;
+  }
+  if(view.scope==='year-month-day')result.append(node('p','This result checks annual, monthly and daily evidence only. Daeun was not evaluated for this comparison.','marker-lens'));
   const totals=node('ul');
   for(const [status,ms] of Object.entries(view.totals)){
    if(!ms)continue;
@@ -2590,7 +2600,7 @@ function renderQuestionBranchOverlap(report){
   }
   provenance.append(list);result.append(provenance);
  };
- factor.addEventListener('change',render);relation.addEventListener('change',render);
+ factor.addEventListener('change',render);relation.addEventListener('change',render);scope.addEventListener('change',render);
  return panel;
 }
 

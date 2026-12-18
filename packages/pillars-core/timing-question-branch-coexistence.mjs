@@ -1,6 +1,7 @@
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 const horizons=['daeun','seun','wolun','ilun'];
+const scopes=new Map([['all-periods',horizons],['year-month-day',horizons.slice(1)]]);
 const states=['same-horizon','both-horizons','other-horizon','factor-only','branch-only','neither','unresolved'];
 const branchOf=(span,level)=>{
  const value=level==='daeun'?span.daeun?.pillar:span[level]??span.pillars?.[level];
@@ -35,10 +36,11 @@ export function questionBranchFactorChoices(questionId){
 }
 
 /** Overlap is elapsed time on one verified chart, not evidence that one rule causes the other. */
-export function coexistingQuestionBranchRule(report,factorId,branchKey){
+export function coexistingQuestionBranchRule(report,factorId,branchKey,scope='all-periods'){
+ const included=scopes.get(scope);
  const b=report?.branchEvidence;
  const relation=b?.choices.find(x=>x.key===branchKey);
- if(!relation||!questionBranchFactorChoices(report.id).includes(factorId)||!report.spans.length||report.spans.length!==b.spans.length)return null;
+ if(!included||!relation||!included.includes(relation.level)||!questionBranchFactorChoices(report.id).includes(factorId)||!report.spans.length||report.spans.length!==b.spans.length)return null;
  const totals=Object.fromEntries(states.map(id=>[id,0]));
  let elapsedMs=0;
  const spans=[];
@@ -46,9 +48,12 @@ export function coexistingQuestionBranchRule(report,factorId,branchKey){
   const branch=b.spans[i];
   if(row.startUtc!==branch.startUtc||row.endExclusiveUtc!==branch.endExclusiveUtc||row.elapsedMs!==branch.elapsedMs)return null;
   const observed=branch.levels[relation.level];
-  const evidence=row.evidence.filter(x=>x.id===factorId);
+  const evidence=row.evidence.filter(x=>x.id===factorId).flatMap(x=>{
+   const origins=x.origins.filter(o=>included.includes(o.level));
+   return origins.length?[{...x,origins}]:[];
+  });
   const relationState=!observed.branch?'unresolved':observed.rules.some(x=>x.key===branchKey)?'observed':'not-observed';
-  const factorState=evidence.length?'observed':row.unknown.length?'unresolved':'not-observed';
+  const factorState=evidence.length?'observed':row.unknown.some(o=>included.includes(o.level))?'unresolved':'not-observed';
   const same=evidence.some(x=>x.origins.some(o=>o.level===relation.level));
   const other=evidence.some(x=>x.origins.some(o=>o.level!==relation.level));
   // In a mixed interval, retain both verified origins without counting elapsed time twice.
@@ -60,5 +65,5 @@ export function coexistingQuestionBranchRule(report,factorId,branchKey){
   spans.push({startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,
    status,relationState,factorState,evidence,observed:observed.branch,otherRules:observed.rules.filter(x=>x.key!==branchKey)});
  }
- return {position:b.position,natal:b.natal,factorId,relation,totals,elapsedMs,spans};
+ return {position:b.position,natal:b.natal,factorId,relation,scope,levels:[...included],totals,elapsedMs,spans};
 }

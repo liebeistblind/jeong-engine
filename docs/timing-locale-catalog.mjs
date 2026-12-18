@@ -844,5 +844,25 @@ export const glossary = Object.freeze({
   "year": {
     "ko": "년주",
     "ja": "年柱"
+  },
+  "Periods to check": {
+    "ko": "확인할 운의 범위",
+    "ja": "確認する運の範囲"
+  },
+  "All four periods": {
+    "ko": "대운·세운·월운·일운",
+    "ja": "大運・年運・月運・日運"
+  },
+  "Year, month and day only": {
+    "ko": "세운·월운·일운만",
+    "ja": "年運・月運・日運のみ"
+  },
+  "This result checks annual, monthly and daily evidence only. Daeun was not evaluated for this comparison.": {
+    "ko": "이 비교에서는 세운·월운·일운의 근거만 확인했습니다. 대운은 비교 범위에 포함되지 않습니다.",
+    "ja": "この比較では年運・月運・日運の根拠だけを確認しました。大運は比較の対象外です。"
+  },
+  "To compare a Daeun branch rule, switch back to all four periods.": {
+    "ko": "대운의 지지 규칙을 비교하려면 대운을 포함한 네 가지 운으로 범위를 바꾸세요.",
+    "ja": "大運の地支の規則を比較するには、対象を大運を含む四つの運に戻してください。"
   }
 });
