@@ -1,5 +1,3 @@
-<a href="https://liebeistblind.github.io/jeong-engine/"><img src="docs/readme-banner.svg" alt="Jeong Engine: Korean Saju, with an illustration of the four pillars" width="1120"></a>
-
 # Jeong Engine
 
 **An open-source engine and English field guide to Korean Saju.**
