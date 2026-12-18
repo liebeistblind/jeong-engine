@@ -235,6 +235,104 @@ const timingVocabulary={
 const displayMonths='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const positionCodes={Year:['연','年'],Month:['월','月'],Day:['일','日'],Hour:['시','時']};
 
+// Period records emit fixed rule text; keep this translator on those result
+// nodes and use the declared stem/branch axis rather than guessing for Sin.
+const periodEvidenceLabels={
+ 'Observed pillar':['운의 간지','運の干支'],'Visible stem quality':['천간의 음양·오행','天干の陰陽・五行'],'Branch quality':['지지의 음양·오행','地支の陰陽・五行'],
+ 'Natal day stem':['원국 일간','命式の日干'],'Visible stem Ten God':['천간 십성','天干の通変星'],'Principal hidden stem Ten God':['본기 십성','本気の通変星'],
+ 'Hidden stem · carryover':['지장간 여기','蔵干の余気'],'Hidden stem · intermediate':['지장간 중기','蔵干の中気'],'Hidden stem · principal':['지장간 본기','蔵干の本気'],
+ 'Twelve Stages · Earth follows Fire':['12운성 · 토를 화와 같이 봄','十二運 · 土は火に従う'],
+ 'Twelve Stages · Earth follows Water':['12운성 · 토를 수와 같이 봄','十二運 · 土は水に従う'],
+ 'Twelve Branch Markers · natal Day':['12신살 · 원국 일지 기준','十二神殺 · 命式の日支基準'],
+ 'Twelve Branch Markers · natal Year':['12신살 · 원국 연지 기준','十二神殺 · 命式の年支基準'],
+ 'Day-stem symbolic checks':['일간 기준 신살','日干を基準とする神殺'],
+ 'Month-branch symbolic checks':['월지 기준 신살','月支を基準とする神殺'],
+ 'Fixed period checks':['운의 간지에서 보는 신살','運の干支から見る神殺'],
+ 'Hyosin from natal day stem':['원국 일간 기준 효신살','命式の日干を基準とする梟神'],
+ 'Dohwa evidence':['도화살 확인 근거','桃花の根拠'],'Yeokma evidence':['역마살 확인 근거','駅馬の根拠'],
+ 'No match in these checks':['이 기준에 해당 없음','この基準では該当なし'],
+ 'No match among available checks':['확인한 조건에 해당 없음','確認した条件では該当なし'],
+ 'Withheld':['미확정','未確定'], 'Ten God withheld':['십성 미확정','通変星は未確定'],
+ 'Unsettled':['미확정','未確定'],'Match':['해당','該当'],'No match':['해당 없음','該当なし'],
+ 'No supported pair match.':['해당하는 간지 관계가 없습니다.','当てはまる干支の関係はありません。'],
+ 'Candidates disagree. Comparison withheld.':['명식 후보에 따라 달라 비교할 수 없습니다.','候補の命式によって異なるため比較できません。'],
+ 'Birth hour unknown.':['출생 시각을 알 수 없습니다.','出生時刻が不明です。'],
+ 'Only positions shared by every candidate are compared.':['모든 후보에서 같은 글자만 비교합니다.','すべての候補に共通する干支だけを比較します。'],
+ 'natal Day branch group':['원국 일지의 삼합','命式の日支の三合'],
+ 'natal Year branch group':['원국 연지의 삼합','命式の年支の三合'],
+ 'natal day stem':['원국 일간','命式の日干'],'period stem':['운의 천간','運の天干'],
+ 'fixed cardinal branch':['자·오·묘·유 기준','子・午・卯・酉の基準'],
+ 'fixed opening branch':['인·신·사·해 기준','寅・申・巳・亥の基準'],
+};
+const periodLevelLabels={Annual:['세운','年運'],'Solar-month':['월운','月運'],Daily:['일운','日運'],period:['대운','大運']};
+export function periodEvidenceDisplay(source,lang,scope,{axis=null,field=null}={}){
+ if(lang!=='ko'&&lang!=='ja')return null;
+ const value=normalizeSiteText(source),ja=lang==='ja',i=ja?1:0;
+ const stem=x=>(ja?kanjiStems:stemNames).get(x);
+ const branch=x=>(ja?kanjiBranches:branchNames).get(x);
+ const pillar=x=>(ja?kanjiPillars:pillarNames).get(x);
+ const label=x=>periodEvidenceLabels[x]?.[i];
+ const role=x=>timingVocabulary[x]?.[i]??glossary[x]?.[lang]??(x==='withheld'?label('Withheld'):label(x));
+ const pack=(name,...items)=>name+(ja?'：':': ')+items.join(ja?'・':' · ');
+ const wrap=x=>source.match(/^\s*/u)[0]+x+source.match(/\s*$/u)[0];
+ const mark=x=>(ja?jaMarkers:markerNames).get(x)??role(x);
+ let m;
+ if(scope==='sequence'){
+  m=/^Solar months of (\d{4}) in ([^ ]+)\. Each starts at its term; the next boundary is excluded\.$/u.exec(value);
+  if(m)return wrap(ja?m[1]+'年の節月（'+m[2]+'）。各月は節入りから次の節入りの直前までです。':m[1]+'년 절기 기준 월운('+m[2]+'). 각 월운은 해당 절입 시각부터 다음 절입 직전까지입니다.');
+ }
+ if(scope==='aligned'){
+  m=/^([A-Z][a-z]* [A-Z][a-z]*) · (.+) → (.+)$/u.exec(value);
+  if(m&&pillar(m[1])&&calendarTermLabel.has(m[2])&&calendarTermLabel.has(m[3]))
+   return wrap(pillar(m[1])+' · '+calendarTermLabel.get(m[2])[i]+' → '+calendarTermLabel.get(m[3])[i]);
+ }
+ if(scope==='rows'&&axis){
+  m=/^([A-Z][a-z]*) · (annual|monthly|daily|period) ([A-Z][a-z]*)$/u.exec(value);
+  const sign=axis==='stem'?stem:axis==='branch'?branch:null;
+  if(m&&sign?.(m[1])&&sign(m[3])){
+   const scale={annual:'Annual',monthly:'Solar-month',daily:'Daily',period:'period'}[m[2]];
+   return wrap(sign(m[1])+' · '+periodLevelLabels[scale][i]+' '+sign(m[3]));
+  }
+ }
+ if(scope==='marker'){
+  m=/^· Natal ([A-Z][a-z]*) targets ([A-Z][a-z]*); period ([A-Z][a-z]*) · (Match|No match)$/u.exec(value);
+  if(m&&stem(m[1])&&branch(m[2])&&branch(m[3]))
+   return wrap('· '+(ja?'命式の日干 ':'원국 일간 ')+stem(m[1])+' → '+(ja?'対象 ':'대상 ')+branch(m[2])+' · '+(ja?'運の地支 ':'운의 지지 ')+branch(m[3])+' · '+label(m[4]));
+ }
+ if(scope==='fields'){
+  m=/^(Annual|Solar-month|Daily) pillar fields: Ten Gods, hidden stems, stages and markers$/u.exec(value);
+  if(m)return wrap(periodLevelLabels[m[1]][i]+(ja?'の詳細：通変星・蔵干・十二運・神殺':' 상세: 십성·지장간·12운성·신살'));
+  m=/^([A-Z][a-z]* [A-Z][a-z]*) \(([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥])\)$/u.exec(value);
+  if(m&&pillar(m[1]))return wrap(ja?m[2]:pillar(m[1])+'('+m[2]+')');
+  m=/^([A-Z][a-z]*) · (Yang|Yin) (Wood|Fire|Earth|Metal|Water)$/u.exec(value);
+  if(m&&(field==='Visible stem quality'||field==='Branch quality')){
+   const sign=field==='Visible stem quality'?stem(m[1]):branch(m[1]);
+   if(sign)return wrap(sign+' · '+(m[2]==='Yang'?(ja?'陽':'양'):(ja?'陰':'음'))+glossary[m[3]][lang]);
+  }
+  if(field==='Natal day stem'&&stem(value))return wrap(stem(value));
+  if(field==='Visible stem Ten God'&&role(value))return wrap(role(value));
+  if(field==='Principal hidden stem Ten God'){
+   m=/^([A-Z][a-z]*) · (.+)$/u.exec(value);
+   if(m&&stem(m[1])&&role(m[2]))return wrap(stem(m[1])+' · '+role(m[2]));
+  }
+  m=/^([A-Z][a-z]*) ([甲乙丙丁戊己庚辛壬癸]) · (.+)$/u.exec(value);
+  if(m&&stem(m[1])&&role(m[3]))return wrap((ja?m[2]:stem(m[1])+'('+m[2]+')')+' · '+role(m[3]));
+  m=/^([A-Z][a-z]*) → ([A-Z][a-z]*)$/u.exec(value);
+  if(m&&branch(m[1])&&mark(m[2]))return wrap(branch(m[1])+' → '+mark(m[2]));
+  m=/^: natal ([A-Z][a-z]*) → period principal ([A-Z][a-z]*) · (.+) · (Match|No match)$/u.exec(value);
+  if(m&&stem(m[1])&&stem(m[2])&&role(m[3]))return wrap((ja?'：命式の日干 ':': 원국 일간 ')+stem(m[1])+' → '+(ja?'運の本気 ':'운의 지장간 본기 ')+stem(m[2])+' · '+role(m[3])+' · '+label(m[4]));
+  m=/^Withheld: (natal day stem|natal month branch) unsettled$/u.exec(value);
+  if(m)return wrap((m[1]==='natal day stem'?(ja?'命式の日干':'원국 일간'):(ja?'命式の月支':'원국 월지'))+(ja?'が未確定':' 미확정'));
+  m=/^Period (stem|branch): ([A-Z][a-z]*)$/u.exec(value);
+  if(m){const sign=m[1]==='stem'?stem(m[2]):branch(m[2]);if(sign)return wrap(pack(m[1]==='stem'?(ja?'運の天干':'운의 천간'):(ja?'運の地支':'운의 지지'),sign));}
+  if(value==='(unsettled natal anchors withheld)')return wrap(ja?'（確定していない命式の基準は除外）':'(확정되지 않은 원국 기준은 제외)');
+  const reasons=value.split(' · ').map(label);
+  if(reasons.length&&reasons.every(Boolean))return wrap(reasons.join(ja?'・':' · '));
+ }
+ if(label(value))return wrap(label(value));
+ return null;
+}
+
 function pairedLocalClockText(value,ja){
  const m=/^(\d{1,2}) ([A-Za-z]{3}), ((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?) (GMT(?:[+-]\d{1,2}(?::[0-5]\d)?)?)$/u.exec(value);
  if(!m)return null;
@@ -1382,6 +1480,19 @@ if(header){
     const labels=active==='ko'?['대운','세운','월운','일운']:['大運','年運','月運','日運'];
     const level=labels[['Daeun','Seun','Wolun','Ilun'].indexOf(datePeriod[1])];
     if(sign&&level)return level+' · '+sign;
+   }
+  }
+  if(active!=='en'&&element&&!element.closest('[data-user-text],input,textarea')){
+   const observed=element.closest('.observed-pillar-fields');
+   const periodScope=observed?'fields':element.closest('[data-period-sign-axis]')?'rows':
+    element.closest('#seun-month-sequence')?'sequence':element.closest('#ilun-aligned-periods')?'aligned':
+    element.closest('#seun-marker,#wolun-marker,#ilun-marker')?'marker':null;
+   if(periodScope){
+    const evidence=periodEvidenceDisplay(value,active,periodScope,{
+     axis:element.closest('[data-period-sign-axis]')?.dataset.periodSignAxis,
+     field:element.closest('[data-observed-field]')?.dataset.observedField,
+    });
+    if(evidence!==null)return evidence;
    }
   }
   if(element?.matches('.daily-calendar-cell')){

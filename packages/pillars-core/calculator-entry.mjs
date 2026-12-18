@@ -1497,7 +1497,9 @@ function renderPeriodRows(info,slot,periodLabel,signKey='periodSign',rowTag='art
     link.target='_blank';link.rel='noopener noreferrer';
     link.setAttribute('aria-label',e.label+' rule table (opens in a new tab)');
     term.append(link);
-    list.append(term,node('dd',e.natalSign+' · '+periodLabel+' '+e[signKey]));
+    const evidence=node('dd',e.natalSign+' · '+periodLabel+' '+e[signKey]);
+    evidence.dataset.periodSignAxis=e.kind;
+    list.append(term,evidence);
    }
    card.append(list);
   }
@@ -1884,7 +1886,7 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
  const details=node('details',null,'calendar-trace observed-pillar-fields');
  details.open=true;
  details.append(node('summary',period+' pillar fields: Ten Gods, hidden stems, stages and markers'));
- const add=(list,label,value)=>{const dd=node('dd');dd.append(value);list.append(node('dt',label),dd);};
+ const add=(list,label,value)=>{const dd=node('dd');dd.dataset.observedField=label;dd.append(value);list.append(node('dt',label),dd);};
  const rows=node('dl',null,'birth-date-pair');
   add(rows,'Observed pillar',pillar.pillar+' ('+pillar.characters+')');
  add(rows,'Visible stem quality',pillar.stem+' · '+pillar.stemPolarity+' '+pillar.stemElement);

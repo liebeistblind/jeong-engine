@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.189.0 - Read the evidence under each period in the site language
+
+- Name the stems, branches, ten-god roles, and supported markers in Korean and Japanese when opening annual, monthly, or daily details.
+- Use each comparison's explicit stem or branch axis, preserving evidence and links when the language changes.
+
 ## 0.188.0 - Localize a selected calendar day and its period context
 
 - Keep the lunar date, daily pillar, Ten Gods, and solar terms in the site language after selecting a day.
