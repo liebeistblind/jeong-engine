@@ -35,5 +35,26 @@
       <rect x="966" y="59" width="67" height="130" rx="7" fill="#384f40"/>
       <path d="M738 124h67m9 0h67m9 0h67m9 0h67" fill="none"/>
     </g>
+    <g aria-hidden="true" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(771.5 0)" stroke="#e4ba9f">
+        <path d="M-16 97-8 84 7 87 16 99 3 105-16 97M-8 84 3 105M7 87 3 105" opacity=".64"/>
+        <path d="M-16 151-6 145 5 158 16 150M-16 163-6 145 16 163" opacity=".51"/>
+        <g fill="#e4ba9f" stroke="none"><circle cx="-16" cy="97" r="2.5"/><circle cx="-8" cy="84" r="2.5"/><circle cx="7" cy="87" r="2.5"/><circle cx="16" cy="99" r="2.5"/><circle cx="3" cy="105" r="2.5"/><circle cx="-6" cy="145" r="2.6"/><circle cx="5" cy="158" r="2.6"/></g>
+      </g>
+      <g transform="translate(847.5 0)" stroke="#954529">
+        <path d="M-18 103Q-17 86-5 84M18 103Q17 86 5 84" opacity=".82"/>
+        <path d="M-15 149Q-7 149 0 157Q7 149 15 149M-12 156Q-5 157 0 164Q5 157 12 156" opacity=".77"/>
+        <circle cy="96" r="3" fill="#954529" stroke="none"/>
+      </g>
+      <g transform="translate(923.5 0)" stroke="#e4ba9f">
+        <circle cy="94" r="10" opacity=".83"/><circle cy="94" r="3" fill="#e4ba9f" stroke="none"/>
+        <circle cx="-6.5" cy="154" r="9.5" opacity=".85"/><circle cx="6.5" cy="154" r="9.5" opacity=".85"/>
+      </g>
+      <g transform="translate(999.5 0)" stroke="#f7f4eb">
+        <path d="M-17 102Q0 91 17 102" opacity=".54"/>
+        <path d="M0 169V158M0 158Q-1 151-11 147M0 158Q4 148 13 144" opacity=".83"/>
+        <g fill="#f7f4eb" stroke="none"><circle cy="86" r="2.6"/><circle cx="-11" cy="147" r="2.6"/><circle cx="13" cy="144" r="2.6"/></g>
+      </g>
+    </g>
   </g>
 </svg>
