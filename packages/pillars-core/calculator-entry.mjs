@@ -129,7 +129,7 @@ function natalMarkerLink(match){
 
 function renderNatalBasics(reading){
  const panel=get('natal-basic-panel'),mount=get('natal-basic-summary');
- const columns=natalBasicsFor(reading),markerIndex=natalMarkerIndexFor(reading);
+ const columns=[...natalBasicsFor(reading)].reverse(),markerIndex=natalMarkerIndexFor(reading);
  const table=node('table',null,'natal-basics-table');
  table.append(toolView==='calendar'?calendarLabel('caption',t=>t.caption):node('caption','Birth positions and their confirmed fields. An unknown or ambiguous birth sign is never filled in.'));
  const head=node('thead'),headRow=node('tr'),corner=node('th','Field');corner.scope='col';headRow.append(corner);
@@ -2263,7 +2263,7 @@ function renderIlun(info,input){
  if(!info)return;
  const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
  const context=get('ilun-context');
- if(toolView==='calendar')context.replaceChildren(calendarNoonText('span',(t,l)=>t.daily(untimedPillarText(info.pillar.pillar,l),
+ if(toolView==='calendar'||toolView==='timing')context.replaceChildren(calendarNoonText('span',(t,l)=>t.daily(untimedPillarText(info.pillar.pillar,l),
   calendarNoonClock(info.observationUtc,info.zone,l),info.dayRule==='late-rat')+(info.timeMode==='local-noon'?t.noonDefault:'')));
  else context.textContent=info.pillar.pillar+' · '+info.date+' '+info.time+' ('+info.zone+') · '+boundary+
   (info.timeMode==='local-noon'?' · Local noon used because no time was entered.':'.');
@@ -9421,7 +9421,7 @@ function update({skipBirth=false}={}){
    if(!calendarLayout||list.childElementCount||pills.childElementCount){pills.append(list);pills.hidden=false;}
    if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year,currentPeriods?.daeun.order);renderSeun(result.seun,result.zone,chartInput,currentPeriods?result.wolun:null);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);showCurrentCalendar(currentPeriods,chartInput,result);return;
   }
-  if(!calendarLayout)pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
+  if(!calendarLayout)pills.replaceChildren(...['hour','day','month','year'].map(key=>card(key,result.pillars[key])));
   const {solarBoundary}=result;
   if(solarBoundary){
    const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:result.zone,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",second:"2-digit",timeZoneName:"shortOffset"});

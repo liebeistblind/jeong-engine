@@ -61,6 +61,7 @@ const variants=[
   await p.locator('#daeun-sex').selectOption('male');
   await p.locator('#chart-form button[type=submit]').click();
   await p.locator('#calendar-overview').waitFor();
+  assert.deepEqual(await p.locator('.natal-basics-table thead th[data-position]').evaluateAll(els=>els.map(el=>el.dataset.position)),['hour','day','month','year']);
   for(const id of ['daeun','seun','wolun','ilun']){
    const m=p.locator('[data-fortune-panel='+id+']'),table=m.locator('[data-fortune-table='+id+']');
    assert.ok(await table.isVisible(),id);
@@ -83,7 +84,10 @@ const variants=[
  }],
  ['timing','timing.html',async p=>{
   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+  await p.locator('#ilun-options > summary').click();
+  await p.locator('[name=ilunDate]').fill('2027-02-07');
   await p.locator('#chart-form button[type=submit]').click();
+  assert.match(await p.locator('#ilun-activation').innerText(), /1 \/ 8 checks active/u);
   const f=p.locator('#layered-timing-form');
   await f.locator('[name=date]').fill('2027-02-07');await f.locator('[name=time]').fill('21:00');
   await f.locator('[name=direction]').selectOption('skip');await f.locator('button[type=submit]').click();
@@ -95,6 +99,9 @@ const variants=[
   await t.getByRole('button',{name:'Check this date'}).click();
   const d=t.locator('[data-relationship-observation-delta]');if(!await d.evaluate(x=>x.open))await d.locator(':scope > summary').click();
   await d.getByRole('button',{name:'Compare relationship dates'}).click();
+  const relationshipEvidence=p.locator('#relationship-evidence-details');
+  if(!await relationshipEvidence.evaluate(x=>x.open))await relationshipEvidence.locator(':scope > summary').click();
+  assert.ok(await p.locator('#relationship-temperature-result').isVisible());
   assert.ok(await p.locator('#relationship-results').innerText());
  }],
  ['date-selection','date-selection.html?example=date-selection-day-window-shares',async p=>{
@@ -103,6 +110,11 @@ const variants=[
   await f.locator('[name=time]').fill('00:30');await f.locator('[name=windowEnd]').fill('02:30');
   await f.locator('[name=endDayOffset]').selectOption('0');await f.getByRole('button',{name:'Review candidate dates'}).click();
   assert.ok(await p.locator('#date-review-results').innerText());
+ }],
+ ['date-selection-clock','date-selection.html?example=date-selection-day-window-shares',async p=>{
+  await p.locator('#chart-form button[type=submit]').click();
+  await p.locator('#date-review-form button[type=submit]').click();
+  assert.match(await p.locator('#date-review-results').innerText(), /The clock labels look 420 minutes apart/u);
  }],
  ['naming','naming.html',async p=>{
   const birth=p.locator('#naming-birth-form');await birth.locator('[name=date]').fill('1988-07-01');
@@ -132,6 +144,34 @@ function intentionalToolNotation(tool,text){
 try{
  assert.ok(routes.length>60,'Full Pages inventory missing');
  browser=await chromium.launch(process.env.JEONG_CHROMIUM_CHANNEL?{channel:process.env.JEONG_CHROMIUM_CHANNEL}:{});
+ for(const [lang,route] of [['ko','calculator.html'],['ja','relationship.html']]){
+  const ctx=await browser.newContext({viewport:{width:390,height:840}});
+  try{
+   await ctx.addInitScript(lang=>localStorage.setItem('jeong.site.locale',lang),lang);
+   const p=await ctx.newPage();
+   let release;
+   const network=new Promise(resolve=>{release=resolve;});
+   const pattern='**/site-locale-data.json*';
+   await p.route(pattern,async r=>{await network;await r.continue().catch(()=>{});});
+   await p.goto(base+'/'+route,{waitUntil:'domcontentloaded'});
+   await p.waitForTimeout(4400);
+   assert.equal(await p.locator('main').isVisible(),false,lang+' displayed English while locale was downloading');
+   release();
+   await settled(p,lang);
+   assert.ok(await p.locator('main').isVisible(),lang+' did not recover when the locale arrived');
+   await p.unroute(pattern);
+   await p.route(pattern,r=>r.abort());
+   await p.reload({waitUntil:'domcontentloaded'});
+   const retry=p.locator('[data-locale-retry]');
+   await retry.waitFor({state:'visible'});
+   assert.equal(await retry.getAttribute('lang'),lang);
+   assert.equal(await p.locator('main').isVisible(),false,lang+' displayed English after locale fetch failed');
+   await p.unroute(pattern);
+   await retry.click();
+   await settled(p,lang);
+   assert.ok(await p.locator('main').isVisible(),lang+' retry did not restore translated page');
+  }finally{await ctx.close();}
+ }
  for(const width of [320,1280]){
   for(const language of ['en','ko','ja']){
    const ctx=await browser.newContext({viewport:{width,height:900}});
@@ -146,6 +186,12 @@ try{
       assert.equal(response.status(),200,route);
       await settled(p,language);
       await assertLanguage(p,language,route);
+      if(route==='index.html'||route==='reading.html'){
+       const positions=p.locator(route==='index.html'?'.plate ol [data-position]':'.position-order [data-position]');
+       const order=await positions.evaluateAll(items=>items.map(e=>({position:e.dataset.position,x:e.getBoundingClientRect().x})));
+       assert.deepEqual(order.map(row=>row.position),['hour','day','month','year'],route+' natal chart display order');
+       assert.ok(order.every((row,i)=>!i||row.x>order[i-1].x),route+' natal positions must be read from the right');
+      }
       if(route==='index.html'){
        const examples=p.locator('#demo .case-card');
        assert.equal(await examples.count(),2);

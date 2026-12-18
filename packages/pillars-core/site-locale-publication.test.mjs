@@ -34,11 +34,11 @@ test('publish the shared picker only with exact route/locale coverage and all as
   assert.ok(pinned.indexOf('data-site-locale-boot')<pinned.indexOf('<body>'));
   const simulate=(value,legacy=null)=>{
    const attrs=new Map(),events=new Map(),head=[],clock=new Map();
-   const root={setAttribute:(key,v)=>attrs.set(key,v),removeAttribute:key=>attrs.delete(key)};
+   const root={hasAttribute:key=>attrs.has(key),setAttribute:(key,v)=>attrs.set(key,v),removeAttribute:key=>attrs.delete(key)};
    runInNewContext(boot[2],{
     localStorage:{getItem:key=>key==='jeong.site.locale'?value:legacy},
-    document:{documentElement:root,currentScript:{dataset:{siteLocaleBoot:boot[1]}},addEventListener:(name,fn)=>events.set(name,fn),head:{append:x=>head.push(x)},createElement:()=>({})},
-    setTimeout:(fn,ms)=>(assert.equal(ms,4000),clock.set(1,fn),1),clearTimeout:id=>clock.delete(id),
+    document:{documentElement:root,currentScript:{dataset:{siteLocaleBoot:boot[1]}},addEventListener:(name,fn)=>events.set(name,fn),querySelector:()=>null,head:{append:x=>head.push(x)},createElement:()=>({})},
+    setTimeout:(fn,ms)=>(assert.equal(ms,8000),clock.set(1,fn),1),clearTimeout:id=>clock.delete(id),
    });
    return {attrs,events,head,clock};
   };
@@ -51,7 +51,8 @@ test('publish the shared picker only with exact route/locale coverage and all as
   const ja=simulate(null,'ja');
   assert.match(ja.attrs.get('data-site-locale-pending'),/日本語/);
   ja.clock.get(1)();
-  assert.ok(ja.attrs.has('data-site-locale-fallback'));
+  assert.match(ja.attrs.get('data-site-locale-pending'),/読み込めません/);
+  ja.events.get('jeong:site-locale-settled')();
   assert.equal(ja.attrs.has('data-site-locale-pending'),false);
   for(const invalid of [null,'en','zh','toString']){
    assert.equal(simulate(invalid).attrs.size,0);

@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.210.0
+
+- Keep the selected language on first load when translations are slow or unavailable. Offer a retry in that language rather than displaying English.
+- Verify delayed and failed language loads in the browser release gate.
+- Translate the daily activation breakdown and the date review across a clock change; simplify the Korean library label.
+- Give Timing, Relationships, Date Selection and Naming full-width results below their inputs. Align the displayed Four Pillars with the Korean chart order: Year on the right, Hour on the left.
+
 ## 0.209.0 - Keep worked examples in the selected language
 
 - Render one full example in the selected language rather than showing duplicate translations side by side. Keep Korean guide headings from breaking in the middle of common words where space allows.

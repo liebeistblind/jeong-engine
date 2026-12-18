@@ -1417,6 +1417,47 @@ if(header){
   return !!lang&&lang.getAttribute('lang').toLowerCase()!=='en';
  };
  function displayTranslation(value,element){
+  if((active==='ko'||active==='ja')&&element?.closest('#ilun-layer,#date-review-results')){
+   const ja=active==='ja',text=normalizeSiteText(value);
+   const wrap=copy=>value.match(/^\s*/u)[0]+copy+value.match(/\s*$/u)[0];
+   let m;
+   if(element.closest('#ilun-layer')){
+    const exact={
+     'No supported structural match':['해당하는 관계 없음','該当する関係なし'],
+     'Compare the previous day':['전날과 비교','前日と比較'],
+     'Compare the next day':['다음 날과 비교','翌日と比較'],
+    }[text];
+    if(exact)return wrap(exact[ja?1:0]);
+    const signs=(value,map)=>(ja?map[1]:map[0]).get(value);
+    const stems=[stemNames,kanjiStems],branches=[branchNames,kanjiBranches];
+    m=/^(Seun cycle|Wolun month) (\d+)$/u.exec(text);
+    if(m)return wrap(m[1]==='Seun cycle'?(ja?m[2]+'年の年運':m[2]+'년 세운'):(ja?'月運・第'+m[2]+'節月':'월운 · 절기 '+m[2]+'월'));
+    m=/^(Annual|Solar month) · ([A-Za-z]+) ([A-Za-z]+)$/u.exec(text);
+    if(m){const a=signs(m[2],stems),b=signs(m[3],branches);if(a&&b)return wrap((m[1]==='Annual'?(ja?'年運':'세운'):(ja?'月運':'월운'))+' · '+a+b);}
+    m=/^([A-Za-z]+) \/ ([A-Za-z]+);$/u.exec(text);
+    if(m){for(const axis of [stems,branches]){const a=signs(m[1],axis),b=signs(m[2],axis);if(a&&b)return wrap(a+' / '+b+';');}}
+   }
+   if(element.closest('#ilun-activation')){
+    m=/^(\d+) \/ (\d+) checks active$/u.exec(text);
+    if(m)return wrap(ja?'確認した'+m[2]+'箇所のうち'+m[1]+'箇所で一致':m[2]+'자리 중 '+m[1]+'자리에서 규칙이 성립했습니다.');
+    m=/^(\d+) active, (\d+) of (\d+) checked$/u.exec(text);
+    if(m)return wrap(ja?m[3]+'箇所中'+m[2]+'箇所を確認し、'+m[1]+'箇所で一致しました。':m[3]+'자리 중 '+m[2]+'자리를 확인했고, '+m[1]+'자리에서 규칙이 성립했습니다.');
+    m=/^Bounds: (\d+) to (\d+) of (\d+) possible matched locations\. No missing signs were filled in\.$/u.exec(text);
+    if(m)return wrap(ja?'一致しうる範囲は'+m[3]+'箇所中'+m[1]+'〜'+m[2]+'箇所です。不明な干支は補っていません。':'가능한 범위는 '+m[3]+'자리 중 '+m[1]+'~'+m[2]+'자리입니다. 확정되지 않은 간지는 추정하지 않았습니다.');
+    m=/^Among the confirmed matched locations: (\d+) coordination only; (\d+) adjustment only; (\d+) with both(?:; (\d+) with other structural matches only)?\. A location with both still counts once\.$/u.exec(text);
+    if(m)return wrap(ja?'一致した内訳：協調のみ'+m[1]+'、調整のみ'+m[2]+'、両方'+m[3]+(m[4]?'、その他'+m[4]:'')+'。両方に当てはまる箇所は一度だけ数えます。':'일치한 자리의 내역: 협력만 '+m[1]+'곳, 조율만 '+m[2]+'곳, 둘 다 '+m[3]+'곳'+(m[4]?', 그 밖의 관계 '+m[4]+'곳':'')+'. 두 가지가 겹쳐도 한 자리로 셉니다.');
+   }
+   if(element.closest('#date-review-results')){
+    if(text==='Late Rat:')return wrap(ja?'夜子時：':'야자시:');
+    m=/^Solar month: ([A-Za-z]+) ([A-Za-z]+)$/u.exec(text);
+    if(m){
+     const stem=(ja?kanjiStems:stemNames).get(m[1]),branch=(ja?kanjiBranches:branchNames).get(m[2]);
+     if(stem&&branch)return wrap((ja?'月運：':'월운: ')+stem+branch);
+    }
+   }
+   m=/^The clock labels look (\d+) minutes apart\. Check the actual time available\.$/u.exec(text);
+   if(m)return wrap(ja?'時計の表示だけで数えると'+m[1]+'分です。予定を立てる際は実際の経過時間を確認してください。':'시계에 표시된 시각끼리 빼면 '+m[1]+'분입니다. 일정을 잡을 때는 실제로 흐른 시간을 확인하세요.');
+  }
   if((active==='ko'||active==='ja')&&element?.closest('[data-relationship-context-joint-elapsed]')){
    const ja=active==='ja',i=ja?1:0;
 
@@ -1687,11 +1728,10 @@ if(header){
  async function changeLanguage(language,persist,initial=false){
   const wanted=normalizeSiteLocale(language),current=++request;
   select.value=wanted;status.textContent='';
+  let applied=false;
   try{
-   if(initial&&root.hasAttribute('data-site-locale-fallback'))throw Error('Initial localization timed out');
    const next=wanted==='en'?glossaryOnly.translate:await loadCatalogs();
    if(current!==request)return;
-   if(initial&&root.hasAttribute('data-site-locale-fallback'))throw Error('Initial localization timed out');
    observer.disconnect();
    trans=next;active=wanted;root.lang=wanted;
    name.textContent=copy[wanted].name;select.setAttribute('aria-label',copy[wanted].name);
@@ -1700,13 +1740,14 @@ if(header){
    localize(document.head);localize(document.body);
    document.dispatchEvent(new CustomEvent('jeong:site-language',{detail:{language:wanted}}));
    if(persist)try{localStorage.setItem(SITE_LANGUAGE_KEY,wanted);}catch{}
+   applied=true;
   }catch(error){
    if(current!==request)return;
    select.value=active;status.textContent=copy[wanted].error;status.lang=wanted;
   }finally{
    if(current===request){
     observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:knownAttrs});
-    document.dispatchEvent(new Event('jeong:site-locale-settled'));
+    document.dispatchEvent(new Event(initial&&!applied?'jeong:site-locale-failed':'jeong:site-locale-settled'));
    }
   }
  }

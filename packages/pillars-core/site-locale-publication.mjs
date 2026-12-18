@@ -7,12 +7,19 @@ const mark=/<link rel="stylesheet" href="site-locale\.css\?v=[a-f\d]+" data-site
 // Run while the head is still parsing, before the English HTML can paint.
 const bootStyle='html[data-site-locale-pending] body{visibility:hidden}'+
  'html[data-site-locale-pending]::before{content:attr(data-site-locale-pending);position:fixed;inset:0;display:grid;place-items:center;visibility:visible;pointer-events:none;font:1rem system-ui,sans-serif;opacity:0;animation:siteLocaleLoading .18s step-end forwards}'+
+ 'html[data-site-locale-pending] [data-locale-retry]{visibility:visible;position:fixed;z-index:100;top:calc(50% + 2.75rem);left:50%;transform:translateX(-50%)}'+
+ 'html:not([data-site-locale-pending]) [data-locale-retry]{display:none}'+
  '@keyframes siteLocaleLoading{to{opacity:1}}';
 const bootScript="(()=>{let l;try{l=localStorage.getItem("+JSON.stringify(SITE_LANGUAGE_KEY)+")??localStorage.getItem('jeong.timing.locale')}catch{}"+
  "const note={ko:'한국어 화면을 불러오는 중…',ja:'日本語のページを読み込み中…'}[l];if(!Object.prototype.hasOwnProperty.call({ko:1,ja:1},l))return;"+
  "const r=document.documentElement;r.setAttribute('data-site-locale-pending',note);"+
- "const t=setTimeout(()=>{r.setAttribute('data-site-locale-fallback','');r.removeAttribute('data-site-locale-pending')},4000);"+
- "document.addEventListener('jeong:site-locale-settled',()=>{clearTimeout(t);r.removeAttribute('data-site-locale-pending')},{once:true});"+
+ "const failed={ko:'한국어 화면을 불러오지 못했습니다.',ja:'日本語の画面を読み込めませんでした。'}[l],retry={ko:'다시 시도',ja:'再試行'}[l];"+
+ "const recover=()=>{if(!r.hasAttribute('data-site-locale-pending'))return;r.setAttribute('data-site-locale-pending',failed);"+
+ "const show=()=>{if(!r.hasAttribute('data-site-locale-pending')||document.querySelector('[data-locale-retry]'))return;"+
+ "const b=document.createElement('button');b.type='button';b.lang=l;b.textContent=retry;b.setAttribute('data-locale-retry','');b.addEventListener('click',()=>location.reload());document.body.append(b)};"+
+ "if(document.body)show();else document.addEventListener('DOMContentLoaded',show,{once:true})};"+
+ "const t=setTimeout(recover,8000);document.addEventListener('jeong:site-locale-failed',recover,{once:true});"+
+ "document.addEventListener('jeong:site-locale-settled',()=>{clearTimeout(t);r.removeAttribute('data-site-locale-pending');document.querySelector('[data-locale-retry]')?.remove()},{once:true});"+
  "const pre=document.createElement('link');pre.rel='preload';pre.as='fetch';pre.crossOrigin='anonymous';"+
  "pre.href='site-locale-data.json?v='+document.currentScript.dataset.siteLocaleBoot;document.head.append(pre)})();";
 const read=(docs,file)=>readFile(new URL(file,docs),'utf8');

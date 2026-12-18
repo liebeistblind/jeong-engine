@@ -341,3 +341,25 @@ html[lang=ja] .calendar-current-hanja{display:none}
 .calendar-room .calendar-fortune-hidden-list,.calendar-room .calendar-fortune-marker-links{display:grid;gap:.14rem}
 .calendar-room .calendar-fortune-preferences{margin:.35rem 0}
 .calendar-room .calendar-fortune-panel [data-fortune-table="ilun"]{min-inline-size:max-content}
+
+/* Tool results share the calendar's top-to-bottom reading order. Inputs sit
+   across the top on wide screens; compact results never inherit a sidebar. */
+:is([data-tool-view="timing"],[data-tool-view="relationship"],[data-tool-view="date-selection"]) .workbench,
+.workbench:has(> .calc-panel #naming-birth-step){
+ grid-template-columns:minmax(0,1fr);gap:clamp(.65rem,1.75vw,1.25rem);margin-top:1.15rem
+}
+:is([data-tool-view="timing"],[data-tool-view="relationship"],[data-tool-view="date-selection"]) .calc-results,
+.workbench:has(> .calc-panel #naming-birth-step) > .calc-results{min-inline-size:0}
+:is(#relationship-reading,#layered-timing-results,#date-review-results,#naming-result) h2{
+ font-size:clamp(1.15rem,2.2vw,1.65rem);line-height:1.3;overflow-wrap:break-word
+}
+@media(min-width:781px){
+ :is([data-tool-view="timing"],[data-tool-view="relationship"],[data-tool-view="date-selection"]) .calc-panel #chart-form,
+ .calc-panel #naming-birth-form{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:start;gap:.5rem .7rem
+ }
+ :is([data-tool-view="timing"],[data-tool-view="relationship"],[data-tool-view="date-selection"]) .calc-panel #chart-form > :is(h2,details[open],#birth-lunar-options,.birth-check-row),
+ .calc-panel #naming-birth-form > details[open]{grid-column:1/-1}
+ :is([data-tool-view="timing"],[data-tool-view="relationship"],[data-tool-view="date-selection"]) .calc-panel #chart-form > button{grid-column:1}
+ :is([data-tool-view="timing"],[data-tool-view="relationship"],[data-tool-view="date-selection"]) .calc-panel #chart-form > .privacy{grid-column:2/-1;align-self:center}
+}
