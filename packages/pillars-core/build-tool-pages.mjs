@@ -57,7 +57,8 @@ export async function buildToolPages(docs,{write=true}={}){
   if(tool.name==='timing'){
    const workbench='<div class="workbench">';
    if(!html.includes('</head>')||!html.includes(workbench))throw Error('Timing language entry markers changed');
-   html=html.replace('</head>',"<link rel=\"stylesheet\" href=\"timing-locale.css\"><script type=\"module\" src=\"timing-locale.mjs\"></script>"+'</head>')
+   const headTail=html.match(/<link [^>]* data-site-locale-style>/u)?.[0]??'</head>';
+   html=html.replace(headTail,"<link rel=\"stylesheet\" href=\"timing-locale.css\"><script type=\"module\" src=\"timing-locale.mjs\"></script>"+headTail)
     .replace(workbench,"<div id=\"timing-locale-control\" class=\"timing-locale\"><label for=\"timing-locale\">Language / &#xC5B8;&#xC5B4;</label><select id=\"timing-locale\"><option value=\"en\" lang=\"en\">English</option><option value=\"ko\" lang=\"ko\">&#xD55C;&#xAD6D;&#xC5B4;</option><option value=\"ja\" lang=\"ja\">&#x65E5;&#x672C;&#x8A9E;</option></select><small id=\"timing-locale-note\" aria-live=\"polite\" hidden></small></div>"+workbench);
    const clock='<label>Observation time <input type="time" name="time"><small>Leave blank for local noon.</small></label>';
    const introLine='<p>'+tool.intro+'</p>';

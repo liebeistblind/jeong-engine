@@ -57,7 +57,7 @@ def main():
    return json.loads((root/href.split('?')[0]).read_text(encoding='utf-8')).get('both',{})
   page_owned=shard(catalogs['groups'][group]) if isinstance(group,str) else group.get('both',{})
   dynamic=shard(catalogs['dynamic']) if file.name in catalogs.get('tools',[]) else {}
-  chosen={**dynamic,**common,**page_owned}
+  chosen={**dynamic,**common,**page_owned,**catalogs.get('vettedOverrides',{}).get('both',{})}
   guide_managed=set()
   unresolved={}
   for section,english in parser.found:

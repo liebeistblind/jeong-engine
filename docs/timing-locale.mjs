@@ -97,6 +97,8 @@ function render() {
   for (const [el, pairs] of attrs) for (const [a, s] of pairs) el.setAttribute(a, translate(s));
   apply(document.body);
 }
+const globalSiteLocaleOwnsDom=!!document.querySelector("script[data-site-locale-runtime]");
+if(!globalSiteLocaleOwnsDom){
 select.addEventListener("change", () => {
   active = supported(select.value);
   try { localStorage.setItem(key, active); } catch {}
@@ -110,3 +112,5 @@ new MutationObserver(records => {
     } else for (const node of rec.addedNodes) apply(node);
   }
 }).observe(document.body, {subtree:true,childList:true,characterData:true});
+
+}

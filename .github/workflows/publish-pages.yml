@@ -31,6 +31,8 @@ jobs:
           git diff --exit-code -- ../../docs/calculator.bundle.js ../../docs/hidden-stems.html
       - name: Verify Timing localization coverage
         run: node verification/check-timing-locales.mjs
+      - name: Verify full-site localization coverage
+        run: python3 verification/check-site-localization.py docs /tmp/site-localization-audit.json --strict
       - name: Stage tracked site files only
         run: |
           mkdir -p _site
