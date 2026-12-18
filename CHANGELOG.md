@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.199.0 - Inspect current Daeun possibilities without assuming a birth time
+
+- Add an optional current-period check for a chart without an exact birth time when a direction or the traditional direction input is supplied.
+- Preserve separate birth-month, direction and running-period possibilities, including the case before the first period begins. The current summary stays unresolved and the other periods do not change.
+
 ## 0.198.0 - Localize conditional Daeun choices at a birth-month boundary
 
 - Show both candidate month pillars, directions, clock ranges and term timestamps in the selected language when the birth time is unknown near a solar boundary.

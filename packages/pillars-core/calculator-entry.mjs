@@ -1,5 +1,5 @@
 import {solarTermDisplayName} from '../../docs/solar-term-display.mjs';
-import {currentCalendarPeriods} from './current-calendar-periods.mjs';
+import {currentCalendarPeriods,currentDaeunOptions} from './current-calendar-periods.mjs';
 import {dateConcurrentClock,dateElapsedDuration} from './date-concurrent-clock.mjs';
 import {longConditionalSolarCopy,longSolarRoleLabel,longSolarRoleName,longSolarStemLabel} from './long-conditional-solar-copy.mjs';
 import {KOREAN_MANSE_REFERENCE_LONGITUDE,koreanUntimedWindowCopy,resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
@@ -8548,7 +8548,47 @@ function setupCalendarLayout(){
 document.addEventListener('jeong:site-language',()=>{
  for(const e of document.querySelectorAll('[data-calendar-label]'))calendarLabels.get(e)?.();
 });
-function showCurrentCalendar(periods){
+const currentDaeunOptionsCopy={
+ en:{title:'Check possible current Daeun',scope:'These are outcomes for possible birth times to the minute. No time, period or exact starting age is assigned.',
+  row:(month,direction)=>'Birth Month Pillar '+month+' · '+direction+': ',none:'No supported birth time could be checked.',failed:'The possible periods could not be checked.',
+  optionsGuide:'See how an unknown birth time affects the current period',beforeBirth:'The observation is before birth.',beforeFirst:'The first period has not started.',afterCoverage:'Beyond the modeled periods.'},
+ ko:{title:'현재 대운 후보 보기',scope:'가능한 출생 시각을 분 단위로 대조한 결과입니다. 출생 시각이나 현재 대운, 정확한 시작 나이를 확정하지 않습니다.',
+  row:(month,direction)=>month+' 월주 · '+direction+': ',none:'대조할 수 있는 출생 시각이 없습니다.',failed:'대운 후보를 계산하지 못했습니다.',
+  optionsGuide:'생시를 모를 때 현재 대운을 확인하는 방법',beforeBirth:'출생 전',beforeFirst:'첫 대운 시작 전',afterCoverage:'계산 범위를 벗어남'},
+ ja:{title:'現在の大運の候補を見る',scope:'出生時刻の候補を分単位で照合した結果です。出生時刻や現在の大運、正確な開始年齢は確定しません。',
+  row:(month,direction)=>month+'の月柱・'+direction+'：',none:'照合できる出生時刻がありません。',failed:'大運の候補を計算できませんでした。',
+  optionsGuide:'出生時刻が不明な場合の大運の調べ方',beforeBirth:'出生前',beforeFirst:'最初の大運が始まる前',afterCoverage:'計算範囲外'},
+};
+function currentDaeunDisclosure(periods,birth){
+ if(birth?.birthTime||!['birth-month-unresolved','birth-time-required'].includes(periods.daeun.status))return null;
+ if(!['forward','reverse'].includes(birth?.daeunDirection)&&!['male','female'].includes(birth?.daeunSex))return null;
+ const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(currentDaeunOptionsCopy[l],l),klass);
+ const box=node('details',null,'tg-trace');box.dataset.currentDaeunOptions='';
+ const content=node('div');
+ box.append(word('summary',t=>t.title),content);
+ box.addEventListener('toggle',()=>{
+  if(!box.open||content.childElementCount)return;
+  const fail=()=>content.append(word('p',t=>t.failed,'marker-lens'));
+  try{
+   const checked=currentDaeunOptions(birth,periods);
+   if(!checked){fail();return;}
+   box.dataset.currentDaeunCoverage=checked.status;
+   content.append(word('p',t=>t.scope,'marker-lens'));
+   if(!checked.options.length){content.append(word('p',t=>t.none,'marker-lens'));return;}
+   const list=node('ul');
+   const key={'before-birth':'beforeBirth','before-first':'beforeFirst','after-coverage':'afterCoverage'};
+   for(const option of checked.options){
+    const row=word('li',(t,l)=>t.row(untimedPillarText(option.month,l),daeunCalendarCopy[l][option.direction])+
+     (option.pillar?daeunCalendarCopy[l].option(option.order,untimedPillarText(option.pillar,l)):t[key[option.status]]));
+    row.dataset.currentDaeunOption=option.status;row.dataset.month=option.month;row.dataset.direction=option.direction;
+    if(option.pillar)row.dataset.pillar=option.pillar;list.append(row);
+   }
+   const link=word('a',t=>t.optionsGuide,'theory-link');link.href='daeun.html#unknown-clock-observation';content.append(list,link);
+  }catch{fail();}
+ });
+ return box;
+}
+function showCurrentCalendar(periods,birth){
  if(!calendarLayout)return;
  const {grid,value,groups}=calendarLayout;
  value.replaceChildren();
@@ -8585,6 +8625,7 @@ function showCurrentCalendar(periods){
   row.append(title,values);list.append(row);
  }
  value.append(time,list);
+ const candidates=currentDaeunDisclosure(periods,birth);if(candidates)value.append(candidates);
  grid.hidden=false;for(const group of groups)group.hidden=false;
  calendarLayout.reveal(location.hash);
 }
@@ -8724,7 +8765,7 @@ function update({skipBirth=false}={}){
    }
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year,currentPeriods?.daeun.order);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);showCurrentCalendar(currentPeriods);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year,currentPeriods?.daeun.order);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);showCurrentCalendar(currentPeriods,chartInput);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -8753,7 +8794,7 @@ function update({skipBirth=false}={}){
   renderSeun(result.seun,result.zone,chartInput);
   renderWolun(result.wolun,result.zone);
   renderIlun(result.ilun,chartInput);
-  showCurrentCalendar(currentPeriods);
+  showCurrentCalendar(currentPeriods,chartInput);
  }catch(e){
   status.textContent=e.message||'Chart could not be calculated.';
   if(toolView==='relationship'){

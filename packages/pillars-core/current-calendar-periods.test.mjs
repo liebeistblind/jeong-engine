@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chart, ilunPillarAtInstant, solarTerms} from './index.mjs';
 import {DAEUN_ELAPSED_YEAR_MS, modeledDaeunCalendarWindow} from './daeun-windows.mjs';
-import {currentCalendarPeriods} from './current-calendar-periods.mjs';
+import {currentCalendarPeriods,currentDaeunOptions} from './current-calendar-periods.mjs';
 
 const base={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'late-rat'};
 const now=Date.parse('2026-12-18T14:00:00Z');
@@ -88,6 +88,24 @@ test('Daeun does not infer a direction or a birth time, and distinguishes the en
  assert.equal(currentCalendarPeriods(directed,Date.parse(window.endExclusiveUtc)).daeun.order,2);
  const outside=utc+Math.ceil((order.startsAtAgeYears+100)*DAEUN_ELAPSED_YEAR_MS)+1;
  assert.deepEqual(currentCalendarPeriods(directed,outside).daeun,{status:'after-coverage',pillar:null});
+});
+
+test('an optional current Daeun review keeps all viable conditions separate from the exact current result',()=>{
+ const birth={birthDate:'2024-02-04',birthTime:'',zone:'Asia/Seoul',daeunSex:'male'};
+ const at=Date.parse('2034-01-01T12:00:00Z');
+ const checked=currentCalendarPeriods(chart(birth),at);
+ assert.equal(checked.daeun.status,'birth-month-unresolved');
+ const candidates=currentDaeunOptions(birth,checked);
+ assert.equal(candidates.status,'multiple-modeled-outcomes');
+ assert.equal(candidates.observationUtc,checked.observationUtc);
+ assert.deepEqual(candidates.options.map(({month,direction,status,pillar})=>[month,direction,status,pillar]),[
+  ['Eul Chuk','reverse','active','Gap Ja'],['Byeong In','forward','before-first',null],['Byeong In','forward','active','Jeong Myo'],
+ ]);
+ const manual={...birth,daeunDirection:'forward'};
+ const manualResult=currentDaeunOptions(manual,currentCalendarPeriods(chart(manual),at));
+ assert.ok(manualResult.options.every(row=>row.direction==='forward'));
+ assert.equal(currentDaeunOptions({...birth,daeunSex:''},checked),null);
+ assert.equal(currentDaeunOptions({...birth,birthTime:'10:10'},checked),null);
 });
 
 test('a selected traditional sex changes the Daeun without changing current calendar pillars',()=>{
