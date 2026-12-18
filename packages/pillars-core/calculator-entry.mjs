@@ -3539,7 +3539,11 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
  const box=node('section',null,'hidden-card');box.id='timing-outlook';
  box.append(node('h3','Timing outlook at the observation'),
   node('p','Read the longer background, then the nearer emphasis. These are conditional readings of Saju rules, not forecasts of specific events.','marker-lens'));
- const names={daeun:'Daeun · Decade',seun:'Seun · Year',wolun:'Wolun · Month',ilun:'Ilun · Day'};
+ const names={
+  en:{daeun:'Daeun · Decade',seun:'Seun · Year',wolun:'Wolun · Month',ilun:'Ilun · Day'},
+  ko:{daeun:'대운 · 10년',seun:'세운 · 1년',wolun:'월운 · 한 달',ilun:'일운 · 하루'},
+  ja:{daeun:'大運・10年',seun:'年運・1年',wolun:'月運・1か月',ilun:'日運・1日'},
+ };
  const withheld={'not-selected':'No Daeun direction selected.','birth-time-required':'An active decade cannot be assigned without a resolved birth time.',
   'before-birth':'Before the recorded birth.','before-first':'Before the modeled first decade.','after-coverage':'Beyond the modeled decade range.','not-started':'Before the modeled first decade.','after-modeled-range':'Beyond the modeled decade range.',
   'ambiguous-day-stem':'Birth Day Stem differs across possible clocks.','unknown-day-stem':'Birth Day Stem unavailable.',
@@ -3553,9 +3557,13 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
  const fmt=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
  for(const [level,row] of Object.entries(view.at)){
   const details=node('details',null,'tg-trace');details.dataset.outlookLevel=level;
-  const title=names[level]+(row.pillar?' · '+row.pillar.pillar:'');
-  const lead=row.emphases.length?': '+row.emphases.map(x=>x.label).join(' / '):'';
-  details.append(node('summary',title+lead),node('p',row.horizon,'marker-lens'));
+  const summary=node('summary');
+  summary.append(dateWindowText('span',l=>names[l][level]+(row.pillar?' · '+untimedPillarText(row.pillar.pillar,l):''),'timing-outlook-pillar'));
+  if(row.emphases.length){
+   summary.append(': ');
+   row.emphases.forEach((role,i)=>{if(i)summary.append(' / ');summary.append(node('span',role.label));});
+  }
+  details.append(summary,node('p',row.horizon,'marker-lens'));
   if(row.bounds?.startUtc){
    const show=value=>fmt.format(new Date(value));
    details.append(node('p',(level==='daeun'?'Modeled active decade: ':'Solar interval: ')+show(row.bounds.startUtc)+' to '+show(row.bounds.endExclusiveUtc)+' (end excluded).','marker-lens'));
@@ -4452,28 +4460,103 @@ function renderDaeunClockOptions(birth,observationUtc,direction){
 }
 const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match','outside-supported-range':'Period outside the supported solar-cycle range'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const timingSettingsCopy={
+ en:{open:'Timing settings',title:'Observation settings',cancel:'Cancel',apply:'Apply',repeat:'This observation time occurred twice. Choose the earlier or later occurrence.',gap:'This observation time did not occur in the selected time zone.',date:'Check the observation date and time.',stale:'Inputs changed. The result below is from the previous comparison.'},
+ ko:{open:'운세 설정',title:'운세 비교 설정',cancel:'취소',apply:'적용',repeat:'같은 시각이 두 번 있었습니다. 앞선 시각과 나중 시각 중 하나를 선택하세요.',gap:'선택한 시간대에 이 시각은 없었습니다.',date:'비교할 날짜와 시각을 확인하세요.',stale:'입력값이 바뀌었습니다. 아래에는 이전에 비교한 결과가 보입니다.'},
+ ja:{open:'運勢の設定',title:'運勢の比較設定',cancel:'キャンセル',apply:'適用',repeat:'同じ時刻が二度ありました。早い方か遅い方を選んでください。',gap:'選択した時間帯にこの時刻はありません。',date:'比較する日付と時刻を確認してください。',stale:'入力が変わりました。下には前回の比較結果を表示しています。'},
+};
+function timingSettingsText(tag,key,cls){return dateWindowText(tag,l=>timingSettingsCopy[l][key],cls);}
+function timingClockOptions(){
+ const f=analysisForm.elements;
+ return utcOptions(f.date.value,f.time.value||'12:00',f.observationZone.value||dailyCalendarContext?.zone||form.elements.zone.value);
+}
+function mountTimingObservationSettings(){
+ const dialog=node('dialog',null,'chart-settings timing-settings');
+ if(toolView!=='timing'||typeof dialog.showModal!=='function')return null;
+ dialog.id='timing-observation-settings';dialog.setAttribute('aria-labelledby',dialog.id+'-title');
+ const f=analysisForm.elements,fields=[f.fold,f.direction,f.order],actions=analysisForm.querySelector('.timing-form-actions');
+ const trigger=timingSettingsText('button','open','timing-settings-open');
+ const cancel=timingSettingsText('button','cancel','chart-settings-cancel'),apply=timingSettingsText('button','apply','chart-settings-apply');
+ for(const button of [trigger,cancel,apply])button.type='button';
+ trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);
+ const header=node('header',null,'chart-settings-header'),title=timingSettingsText('h2','title');
+ title.id=dialog.id+'-title';header.append(title);
+ const body=node('div',null,'chart-settings-body'),footer=node('div',null,'chart-settings-actions');
+ for(const field of fields)body.append(field.closest('label'));
+ actions.prepend(trigger);footer.append(cancel,apply);dialog.append(header,body,footer);analysisForm.append(dialog);
+ let draft=null,alert=null,active=null,forced=false;
+ function clear(){
+  alert?.remove();alert=null;
+  if(active){active.removeAttribute('aria-invalid');active.removeAttribute('aria-describedby');active=null;}
+ }
+ function error(key,field=null){
+  clear();alert=timingSettingsText('p',key,'chart-settings-error');
+  alert.id=dialog.id+'-error';alert.setAttribute('role','alert');
+  if(field){
+   active=field;field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',alert.id);
+   field.closest('label').after(alert);field.focus();
+  }else{body.prepend(alert);cancel.focus();}
+ }
+ function show(repeated=false){
+  if(!dialog.open){draft=fields.map(field=>field.value);forced=repeated;dialog.showModal();}
+  if(repeated)error('repeat',f.fold);
+ }
+ function close(accept){
+  if(!draft)return;
+  if(!accept){fields.forEach((field,i)=>{field.value=draft[i];});f.order.disabled=!['forward','reverse'].includes(f.direction.value);}
+  draft=null;clear();if(dialog.open)dialog.close();
+  trigger.focus({preventScroll:true});
+ }
+ trigger.addEventListener('click',()=>show());
+ cancel.addEventListener('click',()=>close(false));
+ dialog.addEventListener('cancel',e=>{e.preventDefault();close(false);});
+ dialog.addEventListener('close',()=>{if(!dialog.open)close(false);});
+ for(const type of ['input','change'])dialog.addEventListener(type,e=>{
+  clear();e.stopPropagation();
+  if(e.target===f.direction){
+   f.order.disabled=!['forward','reverse'].includes(f.direction.value);
+   if(f.order.disabled)f.order.value='';
+  }
+ });
+ apply.addEventListener('click',()=>{
+  const changed=draft&&fields.some((field,i)=>field.value!==draft[i]);
+  const refresh=forced||changed&&analysisResults.childElementCount;
+  if(refresh&&f.date.value){
+   try{
+    const options=timingClockOptions();
+    if(!options.length){error('gap');return;}
+    if(options.length>1&&!f.fold.value){error('repeat',f.fold);return;}
+   }catch{error('date');return;}
+  }
+  close(true);if(refresh&&analysisForm.reportValidity())analysisForm.requestSubmit();
+ });
+ return {show};
+}
 function resetTimingAnalysis(){
  analysisStatus.textContent='';
  analysisResults.replaceChildren();
 }
-analysisForm.addEventListener('input',()=>{
+analysisForm.addEventListener('input',event=>{
  const references=analysisForm.elements;
  references.order.disabled=!['forward','reverse'].includes(references.direction.value);
  if(references.order.disabled)references.order.value='';
- if(analysisResults.childElementCount){
-  resetTimingAnalysis();
-  analysisStatus.textContent='Inputs changed. Compare again to see the new result.';
- }
+ if(['date','time','observationZone'].includes(event.target.name))references.fold.value='';
+ if(analysisResults.childElementCount)analysisStatus.replaceChildren(timingSettingsText('span','stale'));
 });
 get('timing-use-today')?.addEventListener('click',()=>{
  const fields=analysisForm.elements;
  const zone=fields.observationZone.value||dailyCalendarContext?.zone||form.elements.zone.value;
  const localDate=civilDateAt(Date.now(),zone);
  if(fields.date.value===localDate&&analysisResults.childElementCount)return;
- fields.date.value=localDate;
+ fields.date.value=localDate;fields.fold.value='';
  analysisForm.dispatchEvent(new Event('input',{bubbles:true}));
- analysisStatus.textContent='Observation date set to '+localDate+' in '+zone+'. '+
-  (fields.time.value?'The entered time was kept.':'With no time entered, the comparison uses local noon.');
+ const dateCopy={
+  en:'Observation date: '+localDate+' in '+zone+'. '+(fields.time.value?'The entered time was kept.':'The comparison will use local noon.'),
+  ko:'비교 날짜: '+localDate+' ('+zone+'). '+(fields.time.value?'입력한 시각은 그대로 두었습니다.':'시각을 입력하지 않으면 현지 정오로 비교합니다.'),
+  ja:'比較日：'+localDate+'（'+zone+'）。'+(fields.time.value?'入力した時刻はそのままです。':'時刻が空欄の場合は現地の正午で比較します。'),
+ };
+ analysisStatus.replaceChildren(dateWindowText('span',l=>dateCopy[l]));
+ if(analysisResults.childElementCount)analysisStatus.append(' ',timingSettingsText('span','stale'));
 });
 function personalTimingStructuralPanel(view){
  const panel=node('details',null,'tg-trace');panel.dataset.personalStructuralDelta='';
@@ -5175,15 +5258,18 @@ function renderPersonalTimingComparison(birth,baseline,direction){
 
 analysisForm.addEventListener('submit',event=>{
  event.preventDefault();
- resetTimingAnalysis();
  if(!dailyCalendarContext?.chartInput){analysisStatus.textContent='Calculate a birth chart before interpreting timing.';get('birth-date').focus();return;}
  try{
   const {date,time,fold,direction:directionChoice,order,observationZone}=Object.fromEntries(new FormData(analysisForm));
   const {chartInput:birth,daeun:birthDaeun}=dailyCalendarContext;
   const birthRuleSelected=!directionChoice&&birth.daeunSex&&!birth.daeunDirection;
   const requestedDirection=directionChoice==='skip'?'':directionChoice||(birthRuleSelected?'birth-rule':birthDaeun?.direction??'');
+  const options=timingClockOptions();
+  if(!options.length){analysisStatus.replaceChildren(timingSettingsText('span','gap'));analysisForm.elements.time.focus();return;}
+  if(options.length>1&&!fold&&timingObservationSettings){timingObservationSettings.show(true);return;}
   const reading=analyzeTimingLayers(birth,{date,time,fold,zone:observationZone},
    requestedDirection?{direction:requestedDirection,order:order?Number(order):null}:{});
+  resetTimingAnalysis();
   const direction=reading.layers.daeun.direction??'';
   const {utc,zone,timeMode}=reading.observation;
   const offset=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',timeZone:zone,timeZoneName:'shortOffset'})
@@ -9931,6 +10017,7 @@ syncBirthTimeUnknown();
 syncCalendarInput();
 const chartSettings=mountChartSettings();
 const comparisonBirthSettings=mountComparisonBirthSettings();
+const timingObservationSettings=mountTimingObservationSettings();
 form.addEventListener('submit',event=>{
  event.preventDefault();clearRecordedClockAlert();
  const clockIssue=recordedBirthClockIssue();

@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.217.0
+
+- Put the timing comparison’s clock occurrence and Daeun reference in a settings dialog. Keep date, time and zone in the main form.
+- Keep the last timing comparison visible until a valid one replaces it. Ask which occurrence to use when a local time occurs twice, and label the four periods in the selected language.
+
 ## 0.216.0
 
 - Keep the second chart’s day boundary, repeated birth time and longitude in a separate Relationship settings dialog. Show invalid settings without clearing the displayed comparison.
