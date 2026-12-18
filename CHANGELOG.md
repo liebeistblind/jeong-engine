@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.205.0 - Explain the modern K-Saju method as one system
+
+- Present Jeong Engine’s own sequence from birth chart to positions and relationships, then to the four time periods.
+- Teach the method through worked examples rather than organizing it around schools or textbooks. Keep attribution in the references.
+
 ## 0.204.0 - Select current periods automatically in the calculator
 
 - A birth-chart lookup opens the current decade, solar year, solar month and day details together, and selects today in the civil calendar.
