@@ -6279,7 +6279,54 @@ function showRelationshipJointPeriods(view,zone,includeDaily=false){
  return panel;
 }
 
-function showRelationshipSolarIntervals(view,zone){
+const relationshipSolarCutoverCopy={
+ en:{title:'What changed at this solar term?',scales:{seun:'Yearly period',wolun:'Monthly period'},pair:(side,a,b)=>side+': birth '+a+' with observed '+b,
+  endpoint:'This is the final observation. The incoming period adds no time to the interval.'},
+ ko:{title:'절입 전후에 어떤 관계가 달라졌나요?',scales:{seun:'세운',wolun:'월운'},pair:(side,a,b)=>side+': 원국 '+a+'와 운의 '+b,
+  endpoint:'두 번째 조회 시각에 절입했습니다. 새로 시작한 운의 시간은 비교 구간에 포함하지 않습니다.'},
+ ja:{title:'節入りの前後で何が変わりましたか？',scales:{seun:'年運',wolun:'月運'},pair:(side,a,b)=>side+'：命式の'+a+'と運の'+b,
+  endpoint:'2回目の観測時刻に切り替わりました。新しい運の経過時間は、この比較区間には含みません。'},
+};
+function showRelationshipSolarCutover(event,zone,axis){
+ const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(relationshipSolarCutoverCopy[l],relationshipDailyClockCopy[l],l),klass);
+ const box=node('details',null,'tg-trace');box.dataset.relationshipSolarCutover=event.utc;
+ const summary=node('summary');
+ const time=word('time',(_t,_c,l)=>calendarNoonClock(event.utc,zone,l));time.dateTime=event.utc;
+ summary.append(word('span',t=>t.title+' '),time);box.append(summary);
+ box.addEventListener('toggle',()=>{
+  if(!box.open||box.childElementCount>1)return;
+  for(const [level,{before,after}] of Object.entries(event.evidence)){
+   const group=node('section');group.dataset.relationshipSolarCutoverLevel=level;
+   group.append(word('h5',(t,_c,l)=>t.scales[level]+' '+untimedPillarText(before.pillar,l)+' → '+untimedPillarText(after.pillar,l)));
+   const people=node('ul');
+   for(const side of ['a','b']){
+    const row=node('li');row.dataset.relationshipSolarCutoverPerson=side;
+    row.append(word('strong',(_t,c)=>c.persons[side]+': '+c.statuses[before[side].status]+' → '+c.statuses[after[side].status]));
+    const signs=node('ul');
+    for(const [edge,evidence] of [['before',before[side]],['after',after[side]]]){
+     const item=node('li');item.dataset.relationshipSolarCutoverSide=edge;item.dataset.status=evidence.status;
+     item.append(word('span',(t,c,l)=>t.pair(c.parts[edge],branchOverlapGlyph(evidence.natal,l,axis==='branch'),
+      branchOverlapGlyph(evidence.observed,l,axis==='branch'))+'. '));
+     if(!evidence.rules.length)item.append(word('span',(_t,c)=>c.none));
+     for(const [i,rule] of evidence.rules.entries()){
+      if(i)item.append(', ');
+      const link=word('a',(_t,_c,l)=>{
+       const names=(axis==='branch'?branchOverlapRules:relationshipClockStemRules)[rule.label];
+       return l==='en'?rule.label:names?.[l==='ko'?0:1]??rule.label;
+      },'theory-link');
+      link.href='natal-interactions.html#'+rule.id;item.append(link);
+     }
+     signs.append(item);
+    }
+    row.append(signs);people.append(row);
+   }
+   group.append(people);box.append(group);
+  }
+  if(event.endpoint)box.append(word('p',t=>t.endpoint,'marker-lens'));
+ });
+ return box;
+}
+function showRelationshipSolarIntervals(view,zone,axis){
  if(view?.status!=='checked'||!view.events.length)return null;
  const details=node('details',null,'tg-trace');details.dataset.relationshipSolarIntervals='';
  details.append(node('summary','Follow the year and month between the dates'),
@@ -6311,7 +6358,7 @@ function showRelationshipSolarIntervals(view,zone){
   const item=node('li');item.dataset.relationshipSolarSpan='';item.dataset.elapsedMs=String(span.elapsedMs);
   item.append(stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc),' ('+duration(span.elapsedMs)+')');
   const edge=view.events.find(event=>event.utc===span.startUtc);
-  if(edge)item.append(node('p','Changes here: '+edge.changed.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
+  if(edge)item.append(showRelationshipSolarCutover(edge,zone,axis));
   for(const [level,{pillar,a,b}] of Object.entries(span.evidence)){
    const group=node('p',timingLabels[level]+' '+pillar+'. ','marker-lens');group.dataset.relationshipSolarSpanLevel=level;
    for(const [i,[person,entry]] of [['Chart A',a],['Chart B',b]].entries()){
@@ -6324,6 +6371,8 @@ function showRelationshipSolarIntervals(view,zone){
   list.append(item);
  }
  details.append(list,node('p','The later observation is checked separately; it contributes no elapsed time to an incoming period.','marker-lens'));
+ const terminal=view.events.find(event=>event.endpoint);
+ if(terminal)details.append(showRelationshipSolarCutover(terminal,zone,axis));
  const guide=node('a','See a worked comparison across Ipchun','theory-link');
  guide.href='relationship-temperature.html#occupied-solar-cues';details.append(guide);
  return details;
@@ -6744,7 +6793,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(alignment)results.append(alignment);
    const boundaries=showRelationshipDaeunBoundaries(view.daeunBoundaries,view.before.zone,cue.axis);
    if(boundaries)results.append(boundaries);
-   const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone);
+   const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone,cue.axis);
    if(solar)results.append(solar);
    const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
    const joint=showRelationshipJointPeriods(dailyJoint??view.solarDailyPeriodEvidence??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);

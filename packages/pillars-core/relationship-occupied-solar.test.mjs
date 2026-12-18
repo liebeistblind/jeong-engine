@@ -30,6 +30,28 @@ test('the same natal cue can recur in different occupied scales without adding t
  assert.equal(swapped.totals.seun.aOnly,data.totals.seun.bOnly);
 });
 
+test('At Ipchun the two people can gain different annual rules while the monthly rule disappears',()=>{
+ const first=at('2024-02-04','17:26'),second=at('2024-02-04','17:27');
+ const data=compare(a,b,{...query,first,second}).solarIntervals;
+ const [edge]=data.events;
+ assert.equal(edge.utc,'2024-02-04T08:26:49.630Z');
+ assert.deepEqual(edge.changed,['seun','wolun']);
+ assert.equal(edge.endpoint,false);
+ const ids=row=>row.rules.map(rule=>rule.id);
+ assert.deepEqual([ids(edge.evidence.seun.before.a),ids(edge.evidence.seun.after.a)],[[],['six-harm']]);
+ assert.deepEqual([ids(edge.evidence.seun.before.b),ids(edge.evidence.seun.after.b)],[['six-clash'],['six-harmony']]);
+ assert.deepEqual([ids(edge.evidence.wolun.before.b),ids(edge.evidence.wolun.after.b)],[['half-combination'],[]]);
+ for(const level of edge.changed){
+  assert.deepEqual(edge.evidence[level].before,data.spans[0].evidence[level]);
+  assert.deepEqual(edge.evidence[level].after,data.spans[1].evidence[level]);
+ }
+ assert.equal(data.checkedMs,60000);
+ assert.equal(data.totals.seun.bOnly,49630);
+ assert.equal(data.totals.seun.neither,10370);
+ const monthly=compare(a,b,{...query,...observations}).solarIntervals.events[1];
+ assert.deepEqual(Object.keys(monthly.evidence),['wolun']);
+});
+
 test('a missing comparison clock or excessive span does not make a recurrence estimate',()=>{
  const result=obs=>compare(a,b,{...query,...obs}).solarIntervals;
  assert.equal(result({...observations,second:at('2024-04-20','')}).reason,'observation-time-not-entered');

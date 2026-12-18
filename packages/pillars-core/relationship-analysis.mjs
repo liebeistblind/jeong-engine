@@ -930,21 +930,27 @@ function observedRelationshipSolarIntervals(first,second,{cue,cross,analysis},le
  const exact='same-sign-and-rule';
  const supported=new Set([exact,'same-rule-different-sign','different-rule','no-supported-match']);
  const totals=Object.fromEntries(levels.map(level=>[level,{both:0,aOnly:0,bOnly:0,neither:0}]));
+ const cueFor=period=>({pillar:period.pillar.pillar,
+  a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,period),
+  b:relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,period),
+ });
  const spans=[];
  for(const {periods,...span} of frame.spans){
   const evidence={};
   for(const level of levels){
-   const period=periods[level];
-   const a=relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,period);
-   const b=relationshipPeriodContext(axis,bPosition,cross.right,cross.left,ruleId,period);
+   const pair=cueFor(periods[level]),{a,b}=pair;
    if(!supported.has(a.status)||!supported.has(b.status))return {status:'withheld',reason:'cue-evidence-unavailable',
     startUtc:frame.startUtc,endUtc:frame.endUtc,maxDays:frame.maxDays};
    totals[level][a.status===exact?(b.status===exact?'both':'aOnly'):(b.status===exact?'bOnly':'neither')]+=span.elapsedMs;
-   evidence[level]={pillar:period.pillar.pillar,a,b};
+   evidence[level]=pair;
   }
   spans.push({...span,evidence});
  }
- const events=frame.events.map(({utc,changed})=>({utc,changed}));
+ // Preserve the exact cutover evidence even when no time is spent in the
+ // incoming period. Report only the horizons that actually change here.
+ const events=frame.events.map(({utc,changed,before,after})=>({utc,changed,endpoint:utc===frame.endUtc,
+  evidence:Object.fromEntries(changed.map(level=>[level,{before:cueFor(before[level]),after:cueFor(after[level])}])),
+ }));
  const checkedMs=spans.reduce((ms,span)=>ms+span.elapsedMs,0);
  const context=lens==null?null:contextualRelationshipCoverage(frame,relationshipQuestionEvidence(analysis.pairs,lens));
  return {...frame,spans,events,checkedMs,totals,...(context?{context}:{})};

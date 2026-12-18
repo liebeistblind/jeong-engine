@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.203.0 - Explain relationship evidence at a solar cutover
+
+- Show each person’s checked signs and named structural rules just before and after an Ipchun or monthly transition.
+- Show only the periods that change at each transition. A change at the end of the comparison does not add time to the incoming period.
+
 ## 0.202.0 - Keep both birth-rule directions visible in Timing
 
 - On a chosen observation date, offer possible Daeun results when different birth times could imply different traditional directions.
