@@ -994,34 +994,44 @@ function contextualRelationshipJointShortCoverage(frame,decades,joint,models,foc
  return contextualRelationshipFrameResult({...frame,spans,levels:['daeun',...frame.levels]},focus,'with-both-personal-decades');
 }
 
-/** Add one independently verified personal decade to a question-specific
- * reading. A negative requires checked periods for one person; a missing
- * decade leaves an otherwise unsupported match open. */
-function contextualRelationshipOneDecade(calendar,models){
+/** Supplement the checked calendar without requiring both personal cycles
+ * to cover the entire interval. Each person's verified windows are clipped
+ * independently; a missing window can never serve as a negative. */
+function contextualRelationshipPartialDecades(calendar,models){
  if(!calendar||calendar.status!=='checked')return null;
  const {startUtc,endUtc,checkedMs,scales,lens,profile}=calendar;
  const people=['a','b'];
- const active=people.map(side=>checkedOneDecadeSpans(models?.[side],startUtc,endUtc,()=> 'no-supported-match').length>0);
- if(active[0]===active[1])return null;
- const verifiedPerson=active[0]?'a':'b';
+ const coverage=Object.fromEntries(people.map(side=>[side,checkedOneDecadeSpans(
+  models?.[side],startUtc,endUtc,()=> 'no-supported-match',
+ ).reduce((sum,window)=>sum+window.to-window.from,0)]));
+ const active=people.filter(side=>coverage[side]>0);
+ if(!active.length||active.every(side=>coverage[side]===checkedMs)&&active.length===2)return null;
+ const staggered=active.length===2;
  const exact='same-sign-and-rule';
  const blocks=calendar.blocks.map(block=>({...block,rows:block.rows.flatMap(row=>{
   const {axis,aPosition,bPosition,left,right,rule}=row;
-  const isA=verifiedPerson==='a';
-  const side=checkedOneDecadeSpans(models[verifiedPerson],startUtc,endUtc,period=>
-   relationshipPeriodContext(axis,isA?aPosition:bPosition,isA?left:right,isA?right:left,rule.id,period).status);
-  if(!side.some(window=>window.match))return [];
+  const personal=Object.fromEntries(active.map(side=>{
+   const isA=side==='a';
+   return [side,checkedOneDecadeSpans(models[side],startUtc,endUtc,period=>
+    relationshipPeriodContext(axis,isA?aPosition:bPosition,isA?left:right,isA?right:left,rule.id,period).status)];
+  }));
+  // If validation of the evidence disagrees with the independently verified
+  // calendar window, omit the row instead of turning it into unknown time.
+  if(active.some(side=>personal[side].reduce((sum,window)=>sum+window.to-window.from,0)!==coverage[side])||
+     !active.some(side=>personal[side].some(window=>window.match)))return [];
   const clock=row.events.map(({startUtc,endExclusiveUtc,origins})=>({startUtc,endExclusiveUtc,evidence:Object.fromEntries(scales.map(level=>
    [level,Object.fromEntries(people.map(person=>[person,{status:origins[person].includes(level)?exact:'no-supported-match'}]))]))}));
-  const overlap=partialRelationshipOverlap(clock,{[verifiedPerson]:side},startUtc,endUtc);
+  const overlap=partialRelationshipOverlap(clock,personal,startUtc,endUtc);
   if(!overlap)return [];
-  const addsEvidence=overlap.spans.some(span=>span.byPerson[verifiedPerson].sources.length===1&&
-   span.byPerson[verifiedPerson].sources[0]==='daeun');
-  return addsEvidence?[{axis,aPosition,bPosition,left,right,rule,...overlap}]:[];
+  const addsEvidence=overlap.spans.some(span=>active.some(side=>span.byPerson[side].sources.length===1&&
+   span.byPerson[side].sources[0]==='daeun'));
+  return addsEvidence?[{axis,aPosition,bPosition,left,right,rule,...overlap,
+   ...(staggered?{scope:'staggered-decades-with-solar-and-daily-periods'}:{})}]:[];
  })})).filter(block=>block.rows.length);
  if(!blocks.length)return null;
- return {scope:'question-with-one-personal-decade',status:'checked',startUtc,endUtc,checkedMs,
-  scales:['daeun',...scales],lens,profile,verifiedPerson,blocks};
+ return {scope:staggered?'question-with-staggered-personal-decades':'question-with-one-personal-decade',
+  status:'checked',startUtc,endUtc,checkedMs,scales:['daeun',...scales],lens,profile,blocks,
+  ...(staggered?{verifiedDecadeMilliseconds:coverage}:{verifiedPerson:active[0]})};
 }
 
 /** Revisit the selected relationship question, not just the manually
@@ -1123,8 +1133,10 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
  const jointDailyPeriodEvidence=daily?relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals,daily):null;
  const questionShortJointElapsed=shortFrame&&jointDailyPeriodEvidence?.uncheckedMs===0?
   contextualRelationshipJointShortCoverage(shortFrame,daeunBoundaries,jointDailyPeriodEvidence,prepared.getDecades(),shortFocus):null;
- const questionShortOneDecadeElapsed=questionShortElapsed&&!questionShortJointElapsed&&layers.daeun?
-  contextualRelationshipOneDecade(questionShortElapsed,prepared.getDecades()):null;
+ const partiallyCoveredQuestion=questionShortElapsed&&!questionShortJointElapsed&&layers.daeun?
+  contextualRelationshipPartialDecades(questionShortElapsed,prepared.getDecades()):null;
+ const questionShortOneDecadeElapsed=partiallyCoveredQuestion?.scope==='question-with-one-personal-decade'?partiallyCoveredQuestion:null;
+ const questionShortStaggeredDecades=partiallyCoveredQuestion?.scope==='question-with-staggered-personal-decades'?partiallyCoveredQuestion:null;
  const solarDailyPeriodEvidence=daily&&!jointDailyPeriodEvidence?relationshipSolarDailyEvidence(solarIntervals,daily):null;
  let singleDecadeDailyEvidence=null,singleDecadeSolarEvidence=null,staggeredDecadeSolarEvidence=null,staggeredDecadeDailyEvidence=null;
  const longSolar=solarIntervals.status==='checked'&&!daily&&solarIntervals.checkedMs>72*3600000;
@@ -1154,5 +1166,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   }
  }
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
-  jointDailyPeriodEvidence,solarDailyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+  jointDailyPeriodEvidence,solarDailyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

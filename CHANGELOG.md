@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.180.0 - Compare relationship timing when ten-year cycles start apart
+
+- Use each person's verified Daeun window independently for the chosen relationship question. Keep matching annual, monthly, and daily evidence even when a personal cycle is missing.
+- Show the actual start of verified overlap and keep unresolved time separate from checked non-overlap.
+- Add three-language guidance and an example with a mid-interval Daeun start.
+
 ## 0.179.0 - Read shared timing with one or two verified ten-year cycles
 
 - Compare exact matches at each relevant natal position across the same observed interval. Show the calendar-only answer separately from a result that includes personal Daeun.

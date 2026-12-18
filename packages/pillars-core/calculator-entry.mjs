@@ -6310,7 +6310,7 @@ function showContextualRelationshipElapsed(view,zone){
 const oneContextDecadeEditors=new WeakMap();
 document.addEventListener('jeong:site-language',event=>{
  const language=relationshipScaleLocale(event.detail?.language);
- for(const root of document.querySelectorAll('[data-relationship-context-one-decade]'))
+ for(const root of document.querySelectorAll('[data-relationship-context-one-decade],[data-relationship-context-staggered-decades]'))
   oneContextDecadeEditors.get(root)?.(language);
 });
 const oneContextDecadeText={
@@ -6320,6 +6320,11 @@ const oneContextDecadeText={
   confirmed:'두 명식에서 일치 확인',ruledOut:'두 명식의 일치가 겹치지 않음',unresolved:'근거가 부족해 판단 보류',show:'시간대별 근거 보기',checked:'대운 확인',unchecked:'대운 미확인',none:'확인한 운에서 같은 간지와 규칙이 나타나지 않음',zero:'0분',zone:'{zone} 현지 시각입니다. 종료 시각은 구간에 포함되지 않습니다.',levels:['대운','세운','월운','일운'],positions:['연','월','일','시'],axis:['간','지']},
  ja:{title:'片方の大運だけ確認できた場合',note:'この比較では、{side}の大運だけを反映します。二人の命式に同じ干支と規則が同時に現れた区間、片方の運を確認した結果、重なりがなかった区間、大運が未確認で判断できない区間を分けて示します。相性を点数で評価するものではありません。',
   confirmed:'重なりを確認',ruledOut:'重なりなしと確認',unresolved:'確認できる根拠が不足',show:'時間帯ごとの根拠を見る',checked:'大運を確認済み',unchecked:'大運は未確認',none:'確認した運に同じ干支と規則は現れない',zero:'0分',zone:'{zone} の現地時刻です。終了時刻は区間に含めません。',levels:['大運','年運','月運','日運'],positions:['年','月','日','時'],axis:['干','支']},
+};
+const staggeredContextDecadeText={
+ en:{title:'When the two ten-year cycles start at different times',note:'A and B do not have verified ten-year cycles for the same whole interval. Compare their exact matches only where the necessary evidence is available. A match from the annual, monthly, or daily cycle still counts even if that person’s ten-year cycle is not covered. A gap is not a negative.',coverage:'Time covered by each verified ten-year cycle'},
+ ko:{title:'두 사람의 대운이 서로 다른 시점에 시작할 때',note:'두 명식에서 대운을 확인할 수 있는 시간대가 다릅니다. 필요한 근거가 있는 구간에서만 일치 여부를 판단합니다. 대운을 확인할 수 없는 때라도 세운·월운·일운에서 확인한 일치는 그대로 반영합니다. 확인하지 못한 구간을 일치가 없는 것으로 보지 않습니다.',coverage:'각 명식에서 대운을 확인한 시간'},
+ ja:{title:'二人の大運が異なる時点から始まる場合',note:'大運を確認できる時間帯は二つの命式で異なります。必要な根拠が揃う区間に限って一致を判断します。大運を確認できない時間帯でも、年運・月運・日運で確認できた一致はそのまま扱います。未確認の区間を不一致とはみなしません。',coverage:'それぞれの命式で大運を確認できた時間'},
 };
 const contextualPairNames={
  'stem-combination':['천간합','天干五合'],'stem-clash':['천간충','天干相冲'],
@@ -6335,10 +6340,13 @@ function contextDecadeSign(sign,axis,language){
   (language==='ko'?'자축인묘진사오미신유술해':'子丑寅卯辰巳午未申酉戌亥');
  return letters[list.split(' ').indexOf(sign)]??sign;
 }
-function renderOneContextDecade(view,zone){
- if(!view?.blocks?.length||view.scope!=='question-with-one-personal-decade')return null;
+function renderPartialContextDecade(view,zone){
+ const staggered=view?.scope==='question-with-staggered-personal-decades';
+ if(!view?.blocks?.length||(!staggered&&view.scope!=='question-with-one-personal-decade'))return null;
  const root=node('details',null,'hidden-card');
- root.dataset.relationshipContextOneDecade=view.verifiedPerson;root.translate=false;
+ if(staggered)root.dataset.relationshipContextStaggeredDecades=view.lens;
+ else root.dataset.relationshipContextOneDecade=view.verifiedPerson;
+ root.translate=false;
  const binds=[];let language=relationshipScaleLocale(document.documentElement.lang);
  const write=(tag,format,cls)=>{
   const el=node(tag,null,cls);binds.push(()=>{el.textContent=format(oneContextDecadeText[language],language);});return el;
@@ -6357,7 +6365,17 @@ function renderOneContextDecade(view,zone){
   if(l==='en')return 'Chart '+letter+' '+label+' '+copy.axis[axis==='stem'?0:1].toLowerCase()+' '+sign;
   return letter+(l==='ja'?'の':' ')+label+copy.axis[axis==='stem'?0:1]+' '+contextDecadeSign(sign,axis,l);
  };
- root.append(write('summary',t=>t.title),write('p',t=>t.note.replace('{side}',view.verifiedPerson.toUpperCase()),'marker-lens'));
+ root.append(write('summary',(t,l)=>staggered?staggeredContextDecadeText[l].title:t.title),
+  write('p',(t,l)=>staggered?staggeredContextDecadeText[l].note:t.note.replace('{side}',view.verifiedPerson.toUpperCase()),'marker-lens'));
+ if(staggered){
+  const list=node('ul');
+  for(const [side,ms] of Object.entries(view.verifiedDecadeMilliseconds)){
+   const item=write('li',(t,l)=>side.toUpperCase()+(l==='ja'?'：':': ')+
+    (relationshipScaleDuration(ms,l)||t.zero));
+   item.dataset.contextStaggeredDecadeCoverage=side;item.dataset.elapsedMs=String(ms);list.append(item);
+  }
+  root.append(write('p',(_,l)=>staggeredContextDecadeText[l].coverage,'marker-lens'),list);
+ }
  for(const block of view.blocks)for(const row of block.rows){
   const section=node('section');section.dataset.contextOneDecadeRule=row.rule.id;
   section.dataset.aPosition=row.aPosition;section.dataset.bPosition=row.bPosition;
@@ -6390,7 +6408,7 @@ function renderOneContextDecade(view,zone){
  oneContextDecadeEditors.set(root,setLanguage);setLanguage(language);return root;
 }
 
-function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null,jointShortElapsed=null,oneDecadeElapsed=null){
+function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null,jointShortElapsed=null,oneDecadeElapsed=null,staggeredContextElapsed=null){
  if(!view||view.status==='clock-disagrees')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipQuestionProgression=view.lens;
  panel.append(node('summary','What changes for this relationship context?'),
@@ -6444,7 +6462,7 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
  if(short)panel.append(short);
  const joint=showContextualRelationshipElapsed(jointShortElapsed,zone);
  if(joint)panel.append(joint);
- const single=renderOneContextDecade(oneDecadeElapsed,zone);
+ const single=renderPartialContextDecade(oneDecadeElapsed??staggeredContextElapsed,zone);
  if(single)panel.append(single);
  const time=showContextualRelationshipElapsed(elapsed,zone);
  if(time)panel.append(time);
@@ -6514,7 +6532,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(independent)results.append(independent);
    const staggered=showRelationshipOneDecadeSolar(view.staggeredDecadeDailyEvidence??view.staggeredDecadeSolarEvidence,view.before.zone);
    if(staggered)results.append(staggered);
-   const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone,view.questionShortElapsed,view.questionShortJointElapsed,view.questionShortOneDecadeElapsed);
+   const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone,view.questionShortElapsed,view.questionShortJointElapsed,view.questionShortOneDecadeElapsed,view.questionShortStaggeredDecades);
    if(contextual)results.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;

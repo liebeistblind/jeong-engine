@@ -126,3 +126,35 @@ test('the one-decade exercise is a fixed fictional scenario with only one direct
  assert.equal(lesson,'short-question-personal-decades');
  assert.equal(workedRelationshipExample('?example='+key+'&example='+key),null);
 });
+
+
+test('staggered contextual decades preserve each verified start and count distinct outcomes once',()=>{
+ const x=born('1994-03-07'),y=born('1994-03-27');
+ const opts={first:{date:'1997-03-23',time:'12:00',zone},second:{date:'1997-03-24',time:'09:00',zone}};
+ const result=run(opts,x,y),v=result.questionShortStaggeredDecades;
+ assert.equal(result.questionShortJointElapsed,null);assert.equal(result.questionShortOneDecadeElapsed,null);
+ assert.equal(v.scope,'question-with-staggered-personal-decades');assert.equal(v.checkedMs,75600000);
+ assert.deepEqual(v.verifiedDecadeMilliseconds,{a:75600000,b:38725899});
+ const trace=row(v);
+ assert.deepEqual(trace.totals,{confirmed:6325899,ruledOut:32400000,unresolved:36874101});
+ assert.deepEqual(trace.totals,result.staggeredDecadeDailyEvidence.totals);
+ const firstHit=trace.spans.find(x=>x.status==='confirmed');
+ assert.equal(firstHit.startUtc,'1997-03-23T13:14:34.101Z');
+ assert.deepEqual(firstHit.byPerson.a.sources,['ilun']);assert.deepEqual(firstHit.byPerson.b.sources,['daeun']);
+ assert.equal(trace.spans[0].byPerson.b.decade,'unverified');
+ assert.equal(trace.spans.reduce((sum,x)=>sum+x.elapsedMs,0),v.checkedMs);
+ const swapped=run({...opts,daeunDirections:{a:'forward',b:'reverse'}},y,x).questionShortStaggeredDecades;
+ assert.deepEqual(swapped.verifiedDecadeMilliseconds,{b:75600000,a:38725899});
+ assert.deepEqual(row(swapped).totals,trace.totals);
+ assert.deepEqual(row(swapped).spans[1].byPerson,{a:firstHit.byPerson.b,b:firstHit.byPerson.a});
+ const differentManual=run({...opts,ruleId:'six-harmony',aPosition:'year',bPosition:'month'},x,y).questionShortStaggeredDecades;
+ assert.deepEqual(differentManual,v);
+});
+test('staggered contextual coverage cannot synthesize missing clock or wholly unchecked decades',()=>{
+ const x=born('1994-03-07'),y=born('1994-03-27');
+ const opts={first:{date:'1997-03-23',time:'12:00',zone},second:{date:'1997-03-24',time:'09:00',zone}};
+ assert.equal(run().questionShortStaggeredDecades,null);
+ assert.equal(run({...opts,second:{...opts.second,time:''}},x,y).questionShortStaggeredDecades,null);
+ assert.equal(run({...opts,daeunDirections:{a:'reverse'}},x,y).questionShortStaggeredDecades,null);
+ assert.equal(run({...opts,daeunDirections:{}},x,y).questionShortStaggeredDecades,null);
+});
