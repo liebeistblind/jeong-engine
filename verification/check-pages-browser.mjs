@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict';
+import {readFile, readdir} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {dirname,extname,join,resolve,relative,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+
+const docs=resolve(dirname(fileURLToPath(import.meta.url)),'../docs');
+const routes=(await readdir(docs)).filter(name=>name.endsWith('.html')).sort();
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml'};
+const server=createServer(async(q,r)=>{
+ try{
+  const disk=resolve(docs,'.'+decodeURIComponent(new URL(q.url,'http://localhost').pathname));
+  assert.ok(!relative(docs,disk).split(sep).includes('..'));
+  const data=await readFile(disk);
+  r.setHeader('content-type',(mime[extname(disk)]??'application/octet-stream')+'; charset=utf-8');
+  r.end(data);
+ }catch{r.statusCode=404;r.end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base=process.env.JEONG_PREVIEW_URL??'http://127.0.0.1:'+server.address().port;
+let browser;
+const localeCases={
+ 'daeun.html':{'#modeled-decade-edges':2},
+ 'date-review-guide.html':{'#occupied-rule-across-signs':1,'#possible-day-window-shares':1,'#one-unresolved-booking-window':1},
+ 'relationship-temperature.html':{'#different-decade-starts':2,'#short-relationship-question':1,'#different-decade-starts-short':1},
+};
+const assertLanguage=async(p,lang,route)=>{
+ const result=await p.evaluate(({lang,cases})=>{
+  const root=document.querySelector('main')??document.body;
+  const visible=el=>el.checkVisibility({visibilityProperty:true});
+  const candidates=Array.from(root.querySelectorAll(':is(main,section,aside,article,div,blockquote,p,h1,h2,h3,ol,ul,li,figure,figcaption,details,summary)[lang]'));
+  const foreign=candidates.filter(el=>['en','ko','ja'].includes(el.lang)&&el.lang!==lang&&el.textContent.trim()&&visible(el))
+   .map(el=>el.tagName+' '+el.lang+' '+el.textContent.trim().slice(0,78));
+  const reads=[];
+  for(const [selector,links] of Object.entries(cases??{})){
+   const el=document.querySelector(selector);
+   if(!el){reads.push({selector,error:'missing'});continue;}
+   const text=el.innerText, kanas=/[\u3040-\u30ff]/u.test(text), hangul=/[\uac00-\ud7a3]/u.test(text);
+   const examples=Array.from(el.querySelectorAll('a[href*="?example="]')).filter(visible);
+   if(examples.length!==links||new Set(examples.map(a=>a.getAttribute('href'))).size!==links||
+    (lang==='ko'&&(!hangul||kanas))||(lang==='ja'&&(!kanas||hangul))||(lang==='en'&&(kanas||hangul)))
+    reads.push({selector,expectedLinks:links,actual:examples.length,kanas,hangul});
+  }
+  return {html:document.documentElement.lang,selected:document.querySelector('#site-locale')?.value,
+   title:document.title,foreign,reads,overflow:document.documentElement.scrollWidth-innerWidth};
+ },{lang,cases:localeCases[route]});
+ assert.deepEqual([result.html,result.selected],[lang,lang],route);
+ assert.ok(result.title.length>6,route+' missing title');
+ assert.deepEqual(result.foreign,[],route+' visible prose in a different language');
+ assert.deepEqual(result.reads,[],route+' duplicate or mixed worked example');
+ assert.ok(result.overflow<=1,route+' layout overflow '+result.overflow);
+};
+const settled=async(p,l)=>{
+ await p.locator('#site-locale').waitFor({state:'visible'});
+ await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+};
+const variants=[
+ ['calculator','calculator.html',async p=>{
+  await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+  await p.locator('#daeun-sex').selectOption('male');
+  await p.locator('#chart-form button[type=submit]').click();
+  await p.locator('#calendar-overview').waitFor();
+  for(const id of ['daeun','seun','wolun','ilun']){
+   const m=p.locator('[data-fortune-panel='+id+']'),table=m.locator('[data-fortune-table='+id+']');
+   assert.ok(await table.isVisible(),id);
+   const button=table.locator('[aria-pressed=true]');
+   assert.equal(await button.count(),1,id+' has no unique selection');
+   const col=await button.getAttribute('data-fortune-choice');
+   assert.ok(await table.locator('[data-fortune-row=hidden] [data-fortune-cell="'+col+'"] a').count()>0,id);
+   const styles=await button.evaluate(e=>{
+    const s=getComputedStyle(e),c=getComputedStyle(e.closest('th'));
+    return [s.backgroundColor,c.backgroundColor,s.boxShadow];
+   });
+   assert.equal(styles[0],'rgba(0, 0, 0, 0)',id+' selected button must not use a solid bar');
+   assert.equal(styles[1],'rgb(242, 244, 236)',id+' scoped active-column tint');
+   assert.notEqual(styles[2],'none',id+' missing selection underline');
+   await m.locator('#calendar-'+id+'-details > summary').click();
+   assert.ok(await m.locator('#'+id+'-layer').isVisible(),id+' detail hidden after opening');
+  }
+  await p.locator('.calendar-month-view > summary').click();
+  assert.ok(await p.locator('#daily-calendar-grid').isVisible());
+ }],
+ ['timing','timing.html',async p=>{
+  await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+  await p.locator('#chart-form button[type=submit]').click();
+  const f=p.locator('#layered-timing-form');
+  await f.locator('[name=date]').fill('2027-02-07');await f.locator('[name=time]').fill('21:00');
+  await f.locator('[name=direction]').selectOption('skip');await f.locator('button[type=submit]').click();
+  await p.waitForFunction(()=>Boolean(document.querySelector('#layered-timing-results')?.innerText.trim())).catch(async e=>{throw Error('Timing result missing: '+await p.locator('#layered-timing-status').innerText(),{cause:e});});
+ }],
+ ['relationship','relationship.html?example=relationship-staggered-decade-short',async p=>{
+  await p.locator('#chart-form button[type=submit]').click();await p.locator('#relationship-form button[type=submit]').click();
+  const t=p.locator('#relationship-timing-context');if(!await t.evaluate(x=>x.open))await t.locator(':scope > summary').click();
+  await t.getByRole('button',{name:'Check this date'}).click();
+  const d=t.locator('[data-relationship-observation-delta]');if(!await d.evaluate(x=>x.open))await d.locator(':scope > summary').click();
+  await d.getByRole('button',{name:'Compare relationship dates'}).click();
+  assert.ok(await p.locator('#relationship-results').innerText());
+ }],
+ ['date-selection','date-selection.html?example=date-selection-day-window-shares',async p=>{
+  await p.locator('#chart-form button[type=submit]').click();const f=p.locator('#date-review-form');
+  await f.locator('[name=start]').fill('2024-03-08');await f.locator('[name=end]').fill('2024-03-10');
+  await f.locator('[name=time]').fill('00:30');await f.locator('[name=windowEnd]').fill('02:30');
+  await f.locator('[name=endDayOffset]').selectOption('0');await f.getByRole('button',{name:'Review candidate dates'}).click();
+  assert.ok(await p.locator('#date-review-results').innerText());
+ }],
+ ['naming','naming.html',async p=>{
+  const birth=p.locator('#naming-birth-form');await birth.locator('[name=date]').fill('1988-07-01');
+  await birth.getByRole('button',{name:'Calculate birth chart'}).click();
+  const f=p.locator('#naming-form');
+  await f.getByText('Enter phonetics or compare pronunciations',{exact:true}).first().click();
+  for(const [key,value] of [['given-name','Soma'],['given-sounds','s m'],['given-other','h m']])await f.locator('[name='+key+']').fill(value);
+  await f.getByRole('button',{name:'Compare sound and meaning'}).click();
+  assert.ok(await p.locator('#naming-result').innerText());
+ }],
+];
+async function renderedEnglish(p){
+ return p.evaluate(()=>{
+  const words=new Set(),walk=document.createTreeWalker(document.querySelector('main')??document.body,NodeFilter.SHOW_TEXT);
+  for(let n=walk.nextNode();n;n=walk.nextNode()){
+   const el=n.parentElement,word=n.data.trim().replace(/\s+/gu,' ');
+   if(word&&/[A-Za-z].*[A-Za-z]/u.test(word)&&!el.closest('script,style,code,textarea,[translate=no],#timing-locale-control')
+    &&el.checkVisibility({visibilityProperty:true}))words.add(word);
+  }
+  return [...words];
+ });
+}
+function intentionalToolNotation(tool,text){
+ if(['calculator','relationship'].includes(tool)&&/^(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC|Asia\/Seoul|UTC\+09:00)$/u.test(text))return true;
+ return tool==='naming'&&['k, ŋ, g','k, ŋ, ɡ','k, ɡ, g','p, b, m','s, z','t, d, n, l'].includes(text);
+}
+try{
+ assert.ok(routes.length>60,'Full Pages inventory missing');
+ browser=await chromium.launch(process.env.JEONG_CHROMIUM_CHANNEL?{channel:process.env.JEONG_CHROMIUM_CHANNEL}:{});
+ for(const width of [320,1280]){
+  for(const language of ['en','ko','ja']){
+   const ctx=await browser.newContext({viewport:{width,height:900}});
+   try{
+    await ctx.addInitScript(lang=>localStorage.setItem('jeong.site.locale',lang),language);
+    let index=0,visited=0;const errors=[];
+    async function worker(){
+     const p=await ctx.newPage();p.setDefaultTimeout(15000);
+     p.on('pageerror',error=>errors.push([p.url(),error.message]));
+     for(let i;(i=index++)<routes.length;){
+      const route=routes[i]; const response=await p.goto(base+'/'+route,{waitUntil:'domcontentloaded'});
+      assert.equal(response.status(),200,route);
+      await settled(p,language);
+      await assertLanguage(p,language,route);
+      if(route==='index.html'){
+       const examples=p.locator('#demo .case-card');
+       assert.equal(await examples.count(),2);
+       for(const example of await examples.all())assert.ok(await example.locator('p').last().isVisible(),'Home examples require an extra click');
+      }
+      visited++;
+     }
+     await p.close();
+    }
+    await Promise.all(Array.from({length:4},worker));
+    assert.equal(visited,routes.length);
+    assert.deepEqual(errors,[]);
+    console.log(width+' '+language+': verified all '+visited+' rendered pages');
+   }finally{await ctx.close();}
+  }
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);
+   const errors=[];p.on('pageerror',error=>errors.push([p.url(),error.message]));
+   await p.clock.setFixedTime(new Date('2026-12-18T14:00:00Z'));
+   for(const [key,route,exercise] of variants){
+    await p.goto(base+'/'+route);
+    const picker=p.locator('#site-locale');
+    if(await picker.inputValue()!=='en')await picker.selectOption('en');
+    await settled(p,'en');
+    const before=new Set(await renderedEnglish(p));
+    await exercise(p);
+    await p.locator('main details:not([hidden])').evaluateAll(rows=>rows.forEach(el=>{if(el.checkVisibility())el.open=true;}));
+    const english=(await renderedEnglish(p)).filter(x=>!before.has(x));
+    const states=()=>p.locator('main input, main select').evaluateAll(els=>els
+     .filter(e=>!['button','submit'].includes(e.type)&&e.id!=='timing-locale'&&
+      !(e.tagName==='SELECT'&&Array.from(e.options,o=>o.value).sort().join(',')==='en,ja,ko'))
+     .map(e=>[e.name,e.value,e.checked??null]));
+    const saved=await states();
+    for(const lang of ['ko','ja']){
+     await picker.selectOption(lang);await settled(p,lang);
+     await assertLanguage(p,lang,route.split('?')[0]);
+     const shown=new Set(await renderedEnglish(p));
+     const leaked=english.filter(x=>shown.has(x)&&!intentionalToolNotation(key,x));
+     assert.deepEqual(leaked,[],width+' '+lang+' '+key+' untranslated results');
+     assert.deepEqual(await states(),saved,key+' locale switch overwrote input');
+    }
+    console.log(width+' '+key+': expanded results verified in all 3 languages');
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await ctx.close();}
+ }
+}finally{
+ if(browser)await browser.close();
+ await new Promise(r=>server.close(r));
+}

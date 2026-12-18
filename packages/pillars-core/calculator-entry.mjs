@@ -6417,6 +6417,15 @@ function showRelationshipOneDecade(view,zone){
  panel.append(spans,example);return panel;
 }
 
+const nativePanelLanguage=new WeakMap();
+document.addEventListener('jeong:site-language',event=>{
+ const language=relationshipScaleLocale(event.detail?.language);
+ for(const panel of document.querySelectorAll('[data-native-panel-language]'))nativePanelLanguage.get(panel)?.(language);
+});
+function bindNativePanelLanguage(panel,update){
+ panel.dataset.nativePanelLanguage='';
+ nativePanelLanguage.set(panel,update);
+}
 function showRelationshipOneDecadeSolar(view,zone){
  const daily=view?.scope==='staggered-decades-with-solar-and-daily-periods';
  const staggered=daily||view?.scope==='staggered-decades-with-solar-periods';
@@ -6463,7 +6472,8 @@ function showRelationshipOneDecadeSolar(view,zone){
   render();
  });
  label.append(caption,' ',select);
- panel.append(title,scope,label,result,practice);render();return panel;
+ panel.append(title,scope,label,result,practice);
+ bindNativePanelLanguage(panel,next=>{locale=next;render();});render();return panel;
 }
 
 function showRelationshipJointPeriods(view,zone,includeDaily=false){
@@ -6739,7 +6749,7 @@ function showContextualRelationshipElapsed(view,zone){
    try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
    render();
   });
-  render();
+  bindNativePanelLanguage(controls,next=>{locale=next;render();});render();
  }
  return details;
 }
@@ -8234,7 +8244,8 @@ function showPairedDateWindowShares(view,position){
   try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
   render();
  });
- panel.append(title,scope,controls,result,practice);populateBranches();render();
+ panel.append(title,scope,controls,result,practice);
+ bindNativePanelLanguage(panel,next=>{locale=next;render();});populateBranches();render();
  return panel;
 }
 
@@ -9520,16 +9531,15 @@ if(toolView==='date-selection'){
   if(uncertainWindow)plan.windowEnd.value=example.windowEnd;
   if(seoulMinimum)plan.minimumMinutes.value=String(example.minimumMinutes);
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
-  let exampleLocale='en';
-  try{exampleLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
-  const cue=node('p',ruleFamilyExample?dateRuleFamilyCopy[exampleLocale].ready+' ':pairedShareExample?pairedDateWindowShareCopy[exampleLocale][partialWindowExample?'partialReady':'ready']+' ':uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
+  const cue=node('p',pairedShareExample?null:uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
    uncertainBirthDay?'Practice birth and dates are filled in, with the birth time explicitly unknown. Add the birth chart, then review the dates and compare the checked rules. ':
    seoulMinimum?'Seoul practice window loaded without a birth chart. Review candidate dates to see which possible interval meets 30 minutes. Neither clock is selected. ':
    repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
    scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
    'Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
   cue.id='worked-date-example';
-  if(pairedShareExample)cue.lang=exampleLocale;
+  if(pairedShareExample)cue.append(dateWindowText('span',l=>(ruleFamilyExample?dateRuleFamilyCopy[l].ready:
+   pairedDateWindowShareCopy[l][partialWindowExample?'partialReady':'ready'])+' '));
   const lesson=node('a','Return to the date example','theory-link');lesson.href='date-review-guide.html#'+(example.lesson??'natal-comparison');
   cue.append(lesson);dateReviewForm.prepend(cue);
   for(const element of [form,dateReviewForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});
@@ -9546,10 +9556,10 @@ if(toolView==='relationship'){
   secondaryBirthClock.pick.checked=example.zone==='Asia/Seoul';
   if(example.lens)relationFields.lens.value=example.lens;
   relationshipPractice=example.observation?example:null;
-  let exampleLocale='en';
-  try{exampleLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
-  const longCopy=example.staggeredShort?{...relationshipStaggeredDecadeSolarCopy[exampleLocale],...relationshipStaggeredDecadeDailyCopy[exampleLocale]}:example.staggeredLong?relationshipStaggeredDecadeSolarCopy[exampleLocale]:example.oneDecadeLong?relationshipOneDecadeSolarCopy[exampleLocale]:null;
-  const cue=node('p',longCopy?longCopy.ready+' ':relationshipPractice?
+  const hasLongCopy=example.staggeredShort||example.staggeredLong||example.oneDecadeLong;
+  const longCopy=l=>example.staggeredShort?{...relationshipStaggeredDecadeSolarCopy[l],...relationshipStaggeredDecadeDailyCopy[l]}:
+   example.staggeredLong?relationshipStaggeredDecadeSolarCopy[l]:relationshipOneDecadeSolarCopy[l];
+  const cue=node('p',hasLongCopy?null:relationshipPractice?
    (example.lesson==='short-relationship-question'?
     'Two fictional births and two dates loaded. Calculate both charts, then compare the two observations to follow the daily and monthly evidence. ':
     example.lesson==='occupied-solar-cues'?
@@ -9565,8 +9575,9 @@ if(toolView==='relationship'){
    'Practice charts loaded with only Chart A’s birth time blank. Compare the charts, open the calculation details, and check A Hour with B Day. ':
    'Practice charts loaded. Select Compare two charts to see both cues. ','marker-lens');
   cue.id='worked-relationship-example';
-  if(longCopy)cue.lang=exampleLocale;
-  const lesson=node('a',longCopy?.returnToLesson??'Return to the relationship example','theory-link');lesson.href='relationship-temperature.html#'+(example.lesson??'worked');
+  if(hasLongCopy)cue.append(dateWindowText('span',l=>longCopy(l).ready+' '));
+  const lesson=hasLongCopy?dateWindowText('a',l=>longCopy(l).returnToLesson,'theory-link'):
+   node('a','Return to the relationship example','theory-link');lesson.href='relationship-temperature.html#'+(example.lesson??'worked');
   cue.append(lesson);relationshipForm.prepend(cue);
   for(const element of [form,relationshipForm])element.addEventListener('input',()=>{cue.hidden=true;relationshipPractice=null;},{once:true});
  }

@@ -616,11 +616,9 @@ function namingPersonalPresence(view,alternateRows){
  return detail;
 }
 function namingWitnessClockBasis(coverage){
- const locale=savedNamingLocale(),copy=namingJointWitnessCopy[locale];
- const label=coverage?.clockBasis==='civil'?copy.civilClockBasis:
-  coverage?.clockBasis==='mean-solar'?copy.solarClockBasis:null;
- if(!label)return null;
- const note=el('p',label);note.className='marker-lens';note.lang=locale;
+ const key=coverage?.clockBasis==='civil'?'civilClockBasis':coverage?.clockBasis==='mean-solar'?'solarClockBasis':null;
+ if(!key)return null;
+ const note=localizedNamingNote('p',locale=>namingJointWitnessCopy[locale][key],'marker-lens');
  note.dataset.namingWitnessClockBasis=coverage.clockBasis;
  return note;
 }

@@ -28,11 +28,16 @@ jobs:
           npm ci
           npm test
           npm run build
-          git diff --exit-code -- ../../docs/calculator.bundle.js ../../docs/hidden-stems.html
+          git diff --exit-code -- ../../docs
       - name: Verify Timing localization coverage
         run: node verification/check-timing-locales.mjs
       - name: Verify full-site localization coverage
         run: python3 verification/check-site-localization.py docs /tmp/site-localization-audit.json --strict
+      - name: Verify rendered pages and expanded results
+        run: |
+          npm ci --prefix verification
+          npx --prefix verification playwright install --with-deps chromium
+          node verification/check-pages-browser.mjs
       - name: Stage tracked site files only
         run: |
           mkdir -p _site

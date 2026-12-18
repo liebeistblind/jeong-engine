@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.209.0 - Keep worked examples in the selected language
+
+- Render one full example in the selected language rather than showing duplicate translations side by side. Keep Korean guide headings from breaking in the middle of common words where space allows.
+- Put both home-page examples side by side with the full explanations already visible.
+- Mark the selected period with a quiet row tint and underline rather than a heavy dark bar.
+- Require a rendered full-site check and expanded calculator checks before publishing Pages.
+
 ## 0.208.0 - Link paired marker evidence to its rule roster
 
 - Open the joint Yangcha and Eumchak roster from the period table and from the expanded calculation evidence. Both markers keep their own labels and rule checks.
