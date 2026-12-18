@@ -8,7 +8,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { chart,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -9533,9 +9533,62 @@ function mountChartSettings(){
  const cancel=dateWindowText('button',l=>copy[l].cancel,'chart-settings-cancel');cancel.type='button';
  const apply=dateWindowText('button',l=>copy[l].apply,'chart-settings-apply');apply.type='button';
  end.append(cancel,apply);dialog.append(header,contents,end);advanced.replaceWith(actions,dialog);
- let saved=null;
+ let saved=null,errorField=null,errorNode=null,oldDescription=null;
+ const errors={
+  longitude:{en:'Enter longitude from −180 to 180, in decimal degrees.',ko:'경도를 -180도부터 180도 사이의 숫자로 입력하세요.',ja:'経度は −180〜180 の十進度で入力してください。'},
+  year:{en:'Enter a four-digit year from 1901 through 2099.',ko:'연도를 1901년부터 2099년 사이의 네 자리 숫자로 입력하세요.',ja:'年は1901〜2099の4桁で入力してください。'},
+  month:{en:'Choose a solar month for this year, or clear the year.',ko:'절기 월을 선택하거나 입력한 연도를 지우세요.',ja:'節月を選ぶか、入力した年を消してください。'},
+  date:{en:'Enter a valid date from 1901 through 2099 (YYYY-MM-DD).',ko:'1901년부터 2099년 사이의 날짜를 YYYY-MM-DD로 입력하세요.',ja:'1901〜2099の有効な日付を YYYY-MM-DD 形式で入力してください。'},
+  missingDate:{en:'Choose the day before entering its time.',ko:'시각을 지정하기 전에 날짜부터 입력하세요.',ja:'時刻を指定する前に日付を入力してください。'},
+  time:{en:'Use a 24-hour clock (HH:MM).',ko:'시각을 24시간제 HH:MM으로 입력하세요.',ja:'時刻を24時間表記の HH:MM で入力してください。'},
+  gap:{en:'This time did not occur in the selected time zone. Choose a different time.',ko:'선택한 시간대에서 실제로 없었던 시각입니다. 다른 시각을 입력하세요.',ja:'選択したタイムゾーンではこの時刻は存在しません。別の時刻を指定してください。'},
+  repeat:{en:'This time occurred twice. Choose the first or second occurrence.',ko:'같은 시각이 두 번 있었습니다. 앞 시각과 뒤 시각 중 하나를 선택하세요.',ja:'この時刻は二度ありました。最初と二度目のどちらかを選んでください。'},
+ };
+ const clearError=()=>{
+  if(!errorField)return;
+  errorField.removeAttribute('aria-invalid');
+  if(oldDescription===null)errorField.removeAttribute('aria-describedby');
+  else errorField.setAttribute('aria-describedby',oldDescription);
+  errorNode.remove();errorField=errorNode=oldDescription=null;
+ };
+ const invalid=(field,reason)=>{
+  clearError();
+  errorField=field;oldDescription=field.getAttribute('aria-describedby');
+  errorNode=dateWindowText('span',l=>errors[reason][l],'chart-settings-error');
+  errorNode.id='chart-settings-error';errorNode.setAttribute('role','alert');
+  field.setAttribute('aria-invalid','true');
+  field.setAttribute('aria-describedby',[oldDescription,errorNode.id].filter(Boolean).join(' '));
+  field.insertAdjacentElement('afterend',errorNode);
+  const section=field.closest('details');if(section)section.open=true;
+  field.focus();return false;
+ };
+ const validateDraft=(today=false)=>{
+  clearError();
+  const f=form.elements,annual=f.seunYear.value,year=f.wolunYear.value,month=f.wolunOrdinal.value;
+  const validYear=value=>/^\d{4}$/u.test(value)&&Number(value)>=1901&&Number(value)<=2099;
+  try{parseBirthLongitude(f.birthLongitude.value);}catch{return invalid(f.birthLongitude,'longitude');}
+  if(annual&&!validYear(annual))return invalid(f.seunYear,'year');
+  if((year||month)&&!validYear(year))return invalid(f.wolunYear,'year');
+  if(year&&!month)return invalid(f.wolunOrdinal,'month');
+  if(today)return true;
+  const date=f.ilunDate.value,time=f.ilunTime.value;
+  if(!date&&(time||f.ilunFold.value))return invalid(f.ilunDate,'missingDate');
+  if(date)try{readCivil(date);}catch{return invalid(f.ilunDate,'date');}
+  if(time&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(time))return invalid(f.ilunTime,'time');
+  if(date){
+   const zone=f.zone.value,dayRule=resolveBirthClockConvention({zone,dayRule:f.dayRule.value,recorded:f.recordedBirthClock?.checked}).dayRule;
+   try{ilunFor(date,time,zone,dayRule,f.ilunFold.value);}
+   catch(error){
+    if(error.code==='clock-gap')return invalid(f.ilunTime,'gap');
+    if(error.code==='clock-ambiguous')return invalid(f.ilunFold,'repeat');
+    return invalid(f.ilunDate,'date');
+   }
+  }
+  return true;
+ };
  const settle=accept=>{
   if(!saved)return;
+  clearError();
   const before=saved;saved=null;
   if(!accept)fields.forEach((e,n)=>{if(e.type==='checkbox')e.checked=before[n];else e.value=before[n];});
   badgePaint();
@@ -9544,11 +9597,18 @@ function mountChartSettings(){
  };
  trigger.addEventListener('click',()=>{saved=fields.map(fieldValue);dialog.showModal();});
  // Draft changes must not invalidate the currently shown analysis.
- for(const event of ['input','change'])dialog.addEventListener(event,e=>e.stopPropagation());
+ for(const event of ['input','change'])dialog.addEventListener(event,e=>{
+  if(e.target===errorField)clearError();
+  e.stopPropagation();
+ });
  dialog.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();apply.click();}});
  cancel.addEventListener('click',()=>settle(false));
- apply.addEventListener('click',()=>{settle(true);if(form.reportValidity())form.requestSubmit();});
- dialog.addEventListener('click',e=>{if(e.target.closest('#use-today-ilun'))settle(true);},true);
+ apply.addEventListener('click',()=>{if(!validateDraft())return;settle(true);if(form.reportValidity())form.requestSubmit();});
+ dialog.addEventListener('click',e=>{
+  if(!e.target.closest('#use-today-ilun'))return;
+  if(!validateDraft(true)){e.preventDefault();e.stopPropagation();return;}
+  settle(true);
+ },true);
  // The Escape event precedes the scheduled close event. Restore the draft
  // before hiding the dialog, rather than leaving a stale value for a tick.
  dialog.addEventListener('cancel',e=>{e.preventDefault();settle(false);});

@@ -234,7 +234,15 @@ try{
    assert.equal(await settings.locator('[name=birthLongitude]').inputValue(),originalLongitude);
    assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
    await trigger.click();
-   await settings.locator('[name=birthLongitude]').fill('-74');
+   const field=settings.locator('[name=birthLongitude]');
+   const beforeReading=await page.locator('#calendar-overview').innerText();
+   await field.fill('181');
+   await settings.locator('.chart-settings-apply').click();
+   assert.ok(await settings.isVisible(),width+' '+lang+' invalid settings closed the dialog');
+   assert.equal(await field.getAttribute('aria-invalid'),'true');
+   assert.equal(await field.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await page.locator('#calendar-overview').innerText(),beforeReading);
+   await field.fill('-74');
    await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
    assert.equal(await settings.locator('[name=birthLongitude]').inputValue(),'-74');
    await trigger.click();
@@ -253,6 +261,46 @@ try{
    await assertLanguage(page,lang,'calculator.html');
   }finally{await ctx.close();}
  }
+ for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width:390,height:860}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   await p.locator('#calendar-overview').waitFor({state:'visible'});
+   await p.locator('#birth-time-zone').selectOption('America/New_York');
+   const prior=await p.locator('#calendar-overview').innerText();
+   const dialog=p.locator('#chart-settings');await p.locator('.chart-settings-open').click();
+   const field=name=>dialog.locator('[name='+name+']');
+   const show=async id=>{
+    const block=dialog.locator('#'+id);
+    if(!await block.evaluate(e=>e.open))await block.locator(':scope > summary').click();
+   };
+   const apply=dialog.locator('.chart-settings-apply');
+   const reject=async name=>{
+    await apply.click();
+    assert.ok(await dialog.isVisible(),lang+' invalid '+name+' closed the dialog');
+    assert.equal(await field(name).getAttribute('aria-invalid'),'true');
+    assert.equal(await field(name).evaluate(e=>document.activeElement===e),true);
+    assert.equal(await dialog.locator('#chart-settings-error').getAttribute('lang'),lang);
+    assert.equal(await p.locator('#calendar-overview').innerText(),prior,lang+' invalid draft rewrote the reading');
+   };
+   await show('seun-options');await field('seunYear').fill('2100');await reject('seunYear');await field('seunYear').fill('');
+   await show('wolun-options');await field('wolunYear').fill('2024');await reject('wolunOrdinal');
+   await field('wolunOrdinal').selectOption('2');await field('wolunYear').fill('');await reject('wolunYear');
+   await field('wolunOrdinal').selectOption('');
+   await show('ilun-options');await field('ilunTime').fill('10:10');await reject('ilunDate');
+   await field('ilunDate').fill('2024-02-30');await reject('ilunDate');
+   await field('ilunDate').fill('2024-02-29');await field('ilunTime').fill('24:00');await reject('ilunTime');
+   await field('ilunDate').fill('2024-03-10');await field('ilunTime').fill('02:15');await reject('ilunTime');
+   await field('ilunDate').fill('2024-11-03');await field('ilunTime').fill('01:30');await reject('ilunFold');
+   await field('ilunFold').selectOption('later');
+   await dialog.locator('.chart-settings-cancel').click();await dialog.waitFor({state:'hidden'});
+   assert.equal(await field('ilunDate').inputValue(),'');
+   assert.equal(await field('ilunTime').inputValue(),'');
+   assert.equal(await p.locator('#calendar-overview').innerText(),prior);
+  }finally{await ctx.close();}
+ }
+ console.log('Validated settings errors and Cancel in English, Korean and Japanese.');
  for(const width of [320,1280]){
   for(const language of ['en','ko','ja']){
    const ctx=await browser.newContext({viewport:{width,height:900}});

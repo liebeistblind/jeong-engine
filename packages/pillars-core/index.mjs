@@ -43,7 +43,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.212.0';
+export const CORE_VERSION='0.213.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1050,7 +1050,7 @@ export function hyosinPrincipalFor(stem,branch,includeDirect=true){
  return {stem:principal.stem,role:role.label,match:role.id==='indirect-resource'||(includeDirect&&role.id==='direct-resource')};
 }
 
-function parseBirthLongitude(value){
+export function parseBirthLongitude(value){
  if(value===undefined||value===null||value==='')return null;
  if(!['number','string'].includes(typeof value)||
   (typeof value==='string'&&!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim())))fail('Enter longitude in decimal degrees, east positive and west negative.');

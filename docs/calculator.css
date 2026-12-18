@@ -433,3 +433,6 @@ html[lang=ja] .calendar-current-hanja{display:none}
 
 .calc-panel #chart-form .chart-settings-entry{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .calc-panel #chart-form .chart-settings-entry > button[type=submit]{width:auto;min-inline-size:min(10rem,100%)}
+
+.chart-settings-error{display:block;font-weight:600;color:#7b3127}
+.chart-settings [aria-invalid="true"]{border-color:#9b493b}

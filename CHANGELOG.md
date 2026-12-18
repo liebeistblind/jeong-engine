@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.213.0
+
+- Keep the previous chart visible when a draft setting is invalid. Focus the invalid field and show its message in the active language.
+- Check paired solar month settings, real calendar dates, and skipped or repeated local observation times without filling in an unknown clock occurrence.
+
 ## 0.212.0
 
 - Put optional birth clock and period controls in a shared settings dialog. Apply recalculates the chart; cancel restores the prior settings and returns focus.
