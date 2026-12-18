@@ -243,6 +243,8 @@ function renderBirthHourPossibilities(chartInput){
     };
     const rows=result.candidates.flatMap(candidate=>candidate.windows.map(window=>({candidate,window})))
      .sort((a,b)=>startSeconds(a.window)-startSeconds(b.window));
+    const solarVaries=new Set(rows.map(({window:{pillars}})=>pillars.year.pillar+'|'+pillars.month.pillar)).size>1;
+    if(solarVaries)list.append(node('p',copy.solarBoundary,'marker-lens'));
     const choices=node('ul');
     for(const {candidate,window} of rows){
      const item=node('li');
@@ -254,6 +256,11 @@ function renderBirthHourPossibilities(chartInput){
      const repeat=window.fold?' ('+copy[window.fold]+', '+utcOffsetLabel(window.offsetSeconds)+')':'';
      item.append(node('span',range+repeat,'hour-window-label'),
       node('p',copy.day+': '+window.pillars.day.pillar+' · '+copy.hour+': '+candidate.hour.pillar,'marker-lens'));
+     if(solarVaries){
+      const solar=node('p',copy.year+': '+window.pillars.year.pillar+' · '+copy.month+': '+window.pillars.month.pillar,'marker-lens');
+      solar.dataset.yearCandidate=window.pillars.year.pillar;solar.dataset.monthCandidate=window.pillars.month.pillar;
+      item.append(solar);
+     }
      choices.append(item);
     }
     list.append(choices);

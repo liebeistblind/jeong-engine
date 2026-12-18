@@ -42,3 +42,17 @@ test('corrected Korean clock windows for an unknown birth time are alternatives,
  assert.equal(unknown.birthClock.longitudeCorrectionSeconds,null);
  assert.equal(unknown.birthClock.utc,null);
 });
+
+test('the corrected Day and Hour can stay the same across an independently checked solar entry',()=>{
+ const input={birthDate:'2024-02-04',zone:'Asia/Seoul',dayRule:'late-rat',birthLongitude:'127.5'};
+ const view=birthHourPossibilitiesFor(input);
+ const spans=view.candidates.find(x=>x.hour.pillar==='Gyeong Sin').windows;
+ const before=spans.find(x=>x.last==='17:26'),after=spans.find(x=>x.first==='17:27');
+ assert.deepEqual([before.first,after.last],['15:30','17:29']);
+ for(const row of [before,after]){
+  assert.equal(row.pillars.day.pillar,'Mu Sul');
+  assert.deepEqual(chart({...input,birthTime:row.first}).pillars,row.pillars);
+ }
+ assert.deepEqual([before.pillars.year.pillar,before.pillars.month.pillar],['Gye Myo','Eul Chuk']);
+ assert.deepEqual([after.pillars.year.pillar,after.pillars.month.pillar],['Gap Jin','Byeong In']);
+});
