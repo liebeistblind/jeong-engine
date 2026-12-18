@@ -459,3 +459,7 @@ html[lang=ja] .calendar-current-hanja{display:none}
 #layered-timing-form .timing-settings .chart-settings-header h2{font-family:system-ui,sans-serif;font-weight:650}
 #layered-timing-form .timing-settings .chart-settings-actions button{width:auto;min-width:5rem}
 #layered-timing-form .timing-settings select{background:var(--paper,#f8f4eb);color:var(--ink);border:1px solid #a9ad99;border-radius:5px;padding:.45rem}
+
+.chart-settings .repeated-clock-offsets{display:block;color:var(--muted);font-size:.79rem;line-height:1.45;overflow-wrap:break-word}
+
+.chart-settings .chart-settings-error{word-break:keep-all;overflow-wrap:break-word}

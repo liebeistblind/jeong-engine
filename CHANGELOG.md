@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.218.0
+
+- Show the two UTC offsets beside repeated birth and observation times so the earlier and later choices can be matched to a recorded offset. Do not select either occurrence automatically.
+- Verify both a one-hour clock reversal and a half-hour reversal in the browser.
+
 ## 0.217.0
 
 - Put the timing comparison’s clock occurrence and Daeun reference in a settings dialog. Keep date, time and zone in the main form.

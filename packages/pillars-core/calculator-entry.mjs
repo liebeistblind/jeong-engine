@@ -8,7 +8,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { chart,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { chart,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -4460,15 +4460,33 @@ function renderDaeunClockOptions(birth,observationUtc,direction){
 }
 const analysisLabels={matched:'Rule evidence shown',unknown:'Birth sign unknown',ambiguous:'Birth sign ambiguous','no-supported-match':'No supported match','outside-supported-range':'Period outside the supported solar-cycle range'};
 const positionName=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function repeatOffsetNote(field,options,zone){
+ const host=field.closest('label'),noteId=(field.closest('dialog')?.id??'clock')+'-'+field.name+'-offsets';
+ host.querySelector('.repeated-clock-offsets')?.remove();
+ const ids=(field.getAttribute('aria-describedby')??'').split(/\s+/u).filter(x=>x&&x!==noteId);
+ if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');
+ if(!options||options.length<2)return;
+ const labels={en:['Earlier','Later'],ko:['앞선 시각','나중 시각'],ja:['早い方','遅い方']};
+ const offset=instant=>{
+  const signed=civilClockAt(instant,zone).offsetSeconds,a=Math.abs(signed);
+  const hhmm=[Math.floor(a/3600),Math.floor(a%3600/60)];
+  if(a%60)hhmm.push(a%60);
+  return 'UTC'+(signed<0?'−':'+')+hhmm.map(v=>String(v).padStart(2,'0')).join(':');
+ };
+ const a=offset(options[0]),b=offset(options.at(-1));
+ const line=dateWindowText('small',l=>labels[l][0]+': '+a+' · '+labels[l][1]+': '+b,'repeated-clock-offsets');line.id=noteId;
+ host.append(line);field.setAttribute('aria-describedby',[...ids,noteId].join(' '));
+}
 const timingSettingsCopy={
  en:{open:'Timing settings',title:'Observation settings',cancel:'Cancel',apply:'Apply',repeat:'This observation time occurred twice. Choose the earlier or later occurrence.',gap:'This observation time did not occur in the selected time zone.',date:'Check the observation date and time.',stale:'Inputs changed. The result below is from the previous comparison.'},
  ko:{open:'운세 설정',title:'운세 비교 설정',cancel:'취소',apply:'적용',repeat:'같은 시각이 두 번 있었습니다. 앞선 시각과 나중 시각 중 하나를 선택하세요.',gap:'선택한 시간대에 이 시각은 없었습니다.',date:'비교할 날짜와 시각을 확인하세요.',stale:'입력값이 바뀌었습니다. 아래에는 이전에 비교한 결과가 보입니다.'},
  ja:{open:'運勢の設定',title:'運勢の比較設定',cancel:'キャンセル',apply:'適用',repeat:'同じ時刻が二度ありました。早い方か遅い方を選んでください。',gap:'選択した時間帯にこの時刻はありません。',date:'比較する日付と時刻を確認してください。',stale:'入力が変わりました。下には前回の比較結果を表示しています。'},
 };
 function timingSettingsText(tag,key,cls){return dateWindowText(tag,l=>timingSettingsCopy[l][key],cls);}
+function timingObservationZone(){return analysisForm.elements.observationZone.value||dailyCalendarContext?.zone||form.elements.zone.value;}
 function timingClockOptions(){
  const f=analysisForm.elements;
- return utcOptions(f.date.value,f.time.value||'12:00',f.observationZone.value||dailyCalendarContext?.zone||form.elements.zone.value);
+ return utcOptions(f.date.value,f.time.value||'12:00',timingObservationZone());
 }
 function mountTimingObservationSettings(){
  const dialog=node('dialog',null,'chart-settings timing-settings');
@@ -4484,21 +4502,30 @@ function mountTimingObservationSettings(){
  const body=node('div',null,'chart-settings-body'),footer=node('div',null,'chart-settings-actions');
  for(const field of fields)body.append(field.closest('label'));
  actions.prepend(trigger);footer.append(cancel,apply);dialog.append(header,body,footer);analysisForm.append(dialog);
- let draft=null,alert=null,active=null,forced=false;
+ let draft=null,alert=null,active=null,forced=false,description=null;
  function clear(){
   alert?.remove();alert=null;
-  if(active){active.removeAttribute('aria-invalid');active.removeAttribute('aria-describedby');active=null;}
+  if(active){
+   active.removeAttribute('aria-invalid');
+   if(description===null)active.removeAttribute('aria-describedby');else active.setAttribute('aria-describedby',description);
+   description=null;active=null;
+  }
  }
  function error(key,field=null){
   clear();alert=timingSettingsText('p',key,'chart-settings-error');
   alert.id=dialog.id+'-error';alert.setAttribute('role','alert');
   if(field){
-   active=field;field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',alert.id);
+   active=field;description=field.getAttribute('aria-describedby');field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',[description,alert.id].filter(Boolean).join(' '));
    field.closest('label').after(alert);field.focus();
   }else{body.prepend(alert);cancel.focus();}
  }
  function show(repeated=false){
-  if(!dialog.open){draft=fields.map(field=>field.value);forced=repeated;dialog.showModal();}
+  if(!dialog.open){
+   draft=fields.map(field=>field.value);forced=repeated;
+   let times=null;try{times=timingClockOptions();}catch{}
+   repeatOffsetNote(f.fold,times,timingObservationZone());
+   dialog.showModal();
+  }
   if(repeated)error('repeat',f.fold);
  }
  function close(accept){
@@ -7644,7 +7671,12 @@ function mountComparisonBirthSettings(){
   }else{body.prepend(alert);cancel.focus();}
  }
  function show(repeat=false){
-  if(!dialog.open){draft=fields.map(value);forced=repeat;dialog.showModal();}
+  if(!dialog.open){
+   draft=fields.map(value);forced=repeat;
+   try{const {b}=relationshipBirthInput();repeatOffsetNote(relationFields.fold,b.birthTime?utcOptions(b.birthDate,b.birthTime,b.zone):null,b.zone);}
+   catch{repeatOffsetNote(relationFields.fold,null,null);}
+   dialog.showModal();
+  }
   if(repeat)error('repeat',relationFields.fold);
  }
  function close(accept){
@@ -9687,14 +9719,19 @@ function syncBirthTimeUnknown(){
 birthTimeUnknown.addEventListener('change',syncBirthTimeUnknown);
 // Check the recorded birth clock before replacing the last valid result. The
 // occurrence selector is in settings, so bring it to the user when needed.
-function recordedBirthClockIssue(){
+function recordedBirthClockOptions(){
  try{
   const f=form.elements,{birthDate,birthTime}=normalizeBirthFields(get('birth-date').value,get('birth-time').value);
   if(!birthTime||get('birth-time').disabled)return null;
   const date=f.calendarInput.value==='korean-lunar'?koreanLunarToGregorian(birthDate,{leap:get('birth-lunar-leap').checked}).gregorian:birthDate;
   const options=utcOptions(date,birthTime,f.zone.value);
-  return options.length===0?'birthGap':options.length>1&&!f.fold.value?'birthRepeat':null;
+  return {options,zone:f.zone.value};
  }catch{return null;}
+}
+function recordedBirthClockIssue(){
+ const clock=recordedBirthClockOptions();
+ if(!clock)return null;
+ return clock.options.length===0?'birthGap':clock.options.length>1&&!form.elements.fold.value?'birthRepeat':null;
 }
 const recordedClockCopies={
  birthGap:{en:'This birth time did not occur in the selected time zone. Check the time on the birth record.',ko:'선택한 시간대에 이 출생 시각은 없었습니다. 출생 기록의 시각을 확인하세요.',ja:'選択した時間帯にこの出生時刻はありません。出生記録の時刻を確認してください。'},
@@ -9801,7 +9838,10 @@ function mountChartSettings(){
    try{ilunFor(date,time,zone,dayRule,f.ilunFold.value);}
    catch(error){
     if(error.code==='clock-gap')return invalid(f.ilunTime,'gap');
-    if(error.code==='clock-ambiguous')return invalid(f.ilunFold,'repeat');
+    if(error.code==='clock-ambiguous'){
+     repeatOffsetNote(f.ilunFold,utcOptions(date,time||'12:00',zone),zone);
+     return invalid(f.ilunFold,'repeat');
+    }
     return invalid(f.ilunDate,'date');
    }
   }
@@ -9816,11 +9856,18 @@ function mountChartSettings(){
   if(dialog.open)dialog.close();
   trigger.focus({preventScroll:true});
  };
- const show=()=>{if(!dialog.open){saved=fields.map(fieldValue);dialog.showModal();}};
+ const show=()=>{if(!dialog.open){
+  saved=fields.map(fieldValue);
+  const clock=recordedBirthClockOptions();
+  repeatOffsetNote(form.elements.fold,clock?.options,clock?.zone);
+  repeatOffsetNote(form.elements.ilunFold,null,null);
+  dialog.showModal();
+ }};
  trigger.addEventListener('click',show);
  // Draft changes must not invalidate the currently shown analysis.
  for(const event of ['input','change'])dialog.addEventListener(event,e=>{
   if(e.target===errorField)clearError();
+  if(['ilunDate','ilunTime'].includes(e.target.name))repeatOffsetNote(form.elements.ilunFold,null,null);
   e.stopPropagation();
  });
  dialog.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();apply.click();}});

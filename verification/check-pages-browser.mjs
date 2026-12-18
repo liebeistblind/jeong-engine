@@ -324,6 +324,7 @@ try{
    assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
    assert.equal(await dialog.locator('#chart-settings-error').getAttribute('lang'),lang);
    assert.equal(await panel.innerText(),prior);
+   assert.match(await dialog.locator('.repeated-clock-offsets').innerText(),/UTC−04:00.*UTC−05:00/u);
    await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
    assert.equal(await fold.inputValue(),'');assert.equal(await panel.innerText(),prior);
    await submit.click();await fold.selectOption('later');
@@ -375,6 +376,7 @@ try{
    await date.fill('2024-11-03');await time.fill('01:30');await submit.click();
    await dialog.waitFor();assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
    assert.equal(await result.innerText(),selected);
+   assert.match(await dialog.locator('.repeated-clock-offsets').innerText(),/UTC−04:00.*UTC−05:00/u);
    await fold.selectOption('later');await apply.click();await dialog.waitFor({state:'hidden'});
    assert.notEqual(await result.innerText(),selected);
    await date.fill('2025-11-02');assert.equal(await fold.inputValue(),'');
@@ -382,6 +384,13 @@ try{
    await f.locator('#timing-use-today').click();assert.equal(await time.inputValue(),'01:30');
    assert.equal(await result.innerText(),lastValid);
    assert.deepEqual(await status.evaluateAll(nodes=>nodes.map(el=>el.lang)),[lang,lang]);
+   await f.locator('[name=observationZone]').selectOption('Australia/Lord_Howe');
+   await date.fill('2024-04-07');await time.fill('01:45');await submit.click();await dialog.waitFor();
+   assert.match(await dialog.locator('.repeated-clock-offsets').innerText(),/UTC\+11:00.*UTC\+10:30/u);
+   assert.equal(await dialog.locator('.repeated-clock-offsets').getAttribute('lang'),lang);
+   assert.ok((await fold.getAttribute('aria-describedby')).split(/\s+/u).includes(await dialog.locator('.repeated-clock-offsets').getAttribute('id')));
+   assert.equal(await fold.inputValue(),'');
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
   }finally{await ctx.close();}
  }
  console.log('Timing: verified observation settings, draft restore, skipped time and repeated time in three languages.');
@@ -413,6 +422,7 @@ try{
    await b.locator('[name=time]').fill('01:30');await submit.click();
    const fold=dialog.locator('[name=fold]');await dialog.waitFor();
    assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   assert.match(await dialog.locator('.repeated-clock-offsets').innerText(),/UTC−04:00.*UTC−05:00/u);
    await fold.selectOption('later');await apply.click();await dialog.waitFor({state:'hidden'});
    assert.ok(await result.innerText());assert.equal(await fold.inputValue(),'later');
   }finally{await ctx.close();}
