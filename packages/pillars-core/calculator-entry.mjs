@@ -1,5 +1,6 @@
 import {solarTermDisplayName} from '../../docs/solar-term-display.mjs';
 import {currentCalendarPeriods,currentDaeunOptions} from './current-calendar-periods.mjs';
+import {modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {dateConcurrentClock,dateElapsedDuration} from './date-concurrent-clock.mjs';
 import {longConditionalSolarCopy,longSolarRoleLabel,longSolarRoleName,longSolarStemLabel} from './long-conditional-solar-copy.mjs';
 import {KOREAN_MANSE_REFERENCE_LONGITUDE,koreanUntimedWindowCopy,resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
@@ -77,6 +78,52 @@ function card(key,p){
  }
  return h;
 }
+const natalDisplayDefaults={roles:true,hidden:true,stages:true,spirits:true,yearSpirits:false,voids:false,markers:false};
+let natalDisplay={...natalDisplayDefaults};
+try{
+ const saved=JSON.parse(localStorage.getItem('jeong.manse.natal-display')||'{}');
+ for(const key of Object.keys(natalDisplay))if(typeof saved?.[key]==='boolean')natalDisplay[key]=saved[key];
+}catch{}
+const natalDisplayText={
+ en:{title:'Birth chart display',roles:'Ten Gods',hidden:'Hidden Stems',stages:'Twelve Stages',spirits:'Twelve Branch Markers',yearSpirits:'Twelve Branch Markers (year)',voids:'Void Branches',markers:'Other markers',more:'More',none:'None'},
+ ko:{title:'원국 표시 설정',roles:'십성',hidden:'지장간',stages:'12운성',spirits:'12신살',yearSpirits:'연지 기준 12신살',voids:'공망',markers:'기타 신살',more:'더 보기',none:'해당 없음'},
+ ja:{title:'命式の表示設定',roles:'通変星',hidden:'蔵干',stages:'十二運星',spirits:'十二神殺',yearSpirits:'年支基準の十二神殺',voids:'空亡',markers:'その他の神殺',more:'もっと見る',none:'該当なし'},
+};
+const natalRowGroups={'stem-role':'roles','principal-role':'roles',hidden:'hidden',stages:'stages','day-marker':'spirits',
+ 'year-marker':'yearSpirits','day-void':'voids','year-void':'voids',symbolic:'markers'};
+const natalRowGuides={stem:'stems.html',branch:'branches.html','stem-role':'ten-gods.html','principal-role':'ten-gods.html',
+ hidden:'hidden-stems.html',stages:'twelve-stages.html#cycle','day-marker':'twelve-spirits.html#derive',
+ 'year-marker':'twelve-spirits.html#two-anchors','day-void':'void-branches.html','year-void':'void-branches.html',symbolic:'#calendar-rule-details'};
+const stageKo={Jangsaeng:'장생',Mogyok:'목욕',Gwandae:'관대',Geollok:'건록',Jewang:'제왕',Soe:'쇠',Byeong:'병',Sa:'사',Myo:'묘',Jeol:'절',Tae:'태',Yang:'양'};
+const spiritsKo={jisal:'지살',nyeonsal:'년살',wolsal:'월살',mangshinsal:'망신살',jangseongsal:'장성살',banansal:'반안살',
+ yeokmasal:'역마살',yukhaesal:'육해살',hwagaesal:'화개살',geopsal:'겁살',jaesal:'재살',cheonsal:'천살'};
+const natalMarkerTerms={
+ cheoneul:['천을귀인','天乙貴人'],munchang:['문창귀인','文昌貴人'],hakdang:['학당귀인','学堂貴人'],cheonju:['천주귀인','天厨貴人'],
+ bokseong:['복성귀인','福星貴人'],taeguk:['태극귀인','太極貴人'],nakjeonggwan:['낙정관살','落井関殺'],amrok:['암록','暗禄'],
+ geumyeo:['금여','金輿'],hongyeom:['홍염살','紅艶殺'],cheondeok:['천덕귀인','天徳貴人'],woldeok:['월덕귀인','月徳貴人'],geollok:['건록','建禄'],gochosal:['고초살','枯草殺'],
+ hyeoprok:['협록','夾禄'],cheonbok:['천복귀인','天福貴人'],cheongwan:['천관귀인','天官貴人'],mungok:['문곡귀인','文曲貴人'],
+ baekho:['백호살','白虎殺'],gwaegang:['괴강살','魁罡殺'],hyeonchim:['현침살','懸針殺'],hyosin:['효신살','梟神殺'],
+ yangcha:['양차','陽差'],eumchak:['음착','陰錯'],goran:['고란살','孤鸞殺'],myeongye:['명예살','名誉殺'],
+ cheonmun:['천문성','天門星'],dohwa:['도화살','桃花殺'],yeokma:['역마살','駅馬殺'],wonjin:['원진','怨嗔'],
+ gwimun:['귀문','鬼門'],yangin:['양인살','羊刃'],bin:['비인살','飛刃'],cheonui:['천의성','天医'],gugin:['국인귀인','国印貴人'],
+ 'gwan-gwi-hakgwan':['관귀학관','官貴学館'], 'heavenly-net':['천라','天羅'],'earthly-net':['지망','地網'],
+};
+function natalSummaryTerm(term,kind){
+ if(!term)return 'Withheld';
+ const stage=kind==='stage';
+ const link=dateWindowText('a',l=>l==='en'?(stage?term.label:term.name):
+  l==='ja'?term.characters:(stage?stageKo[term.name]:spiritsKo[term.id])??term.name);
+ link.href=(stage?'twelve-stages.html#':'twelve-spirits.html#')+term.id;
+ return link;
+}
+function natalMarkerLink(match){
+ const labels=match.id==='yangin'&&match.scope==='yin-comparison'?['음인 비교','陰刃の比較']:natalMarkerTerms[match.id];
+ const link=dateWindowText('a',l=>l!=='en'&&labels?labels[l==='ko'?0:1]:match.label??match.id[0].toUpperCase()+match.id.slice(1));
+ link.href=match.section==='interactions-layer'?'natal-interactions.html#'+match.id:
+  !labels?'#'+match.section:['yangcha','eumchak'].includes(match.id)?'yangcha-eumchak.html':match.id+'.html';
+ return link;
+}
+
 function renderNatalBasics(reading){
  const panel=get('natal-basic-panel'),mount=get('natal-basic-summary');
  const columns=natalBasicsFor(reading),markerIndex=natalMarkerIndexFor(reading);
@@ -105,12 +152,17 @@ function renderNatalBasics(reading){
   return block;
  };
  const marker=value=>value?.name??'Withheld';
+ const roleValue=role=>{
+  if(!role)return 'Withheld';
+  if(toolView!=='calendar')return role.label;
+  const link=dateWindowText('a',l=>longSolarRoleName(role,l));link.href='ten-gods.html#'+role.id;return link;
+ };
  const flag=value=>value===true?'Match':value===false?'No match':'Withheld';
  const fields=[
   ['stem','Stem',x=>sign(x.stem,'stem',x.stemStatus)],
   ['branch','Branch',x=>sign(x.branch,'branch',x.branchStatus)],
-  ['stem-role','Stem Ten God',x=>x.dayMaster?'Day Master':x.visibleRole?.label??'Withheld'],
-  ['principal-role','Main hidden Ten God',x=>x.principalRole?.label??'Withheld'],
+  ['stem-role','Stem Ten God',x=>x.dayMaster?'Day Master':roleValue(x.visibleRole)],
+  ['principal-role','Main hidden Ten God',x=>roleValue(x.principalRole)],
   ['hidden','Hidden stems',x=>{
    if(!x.hiddenStems)return status(x.branchStatus);
    const stack=node('span',null,'natal-basic-stack');
@@ -121,6 +173,7 @@ function renderNatalBasics(reading){
    return stack;
   }],
   ['stages','Twelve Stages',x=>{
+   if(toolView==='calendar')return natalSummaryTerm(x.stages.fireEarth,'stage');
    const first=x.stages.fireEarth,other=x.stages.waterEarth;
    if(!first)return 'Withheld';
    if(!other||first.id===other.id)return first.name;
@@ -128,8 +181,8 @@ function renderNatalBasics(reading){
    column.append(node('small',first.name+' (Fire)'),node('small',other.name+' (Water)'));
    return column;
   }],
-  ['day-marker','Branch marker (Day)',x=>marker(x.branchMarkers.day)],
-  ['year-marker','Branch marker (Year)',x=>marker(x.branchMarkers.year)],
+  ['day-marker','Branch marker (Day)',x=>toolView==='calendar'?natalSummaryTerm(x.branchMarkers.day,'spirit'):marker(x.branchMarkers.day)],
+  ['year-marker','Branch marker (Year)',x=>toolView==='calendar'?natalSummaryTerm(x.branchMarkers.year,'spirit'):marker(x.branchMarkers.year)],
   ['day-void','Void branch (Day)',x=>flag(x.voidMatches.day)],
     ['year-void','Void branch (Year)',x=>flag(x.voidMatches.year)],
   ['symbolic','Symbolic matches',x=>{
@@ -139,8 +192,15 @@ function renderNatalBasics(reading){
      markerIndex.status==='partial-input'?'None confirmed':'No match';
    }
    if(toolView==='calendar'){
-    const count=dateWindowText('a',l=>({en:matches.length+' matches',ko:matches.length+'건',ja:matches.length+'件'})[l]);
-    count.href='#calendar-rule-details';return count;
+    const stack=node('div',null,'natal-marker-cell');
+    for(const match of matches.slice(0,2))stack.append(natalMarkerLink(match));
+    if(matches.length>2){
+     const rest=node('details',null,'natal-marker-more');
+     rest.append(dateWindowText('summary',l=>natalDisplayText[l].more+' +'+(matches.length-2)));
+     const list=node('div');for(const match of matches.slice(2))list.append(natalMarkerLink(match));
+     rest.append(list);stack.append(rest);
+    }
+    return stack;
    }
    const group=node('ul',null,'natal-basic-matches');
    for(const match of matches){
@@ -154,9 +214,17 @@ function renderNatalBasics(reading){
    return group;
   }],
  ];
+ if(toolView==='calendar')fields.unshift(...fields.splice(fields.findIndex(f=>f[0]==='stem-role'),1));
  for(const [field,label,format] of fields){
-  const row=node('tr'),header=toolView==='calendar'&&field==='principal-role'
-   ?calendarLabel('th',t=>t.principalRole):node('th',label);header.scope='row';row.append(header);
+  const row=node('tr'),header=node('th');header.scope='row';row.dataset.natalDisplayField=field;
+  const groups={stages:'stages','day-marker':'spirits','year-marker':'yearSpirits',symbolic:'markers'};
+  const key=groups[field];
+  const txt=key&&toolView==='calendar'?dateWindowText('span',l=>natalDisplayText[l][key]):
+   toolView==='calendar'&&field==='principal-role'?calendarLabel('span',t=>t.principalRole):node('span',label);
+  if(toolView==='calendar'&&natalRowGuides[field]){
+   const link=node('a');link.href=natalRowGuides[field];link.append(txt);header.append(link);
+  }else header.append(txt);
+  row.append(header);
   for(const x of columns){
    const cell=node('td');cell.dataset.position=x.position;cell.dataset.field=field;
    cell.append(format(x));
@@ -176,15 +244,29 @@ function renderNatalBasics(reading){
  const note=node('p','Symbolic matches list confirmed evidence only. Links lead to the original rule checks; several labels may share one sign or pair.');
  if(toolView==='calendar'){
   more.id='natal-extra-rows';table.append(more);
-  const button=calendarLabel('button',t=>more.hidden?t.showRows:t.hideRows,'theory-link calendar-extra-rows');
-  button.type='button';button.setAttribute('aria-controls',more.id);
+  const panel=get('calendar-natal-actions');
+  const prior=panel.querySelector('details')?.open??false;
+  const settings=node('details',null,'calendar-natal-display');settings.open=prior;
+  settings.append(dateWindowText('summary',l=>natalDisplayText[l].title));
+  const choices=node('div',null,'calendar-natal-display-choices');
   const render=()=>{
-   more.hidden=note.hidden=!showExtraNatalRows;
-   button.setAttribute('aria-expanded',String(showExtraNatalRows));
-   calendarLabels.get(button)?.();
+   for(const row of table.querySelectorAll('[data-natal-display-field]')){
+    const setting=natalRowGroups[row.dataset.natalDisplayField];
+    row.hidden=!!setting&&!natalDisplay[setting];
+   }
+   more.hidden=!Array.from(more.rows).some(row=>!row.hidden);
   };
-  button.addEventListener('click',()=>{showExtraNatalRows=!showExtraNatalRows;render();});
-  get('calendar-natal-actions').replaceChildren(button);mount.append(note);render();
+  for(const key of Object.keys(natalDisplayDefaults)){
+   const label=node('label'),check=node('input');check.type='checkbox';check.checked=natalDisplay[key];
+   check.name='natal-display-'+key;check.setAttribute('aria-controls','natal-basic-summary');
+   check.addEventListener('change',()=>{
+    natalDisplay[key]=check.checked;
+    try{localStorage.setItem('jeong.manse.natal-display',JSON.stringify(natalDisplay));}catch{}
+    render();
+   });
+   label.append(check,dateWindowText('span',l=>natalDisplayText[l][key]));choices.append(label);
+  }
+  settings.append(choices);panel.replaceChildren(settings);render();
  }else mount.append(note);
  panel.hidden=false;
 }
@@ -456,7 +538,10 @@ function showDailyCalendar(){
     const lunar=day.lunar?day.lunar.month+'/'+day.lunar.day+(day.lunar.leap?'*':''):'—';
     btn.append(node('b',String(day.day)),node('small',lunar),node('span',day.pillar?.pillar??'—'));
     if(day.terms.length)btn.append(node('span',day.terms.map(t=>t.name).join(', '),'daily-term-label'));
-    btn.addEventListener('click',()=>select(day,btn));
+    btn.addEventListener('click',()=>{
+     if(calendarLayout?.selectObservation&&day.status==='computed')calendarLayout.selectObservation(Date.parse(day.observationUtc),'ilun');
+     else select(day,btn);
+    });
     cell.append(btn);buttons.push(btn);
    }
    row.append(cell);
@@ -479,7 +564,9 @@ get('daily-calendar-next').addEventListener('click',()=>moveDailyMonth(1));
 get('daily-calendar-today').addEventListener('click',()=>{
  if(!dailyCalendarContext)return;
  try{
-  const date=civilDateAt(Date.now(),dailyCalendarContext.zone);
+  const now=Date.now();
+  if(calendarLayout?.selectObservation){calendarLayout.selectObservation(now,'');return;}
+  const date=civilDateAt(now,dailyCalendarContext.zone);
   dailyMonth.value=date.slice(0,7);
   dailySelectedDate=date;dailyDetailRequested=true;
   showDailyCalendar();
@@ -1609,7 +1696,12 @@ function renderSolarMonthSequence(info,show,input,selectedMonth=null){
  const table=node('table',null,'daeun-direction-table');
  table.append(node('caption','Solar months of '+info.year+' in '+input.zone+'. Each starts at its term; the next boundary is excluded.'));
  const header=node('tr');
- for(const label of ['Month','Pillar','Starts at']){const th=node('th',label);th.scope='col';header.append(th);}
+ for(const [i,label] of ['Month','Pillar','Starts at'].entries()){
+  const th=toolView==='calendar'?dateWindowText('th',l=>({
+   en:['Month','Pillar','Starts at'],ko:['절기월','간지','절입 시각'],ja:['節月','干支','節入り'],
+  })[l][i]):node('th',label);
+  th.scope='col';header.append(th);
+ }
  const thead=node('thead');thead.append(header);
  const body=node('tbody'),status=node('p');status.setAttribute('role','status');
  let active=null;
@@ -1638,7 +1730,9 @@ function renderSolarMonthSequence(info,show,input,selectedMonth=null){
    }catch(error){status.textContent=error.message||'This solar month could not be opened.';}
   });
   cell.append(action);
-  const start=node('td',month.startTerm),local=node('time',show(month.startUtc));
+  const start=node('td');
+  start.append(toolView==='calendar'?dateWindowText('span',l=>solarTermDisplayName(month.startTerm,l)):node('span',month.startTerm));
+  const local=toolView==='calendar'?dateWindowText('time',l=>calendarNoonClock(month.startUtc,input.zone,l)):node('time',show(month.startUtc));
   local.dateTime=month.startUtc;
   const note=node('small');note.append(local);start.append(note);
   row.append(cell,node('td',month.pillar.pillar),start);body.append(row);
@@ -1668,7 +1762,11 @@ function renderWolunCivilMonths(info,zone){
  const panel=node('details',null,'calendar-trace wolun-civil-months');
  const {months,startLocalDate,lastLocalDate}=civilMonthsForWolun(info.cycleYear,info.ordinal,zone);
  panel.append(node('summary','Browse the Gregorian calendar for this interval'),
-  node('p','Touches local civil dates '+startLocalDate+' through '+lastLocalDate+' in '+zone+
+  toolView==='calendar'?dateWindowText('p',l=>({
+   en:'This solar month covers local dates '+startLocalDate+' to '+lastLocalDate+'. Each link opens the whole Gregorian month.',
+   ko:'이 절기월은 '+startLocalDate+'부터 '+lastLocalDate+'까지 걸쳐 있습니다. 달력을 열면 해당 양력 월 전체를 볼 수 있습니다.',
+   ja:'この節月は現地時間の'+startLocalDate+'から'+lastLocalDate+'までにまたがります。暦を開くとグレゴリオ暦の月全体が表示されます。',
+  })[l]):node('p','Touches local civil dates '+startLocalDate+' through '+lastLocalDate+' in '+zone+
    '. Each link opens the whole Gregorian month, including days outside this solar interval.'));
  const controls=node('div',null,'daily-calendar-controls');
  for(const {month,available} of months){
@@ -1986,8 +2084,9 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
  for(const item of fields.hiddenStems){
   add(rows,'Hidden stem · '+item.role,item.stem+' '+item.character+' · '+(item.tenGod?.label??'Ten God withheld'));
  }
- add(rows,'Twelve Stages · Earth follows Fire',fields.stages?.fireEarth?.name??'Withheld');
- if(fields.stages&&fields.stages.waterEarth.id!==fields.stages.fireEarth.id){
+ add(rows,toolView==='calendar'?'Twelve Stages':'Twelve Stages · Earth follows Fire',
+  toolView==='calendar'?natalSummaryTerm(fields.stages?.fireEarth,'stage'):fields.stages?.fireEarth?.name??'Withheld');
+ if(toolView!=='calendar'&&fields.stages&&fields.stages.waterEarth.id!==fields.stages.fireEarth.id){
   add(rows,'Twelve Stages · Earth follows Water',fields.stages.waterEarth.name);
  }
  add(rows,'Twelve Branch Markers · natal Day',fields.branchMarkers.day
@@ -2003,10 +2102,11 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
    for(const [i,rule] of matches.entries()){
     if(i)body.append(' · ');
     const label=rule.id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
-    const a=node('a',label);a.href=rule.id+'.html';
+    const a=toolView==='calendar'?natalMarkerLink({id:rule.id,label}):node('a',label);
+    a.href=rule.id+'.html';
     if(rule.target)a.title='Period '+rule.target.kind+': '+rule.target.sign;
     body.append(a);
-    if(rule.scope==='yin-comparison')body.append(' (Yin comparison)');
+    if(rule.scope==='yin-comparison'&&toolView!=='calendar')body.append(' (Yin comparison)');
    }
    return body;
   };
@@ -8596,7 +8696,7 @@ dateReviewForm.addEventListener('submit',event=>{
 // The calendar landing page keeps the natal grid next to the current four
 // periods. Dedicated analysis routes still mount their original controls.
 const calendarBasicFields=new Set(['stem','branch','stem-role','principal-role','hidden']);
-let showExtraNatalRows=false,calendarLayout;
+let calendarLayout;
 const calendarLayoutCopy={
  en:{heading:'Natal chart',principalRole:'Principal Qi Ten God',caption:'Only confirmed birth signs are shown.',now:'Current periods',names:['Daeun','Annual','Monthly','Daily'],nowText:(z,d)=>d+' · '+z,sequence:n=>'Cycle '+n,dayRollover:d=>'The 23:00 rule uses the day pillar for '+d+'.',showRows:'Show stages, voids, and markers',hideRows:'Hide supplementary rows',details:'See how these periods were calculated',groups:['Birth time, solar terms, and chart details','Interactions and markers','Period details'],unknown:'Not determined',reasons:{'direction-not-selected':'Select sex or set the direction.','birth-time-required':'An exact birth time is needed.','birth-month-unresolved':'The birth Month Pillar is unresolved.','before-birth':'The observation is before birth.','before-first':'The first cycle has not started.','after-coverage':'Beyond the available cycles.','outside-supported-range':'Outside the supported dates.'}},
  ko:{heading:'사주 원국',principalRole:'본기 십성',caption:'확인된 원국 정보만 표시합니다.',now:'현재 운세',names:['대운','세운','월운','일운'],nowText:(z,d)=>d+' · '+z+' 기준',sequence:n=>n+'번째 대운',dayRollover:d=>'23시부터 '+d+'의 일진을 적용합니다.',showRows:'12운성·공망·신살 더 보기',hideRows:'추가 항목 접기',details:'운세 계산 근거 보기',groups:['출생 시각·절기·원국 세부 정보','합충 관계·공망·신살','운세 계산 근거'],unknown:'미확정',reasons:{'direction-not-selected':'성별 또는 순행·역행을 선택하세요.','birth-time-required':'출생 시각이 있어야 확인할 수 있습니다.','birth-month-unresolved':'월주를 확정할 수 없습니다.','before-birth':'출생 전입니다.','before-first':'첫 대운이 시작되지 않았습니다.','after-coverage':'표시할 수 있는 대운 범위를 벗어났습니다.','outside-supported-range':'계산할 수 있는 날짜 범위를 벗어났습니다.'}},
@@ -8654,10 +8754,42 @@ function setupCalendarLayout(){
  const natalActions=node('div');natalActions.id='calendar-natal-actions';
  natal.append(natalHeading,get('lunar-conversion'),get('natal-basic-summary'),distribution,natalActions);
  originalPanel.remove();
- const now=node('section',null,'calendar-current-periods');now.id='calendar-current-periods';now.setAttribute('aria-labelledby','calendar-current-heading');
- const heading=calendarLabel('h2',t=>t.now);heading.id='calendar-current-heading';
- const value=node('div');now.append(heading,value);
+ const now=node('aside',null,'calendar-fortune-column');now.id='calendar-current-periods';
+ const daily=get('daily-calendar-layer');daily.classList.add('calendar-daily-panel');
+ const dailyHeading=calendarLabel('h2',t=>t.names[3]);dailyHeading.id='daily-calendar-title';get('daily-calendar-title').replaceWith(dailyHeading);
+ const values={},drawers={},sources={},strips={};
+ for(const [i,key] of ['daeun','seun','wolun','ilun'].entries()){
+  const panel=key==='ilun'?daily:node('section',null,'calendar-fortune-panel');
+  panel.dataset.fortunePanel=key;
+  const heading=key==='ilun'?dailyHeading:calendarLabel('h2',t=>t.names[i]);
+  if(key!=='ilun'){heading.id='calendar-'+key+'-heading';panel.setAttribute('aria-labelledby',heading.id);panel.append(heading);}
+  const selected=node('div',null,'calendar-fortune-selected'),strip=node('div',null,'calendar-fortune-strip');
+  const guide=dateWindowText('a',l=>({ko:'해설',ja:'解説',en:'Guide'})[l],'theory-link calendar-fortune-guide');
+  guide.href=currentPeriodGuides[key];
+  const rail=node('div',null,'calendar-fortune-rail');rail.hidden=true;
+  if(key!=='ilun'){
+   const step=(direction)=>{
+    const button=node('button',null,'calendar-fortune-scroll');
+    button.type='button';
+    const chevron=node('span',direction<0?'‹':'›');chevron.setAttribute('aria-hidden','true');
+    button.append(chevron,dateWindowText('span',l=>direction<0?({en:'Earlier choices',ko:'이전 항목',ja:'前の候補'})[l]:
+     ({en:'Later choices',ko:'다음 항목',ja:'次の候補'})[l],'calendar-visually-hidden'));
+    button.addEventListener('click',()=>strip.scrollBy({left:direction*strip.clientWidth*.75}));
+    return button;
+   };
+   rail.append(step(-1),strip,step(1));heading.after(selected,rail);
+  }else heading.after(selected);
+  heading.parentElement.classList.add('calendar-fortune-shell');
+  const header=node('header',null,'calendar-fortune-header');panel.prepend(header);header.append(heading,guide);
+  const drawer=node('details',null,'calendar-fortune-drawer');drawer.id='calendar-'+key+'-details';
+  drawer.append(dateWindowText('summary',l=>({ko:'계산 근거',ja:'計算根拠',en:'Calculation details'})[l]),get(key+'-layer'));
+  panel.append(drawer);
+  if(i!==3)now.append(panel);
+  values[key]=selected;drawers[key]=drawer;sources[key]=panel;strips[key]=strip;
+ }
  grid.append(natal,now);
+ const status=node('p',null,'calendar-observation-status');status.id='calendar-period-details';status.hidden=true;
+ status.setAttribute('role','status');
  const ruleNames={
   'interactions-layer':['Combinations and other interactions','합·충·형·해·파','合・冲・刑・害・破'],
   'stages-layer':['Twelve Stages','12운성','十二運星'],
@@ -8678,7 +8810,6 @@ function setupCalendarLayout(){
   }
  };
  const groups=[
-  ['calendar-period-details',['daeun-layer','seun-layer','wolun-layer','ilun-layer'],2],
   ['calendar-natal-details',['pillars','birth-clock-trace','calendar-trace','hidden-layer','ten-gods-layer'],0],
   ['calendar-rule-details',Object.keys(ruleNames),1],
  ].map(([id,children,i])=>{
@@ -8696,12 +8827,11 @@ function setupCalendarLayout(){
   }
   disclosure.append(summary,contents);return disclosure;
  });
- const [periodEvidence,natalEvidence,ruleEvidence]=groups;
+ const [natalEvidence,ruleEvidence]=groups;
  natal.append(natalEvidence,ruleEvidence);
- now.append(periodEvidence);
- const daily=get('daily-calendar-layer');daily.classList.add('calendar-daily-panel');
- resultHead.after(grid,daily);
- calendarLayout={grid,value,groups};
+ resultHead.after(status,grid,daily);
+ calendarLayout={grid,values,groups,drawers,sources,strips,status,selectObservation:null};
+ groups.push(...Object.values(drawers));
  const reveal=hash=>{
   if(!/^#[a-z\d-]+$/iu.test(hash))return;
   const target=get(hash.slice(1));
@@ -8795,50 +8925,153 @@ function daeunOptionsDisclosure({forObservation,zone,load}){
  });
  return box;
 }
-function showCurrentCalendar(periods,birth){
- if(!calendarLayout)return;
- const {grid,value,groups}=calendarLayout;
- value.replaceChildren();
- if(!periods)return;
- const time=calendarLabel('time',(t,l)=>{
-  const formatter=new Intl.DateTimeFormat({ko:'ko-KR',ja:'ja-JP',en:'en-GB'}[l],{timeZone:periods.zone,dateStyle:'medium',timeStyle:'short'});
-  const zone=periods.zone==='Asia/Seoul'?{en:'Seoul',ko:'서울',ja:'ソウル'}[l]:periods.zone;
-  return t.nowText(zone,formatter.format(new Date(periods.observationUtc)));
- },'calendar-current-clock');
- time.dateTime=periods.observationUtc;time.title=periods.zone;
- const list=node('dl',null,'calendar-current-grid');
- for(const [i,key] of ['daeun','seun','wolun','ilun'].entries()){
-  const item=periods[key];
-  const row=node('div');row.dataset.currentPeriod=key;row.dataset.status=item.status;
-  const title=node('dt');
-  const guide=calendarLabel('a',t=>t.names[i],'theory-link');
-  guide.href=currentPeriodGuides[key];title.append(guide);
-  const values=node('dd');
-  if(item.pillar){
-   row.dataset.currentPillar=item.pillar.pillar;
-   const details=node('a',null,'calendar-current-value');details.href='#'+key+'-layer';
-   details.append(calendarLabel('strong',(_,l)=>untimedPillarText(item.pillar.pillar,l)));
-   if(item.pillar.characters){const signs=node('span',item.pillar.characters,'calendar-current-hanja');signs.lang='ko-Hani';details.append(signs);}
-   values.append(details);
-   if(item.order!=null)values.append(calendarLabel('small',t=>t.sequence(item.order)));
-   if(key==='seun')values.append(calendarLabel('small',(_,l)=>l==='en'?String(item.year):item.year+(l==='ko'?'년':'年')));
-   if(key==='wolun')values.append(calendarLabel('small',(_,l)=>l==='en'?'Solar month '+item.ordinal:l==='ko'?'절기월 '+item.ordinal:item.ordinal+'番目の節月'));
-   if(key==='ilun'&&item.pillarDate!==item.date){
-    const note=calendarLabel('small',(t,l)=>t.dayRollover(new Intl.DateTimeFormat(
-     {en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{timeZone:'UTC',dateStyle:'medium'}
-    ).format(new Date(item.pillarDate+'T00:00:00Z'))),'calendar-current-day-basis');
-    note.dataset.pillarDate=item.pillarDate;values.append(note);
-   }
-  }else{
-   values.append(calendarLabel('strong',t=>t.unknown,'calendar-current-unknown'));
-   if(calendarLayoutCopy.en.reasons[item.status])values.append(calendarLabel('small',t=>t.reasons[item.status]));
+function calendarFortuneChoices(snapshot,reading){
+ const opts={daeun:[],seun:[],wolun:[]};
+ const ageTrack=reading.daeun?.periods??[],bornAt=Date.parse(reading.birthClock?.utc);
+ const windowFor=(row,index)=>modeledDaeunCalendarWindow({
+  status:'active',order:row.order,startAgeYears:row.startsAtAgeYears,
+  endAgeYearsExclusive:ageTrack[index+1]?.startsAtAgeYears??row.startsAtAgeYears+10,
+ },bornAt);
+ if(Number.isFinite(bornAt))for(const [index,row] of ageTrack.entries()){
+  if(!Number.isFinite(row.startsAtAgeYears))continue;
+  const window=windowFor(row,index),at=Date.parse(window?.startUtc);
+  if(Number.isFinite(at)&&civilDateAt(at,snapshot.zone)<='2099-12-31'){
+   opts.daeun.push({id:row.order,at,pillar:row.pillar.pillar,countedAge:daeunStartingAgeView({firstAgeYears:row.startsAtAgeYears}).countedAge});
   }
-  row.append(title,values);list.append(row);
  }
- value.append(time,list);
- const candidates=currentDaeunDisclosure(periods,birth);if(candidates)value.append(candidates);
- grid.hidden=false;for(const group of groups)group.hidden=false;
+ const annual=snapshot.seun;
+ if(annual.status==='current'){
+  const window=snapshot.daeun;
+  const a=window.startUtc?solarTimingAtInstant(Date.parse(window.startUtc)).seun?.year:null;
+  const b=window.endExclusiveUtc?solarTimingAtInstant(Date.parse(window.endExclusiveUtc)-1).seun?.year:null;
+  const [first,last]=a&&b?[a,b]:[Math.max(1901,annual.year-2),Math.min(2099,annual.year+2)];
+  for(let year=first;year<=last;year++){
+   const solar=solarTimingAtInstant(Date.UTC(year,6,1)).seun;
+   if(!solar)continue;
+   const at=Math.max(Date.parse(solar.startUtc),window.startUtc?Date.parse(window.startUtc):-Infinity);
+   opts.seun.push({id:year,at,pillar:solar.pillar.pillar});
+  }
+  for(const month of solarMonthSequenceFor(annual.year)){
+   const at=Date.parse(month.startUtc);
+   const date=civilDateAt(at,snapshot.zone);
+   if(date<='2099-12-31')opts.wolun.push({id:month.ordinal,at,pillar:month.pillar.pillar,civilMonth:Number(date.slice(5,7))});
+  }
+ }
+ return opts;
+}
+function showCurrentCalendar(periods,birth,reading){
+ if(!calendarLayout||!periods)return;
+ const {grid,values,groups,drawers,strips,status}=calendarLayout;
+ const exact=periods.observationUtc;
+ const clockText=(snapshot,l)=>new Intl.DateTimeFormat({ko:'ko-KR',ja:'ja-JP',en:'en-GB'}[l],{
+  timeZone:snapshot.zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23',
+ }).format(new Date(snapshot.observationUtc));
+ const paint=(snapshot,model)=>{
+  const options=calendarFortuneChoices(snapshot,model);
+  status.replaceChildren(dateWindowText('span',l=>{
+   const zone=snapshot.zone==='Asia/Seoul'?{en:'Seoul',ko:'서울',ja:'ソウル'}[l]:snapshot.zone;
+   const kind=snapshot.observationUtc===exact?{en:'At lookup',ko:'조회 기준',ja:'照会時点'}[l]:{en:'Selected time',ko:'선택 시각',ja:'選択日時'}[l];
+   return kind+' · '+clockText(snapshot,l)+' · '+zone;
+  }));
+  if(snapshot.observationUtc!==exact){
+   const reset=dateWindowText('button',l=>({en:'Back to today',ko:'오늘로 돌아가기',ja:'今日に戻る'})[l],'theory-link');
+   reset.type='button';reset.addEventListener('click',()=>calendarLayout.selectObservation(Date.parse(exact),''));
+   status.append(reset);
+  }
+  const selection={daeun:snapshot.daeun.order,seun:snapshot.seun.year,wolun:snapshot.wolun.ordinal};
+  for(const [key,value] of Object.entries(values)){
+   const item=snapshot[key], strip=strips[key];
+   value.replaceChildren();strip.replaceChildren();
+   value.dataset.currentPeriod=key;value.dataset.status=item.status;
+   delete value.dataset.currentPillar;
+   drawers[key].hidden=get(key+'-layer').hidden;
+   if(item.pillar){
+    value.dataset.currentPillar=item.pillar.pillar;
+    if(!options[key]?.some(option=>option.id===selection[key])){
+     const sign=calendarLabel('strong',(_,l)=>untimedPillarText(item.pillar.pillar,l));
+     value.append(sign);
+     if(item.pillar.characters){const han=node('span',item.pillar.characters,'calendar-current-hanja');han.lang='ko-Hani';value.append(han);}
+    }
+    if(key==='daeun'){
+     const age=daeunStartingAgeView(model.daeun);
+     if(age?.kind==='exact')value.append(dateWindowText('small',l=>{
+      const direction=daeunCalendarCopy[l][item.direction];
+      return ({en:'First cycle at counted age '+age.countedAge,ko:'대운수 '+age.countedAge,ja:'大運開始の数え年 '+age.countedAge})[l]+' · '+direction;
+     }));
+    }
+    if(key==='seun')value.append(dateWindowText('small',l=>{
+     const fmt=new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{timeZone:snapshot.zone,dateStyle:'medium'});
+     return fmt.format(new Date(item.startUtc))+' ~ '+fmt.format(new Date(item.endExclusiveUtc));
+    }));
+    if(key==='wolun'){
+     const selected=solarMonthSequenceFor(item.cycleYear).find(row=>row.ordinal===item.ordinal);
+     if(selected)value.append(dateWindowText('small',l=>solarTermDisplayName(selected.startTerm,l)+' → '+solarTermDisplayName(selected.endTerm,l)));
+    }
+    if(key==='ilun'){
+     const clock=dateWindowText('time',l=>clockText(snapshot,l));clock.dateTime=snapshot.observationUtc;value.append(clock);
+     if(item.pillarDate!==item.date){
+      const note=calendarLabel('small',(t,l)=>t.dayRollover(new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{
+       timeZone:'UTC',dateStyle:'long',
+      }).format(new Date(item.pillarDate+'T00:00:00Z'))),'calendar-current-day-basis');
+      note.dataset.pillarDate=item.pillarDate;value.append(note);
+     }
+    }
+   }else{
+    value.append(calendarLabel('strong',t=>t.unknown,'calendar-current-unknown'));
+    if(calendarLayoutCopy.en.reasons[item.status])value.append(calendarLabel('small',t=>t.reasons[item.status]));
+   }
+   if(key==='daeun'){
+    const candidates=currentDaeunDisclosure(snapshot,birth);
+    if(candidates)value.append(candidates);
+   }
+   for(const {id,at,pillar,civilMonth,countedAge} of options[key]??[]){
+    const label=dateWindowText('b',l=>untimedPillarText(pillar,l));
+    const sub=dateWindowText('small',l=>{
+     if(key==='daeun')return ({en:'Age '+countedAge,ko:countedAge+'세',ja:countedAge+'歳'})[l];
+     if(key==='wolun')return ({en:new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',month:'short'}).format(new Date(Date.UTC(2000,civilMonth-1,1))),ko:civilMonth+'월',ja:civilMonth+'月'})[l];
+     return String(id);
+    });
+    const button=node('button');button.type='button';button.dataset.fortuneChoice=String(id);
+    button.setAttribute('aria-pressed',String(id===selection[key]));button.append(label,sub);
+    button.addEventListener('click',()=>{
+     if(button.getAttribute('aria-pressed')!=='true')calendarLayout.selectObservation(at,key);
+    });
+    strip.append(button);
+   }
+   const active=strip.querySelector('[aria-pressed="true"]');
+   if(strip.parentElement?.classList.contains('calendar-fortune-rail'))strip.parentElement.hidden=strip.childElementCount===0;
+   if(active)requestAnimationFrame(()=>{
+    strip.scrollLeft=Math.max(0,active.offsetLeft-(strip.clientWidth-active.offsetWidth)/3);
+   });
+  }
+ };
+ calendarLayout.selectObservation=(at,which)=>{
+  try{
+   const candidate=chart({...birth,seunYear:'',wolunYear:'',wolunOrdinal:'',ilunDate:'',ilunTime:'',ilunFold:''},{currentInstant:at});
+   const snapshot=currentCalendarPeriods(candidate,at);
+   resetSeunResult();resetWolunResult();resetIlunResult();
+   renderSeun(candidate.seun,birth.zone,birth,candidate.wolun);
+   renderWolun(candidate.wolun,birth.zone);
+   renderIlun(candidate.ilun,birth);
+   const daeun=get('daeun-layer');
+   const choice=daeun.querySelector('[data-daeun-detail-choice]');
+   if(choice){choice.value=String(snapshot.daeun.order??'');choice.dispatchEvent(new Event('change'));}
+   for(const card of daeun.querySelectorAll('[data-daeun-order]'))card.toggleAttribute('data-current-daeun',card.dataset.daeunOrder===String(snapshot.daeun.order));
+   dailyMonth.value=snapshot.clock.date.slice(0,7);dailySelectedDate=snapshot.clock.date;dailyDetailRequested=which==='ilun';
+   showDailyCalendar();
+   paint(snapshot,candidate);
+   strips[which]?.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  }catch{
+   status.append(dateWindowText('span',l=>({en:'That date could not be opened.',ko:'해당 날짜를 조회할 수 없습니다.',ja:'選択した日時を照会できません。'})[l]));
+  }
+ };
+ grid.hidden=false;status.hidden=false;for(const group of groups)group.hidden=false;
  syncCalendarTopics();
+ const explicit=String(birth.ilunDate??'').trim()?reading.ilun?.observationUtc:
+  birth.wolunYear?reading.wolun?.startUtc:birth.seunYear?reading.seun?.startUtc:null;
+ const at=Date.parse(explicit);
+ if(Number.isFinite(at)&&at!==Date.parse(exact))calendarLayout.selectObservation(at,'');
+ else paint(periods,reading);
  calendarLayout.reveal(location.hash);
 }
 setupCalendarLayout();
@@ -8893,7 +9126,10 @@ window.addEventListener('hashchange',()=>{
 
 function update({skipBirth=false}={}){
  if(calendarLayout){
-  calendarLayout.grid.hidden=true;calendarLayout.value.replaceChildren();
+  calendarLayout.grid.hidden=true;calendarLayout.status.hidden=true;
+  calendarLayout.selectObservation=null;
+  for(const value of Object.values(calendarLayout.values))value.replaceChildren();
+  for(const strip of Object.values(calendarLayout.strips))strip.replaceChildren();
   for(const group of calendarLayout.groups)group.hidden=true;
  }
  analysisTools.hidden=true;
@@ -8990,7 +9226,7 @@ function update({skipBirth=false}={}){
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
    if(!calendarLayout||list.childElementCount||pills.childElementCount){pills.append(list);pills.hidden=false;}
-   if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year,currentPeriods?.daeun.order);renderSeun(result.seun,result.zone,chartInput,currentPeriods?result.wolun:null);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);showCurrentCalendar(currentPeriods,chartInput);return;
+   if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year,currentPeriods?.daeun.order);renderSeun(result.seun,result.zone,chartInput,currentPeriods?result.wolun:null);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);showCurrentCalendar(currentPeriods,chartInput,result);return;
   }
   if(!calendarLayout)pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -9019,7 +9255,7 @@ function update({skipBirth=false}={}){
   renderSeun(result.seun,result.zone,chartInput,currentPeriods?result.wolun:null);
   renderWolun(result.wolun,result.zone);
   renderIlun(result.ilun,chartInput);
-  showCurrentCalendar(currentPeriods,chartInput);
+  showCurrentCalendar(currentPeriods,chartInput,result);
  }catch(e){
   status.textContent=e.message||'Chart could not be calculated.';
   if(toolView==='relationship'){

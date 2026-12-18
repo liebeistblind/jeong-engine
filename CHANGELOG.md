@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.206.0 - Present the birth chart and four periods in their reading order
+
+- Keep birth information and the four birth positions together. Show Daeun, Seun, Wolun, and Ilun in their own panels, with the daily calendar under Ilun.
+- At lookup, select all available periods from the same observation. Choosing a period or calendar day moves the rest of the display to that observation.
+- Link visible chart information to its reference. Let readers show or hide Ten Gods, Hidden Stems, Twelve Stages, Twelve Branch Markers, Void Branches, and other markers in the same four columns.
+
 ## 0.205.0 - Explain the modern K-Saju method as one system
 
 - Present Jeong Engine’s own sequence from birth chart to positions and relationships, then to the four time periods.

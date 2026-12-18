@@ -253,3 +253,39 @@ html[lang=ja] .calendar-current-hanja{display:none}
 .calendar-room .calendar-overview .calendar-topic{min-inline-size:0}
 .calendar-room .calendar-current-periods .hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
 .calendar-room .calendar-current-periods .daeun-direction-table{table-layout:fixed;inline-size:100%;overflow-wrap:anywhere}
+
+.calendar-room .calendar-fortune-column{display:grid;gap:.7rem;min-inline-size:0}
+.calendar-room .calendar-fortune-panel{min-inline-size:0;background:var(--manse-surface);border:1px solid var(--manse-rule);border-radius:var(--manse-radius);padding:var(--manse-inset)}
+.calendar-room .calendar-fortune-header{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.35rem}
+.calendar-room .calendar-fortune-header h2{font-size:clamp(1rem,2vw,1.35rem);margin:0}
+.calendar-room .calendar-fortune-guide{font-size:.78rem;white-space:nowrap}
+.calendar-room .calendar-fortune-selected{display:flex;align-items:baseline;flex-wrap:wrap;gap:.18rem .35rem;margin:.18rem 0 .42rem;min-inline-size:0;font-size:.91rem}
+.calendar-room .calendar-fortune-selected small,.calendar-room .calendar-fortune-selected time{color:var(--muted);font-size:.75rem}
+.calendar-room .calendar-fortune-selected .calendar-current-day-basis{flex:0 0 100%}
+.calendar-room .calendar-fortune-selected > details{width:100%;min-inline-size:0}
+.calendar-room .calendar-fortune-strip:empty{display:none}
+.calendar-room .calendar-fortune-strip{display:flex;gap:.3rem;position:relative;max-inline-size:100%;overflow-x:auto;padding:.18rem .05rem .35rem;scrollbar-width:thin}
+.calendar-room .calendar-fortune-strip button{flex:0 0 auto;min-width:2.9rem;border:1px solid var(--manse-rule);border-radius:5px;padding:.29rem .36rem;background:var(--manse-surface);color:var(--ink);display:grid;gap:.1rem;text-align:center;font:inherit;font-size:.78rem;cursor:pointer}
+.calendar-room .calendar-fortune-strip button small{font-size:.66rem}
+.calendar-room .calendar-fortune-strip button[aria-pressed="true"]{background:var(--moss);color:white;border-color:var(--moss);box-shadow:inset 0 -2px #fff8}
+.calendar-room .calendar-fortune-strip button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.calendar-room .calendar-fortune-drawer{border-top:1px solid var(--manse-rule);margin-top:.32rem;padding-top:.28rem;font-size:.83rem;min-inline-size:0}
+.calendar-room .calendar-fortune-drawer > summary,.calendar-room .calendar-natal-display > summary{color:var(--accent);cursor:pointer;font-weight:650}
+.calendar-room .calendar-fortune-drawer > section > h2:first-child{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.calendar-room .calendar-fortune-panel .hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.calendar-room .calendar-fortune-panel .daeun-direction-table{table-layout:fixed;inline-size:100%;overflow-wrap:anywhere}
+.calendar-room .calendar-observation-status{color:var(--muted);font-size:.8rem;margin:.3rem 0}
+.calendar-room .calendar-observation-status button{border:0;background:none;margin-inline-start:.4rem;cursor:pointer}
+.calendar-room .calendar-natal-display{margin-top:.45rem;font-size:.8rem}
+.calendar-room .calendar-natal-display-choices{display:flex;flex-wrap:wrap;gap:.35rem .65rem;padding:.38rem 0}
+.calendar-room .calendar-natal-display-choices label{display:inline-flex;align-items:center;gap:.25rem;color:var(--ink)}
+.calendar-room .calendar-natal-display-choices input{accent-color:var(--moss)}
+.calendar-room .natal-marker-cell a{display:block;margin:.04rem 0;font-size:.72rem}
+.calendar-room .natal-marker-more > summary{cursor:pointer;color:var(--accent);font-size:.69rem}
+
+.calendar-room .calendar-fortune-rail:not([hidden]){display:grid;grid-template-columns:1.05rem minmax(0,1fr) 1.05rem;align-items:stretch;gap:.24rem}
+.calendar-room .calendar-fortune-scroll{border:0;border-radius:4px;background:none;color:var(--accent);font:inherit;font-size:1.2rem;padding:0;cursor:pointer}
+.calendar-room .calendar-fortune-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.calendar-room .calendar-visually-hidden{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.calendar-room .calendar-fortune-strip{scroll-snap-type:x proximity}
+.calendar-room .calendar-fortune-strip button{scroll-snap-align:start}
