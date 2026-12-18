@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.208.0 - Link paired marker evidence to its rule roster
+
+- Open the joint Yangcha and Eumchak roster from the period table and from the expanded calculation evidence. Both markers keep their own labels and rule checks.
+
 ## 0.207.0 - Give the birth chart and each period the full result width
 
 - Set the birth controls above the result instead of beside it. Keep the Four Pillars, Daeun, Seun, Wolun, and Ilun in order, without a narrow period column.

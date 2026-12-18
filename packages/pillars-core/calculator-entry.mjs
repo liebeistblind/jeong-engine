@@ -116,11 +116,14 @@ function natalSummaryTerm(term,kind){
  link.href=(stage?'twelve-stages.html#':'twelve-spirits.html#')+term.id;
  return link;
 }
+function markerGuideHref(id){
+ return ['yangcha','eumchak'].includes(id)?'yangcha-eumchak.html#rosters':id+'.html';
+}
 function natalMarkerLink(match){
  const labels=match.id==='yangin'&&match.scope==='yin-comparison'?['음인 비교','陰刃の比較']:natalMarkerTerms[match.id];
  const link=dateWindowText('a',l=>l!=='en'&&labels?labels[l==='ko'?0:1]:match.label??match.id[0].toUpperCase()+match.id.slice(1));
  link.href=match.section==='interactions-layer'?'natal-interactions.html#'+match.id:
-  !labels?'#'+match.section:['yangcha','eumchak'].includes(match.id)?'yangcha-eumchak.html':match.id+'.html';
+  !labels?'#'+match.section:markerGuideHref(match.id);
  return link;
 }
 
@@ -2176,7 +2179,7 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
     if(i)body.append(' · ');
     const label=rule.id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
     const a=toolView==='calendar'?natalMarkerLink({id:rule.id,label}):node('a',label);
-    a.href=rule.id+'.html';
+    a.href=markerGuideHref(rule.id);
     if(rule.target)a.title='Period '+rule.target.kind+': '+rule.target.sign;
     body.append(a);
     if(rule.scope==='yin-comparison'&&toolView!=='calendar')body.append(' (Yin comparison)');
