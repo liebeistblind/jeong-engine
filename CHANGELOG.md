@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.190.0 - Open the current Daeun comparison by default
+
+- On the calendar, start the detailed Daeun selector at the same confirmed cycle as the current summary; leave it as a reference when the current period cannot be determined.
+- Localize the cycle selector, starting ages, and exact boundary descriptions while retaining the rule and explanation links.
+
 ## 0.189.0 - Read the evidence under each period in the site language
 
 - Name the stems, branches, ten-god roles, and supported markers in Korean and Japanese when opening annual, monthly, or daily details.

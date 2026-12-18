@@ -264,7 +264,7 @@ const periodEvidenceLabels={
  'fixed cardinal branch':['자·오·묘·유 기준','子・午・卯・酉の基準'],
  'fixed opening branch':['인·신·사·해 기준','寅・申・巳・亥の基準'],
 };
-const periodLevelLabels={Annual:['세운','年運'],'Solar-month':['월운','月運'],Daily:['일운','日運'],period:['대운','大運']};
+const periodLevelLabels={Daeun:['대운','大運'],Annual:['세운','年運'],'Solar-month':['월운','月運'],Daily:['일운','日運'],period:['대운','大運']};
 export function periodEvidenceDisplay(source,lang,scope,{axis=null,field=null}={}){
  if(lang!=='ko'&&lang!=='ja')return null;
  const value=normalizeSiteText(source),ja=lang==='ja',i=ja?1:0;
@@ -294,13 +294,41 @@ export function periodEvidenceDisplay(source,lang,scope,{axis=null,field=null}={
    return wrap(sign(m[1])+' · '+periodLevelLabels[scale][i]+' '+sign(m[3]));
   }
  }
+ if(scope==='daeun'){
+  const plain={Period:['회차','回'],Pillar:['간지','干支'],'Counted age':['세는나이','数え年'],'Gregorian years':['해당 연도','西暦年'],
+   'Forward boundary':['순행 기준 절입','順行の基準となる節入り'],'Reverse boundary':['역행 기준 절입','逆行の基準となる節入り'],
+   'Manual selection:':['직접 선택:','手動選択：'],
+   '. This overrides the traditional direction rule.':['. 전통적인 방향 계산 대신 적용합니다.','。伝統的な方向の規則に代えて適用します。'],
+   'The sequence advances from the birth month; the distance is measured to the next solar-month boundary.':['태어난 달에서 앞으로 순서를 잡고, 출생 시각부터 다음 절입까지의 시간을 씁니다.','生まれ月から順に進み、出生時刻から次の節入りまでの間隔を使います。'],
+   'The sequence steps back from the birth month; the distance is measured from the previous solar-month boundary.':['태어난 달에서 거꾸로 순서를 잡고, 앞선 절입부터 출생 시각까지의 시간을 씁니다.','生まれ月から逆に進み、前の節入りから出生時刻までの間隔を使います。'],
+  };
+  if(plain[value])return wrap(plain[value][i]);
+  m=/^Traditional direction: ([A-Z][a-z]*) \((Yang|Yin) birth-year stem\) \+ (Male|Female) gives$/u.exec(value);
+  if(m&&stem(m[1])){
+   const polarity=m[2]==='Yang'?(ja?'陽':'양'):(ja?'陰':'음');
+   const sex=m[3]==='Male'?(ja?'男性':'남성'):(ja?'女性':'여성');
+   return wrap(ja?'伝統的な規則：年干'+stem(m[1])+'（'+polarity+'）・'+sex+'なら':'전통 규칙: 연간 '+stem(m[1])+'('+polarity+')과 '+sex+'을 기준으로');
+  }
+  m=/^Both directions begin beside the same month pillar: ([A-Z][a-z]* [A-Z][a-z]*)\.$/u.exec(value);
+  if(m&&pillar(m[1]))return wrap(ja?'順行も逆行も月柱'+pillar(m[1])+'を起点とします。':'순행과 역행 모두 '+pillar(m[1])+' 월주에서 시작합니다.');
+  m=/^Period (\d+) \((\d{4}–\d{4})\)$/u.exec(value);
+  if(m)return wrap((ja?'第'+m[1]+'大運':m[1]+'번째 대운')+' ('+m[2]+')');
+  m=/^Estimated start age: (\d+(?:\.\d+)?)$/u.exec(value);
+  if(m)return wrap(ja?'推定開始年齢：満'+m[1]+'歳':'시작 나이: 약 만 '+m[1]+'세');
+  m=/^(.+?) · (.+)$/u.exec(value);
+  if(m&&calendarTermLabel.has(m[1])){
+   const clock=dateWindowBoundaryDisplay(m[2],lang,'clock')??m[2];
+   return wrap(calendarTermLabel.get(m[1])[i]+' · '+clock);
+  }
+ }
  if(scope==='marker'){
+  if(value==='Cheonbok')return wrap(ja?'天福':'천복귀인');
   m=/^· Natal ([A-Z][a-z]*) targets ([A-Z][a-z]*); period ([A-Z][a-z]*) · (Match|No match)$/u.exec(value);
   if(m&&stem(m[1])&&branch(m[2])&&branch(m[3]))
    return wrap('· '+(ja?'命式の日干 ':'원국 일간 ')+stem(m[1])+' → '+(ja?'対象 ':'대상 ')+branch(m[2])+' · '+(ja?'運の地支 ':'운의 지지 ')+branch(m[3])+' · '+label(m[4]));
  }
  if(scope==='fields'){
-  m=/^(Annual|Solar-month|Daily) pillar fields: Ten Gods, hidden stems, stages and markers$/u.exec(value);
+  m=/^(Daeun|Annual|Solar-month|Daily) pillar fields: Ten Gods, hidden stems, stages and markers$/u.exec(value);
   if(m)return wrap(periodLevelLabels[m[1]][i]+(ja?'の詳細：通変星・蔵干・十二運・神殺':' 상세: 십성·지장간·12운성·신살'));
   m=/^([A-Z][a-z]* [A-Z][a-z]*) \(([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥])\)$/u.exec(value);
   if(m&&pillar(m[1]))return wrap(ja?m[2]:pillar(m[1])+'('+m[2]+')');
@@ -311,6 +339,8 @@ export function periodEvidenceDisplay(source,lang,scope,{axis=null,field=null}={
   }
   if(field==='Natal day stem'&&stem(value))return wrap(stem(value));
   if(field==='Visible stem Ten God'&&role(value))return wrap(role(value));
+  if(field?.startsWith('Twelve Stages · ')&&stages.has(value))
+   return wrap((ja?jaStages:stages).get(value));
   if(field==='Principal hidden stem Ten God'){
    m=/^([A-Z][a-z]*) · (.+)$/u.exec(value);
    if(m&&stem(m[1])&&role(m[2]))return wrap(stem(m[1])+' · '+role(m[2]));
@@ -1486,7 +1516,8 @@ if(header){
    const observed=element.closest('.observed-pillar-fields');
    const periodScope=observed?'fields':element.closest('[data-period-sign-axis]')?'rows':
     element.closest('#seun-month-sequence')?'sequence':element.closest('#ilun-aligned-periods')?'aligned':
-    element.closest('#seun-marker,#wolun-marker,#ilun-marker')?'marker':null;
+    element.closest('[data-period-marker-caption],#seun-marker,#wolun-marker,#ilun-marker')?'marker':
+    element.closest('#daeun-layer')?'daeun':null;
    if(periodScope){
     const evidence=periodEvidenceDisplay(value,active,periodScope,{
      axis:element.closest('[data-period-sign-axis]')?.dataset.periodSignAxis,

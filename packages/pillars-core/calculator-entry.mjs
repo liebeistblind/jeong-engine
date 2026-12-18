@@ -1080,7 +1080,7 @@ function renderMonthBranchMarkers(markers,positionStatus=null){
 }
 
 function renderCheonbok(marker){
- const line=node('p',null,'marker-lens');
+ const line=node('p',null,'marker-lens');line.dataset.periodMarkerCaption='';
  const link=node('a','Cheonbok','theory-link');
  link.href='cheonbok.html';
  line.append(link,document.createTextNode(' · Natal '+marker.anchor.stem+' targets '+marker.targetBranch+
@@ -1099,6 +1099,12 @@ function daeunTheoryValue(value,anchor){
  const link=node('a',String(value),'theory-link');link.href='daeun.html#'+anchor;return link;
 }
 
+const daeunCalendarCopy={
+ en:{elapsed:n=>n+' years',first:'Daeun starting number: ',maybeFirst:'Possible Daeun starting number: ',age:'. Estimated elapsed start age: ',ages:'. Possible elapsed start age: ',noAssumption:' No birth time was assumed.',stop:'.',period:n=>'Period '+n,option:(n,p)=>'Period '+n+': '+p,start:n=>'Estimated start age: '+n,range:n=>'Possible start age: '+n+' years',unavailable:'Start age unavailable',choice:'Compare one period with the birth chart ',forward:'Forward',reverse:'Reverse',unknown:'Birth hour unknown; the sequence is shown without a start age.',unresolved:'The possible birth times give different month pillars. No single Daeun sequence or starting age can be shown.',selected:'The same birth information is used for both directions. Neither direction is selected as the reading.',differs:' All candidates share this month pillar, but their day stems differ. Day-stem markers are withheld.',context:(d,p)=>d+' from '+p+'. ',boundary:(term,clock,days)=>'Boundary: '+term+' ('+clock+'), '+days+' days from birth. Three days correspond to one estimated year.',rangeBoundary:(term,clock)=>'Birth hour unknown. All eligible clock times use '+term+' ('+clock+'). Start ages are shown as ranges, not exact ages.'},
+ ko:{elapsed:n=>n+'세',first:'대운수: ',maybeFirst:'가능한 대운수: ',age:' · 첫 대운이 시작할 때의 추정 만 나이: ',ages:' · 첫 대운 시작 나이 범위: ',noAssumption:' 출생 시각은 추정하지 않았습니다.',stop:'',period:n=>n+'번째 대운',option:(n,p)=>n+'번째 대운 · '+p,start:n=>'시작 나이: 약 만 '+n+'세',range:n=>'시작 나이 범위: 만 '+n+'세',unavailable:'시작 나이 미확정',choice:'원국과 비교할 대운 ',forward:'순행',reverse:'역행',unknown:'생시가 없어 순서만 표시합니다. 시작 나이는 확정하지 않습니다.',unresolved:'가능한 출생 시각에 따라 월주가 달라집니다. 대운의 순서나 시작 나이를 하나로 확정할 수 없습니다.',selected:'같은 출생 정보로 순행과 역행을 비교합니다. 어느 한 방향도 확정하지 않습니다.',differs:' 모든 후보의 월주는 같지만 일간이 달라, 일간 기준 신살은 표시하지 않습니다.',context:(d,p)=>p+' 월주에서 '+d+'합니다. ',boundary:(term,clock,days)=>'기준 절입은 '+term+'('+clock+')입니다. 출생 시각과 '+days+'일 차이이며, 3일을 약 1년으로 환산합니다.',rangeBoundary:(term,clock)=>'생시가 미상입니다. 가능한 출생 시각에 공통으로 적용되는 절입은 '+term+'('+clock+')입니다. 시작 나이는 범위로 표시합니다.'},
+ ja:{elapsed:n=>n+'歳',first:'大運数：',maybeFirst:'大運数の候補：',age:' · 最初の大運が始まる推定満年齢：',ages:' · 最初の大運が始まる年齢の範囲：',noAssumption:' 出生時刻は推定していません。',stop:'',period:n=>'第'+n+'大運',option:(n,p)=>'第'+n+'大運・'+p,start:n=>'推定開始年齢：満'+n+'歳',range:n=>'開始年齢の範囲：満'+n+'歳',unavailable:'開始年齢は未確定',choice:'命式と比較する大運 ',forward:'順行',reverse:'逆行',unknown:'出生時刻が不明のため、順序のみを表示し、開始年齢は確定しません。',unresolved:'出生時刻の候補によって月柱が異なるため、大運の順序や開始年齢を一つに絞れません。',selected:'同じ出生情報から順行と逆行を比較します。どちらも確定しません。',differs:' 月柱は共通ですが日干が異なるため、日干を基準とする神殺は表示しません。',context:(d,p)=>'月柱'+p+'から'+d+'します。',boundary:(term,clock,days)=>'基準の節入りは'+term+'（'+clock+'）です。出生時刻との差は'+days+'日で、3日をおよそ1年に換算します。',rangeBoundary:(term,clock)=>'出生時刻は不明です。候補に共通する節入りは'+term+'（'+clock+'）です。開始年齢は範囲で示します。'},
+};
+const daeunCalendarText=(tag,fn,cls)=>dateWindowText(tag,l=>fn(daeunCalendarCopy[l],l),cls);
 function daeunStartingAges(info){
  const ages=daeunStartingAgeView(info);
  if(!ages)return null;
@@ -1107,9 +1113,12 @@ function daeunStartingAges(info){
  const exact=ages.kind==='exact';
  const counted=exact?ages.countedAge:range(ages.minCountedAge,ages.maxCountedAge);
  const elapsed=exact?ages.years.toFixed(2):range((Math.floor(ages.minYears*100)/100).toFixed(2),(Math.ceil(ages.maxYears*100)/100).toFixed(2));
- line.append(exact?'Daeun starting number: ':'Possible Daeun starting number: ',daeunTheoryValue(counted,'counted-years'),
-  exact?'. Estimated elapsed start age: ':'. Possible elapsed start age: ',daeunTheoryValue(elapsed+' years','distance'),'.');
- if(!exact)line.append(' No birth time was assumed.');
+ const number=daeunTheoryValue(counted,'counted-years');
+ const localAge=daeunCalendarText('a',t=>t.elapsed(elapsed),'theory-link');
+ localAge.href='daeun.html#distance';
+ line.append(daeunCalendarText('span',t=>exact?t.first:t.maybeFirst),number,
+  daeunCalendarText('span',t=>exact?t.age:t.ages),localAge,daeunCalendarText('span',t=>t.stop));
+ if(!exact)line.append(daeunCalendarText('span',t=>t.noAssumption));
  return line;
 }
 
@@ -1258,7 +1267,7 @@ function renderDaeunDirectionStudy(input,zone,open){
    const record=node('dd');
    if(meta){
     const time=node('time',local(meta.utc));time.dateTime=meta.utc;
-    record.append(meta.name+' · ',time);
+    record.append(daeunCalendarText('span',(_,l)=>solarTermDisplayName(meta.name,l)+' · '),time);
    }else record.textContent='Start boundary unavailable';
    const ages=daeunStartingAges(group[key]);if(ages)record.append(ages);
    const boundaryLabel=node('dt');boundaryLabel.append(daeunTheoryValue(title,'direction'));sources.append(boundaryLabel,record);
@@ -1375,7 +1384,7 @@ function renderDaeunCountedYears(info,input,slot){
  table.append(head,body);details.append(table,daeunYearPicker(info,input,view.years));slot.append(details);
 }
 
-function renderDaeun(info,zone,input,studyOnly,year){
+function renderDaeun(info,zone,input,studyOnly,year,currentOrder=null){
  if(!info&&!studyOnly)return;
  renderDaeunDirectionStudy(input,zone,studyOnly);
  if(!studyOnly){
@@ -1396,41 +1405,49 @@ function renderDaeun(info,zone,input,studyOnly,year){
   get('daeun-directions').prepend(basis);
  }
  if(studyOnly){
-  get('daeun-context').textContent='The same birth information is used for both directions. Neither direction is selected as the reading.';
+  get('daeun-context').replaceChildren(daeunCalendarText('span',t=>t.selected));
   get('daeun-layer').hidden=false;
   return;
  }
  const slot=get('daeun-periods');
  const intro=get('daeun-context');
  if(info.status==='chart-unresolved'){
-  intro.textContent='The possible birth times give different month pillars. No single Daeun sequence or starting age can be shown.';
+  intro.replaceChildren(daeunCalendarText('span',t=>t.unresolved));
   renderDaeunAlternatives(info,zone,slot);
   get('daeun-layer').hidden=false;
   return;
  }
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const range=info.firstAgeRange;
  const ages=daeunStartingAges(info);if(ages)get('daeun-directions').before(ages);
-
- intro.textContent=(info.direction==='forward'?'Forward':'Reverse')+' from '+info.monthPillar+'. '+(info.boundary
-  ?'Boundary: '+info.boundary.name+' ('+fmt.format(new Date(info.boundary.utc))+'), '+info.boundary.distanceDays.toFixed(2)+' days from birth. Three days correspond to one estimated year.'
-    :range?'Birth hour unknown. All eligible clock times use '+range.boundary.name+' ('+
-     fmt.format(new Date(range.boundary.utc))+'). Start ages are shown as ranges, not exact ages.':
-     'Birth hour unknown; the sequence is shown without a start age.')+
-  (info.dayStemUnavailable?' All candidates share this month pillar, but their day stems differ. Day-stem markers are withheld.':'');
+ intro.replaceChildren(daeunCalendarText('span',(t,l)=>{
+  const month=untimedPillarText(info.monthPillar,l);
+  const boundary=info.boundary;
+  const mark=b=>[solarTermDisplayName(b.name,l),calendarNoonClock(b.utc,zone,l)];
+  const context=t.context(info.direction==='forward'?t.forward:t.reverse,month)+(boundary
+   ?t.boundary(...mark(boundary),boundary.distanceDays.toFixed(2))
+   :range?t.rangeBoundary(...mark(range.boundary)):t.unknown);
+  return context+(info.dayStemUnavailable?t.differs:'');
+ }));
  for(const p of info.periods){
   const card=node('article',null,'hidden-card');
-  card.append(node('h3','Period '+p.order),node('p',p.pillar.pillar),
-   node('p',p.startsAtAgeYears===null?(range?daeunPossibleAge(range,p.order):'Start age unavailable'):'Estimated start age: '+p.startsAtAgeYears.toFixed(1),'marker-lens'));
+  card.dataset.daeunOrder=String(p.order);
+  if(currentOrder===p.order)card.dataset.currentDaeun='';
+  card.append(daeunCalendarText('h3',t=>t.period(p.order)),daeunCalendarText('p',(_,l)=>untimedPillarText(p.pillar.pillar,l)),
+   daeunCalendarText('p',t=>{
+    if(p.startsAtAgeYears!==null)return t.start(p.startsAtAgeYears.toFixed(1));
+    if(!range)return t.unavailable;
+    const offset=(p.order-1)*10;
+    return t.range(Math.floor((range.minYears+offset)*100)/100+'–'+Math.ceil((range.maxYears+offset)*100)/100);
+   },'marker-lens'));
   if(p.cheonbok)card.append(renderCheonbok(p.cheonbok));
   slot.append(card);
  }
  renderDaeunCountedYears(info,input,slot);
  if(info.periods.some(p=>p.byPillar||p.confirmedByPillar)){
   const controls=node('div',null,'marker-select daeun-period-detail');
-  const label=node('label','Compare one period with the birth chart ');
-  const choice=node('select');
-  label.append(choice);controls.append(label);
+  const label=node('label'),choice=node('select');
+  choice.dataset.daeunDetailChoice='';
+  label.append(daeunCalendarText('span',t=>t.choice),choice);controls.append(label);
   const useReference=node('button','Use this decade as a timing reference');
   useReference.type='button';
   useReference.addEventListener('click',()=>{
@@ -1443,7 +1460,7 @@ function renderDaeun(info,zone,input,studyOnly,year){
   view.setAttribute('aria-label','Selected Daeun comparison');
   view.setAttribute('aria-live','polite');
   for(const p of info.periods){
-   const option=node('option','Period '+p.order+': '+p.pillar.pillar);
+   const option=daeunCalendarText('option',(t,l)=>t.option(p.order,untimedPillarText(p.pillar.pillar,l)));
    option.value=String(p.order);
    choice.append(option);
   }
@@ -1461,6 +1478,7 @@ function renderDaeun(info,zone,input,studyOnly,year){
    }:{byPillar:selected.byPillar},view,'period','periodSign','div');
   };
   choice.addEventListener('change',render);
+  if(currentOrder!=null&&info.periods.some(p=>p.order===currentOrder))choice.value=String(currentOrder);
   render();
   slot.append(controls,view);
  }else{
@@ -1548,7 +1566,11 @@ function renderSolarMonthSequence(info,show,input){
     active?.setAttribute('aria-pressed','false');
     action.setAttribute('aria-pressed','true');active=action;
     status.textContent='';
-    get('wolun-context').append(' · Opened from Seun '+info.year+'. Manual inputs were not changed.');
+    get('wolun-context').append(dateWindowText('span',l=>({
+     en:' · Opened from Seun '+info.year+'. Manual inputs were not changed.',
+     ko:' · '+info.year+'년 세운 표에서 선택한 월운입니다. 직접 입력한 날짜는 바꾸지 않았습니다.',
+     ja:' · '+info.year+'年の年運から開いた月運です。手入力の日付は変更していません。',
+    })[l]));
     const heading=get('wolun-heading');
     heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
    }catch(error){status.textContent=error.message||'This solar month could not be opened.';}
@@ -8337,9 +8359,8 @@ function setupCalendarLayout(){
 document.addEventListener('jeong:site-language',()=>{
  for(const e of document.querySelectorAll('[data-calendar-label]'))calendarLabels.get(e)?.();
 });
-function showCurrentCalendar(result){
+function showCurrentCalendar(periods){
  if(!calendarLayout)return;
- const periods=currentCalendarPeriods(result,Date.now());
  const {grid,value,groups}=calendarLayout;
  value.replaceChildren();
  if(!periods)return;
@@ -8464,6 +8485,7 @@ function update({skipBirth=false}={}){
   const compareDaeunOnly=input.daeunDirection==='compare';
   if(compareDaeunOnly){chartInput.daeunDirection='';chartInput.daeunSex='';}
   const result=chart(chartInput);
+  const currentPeriods=toolView==='calendar'?currentCalendarPeriods(result,Date.now()):null;
   const dates=node('dl',null,'birth-date-pair');
   const lunarLabel=node('dd');
   dates.append(node('dt','Gregorian date'),node('dd',chartInput.birthDate),node('dt','Korean lunar date'),lunarLabel);
@@ -8505,7 +8527,7 @@ function update({skipBirth=false}={}){
    }
    const list=node('ul',null,'alternatives');
    for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
-   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);showCurrentCalendar(result);return;
+   pills.append(list);if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year,currentPeriods?.daeun.order);renderSeun(result.seun,result.zone,chartInput);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);showCurrentCalendar(currentPeriods);return;
   }
   pills.replaceChildren(...Object.entries(result.pillars).map(([k,v])=>card(k,v)));
   const {solarBoundary}=result;
@@ -8530,11 +8552,11 @@ function update({skipBirth=false}={}){
   renderDayStemMarkers(result.dayStemMarkers);
   renderMonthBranchMarkers(result.monthBranchMarkers);
   renderPillarPairMarkers(result.pillarPairMarkers);
-  renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year);
+  renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year,currentPeriods?.daeun.order);
   renderSeun(result.seun,result.zone,chartInput);
   renderWolun(result.wolun,result.zone);
   renderIlun(result.ilun,chartInput);
-  showCurrentCalendar(result);
+  showCurrentCalendar(currentPeriods);
  }catch(e){
   status.textContent=e.message||'Chart could not be calculated.';
   if(toolView==='relationship'){

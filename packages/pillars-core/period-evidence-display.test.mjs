@@ -18,3 +18,11 @@ test('traces keep role, anchor, and unknown status separate',()=>{
  assert.match(label(' · Natal Gye targets Sa; period Sul · No match','ko','marker'),/계.*사.*술.*해당 없음/);
  assert.match(label('Jeong Myo · Awakening of Insects → Clear and Bright','ja','aligned'),/丁卯.*啓蟄.*清明/);
 });
+
+
+test('Daeun evidence keeps the stage Yang distinct from Yang polarity',()=>{
+ assert.equal(label('Yang','ja','fields',{field:'Twelve Stages · Earth follows Fire'}),'養');
+ assert.equal(label('Yang','ja','fields'),null);
+ assert.match(label('Daeun pillar fields: Ten Gods, hidden stems, stages and markers','ko','fields'),/대운 상세/);
+ assert.equal(label('Period 3 (2018–2027)','ko','daeun'),'3번째 대운 (2018–2027)');
+});
