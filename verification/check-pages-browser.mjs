@@ -498,6 +498,37 @@ try{
  }
  console.log('Date selection: verified invalid duration, Escape draft restore and valid Enter-to-Apply in three languages.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/date-selection.html?example=date-selection-repeated-both');await settled(p,lang);
+   const f=p.locator('#date-review-form'),t=f.locator('[name=time]'),submit=f.locator('button[type=submit]');
+   const settings=f.locator('.date-review-settings-open'),dialog=f.locator('#date-review-settings');
+   const fold=dialog.locator('[name=fold]'),endFold=dialog.locator('[name=endFold]');
+   const apply=dialog.locator('.chart-settings-apply'),r=p.locator('#date-review-results'),resolve=r.locator('[data-date-resolve-repeated-clock]');
+   await submit.click();await resolve.click();assert.equal(await fold.evaluate(e=>e===document.activeElement),true);
+   await fold.selectOption('earlier');await apply.click();
+   await resolve.click();assert.equal(await endFold.evaluate(e=>e===document.activeElement),true);
+   await endFold.selectOption('later');await apply.click();assert.equal(await resolve.count(),0);
+   const original=await r.innerText();
+   await t.fill('01:35');assert.equal(await fold.inputValue(),'');assert.equal(await endFold.inputValue(),'later');
+   assert.equal(await r.innerText(),original);
+   await submit.click();assert.equal(await resolve.getAttribute('lang'),lang);
+   await resolve.click();assert.equal(await fold.evaluate(e=>e===document.activeElement),true);
+   await fold.selectOption('earlier');await apply.click();assert.equal(await resolve.count(),0);
+   await settings.click();
+   await dialog.locator('[name=windowEnd]').fill('01:50');assert.equal(await endFold.inputValue(),'');
+   assert.equal(await fold.inputValue(),'earlier');
+   await p.keyboard.press('Escape');assert.equal(await endFold.inputValue(),'later');
+   assert.equal(await dialog.locator('[name=windowEnd]').inputValue(),'01:45');
+   await f.locator('[name=zone]').selectOption('America/Toronto');
+   assert.equal(await fold.inputValue(),'');assert.equal(await endFold.inputValue(),'');
+   await submit.click();assert.ok(await resolve.isVisible());
+  }finally{await ctx.close();}
+ }
+ console.log('Date selection repeated clocks: fresh choices after edits, direct focus and Cancel restore verified in three locales.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

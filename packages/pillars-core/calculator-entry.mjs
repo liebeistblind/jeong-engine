@@ -7822,8 +7822,24 @@ dateReviewForm.elements.viewerZone.addEventListener('change',syncViewerWindows);
 dateReviewForm.elements.windowEnd.addEventListener('input',syncViewerWindows);
 dateReviewForm.addEventListener('reset',()=>queueMicrotask(syncViewerWindows));
 syncViewerWindows();
+let dateReviewSettings;
 let dateReviewZoneIsSeparate=false;
 dateReviewForm.elements.zone.addEventListener('change',()=>{dateReviewZoneIsSeparate=true;});
+// An explicit earlier/later choice belongs to the wall time and zone that
+// were reviewed. Keep an intentional "Use start setting" policy for the end.
+const dateClockUses={
+ time:['fold'],windowEnd:['endFold'],endDayOffset:['endFold'],
+ readyFrom:['readyFold'],readyTime:['readyFold'],zone:['fold','endFold','readyFold'],
+};
+for(const [cause,choices] of Object.entries(dateClockUses)){
+ const field=dateReviewForm.elements[cause];
+ field.addEventListener(field.tagName==='SELECT'?'change':'input',()=>{
+  for(const name of choices){
+   const choice=dateReviewForm.elements[name];
+   if(choice.value==='earlier'||choice.value==='later')choice.value='';
+  }
+ });
+}
 const dateReviewReasons={
  availability:'Outside your chosen days of the week.',
  'clock-gap':'This local clock time did not occur. Choose another time.',
@@ -9012,6 +9028,22 @@ function paintDateReviewResult(r){
     node('p','Compare the birth chart with candidate dates. Practical availability is shown separately. Chart cues are not used to rank the dates.','marker-lens'));
   }
   else dateReviewResults.append(datePlanSummary(r),prompt);
+  if(dedicated&&dateReviewSettings){
+   const start=r.rows.some(row=>row.reason==='clock-ambiguous');
+   const finish=r.rows.some(row=>row.window?.clockIssue==='end-clock-ambiguous');
+   if(start||finish){
+    const label=dateWindowText('button',l=>({
+     en:'Choose which occurrence of the repeated time to use',
+     ko:'두 번 있었던 시각의 순서 선택',
+     ja:'二度あった時刻のどちらかを選ぶ',
+    })[l]);
+    label.type='button';label.dataset.dateResolveRepeatedClock='';
+    label.setAttribute('aria-haspopup','dialog');label.setAttribute('aria-controls','date-review-settings');
+    label.addEventListener('click',()=>dateReviewSettings.open(start?'fold':'endFold'));
+    const row=node('p',null,'marker-lens');row.append(label);
+    dateReviewResults.append(row);
+   }
+  }
   if(dedicated&&personal){
    const compare=showPairedDateRules(r);
    if(compare)dateReviewResults.append(compare);
@@ -9102,7 +9134,14 @@ function mountDateReviewSettings(){
   saved=null;clear();if(dialog.open)dialog.close();
   trigger.focus({preventScroll:true});
  }
- trigger.addEventListener('click',()=>{if(!dialog.open){saved=fields.map(value);dialog.showModal();firstDisclosure.focus();}});
+ function open(focusName=null){
+  if(dialog.open)return;
+  saved=fields.map(value);
+  if(focusName)sections[0].open=true;
+  dialog.showModal();
+  (focusName?dateReviewForm.elements[focusName]:firstDisclosure).focus();
+ }
+ trigger.addEventListener('click',()=>open());
  cancel.addEventListener('click',()=>close(false));
  dialog.addEventListener('cancel',event=>{event.preventDefault();close(false);});
  dialog.addEventListener('close',()=>{if(!dialog.open)close(false);});
@@ -9128,6 +9167,7 @@ function mountDateReviewSettings(){
   }
   close(true);paintDateReviewResult(review);
  });
+ return {open};
 }
 
 
@@ -10189,7 +10229,7 @@ syncCalendarInput();
 const chartSettings=mountChartSettings();
 const comparisonBirthSettings=mountComparisonBirthSettings();
 const timingObservationSettings=mountTimingObservationSettings();
-mountDateReviewSettings();
+dateReviewSettings=mountDateReviewSettings();
 form.addEventListener('submit',event=>{
  event.preventDefault();clearRecordedClockAlert();
  const clockIssue=recordedBirthClockIssue();

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.224.0
+
+- Ask again about a repeated time in date selection when its clock or time zone changes. Open the relevant setting directly from a result that needs a choice.
+
 ## 0.223.0
 
 - Show the calculated solar-term cutover with seconds and its UTC offset in the annual and monthly reading. The same exact instant ends the previous period and begins the next.
