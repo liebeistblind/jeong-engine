@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { glossary, languages } from '../docs/timing-locale-catalog.mjs';
 
 import { relationshipScaleCopy } from '../packages/pillars-core/relationship-scale-copy.mjs';
+import { pairedDateWindowShareCopy } from '../packages/pillars-core/date-paired-window-share-copy.mjs';
 import { dateWindowShareCopy } from '../packages/pillars-core/date-window-share-copy.mjs';
 import { namingPhoneticHelpCopy } from '../packages/pillars-core/naming-phonetic-help-copy.mjs';
 import { koreanManseReferenceCopy } from '../packages/pillars-core/korean-manse-reference.mjs';
@@ -42,6 +43,7 @@ for (const id of ['conditional-ilun-agreement', 'overlap-with-role-factors', 'fo
 for (const [surface, catalog] of [
   ['Relationship overlap', relationshipScaleCopy],
   ['Date Selection window share', dateWindowShareCopy],
+  ['Conditional Date window share', pairedDateWindowShareCopy],
   ['Naming pronunciation', namingPartialWitnessCopy],
   ['Korean Manse reference option', koreanManseReferenceCopy],
   ['Naming phonetics input instructions', namingPhoneticHelpCopy],

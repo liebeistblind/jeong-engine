@@ -1,4 +1,5 @@
 import {effectiveBirthLongitude,koreanManseReferenceCopy} from './korean-manse-reference.mjs';
+import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
@@ -7168,6 +7169,61 @@ function showPossibleDateBirthBranches(view,position){
  panel.append(guide);return panel;
 }
 
+function showPairedDateWindowShares(view){
+ if(view.firstElapsedMs===view.secondElapsedMs)return null;
+ const items=view.pairedComparisons.filter(row=>row.windowShares);
+ if(!items.length)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.pairedDateShares='';
+ const title=node('summary'),scope=node('p',null,'marker-lens'),controls=node('div',null,'analysis-controls');
+ const menu=(id)=>{
+  const input=node('select'),caption=node('span'),label=node('label');input.dataset[id]='';
+  label.append(caption,input);controls.append(label);return {input,caption};
+ };
+ const rule=menu('pairedDateShareRule'),branch=menu('pairedDateShareBranch'),language=menu('pairedDateShareLanguage');
+ const result=node('div');result.setAttribute('aria-live','polite');
+ const option=(select,id,text)=>{const x=node('option',text);x.value=id;select.append(x);};
+ for(const item of items)option(rule.input,item.id,item.label);
+ for(const [i,locale] of RELATIONSHIP_SCALE_LOCALES.entries())option(language.input,locale,['English','한국어','日本語'][i]);
+ let locale='en';
+ try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
+ const selected=()=>items.find(item=>item.id===rule.input.value)?.windowShares;
+ const populateBranches=()=>{
+  const prior=branch.input.value,cases=selected().cases;
+  branch.input.replaceChildren();
+  for(const row of cases)option(branch.input,row.natalBranch,row.natalBranch);
+  branch.input.value=cases.some(x=>x.natalBranch===prior)?prior:
+   (cases.find(x=>x.firstMs||x.secondMs)??cases[0]).natalBranch;
+ };
+ const render=()=>{
+  const share=selected(),item=share.cases.find(x=>x.natalBranch===branch.input.value);
+  const copy=pairedDateWindowShareCopy[locale];
+  panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;
+  rule.caption.textContent=copy.rule;branch.caption.textContent=copy.branch;language.caption.textContent=copy.language;
+  language.input.value=locale;
+  result.replaceChildren();
+  if(!item)return;
+  const decision=node('p',copy[item.firstMs||item.secondMs?item.order:'neither'],'marker-lens');
+  decision.dataset.pairedDateShareOrder=item.order;
+  const list=node('ul');
+  for(const id of ['first','second']){
+   const ms=item[id+'Ms'],windowMs=share[id+'WindowMs'];
+   const row=node('li',copy[id+'Window']+': '+dateWindowSharePercent(ms,windowMs,locale));
+   row.dataset.pairedDateShareSide=id;row.dataset.matchedMs=String(ms);row.dataset.windowMs=String(windowMs);
+   list.append(row);
+  }
+  result.append(decision,list);
+ };
+ rule.input.addEventListener('change',()=>{populateBranches();render();});
+ branch.input.addEventListener('change',render);
+ language.input.addEventListener('change',()=>{
+  locale=relationshipScaleLocale(language.input.value);
+  try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
+  render();
+ });
+ panel.append(title,scope,controls,result);populateBranches();render();
+ return panel;
+}
+
 function showPossibleBranchWindowEvidence(view, position){
  if(!view?.alternatives?.length)return null;
  const label=position==='hour'?'Hour':'Day';
@@ -7175,6 +7231,7 @@ function showPossibleBranchWindowEvidence(view, position){
  const panel=node('details',null,'tg-trace');panel.dataset[field('Evidence')]='';
  panel.append(node('summary','How long would each possible birth '+label+' branch support a rule?'),
   node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
+ const shares=showPairedDateWindowShares(view);if(shares)panel.append(shares);
  const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
  const elapsed=ms=>ms%60000===0?number.format(ms/60000)+' min':number.format(ms/1000)+' sec';
  if(view.pairedComparisons?.length){
