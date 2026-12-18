@@ -1,5 +1,5 @@
 import {longConditionalSolarCopy} from './long-conditional-solar-copy.mjs';
-import {resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
+import {KOREAN_MANSE_REFERENCE_LONGITUDE,koreanUntimedWindowCopy,resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy} from './relationship-one-decade-solar-copy.mjs';
@@ -188,6 +188,8 @@ function renderBirthClock(info){
 
 function renderBirthHourPossibilities(chartInput){
  if(chartInput.birthTime)return;
+ const showKoreanWindows=chartInput.zone==='Asia/Seoul'&&!chartInput.recordedBirthClock&&!chartInput.birthLongitude;
+ const copy=koreanUntimedWindowCopy[birthClockLocale]??koreanUntimedWindowCopy.en;
  const controls=node('details',null,'calendar-trace');controls.id='birth-hour-possibilities';
  controls.append(node('summary','Show possible Hour Pillars'));
  const output=node('div');
@@ -201,6 +203,7 @@ function renderBirthHourPossibilities(chartInput){
    if(result.validLabels<1440)output.append(node('p',(1440-result.validLabels)+' clock-minute labels did not occur on this date.','marker-lens'));
    if(result.occurrences>result.validLabels)output.append(node('p','Repeated local minutes retain the earlier and later occurrences separately.','marker-lens'));
    if(result.clockBasis==='mean-solar')output.append(node('p','The declared longitude applies to these hypothetical clocks, not to the unresolved birth chart.','marker-lens'));
+   if(showKoreanWindows){const scope=node('p',copy.civilScope,'marker-lens');scope.lang=birthClockLocale;output.append(scope);}
    for(const candidate of result.candidates){
     const group=node('details',null,'tg-trace');group.dataset.hourCandidate=candidate.hour.pillar;
     const summary=node('summary',candidate.hour.pillar+' · '+candidate.windows.length+(candidate.windows.length===1?' clock window':' clock windows'));
@@ -222,7 +225,38 @@ function renderBirthHourPossibilities(chartInput){
    }
   }catch(error){output.append(node('p',error.message||'Candidate hour windows are unavailable.','marker-lens'));}
  });
- get('birth-clock-trace').after(controls);
+ if(showKoreanWindows){
+  const comparison=node('details',null,'calendar-trace');
+  comparison.dataset.koreanUntimedWindows='';
+  comparison.id='korean-untimed-windows';
+  comparison.lang=birthClockLocale;
+  comparison.append(node('summary',copy.title),node('p',copy.scope,'marker-lens'));
+  const list=node('div');
+  comparison.append(list);
+  comparison.addEventListener('toggle',()=>{
+   if(!comparison.open||list.childNodes.length)return;
+   try{
+    const result=birthHourPossibilitiesFor({...chartInput,birthLongitude:KOREAN_MANSE_REFERENCE_LONGITUDE});
+    const rows=result.candidates.flatMap(candidate=>candidate.windows.map(window=>({candidate,window})))
+     .sort((a,b)=>a.window.first.localeCompare(b.window.first)||b.window.offsetSeconds-a.window.offsetSeconds);
+    const choices=node('ul');
+    for(const {candidate,window} of rows){
+     const item=node('li');
+     item.dataset.hourCandidate=candidate.hour.pillar;
+     item.dataset.dayCandidate=window.pillars.day.pillar;
+     item.dataset.start=window.first;item.dataset.end=window.last;
+     if(window.fold)item.dataset.fold=window.fold;
+     const range=window.first===window.last?window.first:window.first+'–'+window.last;
+     const repeat=window.fold?' ('+copy[window.fold]+', '+utcOffsetLabel(window.offsetSeconds)+')':'';
+     item.append(node('span',range+repeat,'hour-window-label'),
+      node('p',copy.day+': '+window.pillars.day.pillar+' · '+copy.hour+': '+candidate.hour.pillar,'marker-lens'));
+     choices.append(item);
+    }
+    list.append(choices);
+   }catch{list.append(node('p',copy.unavailable,'marker-lens'));}
+  });
+  get('birth-clock-trace').after(controls,comparison);
+ }else get('birth-clock-trace').after(controls);
 }
 
 const dailyMonth=get('daily-calendar-month');
@@ -7868,6 +7902,7 @@ function update({skipBirth=false}={}){
  const trace=get("calendar-trace"); trace.hidden=true;
  get('birth-clock-trace').hidden=true;get('birth-clock-fields').replaceChildren();
  get('birth-hour-possibilities')?.remove();
+ get('korean-untimed-windows')?.remove();
  get('daily-calendar-layer').hidden=true;dailyCalendarContext=null;
  get('natal-basic-panel').hidden=true;get('natal-basic-summary').replaceChildren();
  const lunarTrace=get('lunar-conversion');lunarTrace.hidden=true;lunarTrace.textContent='';
