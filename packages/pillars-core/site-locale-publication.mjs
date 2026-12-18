@@ -4,6 +4,10 @@ import {SITE_LANGUAGES} from './site-locale-core.mjs';
 const localeAssets=['site-locale.mjs','site-locale-core.mjs','site-locale.css','site-locale-data.json'];
 const mark=/<link rel="stylesheet" href="site-locale\.css\?v=[a-f\d]+" data-site-locale-style><script type="module" src="site-locale\.mjs\?v=[a-f\d]+" data-site-locale-runtime><\/script>/gu;
 const read=(docs,file)=>readFile(new URL(file,docs),'utf8');
+// Git stores text with LF even when a workstation checks it out as CRLF.
+export function localeShardFingerprint(content){
+ return createHash('sha256').update(content.replace(/\r\n/g,'\n')).digest('hex').slice(0,12);
+}
 /** Do not show a site-wide control from an unfinished catalog. The checked
  * manifest must name every documented route and every supported language. */
 export async function localePublicationTags(docs,pages){
@@ -27,8 +31,8 @@ export async function localePublicationTags(docs,pages){
   for(const href of hrefs){
    const match=/^(site-locale-[a-z-]+\.json)\?v=([a-f0-9]{12})$/u.exec(href);
    if(!match)throw Error('Expected a pinned local locale shard');
-   const content=await readFile(new URL(match[1],docs));
-   if(createHash('sha256').update(content).digest('hex').slice(0,12)!==match[2])
+   const content=await read(docs,match[1]);
+   if(localeShardFingerprint(content)!==match[2])
     throw Error('Locale shard does not match its version: '+match[1]);
   }
  }
