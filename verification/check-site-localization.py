@@ -47,7 +47,14 @@ def main():
  routes={}
  for file in sorted(root.glob('*.html')):
   parser=Inventory();parser.feed(file.read_text(encoding='utf-8'))
-  chosen={**common,**catalogs.get('pages',{}).get(file.name,{}).get('both',{})}
+  group=catalogs.get('pages',{}).get(file.name,{})
+  def shard(href):
+   if not isinstance(href,str) or not re.fullmatch(r'site-locale-[a-z-]+\.json\?v=[a-f0-9]{12}',href):
+    raise ValueError('Invalid local translation catalog path')
+   return json.loads((root/href.split('?')[0]).read_text(encoding='utf-8')).get('both',{})
+  page_owned=shard(catalogs['groups'][group]) if isinstance(group,str) else group.get('both',{})
+  dynamic=shard(catalogs['dynamic']) if file.name in catalogs.get('tools',[]) else {}
+  chosen={**dynamic,**common,**page_owned}
   guide_managed=set()
   unresolved={}
   for section,english in parser.found:

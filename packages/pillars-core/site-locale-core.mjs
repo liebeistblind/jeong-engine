@@ -15,7 +15,8 @@ function compilePattern(row){
  if(!keys.length)return null;
  if([row.ko,row.ja].some(target=>[...target.matchAll(/\{(\d+)\}/gu)].some(match=>!keys.includes(match[1]))||
   keys.some(key=>!target.includes('{'+key+'}'))))return null;
- return {regex:new RegExp('^'+source+'$','u'),keys,ko:row.ko,ja:row.ja,specificity:pieces.filter(p=>!p.startsWith('{')).join('').length};
+ const translateCaptures=new Set(Array.isArray(row.translateCaptures)?row.translateCaptures.filter(key=>keys.includes(key)):[]);
+ return {regex:new RegExp('^'+source+'$','u'),keys,translateCaptures,ko:row.ko,ja:row.ja,specificity:pieces.filter(p=>!p.startsWith('{')).join('').length};
 }
 /** The visitor's inputs and the scientific/model inputs never enter the catalog. */
 export function createSiteTextTranslator(catalogs=[],baseGlossary={}){
@@ -38,7 +39,13 @@ export function createSiteTextTranslator(catalogs=[],baseGlossary={}){
    const hit=pattern.regex.exec(text);if(!hit)continue;
    const values=Object.fromEntries(pattern.keys.map((key,i)=>[key,hit[i+1]]));
    if(pattern.keys.some((key,i)=>values[key]!==hit[i+1]))continue;
-   result=pattern[locale].replace(/\{(\d+)\}/gu,(_,key)=>values[key]);
+   const exact=value=>pairs.get(normalizeSiteText(value))?.[locale==='ko'?0:1];
+   const capture=(key)=>{
+    const value=values[key];
+    if(!pattern.translateCaptures.has(key))return value;
+    return exact(value)??value.split(' / ').map(piece=>exact(piece)??piece).join(' / ');
+   };
+   result=pattern[locale].replace(/\{(\d+)\}/gu,(_,key)=>capture(key));
    break;
   }
   if(!result)return source;

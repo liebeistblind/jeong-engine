@@ -40,3 +40,10 @@ test('typed text is not rebuilt or re-translated inside a phrase placeholder',()
  assert.equal(catalog.translate('Dropped x!','ko'),'Dropped x!');
  assert.equal(catalog.patterns,2);
 });
+test('only opt-in derived captures use exact bilingual components',()=>{
+ const phrase={source:'Evidence for {0}: {1}.',ko:'{0}의 근거: {1}.',ja:'{0}の根拠: {1}。',translateCaptures:['1']};
+ const catalog=createSiteTextTranslator([{both:{Support:['지원','支援'],Limits:['한계','制限'],Name:['이름','名前']},patterns:[phrase]}]);
+ assert.equal(catalog.translate('Evidence for Name: Support / Limits.','ko'),'Name의 근거: 지원 / 한계.');
+ assert.equal(catalog.translate('Evidence for Name: Support / Z.','ja'),'Nameの根拠: 支援 / Z。');
+ assert.equal(catalog.translate('Evidence for Name: <script>.','ko'),'Name의 근거: <script>.');
+});

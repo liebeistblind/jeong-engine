@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,unlink,rmdir} from 'node:fs/promises';
@@ -29,5 +30,15 @@ test('publish the shared picker only with exact route/locale coverage and all as
   assert.equal(pinSiteLocaleTags(pinned,''),original);
   await write('site-locale.css','changed content');
   assert.notEqual(await localePublicationTags(docs,routes),tags);
+  const payload=JSON.stringify({both:{Hello:['안녕하세요','こんにちは']}});
+  const pin=createHash('sha256').update(payload).digest('hex').slice(0,12);
+  const group={home:'site-locale-home.json?v='+pin};
+  const pages={'index.html':'home','calculator.html':'home'};
+  await write('site-locale-data.json',JSON.stringify({publication,groups:group,pages}));
+  await assert.rejects(()=>localePublicationTags(docs,routes),{code:'ENOENT'});
+  await write('site-locale-home.json',payload);
+  assert.match(await localePublicationTags(docs,routes),/data-site-locale-runtime/);
+  await write('site-locale-home.json',payload+' ');
+  await assert.rejects(()=>localePublicationTags(docs,routes),/does not match its version/);
  }finally{for(const name of assets)await unlink(new URL(name,docs));await rmdir(dir);}
 });

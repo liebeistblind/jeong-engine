@@ -17,6 +17,21 @@ export async function localePublicationTags(docs,pages){
     JSON.stringify(expected)!==JSON.stringify(covered)||
     coverage.staticMissing!==0||coverage.browserMatrix!=='verified')
   throw Error('Site localization publication coverage does not match the current routes');
+ if(catalog.groups){
+  for(const route of expected){
+   const group=catalog.pages?.[route];
+   if(typeof group!=='string'||!Object.hasOwn(catalog.groups,group))
+    throw Error('No checked locale shard for '+route);
+  }
+  const hrefs=[...new Set([...Object.values(catalog.groups),catalog.dynamic].filter(Boolean))];
+  for(const href of hrefs){
+   const match=/^(site-locale-[a-z-]+\.json)\?v=([a-f0-9]{12})$/u.exec(href);
+   if(!match)throw Error('Expected a pinned local locale shard');
+   const content=await readFile(new URL(match[1],docs));
+   if(createHash('sha256').update(content).digest('hex').slice(0,12)!==match[2])
+    throw Error('Locale shard does not match its version: '+match[1]);
+  }
+ }
  const contents=await Promise.all(localeAssets.map(file=>read(docs,file)));
  const version=createHash('sha256').update(contents.map(s=>s.replace(/\r\n/g,'\n')).join('\0')).digest('hex').slice(0,12);
  return '<link rel="stylesheet" href="site-locale.css?v='+version+'" data-site-locale-style>'+
