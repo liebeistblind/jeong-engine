@@ -237,8 +237,12 @@ function renderBirthHourPossibilities(chartInput){
    if(!comparison.open||list.childNodes.length)return;
    try{
     const result=birthHourPossibilitiesFor({...chartInput,birthLongitude:KOREAN_MANSE_REFERENCE_LONGITUDE});
+    const startSeconds=window=>{
+     const [hours,minutes]=window.first.split(':').map(Number);
+     return hours*3600+minutes*60-window.offsetSeconds;
+    };
     const rows=result.candidates.flatMap(candidate=>candidate.windows.map(window=>({candidate,window})))
-     .sort((a,b)=>a.window.first.localeCompare(b.window.first)||b.window.offsetSeconds-a.window.offsetSeconds);
+     .sort((a,b)=>startSeconds(a.window)-startSeconds(b.window));
     const choices=node('ul');
     for(const {candidate,window} of rows){
      const item=node('li');
