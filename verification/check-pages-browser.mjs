@@ -49,7 +49,7 @@ const assertLanguage=async(p,lang,route)=>{
  assert.ok(result.title.length>6,route+' missing title');
  assert.deepEqual(result.foreign,[],route+' visible prose in a different language');
  assert.deepEqual(result.reads,[],route+' duplicate or mixed worked example');
- assert.ok(result.overflow<=1,route+' layout overflow '+result.overflow);
+ assert.ok(result.overflow<=1,route+' layout overflow '+result.overflow+' at '+(await p.evaluate(()=>innerWidth))+'px in '+lang);
 };
 const settled=async(p,l)=>{
  await p.locator('#site-locale').waitFor({state:'visible'});
@@ -243,6 +243,15 @@ try{
       assert.equal(response.status(),200,route);
       await settled(p,language);
       await assertLanguage(p,language,route);
+      if(route==='twelve-spirits.html'){
+       const region=p.locator('.reference-table-scroll');
+       assert.equal(await region.getAttribute('tabindex'),'0');
+       assert.equal(await region.getAttribute('aria-labelledby'),'reference-heading');
+       if(width===320){
+        const dims=await region.evaluate(el=>[el.getBoundingClientRect().right,innerWidth,el.scrollWidth,el.clientWidth,getComputedStyle(el).overflowX]);
+        assert.ok(dims[0]<=dims[1]+1&&dims[2]>dims[3]&&dims[4]==='auto',language+' wide reference table must scroll inside its own container');
+       }
+      }
       if(route==='index.html'||route==='reading.html'){
        const positions=p.locator(route==='index.html'?'.plate ol [data-position]':'.position-order [data-position]');
        const order=await positions.evaluateAll(items=>items.map(e=>({position:e.dataset.position,x:e.getBoundingClientRect().x})));

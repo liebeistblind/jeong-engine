@@ -1,0 +1,32 @@
+name: Verify rendered Pages candidate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-pages-candidate.yml'
+      - 'docs/*.css'
+      - 'verification/check-pages-browser.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rendered-pages-candidate
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify rendered pages and expanded results
+        run: |
+          npm ci --prefix verification
+          npx --prefix verification playwright install --with-deps chromium
+          node verification/check-pages-browser.mjs

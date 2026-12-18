@@ -10,3 +10,8 @@
 
 .position-order{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;margin:.8rem 0}
 .position-order>a{min-inline-size:0;padding:.35rem .15rem;text-align:center;border:1px solid var(--rule);border-radius:5px;font-size:.82rem}
+
+/* Preserve five readable columns on small screens without widening the page. */
+.reference-table-scroll{max-inline-size:100%;min-inline-size:0;overflow-x:auto}
+.reference-table-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.reference-table-scroll .yin-table{min-inline-size:24rem}
