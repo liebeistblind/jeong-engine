@@ -1,7 +1,8 @@
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 const horizons=['daeun','seun','wolun','ilun'];
-const scopes=new Map([['all-periods',horizons],['year-month-day',horizons.slice(1)]]);
+const scopes=new Map([['all-periods',horizons],['year-month-day',horizons.slice(1)],
+ ['decade-year-month',horizons.slice(0,3)],['year-month',horizons.slice(1,3)]]);
 const states=['same-horizon','both-horizons','other-horizon','factor-only','branch-only','neither','unresolved'];
 const branchOf=(span,level)=>{
  const value=level==='daeun'?span.daeun?.pillar:span[level]??span.pillars?.[level];

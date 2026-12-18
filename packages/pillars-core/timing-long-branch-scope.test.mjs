@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {comparePersonalTimingObservations as compare} from './timing-analysis.mjs';
+import {coexistingQuestionBranchRule as overlap} from './timing-question-branch-coexistence.mjs';
+const zone='Asia/Seoul',birth={birthDate:'1994-03-09',birthTime:'10:10',zone};
+const at=(date,time)=>({date,time,zone});
+test('an explicit year-and-month check preserves known overlaps when the full comparison cannot check Daeun or Ilun',()=>{
+ const result=compare(birth,at('2025-02-01','01:00'),at('2025-02-18','18:00'),{});
+ const row=result.occupiedLongLifeQuestions.find(x=>x.id==='shared-commitments');
+ assert.equal(row.scope,'solar-only');
+ assert.ok(row.branchEvidence.choices.every(c=>['seun','wolun'].includes(c.level)));
+ const rule='wolun:Chuk:six-harm',factor='support-available';
+ const full=overlap(row,factor,rule),scoped=overlap(row,factor,rule,'year-month');
+ assert.equal(full.totals.unresolved,1530000000);
+ assert.equal(scoped.totals['branch-only'],252629634);
+ assert.equal(scoped.totals.neither,1277370366);
+ assert.equal(scoped.totals.unresolved,0);
+ assert.equal(Object.values(scoped.totals).reduce((a,b)=>a+b),1530000000);
+ const unknown=compare({...birth,birthTime:''},at('2025-02-01','01:00'),at('2025-02-18','18:00'),{});
+ const catalog=unknown.occupiedLongLifeQuestions.find(x=>x.id==='creative-project');
+ assert.deepEqual([catalog.branchEvidence.position,catalog.branchEvidence.status],['hour','anchor-unconfirmed']);
+});
+test('a verified Daeun rule can be checked with solar layers, but never with a scope that excludes Daeun',()=>{
+ const result=compare(birth,at('2025-04-04','01:00'),at('2025-05-06','18:00'),{direction:'reverse'});
+ const row=result.occupiedLongLifeQuestions.find(x=>x.id==='creative-project');
+ assert.equal(row.scope,'without-ilun');
+ const cue='daeun:Hae:six-clash',factor='tools-and-learning';
+ assert.equal(overlap(row,factor,cue,'year-month'),null);
+ const only=overlap(row,factor,cue,'decade-year-month');
+ assert.equal(only.totals['same-horizon'],2652798683);
+ assert.equal(only.totals['factor-only'],173201317);
+ assert.ok(only.spans.every(s=>s.evidence.every(e=>e.origins.every(o=>o.level!=='ilun'))));
+});

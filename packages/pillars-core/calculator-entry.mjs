@@ -2553,7 +2553,13 @@ function renderQuestionBranchOverlap(report){
  const a=node('label','Role factor');a.append(factor);
  const b=node('label','Period sign and branch rule');b.append(relation);
  const scope=node('select');scope.setAttribute('aria-label','Periods to check');scope.dataset.questionBranchOverlapScope='';
- for(const [value,label] of [['all-periods','All four periods'],['year-month-day','Year, month and day only']]){
+ const isLong=['solar-only','without-ilun'].includes(report.scope);
+ const scopeOptions=[['all-periods','All four periods']];
+ if(isLong){
+  if(report.scope==='without-ilun')scopeOptions.push(['decade-year-month','Decade, year and month only']);
+  scopeOptions.push(['year-month','Year and month only']);
+ }else scopeOptions.push(['year-month-day','Year, month and day only']);
+ for(const [value,label] of scopeOptions){
   const option=node('option',label);option.value=value;scope.append(option);
  }
  const c=node('label','Periods to check');c.append(scope);
@@ -2575,9 +2581,15 @@ function renderQuestionBranchOverlap(report){
   if(!view){
    if(scope.value==='year-month-day'&&relation.value.startsWith('daeun:'))
     result.append(node('p','To compare a Daeun branch rule, switch back to all four periods.','marker-lens'));
+   else result.append(node('p','Choose a branch rule from a period included in this comparison.','marker-lens'));
    return;
   }
-  if(view.scope==='year-month-day')result.append(node('p','This result checks annual, monthly and daily evidence only. Daeun was not evaluated for this comparison.','marker-lens'));
+  const explanations={
+   'year-month-day':'This result checks annual, monthly and daily evidence only. Daeun was not evaluated for this comparison.',
+   'year-month':'This result checks annual and monthly evidence only. Daeun and Ilun were not evaluated for this comparison.',
+   'decade-year-month':'This result checks decade, annual and monthly evidence only. Ilun was not evaluated for this comparison.',
+  };
+  if(explanations[view.scope])result.append(node('p',explanations[view.scope],'marker-lens'));
   const totals=node('ul');
   for(const [status,ms] of Object.entries(view.totals)){
    if(!ms)continue;
@@ -2629,6 +2641,8 @@ function renderOccupiedQuestionEvidence(report){
   details.append(node('p','Some role slots could not be verified. Shown durations cover only checked evidence.','marker-lens'));
  if(!report.factors.length){
   details.append(node('p','No role evidence for this question matched in the checked intervals.','marker-lens'));
+  const branchOverlap=renderQuestionBranchOverlap(report);
+  if(branchOverlap)details.append(branchOverlap);
   return details;
  }
  const list=node('ul');

@@ -1120,6 +1120,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const longerQuestionPath=longQuestionPath??solarQuestionPath;
  const occupiedLongLifeQuestions=longerQuestionPath?Object.keys(LIFE_QUESTIONS).map(id=>({
   ...occupiedLifeQuestionEvidence(longerQuestionPath,id),scope:longQuestionPath?'without-ilun':'solar-only',
+  branchEvidence:occupiedQuestionBranchEvidence(longerQuestionPath,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
  })):[];
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),

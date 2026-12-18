@@ -864,5 +864,25 @@ export const glossary = Object.freeze({
   "To compare a Daeun branch rule, switch back to all four periods.": {
     "ko": "대운의 지지 규칙을 비교하려면 대운을 포함한 네 가지 운으로 범위를 바꾸세요.",
     "ja": "大運の地支の規則を比較するには、対象を大運を含む四つの運に戻してください。"
+  },
+  "Year and month only": {
+    "ko": "세운·월운만",
+    "ja": "年運・月運のみ"
+  },
+  "Decade, year and month only": {
+    "ko": "대운·세운·월운만",
+    "ja": "大運・年運・月運のみ"
+  },
+  "This result checks annual and monthly evidence only. Daeun and Ilun were not evaluated for this comparison.": {
+    "ko": "이 비교에서는 세운·월운의 근거만 확인했습니다. 대운과 일운은 비교 범위에 포함되지 않습니다.",
+    "ja": "この比較では年運・月運の根拠だけを確認しました。大運と日運は比較の対象外です。"
+  },
+  "This result checks decade, annual and monthly evidence only. Ilun was not evaluated for this comparison.": {
+    "ko": "이 비교에서는 대운·세운·월운의 근거만 확인했습니다. 일운은 비교 범위에 포함되지 않습니다.",
+    "ja": "この比較では大運・年運・月運の根拠だけを確認しました。日運は比較の対象外です。"
+  },
+  "Choose a branch rule from a period included in this comparison.": {
+    "ko": "비교 범위에 포함된 운의 지지 규칙을 선택하세요.",
+    "ja": "比較の対象に含まれる運の地支の規則を選んでください。"
   }
 });
