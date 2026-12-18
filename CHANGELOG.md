@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.207.0 - Give the birth chart and each period the full result width
+
+- Set the birth controls above the result instead of beside it. Keep the Four Pillars, Daeun, Seun, Wolun, and Ilun in order, without a narrow period column.
+- Put Ten Gods, the two signs, Hidden Stems, Twelve Stages, and markers in each column of the Daeun, Seun, Wolun and Ilun tables. Add shared row visibility controls and retain the calendar as a separate view. Keep unresolved decades unselected.
+- Put chart relationships and void branches in one compact section beneath the Four Pillars, with links to the exact rule for each match.
+- Localize each calendar tile's solar terms and accessible name when switching languages.
+
 ## 0.206.0 - Present the birth chart and four periods in their reading order
 
 - Keep birth information and the four birth positions together. Show Daeun, Seun, Wolun, and Ilun in their own panels, with the daily calendar under Ilun.
