@@ -5,6 +5,15 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.176.0 - Separate closed windows from unchecked time
+
+- Timing keeps independent calendar evidence on both sides of the first and last modeled Daeun boundaries. Decade roles stop at the exact model edges; an unknown decade is not a negative.
+- A short Relationship comparison can distinguish confirmed, ruled-out and unresolved time before the two Daeun windows overlap. It keeps the shared-only view separate and does not rate the relationship.
+- Date Selection compares elapsed time under the same rule when different signs supply it. Overlapping matches are counted once, while the exact sign pairs remain inspectable.
+- Naming labels the clock basis of the example birth charts without changing which examples or phases are shown.
+- Korean unknown-time clock windows now identify when a solar term changes the Year or Month while the corrected Day and Hour stay the same.
+- New worked examples are available in English, Korean and Japanese.
+
 ## 0.175.0 - Show what a checked chart can and cannot establish
 
 - Compare a longer Timing interval separately under each feasible natal Day Stem. Checked annual and monthly windows are held fixed, and neither Daeun nor Ilun is inferred.
