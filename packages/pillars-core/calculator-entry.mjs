@@ -1,3 +1,4 @@
+import {effectiveBirthLongitude,koreanManseReferenceCopy} from './korean-manse-reference.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
@@ -4572,6 +4573,27 @@ analysisForm.addEventListener('submit',event=>{
 });
 
 const toolView=document.body.dataset.toolView??'calendar';
+const koreaReference=toolView==='calendar'||toolView==='timing'?mountKoreanManseReference():null;
+function mountKoreanManseReference(){
+ const zone=form.elements.zone,location=zone.closest('label');
+ const row=node('div'),label=node('label'),pick=node('input'),title=node('span'),hint=node('small');
+ row.dataset.koreanManseReference='';pick.type='checkbox';pick.id='korean-manse-reference';
+ hint.id='korean-manse-reference-help';pick.setAttribute('aria-describedby',hint.id);
+ label.append(pick,' ',title,hint);row.append(label);location.after(row);
+ const syncZone=()=>{row.hidden=zone.value!=='Asia/Seoul';if(row.hidden)pick.checked=false;};
+ const render=locale=>{const language=relationshipScaleLocale(locale),copy=koreanManseReferenceCopy[language];
+  row.lang=language;title.textContent=copy.choice;hint.textContent=copy.help;
+ };
+ zone.addEventListener('change',syncZone);
+ form.addEventListener('submit',syncZone);
+ form.addEventListener('reset',()=>queueMicrotask(syncZone));
+ const selector=get('timing-locale');
+ let locale='en';
+ try{locale=localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY);}catch{}
+ render(selector?.value===locale?selector.value:locale);syncZone();
+ selector?.addEventListener('change',()=>render(selector.value));
+ return pick;
+}
 const relationshipPanel=get('relationship-panel');
 const relationshipForm=get('relationship-form');
 const relationshipStatus=get('relationship-status');
@@ -7693,6 +7715,7 @@ function update({skipBirth=false}={}){
  if(skipBirth){status.textContent='No birth chart is attached.';return;}
  try{
   const input=Object.fromEntries(new FormData(form));
+  if(koreaReference)input.birthLongitude=effectiveBirthLongitude(input.zone,input.birthLongitude,koreaReference.checked);
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
   const conversion=input.calendarInput==='korean-lunar'
    ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
