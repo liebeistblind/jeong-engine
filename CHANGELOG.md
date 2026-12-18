@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.177.0 - One language choice across the site
+
+- Every page now shares an English, Korean and Japanese language choice. English is the default; language changes keep chart and form values intact.
+- Theory search can find translated chapter titles while keeping English searches useful. Chart signs and historical source quotations retain their original notation.
+- Short Timing results distinguish confirmed branch evidence from roles that depend on an unresolved birth Day Stem.
+- Relationship checks shorter shared windows without guessing an omitted observation clock. Date Selection distinguishes unresolved rule evidence from confirmed non-matches.
+- Naming compares two pronunciations against the same feasible birth-chart case, keeping uncertainty visible.
+
 ## 0.176.0 - Separate closed windows from unchecked time
 
 - Timing keeps independent calendar evidence on both sides of the first and last modeled Daeun boundaries. Decade roles stop at the exact model edges; an unknown decade is not a negative.
