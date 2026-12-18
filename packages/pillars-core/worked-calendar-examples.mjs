@@ -168,7 +168,12 @@ const dateSeoulMinimum=Object.freeze({
 const uncertainBirthDay=Object.freeze({birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',
  start:'2024-07-08',end:'2024-07-09',time:'12:00',lesson:'date-comparison-uncertain-birth-day',explicitUnknownTime:true});
 const uncertainBirthDayWindow=Object.freeze({...uncertainBirthDay,time:'22:30',windowEnd:'23:30',lesson:'possible-birth-day-window'});
-const dateExamples=new Map([['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
+const possibleHourWindowShares=Object.freeze({
+ birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',explicitUnknownTime:true,
+ observationZone:'America/New_York',start:'2024-03-09',end:'2024-03-21',
+ time:'22:30',windowEnd:'05:30',endDayOffset:1,position:'hour',lesson:'possible-birth-hour-window',
+});
+const dateExamples=new Map([['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
  ['date-selection-repeated-both',dateRepeatBoth],['date-selection-seoul-minimum',dateSeoulMinimum]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */

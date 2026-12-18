@@ -7189,6 +7189,8 @@ function showPairedDateWindowShares(view){
  if(!items.length)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.pairedDateShares='';
  const title=node('summary'),scope=node('p',null,'marker-lens'),controls=node('div',null,'analysis-controls');
+ const practice=node('a',null,'theory-link');practice.href='date-selection.html?example=date-selection-hour-window-shares#date-review-panel';
+ practice.target='_blank';practice.rel='noopener';
  const menu=(id)=>{
   const input=node('select'),caption=node('span'),label=node('label');input.dataset[id]='';
   label.append(caption,input);controls.append(label);return {input,caption};
@@ -7211,7 +7213,7 @@ function showPairedDateWindowShares(view){
  const render=()=>{
   const share=selected(),item=share.cases.find(x=>x.natalBranch===branch.input.value);
   const copy=pairedDateWindowShareCopy[locale];
-  panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;
+  panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;practice.textContent=copy.practice;
   rule.caption.textContent=copy.rule;branch.caption.textContent=copy.branch;language.caption.textContent=copy.language;
   language.input.value=locale;
   result.replaceChildren();
@@ -7234,7 +7236,7 @@ function showPairedDateWindowShares(view){
   try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
   render();
  });
- panel.append(title,scope,controls,result);populateBranches();render();
+ panel.append(title,scope,controls,result,practice);populateBranches();render();
  return panel;
 }
 
@@ -7928,7 +7930,13 @@ if(toolView==='date-selection'){
   }
   const plan=dateReviewForm.elements;
   plan.start.value=example.start;plan.end.value=example.end;
-  plan.time.value=example.time;plan.zone.value=example.zone;
+  plan.time.value=example.time;plan.zone.value=example.observationZone??example.zone;
+  const pairedShareExample=example.observationZone&&example.position==='hour';
+  if(pairedShareExample){
+   plan.windowEnd.value=example.windowEnd;plan.endDayOffset.value=String(example.endDayOffset);
+   plan.position.value=example.position;get('date-position-options').open=true;
+   dateReviewZoneIsSeparate=true;
+  }
   if(scheduleOnly){
    plan.windowEnd.value=example.windowEnd;plan.fold.value=example.fold;plan.endFold.value=example.endFold;
    dateReviewZoneIsSeparate=true;
@@ -7936,13 +7944,16 @@ if(toolView==='date-selection'){
   if(uncertainWindow)plan.windowEnd.value=example.windowEnd;
   if(seoulMinimum)plan.minimumMinutes.value=String(example.minimumMinutes);
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
-  const cue=node('p',uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
+  let exampleLocale='en';
+  try{exampleLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
+  const cue=node('p',pairedShareExample?pairedDateWindowShareCopy[exampleLocale].ready+' ':uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
    uncertainBirthDay?'Practice birth and dates are filled in, with the birth time explicitly unknown. Add the birth chart, then review the dates and compare the checked rules. ':
    seoulMinimum?'Seoul practice window loaded without a birth chart. Review candidate dates to see which possible interval meets 30 minutes. Neither clock is selected. ':
    repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
    scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
    'Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
   cue.id='worked-date-example';
+  if(pairedShareExample)cue.lang=exampleLocale;
   const lesson=node('a','Return to the date example','theory-link');lesson.href='date-review-guide.html#'+(example.lesson??'natal-comparison');
   cue.append(lesson);dateReviewForm.prepend(cue);
   for(const element of [form,dateReviewForm])element.addEventListener('input',()=>{cue.hidden=true;},{once:true});

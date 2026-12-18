@@ -288,3 +288,12 @@ test('The two Month-root lessons fix the same date and leave the birth clock unk
   assert.equal(result.options.length,options);
  }
 });
+
+test('the worked conditional share example keeps the birth clock unknown and the booking zone separate',()=>{
+ const key='date-selection-hour-window-shares';
+ const sample=workedDateExample('?example='+key+'&birthTime=10:10&observationZone=UTC');
+ assert.equal(Object.isFrozen(sample),true);
+ assert.deepEqual([sample.birthTime,sample.explicitUnknownTime,sample.zone,sample.observationZone,sample.position,sample.endDayOffset],
+  ['',true,'Asia/Seoul','America/New_York','hour',1]);
+ assert.equal(workedDateExample('?example='+key+'&example='+key),null);
+});

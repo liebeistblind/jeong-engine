@@ -10,7 +10,9 @@ export const pairedDateWindowShareCopy=Object.freeze({
     "first": "The rule matches a larger share of the first window.",
     "equal": "The rule matches the same share of both windows.",
     "second": "The rule matches a larger share of the second window.",
-    "neither": "The rule matches neither window in this possible birth case."
+    "neither": "The rule matches neither window in this possible birth case.",
+    "practice": "Open the New York clock-change example (new tab)",
+    "ready": "Practice input loaded. Add the birth chart, review the dates, then compare both bookings. Keep the birth time unknown."
   },
   "ko": {
     "title": "가능한 출생 지지별로 일치 비율 비교",
@@ -23,7 +25,9 @@ export const pairedDateWindowShareCopy=Object.freeze({
     "first": "첫 번째 시간대에서 이 규칙의 일치 비율이 더 높습니다.",
     "equal": "두 시간대에서 이 규칙의 일치 비율이 같습니다.",
     "second": "두 번째 시간대에서 이 규칙의 일치 비율이 더 높습니다.",
-    "neither": "이 출생 지지 후보에서는 두 시간대 모두 규칙이 일치하지 않습니다."
+    "neither": "이 출생 지지 후보에서는 두 시간대 모두 규칙이 일치하지 않습니다.",
+    "practice": "뉴욕 서머타임 변경 예제 열기 (새 탭)",
+    "ready": "연습용 입력을 불러왔습니다. 출생 시각은 미상으로 두고 명식을 추가한 다음, 두 날짜를 검토해 비교하세요."
   },
   "ja": {
     "title": "出生時の地支候補ごとに一致の割合を比較",
@@ -36,6 +40,8 @@ export const pairedDateWindowShareCopy=Object.freeze({
     "first": "最初の時間枠のほうが、この規則に一致する割合が大きくなります。",
     "equal": "この規則に一致する割合は二つの時間枠で同じです。",
     "second": "二つ目の時間枠のほうが、この規則に一致する割合が大きくなります。",
-    "neither": "この地支候補では、どちらの時間枠も規則に一致しません。"
+    "neither": "この地支候補では、どちらの時間枠も規則に一致しません。",
+    "practice": "ニューヨークの夏時間切り替え例を開く（新しいタブ）",
+    "ready": "練習用の入力を読み込みました。出生時刻は不明のまま出生図を追加し、二つの日程を確認して比較してください。"
   }
 });
