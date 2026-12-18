@@ -5,6 +5,17 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.175.0 - Show what a checked chart can and cannot establish
+
+- Compare a longer Timing interval separately under each feasible natal Day Stem. Checked annual and monthly windows are held fixed, and neither Daeun nor Ilun is inferred.
+- Short Timing comparisons now show Day Stem-specific evidence even when all three checked periods keep the same pillars. Held intervals are not presented as cutovers.
+- In Relationship, check each modeled Daeun only inside its own verified span. Two practice examples distinguish an exact repeat, a checked non-match and evidence that remains unknown.
+- Date Selection now opens the matching Day or Hour branch lesson from the booking-share comparison. The Day example uses two New York bookings with equal matched minutes and different elapsed lengths.
+- A booking with a missing or repeated clock no longer erases checked evidence about another booking. The new worked example distinguishes unknown elapsed time from zero matches.
+- Naming shows the example whole chart behind a joint phase pattern and where each phase was found. A stable phase stays separate from one that varies when the birth time is unknown.
+- A separate Calculator view shows possible recorded clock windows under the Korean Manse reference without selecting a birth time or changing the unresolved chart.
+- A seasonal lesson now distinguishes the Korean Manse birth Hour reference from the recorded clock. New explanations are available in English, Korean and Japanese.
+
 ## 0.174.0 - Keep separately verified relationship periods and birth clocks
 
 - A long relationship comparison can now use one person’s verified Daeun together with checked Seun and Wolun. The other person’s Daeun remains unconfirmed, and this longer comparison does not include Ilun.
