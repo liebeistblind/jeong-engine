@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.204.0 - Select current periods automatically in the calculator
+
+- A birth-chart lookup opens the current decade, solar year, solar month and day details together, and selects today in the civil calendar.
+- Keep one natal chart, one compact four-period list, and today’s calendar in reading order. Put rule details behind labeled disclosures instead of repeating the chart.
+- Use one exact observation for the defaults, including at solar and day cutovers. Explicit comparison inputs still take precedence in their own detail panels, and an unconfirmed decade is not replaced by the first option.
+
 ## 0.203.0 - Explain relationship evidence at a solar cutover
 
 - Show each person’s checked signs and named structural rules just before and after an Ipchun or monthly transition.

@@ -142,3 +142,26 @@ test('a selected traditional sex changes the Daeun without changing current cale
  assert.ok(!Object.isFrozen(male.daeun.periods[0].pillar));
  assert.throws(()=>currentCalendarPeriods(male,now+.5), /exact UTC/);
 });
+
+
+test('Calculator defaults its three detailed overlays from the same exact instant as the summary',()=>{
+ const term=Date.parse('2024-02-04T08:26:49.630Z');
+ for(const [instant,year,ordinal] of [[term-1,2023,12],[term,2024,1],[now,2026,11]]){
+  for(const birthTime of ['10:10','']){
+   const {daeun,seun,wolun,ilun,birthClock,zone,dayRule}=chart({...base,birthTime,daeunSex:'male'},{currentInstant:instant});
+   const summary=currentCalendarPeriods({daeun,birthClock,zone,dayRule},instant);
+   assert.equal(seun.year,year);assert.equal(wolun.ordinal,ordinal);
+   assert.deepEqual(seun.pillar,summary.seun.pillar);assert.deepEqual(wolun.pillar,summary.wolun.pillar);
+   assert.deepEqual(ilun.pillar,summary.ilun.pillar);
+   assert.equal(ilun.observationUtc,summary.observationUtc);assert.equal(ilun.timeMode,'current');
+   assert.equal(ilun.date,summary.clock.date);
+  }
+ }
+ const omitted=chart(base);
+ assert.deepEqual([omitted.seun,omitted.wolun,omitted.ilun],[null,null,null]);
+ const manual=chart({...base,seunYear:'2024',wolunYear:'2025',wolunOrdinal:'2',ilunDate:'2024-03-05'},{currentInstant:now});
+ assert.equal(manual.seun.year,2024);assert.equal(manual.wolun.cycleYear,2025);assert.equal(manual.wolun.ordinal,2);
+ assert.equal(manual.ilun.date,'2024-03-05');assert.equal(manual.ilun.timeMode,'local-noon');
+ const repeat=chart({...base,zone:'America/St_Johns',dayRule:'midnight'},{currentInstant:Date.parse('2010-11-07T03:30:00Z')});
+ assert.equal(repeat.ilun.observationUtc,'2010-11-07T03:30:00.000Z');assert.equal(repeat.ilun.time,'00:00:00');
+});

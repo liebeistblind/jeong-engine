@@ -43,7 +43,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.203.0';
+export const CORE_VERSION='0.204.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1025,12 +1025,18 @@ export function todayIlunAt(instantMs,{zone='Asia/Seoul',dayRule='midnight'}={})
  return ilunFor(date,'',zone,dayRule);
 }
 
-function dailyOverlay(pillars,date,time,zone,dayRule,fold,knownSigns=pillars){
- if(!date){
+function dailyOverlay(pillars,date,time,zone,dayRule,fold,knownSigns=pillars,currentInstant=null){
+ let source;
+ if(date){
+  source=ilunFor(date,time,zone,dayRule,fold);
+ }else{
   if(time||fold)fail('Enter an Ilun observation date before setting the time or clock occurrence.');
-  return null;
+  if(currentInstant===null)return null;
+  const local=civilClockAt(currentInstant,zone);
+  if(local.date<'1901-01-01'||local.date>'2099-12-31')return null;
+  source={profile:ILUN_PROFILE,date:local.date,time:local.time,timeMode:'current',zone,dayRule,
+   observationUtc:new Date(currentInstant).toISOString(),pillar:ilunPillarAtInstant(currentInstant,{zone,dayRule})};
  }
- const source=ilunFor(date,time,zone,dayRule,fold);
  source.fields=periodPillarFields(source.pillar,periodAnchors(pillars));
  source.signal=dailySignalFor(knownSigns,source.pillar);
  if(!pillars)return {...source,status:'natal-unresolved',byPillar:null,cheonbok:null};
@@ -1166,7 +1172,7 @@ export function monthRootClockPossibilitiesFor(input){
  return {...base,clockBasis,status:'conditional',options,agreement};
 }
 
-export function chart(input){
+export function chart(input,{currentInstant=null}={}){
   const {birthDate,birthTime='',zone='Asia/Seoul',dayRule='midnight',fold='',daeunDirection='',daeunSex='',seunYear='',wolunYear='',wolunOrdinal='',ilunDate='',ilunTime='',ilunFold='',birthLongitude}=input??{};
   readCivil(birthDate,birthTime||'00:00');
   if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)) fail('Use a supported day boundary and clock option.');
@@ -1174,10 +1180,15 @@ export function chart(input){
   if(!['','male','female'].includes(daeunSex))fail('Choose Male, Female, or Not specified for the Daeun rule.');
   const automaticDaeunSex=daeunDirection?'':daeunSex;
   if(seunYear!==''&&(!['number','string'].includes(typeof seunYear)||!/^\d{4}$/.test(String(seunYear))||Number(seunYear)<1901||Number(seunYear)>2099))fail('Use an annual cycle year from 1901 through 2099.');
-  const annualYear=seunYear===''?null:Number(seunYear);
+  if(currentInstant!==null&&(!Number.isSafeInteger(currentInstant)||Math.abs(currentInstant)>8.64e15-DAY))
+   fail('Use an exact UTC observation instant in milliseconds.');
+  const currentSolar=currentInstant!==null&&currentInstant>=Date.UTC(1900,11,30)&&currentInstant<Date.UTC(2100,2,1)
+   ?solarTimingAtInstant(currentInstant):null;
+  const annualYear=seunYear===''?currentSolar?.seun?.year??null:Number(seunYear);
   if((wolunYear==='')!==(wolunOrdinal===''))fail('Set both the Wolun cycle year and its solar month, or leave both blank.');
   if(wolunYear!==''&&(!/^\d{4}$/.test(String(wolunYear))||!/^([1-9]|1[0-2])$/.test(String(wolunOrdinal))))fail('Choose a four-digit Wolun cycle year and a solar month from 1 to 12.');
-  const monthlyYear=wolunYear===''?null:Number(wolunYear), monthlyOrdinal=monthlyYear===null?null:Number(wolunOrdinal);
+  const monthlyYear=wolunYear===''?currentSolar?.wolun?.cycleYear??null:Number(wolunYear);
+  const monthlyOrdinal=wolunOrdinal===''?currentSolar?.wolun?.ordinal??null:Number(wolunOrdinal);
   const birthUtc=birthTime?instant(birthDate,birthTime,zone,fold):null;
     const birthClock=birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc,parseBirthLongitude(birthLongitude));
   const selection=birthTime?{pillars:pillarsAt(birthUtc,zone,dayRule,true,birthClock.pillarWall),alternatives:[]}:noTime(birthDate,zone,dayRule);
@@ -1200,13 +1211,13 @@ export function chart(input){
      .map(([position,signs])=>[position,{stem:signs.stem.value,branch:signs.branch.value}])):null;
     const agreedDayStem=candidateAgreement?.signs.day.stem.value;
     const visible=Object.fromEntries(Object.entries(candidateAgreement?.signs??{}).map(([k,row])=>[k,row.stem]));
-    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,hiddenStemVisibility:hiddenStemVisibility(confirmedHiddenStems,visible),dayStemRoots:dayStemRootEvidence(agreedDayStem?stemDetails(agreedDayStem):null,confirmedHiddenStems),confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:dohwaForChart(confirmedSigns),yeokma:yeokmaForChart(confirmedSigns),cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection,candidateAgreement,automaticDaeunSex),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold,confirmedSigns)),note:'Birth time is unknown and more than one chart is possible.'};
+    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,hiddenStemVisibility:hiddenStemVisibility(confirmedHiddenStems,visible),dayStemRoots:dayStemRootEvidence(agreedDayStem?stemDetails(agreedDayStem):null,confirmedHiddenStems),confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:dohwaForChart(confirmedSigns),yeokma:yeokmaForChart(confirmedSigns),cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection,candidateAgreement,automaticDaeunSex),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold,confirmedSigns,currentInstant)),note:'Birth time is unknown and more than one chart is possible.'};
   }
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
   const visible=Object.fromEntries(Object.entries(selection.pillars).map(([k,p])=>[k,{value:p?.stem??null}]));
   return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,hiddenStemVisibility:hiddenStemVisibility(hiddenStems,visible),dayStemRoots:dayStemRootEvidence(stemDetails(selection.pillars.day.stem),hiddenStems),tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),dohwa:dohwaForChart(selection.pillars),yeokma:yeokmaForChart(selection.pillars),cheonmun:cheonmunForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),pillarPairMarkers:pillarPairMarkersForChart(selection.pillars,hyosinPrincipalFor),
-    daeun:daeunLayer(selection.pillars,automaticDaeunSex?daeunDirectionFromYear(selection.pillars.year,automaticDaeunSex):daeunDirection,birthUtc,c,selection.pillars,selection.clockMinuteEdges),seun:seunLayer(selection.pillars,annualYear),wolun:monthlyOverlay(selection.pillars,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(selection.pillars,ilunDate,ilunTime,zone,dayRule,ilunFold),
+    daeun:daeunLayer(selection.pillars,automaticDaeunSex?daeunDirectionFromYear(selection.pillars.year,automaticDaeunSex):daeunDirection,birthUtc,c,selection.pillars,selection.clockMinuteEdges),seun:seunLayer(selection.pillars,annualYear),wolun:monthlyOverlay(selection.pillars,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(selection.pillars,ilunDate,ilunTime,zone,dayRule,ilunFold,selection.pillars,currentInstant),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc===null?'Birth hour unknown. The hour pillar was withheld.':birthClock.clockBasis==='mean-solar'?'Mean solar time applied to the birth day and hour. Year and month still use the recorded instant.':'Recorded civil clock time. No longitude adjustment applied.'};
 }
