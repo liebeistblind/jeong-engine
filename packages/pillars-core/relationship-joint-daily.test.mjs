@@ -65,3 +65,27 @@ test('one confirmed decade recovers elapsed overlap without crediting a missing 
  assert.equal(compare(a,b,{...opt,...clocks}).singleDecadeDailyEvidence,null);
  assert.equal(compare(a,b,{...opt,...clocks,second:{...clocks.second,time:''},daeunDirections:{b:'forward'}}).singleDecadeDailyEvidence,null);
 });
+
+test('one verified Daeun can be compared with the two solar periods over a long interval',()=>{
+ const clocks=['2027-11-03','2027-11-10'];
+ const scoped=observe(...clocks,{daeunDirections:{b:'forward'}});
+ const result=scoped.singleDecadeSolarEvidence;
+ assert.equal(scoped.singleDecadeDailyEvidence,null);
+ assert.equal(result.scope,'one-decade-with-solar-periods');
+ assert.deepEqual(result.totals,{confirmed:391115026,ruledOut:0,unresolved:213684974});
+ assert.deepEqual(result.spans.map(s=>[s.status,s.byPerson.a,s.byPerson.b]),[
+  ['confirmed',{decade:'unverified',sources:['wolun']},{decade:'checked',sources:['daeun']}],
+  ['unresolved',{decade:'unverified',sources:[]},{decade:'checked',sources:['daeun']}],
+ ]);
+ assert.equal(result.spans[0].endExclusiveUtc,'2027-11-07T15:38:35.026Z');
+ assert.equal(Object.values(result.totals).reduce((sum,n)=>sum+n),7*86400000);
+ const opposed=observe(...clocks,{daeunDirections:{a:'reverse'}}).singleDecadeSolarEvidence;
+ assert.deepEqual(opposed.totals,{confirmed:0,ruledOut:213684974,unresolved:391115026});
+ const reversed=compare(born('1994-03-25'),born('1994-03-09'),{...opt,daeunDirections:{a:'forward'},
+  first:{date:clocks[0],time:'12:00',zone},second:{date:clocks[1],time:'12:00',zone}}).singleDecadeSolarEvidence;
+ assert.deepEqual(reversed.totals,result.totals);
+ assert.deepEqual(reversed.spans[0].byPerson.a,result.spans[0].byPerson.b);
+ assert.equal(observe(...clocks).singleDecadeSolarEvidence,null);
+ assert.equal(observe(...clocks,{daeunDirections:{}}).singleDecadeSolarEvidence,null);
+ assert.equal(observe(...clocks,{daeunDirections:{b:'forward'},second:{date:clocks[1],time:'',zone}}).singleDecadeSolarEvidence,null);
+});

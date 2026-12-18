@@ -1,5 +1,5 @@
 const known=new Set(['same-sign-and-rule','same-rule-different-sign','different-rule','no-supported-match']);
-const exact='same-sign-and-rule',people=['a','b'],levels=['seun','wolun','ilun'];
+const exact='same-sign-and-rule',people=['a','b'],solar=['seun','wolun'];
 const ms=value=>Date.parse(value),stamp=value=>new Date(value).toISOString();
 
 /** Clip one person's modeled windows and verify each occupied end
@@ -23,9 +23,10 @@ export function checkedOneDecadeSpans(model,begin,end,check){
  return clipped;
 }
 
-/** All three shared clocks are checked. A missing Daeun is not a
+/** All included shared clocks are checked. A missing Daeun is not a
  * negative and cannot rule out overlap. Count wall time once. */
-export function partialRelationshipOverlap(clock,decades,begin,end){
+export function partialRelationshipOverlap(clock,decades,begin,end,{includeDay=true}={}){
+ const levels=includeDay?[...solar,'ilun']:solar;
  const start=ms(begin),finish=ms(end);
  if(!(finish>start)||!clock?.length||clock[0].startUtc!==begin||clock.at(-1).endExclusiveUtc!==end)return null;
  const common=clock.map(r=>({from:ms(r.startUtc),to:ms(r.endExclusiveUtc),evidence:r.evidence}));
@@ -53,5 +54,5 @@ export function partialRelationshipOverlap(clock,decades,begin,end){
   totals[status]+=elapsedMs;
   spans.push({startUtc:stamp(from),endExclusiveUtc:stamp(to),elapsedMs,status,byPerson});
  }
- return {scope:'one-independently-checked-decade',totals,spans};
+ return {scope:includeDay?'one-independently-checked-decade':'one-decade-with-solar-periods',totals,spans};
 }

@@ -1033,17 +1033,19 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
  const daily=solarIntervals.status==='checked'?relationshipDailyInterval(a,b,prepared):null;
  const jointDailyPeriodEvidence=daily?relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals,daily):null;
  const solarDailyPeriodEvidence=daily&&!jointDailyPeriodEvidence?relationshipSolarDailyEvidence(solarIntervals,daily):null;
- let singleDecadeDailyEvidence=null;
- if(solarDailyPeriodEvidence&&layers.daeun){
+ let singleDecadeDailyEvidence=null,singleDecadeSolarEvidence=null;
+ const longSolar=solarIntervals.status==='checked'&&!daily&&solarIntervals.checkedMs>72*3600000;
+ if((solarDailyPeriodEvidence||longSolar)&&layers.daeun){
   const models=prepared.getDecades();
   const {cue:{axis,aPosition,bPosition,ruleId},cross}=prepared;
-  const {startUtc,endUtc}=daily;
+  const {startUtc,endUtc}=solarIntervals;
   const sides=Object.fromEntries(['a','b'].map(p=>[p,checkedOneDecadeSpans(models[p],startUtc,endUtc,period=>
    relationshipPeriodContext(axis,p==='a'?aPosition:bPosition,p==='a'?cross.left:cross.right,p==='a'?cross.right:cross.left,ruleId,period).status)]));
   if(Boolean(sides.a.length)!==Boolean(sides.b.length)){
-   singleDecadeDailyEvidence=partialRelationshipOverlap(solarAndDaily(solarIntervals,daily),sides,startUtc,endUtc);
+   if(daily)singleDecadeDailyEvidence=partialRelationshipOverlap(solarAndDaily(solarIntervals,daily),sides,startUtc,endUtc);
+   else singleDecadeSolarEvidence=partialRelationshipOverlap(solarIntervals.spans,sides,startUtc,endUtc,{includeDay:false});
   }
  }
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
-  jointDailyPeriodEvidence,solarDailyPeriodEvidence,singleDecadeDailyEvidence,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+  jointDailyPeriodEvidence,solarDailyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
