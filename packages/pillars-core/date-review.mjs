@@ -1,5 +1,5 @@
 import {dateRuleWindowFractions} from './date-rule-window-fractions.mjs';
-import {pairedRuleDuration} from './date-paired-rule-duration.mjs';
+import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
 import {chart,civilClockAt,natalClockCoverageFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
@@ -556,7 +556,8 @@ function comparePossibleBranchWindows(coverage,first,second){
    const secondMs=secondCases.get(natalBranch);
    return {natalBranch,firstMs,secondMs,differenceMs:firstMs-secondMs};
   });
-  return [{id,label,...summary,branchCases}];
+  const windowShares=pairedRuleWindowShares(branchCases,a.elapsedMs,b.elapsedMs);
+  return [{id,label,...summary,branchCases,windowShares}];
  });
  return {status:'checked',firstElapsedMs:a.elapsedMs,secondElapsedMs:b.elapsedMs,alternatives,pairedComparisons};
 }

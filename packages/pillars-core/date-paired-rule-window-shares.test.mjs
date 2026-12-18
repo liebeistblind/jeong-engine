@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {reviewCandidateDates as review,compareReviewedDateEvidence as compare} from './date-review.mjs';
+import {pairedRuleWindowShares as shares} from './date-paired-rule-duration.mjs';
+const birth={birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat'};
+const opt={position:'hour',start:'2024-03-09',end:'2024-03-21',zone:'America/New_York',dayRule:'late-rat',time:'22:30',windowEnd:'05:30',endDayOffset:1};
+const example=(patch={},swap=false)=>{
+ const data=compare(review(birth,{...opt,...patch}),...(swap?[opt.end,opt.start]:[opt.start,opt.end])).possibleHourBranchWindowEvidence;
+ const rule=data.pairedComparisons.find(x=>x.id==='six-clash');
+ return {rule,shares:rule.windowShares};
+};
+test('equal match duration occupies a different share of real six- and seven-hour bookings',()=>{
+ const a=example(),b=example({},true);
+ const find=(data,natalBranch)=>data.shares.cases.find(x=>x.natalBranch===natalBranch);
+ assert.equal(a.rule.branchCases.find(x=>x.natalBranch==='In').differenceMs,0);
+ assert.deepEqual([a.shares.firstWindowMs,a.shares.secondWindowMs],[21600000,25200000]);
+ assert.deepEqual(find(a,'In'),{natalBranch:'In',firstMs:1800000,secondMs:1800000,order:'first'});
+ assert.equal(find(b,'In').order,'second');
+ assert.equal(find(a,'Ja').order,'equal');
+});
+test('different match durations can both occupy the complete booking',()=>{
+ const a=example({time:'23:30',windowEnd:'04:30'});
+ assert.deepEqual(a.shares.cases.find(x=>x.natalBranch==='Myo'),{natalBranch:'Myo',firstMs:14400000,secondMs:18000000,order:'equal'});
+ assert.equal(a.shares.status,'always-equal');
+});
+test('reject unavailable or duplicate cases and do not equate close rounded fractions',()=>{
+ const a={natalBranch:'A',firstMs:100000,secondMs:100000};
+ assert.equal(shares([a,a],200000,300000),null);
+ assert.equal(shares([{...a,firstMs:null}],200000,300000),null);
+ assert.equal(shares([{...a,secondMs:300001}],200000,300000),null);
+ assert.equal(shares([a],200000,200001).cases[0].order,'first');
+ assert.equal(shares([a,{natalBranch:'B',firstMs:0,secondMs:1}],200000,200001).status,'depends-on-possible-branch');
+});
