@@ -113,7 +113,11 @@ const staggeredPractice=(aDate,bDate,first,second)=>Object.freeze({
   directions:Object.freeze({a:'reverse',b:'forward'})}),
 });
 
+const shortStaggeredBase=staggeredPractice('1994-03-07','1994-03-27','1997-03-23','1997-03-24');
+const shortStaggeredPractice=Object.freeze({...shortStaggeredBase,staggeredLong:false,staggeredShort:true,lesson:'different-decade-starts-short',
+ observation:Object.freeze({...shortStaggeredBase.observation,secondTime:'09:00'})});
 const relationshipExamples=new Map([
+ ['relationship-staggered-decade-short',shortStaggeredPractice],
  ['relationship-staggered-decade-repeat',staggeredPractice('1994-03-07','1994-03-27','1997-03-08','1998-02-16')],
  ['relationship-staggered-decade-unknown',staggeredPractice('1994-03-09','1994-03-25','1997-10-05','1997-12-10')],
  ['relationship-one-decade-long',Object.freeze({

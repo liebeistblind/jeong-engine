@@ -5863,7 +5863,7 @@ function showRelationshipOneDecadeSolar(view,zone){
  const panel=node('details',null,'tg-trace');
  if(daily)panel.dataset.relationshipStaggeredDecadeDaily='';
  else if(staggered)panel.dataset.relationshipStaggeredDecadeSolar='';else panel.dataset.relationshipOneDecadeSolar='';
- const practice=node('a',null,'theory-link');practice.href=staggered?'relationship-temperature.html#different-decade-starts':'relationship.html?example=relationship-one-decade-long#relationship-panel';
+ const practice=node('a',null,'theory-link');practice.href=daily?'relationship-temperature.html#different-decade-starts-short':staggered?'relationship-temperature.html#different-decade-starts':'relationship.html?example=relationship-one-decade-long#relationship-panel';
  practice.target='_blank';practice.rel='noopener';
  const title=node('summary'),scope=node('p',null,'marker-lens'),label=node('label'),caption=node('span'),select=node('select');
  const result=node('div');result.setAttribute('aria-live','polite');
@@ -6168,7 +6168,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
  const controls=node('form',null,'endpoint-controls analysis-controls');
  const date=node('input');date.type='date';date.name='laterRelationshipDate';date.required=true;date.min=first.date;
  const time=node('input');time.type='time';time.name='laterRelationshipTime';
- if(practice){date.value=practice.second;time.value=practice.time;}
+ if(practice){date.value=practice.second;time.value=practice.secondTime??practice.time;}
  const fold=node('select');fold.name='laterRelationshipFold';
  for(const [value,text] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
   const option=node('option',text);option.value=value;fold.append(option);
@@ -8141,7 +8141,7 @@ if(toolView==='relationship'){
   relationshipPractice=example.observation?example:null;
   let exampleLocale='en';
   try{exampleLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
-  const longCopy=example.staggeredLong?relationshipStaggeredDecadeSolarCopy[exampleLocale]:example.oneDecadeLong?relationshipOneDecadeSolarCopy[exampleLocale]:null;
+  const longCopy=example.staggeredShort?{...relationshipStaggeredDecadeSolarCopy[exampleLocale],...relationshipStaggeredDecadeDailyCopy[exampleLocale]}:example.staggeredLong?relationshipStaggeredDecadeSolarCopy[exampleLocale]:example.oneDecadeLong?relationshipOneDecadeSolarCopy[exampleLocale]:null;
   const cue=node('p',longCopy?longCopy.ready+' ':relationshipPractice?
    (example.lesson==='occupied-solar-cues'?
     'Two fictional births loaded. Calculate Chart A, then compare both charts to try the year and month comparison. ':

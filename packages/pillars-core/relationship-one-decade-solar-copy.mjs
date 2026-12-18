@@ -90,18 +90,18 @@ export const relationshipStaggeredDecadeDailyCopy=Object.freeze({
     "title": "What can be checked across the full interval?",
     "scope": "The earlier panel covers time with both Daeun periods verified. This view covers the full interval using verified annual, monthly and daily periods, plus each Daeun only where modeled. An unchecked decade is not a non-match.",
     "ilun": "Ilun",
-    "returnToLesson": "Read the longer example without daily periods"
+    "returnToLesson": "Read the full short-interval example"
   },
   "ko": {
     "title": "전체 구간에서는 무엇을 확인할 수 있나요?",
     "scope": "앞의 표는 두 사람의 대운을 모두 확인한 시간만 다룹니다. 이 표는 전체 구간에서 세운·월운·일운과 각자 확인된 대운을 봅니다. 확인하지 못한 대운을 불일치로 처리하지 않습니다.",
     "ilun": "일운",
-    "returnToLesson": "일운을 포함하지 않는 장기 예제 읽기"
+    "returnToLesson": "짧은 전체 구간 예제 읽기"
   },
   "ja": {
     "title": "観測区間全体では何を確認できますか？",
     "scope": "前の表は二人の大運がともに確認できた時間だけを扱います。この表は区間全体の年運・月運・日運と、各自について確認できた大運を扱います。未確認の大運を不一致とは扱いません。",
     "ilun": "日運",
-    "returnToLesson": "日運を含まない長期間の例を読む"
+    "returnToLesson": "短い観測区間全体の例を読む"
   }
 });
