@@ -929,6 +929,38 @@ function conditionalShortTimingPath(solar,ilun){
  return {startUtc:solar.startUtc,endUtc:solar.endUtc,scope:'without-daeun',alternatives};
 }
 
+/** Only compare verified solar windows with each complete civil-clock Day Stem candidate.
+ * The long comparison supplies neither Daeun nor Ilun. */
+function conditionalLongSolarTimingPath(solar,ilun,prepared){
+ if(solar?.status!=='checked'||!solar.spans.length||ilun?.reason!=='span-too-long')return null;
+ const {reading,getCandidates}=prepared,agreement=reading.candidateAgreement?.signs;
+ if(reading.pillars?.day?.stem||agreement?.day.stem.value)return null;
+ const charts=getCandidates()??[];
+ if(!charts.length||!charts.every(candidate=>candidate.day?.stem&&positions.every(position=>axes.every(axis=>{
+  const known=agreement?.[position]?.[axis]?.value;
+  return !known||candidate[position]?.[axis]===known;
+ }))))return null;
+ const dayStems=[...new Set(charts.map(chart=>chart.day.stem))];
+ if(dayStems.length<2)return null;
+ const compact=role=>role?{id:role.id,label:role.label,stem:role.target.stem}:null;
+ const alternatives=[];
+ for(const dayStem of dayStems){
+  const assumed={pillars:{day:{stem:dayStem}}};
+  const spans=solar.spans.map(span=>{
+   const roles=Object.fromEntries(['seun','wolun'].map(level=>{
+    const [stem,branch]=span.pillars[level].split(' ');
+    const {visible,principal}=timingRoleTrace(assumed,{stem,branch});
+    return [level,{dayStem,visible:compact(visible),principal:compact(principal)}];
+   }));
+   return {...span,roles};
+  });
+  if(spans.some(r=>Object.values(r.roles).some(v=>!v.visible||!v.principal)))return null;
+  const path={startUtc:solar.startUtc,endUtc:solar.endUtc,spans};
+  alternatives.push({dayStem,spans,questions:Object.keys(LIFE_QUESTIONS).map(id=>occupiedLifeQuestionEvidence(path,id))});
+ }
+ return {startUtc:solar.startUtc,endUtc:solar.endUtc,scope:'solar-only',alternatives};
+}
+
 function alignDailyTimingPath(longer,ilun){
  if(!longer||longer.startUtc!==ilun.startUtc||longer.endUtc!==ilun.endUtc)return null;
  const daily=ilun.occupied.segments,spans=[];
@@ -1125,7 +1157,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
-  ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
+  ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
    ...occupiedLifeQuestionEvidence(jointPersonalPath??withoutDaeun??heldQuestions,id),
    branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
    ...(withoutDaeun||(heldQuestions&&!daeunPathBetween)?{scope:'without-daeun'}:{}),

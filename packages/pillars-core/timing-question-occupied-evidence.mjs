@@ -99,15 +99,16 @@ export function coexistingQuestionFactors(report,supportId,checkId){
 /** Compare one named question across complete alternatives on the same
  * Seun/Wolun/Ilun clock. Agreement on a factor is not agreement on its stem,
  * slot or rule, and the uncomputed Daeun is outside the comparison. */
-export function conditionalLifeQuestionAgreement(alternatives,id){
+export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-month-day'}={}){
  const lens=LIFE_QUESTIONS[id];
  if(!Object.hasOwn(LIFE_QUESTIONS,id)||alternatives.length<2||
     new Set(alternatives.map(x=>x.dayStem)).size!==alternatives.length)return null;
  const cases=alternatives.map(({dayStem,questions})=>({dayStem,report:questions.find(q=>q.id===id)}));
  const frame=cases[0].report?.spans;
  if(!frame?.length||cases.some(({report})=>report?.spans.length!==frame.length))return null;
- const scope=['seun','wolun','ilun'];
- const horizon=new Set(scope);
+ const levels=scope==='year-month'?['seun','wolun']:scope==='year-month-day'?['seun','wolun','ilun']:null;
+ if(!levels)return null;
+ const horizon=new Set(levels);
  const factors=[...new Set(Object.values(lens.leads))].map(id=>({id,lane:'relevant'}))
   .concat([...new Set(Object.values(lens.checks))].map(id=>({id,lane:'check'})));
  const result=factors.map(item=>({...item,allMs:0,someMs:0,noneMs:0,unresolvedMs:0,intervals:[]}));
@@ -131,5 +132,5 @@ export function conditionalLifeQuestionAgreement(alternatives,id){
    factor.intervals.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,status,byStem});
   }
  }
- return {id,scope,elapsedMs,factors:result};
+ return {id,scope:levels,elapsedMs,factors:result};
 }
