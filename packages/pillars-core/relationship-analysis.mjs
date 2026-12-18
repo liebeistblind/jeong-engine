@@ -1033,9 +1033,10 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
  const daily=solarIntervals.status==='checked'?relationshipDailyInterval(a,b,prepared):null;
  const jointDailyPeriodEvidence=daily?relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals,daily):null;
  const solarDailyPeriodEvidence=daily&&!jointDailyPeriodEvidence?relationshipSolarDailyEvidence(solarIntervals,daily):null;
- let singleDecadeDailyEvidence=null,singleDecadeSolarEvidence=null,staggeredDecadeSolarEvidence=null;
+ let singleDecadeDailyEvidence=null,singleDecadeSolarEvidence=null,staggeredDecadeSolarEvidence=null,staggeredDecadeDailyEvidence=null;
  const longSolar=solarIntervals.status==='checked'&&!daily&&solarIntervals.checkedMs>72*3600000;
- if((solarDailyPeriodEvidence||longSolar)&&layers.daeun){
+ const partialJointDaily=Boolean(jointDailyPeriodEvidence?.uncheckedMs>0);
+ if((solarDailyPeriodEvidence||longSolar||partialJointDaily)&&layers.daeun){
   const models=prepared.getDecades();
   const {cue:{axis,aPosition,bPosition,ruleId},cross}=prepared;
   const {startUtc,endUtc}=solarIntervals;
@@ -1044,16 +1045,21 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   if(Boolean(sides.a.length)!==Boolean(sides.b.length)){
    if(daily)singleDecadeDailyEvidence=partialRelationshipOverlap(solarAndDaily(solarIntervals,daily),sides,startUtc,endUtc);
    else singleDecadeSolarEvidence=partialRelationshipOverlap(solarIntervals.spans,sides,startUtc,endUtc,{includeDay:false});
-  }else if(longSolar&&sides.a.length&&sides.b.length){
+  }else if((longSolar||partialJointDaily)&&sides.a.length&&sides.b.length){
    // Each chart can enter independently: use exactly the covered spans, not
    // an all-period guarantee or a negative outside the decade windows.
    const coverage=['a','b'].map(person=>sides[person].reduce((sum,row)=>sum+row.to-row.from,0));
    if(coverage.some(ms=>ms<solarIntervals.checkedMs)){
-    const evidence=partialRelationshipOverlap(solarIntervals.spans,sides,startUtc,endUtc,{includeDay:false});
-    if(evidence)staggeredDecadeSolarEvidence={...evidence,scope:'staggered-decades-with-solar-periods'};
+    if(partialJointDaily){
+     const evidence=partialRelationshipOverlap(solarAndDaily(solarIntervals,daily),sides,startUtc,endUtc);
+     if(evidence)staggeredDecadeDailyEvidence={...evidence,scope:'staggered-decades-with-solar-and-daily-periods'};
+    }else{
+     const evidence=partialRelationshipOverlap(solarIntervals.spans,sides,startUtc,endUtc,{includeDay:false});
+     if(evidence)staggeredDecadeSolarEvidence={...evidence,scope:'staggered-decades-with-solar-periods'};
+    }
    }
   }
  }
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
-  jointDailyPeriodEvidence,solarDailyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+  jointDailyPeriodEvidence,solarDailyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
