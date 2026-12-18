@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { glossary, languages } from '../docs/timing-locale-catalog.mjs';
 
+import { relationshipScaleCopy } from '../packages/pillars-core/relationship-scale-copy.mjs';
+import { dateWindowShareCopy } from '../packages/pillars-core/date-window-share-copy.mjs';
+import { namingPartialWitnessCopy } from '../packages/pillars-core/naming-partial-witness-copy.mjs';
+
 assert.deepEqual(languages, ['en', 'ko', 'ja']);
 const html = await readFile(new URL('../docs/timing.html', import.meta.url), 'utf8');
 const choices = html.match(/<select id="timing-locale">([\s\S]*?)<\/select>/u)?.[1] ?? '';
@@ -31,3 +35,25 @@ for (const id of ['conditional-ilun-agreement', 'overlap-with-role-factors', 'fo
   const block = guide.split(marker)[1].split('</section>')[0];
   assert.deepEqual([...block.matchAll(/<template data-guide-copy="([^"]+)"/gu)].map(match => match[1]), ['ko', 'ja'], id);
 }
+
+// Cover each independently rendered breakdown as well as the Timing glossary.
+for (const [surface, catalog] of [
+  ['Relationship overlap', relationshipScaleCopy],
+  ['Date Selection window share', dateWindowShareCopy],
+  ['Naming pronunciation', namingPartialWitnessCopy],
+]) {
+  assert.deepEqual(Object.keys(catalog), languages, surface);
+  const keys = Object.keys(catalog.en).sort();
+  assert.ok(keys.length, surface);
+  for (const [locale, copy] of Object.entries(catalog)) {
+    assert.deepEqual(Object.keys(copy).sort(), keys, surface + ': ' + locale);
+    for (const key of keys) {
+      const context = surface + ': ' + locale + ': ' + key;
+      assert.ok(typeof copy[key] === 'string' && copy[key].trim(), context);
+      assert.deepEqual(params(copy[key]), params(catalog.en[key]), context);
+    }
+  }
+}
+const guideChoices = guide.match(/<select id="timing-guide-locale">([\s\S]*?)<\/select>/u)?.[1] ?? '';
+assert.deepEqual([...guideChoices.matchAll(/<option\b[^>]*\bvalue="([^"]+)"/gu)].map(match => match[1]), languages);
+console.log('Timing Guide, Relationship, Date Selection and Naming locale checks passed.');
