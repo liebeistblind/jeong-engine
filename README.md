@@ -12,16 +12,16 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/calculator.html"><img src="docs/readme-icons/calculator.svg" width="32" height="32" alt=""><br><strong>Four Pillars calculator</strong></a></p><p>Cast a chart using a Gregorian or Korean lunar birth date, with the selected clock and calendar conventions visible.</p></td>
-<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/timing.html"><img src="docs/readme-icons/timing.svg" width="32" height="32" alt=""><br><strong>Timing</strong></a></p><p>Compare two observation dates and see what changes, what remains in place, and what could not be checked.</p></td>
+<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/calculator.html"><img src="docs/readme-icons/calculator.svg" width="18" height="18" alt="" valign="middle"> <strong>Four Pillars calculator</strong></a><br>Cast a chart using a Gregorian or Korean lunar birth date, with the selected clock and calendar conventions visible.</td>
+<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/timing.html"><img src="docs/readme-icons/timing.svg" width="18" height="18" alt="" valign="middle"> <strong>Timing</strong></a><br>Compare two observation dates and see what changes, what remains in place, and what could not be checked.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/relationship.html"><img src="docs/readme-icons/relationship.svg" width="32" height="32" alt=""><br><strong>Relationship</strong></a></p><p>Compare two charts and explore how the evidence changes with the kind of relationship question you ask.</p></td>
-<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/date-selection.html"><img src="docs/readme-icons/calendar.svg" width="32" height="32" alt=""><br><strong>Date Selection</strong></a></p><p>Compare candidate dates while keeping practical availability separate from chart interpretation.</p></td>
+<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/relationship.html"><img src="docs/readme-icons/relationship.svg" width="18" height="18" alt="" valign="middle"> <strong>Relationship</strong></a><br>Compare two charts and explore how the evidence changes with the kind of relationship question you ask.</td>
+<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/date-selection.html"><img src="docs/readme-icons/calendar.svg" width="18" height="18" alt="" valign="middle"> <strong>Date Selection</strong></a><br>Compare candidate dates while keeping practical availability separate from chart interpretation.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/naming.html"><img src="docs/readme-icons/naming.svg" width="32" height="32" alt=""><br><strong>Naming</strong></a></p><p>Explore how a name&#x27;s sound or meaning is represented alongside a chart. This feature is experimental.</p></td>
-<td width="50%" valign="top"><p align="center"><a href="https://liebeistblind.github.io/jeong-engine/library.html"><img src="docs/readme-icons/library.svg" width="32" height="32" alt=""><br><strong>English theory and reading room</strong></a></p><p>Read the underlying concepts and worked examples in English, with source notes for further reading.</p></td>
+<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/naming.html"><img src="docs/readme-icons/naming.svg" width="18" height="18" alt="" valign="middle"> <strong>Naming</strong></a><br>Explore how a name&#x27;s sound or meaning is represented alongside a chart. This feature is experimental.</td>
+<td width="50%" valign="top"><a href="https://liebeistblind.github.io/jeong-engine/library.html"><img src="docs/readme-icons/library.svg" width="18" height="18" alt="" valign="middle"> <strong>English theory and reading room</strong></a><br>Read the underlying concepts and worked examples in English, with source notes for further reading.</td>
 </tr>
 </table>
 
