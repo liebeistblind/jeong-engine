@@ -83,3 +83,13 @@ test('a rule with different observed signs counts each occupied slice only once'
  assert.deepEqual(swap.signs,{first:['Jin','Sin'],second:['Jin']});
  assert.equal(compare(b,{...options,unavailableDates:[options.end]}).occupiedDateRuleDurations.ruleFamilies.some(x=>x.id===r.id),false);
 });
+
+test('guide can replay the overlap without trusting query-string chart inputs',async()=>{
+ const {workedDateExample}=await import('./worked-calendar-examples.mjs');
+ const key='date-selection-rule-across-signs';
+ const example=workedDateExample('?example='+key+'&birthTime=22:00');
+ assert.equal(example.birthTime,'10:10');
+ assert.equal(workedDateExample('?example='+key+'&example='+key),null);
+ const view=compare(example,{...example,zone:example.observationZone}).occupiedDateRuleDurations;
+ assert.deepEqual(view.ruleFamilies.find(r=>r.id==='half-combination'&&r.natal==='Ja').signs,{first:['Jin'],second:['Jin','Sin']});
+});

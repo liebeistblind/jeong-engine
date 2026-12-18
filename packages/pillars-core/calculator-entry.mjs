@@ -7546,9 +7546,9 @@ function renderDateWindowShares(fractions,pair){
 }
 
 const dateRuleFamilyCopy={
- en:{heading:'Compare the same rule with different signs',scope:'Different signs stay separate. When more than one sign supports this rule at the same moment, elapsed time counts once.',none:'No checked sign matched',matched:'Checked match time',upper:'Possible upper bound',unknown:'Window not checked'},
- ko:{heading:'같은 규칙이 다른 글자에 적용된 시간 비교',scope:'글자는 따로 표시합니다. 같은 시각에 여러 글자에서 같은 규칙이 확인돼도 시간은 한 번만 셉니다.',none:'확인한 글자 중 일치 없음',matched:'확인된 일치 시간',upper:'가능한 최대 시간',unknown:'일정 시간 미확인'},
- ja:{heading:'異なる干支に当てはまる同じ規則を比較',scope:'干支は別々に示します。同じ時間に複数の干支で規則が当てはまっても、その時間は一度だけ数えます。',none:'確認した干支に一致なし',matched:'確認できた一致時間',upper:'最大で一致し得る時間',unknown:'予定時間は未確認'},
+ en:{heading:'Compare the same rule with different signs',scope:'Different signs stay separate. When more than one sign supports this rule at the same moment, elapsed time counts once.',none:'No checked sign matched',matched:'Checked match time',upper:'Possible upper bound',unknown:'Window not checked',ready:'The fictional chart and two overnight Seoul bookings are loaded. Add the chart and compare March 6 with March 8.',lesson:'Walk through the two matched 23-hour windows'},
+ ko:{heading:'같은 규칙이 다른 글자에 적용된 시간 비교',scope:'글자는 따로 표시합니다. 같은 시각에 여러 글자에서 같은 규칙이 확인돼도 시간은 한 번만 셉니다.',none:'확인한 글자 중 일치 없음',matched:'확인된 일치 시간',upper:'가능한 최대 시간',unknown:'일정 시간 미확인',ready:'가상 명식과 서울의 두 야간 일정이 준비됐습니다. 명식을 추가하고 3월 6일과 8일을 비교하세요.',lesson:'두 일정의 23시간 일치 예제로 이동'},
+ ja:{heading:'異なる干支に当てはまる同じ規則を比較',scope:'干支は別々に示します。同じ時間に複数の干支で規則が当てはまっても、その時間は一度だけ数えます。',none:'確認した干支に一致なし',matched:'確認できた一致時間',upper:'最大で一致し得る時間',unknown:'予定時間は未確認',ready:'架空の命式とソウルの夜間予定が入力されています。命式を追加し、3月6日と8日を比較します。',lesson:'二つの予定で23時間一致する例を見る'},
 };
 function showDateRuleFamilyWindows(pair){
  const families=pair.occupiedDateRuleDurations?.ruleFamilies;
@@ -7575,6 +7575,7 @@ function showDateRuleFamilyWindows(pair){
   }
   section.append(list);panel.append(section);
  }
+ const lesson=node('a',copy.lesson,'theory-link');lesson.href='date-review-guide.html#occupied-rule-across-signs';panel.append(lesson);
  return panel;
 }
 
@@ -8149,8 +8150,9 @@ if(toolView==='date-selection'){
   const plan=dateReviewForm.elements;
   plan.start.value=example.start;plan.end.value=example.end;
   plan.time.value=example.time;plan.zone.value=example.observationZone??example.zone;
+  const ruleFamilyExample=example.lesson==='occupied-rule-across-signs';
   const partialWindowExample=example.lesson==='one-unresolved-booking-window';
-  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample);
+  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample);
   if(pairedShareExample){
    plan.windowEnd.value=example.windowEnd;plan.endDayOffset.value=String(example.endDayOffset);
    plan.position.value=example.position;get('date-position-options').open=true;
@@ -8165,7 +8167,7 @@ if(toolView==='date-selection'){
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
   let exampleLocale='en';
   try{exampleLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
-  const cue=node('p',pairedShareExample?pairedDateWindowShareCopy[exampleLocale][partialWindowExample?'partialReady':'ready']+' ':uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
+  const cue=node('p',ruleFamilyExample?dateRuleFamilyCopy[exampleLocale].ready+' ':pairedShareExample?pairedDateWindowShareCopy[exampleLocale][partialWindowExample?'partialReady':'ready']+' ':uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
    uncertainBirthDay?'Practice birth and dates are filled in, with the birth time explicitly unknown. Add the birth chart, then review the dates and compare the checked rules. ':
    seoulMinimum?'Seoul practice window loaded without a birth chart. Review candidate dates to see which possible interval meets 30 minutes. Neither clock is selected. ':
    repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
