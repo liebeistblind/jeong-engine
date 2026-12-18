@@ -1,45 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="248" viewBox="0 0 1120 248">
-  <title>Jeong Engine: Korean Saju</title>
-  <desc>A deep green field with terracotta accents and an abstract grid of four pillars. This is not a sample birth chart.</desc>
-  <defs>
-    <linearGradient id="paper" x2="1" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#1a2b23"/>
-      <stop offset="1" stop-color="#314f3f"/>
-    </linearGradient>
-    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
-      <circle cx="1" cy="1" r="1" fill="#f7f4eb" opacity=".13"/>
-    </pattern>
-    <clipPath id="edge"><rect x="0" y="0" width="1120" height="248" rx="14"/></clipPath>
-  </defs>
-  <g clip-path="url(#edge)">
-    <rect width="1120" height="248" fill="url(#paper)"/>
-    <rect x="602" width="518" height="248" fill="url(#dots)"/>
-    <g fill="none" stroke="#d8d0bf" opacity=".23">
-      <circle cx="899" cy="124" r="107"/>
-      <circle cx="899" cy="124" r="85"/>
-      <path d="M713 124h309M899 17v214M735 45h295M735 203h295"/>
-    </g>
-    <path d="M50 37h30m-30 0v30m1019 144h-26m26 0v-26" fill="none" stroke="#e4ba9f" stroke-width="2"/>
-    <g>
-      <rect x="84" y="53" width="47" height="47" rx="8" fill="#f7f4eb"/>
-      <path d="M111 63v20c0 6-3 9-8 9-4 0-7-2-8-4l3-3c1 1 3 2 5 2 2 0 3-1 3-4V63z" fill="#253b30"/>
-      <circle cx="118" cy="84" r="3.1" fill="#954529"/>
-    </g>
-    <text x="147" y="83" font-family="Georgia,serif" font-size="28" font-weight="700" fill="#f7f4eb">Jeong Engine</text>
-    <text x="84" y="153" font-family="Georgia,serif" font-size="62" fill="#f7f4eb">Korean Saju</text>
-    <text x="85" y="189" font-family="system-ui,Segoe UI,sans-serif" font-size="19" letter-spacing="2.8" fill="#e4ba9f">FOUR PILLARS, EXPLAINED</text>
-    <g stroke="#e4ba9f" stroke-opacity=".65" stroke-width="1.1">
-      <rect x="738" y="59" width="67" height="130" rx="7" fill="#263e33"/>
-      <rect x="814" y="59" width="67" height="130" rx="7" fill="#f7f4eb"/>
-      <rect x="890" y="59" width="67" height="130" rx="7" fill="#263e33"/>
-      <rect x="966" y="59" width="67" height="130" rx="7" fill="#384f40"/>
-      <path d="M738 124h67m9 0h67m9 0h67m9 0h67" fill="none"/>
-    </g>
-    <g fill="none" stroke-width="2.6" stroke-linecap="round">
-      <path stroke="#e4ba9f" d="M759 94h25m-12-12v23m-12 45h24m-24 9h24"/>
-      <path stroke="#954529" d="M835 101c7-17 17-18 25-3m-25 53h25m-25 8h25m-12-17v26"/>
-      <path stroke="#e4ba9f" d="M911 104l12-23 12 23m-16 51h17m-26 0h4"/>
-      <path stroke="#f7f4eb" d="M988 91h23m-19 9h14m-13 42 18 24m0-24-18 24"/>
-    </g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="316" viewBox="0 0 960 316" role="img" aria-labelledby="title desc">
+<title id="title">Korean Saju: an example Four Pillars chart</title>
+<desc id="desc">Practice chart for 1994-03-18 at 10:10 in Seoul. Year Gap Sul, Month Jeong Myo, Day Gye Myo, Hour Jeong Sa. Each pillar shows its stem above its branch.</desc>
+<rect width="960" height="316" rx="14" fill="#22382d"/>
+<text x="40" y="44" fill="#f3cbb1" font-family="system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="3">JEONG ENGINE</text>
+<text x="40" y="102" fill="#f7f4eb" font-family="Georgia, serif" font-size="63" font-weight="700">Korean Saju</text>
+<g text-anchor="end" font-family="system-ui, sans-serif">
+<text x="920" y="65" fill="#f3cbb1" font-size="27" font-weight="750" letter-spacing="1.6">EXAMPLE CHART</text>
+<text x="920" y="101" fill="#f7f4eb" font-size="30">1994-03-18 · 10:10 · Seoul</text>
+</g>
+<g>
+<rect x="40" y="122" width="208" height="145" rx="11" fill="#304a3c" stroke="#527561" stroke-width="2"/>
+<text x="144" y="160" text-anchor="middle" fill="#f3cbb1" font-family="system-ui, sans-serif" font-size="29" font-weight="750" letter-spacing="1.3">YEAR</text>
+<path d="M66 170h156m-156 48h156" stroke="#527561" stroke-width="1.5"/>
+<text x="144" y="207" text-anchor="middle" fill="#f7f4eb" font-family="Georgia, serif" font-size="39" font-weight="700">Gap</text>
+<text x="144" y="251" text-anchor="middle" fill="#f7f4eb" font-family="Georgia, serif" font-size="39">Sul</text>
+</g>
+<g>
+<rect x="264" y="122" width="208" height="145" rx="11" fill="#304a3c" stroke="#527561" stroke-width="2"/>
+<text x="368" y="160" text-anchor="middle" fill="#f3cbb1" font-family="system-ui, sans-serif" font-size="29" font-weight="750" letter-spacing="1.3">MONTH</text>
+<path d="M290 170h156m-156 48h156" stroke="#527561" stroke-width="1.5"/>
+<text x="368" y="207" text-anchor="middle" fill="#f7f4eb" font-family="Georgia, serif" font-size="39" font-weight="700">Jeong</text>
+<text x="368" y="251" text-anchor="middle" fill="#f7f4eb" font-family="Georgia, serif" font-size="39">Myo</text>
+</g>
+<g>
+<rect x="488" y="122" width="208" height="145" rx="11" fill="#f7f4eb" stroke="#e8bb9f" stroke-width="2"/>
+<text x="592" y="160" text-anchor="middle" fill="#913f28" font-family="system-ui, sans-serif" font-size="29" font-weight="750" letter-spacing="1.3">DAY</text>
+<path d="M514 170h156m-156 48h156" stroke="#e8bb9f" stroke-width="1.5"/>
+<text x="592" y="207" text-anchor="middle" fill="#253b30" font-family="Georgia, serif" font-size="39" font-weight="700">Gye</text>
+<text x="592" y="251" text-anchor="middle" fill="#253b30" font-family="Georgia, serif" font-size="39">Myo</text>
+</g>
+<g>
+<rect x="712" y="122" width="208" height="145" rx="11" fill="#304a3c" stroke="#527561" stroke-width="2"/>
+<text x="816" y="160" text-anchor="middle" fill="#f3cbb1" font-family="system-ui, sans-serif" font-size="29" font-weight="750" letter-spacing="1.3">HOUR</text>
+<path d="M738 170h156m-156 48h156" stroke="#527561" stroke-width="1.5"/>
+<text x="816" y="207" text-anchor="middle" fill="#f7f4eb" font-family="Georgia, serif" font-size="39" font-weight="700">Jeong</text>
+<text x="816" y="251" text-anchor="middle" fill="#f7f4eb" font-family="Georgia, serif" font-size="39">Sa</text>
+</g>
+<text x="40" y="301" fill="#f7f4eb" font-family="system-ui, sans-serif" font-size="25">Stem above · Branch below</text>
+<text x="920" y="301" text-anchor="end" fill="#f3cbb1" font-family="system-ui, sans-serif" font-size="25">The Four Pillars</text>
 </svg>
