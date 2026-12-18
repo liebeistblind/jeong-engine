@@ -241,7 +241,7 @@ function renderNamingPickers(lang=activeNamingLanguage(),root=form){
   choice.textContent=meaningExampleCopy[lang]?.[index]??(index?meaningExamples[index-1][1]+' ('+meaningExamples[index-1][0]+')':'Choose an example');
  }
 }
-document.addEventListener('jeong:site-language',()=>renderNamingPickers());
+document.addEventListener('jeong:site-language',()=>{ renderNamingPickers();renderNamingPhoneticHints(activeNamingLanguage()); });
 function action(text){const button=el('button',text);button.type='button';return button;}
 function details(text){
  const node=el('details');node.className='tg-trace';node.append(el('summary',text));return node;
@@ -257,7 +257,7 @@ function renderNamingPhoneticHints(locale){
 for(const [key,title] of [['given','Given name'],['family','family name'],['additional','additional name']]){
  const part=el('fieldset');part.className='naming-part';part.append(el('legend',title[0].toUpperCase()+title.slice(1)));
  const advanced=details('Enter phonetics or compare pronunciations');
- const format=el('p');format.id=key+'-sound-format';format.dataset.namingPhoneticFormat='';
+ const format=el('p');format.id=key+'-sound-format';format.dataset.namingPhoneticFormat='';format.translate=false;
  advanced.append(format);
  const meaningFields=details('Add a meaning (optional)');
  const meaningHint=el('small','Use a starting example or write your own. This uses your association, not a claim about the name’s origin.');

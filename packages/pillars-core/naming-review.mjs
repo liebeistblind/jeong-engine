@@ -26,10 +26,14 @@ export function reviewDeclaredOnset(raw){
  if(raw==null)return {status:'unrecorded',phase:null};
  if(typeof raw!=='string')throw TypeError('Supply one IPA onset or leave it unrecorded.');
  if(raw==='')return {status:'no-consonant-onset',symbol:null,phase:null};
- const symbol=raw.normalize('NFC').trim();
- if(!symbol)return {status:'unrecorded',phase:null};
+ const entered=raw.normalize('NFC').trim();
+ if(!entered)return {status:'unrecorded',phase:null};
+ // A single declared consonant may be written in ordinary IPA delimiters.
+ // Do not parse a transcription, a consonant cluster, or a nested wrapper.
+ const wrapped=/^\/([^/\[\]\s]+)\/$|^\[([^/\[\]\s]+)\]$/u.exec(entered);
+ const symbol=wrapped?.[1]??wrapped?.[2]??entered;
  const row=byOnset.get(symbol);
- return row?{status:'classified',symbol,...row}:{status:'outside-profile',symbol,phase:null};
+ return row?{status:'classified',symbol,...row}:{status:'outside-profile',symbol:entered,phase:null};
 }
 
 export function namingPhaseRelation(from,to){

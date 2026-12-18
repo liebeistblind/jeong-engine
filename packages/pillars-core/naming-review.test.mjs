@@ -12,6 +12,20 @@ test('Declared pronunciation, not English spelling, selects the deliberately lim
  assert.throws(()=>reviewDeclaredOnset({letter:'m'}),/IPA onset/);
 });
 
+test('IPA delimiters on one declared onset do not turn a complete transcription into a guess',()=>{
+ const full=['/sk/','[skaɪ]','/m]','[[m]]','/∅/','[?]','/m n/','//m//'];
+ for(const {symbols} of supportedNamingOnsets())for(const sound of symbols){
+  assert.deepEqual(reviewDeclaredOnset('/'+sound+'/'),reviewDeclaredOnset(sound));
+  assert.deepEqual(reviewDeclaredOnset('['+sound+']'),reviewDeclaredOnset(sound));
+ }
+ for(const symbol of full)assert.deepEqual(reviewDeclaredOnset(symbol),{status:'outside-profile',symbol,phase:null});
+ const bare=reviewNamingParts([{kind:'given',onsets:parseDeclaredOnsetList('m n')}]);
+ const wrapped=reviewNamingParts([{kind:'given',onsets:parseDeclaredOnsetList('/m/，[n]')}]);
+ assert.deepEqual(wrapped,bare);
+ const unknown=reviewNamingParts([{kind:'given',onsets:parseDeclaredOnsetList('/m/ [skaɪ] /n/')}]);
+ assert.deepEqual(unknown.sounds.adjacent.map(x=>x.relation),['unresolved','unresolved']);
+});
+
 test('The same written-example label may have two explicitly different pronunciation inputs',()=>{
  const a=reviewNamingParts([{kind:'given',label:'Synthetic example',onsets:['k','m']}]);
  const b=reviewNamingParts([{kind:'given',label:'Synthetic example',onsets:['s','m']}]);
