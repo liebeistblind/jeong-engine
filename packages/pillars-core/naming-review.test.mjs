@@ -26,6 +26,23 @@ test('IPA delimiters on one declared onset do not turn a complete transcription 
  assert.deepEqual(unknown.sounds.adjacent.map(x=>x.relation),['unresolved','unresolved']);
 });
 
+test('Both pronunciations keep whole or unfinished IPA transcriptions as one unresolved declaration',()=>{
+ for(const text of ['[a m n a]','/k m n s/','[a, m\uFF0Cn a]','[[m n] a]','/k m n','[a m n']){
+  const onsets=parseDeclaredOnsetList(text);
+  assert.deepEqual(onsets,[text]);
+  const review=reviewNamingParts([{kind:'given',onsets}]);
+  assert.equal(review.sounds.entries[0].status,'outside-profile');
+  assert.deepEqual(review.sounds.adjacent,[]);
+ }
+ const alternates=compareNamingPronunciations([{kind:'given'}],[
+  [parseDeclaredOnsetList('/k/ ， [m] /s/')],
+  [parseDeclaredOnsetList('/k/ [a m n a] /s/')],
+ ]);
+ assert.deepEqual(alternates.variants[0].adjacent.map(edge=>edge.relation),['forward-restraint','forward-generation']);
+ assert.deepEqual(alternates.variants[1].adjacent.map(edge=>edge.relation),['unresolved','unresolved']);
+ assert.deepEqual(parseDeclaredOnsetList('/k/，[m], ∅, ?, [ m ], [m]extra'),['/k/','[m]','',null,'[ m ]','[m]extra']);
+});
+
 test('The same written-example label may have two explicitly different pronunciation inputs',()=>{
  const a=reviewNamingParts([{kind:'given',label:'Synthetic example',onsets:['k','m']}]);
  const b=reviewNamingParts([{kind:'given',label:'Synthetic example',onsets:['s','m']}]);

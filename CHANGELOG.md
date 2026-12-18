@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.200.0 - Keep IPA transcriptions from creating extra naming sounds
+
+- In both pronunciation fields, treat a delimited transcription as one declaration even if it contains spaces or commas. Classify it only if it declares a supported single consonant.
+- A transcription or unfinished wrapper leaves a gap in sound evidence. Do not classify its internal sounds or infer a link across the gap.
+
 ## 0.199.0 - Inspect current Daeun possibilities without assuming a birth time
 
 - Add an optional current-period check for a chart without an exact birth time when a direction or the traditional direction input is supplied.

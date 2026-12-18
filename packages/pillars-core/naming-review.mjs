@@ -19,7 +19,29 @@ export function supportedNamingOnsets(){
 /** Repeated separators are formatting, not syllables. Only explicit marks represent missing sounds. */
 export function parseDeclaredOnsetList(value=''){
  if(typeof value!=='string')throw TypeError('Use text for a list of declared onsets.');
- return value.split(/[\s,\uFF0C]+/u).filter(Boolean).map(x=>x==='?'?null:x==='\u2205'?'':x);
+ const separator=/[\s,\uFF0C]/u;
+ const tokens=[];
+ for(let i=0;i<value.length;){
+  if(separator.test(value[i])){i++;continue;}
+  const start=i, opener=value[i++];
+  // Only separators outside an IPA wrapper split declarations. An unfinished
+  // wrapper consumes the rest of the field instead of leaking known sounds.
+  if(opener==='/'){
+   const end=value.indexOf('/',i);
+   i=end<0?value.length:end+1;
+  }else if(opener==='['){
+   for(let depth=1;i<value.length&&depth;){
+    const next=value[i++];
+    if(next==='[')depth++;
+    else if(next===']')depth--;
+   }
+  }
+  // Keep attached junk in the same token, so malformed notation stays unknown.
+  while(i<value.length&&!separator.test(value[i]))i++;
+  const token=value.slice(start,i);
+  tokens.push(token==='?'?null:token==='\u2205'?'':token);
+ }
+ return tokens;
 }
 /** Only classifies one caller-declared onset. It never guesses a sound from spelling. */
 export function reviewDeclaredOnset(raw){
