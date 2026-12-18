@@ -8559,6 +8559,34 @@ const currentDaeunOptionsCopy={
   row:(month,direction)=>month+'の月柱・'+direction+'：',none:'照合できる出生時刻がありません。',failed:'大運の候補を計算できませんでした。',
   optionsGuide:'出生時刻が不明な場合の大運の調べ方',beforeBirth:'出生前',beforeFirst:'最初の大運が始まる前',afterCoverage:'計算範囲外'},
 };
+const currentDaeunWindowCopy={
+ en:{title:'See possible dates for this period',labels:{earliest:'Earliest start',latest:'Latest start',only:'One modeled date pair'},to:' to ',
+  scope:'Each date pair comes from one possible birth time. The second date marks when the period stops applying. These are limits, not confirmed dates.'},
+ ko:{title:'이 대운의 시작·종료일 범위 보기',labels:{earliest:'가장 이른 시작',latest:'가장 늦은 시작',only:'계산된 시작·종료일'},to:' ~ ',
+  scope:'한 줄의 시작일과 종료일은 같은 출생 시각을 가정해 계산했습니다. 종료 시각부터는 해당 대운이 적용되지 않습니다. 실제 대운 날짜가 확정된 것은 아닙니다.'},
+ ja:{title:'この大運の開始・終了日の範囲を見る',labels:{earliest:'最も早い開始',latest:'最も遅い開始',only:'計算上の開始・終了日'},to:' ～ ',
+  scope:'各行の開始日と終了日は、同じ出生時刻を仮定して計算しています。終了時刻以降はその大運に含まれません。実際の日付を確定するものではありません。'},
+};
+function currentDaeunWindowDetails({earliest,latest},zone){
+ const detail=node('details',null,'tg-trace');detail.dataset.currentDaeunWindows='';
+ const copy=(tag,fn)=>dateWindowText(tag,l=>fn(currentDaeunWindowCopy[l],l));
+ detail.append(copy('summary',t=>t.title));
+ const pairs=earliest.startUtc===latest.startUtc?[['only',earliest]]:[['earliest',earliest],['latest',latest]];
+ const stamp=(utc,edge)=>{
+  const time=copy('time',(_,lang)=>new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[lang],{
+   timeZone:zone,year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset',
+  }).format(new Date(utc)));
+  time.dateTime=utc;time.dataset.daeunBoundary=edge;
+  return time;
+ };
+ for(const [kind,{startUtc,endExclusiveUtc}] of pairs){
+  const row=node('p');row.dataset.currentDaeunWindowPair=kind;
+  row.append(copy('strong',t=>t.labels[kind]+': '),stamp(startUtc,'start'),copy('span',t=>t.to),stamp(endExclusiveUtc,'end'));
+  detail.append(row);
+ }
+ const zoneLabel=copy('p',t=>t.scope);zoneLabel.classList.add('marker-lens');detail.append(zoneLabel);
+ return detail;
+}
 function currentDaeunDisclosure(periods,birth){
  if(birth?.birthTime||!['birth-month-unresolved','birth-time-required'].includes(periods.daeun.status))return null;
  if(!['forward','reverse'].includes(birth?.daeunDirection)&&!['male','female'].includes(birth?.daeunSex))return null;
@@ -8578,8 +8606,10 @@ function currentDaeunDisclosure(periods,birth){
    const list=node('ul');
    const key={'before-birth':'beforeBirth','before-first':'beforeFirst','after-coverage':'afterCoverage'};
    for(const option of checked.options){
-    const row=word('li',(t,l)=>t.row(untimedPillarText(option.month,l),daeunCalendarCopy[l][option.direction])+
-     (option.pillar?daeunCalendarCopy[l].option(option.order,untimedPillarText(option.pillar,l)):t[key[option.status]]));
+    const row=node('li');
+    row.append(word('span',(t,l)=>t.row(untimedPillarText(option.month,l),daeunCalendarCopy[l][option.direction])+
+     (option.pillar?daeunCalendarCopy[l].option(option.order,untimedPillarText(option.pillar,l)):t[key[option.status]])));
+    if(option.windowLimits)row.append(currentDaeunWindowDetails(option.windowLimits,periods.zone));
     row.dataset.currentDaeunOption=option.status;row.dataset.month=option.month;row.dataset.direction=option.direction;
     if(option.pillar)row.dataset.pillar=option.pillar;list.append(row);
    }

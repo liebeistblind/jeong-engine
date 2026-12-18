@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.201.0 - Show possible dates for an unresolved current Daeun
+
+- When the birth time is unknown, an active candidate can show its earliest and latest compatible start, each paired with the corresponding end.
+- Keep different birth month and direction results separate. The displayed range does not confirm a birth time, a period or an exact start date.
+
 ## 0.200.0 - Keep IPA transcriptions from creating extra naming sounds
 
 - In both pronunciation fields, treat a delimited transcription as one declaration even if it contains spaces or commas. Classify it only if it declares a supported single consonant.

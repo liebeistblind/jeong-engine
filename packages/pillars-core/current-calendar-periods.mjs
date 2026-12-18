@@ -1,4 +1,4 @@
-import {civilClockAt, compareDaeunObservationPossibilities, daeunObservationPossibilities, daeunPeriodAtAge, ilunPillarAtInstant, solarTimingAtInstant} from './index.mjs';
+import {civilClockAt, daeunObservationPossibilities, daeunPeriodAtAge, ilunPillarAtInstant, solarTimingAtInstant} from './index.mjs';
 import {DAEUN_ELAPSED_YEAR_MS, modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 
 const FIRST_CIVIL_DATE='1901-01-01';
@@ -36,16 +36,11 @@ export function currentDaeunOptions(birth,periods){
  if(birth?.birthTime||!['birth-month-unresolved','birth-time-required'].includes(periods?.daeun?.status))return null;
  const utc=periods.observationUtc;
  const manual=['forward','reverse'].includes(birth?.daeunDirection)?birth.daeunDirection:null;
- if(manual){
-  const checked=daeunObservationPossibilities(birth,utc,manual);
-  if(!checked)return null;
-  return {status:checked.status,observationUtc:utc,options:checked.options.map(({month,status,order,pillar})=>
-   ({month,direction:manual,status,order,pillar}))};
- }
- if(!['male','female'].includes(birth?.daeunSex))return null;
- const checked=compareDaeunObservationPossibilities(birth,utc,utc,'birth-rule');
+ if(!manual&&!['male','female'].includes(birth?.daeunSex))return null;
+ const checked=daeunObservationPossibilities(birth,utc,manual??'birth-rule');
  if(!checked)return null;
- return {status:checked.status,observationUtc:utc,options:checked.options.map(({month,direction,first})=>({month,direction,...first}))};
+ return {status:checked.status,observationUtc:utc,options:checked.options.map(row=>
+  ({...row,direction:manual??row.direction}))};
 }
 
 /**

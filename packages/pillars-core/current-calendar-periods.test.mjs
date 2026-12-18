@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chart, ilunPillarAtInstant, solarTerms} from './index.mjs';
+import {chart, daeunObservationPossibilities, ilunPillarAtInstant, solarTerms} from './index.mjs';
 import {DAEUN_ELAPSED_YEAR_MS, modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {currentCalendarPeriods,currentDaeunOptions} from './current-calendar-periods.mjs';
 
@@ -106,6 +106,27 @@ test('an optional current Daeun review keeps all viable conditions separate from
  assert.ok(manualResult.options.every(row=>row.direction==='forward'));
  assert.equal(currentDaeunOptions({...birth,daeunSex:''},checked),null);
  assert.equal(currentDaeunOptions({...birth,birthTime:'10:10'},checked),null);
+});
+
+test('Current Daeun bounds preserve paired dates for each birth-rule branch without confirming an age',()=>{
+ const birth={birthDate:'2024-02-04',birthTime:'',zone:'Asia/Seoul',daeunSex:'male'};
+ const at=Date.parse('2034-01-01T12:00:00Z');
+ const periods=currentCalendarPeriods(chart(birth),at);
+ const {options}=currentDaeunOptions(birth,periods);
+ assert.deepEqual(periods.daeun,{status:'birth-month-unresolved',pillar:null});
+ assert.equal(options[1].windowLimits,null);
+ for(const row of [options[0],options[2]]){
+  const manual=daeunObservationPossibilities(birth,periods.observationUtc,row.direction);
+  const same=manual.options.find(x=>x.month===row.month&&x.pillar===row.pillar&&x.order===row.order);
+  assert.deepEqual(row.windowLimits,same.windowLimits);
+  const {earliest,latest}=row.windowLimits;
+  assert.ok(earliest.startUtc<latest.startUtc);
+  for(const {startUtc,endExclusiveUtc} of [earliest,latest]){
+   assert.ok(Date.parse(startUtc)<=at&&Date.parse(endExclusiveUtc)>at);
+   assert.ok(Math.abs(Date.parse(endExclusiveUtc)-Date.parse(startUtc)-10*DAEUN_ELAPSED_YEAR_MS)<=1);
+  }
+ }
+ assert.throws(()=>daeunObservationPossibilities({...birth,daeunSex:''},periods.observationUtc,'birth-rule'),/traditional Daeun rule input/);
 });
 
 test('a selected traditional sex changes the Daeun without changing current calendar pillars',()=>{

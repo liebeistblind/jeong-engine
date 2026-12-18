@@ -43,7 +43,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.200.0';
+export const CORE_VERSION='0.201.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -558,16 +558,20 @@ function walkDaeunBirthMinutes({birthDate,zone,at},directions,read,secondAt=null
 
 /** Enumerate distinct outcomes at one observation; never assign a birth time or exact age. */
 export function daeunObservationPossibilities(birth,observationUtc,direction){
- if(!['forward','reverse'].includes(direction))fail('Choose one Daeun direction.');
+ const sexRule=direction==='birth-rule'?birth?.daeunSex:'';
+ if(direction==='birth-rule'&&!['male','female'].includes(sexRule))fail('Choose the explicit traditional Daeun rule input.');
+ if(!['forward','reverse','birth-rule'].includes(direction))fail('Choose one Daeun direction.');
  const input=unknownDaeunObservation(birth,observationUtc);
  if(!input)return null;
  const rows=new Map();
- const occurrences=walkDaeunBirthMinutes(input,[direction],(month,values,birthUtc)=>{
-  const {modeled,status,order,pillar}=values[direction];
-  const key=[month,status,order,pillar].join('|');
+ const occurrences=walkDaeunBirthMinutes(input,[direction],(month,values,birthUtc,anchor)=>{
+  const actualDirection=anchor.derived??direction;
+  const {modeled,status,order,pillar}=values[actualDirection];
+  const key=[month,actualDirection,status,order,pillar].join('|');
   let row=rows.get(key);
   if(!row){
-   row={month,status,order,pillar,windowLimits:null};rows.set(key,row);
+   row={month,status,order,pillar,windowLimits:null,...(sexRule?{direction:actualDirection}:{})};
+   rows.set(key,row);
   }
   const window=modeledDaeunCalendarWindow(modeled,birthUtc);
   if(window){
@@ -577,9 +581,10 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
    if(pair.startUtc<limits.earliest.startUtc)limits.earliest=pair;
    if(pair.startUtc>limits.latest.startUtc)limits.latest=pair;
   }
- });
+ },null,sexRule);
  const rank=['before-birth','before-first','active','after-coverage'];
- const options=[...rows.values()].sort((a,b)=>rank.indexOf(a.status)-rank.indexOf(b.status)||
+ const options=[...rows.values()];
+ if(!sexRule)options.sort((a,b)=>rank.indexOf(a.status)-rank.indexOf(b.status)||
   (a.order??0)-(b.order??0)||a.month.localeCompare(b.month));
  return {profile:DAEUN_PROFILE,direction,observationUtc,occurrences,options,
   status:options.length===0?'no-supported-clock':options.length===1?'same-modeled-outcome':'multiple-modeled-outcomes'};
