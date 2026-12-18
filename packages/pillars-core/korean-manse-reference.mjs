@@ -23,12 +23,14 @@ export const regionalBirthClockCopy=Object.freeze({
  ja:{hint:'韓国での出生には韓国の万歳暦（東経127.5度、日柱の切り替えは23:00）を既定で適用します。',recorded:'韓国の万歳暦の補正を使わず、記録時刻を使用'},
 });
 
-export function mountRegionalBirthClock(form,{id,advanced,locale}){
+export function mountRegionalBirthClock(form,{id,advanced,locale,hintHost=null}){
  const zone=form.elements.zone;
  const make=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
  const noteAnchor=zone.closest('label'),existing=noteAnchor.querySelector(':scope > small');
- const hint=make(existing?'span':'small');hint.id=id+'-help';
- if(existing){hint.className='regional-birth-hint';existing.append(hint);}else noteAnchor.append(hint);
+ const hint=make(hintHost?'small':existing?'span':'small');hint.id=id+'-help';
+ if(hintHost){hint.className='birth-setting-note';hintHost.append(hint);}
+ else if(existing){hint.className='regional-birth-hint';existing.append(hint);}
+ else noteAnchor.append(hint);
  const row=make('label'),pick=make('input'),text=make('span');
  row.className='regional-recorded-clock';pick.type='checkbox';pick.id=id;pick.name='recordedBirthClock';
  row.append(pick,' ',text);advanced.append(row);

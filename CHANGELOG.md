@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.211.0
+
+- Keep the birth fields in place while changing calendar, clock and other options. Put conditional help and advanced controls below the shared input grid.
+- Use a fine underline for the selected period.
+- Surface actual daily matches, relationship temperature, date availability and the evidence used in name analysis at the start of their results.
+
 ## 0.210.0
 
 - Keep the selected language on first load when translations are slow or unavailable. Offer a retry in that language rather than displaying English.

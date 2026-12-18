@@ -85,9 +85,24 @@ const variants=[
  ['timing','timing.html',async p=>{
   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
   await p.locator('#ilun-options > summary').click();
-  await p.locator('[name=ilunDate]').fill('2027-02-07');
-  await p.locator('#chart-form button[type=submit]').click();
-  assert.match(await p.locator('#ilun-activation').innerText(), /1 \/ 8 checks active/u);
+  const submit=p.locator('#chart-form button[type=submit]');
+  const date=p.locator('[name=ilunDate]');
+  const score=p.locator('#ilun-activation');
+  const evidence=score.locator('[data-daily-evidence-examples] > li');
+  for(const [day,firstLinks] of [
+   ['2024-02-01',['six-break','punishment-pair']],
+   ['2024-02-04',['six-harmony']],
+  ]){
+   await date.fill(day);await submit.click();
+   assert.match(await score.innerText(), /3 \/ 8 checks active/u);
+   assert.deepEqual(await evidence.first().locator('a').evaluateAll(els=>els.map(a=>a.hash.slice(1))),firstLinks);
+  }
+  await date.fill('2027-02-07');await submit.click();
+  assert.match(await score.innerText(), /1 \/ 8 checks active/u);
+  assert.equal(await evidence.count(),1);
+  assert.ok(await evidence.first().isVisible(),'daily evidence should not require an extra click');
+  assert.match(await evidence.first().locator('a').getAttribute('href'),/^natal-interactions\.html#.+$/u);
+
   const f=p.locator('#layered-timing-form');
   await f.locator('[name=date]').fill('2027-02-07');await f.locator('[name=time]').fill('21:00');
   await f.locator('[name=direction]').selectOption('skip');await f.locator('button[type=submit]').click();
@@ -103,6 +118,10 @@ const variants=[
   if(!await relationshipEvidence.evaluate(x=>x.open))await relationshipEvidence.locator(':scope > summary').click();
   assert.ok(await p.locator('#relationship-temperature-result').isVisible());
   assert.ok(await p.locator('#relationship-results').innerText());
+  const reading=p.locator('#relationship-reading');
+  assert.ok(await reading.locator(':scope > [data-relationship-first-look]:first-child').isVisible());
+  assert.ok(await reading.locator(':scope > [data-relationship-overview-temperature]:nth-child(2)').isVisible());
+
  }],
  ['date-selection','date-selection.html?example=date-selection-day-window-shares',async p=>{
   await p.locator('#chart-form button[type=submit]').click();const f=p.locator('#date-review-form');
@@ -115,6 +134,8 @@ const variants=[
   await p.locator('#chart-form button[type=submit]').click();
   await p.locator('#date-review-form button[type=submit]').click();
   assert.match(await p.locator('#date-review-results').innerText(), /The clock labels look 420 minutes apart/u);
+  assert.match(await p.locator('[data-date-review-first-look]').innerText(), /pass the scheduling checks/u);
+
  }],
  ['naming','naming.html',async p=>{
   const birth=p.locator('#naming-birth-form');await birth.locator('[name=date]').fill('1988-07-01');
@@ -124,6 +145,9 @@ const variants=[
   for(const [key,value] of [['given-name','Soma'],['given-sounds','s m'],['given-other','h m']])await f.locator('[name='+key+']').fill(value);
   await f.getByRole('button',{name:'Compare sound and meaning'}).click();
   assert.ok(await p.locator('#naming-result').innerText());
+  assert.ok(await p.locator('#naming-result [data-naming-first-look]:first-child').isVisible());
+  assert.match(await p.locator('#naming-result [data-naming-first-look] + p').innerText(),/2 first sounds and 0 chosen meanings/u);
+
  }],
 ];
 async function renderedEnglish(p){
@@ -170,6 +194,39 @@ try{
    await retry.click();
    await settled(p,lang);
    assert.ok(await p.locator('main').isVisible(),lang+' retry did not restore translated page');
+  }finally{await ctx.close();}
+ }
+ for(const width of [320,640,1024,1537])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const page=await ctx.newPage();await page.goto(base+'/calculator.html');await settled(page,lang);
+   const controls=page.locator('.birth-core-fields :is(#birth-calendar,#birth-date,#birth-time,#birth-time-zone,#daeun-sex,select[name=dayRule])');
+   assert.equal(await controls.count(),6);
+   const dimensions=()=>controls.evaluateAll(rows=>rows.map(e=>{
+    const r=e.getBoundingClientRect(),base=e.closest('.birth-core-fields').getBoundingClientRect();
+    return [r.x-base.x,r.y-base.y,r.width,r.height];
+   }));
+   const original=await dimensions();
+   const rowSizes=Object.values(Object.groupBy(original,box=>box[1])).map(row=>row.length);
+   const expected={320:[1,1,1,1,1,1],640:[2,2,2],1024:[3,3],1537:[6]}[width];
+   assert.deepEqual(rowSizes,expected,width+' '+lang+' birth inputs do not align '+JSON.stringify(original));
+   await page.locator('#birth-calendar').selectOption('korean-lunar');
+   await page.locator('#birth-lunar-leap').check();
+   await page.locator('#birth-time-zone').selectOption('America/New_York');
+   await page.locator('#daeun-sex').selectOption('female');
+   await page.locator('#chart-form select[name=dayRule]').selectOption('midnight');
+   await page.locator('#birth-time-unknown').check();
+   await page.locator('#birth-longitude-options > summary').click();
+   await page.locator('#daeun-options > summary').click();
+   assert.deepEqual(await dimensions(),original,width+' '+lang+' optional settings shifted the basic fields');
+   const spill=await page.evaluate(()=>[...document.querySelectorAll('main *')].flatMap(e=>{
+    const r=e.getBoundingClientRect();
+    return e.checkVisibility()&&!e.closest('[data-fortune-table],.natal-table-wrap,.calendar-fortune-strip')&&r.right>innerWidth+1?
+     [[e.tagName,e.id,String(e.className).slice(0,70),r.right,e.textContent.trim().slice(0,45)]]:[];
+   }).slice(0,12));
+   assert.deepEqual(spill,[],width+' '+lang+' open birth options extend beyond the viewport');
+   await assertLanguage(page,lang,'calculator.html');
   }finally{await ctx.close();}
  }
  for(const width of [320,1280]){

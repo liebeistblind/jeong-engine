@@ -2237,6 +2237,28 @@ function renderDailySignal(signal,slot){
   if(otherOnly)parts.push(otherOnly+' with other structural matches only');
   const line=node('p','Among the confirmed matched locations: '+parts.join('; ')+'. A location with both still counts once.','marker-lens');
   line.dataset.dailyCueFootprint='true';card.append(line);
+  const supported=signal.checks.filter(row=>row.status==='active');
+  const examples=node('ul',null,'daily-evidence-examples');examples.dataset.dailyEvidenceExamples='true';
+  const labels={
+   en:{stem:' stem',branch:' branch',start:'Start with the matches',natal:'Birth chart',observed:'Day'},
+   ko:{stem:' 천간',branch:' 지지',start:'어디에서 맞물렸나요?',natal:'원국',observed:'일진'},
+   ja:{stem:'の天干',branch:'の地支',start:'一致した箇所',natal:'命式',observed:'日運'},
+  };
+  const exampleTitle=dateWindowText('h4',l=>labels[l].start,'daily-evidence-title');
+  for(const row of supported.slice(0,2)){
+   const item=node('li');item.dataset.dailyEvidencePosition=row.position;item.dataset.dailyEvidenceAxis=row.axis;
+   const marker=dateWindowText('strong',l=>chartPositionName(row.position,l)+labels[l][row.axis]+': ');
+   const pair=dateWindowText('span',l=>labels[l].natal+' '+contextDecadeSign(row.natal,row.axis,l)+
+    ' / '+labels[l].observed+' '+contextDecadeSign(row.observed,row.axis,l)+' · ');
+   item.append(marker,pair);
+   row.matches.forEach((match,i)=>{
+    if(i)item.append(', ');
+    const link=dateWindowText('a',l=>l==='en'?match.label:(chartRelationNames[match.id]??contextualPairNames[match.id])?.[l==='ko'?0:1]??match.label,'theory-link');
+    link.href='natal-interactions.html#'+match.id;item.append(link);
+   });
+   examples.append(item);
+  }
+  card.append(exampleTitle,examples);
  }
  const lesson=node('a','See how two days can have the same score','theory-link');
  lesson.href='ilun.html#activation-score';
@@ -5249,7 +5271,7 @@ analysisForm.addEventListener('submit',event=>{
 const toolView=document.body.dataset.toolView??'calendar';
 let birthClockLocale='en';
 try{birthClockLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
-const primaryBirthClock=mountRegionalBirthClock(form,{id:'recorded-birth-clock',advanced:get('birth-longitude-options'),locale:birthClockLocale});
+const primaryBirthClock=mountRegionalBirthClock(form,{id:'recorded-birth-clock',advanced:get('birth-longitude-options'),locale:birthClockLocale,hintHost:get('birth-setting-notes')});
 const birthClockSelector=get('timing-locale');
 birthClockSelector?.addEventListener('change',()=>{
  primaryBirthClock.localize(birthClockSelector.value);
@@ -6127,12 +6149,13 @@ function showRelationshipReading(view,temperature,births){
  const block=node('section',null,'relationship-reading');block.id='relationship-reading';
  const {examples,scope,context,contextPrompt,connection}=view;
  const both=examples.warmth&&examples.adjustment;
- const title=both?'Read the connection and the friction together':examples.warmth?'Start with what can work together':
-  examples.adjustment?'Start with what may need coordination':scope.withheld?'Some parts of this comparison are still open':'No lead pattern in the checks made';
- block.append(node('h2',title),node('p',connection==='same-axis'?'The two examples come from the same pair of branches or stems. One does not cancel the other.':
+ const firstLook=dateWindowText('h2',l=>({en:'Relationship at a glance',ko:'한눈에 보는 궁합',ja:'相性の概要'})[l]);
+ firstLook.dataset.relationshipFirstLook='';
+ block.append(firstLook);
+ const why=node('p',connection==='same-axis'?'The two examples come from the same pair of branches or stems. One does not cancel the other.':
   connection==='same-position-pair'?'The same two pillars suggest different questions in their stems and branches.':
   both?'The two examples come from different chart positions. Keep those situations separate.':
-  'Use this as a way to think about the relationship, not as a description of either person.'));
+  'Use this as a way to think about the relationship, not as a description of either person.');
  const labels={mixed:'Mixed cues', 'warm-cues':'Warmth cues', 'adjustment-cues':'Adjustment cues',
   quiet:'No supported cues',unresolved:'Still open'};
  const tone=node('p',null,'marker-lens');
@@ -6140,7 +6163,7 @@ function showRelationshipReading(view,temperature,births){
  tone.append(node('strong','Relationship temperature: '+labels[temperature.tone]+'.'),
   temperature.complete?' Based on the checked rules, not a compatibility grade.':
    ' '+temperature.known+' of '+temperature.total+' sign checks resolved. Unchecked is not a negative result.');
- block.append(tone);
+ block.append(tone,why);
  const cards=node('div',null,'relationship-reading-cards');
  for(const [lane,label,empty] of [['warmth','Where cooperation may come easier','No cooperation cue in the confirmed checks.'],
      ['adjustment','Where to leave room for adjustment','No adjustment cue in the confirmed checks.']]){
@@ -8726,8 +8749,17 @@ dateReviewForm.addEventListener('submit',event=>{
   prompt.append(node('h3',r.purpose.label),node('p',r.purpose.question));
   const checks=node('ul');for(const item of r.purpose.checklist)checks.append(node('li',item));
   prompt.append(checks);
-  if(dedicated&&personal)dateReviewResults.append(node('h3','Saju comparison first'),
-   node('p','Compare the birth chart with candidate dates. Practical availability is shown separately. Chart cues are not used to rank the dates.','marker-lens'));
+  if(dedicated&&personal){
+   const feasible=r.rows.filter(row=>['preferred-fit','possible'].includes(dateShortlistLane(row))).length;
+   const summary=dateWindowText('p',l=>({
+    en:r.rows.length+' dates in this range. '+feasible+' pass the scheduling checks. Open a date to see which birth-chart rules apply at the chosen time.',
+    ko:'후보 '+r.rows.length+'일 중 '+feasible+'일이 일정 조건을 충족합니다. 날짜를 열면 선택한 시각에 원국과 어떤 관계가 생기는지 볼 수 있습니다.',
+    ja:'候補'+r.rows.length+'日のうち'+feasible+'日が日程の条件を満たします。日付を開くと、選んだ時刻と命式との関係を確認できます。',
+   })[l]);
+   summary.dataset.dateReviewFirstLook=String(feasible);
+   dateReviewResults.append(dateWindowText('h3',l=>({en:'Candidate dates at a glance',ko:'후보 날짜 한눈에 보기',ja:'候補日の概要'})[l]),summary,
+    node('p','Compare the birth chart with candidate dates. Practical availability is shown separately. Chart cues are not used to rank the dates.','marker-lens'));
+  }
   else dateReviewResults.append(datePlanSummary(r),prompt);
   if(dedicated&&personal){
    const compare=showPairedDateRules(r);

@@ -1253,6 +1253,18 @@ form.addEventListener('submit',event=>{
   const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));
   status.textContent='Compared '+parts.map(p=>p.label).join(' ')+' using only the details you entered.';
   const card=el('section');card.className='hidden-card';
+  const firstLook=localizedNamingNote('h3',l=>({en:'Name at a glance',ko:'이름 분석 요약',ja:'名前の分析概要'})[l]);
+  firstLook.dataset.namingFirstLook='';
+  const sources=localizedNamingNote('p',l=>{
+   const sound=review.sounds.entries.filter(entry=>entry.phase).length;
+   const meaning=review.meanings.entries.filter(entry=>entry.phase).length;
+   return ({
+    en:'Phases identified from '+sound+' first sounds and '+meaning+' chosen meanings. Sound and meaning are shown separately.',
+    ko:'첫소리 '+sound+'개와 선택한 뜻 '+meaning+'개에서 오행을 확인했습니다. 소리와 뜻의 결과는 따로 보여 드립니다.',
+    ja:'最初の音'+sound+'件と選んだ意味'+meaning+'件の五行を確認しました。音と意味の結果は別々に表示します。',
+   })[l];
+  });
+  card.append(firstLook,sources);
   const alternatives=hasAlternative?compareNamingPronunciations(parts,[primary,alternate]):null;
   let chartView=null,otherRows=null;
   if(!practiceMode&&natal){

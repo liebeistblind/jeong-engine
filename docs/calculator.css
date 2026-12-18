@@ -363,3 +363,46 @@ html[lang=ja] .calendar-current-hanja{display:none}
  :is([data-tool-view="timing"],[data-tool-view="relationship"],[data-tool-view="date-selection"]) .calc-panel #chart-form > button{grid-column:1}
  :is([data-tool-view="timing"],[data-tool-view="relationship"],[data-tool-view="date-selection"]) .calc-panel #chart-form > .privacy{grid-column:2/-1;align-self:center}
 }
+
+/* Make the source of an activation count readable without opening its trace. */
+.daily-evidence-title{font-size:.9rem;margin:.65rem 0 .25rem}
+.daily-evidence-examples{padding-inline-start:1.2rem;margin:.2rem 0 .65rem}
+.daily-evidence-examples>li{margin:.15rem 0;overflow-wrap:break-word}
+
+/* Selection changes reveal their own row, not another item in the basic grid. */
+.calc-panel #chart-form:has(.birth-core-fields){display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+.calc-panel #chart-form:has(.birth-core-fields)>:is(h2,button,p,.birth-core-fields,.birth-advanced-fields,#birth-lunar-options){grid-column:1/-1;min-inline-size:0}
+.calc-panel #chart-form:has(.birth-core-fields)>button[type=submit]{width:min(100%,11rem);justify-self:start}
+.calc-panel .birth-core-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem .85rem}
+.calc-panel .birth-core-fields>*{min-inline-size:0}
+.calc-panel .birth-core-fields :is(input:not([type=checkbox]),select){box-sizing:border-box;block-size:42px;min-height:42px}
+.calc-panel .birth-core-fields label,.calc-panel .birth-advanced-fields summary{word-break:keep-all;overflow-wrap:break-word}
+.calc-panel .birth-time-hints{display:grid;align-content:start;gap:.18rem}
+.calc-panel .birth-advanced-fields{display:grid;gap:.25rem .75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));border-block-start:1px solid #63756b;padding-top:.65rem}
+.calc-panel .birth-advanced-fields>details{min-inline-size:0;margin:0}
+.calc-panel .birth-advanced-fields>details[open]{grid-column:1/-1;padding:.45rem .65rem;border:1px solid #63756b;border-radius:5px}
+.calc-panel .birth-advanced-fields>details[open]>summary{margin-bottom:.45rem}
+.calc-panel .birth-advanced-fields label{max-inline-size:38rem}
+.calc-panel .birth-advanced-fields :is(input:not([type=checkbox]),select){max-inline-size:24rem}
+.calc-panel #birth-lunar-options:not([hidden]){max-width:33rem;border-inline-start:2px solid #a7b69f;padding-inline-start:.65rem}
+@media(min-width:501px){
+ .calc-panel .birth-core-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .calc-panel .birth-core-fields>:is(label,.birth-time-field){display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start}
+ .calc-panel .birth-core-fields .birth-time-input{grid-row:span 2;grid-template-rows:subgrid}
+}
+@media(min-width:781px){.calc-panel .birth-core-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1300px){.calc-panel .birth-core-fields{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* A selection marker, not a second button treatment. Keep keyboard focus distinct. */
+.calendar-room .calendar-fortune-table th button{font-weight:650}
+.calendar-room .calendar-fortune-table th button[aria-pressed="true"]{background:transparent;color:var(--ink);box-shadow:inset 0 -1px #697953;border-radius:0}
+
+.calc-panel .birth-setting-notes:not(:has(.birth-setting-note:not([hidden]))){display:none}
+.calc-panel .birth-setting-note:not([hidden]){display:block}
+.calc-panel .regional-recorded-clock:not([hidden]){display:flex;align-items:flex-start;gap:.45rem;margin-top:.4rem}
+.calc-panel .regional-recorded-clock input{margin:.18em 0 0}
+.calc-panel .birth-core-fields :is(label,.birth-time-field,.birth-time-hints){grid-template-columns:minmax(0,1fr);min-inline-size:0}
+.calc-panel .birth-core-fields small{min-inline-size:0;overflow-wrap:anywhere}
+@media(min-width:501px){
+ .calc-panel .birth-core-fields>:is(label,.birth-time-field),
+ .calc-panel .birth-core-fields .birth-time-input{row-gap:normal}
+}
