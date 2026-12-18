@@ -198,17 +198,19 @@ export function namingJointPhasePresence(view,rows){
  if(coverage?.status!=='checked'||requested.size<2||!coverage.vectors?.length)return null;
  const selected=phases.filter(phase=>requested.has(phase));
  const variable=selected.filter(phase=>coverage.byPhase[phase]?.length>1);
- if(variable.length<2)return null;
+ if(!variable.length)return null;
+ const constant=Object.fromEntries(selected.filter(phase=>!variable.includes(phase)).map(phase=>[phase,coverage.byPhase[phase][0].state]));
  const examples=new Map();
  for(const vector of coverage.vectors){
   const states=Object.fromEntries(selected.map(phase=>[phase,vector.states[phase]]));
   const key=JSON.stringify(states);
-  if(!examples.has(key))examples.set(key,{states,example:vector.example});
+  if(!examples.has(key))examples.set(key,{states,example:vector.example,
+   locations:Object.fromEntries(selected.map(phase=>[phase,vector.locations[phase]??[]]))});
  }
  const records=[...examples.values()];
  const separatelyVisible=variable.filter(phase=>records.some(row=>row.states[phase]==='visible'));
  const jointVisible=separatelyVisible.length>1&&records.some(row=>separatelyVisible.every(phase=>row.states[phase]==='visible'));
- return {selected,variable,separatelyVisible,jointVisible,records};
+ return {selected,variable,constant,separatelyVisible,jointVisible,records};
 }
 
 /** Compare each declared meaning only with sound evidence for that same part.

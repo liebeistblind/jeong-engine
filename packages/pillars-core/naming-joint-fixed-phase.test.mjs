@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {namingNatalContext,namingComparisonToNatal,namingJointPhasePresence} from './naming-natal-context.mjs';
+import {reviewNamingParts} from './naming-review.mjs';
+import {natalBasicsFor,natalClockCoverageFor,hiddenStemsFor} from './index.mjs';
+
+const input={birthDate:'1990-01-04',zone:'Asia/Seoul'};
+const view=onsets=>namingComparisonToNatal(namingNatalContext(input),reviewNamingParts([{kind:'given',onsets}]));
+
+test('a constant visible Fire phase stays separate from variable Wood within the same whole clock witness',()=>{
+ const v=view(['k','t']),result=namingJointPhasePresence(v,v.sounds);
+ assert.deepEqual(result.variable,['Wood']);
+ assert.deepEqual(result.constant,{Fire:'visible'});
+ assert.deepEqual(new Set(result.records.map(row=>row.states.Wood)),new Set(['visible','hidden-only','not-found']));
+ assert.ok(result.records.every(row=>row.states.Fire==='visible'&&row.locations.Fire.length));
+ assert.ok(result.records.some(row=>row.states.Wood==='not-found'&&row.locations.Wood.length===0));
+ const charts=natalClockCoverageFor(input).charts.map(pillars=>natalBasicsFor({pillars}));
+ for(const {example,locations} of result.records){
+  const rows=charts.find(chart=>chart.every(x=>example[x.position]===x.pillar.pillar));
+  assert.ok(rows);
+  for(const [phase,locationsByPhase] of Object.entries(locations))for(const {position,axis,sign,branch} of locationsByPhase){
+   const part=rows.find(x=>x.position===position);
+   if(axis==='hidden')assert.ok(part.branch.branch===branch&&hiddenStemsFor(branch).some(x=>x.stem===sign&&x.element===phase));
+   else assert.equal(part[axis].element,phase);
+  }
+ }
+ assert.equal(namingNatalContext(input).positions.find(x=>x.position==='hour').stem,null);
+ const selected=view(['m','t']);
+ assert.equal(namingJointPhasePresence(selected,selected.sounds),null);
+});
