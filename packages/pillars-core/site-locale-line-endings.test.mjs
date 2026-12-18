@@ -14,7 +14,7 @@ test('Published locale shards retain the same pins on Windows and Linux checkout
  const folder=await mkdtemp(join(tmpdir(),'jeong-locale-eol-'));
  const docs=pathToFileURL(folder+sep);
  try{
-  const files=['site-locale.mjs','site-locale-core.mjs','site-locale.css','site-locale-data.json',...shards];
+  const files=['site-locale.mjs','site-locale-core.mjs','solar-term-display.mjs','site-locale.css','site-locale-data.json',...shards];
   const contents=await Promise.all(files.map(file=>readFile(new URL(file,source),'utf8')));
   const write=async(newline)=>Promise.all(files.map((file,i)=>writeFile(new URL(file,docs),contents[i].replace(/\r?\n/g,newline))));
   await write('\n');

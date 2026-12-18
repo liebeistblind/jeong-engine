@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.188.0 - Localize a selected calendar day and its period context
+
+- Keep the lunar date, daily pillar, Ten Gods, and solar terms in the site language after selecting a day.
+- Show the exact local boundary when opening calendar-derived year and month evidence, without changing birth details or manual dates.
+
 ## 0.187.0 - Put the birth chart beside the current periods
 
 - Keep the four natal columns together, with a short current Daeun, Seun, Wolun and Ilun view where space allows, or directly below when it does not.

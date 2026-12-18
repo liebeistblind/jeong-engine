@@ -22,7 +22,7 @@ test('publish the shared picker only with exact route/locale coverage and all as
   publication.routes=['index.html','calculator.html'];
   await write('site-locale-data.json',JSON.stringify({publication}));
   await assert.rejects(()=>localePublicationTags(docs,routes),{code:'ENOENT'});
-  for(const name of ['site-locale.mjs','site-locale-core.mjs','site-locale.css'])await write(name,name);
+  for(const name of ['site-locale.mjs','site-locale-core.mjs','solar-term-display.mjs','site-locale.css'])await write(name,name);
   const tags=await localePublicationTags(docs,routes);
   assert.match(tags,/site-locale\.mjs\?v=[a-f0-9]{12}/);
   const original='<html lang="en"><head><title>Example</title></head><body>test</body></html>';

@@ -1,6 +1,7 @@
+import {solarTermDisplayName} from '../../docs/solar-term-display.mjs';
 import {currentCalendarPeriods} from './current-calendar-periods.mjs';
 import {dateConcurrentClock,dateElapsedDuration} from './date-concurrent-clock.mjs';
-import {longConditionalSolarCopy,longSolarRoleLabel,longSolarStemLabel} from './long-conditional-solar-copy.mjs';
+import {longConditionalSolarCopy,longSolarRoleLabel,longSolarRoleName,longSolarStemLabel} from './long-conditional-solar-copy.mjs';
 import {KOREAN_MANSE_REFERENCE_LONGITUDE,koreanUntimedWindowCopy,resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
@@ -318,6 +319,15 @@ function renderBirthHourPossibilities(chartInput){
  paint(locale);
 }
 
+const calendarNoonCopy={
+ en:{lunar:d=>'Korean lunar date: '+d+'.',lunarMissing:'Korean lunar date unavailable.',leap:' (leap month)',day:(p,c,z)=>'Daily pillar: '+p+' ('+c+') at 12:00 in '+z+'.',dailyMissing:'Local noon did not resolve uniquely. The day pillar is withheld.',roles:(day,stem,principal,role)=>'Ten Gods from natal '+day+': visible stem '+stem+'; main hidden stem '+principal+' → '+role+'.',rolesMissing:'Ten Gods withheld: the natal day stem is unsettled.',term:isStart=>isStart?'Solar-month boundary':'Middle solar term',annual:(p,a,b)=>p+' · '+a+' to before '+b+'.',monthly:(y,n,p,a,b)=>y+' · Month '+n+' · '+p+' · '+a+' to before '+b+'.',daily:(p,clock,late)=>p+' · '+clock+' · '+(late?'23:00 day boundary.':'Midnight day boundary.'),noonDefault:' Local noon used because no time was entered.',noon:(d,z)=>' · Same calendar observation: '+d+' at local noon in '+z+'.',opened:' The calendar was opened at local noon; the birth details and manual dates were not changed.'},
+ ko:{lunar:d=>'음력 '+d, lunarMissing:'음력 날짜를 확인할 수 없습니다.',leap:' (윤달)',day:(p,c,z)=>'현지 정오(12:00) 일주: '+p+'('+c+') · '+z, dailyMissing:'현지 정오에 해당하는 시각을 하나로 확정할 수 없어 일주를 표시하지 않습니다.',roles:(day,stem,principal,role)=>'원국 일간 '+day+' 기준: 천간은 '+stem+', 지장간 본기 '+principal+'의 십성은 '+role+'입니다.',rolesMissing:'원국 일간을 확정할 수 없어 십성은 표시하지 않습니다.',term:isStart=>isStart?'월주가 바뀌는 절기':'중기',annual:(p,a,b)=>p+' 세운 · '+a+'부터 '+b+' 직전까지',monthly:(y,n,p,a,b)=>y+'년 절기 기준 '+n+'번째 월운 · '+p+' · '+a+'부터 '+b+' 직전까지',daily:(p,clock,late)=>p+' 일운 · '+clock+' · '+(late?'23시에 하루가 바뀌는 야자시 기준':'자정에 하루가 바뀌는 기준'),noonDefault:' 시각을 입력하지 않아 현지 정오로 계산했습니다.',noon:(d,z)=>' · 달력에서 선택한 '+d+' 현지 정오 · '+z,opened:' 달력의 현지 정오로 열었습니다. 출생 정보와 직접 입력한 날짜는 바꾸지 않았습니다.'},
+ ja:{lunar:d=>'旧暦：'+d,lunarMissing:'旧暦の日付を確認できません。',leap:'（閏月）',day:(p,_,z)=>'現地の正午（12:00）の日柱：'+p+' · '+z,dailyMissing:'現地の正午を一つに特定できないため、日柱は表示しません。',roles:(day,stem,principal,role)=>'命式の日干'+day+'を基準に、天干は'+stem+'、蔵干の本気'+principal+'は'+role+'です。',rolesMissing:'命式の日干を確定できないため、通変星は表示しません。',term:isStart=>isStart?'月柱が切り替わる節入り':'中気',annual:(p,a,b)=>p+'の年運 · '+a+'から'+b+'の直前まで',monthly:(y,n,p,a,b)=>y+'年の第'+n+'節月 · '+p+'の月運 · '+a+'から'+b+'の直前まで',daily:(p,clock,late)=>p+'の日運 · '+clock+' · '+(late?'日付は23時に切り替わります。':'日付は午前0時に切り替わります。'),noonDefault:' 時刻の入力がないため、現地の正午で計算しました。',noon:(d,z)=>' · カレンダーで選んだ '+d+' の現地の正午 · '+z,opened:' カレンダーの現地の正午を表示しました。出生情報や手入力の日付は変更していません。'},
+};
+const calendarNoonText=(tag,fn,cls)=>dateWindowText(tag,l=>fn(calendarNoonCopy[l],l),cls);
+const calendarNoonDate=(d,l)=>new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{timeZone:'UTC',dateStyle:'long'}).format(new Date(d+'T00:00:00Z'));
+const calendarNoonClock=(utc,zone,l)=>dateConcurrentClock(utc,zone,l,{includeYear:true});
+
 const dailyMonth=get('daily-calendar-month');
 let dailyCalendarContext=null;
 let dailyBirthDate=null,dailySelectedDate=null;
@@ -333,7 +343,7 @@ function openIlunFromCalendar(report,day){
   const opened=chartAtCalendarDay(dailyCalendarContext.chartInput,report,day);
   resetIlunResult();
   renderIlun(opened.ilun,opened.input);
-  get('ilun-context').append(' · Opened at local noon from the calendar. Birth and manual period inputs were not changed.');
+  get('ilun-context').append(calendarNoonText('span',t=>t.opened));
   const heading=get('ilun-heading');heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
  }catch(error){status.textContent=error.message||'This calendar day could not be opened.';}
 }
@@ -346,8 +356,7 @@ function openAlignedPeriodsFromCalendar(report,day){
   renderSeun(opened.seun,report.zone,opened.input);
   renderWolun(opened.wolun,report.zone);
   renderIlun(opened.ilun,opened.input);
-  const label=' · Same calendar observation: '+day.date+' at local noon in '+report.zone+'.';
-  for(const key of ['seun','wolun','ilun'])get(key+'-context').append(label);
+  for(const key of ['seun','wolun','ilun'])get(key+'-context').append(calendarNoonText('span',(t,l)=>t.noon(calendarNoonDate(day.date,l),report.zone)));
   status.textContent='Seun, Wolun and Ilun opened from the same clock. Birth and manual inputs are unchanged.';
   const heading=get('seun-heading');heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
  }catch(error){status.textContent=error.message||'These calendar periods could not be opened.';}
@@ -385,14 +394,16 @@ function showDailyCalendar(){
   dailySelectedDate=day.date;
   for(const cell of buttons)cell.setAttribute('aria-pressed',String(cell===button));
   detail.replaceChildren();detail.hidden=false;
-  detail.append(node('h3',day.date),node('p','Korean lunar date: '+koreanLunarLabel(day.lunar)+'.'));
-  detail.append(node('p',day.pillar?'Daily pillar: '+day.pillar.pillar+' ('+day.pillar.characters+') at 12:00 in '+zone+'.':
-   'Local noon did not resolve uniquely. The day pillar is withheld.'));
+  detail.append(calendarNoonText('h3',(_,l)=>calendarNoonDate(day.date,l)),calendarNoonText('p',t=>{
+   const lunar=day.lunar;
+   return lunar?t.lunar(koreanLunarLabel({...lunar,leap:false})+(lunar.leap?t.leap:'')):t.lunarMissing;
+  }));
+  detail.append(calendarNoonText('p',(t,l)=>day.pillar?t.day(untimedPillarText(day.pillar.pillar,l),day.pillar.characters,zone):t.dailyMissing));
   if(day.tenGods){
-   detail.append(node('p','Ten Gods from natal '+report.natalDayStem+': visible stem '+day.tenGods.stem.label+
-    '; main hidden stem '+day.tenGods.principalStem+' → '+day.tenGods.branchPrincipal.label+'.'));
+   detail.append(calendarNoonText('p',(t,l)=>t.roles(longSolarStemLabel(report.natalDayStem,l),longSolarRoleName(day.tenGods.stem,l),
+    longSolarStemLabel(day.tenGods.principalStem,l),longSolarRoleName(day.tenGods.branchPrincipal,l))));
   }else if(day.pillar){
-   detail.append(node('p','Ten Gods withheld: the natal day stem is unsettled.'));
+   detail.append(calendarNoonText('p',t=>t.rolesMissing));
   }
   if(day.status==='computed'){
    const open=node('button','Open Ilun at local noon','daily-calendar-open-ilun');
@@ -405,10 +416,10 @@ function showDailyCalendar(){
    actions.append(open,aligned);detail.append(actions);
   }
   for(const term of day.terms){
-   const line=node('p',term.name+' · '+term.localTime+' local ('+
-    (term.kind==='month-boundary'?'solar-month boundary':'middle term')+')');
-   const utc=node('time',term.utc.replace('T',' ').replace(/\.\d+Z$/,' UTC'));utc.dateTime=term.utc;
-   line.append(' · ',utc);detail.append(line);
+   const line=node('p');
+   const utc=calendarNoonText('time',(_,l)=>calendarNoonClock(term.utc,zone,l));utc.dateTime=term.utc;
+   line.append(calendarNoonText('span',(t,l)=>solarTermDisplayName(term.name,l)+' · '+t.term(term.kind==='month-boundary')),' · ',utc);
+   detail.append(line);
   }
  }
  for(let w=0;w<rows;w++){
@@ -1554,7 +1565,10 @@ function renderSeun(info,zone,input){
  const slot=get('seun-periods');
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const show=value=>fmt.format(new Date(value));
- get('seun-context').textContent=info.pillar.pillar+' · '+show(info.startUtc)+' until '+show(info.endExclusiveUtc)+' (end excluded).';
+ const context=get('seun-context');
+ if(toolView==='calendar')context.replaceChildren(calendarNoonText('span',(t,l)=>t.annual(
+  untimedPillarText(info.pillar.pillar,l),calendarNoonClock(info.startUtc,zone,l),calendarNoonClock(info.endExclusiveUtc,zone,l))));
+ else context.textContent=info.pillar.pillar+' · '+show(info.startUtc)+' until '+show(info.endExclusiveUtc)+' (end excluded).';
  renderPeriodCheonbok(info,get('seun-marker'));
  renderObservedPillarFields(info.pillar,info.fields,get('seun-pillar-fields'),'Annual');
  renderPeriodRows(info,slot,'annual','annualSign');
@@ -1593,7 +1607,12 @@ function renderWolun(info,zone){
  const slot=get('wolun-periods');
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const show=value=>fmt.format(new Date(value));
- get('wolun-context').textContent=info.cycleYear+' · Month '+info.ordinal+' · '+info.pillar.pillar+' · '+
+ const context=get('wolun-context');
+ if(toolView==='calendar')context.replaceChildren(calendarNoonText('span',(t,l)=>{
+  const term=(name,utc)=>solarTermDisplayName(name,l)+' ('+calendarNoonClock(utc,zone,l)+')';
+  return t.monthly(info.cycleYear,info.ordinal,untimedPillarText(info.pillar.pillar,l),term(info.startTerm,info.startUtc),term(info.endTerm,info.endExclusiveUtc));
+ }));
+ else context.textContent=info.cycleYear+' · Month '+info.ordinal+' · '+info.pillar.pillar+' · '+
   info.startTerm+' ('+show(info.startUtc)+') to '+info.endTerm+' ('+show(info.endExclusiveUtc)+', end excluded).';
  renderPeriodCheonbok(info,get('wolun-marker'));
  renderObservedPillarFields(info.pillar,info.fields,get('wolun-pillar-fields'),'Solar-month');
@@ -1976,7 +1995,10 @@ function renderDailySignal(signal,slot){
 function renderIlun(info,input){
  if(!info)return;
  const boundary=info.dayRule==='late-rat'?'23:00 day boundary':'Midnight day boundary';
- get('ilun-context').textContent=info.pillar.pillar+' · '+info.date+' '+info.time+' ('+info.zone+') · '+boundary+
+ const context=get('ilun-context');
+ if(toolView==='calendar')context.replaceChildren(calendarNoonText('span',(t,l)=>t.daily(untimedPillarText(info.pillar.pillar,l),
+  calendarNoonClock(info.observationUtc,info.zone,l),info.dayRule==='late-rat')+(info.timeMode==='local-noon'?t.noonDefault:'')));
+ else context.textContent=info.pillar.pillar+' · '+info.date+' '+info.time+' ('+info.zone+') · '+boundary+
   (info.timeMode==='local-noon'?' · Local noon used because no time was entered.':'.');
  if(toolView==='timing')renderDailySignal(info.signal,get('ilun-pillar-fields'));
  renderObservedPillarFields(info.pillar,info.fields,get('ilun-pillar-fields'));

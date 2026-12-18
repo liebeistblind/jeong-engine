@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {SITE_LANGUAGES,SITE_LANGUAGE_KEY} from './site-locale-core.mjs';
-const localeAssets=['site-locale.mjs','site-locale-core.mjs','site-locale.css','site-locale-data.json'];
+const localeAssets=['site-locale.mjs','site-locale-core.mjs','solar-term-display.mjs','site-locale.css','site-locale-data.json'];
 const bootMark=/<style data-site-locale-critical>[^<]*<\/style><script data-site-locale-boot="[a-f\d]+">[^<]*<\/script>/gu;
 const mark=/<link rel="stylesheet" href="site-locale\.css\?v=[a-f\d]+" data-site-locale-style><script type="module" src="site-locale\.mjs\?v=[a-f\d]+" data-site-locale-runtime><\/script>/gu;
 // Run while the head is still parsing, before the English HTML can paint.

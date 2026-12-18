@@ -154,3 +154,8 @@ export function longSolarRoleLabel(role,locale){
  const name=solarRoleNames[role.id]?.[index],stem=longSolarStemLabel(role.stem,locale);
  return name?name+(locale==='ja'?'（'+stem+'）':' ('+stem+')'):role.label+' '+role.stem;
 }
+
+export function longSolarRoleName(role,locale){
+ const index=locale==='ko'?0:locale==='ja'?1:-1;
+ return solarRoleNames[role.id]?.[index]??role.label;
+}
