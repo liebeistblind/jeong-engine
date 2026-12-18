@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.192.0 - Compare Ten Gods when a real clock change moves the day pillar
+
+- Check the active day pillar one millisecond before and at each verified transition. Compare the visible stem and principal hidden stem with the same confirmed birth Day Stem.
+- Keep those results separate from a nominal cutoff that is repeated or skipped. Do not infer a role when the birth Day Stem cannot be confirmed.
+
 ## 0.191.0 - Explain the current calendar period at its source
 
 - Link the four current-period labels to their respective calculation guides.

@@ -3701,28 +3701,66 @@ function renderIlunContextAtCutoff(view){
  block.append(sides,foot);return block;
 }
 
+const observedIlunCopy={
+ en:{title:'What the local clock actually did',basis:p=>'Day pillar at the observation: '+p+'. These verified changes are separate from the local cutoff rule below.',
+  entered:'Checked entry',next:'Checked departure',missing:'No change verified in the nearby window.',
+  civil:'Local day cutoff',back:'Clock moved back',ahead:'Clock moved forward',change:(c,a,b)=>c+': '+a+' → '+b,
+  duration:d=>'The day pillar held for '+d+'.',roles:'Ten Gods at this change',visible:'Visible stem',principal:'Principal hidden stem',
+  unknown:'No Ten God comparison without a confirmed birth Day Stem.',guide:'Compare the two midnights in St. John’s'},
+ ko:{title:'시계가 바뀐 날의 일운',basis:p=>'조회 시각의 일진은 '+p+'입니다. 규칙상 교체 시각과 실제로 일진이 바뀐 시각을 따로 표시합니다.',
+  entered:'이 일진이 시작된 시각',next:'다음 일진으로 바뀐 시각',missing:'이 시간대에는 일진이 바뀐 시각을 확인하지 못했습니다.',
+  civil:'일진 교체 시각',back:'시계를 뒤로 돌림',ahead:'시계를 앞으로 돌림',change:(c,a,b)=>c+' · '+a+' → '+b,
+  duration:d=>'이 일진이 이어진 시간은 '+d+'입니다.',roles:'교체 전후 십성',visible:'일진의 천간',principal:'지장간 본기',
+  unknown:'출생 일간이 확정되지 않아 십성을 비교하지 않습니다.',guide:'세인트존스에서 자정이 두 번 온 사례'},
+ ja:{title:'時計が変わった日の日運',basis:p=>'観測時点の日柱は'+p+'です。日替わりの規則と、実際に日柱が変わった時刻を分けて示します。',
+  entered:'この日柱に切り替わった時刻',next:'次の日柱に切り替わった時刻',missing:'前後の時間帯では切り替わりを確認できませんでした。',
+  civil:'日替わり',back:'時計を戻した',ahead:'時計を進めた',change:(c,a,b)=>c+'：'+a+' → '+b,
+  duration:d=>'この日柱が続いた時間：'+d,roles:'切り替わり前後の通変星',visible:'日運の天干',principal:'蔵干の本気',
+  unknown:'出生の日干が確定していないため、通変星は比較しません。',guide:'セントジョンズで午前0時が二度あった事例'},
+};
 function renderObservedIlunClockChange(view,zone){
  if(!view)return null;
  const section=node('section',null,'hidden-card');section.dataset.ilunCivilObservation=view.status;
- section.append(node('h4','What the local clock actually did'),
-  node('p','The observed day sign is '+view.current+'. These checked instants are separate from the nominal day-rule label below.','marker-lens'));
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(observedIlunCopy[l],l),klass);
+ section.append(word('h4',t=>t.title),word('p',(t,l)=>t.basis(untimedPillarText(view.current,l)),'marker-lens'));
  const list=node('ul');
- for(const [key,label] of [['entered','Checked entry'],['next','Checked departure']]){
-  const actual=view[key],item=node('li',label+': ');item.dataset.actualIlunEndpoint=key;
+ for(const key of ['entered','next']){
+  const actual=view[key],item=node('li');item.dataset.actualIlunEndpoint=key;
+  item.append(word('b',t=>t[key]),' ');
   if(actual){
-   const stamp=node('time',fmt.format(new Date(actual.utc)));stamp.dateTime=actual.utc;
-   item.append(stamp,', '+actual.name+' / '+actual.before.pillar+' to '+actual.after.pillar+'.');
-  }else item.append('Not verified in the nearby clock window.');
+   const stamp=word('time',(_,l)=>new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{
+    timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',
+    hourCycle:'h23',timeZoneName:'shortOffset',
+   }).format(new Date(actual.utc)));
+   stamp.dateTime=actual.utc;
+   const clock=actual.kind==='civil'?'civil':actual.name==='Local clock rolls back'?'back':'ahead';
+   item.append(stamp,word('p',(t,l)=>t.change(t[clock],untimedPillarText(actual.before.pillar,l),untimedPillarText(actual.after.pillar,l)),'marker-lens'));
+   const trace=actual.roleTransition;
+   if(trace.status==='compared'){
+    const roles=node('details',null,'tg-trace');
+    roles.append(word('summary',t=>t.roles));
+    const rows=node('ul');
+    for(const [slot,part] of Object.entries(trace.slots)){
+     if(!part.before||!part.after)continue;
+     const row=node('li');row.dataset.actualIlunRole=slot;row.dataset.roleBefore=part.before.id;row.dataset.roleAfter=part.after.id;
+     const role=data=>{
+      const link=word('a',(_,l)=>(l==='en'?data.label:branchOverlapRoles[data.label]?.[l==='ko'?0:1]??data.label)
+       +' ('+branchOverlapGlyph(data.stem,l,false)+')','theory-link');
+      link.href='ten-gods.html#'+data.id;return link;
+     };
+     row.append(word('span',t=>t[slot]+': '),role(part.before),' → ',role(part.after));rows.append(row);
+    }
+    roles.append(rows);item.append(roles);
+   }else item.append(word('p',t=>t.unknown,'marker-lens'));
+  }else item.append(word('span',t=>t.missing));
   list.append(item);
  }
  section.append(list);
  if(view.elapsedMs!==null){
-  const line=node('p','Elapsed between the checked entry and departure: '+(view.elapsedMs/60000)+' minutes.','marker-lens');
+  const line=word('p',(t,l)=>t.duration(relationshipScaleDuration(view.elapsedMs,l)),'marker-lens');
   line.dataset.actualIlunElapsedMs=view.elapsedMs;section.append(line);
  }
- const guide=node('a','Compare the two midnights in St. John’s','theory-link');guide.href='ilun.html#repeated-clock-day-pillar';
+ const guide=word('a',t=>t.guide,'theory-link');guide.href='ilun.html#repeated-clock-day-pillar';
  const line=node('p');line.append(guide);section.append(line);return section;
 }
 
