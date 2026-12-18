@@ -105,7 +105,17 @@ export function workedTimingExample(search=''){
  return ids.length===1?timingExamples.get(ids[0])??null:null;
 }
 
+const staggeredPractice=(aDate,bDate,first,second)=>Object.freeze({
+ aDate,bDate,time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ lesson:'different-decade-starts',lens:'partners',staggeredLong:true,
+ observation:Object.freeze({first,second,time:'12:00',
+  cue:Object.freeze({aPosition:'day',bPosition:'day',axis:'branch',ruleId:'half-combination'}),
+  directions:Object.freeze({a:'reverse',b:'forward'})}),
+});
+
 const relationshipExamples=new Map([
+ ['relationship-staggered-decade-repeat',staggeredPractice('1994-03-07','1994-03-27','1997-03-08','1998-02-16')],
+ ['relationship-staggered-decade-unknown',staggeredPractice('1994-03-09','1994-03-25','1997-10-05','1997-12-10')],
  ['relationship-one-decade-long',Object.freeze({
   aDate:'1994-03-09',bDate:'1994-03-25',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
   lesson:'one-verified-relationship-decade',lens:'partners',oneDecadeLong:true,
