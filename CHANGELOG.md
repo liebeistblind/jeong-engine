@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.173.0 - Offer the Korean Manse birth reference and keep comparison scopes explicit
+
+- The Calculator and Timing forms offer a Korean Manse reference at 127.5°E. This is an explicit choice for Korean births, preserves historical civil clock changes, and gives precedence to a custom longitude.
+- Date Selection compares matched shares as well as elapsed time for the same feasible birth branch across two fully checked bookings. The worked example replays an unknown birth hour and a New York clock-change booking without choosing a birth time or ranking dates.
+- Long Timing comparisons can check branch and role evidence within annual and monthly periods, or include a separately verified Daeun. Evidence from excluded or unverified periods is not treated as a non-match.
+- The new controls and explanations are available in English, Korean and Japanese.
+
 ## 0.172.0 - Compare timing within a chosen scope
 
 - Timing can check Seun, Wolun and Ilun without drawing a conclusion about an uncomputed Daeun. The default still asks about all four periods, and unchecked evidence inside the chosen scope remains unresolved.
