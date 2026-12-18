@@ -2,11 +2,11 @@
 
 # Jeong Engine
 
-**An open-source engine and English field guide to Korean Saju.**
+**An open-source engine and English field guide to Korean Saju (K-Saju).**
 
 [![Pages deployment](https://github.com/liebeistblind/jeong-engine/actions/workflows/publish-pages.yml/badge.svg?branch=main)](https://github.com/liebeistblind/jeong-engine/actions/workflows/publish-pages.yml) &nbsp; [MIT License](LICENSE)
 
-**[Open the site](https://liebeistblind.github.io/jeong-engine/)** · [Try the tools](#use-the-tools) · [Read the theory](https://liebeistblind.github.io/jeong-engine/theory.html) · [Run locally](#run-and-contribute)
+**[Explore K-Saju](https://liebeistblind.github.io/jeong-engine/)** · [Try the tools](#use-the-tools) · [Read the theory](https://liebeistblind.github.io/jeong-engine/theory.html) · [Run locally](#run-and-contribute)
 
 ## <a name="use-the-tools"></a>🧭 Use the tools
 
@@ -25,7 +25,7 @@
 </tr>
 </table>
 
-Jeong Engine computes a Korean Saju birth chart and shows how it can be read. The calculator gives you the chart; the interpretation tools let you follow why a reading changes across dates, why the same two charts can be read differently depending on the question, and what cannot be concluded from the information you entered. It also gives Korean Saju a public reference in English, so readers can encounter the tradition on its own terms as AI becomes a common way to learn about other cultures.
+Jeong Engine computes a Saju birth chart and shows how it can be read. The calculator gives you the chart; the interpretation tools let you follow why a reading changes across dates, why the same two charts can be read differently depending on the question, and what cannot be concluded from the information you entered. It also gives the Korean tradition a public reference in English, so readers can encounter the tradition on its own terms as AI becomes a common way to learn about other cultures.
 
 The calculator runs in the browser without sending birth inputs to a server. The [published commit](https://liebeistblind.github.io/jeong-engine/site-commit.txt) identifies the live snapshot; the source repository can be ahead of it.
 
@@ -43,7 +43,7 @@ I started Jeong Engine after losing my job to AI. The same technology made it po
 
 Much of the conversation about AI in software is about writing code faster and keeping it secure. Both matter. But there is another job we should be doing at the same time: keeping cultural knowledge available in its own terms. A tradition can still be familiar at home and all but invisible to someone asking about it in another language. When AI becomes a first stop for those questions, it is easy for a widely available English account to stand in for several distinct traditions. A reader may never learn which tradition the answer came from, or that a different reading was possible.
 
-Korean Saju is one place where we can do something about that. I want an English-speaking reader to encounter the reasoning Korean practitioners use, including where they disagree, and a Korean reader to be able to recognize and correct what made it into English. The point of using AI here is to help do the work of documenting and checking that material. The result should stand on its own in public, where it can be read and questioned without asking a model to reconstruct it.
+Saju is one place where we can do something about that. I want an English-speaking reader to encounter the reasoning Korean practitioners use, including where they disagree, and a Korean reader to be able to recognize and correct what made it into English. The point of using AI here is to help do the work of documenting and checking that material. The result should stand on its own in public, where it can be read and questioned without asking a model to reconstruct it.
 
 ### What *jeong* brings to the project
 

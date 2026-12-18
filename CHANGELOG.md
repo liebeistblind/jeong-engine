@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.186.0 - Introduce K-Saju to English readers
+
+- Introduce Korean Saju by name on the homepage and README. Use K-Saju on entry points and simply Saju in explanations once the term is clear.
+
 ## 0.185.0 - Use K-사주 in the Korean edition
 
 - Use the same Korean label across the homepage, theory and tool screens. Keep English and Japanese terminology and calculation rules unchanged.
