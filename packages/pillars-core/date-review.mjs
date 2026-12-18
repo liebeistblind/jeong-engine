@@ -526,14 +526,17 @@ function comparePossibleBranchWindows(coverage,first,second){
   return {...elapsed,byPillar:elapsed.byPillar.map(row=>({...row,branch:branches.get(row.pillar)}))};
  };
  const a=read(first),b=read(second);
- if(!a||!b)return null;
+ const clockIssue=row=>row.status==='reviewed'&&['end-clock-gap','end-clock-ambiguous'].includes(row.window?.clockIssue)?
+  row.window.clockIssue:null;
+ if(!a&&!b||!a&&!clockIssue(first)||!b&&!clockIssue(second))return null;
+ const partial=!a||!b;
  const alternatives=coverage.branches.map(natalBranch=>{
   const collection=new Map();
-  for(const [side,window] of [['first',a],['second',b]])for(const span of window.byPillar){
+  for(const [side,window] of [['first',a],['second',b]])for(const span of window?.byPillar??[]){
    const rules=natalInteractionRulesFor('branch',natalBranch,span.branch)
     .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination');
    for(const {id,label} of rules){
-    const rule=collection.get(id)??{id,label,firstMs:0,secondMs:0,firstSigns:[],secondSigns:[]};
+    const rule=collection.get(id)??{id,label,firstMs:a?0:null,secondMs:b?0:null,firstSigns:[],secondSigns:[]};
     rule[side+'Ms']+=span.elapsedMs;
     if(!rule[side+'Signs'].includes(span.branch))rule[side+'Signs'].push(span.branch);
     collection.set(id,rule);
@@ -548,7 +551,7 @@ function comparePossibleBranchWindows(coverage,first,second){
   // a fully observed candidate case is zero; unavailable windows return null.
   natalBranch,rules.find(rule=>rule.id===id)?.[side+'Ms']??0,
  ]));
- const pairedComparisons=[...uniqueRules].flatMap(([id,label])=>{
+ const pairedComparisons=partial?[]:[...uniqueRules].flatMap(([id,label])=>{
   const firstCases=bySide(id,'first'),secondCases=bySide(id,'second');
   const summary=pairedRuleDuration(firstCases,secondCases);
   if(!summary)return [];
@@ -559,7 +562,8 @@ function comparePossibleBranchWindows(coverage,first,second){
   const windowShares=pairedRuleWindowShares(branchCases,a.elapsedMs,b.elapsedMs);
   return [{id,label,...summary,branchCases,windowShares}];
  });
- return {status:'checked',firstElapsedMs:a.elapsedMs,secondElapsedMs:b.elapsedMs,alternatives,pairedComparisons};
+ return {status:partial?'partial':'checked',firstElapsedMs:a?.elapsedMs??null,secondElapsedMs:b?.elapsedMs??null,alternatives,pairedComparisons,
+  ...(partial?{clockIssues:{first:a?null:clockIssue(first),second:b?null:clockIssue(second)}}:{})};
 }
 
 /** Compare only rows produced by one review: same birth position and clock convention.

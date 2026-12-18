@@ -7387,8 +7387,18 @@ function showPossibleBranchWindowEvidence(view, position){
  const label=position==='hour'?'Hour':'Day';
  const field=suffix=>'possible'+label+'Window'+suffix;
  const panel=node('details',null,'tg-trace');panel.dataset[field('Evidence')]='';
- panel.append(node('summary','How long would each possible birth '+label+' branch support a rule?'),
-  node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
+ panel.append(node('summary','How long would each possible birth '+label+' branch support a rule?'));
+ const partial=view.status==='partial';
+ const copy=pairedDateWindowShareCopy[birthClockLocale]??pairedDateWindowShareCopy.en;
+ if(partial){
+  panel.dataset.windowCoverage='partial';
+  const note=node('p',copy.partial,'marker-lens');note.lang=birthClockLocale;panel.append(note);
+  for(const [side,issue] of Object.entries(view.clockIssues)){
+   if(!issue)continue;
+   const status=node('p',copy[side+'Window']+': '+copy[issue],'marker-lens');
+   status.lang=birthClockLocale;status.dataset.partialWindowSide=side;status.dataset.clockIssue=issue;panel.append(status);
+  }
+ }else panel.append(node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
  const shares=showPairedDateWindowShares(view,position);if(shares)panel.append(shares);
  const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
  const elapsed=ms=>ms%60000===0?number.format(ms/60000)+' min':number.format(ms/1000)+' sec';
@@ -7424,15 +7434,22 @@ function showPossibleBranchWindowEvidence(view, position){
  for(const alt of view.alternatives){
   const group=node('section');group.dataset[field('Branch')]=alt.natalBranch;
   group.append(node('h5','If the birth '+label+' branch is '+alt.natalBranch));
-  if(!alt.rules.length)group.append(node('p','No checked structural rule matched in either window.','marker-lens'));
+  if(!alt.rules.length){
+   const blank=node('p',partial?copy.noneChecked:'No checked structural rule matched in either window.','marker-lens');
+   if(partial)blank.lang=birthClockLocale;group.append(blank);
+  }
   const list=node('ul');
   for(const rule of alt.rules){
    const row=node('li');row.dataset[field('Rule')]=rule.id;
    const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;row.append(link);
    for(const [side,label,total] of [['first','First window',view.firstElapsedMs],['second','Second window',view.secondElapsedMs]]){
     const value=rule[side+'Ms'],signs=rule[side+'Signs'];
-    const part=node('p',label+': '+elapsed(value)+' of '+elapsed(total)+(signs.length?' ('+signs.join(', ')+').':'.'),'marker-lens');
-    part.dataset[field('Side')]=side;part.dataset.elapsedMs=String(value);row.append(part);
+    const part=node('p',value===null?copy[side+'Window']+': '+copy.unchecked:
+     (partial?copy[side+'Window']:label)+': '+elapsed(value)+' of '+elapsed(total)+(signs.length?' ('+signs.join(', ')+').':'.'),'marker-lens');
+    part.dataset[field('Side')]=side;
+    if(value===null){part.dataset.coverage='unresolved';part.lang=birthClockLocale;}
+    else part.dataset.elapsedMs=String(value);
+    row.append(part);
    }
    list.append(row);
   }

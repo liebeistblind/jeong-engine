@@ -21,3 +21,37 @@ test('a terminal-only pillar receives no time, and incomplete windows do not bec
  assert.equal(run(birth,{...options,unavailableDates:[options.end]})??null,null);
  assert.equal(run({...birth,birthTime:'23:12'}),undefined);
 });
+
+test('a nonexistent booking finish does not erase the other checked candidate branch',()=>{
+ const optionsNY={...options,zone:'America/New_York',start:'2024-03-08',end:'2024-03-10',time:'00:30',windowEnd:'02:30'};
+ const r=reviewCandidateDates(birth,optionsNY);
+ const first=compare(r,optionsNY.start,optionsNY.end).possibleDayBranchWindowEvidence;
+ const reversed=compare(r,optionsNY.end,optionsNY.start).possibleDayBranchWindowEvidence;
+ assert.equal(first.status,'partial');
+ assert.equal(first.firstElapsedMs,7200000);
+ assert.equal(first.secondElapsedMs,null);
+ assert.deepEqual(first.clockIssues,{first:null,second:'end-clock-gap'});
+ const rule=first.alternatives.find(x=>x.natalBranch==='Myo').rules.find(x=>x.id==='half-combination');
+ assert.deepEqual([rule.firstMs,rule.secondMs,rule.firstSigns],[7200000,null,['Mi']]);
+ assert.equal(reversed.status,'partial');
+ assert.deepEqual(reversed.clockIssues,{first:'end-clock-gap',second:null});
+ assert.equal(reversed.alternatives.find(x=>x.natalBranch==='Myo').rules.find(x=>x.id==='half-combination').secondMs,7200000);
+ assert.deepEqual(first.pairedComparisons,[]);
+ assert.deepEqual(reversed.pairedComparisons,[]);
+});
+
+test('a repeated booking finish is withheld until its own occurrence is chosen',()=>{
+ const ny={...options,zone:'America/New_York',start:'2024-11-02',end:'2024-11-03',time:'00:15',windowEnd:'01:30'};
+ const read=patch=>compare(reviewCandidateDates(birth,{...ny,...patch}),ny.start,ny.end).possibleDayBranchWindowEvidence;
+ const unresolved=read({});
+ assert.equal(unresolved.status,'partial');
+ assert.deepEqual(unresolved.clockIssues,{first:null,second:'end-clock-ambiguous'});
+ assert.equal(unresolved.firstElapsedMs,4500000);
+ assert.equal(unresolved.secondElapsedMs,null);
+ assert.deepEqual(unresolved.pairedComparisons,[]);
+ const earlier=read({endFold:'earlier'}),later=read({endFold:'later'});
+ assert.equal(earlier.status,'checked');
+ assert.equal(later.status,'checked');
+ assert.equal(earlier.secondElapsedMs,4500000);
+ assert.equal(later.secondElapsedMs,8100000);
+});
