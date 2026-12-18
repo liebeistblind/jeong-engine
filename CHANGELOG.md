@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.221.0
+
+- Scroll the settings controls separately from the header and buttons so keyboard focus cannot move behind the footer on short screens.
+- Check all five settings flows in short portrait and landscape viewports in English, Korean and Japanese.
+
 ## 0.220.0
 
 - Clear the chosen occurrence when the calculator’s daily observation date, time or zone changes. Ask again when the new time occurs twice, without erasing the chart.

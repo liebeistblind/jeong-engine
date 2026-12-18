@@ -565,6 +565,65 @@ try{
  }
  console.log('Naming: verified private draft, invalid leap month, Escape and valid apply in three languages on mobile and desktop.');
 
+const fixtures=[
+ ['calendar','calculator.html','.chart-settings-open','#chart-settings'],
+ ['timing','timing.html?example=timing-observed-decade-role-contrast','.timing-settings-open','#timing-observation-settings'],
+ ['relationship','relationship.html?example=relationship-staggered-decade-short','.comparison-settings-open','#comparison-birth-settings'],
+ ['date','date-selection.html?example=date-selection-day-window-shares','.date-review-settings-open','#date-review-settings'],
+ ['naming','naming.html','#naming-birth-form .chart-settings-open','#naming-settings'],
+];
+const issues=[];
+for(const size of [{width:568,height:320},{width:320,height:480}])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:size});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  for(const [tool,route,button,id] of fixtures){
+   const p=await ctx.newPage();await p.goto(base+'/'+route);await settled(p,lang);
+   if(['timing','relationship','date'].includes(tool)){
+    const birth=p.locator('#birth-date');
+    if(!await birth.inputValue()){await birth.fill('1994-03-18');await p.locator('#birth-time').fill('10:10');}
+    await p.locator('#chart-form button[type=submit]').click();
+   }
+   const trigger=p.locator(button),dialog=p.locator(id);
+   await trigger.click();await dialog.waitFor();
+   for(const detail of await dialog.locator('details').all())if(await detail.isVisible())await detail.evaluate(e=>e.open=true);
+   const footer=dialog.locator('.chart-settings-actions'),footerButtons=footer.locator('button');
+   const shell=await dialog.boundingBox();const footerBox=await footer.boundingBox();
+   if(process.env.JEONG_SHORT_PROOF&&lang==='ko'&&size.width===320&&['calendar','date'].includes(tool))await p.screenshot({path:process.env.JEONG_SHORT_PROOF+'-'+tool+'.png'});
+   if(!shell||shell.y<0||shell.y+shell.height>size.height+1||!footerBox||footerBox.y+footerBox.height>size.height+1)
+    issues.push({tool,lang,size,kind:'panel-overflow',shell,footerBox});
+   await dialog.evaluate(d=>{
+    const body=d.querySelector('.chart-settings-body');body.scrollTop=0;
+    [...body.querySelectorAll('summary,input,button,select')].find(e=>e.checkVisibility()&&!e.disabled&&e.tabIndex>=0)?.focus({preventScroll:true});
+   });
+   const sampled=[];
+   let lastIndex=null;
+   for(let i=0;i<70;i++){
+    await p.keyboard.press('Tab');
+    const hit=await dialog.evaluate(d=>{
+     const e=document.activeElement;
+     if(!e||!d.contains(e))return null;
+     const r=e.getBoundingClientRect(),foot=d.querySelector('.chart-settings-actions'),header=d.querySelector('.chart-settings-header');
+     const at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+     return {index:Array.from(d.querySelectorAll('*')).indexOf(e),target:e.getAttribute('name')||e.className||e.tagName,tag:e.tagName,hides:!at?"outside viewport":!at.contains(e)&&!e.contains(at)?(foot.contains(at)?'footer':header.contains(at)?'header':at.tagName):null};
+    });
+    if(!hit)continue;
+    // Native date/time inputs can take several Tab presses within one control.
+    if(hit.index===lastIndex)continue;
+    if(sampled.includes(hit.index))break;
+    sampled.push(hit.index);lastIndex=hit.index;
+    if(hit.hides)issues.push({tool,lang,size,kind:'covered-focus',...hit});
+   }
+   if(sampled.length<3)issues.push({tool,lang,size,kind:'keyboard-cycle-too-short',visited:sampled.length});
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   if(!await trigger.evaluate(n=>n===document.activeElement))issues.push({tool,lang,size,kind:'focus-not-restored'});
+   await p.close();
+  }
+ }finally{await ctx.close();}
+}
+
+assert.deepEqual(issues,[],'Keyboard focus must not be covered by the settings header or footer');
+console.log('Settings keyboard focus: five tools, three locales, short portrait and landscape viewports.');
  for(const width of [320,1280]){
   for(const language of ['en','ko','ja']){
    const ctx=await browser.newContext({viewport:{width,height:900}});

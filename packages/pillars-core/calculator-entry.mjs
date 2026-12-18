@@ -9060,6 +9060,7 @@ function mountDateReviewSettings(){
  const primary=dateReviewForm.querySelector('button[type=submit]');
  const sections=['date-time-options','date-planning-options','date-position-options'].map(get);
  sections[0].before(entry);entry.append(trigger,primary);
+ const firstDisclosure=sections[0].querySelector('summary');
  for(const section of sections)body.append(section);
  footer.append(cancel,apply);dialog.append(header,body,footer);dateReviewForm.append(dialog);
  const fields=[...body.querySelectorAll('input,select')],value=f=>f.type==='checkbox'?f.checked:f.value;
@@ -9074,7 +9075,7 @@ function mountDateReviewSettings(){
   saved=null;clear();if(dialog.open)dialog.close();
   trigger.focus({preventScroll:true});
  }
- trigger.addEventListener('click',()=>{if(!dialog.open){saved=fields.map(value);dialog.showModal();}});
+ trigger.addEventListener('click',()=>{if(!dialog.open){saved=fields.map(value);dialog.showModal();firstDisclosure.focus();}});
  cancel.addEventListener('click',()=>close(false));
  dialog.addEventListener('cancel',event=>{event.preventDefault();close(false);});
  dialog.addEventListener('close',()=>{if(!dialog.open)close(false);});
