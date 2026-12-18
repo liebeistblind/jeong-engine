@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.171.0 - Keep known sound evidence in pronunciation comparisons
+
+- Naming shows a confirmed phase even when the neighboring sound is missing or cannot be classified. It distinguishes absent consonant onsets, unrecorded sounds and sounds outside the experiment’s map without inferring a flow or rating the name.
+- Deployment checks require matching English, Korean and Japanese text keys and placeholders in the translated Relationship, Date Selection and Naming breakdowns.
+
 ## 0.170.0 - Make checked absence and unequal windows easier to compare
 
 - Timing lets a reader choose any factor relevant to the question even if it was never observed in the interval. Checked absence remains separate from an unanswered comparison.
