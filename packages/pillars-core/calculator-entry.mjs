@@ -5218,6 +5218,82 @@ function renderConditionalSolarDailyRoles(view,zone){
  return box;
 }
 
+function personalTimingDailySummary(change){
+ const box=node('section',null,'hidden-card');
+ box.dataset.personalTimingDaily='';
+ const text=(tag,copy)=>dateWindowText(tag,l=>typeof copy[l]==='function'?copy[l]():copy[l]);
+ box.append(text('h4',{en:'Daily matches on the two dates',ko:'두 날짜의 일운 비교',ja:'二つの日運を比較'}));
+ const {a,b,delta,shared,changedAtBoth}=change;
+ if(delta===null){
+  box.dataset.dailyComparison='partial';
+  box.append(text('p',shared?{
+   en:'Of the same '+shared.checked+' confirmed checks: first date '+shared.matchedA+', later date '+shared.matchedB+'. A full comparison score is not available.',
+   ko:'두 날짜에서 공통으로 확인한 '+shared.checked+'곳 중 첫날 '+shared.matchedA+'곳, 나중 날짜 '+shared.matchedB+'곳이 일치합니다. 전체 점수는 확정할 수 없습니다.',
+   ja:'両日で確認できた'+shared.checked+'か所のうち、最初の日は'+shared.matchedA+'か所、後の日は'+shared.matchedB+'か所が該当します。全体の点数は出せません。',
+  }:{
+   en:'There are no confirmed birth positions in common to compare.',
+   ko:'두 날짜에서 공통으로 확인할 수 있는 원국 자리가 없습니다.',
+   ja:'両日で共通に確認できる命式の箇所がありません。',
+  }));
+ }else{
+  const left=a.score+'/'+a.possible,right=b.score+'/'+b.possible;
+  const differentPositions=shared.onlyA>0||shared.onlyB>0;
+  const state=delta!==0?'different-counts':a.score===0?'no-checked-matches':differentPositions?'same-count-different-positions':changedAtBoth.length?'same-positions-different-evidence':'same-checked-evidence';
+  box.dataset.dailyComparison=state;
+  box.append(text('p',{
+   en:'First date: '+left+'. Later date: '+right+'. '+({
+    'different-counts':'The number of matches changed, not a rating of either day.',
+    'no-checked-matches':'No checked positions matched on either date.',
+    'same-count-different-positions':'The total stayed the same, but different positions matched.',
+    'same-positions-different-evidence':'The same positions matched, but their signs or rules changed.',
+    'same-checked-evidence':'The same positions matched under the same rules and signs.',
+   })[state],
+   ko:'첫날 '+left+' · 나중 날짜 '+right+'. '+({
+    'different-counts':'일치한 자리 수가 달라졌습니다. 어느 날이 더 좋은지는 뜻하지 않습니다.',
+    'no-checked-matches':'어느 날에도 확인한 자리에서 일치하는 규칙이 없었습니다.',
+    'same-count-different-positions':'개수는 같지만 일치한 자리가 다릅니다.',
+    'same-positions-different-evidence':'일치한 자리는 같지만 적용된 규칙이나 간지가 달라졌습니다.',
+    'same-checked-evidence':'같은 자리에서 같은 간지와 규칙이 확인됐습니다.',
+   })[state],
+   ja:'最初の日 '+left+'・後の日 '+right+'。'+({
+    'different-counts':'該当箇所の数が変わりました。どちらの日が良いかを示すものではありません。',
+    'no-checked-matches':'確認した箇所では、どちらの日も該当する規則がありませんでした。',
+    'same-count-different-positions':'数は同じですが、該当する箇所が異なります。',
+    'same-positions-different-evidence':'該当箇所は同じですが、干支や適用される規則が変わりました。',
+    'same-checked-evidence':'該当箇所と、その根拠の干支と規則が同じでした。',
+   })[state],
+  }));
+ }
+ const sample=changedAtBoth.find(row=>row.cueGroupChange)??changedAtBoth[0];
+ if(sample){
+  const detail=node('details',null,'tg-trace');
+  detail.dataset.dailyChangedExample=sample.position+'-'+sample.axis;
+  detail.append(text('summary',{
+   en:'See one change at the same position',
+   ko:'같은 자리에서 달라진 예',
+   ja:'同じ箇所で変わった例',
+  }));
+  for(const [side,ruleSet] of [['first',sample.a],['later',sample.b]]){
+   const line=node('p',null,'marker-lens');
+   const axis={stem:{en:' stem',ko:' 천간',ja:'の天干'},branch:{en:' branch',ko:' 지지',ja:'の地支'}}[sample.axis];
+   line.append(dateWindowText('span',l=>({
+    en:side==='first'?'First date: ':'Later date: ',
+    ko:side==='first'?'첫날: ':'나중 날짜: ',
+    ja:side==='first'?'最初の日：':'後の日：',
+   })[l]+chartPositionName(sample.position,l)+axis[l]+' · '+contextDecadeSign(ruleSet.natal,sample.axis,l)+' / '+contextDecadeSign(ruleSet.observed,sample.axis,l)+' · '));
+   ruleSet.rules.forEach((rule,i)=>{
+    if(i)line.append(' · ');
+    const link=dateWindowText('a',l=>l==='en'?rule.label:contextualPairNames[rule.id]?.[l==='ko'?0:1]??rule.label,'theory-link');
+    link.href='natal-interactions.html#'+rule.id;
+    line.append(link);
+   });
+   detail.append(line);
+  }
+  box.append(detail);
+ }
+ return box;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -5280,7 +5356,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const possibleRoles=renderConditionalSolarDailyRoles(view.conditionalShortTiming,baseline.zone);
    if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
-   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming),backdrop);
+   results.append(personalTimingDailySummary(view.dailyActivationChange),
+    renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',

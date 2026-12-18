@@ -40,3 +40,15 @@ test('The engine rejects backwards observations and holds uncertainty in the nat
  assert.deepEqual(r.themes,[]);
  assert.deepEqual(r.changedHorizons,['wolun','ilun']);
 });
+
+test('Daily support can change at the same checked location without changing the count',()=>{
+ const a={date:'2024-02-01'},b={date:'2024-02-10'};
+ const daily=compare(birth,a,b).dailyActivationChange;
+ assert.deepEqual([daily.a.score,daily.b.score,daily.shared.both,daily.delta],[3,3,3,0]);
+ const month=daily.changedAtBoth.find(row=>row.position==='month'&&row.axis==='branch');
+ assert.deepEqual(month.a.rules.map(rule=>rule.id),['half-combination']);
+ assert.deepEqual(month.b.rules.map(rule=>rule.id),['six-harm']);
+ const partial=compare({...birth,birthTime:''},a,b).dailyActivationChange;
+ assert.deepEqual([partial.a.score,partial.b.score,partial.delta],[null,null,null]);
+ assert.equal(partial.shared.checked,6);
+});

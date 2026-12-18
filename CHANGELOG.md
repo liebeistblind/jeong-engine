@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.226.0
+
+- Start a two-date timing comparison with daily matches. Distinguish equal totals from equal evidence; show a changed rule at a matched position and leave the full score blank when birth information is missing.
+
 ## 0.225.0
 
 - In the birth chart, show a note when the calculated solar term occurs within the entered minute. Keep the chart based on the entered minute and show which year or month pillar starts at the boundary.

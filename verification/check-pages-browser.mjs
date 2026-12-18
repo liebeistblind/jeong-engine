@@ -486,6 +486,30 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Manseoryeok: recorded-minute boundary note appears only when seconds can change the displayed solar pillars.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');const clock=p.locator('#birth-time');await clock.fill('10:10');
+   const birth=p.locator('#chart-form button[type=submit]'),f=p.locator('#layered-timing-form');
+   for(const mode of ['same-positions-different-evidence','partial']){
+    if(mode==='partial')await clock.fill('');
+    await birth.click();await f.locator('[name=date]').fill('2024-02-01');await f.locator('button[type=submit]').click();
+    const panel=p.locator('#personal-timing-comparison');await panel.locator(':scope > summary').click();
+    await panel.locator('[name=comparisonDate]').fill('2024-02-10');await panel.locator('button[type=submit]').click();
+    const card=panel.locator('[data-personal-timing-daily]');assert.equal(await card.getAttribute('data-daily-comparison'),mode);
+    assert.equal(await card.locator('h4').getAttribute('lang'),lang);assert.ok(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    if(mode==='partial'){assert.doesNotMatch(await card.innerText(),/[0-8]\/8/u);continue;}
+    assert.match(await card.innerText(),/3\/8.*3\/8/u);
+    const example=card.locator('[data-daily-changed-example=month-branch]');await example.locator('summary').click();
+    assert.deepEqual(await example.locator('a').evaluateAll(nodes=>nodes.map(e=>[e.hash,e.lang])),
+     [['#half-combination',lang],['#six-harm',lang]]);
+   }
+  }finally{await ctx.close();}
+ }
+ console.log('Timing daily comparison: equal counts with changed month-branch evidence and withheld overall score for unknown birth time verified.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{

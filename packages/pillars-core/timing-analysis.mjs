@@ -16,7 +16,7 @@ import {compareObservedBranchRoutes} from './timing-branch-route-change.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 import {observedClassicalOfficerCase} from './timing-classical-officer-case.mjs';
 import {compareClassicalOfficerPlacement} from './classical-natal-placement.mjs';
-import {dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
+import {compareDailySignals,dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@6';
 const positions=['year','month','day','hour'];
@@ -1215,7 +1215,8 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   branchEvidence:occupiedQuestionBranchEvidence(longerQuestionPath,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
   ...longQuestionPath?.coverageMetadata,
  })):[];
- return {profile,before:a.observation,after:b.observation,layers,themes,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
+ return {profile,before:a.observation,after:b.observation,layers,themes,
+  dailyActivationChange:compareDailySignals(a.dailyActivation,b.dailyActivation),lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
