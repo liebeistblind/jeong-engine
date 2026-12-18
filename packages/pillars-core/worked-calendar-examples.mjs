@@ -195,7 +195,10 @@ const possibleHourWindowShares=Object.freeze({
  observationZone:'America/New_York',start:'2024-03-09',end:'2024-03-21',
  time:'22:30',windowEnd:'05:30',endDayOffset:1,position:'hour',lesson:'possible-birth-hour-window',
 });
-const dateExamples=new Map([['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
+const possibleDayWindowShares=Object.freeze({...possibleHourWindowShares,
+ start:'2024-11-02',end:'2024-11-14',position:'day',lesson:'possible-day-window-shares',
+});
+const dateExamples=new Map([['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
  ['date-selection-repeated-both',dateRepeatBoth],['date-selection-seoul-minimum',dateSeoulMinimum]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */

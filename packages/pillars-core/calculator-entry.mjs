@@ -7285,13 +7285,13 @@ function showPossibleDateBirthBranches(view,position){
  panel.append(guide);return panel;
 }
 
-function showPairedDateWindowShares(view){
+function showPairedDateWindowShares(view,position){
  if(view.firstElapsedMs===view.secondElapsedMs)return null;
  const items=view.pairedComparisons.filter(row=>row.windowShares);
  if(!items.length)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.pairedDateShares='';
  const title=node('summary'),scope=node('p',null,'marker-lens'),controls=node('div',null,'analysis-controls');
- const practice=node('a',null,'theory-link');practice.href='date-selection.html?example=date-selection-hour-window-shares#date-review-panel';
+ const practice=node('a',null,'theory-link');practice.href='date-selection.html?example=date-selection-'+position+'-window-shares#date-review-panel';
  practice.target='_blank';practice.rel='noopener';
  const menu=(id)=>{
   const input=node('select'),caption=node('span'),label=node('label');input.dataset[id]='';
@@ -7315,7 +7315,7 @@ function showPairedDateWindowShares(view){
  const render=()=>{
   const share=selected(),item=share.cases.find(x=>x.natalBranch===branch.input.value);
   const copy=pairedDateWindowShareCopy[locale];
-  panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;practice.textContent=copy.practice;
+  panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;practice.textContent=position==='day'?copy.dayPractice:copy.practice;
   rule.caption.textContent=copy.rule;branch.caption.textContent=copy.branch;language.caption.textContent=copy.language;
   language.input.value=locale;
   result.replaceChildren();
@@ -7349,7 +7349,7 @@ function showPossibleBranchWindowEvidence(view, position){
  const panel=node('details',null,'tg-trace');panel.dataset[field('Evidence')]='';
  panel.append(node('summary','How long would each possible birth '+label+' branch support a rule?'),
   node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
- const shares=showPairedDateWindowShares(view);if(shares)panel.append(shares);
+ const shares=showPairedDateWindowShares(view,position);if(shares)panel.append(shares);
  const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
  const elapsed=ms=>ms%60000===0?number.format(ms/60000)+' min':number.format(ms/1000)+' sec';
  if(view.pairedComparisons?.length){
@@ -8035,7 +8035,7 @@ if(toolView==='date-selection'){
   const plan=dateReviewForm.elements;
   plan.start.value=example.start;plan.end.value=example.end;
   plan.time.value=example.time;plan.zone.value=example.observationZone??example.zone;
-  const pairedShareExample=example.observationZone&&example.position==='hour';
+  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares');
   if(pairedShareExample){
    plan.windowEnd.value=example.windowEnd;plan.endDayOffset.value=String(example.endDayOffset);
    plan.position.value=example.position;get('date-position-options').open=true;
