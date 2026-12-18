@@ -4589,20 +4589,22 @@ analysisForm.addEventListener('submit',event=>{
 });
 
 const toolView=document.body.dataset.toolView??'calendar';
-const koreaReference=toolView==='calendar'||toolView==='timing'?mountKoreanManseReference():null;
-function mountKoreanManseReference(){
- const zone=form.elements.zone,location=zone.closest('label');
+const koreaReference=mountKoreanManseReference(form,'korean-manse-reference');
+function mountKoreanManseReference(owner,id){
+ const zone=owner.elements.zone,location=zone.closest('label');
  const row=node('div'),label=node('label'),pick=node('input'),title=node('span'),hint=node('small');
- row.dataset.koreanManseReference='';pick.type='checkbox';pick.id='korean-manse-reference';
- hint.id='korean-manse-reference-help';pick.setAttribute('aria-describedby',hint.id);
+ row.dataset.koreanManseReference='';pick.type='checkbox';pick.id=id;
+ hint.id=id+'-help';pick.setAttribute('aria-describedby',hint.id);
  label.append(pick,' ',title,hint);row.append(label);location.after(row);
  const syncZone=()=>{row.hidden=zone.value!=='Asia/Seoul';if(row.hidden)pick.checked=false;};
  const render=locale=>{const language=relationshipScaleLocale(locale),copy=koreanManseReferenceCopy[language];
   row.lang=language;title.textContent=copy.choice;hint.textContent=copy.help;
  };
  zone.addEventListener('change',syncZone);
- form.addEventListener('submit',syncZone);
- form.addEventListener('reset',()=>queueMicrotask(syncZone));
+ owner.addEventListener('input',syncZone);
+ owner.addEventListener('submit',syncZone);
+ owner.addEventListener('reset',()=>queueMicrotask(syncZone));
+ queueMicrotask(syncZone);
  const selector=get('timing-locale');
  let locale='en';
  try{locale=localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY);}catch{}
@@ -4617,6 +4619,7 @@ const relationshipResults=get('relationship-results');
 const relationFields=relationshipForm.elements;
 relationFields.zone.replaceChildren(...[...form.elements.zone.children].map(o=>o.cloneNode(true)));
 relationFields.zone.value=form.elements.zone.value;
+const relationshipKoreaReference=toolView==='relationship'?mountKoreanManseReference(relationshipForm,'relationship-korean-manse-reference'):null;
 
 function resetRelationship(){
  relationshipStatus.textContent='';
@@ -6536,7 +6539,7 @@ relationshipForm.addEventListener('submit',event=>{
  try{
   const raw=Object.fromEntries(new FormData(relationshipForm));
   const b={...normalizeBirthFields(raw.date,raw.time),zone:raw.zone,dayRule:raw.dayRule,
-   fold:raw.fold,birthLongitude:raw.birthLongitude};
+   fold:raw.fold,birthLongitude:effectiveBirthLongitude(raw.zone,raw.birthLongitude,relationshipKoreaReference?.checked)};
   if(raw.calendar==='korean-lunar')b.birthDate=koreanLunarToGregorian(b.birthDate,{leap:raw.leap==='on'}).gregorian;
   const r=analyzeRelationship(a,b,raw.lens);
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Unconfirmed signs are withheld.';
@@ -7834,7 +7837,7 @@ function update({skipBirth=false}={}){
  if(skipBirth){status.textContent='No birth chart is attached.';return;}
  try{
   const input=Object.fromEntries(new FormData(form));
-  if(koreaReference)input.birthLongitude=effectiveBirthLongitude(input.zone,input.birthLongitude,koreaReference.checked);
+  input.birthLongitude=effectiveBirthLongitude(input.zone,input.birthLongitude,koreaReference.checked);
   Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
   const conversion=input.calendarInput==='korean-lunar'
    ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
@@ -8112,6 +8115,7 @@ if(toolView==='relationship'){
     const b=relationFields[key],field=key==='leap'?'checked':'value';
     [a[field],b[field]]=[b[field],a[field]];
    }
+   [koreaReference.checked,relationshipKoreaReference.checked]=[relationshipKoreaReference.checked,koreaReference.checked];
    birthTimeUnknown.checked=false;
    syncBirthTimeUnknown();
    syncCalendarInput();
