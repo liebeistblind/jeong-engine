@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.225.0
+
+- In the birth chart, show a note when the calculated solar term occurs within the entered minute. Keep the chart based on the entered minute and show which year or month pillar starts at the boundary.
+
 ## 0.224.0
 
 - Ask again about a repeated time in date selection when its clock or time zone changes. Open the relevant setting directly from a result that needs a choice.

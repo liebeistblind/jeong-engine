@@ -9,7 +9,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { chart,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -2399,6 +2399,26 @@ function timingSolarBoundaryTime(iso,zone){
  stamp.dateTime=iso;
  return stamp;
 }
+function renderBirthSolarMinuteNote(clock){
+ const boundary=birthSolarMinuteBoundary(clock);
+ if(!boundary)return null;
+ const note=node('p',null,'marker-lens');
+ note.dataset.birthSolarMinute='';
+ const text=copy=>dateWindowText('span',l=>copy[l]);
+ const clockLabel=clock.civilTime+':00';
+ const changesYear=boundary.before.year!==boundary.after.year;
+ note.append(text({
+  en:'Chart calculated at '+clockLabel+'. If the birth record does not give seconds, the '+(changesYear?'year and month pillars may':'month pillar may')+' differ. The calculated solar-term boundary is ',
+  ko:'원국은 '+clockLabel+' 기준입니다. 출생 기록에 초가 없다면 '+(changesYear?'년주와 월주가':'월주가')+' 달라질 수 있습니다. 계산상 절입 시각: ',
+  ja:'命式は'+clockLabel+'で計算しています。出生記録に秒の記載がない場合、'+(changesYear?'年柱と月柱':'月柱')+'が異なることがあります。計算上の節入りは',
+ }),timingSolarBoundaryTime(boundary.utc,clock.zone),dateWindowText('span',l=>{
+  const names={en:['Year','Month'],ko:['년주','월주'],ja:['年柱','月柱']}[l];
+  const next=[...(changesYear?[names[0]+' '+untimedPillarText(boundary.after.year,l)]:[]),names[1]+' '+untimedPillarText(boundary.after.month,l)].join(' · ');
+  return {en:'. From that instant: '+next+'.',ko:'. 이 시각부터 '+next+'입니다.',ja:'。この時刻から'+next+'になります。'}[l];
+ }));
+ return note;
+}
+
 function timingSolarOutlookInterval(bounds,zone){
  const line=node('p',null,'marker-lens');
  line.dataset.timingSolarInterval='';
@@ -9774,6 +9794,10 @@ function update({skipBirth=false}={}){
    lunarLabel.textContent='Korean lunar conversion unavailable in this browser.';
   }
   lunarTrace.replaceChildren(dates);
+  if(calendarLayout){
+   const birthMinute=renderBirthSolarMinuteNote(result.birthClock);
+   if(birthMinute)lunarTrace.append(birthMinute);
+  }
   lunarTrace.hidden=false;
   renderBirthClock(result.birthClock);
   renderBirthHourPossibilities(chartInput);

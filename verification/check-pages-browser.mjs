@@ -464,6 +464,28 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing solar interval: exact shared Ipchun cutover, exclusive previous end and inclusive new start in all three locales.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   const submit=p.locator('#chart-form button[type=submit]'),clock=p.locator('#birth-time');
+   const note=p.locator('[data-birth-solar-minute]'),year=p.locator('#natal-basic-summary tr[data-natal-display-field=stem] td').last();
+   await p.locator('#birth-date').fill('2024-02-04');
+   await clock.fill('17:26');await submit.click();
+   await note.waitFor({state:'visible'});
+   assert.equal(await note.locator('time').getAttribute('datetime'),'2024-02-04T08:26:49.630Z');
+   assert.match(await note.innerText(),/17:26:00/u);
+   assert.match(await note.innerText(),{en:/Year Gap Jin · Month Byeong In/u,ko:/년주 갑진 · 월주 병인/u,ja:/年柱 甲辰 · 月柱 丙寅/u}[lang]);
+   assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.match(await year.innerText(),/癸/u);
+   await clock.fill('17:27');await submit.click();
+   assert.equal(await note.count(),0);
+   assert.match(await year.innerText(),/甲/u);
+  }finally{await ctx.close();}
+ }
+ console.log('Manseoryeok: recorded-minute boundary note appears only when seconds can change the displayed solar pillars.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{

@@ -43,7 +43,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.224.0';
+export const CORE_VERSION='0.225.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -839,6 +839,25 @@ export function solarTimingAtInstant(at){
  if(prev.cycleYear<1901||prev.cycleYear>2099)return {seun:null,wolun:null};
  const {year,pillar,startUtc,endExclusiveUtc}=seunLayer(null,prev.cycleYear);
  return {seun:{year,pillar,startUtc,endExclusiveUtc},wolun:wolunFor(prev.cycleYear,prev.index+1)};
+}
+
+/** A display caveat for a recorded HH:MM, not a change to the calculated chart. */
+export function birthSolarMinuteBoundary(clock){
+ if(clock?.status!=='resolved'||!clock.civilTime)return null;
+ const start=Date.parse(clock.utc),finish=start+MIN-1;
+ if(!Number.isFinite(start))return null;
+ const first=solarTimingAtInstant(start),edge=Date.parse(first.wolun?.endExclusiveUtc);
+ if(!(edge>start&&edge<=finish))return null;
+ const finalClock=civilClockAt(finish,clock.zone);
+ if(finalClock.date!==clock.civilDate||finalClock.time.slice(0,5)!==clock.civilTime||
+  finalClock.offsetSeconds!==clock.utcOffsetSeconds)return null;
+ const after=solarTimingAtInstant(edge);
+ if(!after.seun||!after.wolun||Date.parse(after.wolun.startUtc)!==edge)return null;
+ return {
+  utc:after.wolun.startUtc,
+  before:{year:first.seun.pillar.pillar,month:first.wolun.pillar.pillar},
+  after:{year:after.seun.pillar.pillar,month:after.wolun.pillar.pillar},
+ };
 }
 
 /** Locate all three observation periods on one recorded civil clock. */
