@@ -1,3 +1,4 @@
+import {dateConcurrentClock} from './date-concurrent-clock.mjs';
 import {longConditionalSolarCopy,longSolarRoleLabel,longSolarStemLabel} from './long-conditional-solar-copy.mjs';
 import {KOREAN_MANSE_REFERENCE_LONGITUDE,koreanUntimedWindowCopy,resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
@@ -7818,32 +7819,47 @@ function showPossibleBranchWindowEvidence(view, position){
  return panel;
 }
 
+const concurrentDateCopy={
+ en:{title:'See the day, month and year together',note:'Each row shows the pillars in effect at the same time. The finish itself is not included.',side:['First window','Second window'],notChecked:'Not checked',unavailable:'Period unavailable.',changed:'Pillars changing here: ',guide:'See a window with two different changes',against:p=>'Rules checked against the birth '+p+' pillar',position:['year','month','day','hour'],axis:['Stem','Branch'],ambiguity:'More than one birth sign is possible.',unknown:'The birth sign is not known.',signs:(a,b)=>'Birth '+a+' / window '+b,noMatch:'No supported match.',
+ states:{'outside-plan':'This date is outside the chosen schedule.','start-clock-unresolved':'The start time could not be confirmed in this time zone.','finish-clock-unresolved':'The finish time could not be confirmed in this time zone.','not-checked':'No completed window was checked.'},levels:['Seun','Wolun','Ilun']},
+ ko:{title:'같은 시간에 드는 세운·월운·일운',note:'각 줄은 같은 시간에 적용되는 세운·월운·일운을 보여 줍니다. 종료 시각 자체는 구간에 포함하지 않습니다.',side:['첫 번째 시간대','두 번째 시간대'],notChecked:'확인하지 못함',unavailable:'이 운은 확인할 수 없습니다.',changed:'이 시각에 바뀌는 운: ',guide:'두 번의 전환이 있는 시간대 예시 보기',against:p=>'원국의 '+p+'를 기준으로 확인한 관계',position:['연주','월주','일주','시주'],axis:['천간','지지'],ambiguity:'원국의 글자 후보가 둘 이상입니다.',unknown:'원국의 글자를 알 수 없습니다.',signs:(a,b)=>'원국 '+a+' / 이 시간대 '+b,noMatch:'해당하는 관계가 없습니다.',
+ states:{'outside-plan':'선택한 일정에 포함되지 않는 날짜입니다.','start-clock-unresolved':'이 시간대에서 시작 시각을 확정하지 못했습니다.','finish-clock-unresolved':'이 시간대에서 종료 시각을 확정하지 못했습니다.','not-checked':'시작과 끝을 모두 확인한 구간이 없습니다.'},levels:['세운','월운','일운']},
+ ja:{title:'同じ時間帯の年運・月運・日運',note:'各行は、同じ時間帯に適用される三つの干支を示します。終了時刻そのものは区間に含めません。',side:['一つ目の時間帯','二つ目の時間帯'],notChecked:'未確認',unavailable:'この運は確認できません。',changed:'この時刻に切り替わる運：',guide:'切り替わりが二度ある時間帯の例を見る',against:p=>'命式の'+p+'を基準に確認した関係',position:['年柱','月柱','日柱','時柱'],axis:['天干','地支'],ambiguity:'命式の文字に複数の候補があります。',unknown:'命式の文字を確認できません。',signs:(a,b)=>'命式 '+a+'／この時間帯 '+b,noMatch:'該当する関係はありません。',
+ states:{'outside-plan':'選んだ日程には含まれない日です。','start-clock-unresolved':'このタイムゾーンで開始時刻を確定できませんでした。','finish-clock-unresolved':'このタイムゾーンで終了時刻を確定できませんでした。','not-checked':'開始と終了の両方を確認できた区間がありません。'},levels:['年運','月運','日運']},
+};
+const concurrentLevels=['seun','wolun','ilun'];
+const concurrentWrite=(tag,format,cls)=>dateWindowText(tag,l=>format(concurrentDateCopy[l],l),cls);
+const concurrentLevel=(level,copy)=>copy.levels[concurrentLevels.indexOf(level)];
 function concurrentDateNatalRules(evidence,position){
  const trace=node('details',null,'tg-trace');trace.dataset.concurrentDateNatalRules='';
- trace.append(node('summary','Checked rules against the birth '+position+' pillar'));
+ trace.append(concurrentWrite('summary',t=>t.against(t.position[['year','month','day','hour'].indexOf(position)])));
  const rows=node('ul');
  for(const [level,axes] of Object.entries(evidence)){
   const item=node('li');item.dataset.concurrentDateNatalLevel=level;
-  item.append(node('strong',timingLabels[level]));
-  if(!axes){item.append(node('p','Period unavailable.','marker-lens'));}
+  item.append(concurrentWrite('strong',t=>concurrentLevel(level,t)));
+  if(!axes)item.append(concurrentWrite('p',t=>t.unavailable,'marker-lens'));
   else for(const [axis,entry] of Object.entries(axes)){
-   const label=axis==='stem'?'Stem':'Branch';
-   const line=node('p',label+': ','marker-lens');
+   const line=node('p',null,'marker-lens');
    line.dataset.concurrentDateNatalAxis=axis;line.dataset.natalEvidenceStatus=entry.status;
-   if(!entry.natal)line.append(entry.status==='ambiguous'?'Birth sign is ambiguous.':'Birth sign is unknown.');
-   else{
-    line.append(entry.natal+' (birth) and '+entry.observed+' (window). ');
-    if(!entry.matches.length)line.append('No supported match.');
+   line.append(concurrentWrite('span',(t,l)=>{
+    const label=t.axis[axis==='stem'?0:1]+(l==='ja'?'：':': ');
+    return label+(!entry.natal?(entry.status==='ambiguous'?t.ambiguity:t.unknown):
+     t.signs(contextDecadeSign(entry.natal,axis,l),contextDecadeSign(entry.observed,axis,l))+(l==='ja'?'。':'. '));
+   }));
+   if(entry.natal){
+    if(!entry.matches.length)line.append(concurrentWrite('span',t=>t.noMatch));
     else for(const [i,match] of entry.matches.entries()){
-     if(i)line.append('; ');
-     const link=node('a',match.label,'theory-link');link.href='natal-interactions.html#'+match.id;line.append(link);
+     if(i)line.append(' · ');
+     const link=concurrentWrite('a',(_,l)=>contextualPairNames[match.id]?.[l==='ko'?0:l==='ja'?1:-1]??match.label,'theory-link');
+     link.href='natal-interactions.html#'+match.id;line.append(link);
     }
    }
    item.append(line);
   }
   rows.append(item);
  }
- trace.append(rows);return trace;
+ if(rows.childElementCount)trace.append(rows);
+ return trace;
 }
 
 function renderDateWindowShares(fractions,pair){
@@ -8014,41 +8030,32 @@ function showDateWindowRuleDurations(pair,zone){
 
 function showConcurrentDateWindows(view,zone,position){
  if(!view||![view.first,view.second].some(side=>side.changed.some(level=>level==='seun'||level==='wolun')))return null;
- const details=node('details',null,'tg-trace');details.dataset.concurrentDateWindows='';
- details.append(node('summary','See the day, month and year together'),
-  node('p','Each row shows the pillars that were in effect together during one part of the booked window. The finish itself is not included.','marker-lens'));
- const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
- const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
- const elapsed=ms=>{
-  const minutes=Math.floor(ms/60000),seconds=(ms%60000)/1000;
-  const parts=[minutes?number.format(minutes)+' min':'',seconds?number.format(seconds)+' sec':''].filter(Boolean);
-  return parts.join(' ')+' elapsed';
- };
- const states={'outside-plan':'The date was excluded by the schedule.',
-  'start-clock-unresolved':'The start clock was missing or ambiguous in the chosen zone.',
-  'finish-clock-unresolved':'The finish clock was missing or ambiguous in the chosen zone.',
-  'not-checked':'No completed window was checked.'};
- for(const [side,name] of [['first','First window'],['second','Second window']]){
+ const details=node('details',null,'tg-trace');details.dataset.concurrentDateWindows='';details.translate=false;
+ details.append(concurrentWrite('summary',t=>t.title),concurrentWrite('p',t=>t.note,'marker-lens'));
+ for(const [i,side] of ['first','second'].entries()){
   const data=view[side],group=node('section');group.dataset.concurrentDateSide=side;
   group.dataset.concurrentDateStatus=data.status;
-  group.append(node('h5',name));
-  if(!data.slices.length){group.append(node('p',states[data.status]??states['not-checked'],'marker-lens'));details.append(group);continue;}
+  group.append(concurrentWrite('h5',t=>t.side[i]));
+  if(!data.slices.length){
+   group.append(concurrentWrite('p',t=>t.states[data.status]??t.states['not-checked'],'marker-lens'));details.append(group);continue;
+  }
   const list=node('ol');
   for(const row of data.slices){
    const item=node('li');item.dataset.concurrentDateLevels=row.changes.join(',');
-   const formattedTime=utc=>{const time=node('time',format.format(new Date(utc)));time.dateTime=utc;return time;};
-   const duration=node('span',' ('+elapsed(row.elapsedMs)+').');
+   const time=utc=>{const el=concurrentWrite('time',(_,l)=>dateConcurrentClock(utc,zone,l));el.dateTime=utc;return el;};
+   const duration=concurrentWrite('span',(_,l)=>(l==='ja'?'（':' (')+(l==='ja'?relationshipScaleDuration(row.elapsedMs,l).replace(/\s+(?=[時間分秒日])/gu,'').replace(/(?<=[時間分秒日])\s+(?=\d)/gu,''):relationshipScaleDuration(row.elapsedMs,l))+(l==='ja'?'）':')'));
    duration.dataset.concurrentDateElapsed=String(row.elapsedMs);
-   item.append(formattedTime(row.startUtc),' to ',formattedTime(row.endExclusiveUtc),duration,node('p',
-    Object.entries(row.pillars).map(([level,pillar])=>timingLabels[level]+': '+(pillar??'not checked')).join('; '),'marker-lens'));
-   if(row.changes.length)item.append(node('p','Changes here: '+row.changes.map(level=>timingLabels[level]).join(', ')+'.','marker-lens'));
-   item.append(concurrentDateNatalRules(row.natalEvidence,position));
+   item.append(time(row.startUtc),' – ',time(row.endExclusiveUtc),duration,concurrentWrite('p',(t,l)=>
+    Object.entries(row.pillars).map(([level,pillar])=>concurrentLevel(level,t)+(l==='ja'?'：':': ')+
+     (pillar?untimedPillarText(pillar,l):t.notChecked)).join(l==='ja'?' ／ ':' · '),'marker-lens'));
+   if(row.changes.length)item.append(concurrentWrite('p',(t,l)=>t.changed+row.changes.map(level=>concurrentLevel(level,t)).join(l==='ja'?'・':', '),'marker-lens'));
+   const trace=concurrentDateNatalRules(row.natalEvidence,position);
+   if(trace.childElementCount>1)item.append(trace);
    list.append(item);
   }
   group.append(list);details.append(group);
  }
- const guide=node('a','See a window with two different changes','theory-link');
- guide.href='date-review-guide.html#concurrent-window-periods';
+ const guide=concurrentWrite('a',t=>t.guide,'theory-link');guide.href='date-review-guide.html#concurrent-window-periods';
  details.append(guide);return details;
 }
 

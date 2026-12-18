@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.181.0 - Read overlapping calendar periods in Date Selection
+
+- Show the day, month and year in effect together during a candidate time window using language-specific date, period and rule labels.
+- Show the exact millisecond of a solar-term transition and keep the visible time zone offset during a repeated local clock hour.
+- Keep existing birth-chart comparisons, elapsed time and form values unchanged when switching languages.
+
 ## 0.180.0 - Compare relationship timing when ten-year cycles start apart
 
 - Use each person's verified Daeun window independently for the chosen relationship question. Keep matching annual, monthly, and daily evidence even when a personal cycle is missing.
