@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.219.0
+
+- Group optional date review controls for schedule, availability and chart comparison in one settings dialog. Keep the date range, start time and zone on the main form.
+- Keep the previous review visible while changing settings. Show invalid combinations in place and retain the last review on cancel.
+
 ## 0.218.0
 
 - Show the two UTC offsets beside repeated birth and observation times so the earlier and later choices can be matched to a recorded offset. Do not select either occurrence automatically.

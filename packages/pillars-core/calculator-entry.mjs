@@ -7813,8 +7813,11 @@ function clearDateReview(){
 dateReviewForm.addEventListener('input',()=>{
  const stale=!!(dateReviewResults.childElementCount||dateReviewStatus.textContent);
  if(stale){
-  clearDateReview();
-  dateReviewStatus.textContent='Inputs changed. Review the dates again.';
+  dateReviewStatus.replaceChildren(dateWindowText('span',l=>({
+   en:'Inputs changed. The dates below are from the previous review.',
+   ko:'입력값이 바뀌었습니다. 아래에는 이전에 검토한 날짜가 보입니다.',
+   ja:'入力が変わりました。下には前回確認した日付を表示しています。',
+  })[l]));
  }
 });
 
@@ -8945,17 +8948,17 @@ function showPairedDateRules(review){
  return scope;
 }
 
-dateReviewForm.addEventListener('submit',event=>{
- event.preventDefault();
- clearDateReview();
+function readDateReviewResult(){
  const a=dateChartNeedsUpdate?null:(dailyCalendarContext?.chartInput??null);
- if(!a&&toolView!=='date-selection')return;
- try{
-  const fields=new FormData(dateReviewForm);
-  const {unavailableDateList,endFold,endDayOffset,...candidateFields}=Object.fromEntries(fields);
-  const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
-  const opts={...candidateFields,endDayOffset:Number(endDayOffset),endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
-  const r=reviewCandidateDates(a,opts);
+ if(!a&&toolView!=='date-selection')return null;
+ const fields=new FormData(dateReviewForm);
+ const {unavailableDateList,endFold,endDayOffset,...candidateFields}=Object.fromEntries(fields);
+ const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
+ return reviewCandidateDates(a,{...candidateFields,endDayOffset:Number(endDayOffset),endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)});
+}
+function paintDateReviewResult(r){
+ if(!r)return;
+ clearDateReview();
   // A reviewed schedule already uses the displayed clock, even if it was the default.
   if(toolView==='date-selection')dateReviewZoneIsSeparate=true;
   const clock=r.clock;
@@ -9031,8 +9034,74 @@ dateReviewForm.addEventListener('submit',event=>{
    practical.append(node('summary','Scheduling constraints'),datePlanSummary(r),prompt);
    dateReviewResults.append(practical);
   }
- }catch(error){dateReviewStatus.textContent=error.message;}
+}
+dateReviewForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ try{paintDateReviewResult(readDateReviewResult());}
+ catch(error){dateReviewStatus.textContent=error.message;}
 });
+function mountDateReviewSettings(){
+ const dialog=node('dialog',null,'chart-settings date-review-settings');
+ if(toolView!=='date-selection'||typeof dialog.showModal!=='function')return;
+ dialog.id='date-review-settings';dialog.setAttribute('aria-labelledby',dialog.id+'-title');
+ const copy={
+  en:{open:'Date settings',title:'Date review settings',cancel:'Cancel',apply:'Apply',minimum:'Enter a start and end time to check minimum duration.',second:'Enter a start time before using a second time zone.',overnight:'Enter both times to compare a window that ends the next day.',order:'The last date cannot be before the first date.',end:'Check the start and end times or select the following date.',check:'Check the date range, times and availability settings.'},
+  ko:{open:'택일 설정',title:'택일 비교 설정',cancel:'취소',apply:'적용',minimum:'최소 소요 시간을 확인하려면 시작 시각과 종료 시각을 모두 입력하세요.',second:'다른 시간대를 함께 보려면 시작 시각을 먼저 입력하세요.',overnight:'다음 날에 끝나는 일정은 시작 시각과 종료 시각을 모두 입력하세요.',order:'마지막 날짜는 첫 날짜보다 앞설 수 없습니다.',end:'시작·종료 시각을 확인하거나 종료 날짜를 다음 날로 바꾸세요.',check:'후보 날짜 범위, 시작·종료 시각, 가능한 요일을 확인하세요.'},
+  ja:{open:'日取りの設定',title:'日取り比較の設定',cancel:'キャンセル',apply:'適用',minimum:'最低所要時間を確認するには、開始時刻と終了時刻を入力してください。',second:'別の時間帯を表示するには、先に開始時刻を入力してください。',overnight:'翌日に終了する予定は、開始時刻と終了時刻を入力してください。',order:'終了日は開始日より前にできません。',end:'開始・終了時刻を確認するか、終了日を翌日にしてください。',check:'候補日の範囲、開始・終了時刻、都合のよい曜日を確認してください。'},
+ };
+ const text=(tag,key,cls)=>dateWindowText(tag,l=>copy[l][key],cls);
+ const header=node('header',null,'chart-settings-header'),title=text('h2','title');
+ title.id=dialog.id+'-title';header.append(title);
+ const body=node('div',null,'chart-settings-body'),footer=node('div',null,'chart-settings-actions');
+ const entry=node('div',null,'date-review-settings-entry'),trigger=text('button','open','date-review-settings-open');
+ const cancel=text('button','cancel','chart-settings-cancel'),apply=text('button','apply','chart-settings-apply');
+ for(const button of [trigger,cancel,apply])button.type='button';
+ trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);
+ const primary=dateReviewForm.querySelector('button[type=submit]');
+ const sections=['date-time-options','date-planning-options','date-position-options'].map(get);
+ sections[0].before(entry);entry.append(trigger,primary);
+ for(const section of sections)body.append(section);
+ footer.append(cancel,apply);dialog.append(header,body,footer);dateReviewForm.append(dialog);
+ const fields=[...body.querySelectorAll('input,select')],value=f=>f.type==='checkbox'?f.checked:f.value;
+ let saved=null,inlineError=null;
+ function clear(){inlineError?.remove();inlineError=null;}
+ function close(accept){
+  if(!saved)return;
+  if(!accept){
+   fields.forEach((field,i)=>{if(field.type==='checkbox')field.checked=saved[i];else field.value=saved[i];});
+   syncViewerWindows();
+  }
+  saved=null;clear();if(dialog.open)dialog.close();
+  trigger.focus({preventScroll:true});
+ }
+ trigger.addEventListener('click',()=>{if(!dialog.open){saved=fields.map(value);dialog.showModal();}});
+ cancel.addEventListener('click',()=>close(false));
+ dialog.addEventListener('cancel',event=>{event.preventDefault();close(false);});
+ dialog.addEventListener('close',()=>{if(!dialog.open)close(false);});
+ for(const type of ['input','change'])dialog.addEventListener(type,event=>{clear();event.stopPropagation();});
+ apply.addEventListener('click',()=>{
+  const invalid=fields.find(field=>!field.validity.valid);
+  if(invalid){
+   for(let p=invalid.parentElement;p&&p!==body;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+   invalid.reportValidity();return;
+  }
+  const changed=saved&&fields.some((field,i)=>value(field)!==saved[i]);
+  const f=dateReviewForm.elements;
+  if(!changed||!f.start.value||!f.end.value){close(true);return;}
+  let review;
+  try{review=readDateReviewResult();}
+  catch(error){
+   const message=error.message;
+   const key=message.includes('minimum duration')?'minimum':message.includes('second time zone')?'second':
+    message.includes('window that ends the next day')?'overnight':message.includes('last date cannot be before')?'order':
+    /end time|end window/u.test(message)?'end':'check';
+   clear();inlineError=text('p',key,'chart-settings-error');inlineError.setAttribute('role','alert');
+   body.prepend(inlineError);inlineError.tabIndex=-1;inlineError.focus();return;
+  }
+  close(true);paintDateReviewResult(review);
+ });
+}
+
 
 // The calendar landing page keeps the natal grid next to the current four
 // periods. Dedicated analysis routes still mount their original controls.
@@ -10065,6 +10134,7 @@ syncCalendarInput();
 const chartSettings=mountChartSettings();
 const comparisonBirthSettings=mountComparisonBirthSettings();
 const timingObservationSettings=mountTimingObservationSettings();
+mountDateReviewSettings();
 form.addEventListener('submit',event=>{
  event.preventDefault();clearRecordedClockAlert();
  const clockIssue=recordedBirthClockIssue();

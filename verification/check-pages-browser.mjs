@@ -134,8 +134,9 @@ const variants=[
  ['date-selection','date-selection.html?example=date-selection-day-window-shares',async p=>{
   await p.locator('#chart-form button[type=submit]').click();const f=p.locator('#date-review-form');
   await f.locator('[name=start]').fill('2024-03-08');await f.locator('[name=end]').fill('2024-03-10');
-  await f.locator('[name=time]').fill('00:30');await f.locator('[name=windowEnd]').fill('02:30');
-  await f.locator('[name=endDayOffset]').selectOption('0');await f.getByRole('button',{name:'Review candidate dates'}).click();
+  await f.locator('[name=time]').fill('00:30');await f.locator('.date-review-settings-open').click();
+  await f.locator('[name=windowEnd]').fill('02:30');await f.locator('[name=endDayOffset]').selectOption('0');
+  await f.locator('#date-review-settings .chart-settings-apply').click();
   assert.ok(await p.locator('#date-review-results').innerText());
  }],
  ['date-selection-clock','date-selection.html?example=date-selection-day-window-shares',async p=>{
@@ -394,6 +395,40 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing: verified observation settings, draft restore, skipped time and repeated time in three languages.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/date-selection.html?example=date-selection-day-window-shares');await settled(p,lang);
+   await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#date-review-form'),submit=f.locator('button[type=submit]');
+   await submit.click();
+   const result=p.locator('#date-review-results'),prior=await result.innerText();
+   assert.ok(prior);
+   const trigger=f.locator('.date-review-settings-open'),dialog=f.locator('#date-review-settings');
+   const end=dialog.locator('[name=windowEnd]'),minimum=dialog.locator('[name=minimumMinutes]'),apply=dialog.locator('.chart-settings-apply');
+   assert.equal(await minimum.isVisible(),false);
+   const originalEnd=await end.inputValue(),originalMin=await minimum.inputValue();
+   await trigger.click();
+   const details=dialog.locator('#date-time-options');
+   if(!await details.evaluate(e=>e.open))await details.locator('summary').first().click();
+   const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width);
+   if(process.env.JEONG_DATE_SETTINGS_PROOF&&lang==='ko')await p.screenshot({path:process.env.JEONG_DATE_SETTINGS_PROOF+'-'+width+'.png'});
+   await dialog.locator('[name=endDayOffset]').selectOption('0');
+   await end.fill('');await minimum.fill('30');assert.equal(await result.innerText(),prior);
+   await apply.click();assert.ok(await dialog.isVisible());
+   const error=dialog.locator('[role=alert]');assert.equal(await error.getAttribute('lang'),lang);
+   assert.equal(await result.innerText(),prior);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   assert.equal(await end.inputValue(),originalEnd);assert.equal(await minimum.inputValue(),originalMin);
+   assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await result.innerText(),prior);
+   await trigger.click();await f.locator('[name=windowEnd]').fill('02:30');await minimum.fill('45');
+   await apply.click();await dialog.waitFor({state:'hidden'});assert.notEqual(await result.innerText(),prior);
+  }finally{await ctx.close();}
+ }
+ console.log('Date selection: verified invalid duration, draft restore and valid apply in three languages.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

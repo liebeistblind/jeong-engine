@@ -463,3 +463,14 @@ html[lang=ja] .calendar-current-hanja{display:none}
 .chart-settings .repeated-clock-offsets{display:block;color:var(--muted);font-size:.79rem;line-height:1.45;overflow-wrap:break-word}
 
 .chart-settings .chart-settings-error{word-break:keep-all;overflow-wrap:break-word}
+
+#date-review-form .date-review-settings-entry{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+#date-review-form .date-review-settings-open,#date-review-form .chart-settings-cancel{background:transparent;color:var(--moss);border-color:var(--rule)}
+#date-review-form .date-review-settings .chart-settings-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem}
+#date-review-form .date-review-settings .chart-settings-header h2{font-family:system-ui,sans-serif;font-weight:650}
+#date-review-form .date-review-settings .chart-settings-actions button{width:auto;min-width:5rem}
+#date-review-form .date-review-settings .date-form-options{grid-column:auto;min-width:0;margin:0}
+#date-review-form .date-review-settings :is(label,summary,small){word-break:keep-all;overflow-wrap:break-word}
+#date-review-form .date-review-settings .chart-settings-header{position:sticky;top:0;z-index:1;background:var(--paper,#f8f4eb)}
+#date-review-form .date-review-settings :is(input:not([type=checkbox]),select){background:var(--paper,#f8f4eb);color:var(--ink);border:1px solid #a9ad99;border-radius:5px;padding:.35rem .5rem}
+#date-review-form .date-review-settings .chart-settings-error{scroll-margin-block:4.5rem}
