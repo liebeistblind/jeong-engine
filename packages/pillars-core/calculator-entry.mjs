@@ -2627,7 +2627,10 @@ function renderQuestionBranchOverlap(report){
  const c=node('label','Periods to check');c.append(scope);
  controls.append(a,b,c);panel.append(controls);
  const result=node('div');result.setAttribute('aria-live','polite');panel.append(result);
- const guide=node('a','Read a worked example with a branch rule and a role factor','theory-link');guide.href='ilun.html#overlap-with-role-factors';panel.append(guide);
+ const guideLabel={en:'Read the worked example with a known branch and two Day Stems',ko:'확인된 지지와 두 일간 후보 예제 읽기',ja:'確認済みの地支と二つの日干候補の例を読む'};
+ const guide=node('a',conditional?guideLabel[locale]:'Read a worked example with a branch rule and a role factor','theory-link');
+ if(conditional)guide.lang=locale;
+ guide.href=conditional?'ilun.html#confirmed-branch-conditional-role':'ilun.html#overlap-with-role-factors';panel.append(guide);
  const duration=ms=>{
   const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=ms%60000/1000;
   return [h?h+'h':'',m?m+'m':'',s?Number(s.toFixed(3))+'s':''].filter(Boolean).join(' ')||'0 min';
