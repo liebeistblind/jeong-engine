@@ -5840,8 +5840,7 @@ function showContextualRelationshipElapsed(view,zone){
   const display=node('time',(instant.getUTCMilliseconds()?preciseClock:clock).format(instant));
   display.dateTime=utc;return display;
  };
- const text=(ms)=>{const hours=Math.floor(ms/3600000),days=Math.floor(hours/24),remainder=hours%24;
-  return (days?days+'d ':'')+(remainder?remainder+'h ':'' )+(Math.floor(ms/60000)%60)+'m';};
+ const text=ms=>relationshipScaleDuration(ms,'en');
  details.append(node('summary','Exact repeats between these observations'),
   node('p','For each checked birth pair, an exact repeat can come from the year (Seun), the month (Wolun), or both. The same time counts only once for that pair. Different pairs may overlap, and these totals do not measure the relationship.','marker-lens'));
  for(const block of view.blocks)for(const row of block.rows){

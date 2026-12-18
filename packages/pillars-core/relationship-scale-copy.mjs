@@ -30,8 +30,7 @@ export function relationshipScaleLocale(value){
 }
 
 export function relationshipScaleDuration(elapsedMs,locale){
- const units=[['day',86400000],['hour',3600000],['minute',60000]];
- if(elapsedMs<60000)units.splice(0,units.length,['second',1000]);
+ const units=[['day',86400000],['hour',3600000],['minute',60000],['second',1000]];
  const parts=[];
  let remaining=elapsedMs;
  for(const [unit,size] of units){

@@ -18,3 +18,14 @@ test('displayed duration uses proper units without changing or inflating the und
  assert.match(relationshipScaleDuration(2609349478,'ja'),/30 日|30日/);
  assert.match(relationshipScaleDuration(731,'en'),/0\.731 sec/);
 });
+
+test('relationship durations keep exact second remainders instead of displaying a true sub-minute match as zero',()=>{
+ assert.equal(relationshipScaleDuration(49630,'en'),'49.63 sec');
+ assert.equal(relationshipScaleDuration(10370,'en'),'10.37 sec');
+ for(const locale of ['en','ko','ja']){
+  const short=relationshipScaleDuration(49630,locale);
+  const long=relationshipScaleDuration(109630,locale);
+  assert.ok(long.endsWith(short),locale);
+  assert.ok(relationshipScaleDuration(2609349478,locale).endsWith(relationshipScaleDuration(9478,locale)),locale);
+ }
+});
