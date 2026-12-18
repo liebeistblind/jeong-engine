@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.182.0 - Read checked year and month durations in Date Selection
+
+- Display the duration for each year or month pillar with native terminology and units in Korean, English, and Japanese.
+- Preserve subsecond boundaries and distinguish a date outside the supported calendar range from an unresolved start or finish time. None of these cases are shown as zero.
+- Keep the calendar calculations, scheduled duration, and input values unchanged.
+
 ## 0.181.0 - Read overlapping calendar periods in Date Selection
 
 - Show the day, month and year in effect together during a candidate time window using language-specific date, period and rule labels.

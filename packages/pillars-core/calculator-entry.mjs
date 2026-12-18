@@ -1,4 +1,4 @@
-import {dateConcurrentClock} from './date-concurrent-clock.mjs';
+import {dateConcurrentClock,dateElapsedDuration} from './date-concurrent-clock.mjs';
 import {longConditionalSolarCopy,longSolarRoleLabel,longSolarStemLabel} from './long-conditional-solar-copy.mjs';
 import {KOREAN_MANSE_REFERENCE_LONGITUDE,koreanUntimedWindowCopy,resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
@@ -7205,13 +7205,10 @@ function dateEndpointEvidence(window,zone){
   if(cutovers.size){
    const civilDate=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'short',day:'numeric'});
    const dates=new Set([...cutovers.values()].map(({utc})=>civilDate.format(new Date(utc))));
-   const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',
-    second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset',
-    ...(dates.size>1?{year:'numeric',month:'short',day:'numeric'}:{})});
    const times=node('ul',null,'date-window-boundaries');
    for(const boundary of [...cutovers.values()].sort((a,b)=>a.utc.localeCompare(b.utc))){
     const item=node('li',boundary.name+' ('+boundary.levels.join(' and ')+'): ');
-    const stamp=node('time',fmt.format(new Date(boundary.utc)));
+    const stamp=dateWindowText('time',l=>dateConcurrentClock(boundary.utc,zone,l,{includeYear:dates.size>1}));
     stamp.dateTime=boundary.utc;item.append(stamp);
     if(boundary.boundaryPosition==='at-end')item.append(' (at the end, not during the scheduled window)');
     times.append(item);
@@ -8043,7 +8040,7 @@ function showConcurrentDateWindows(view,zone,position){
   for(const row of data.slices){
    const item=node('li');item.dataset.concurrentDateLevels=row.changes.join(',');
    const time=utc=>{const el=concurrentWrite('time',(_,l)=>dateConcurrentClock(utc,zone,l));el.dateTime=utc;return el;};
-   const duration=concurrentWrite('span',(_,l)=>(l==='ja'?'（':' (')+(l==='ja'?relationshipScaleDuration(row.elapsedMs,l).replace(/\s+(?=[時間分秒日])/gu,'').replace(/(?<=[時間分秒日])\s+(?=\d)/gu,''):relationshipScaleDuration(row.elapsedMs,l))+(l==='ja'?'）':')'));
+   const duration=concurrentWrite('span',(_,l)=>(l==='ja'?'（':' (')+dateElapsedDuration(row.elapsedMs,l)+(l==='ja'?'）':')'));
    duration.dataset.concurrentDateElapsed=String(row.elapsedMs);
    item.append(time(row.startUtc),' – ',time(row.endExclusiveUtc),duration,concurrentWrite('p',(t,l)=>
     Object.entries(row.pillars).map(([level,pillar])=>concurrentLevel(level,t)+(l==='ja'?'：':': ')+
@@ -8059,6 +8056,14 @@ function showConcurrentDateWindows(view,zone,position){
  details.append(guide);return details;
 }
 
+const occupiedSolarCopy={
+ en:{title:'How long the year and month pillars are in effect',note:'Year and month describe the same time window at two scales. Do not add their durations. The finish is excluded.',guide:'Compare a window that crosses the start of spring',
+  reasons:{'outside-supported-range':'Year and month timing is outside the supported range.','clock-unresolved':'The finish time was not confirmed.','start-clock-unresolved':'The start time was not confirmed.','outside-plan':'This date is outside the chosen schedule.','not-checked':'No completed window was checked.','transition-unresolved':'The change inside this window could not be established.'}},
+ ko:{title:'세운과 월운이 각각 적용되는 시간',note:'세운과 월운은 같은 시간대를 두 기준으로 나눈 것입니다. 두 시간을 더하지 않으며, 종료 시각은 포함하지 않습니다.',guide:'입춘을 지나는 시간대 비교 예시 보기',
+  reasons:{'outside-supported-range':'이 날짜의 세운·월운은 계산 범위를 벗어납니다.','clock-unresolved':'종료 시각을 확정하지 못했습니다.','start-clock-unresolved':'시작 시각을 확정하지 못했습니다.','outside-plan':'선택한 일정에 포함되지 않는 날짜입니다.','not-checked':'시작과 끝을 모두 확인한 구간이 없습니다.','transition-unresolved':'시간대 안에서 운이 바뀌는 시점을 확정하지 못했습니다.'}},
+ ja:{title:'年運と月運がそれぞれ適用される時間',note:'年運と月運は同じ時間帯を別の尺度で示します。両方の時間を足さず、終了時刻は区間に含めません。',guide:'立春をまたぐ時間帯の比較例を見る',
+  reasons:{'outside-supported-range':'この日の年運・月運は計算対象の範囲外です。','clock-unresolved':'終了時刻を確定できませんでした。','start-clock-unresolved':'開始時刻を確定できませんでした。','outside-plan':'選んだ日程には含まれない日です。','not-checked':'開始と終了の両方を確認できた区間がありません。','transition-unresolved':'時間帯の途中で運が変わる時刻を確定できませんでした。'}},
+};
 function showOccupiedSolarPeriods(view){
  if(!view)return null;
  const scope=Object.keys(view.levels).filter(level=>{
@@ -8066,35 +8071,29 @@ function showOccupiedSolarPeriods(view){
   return view.changesInside.includes(level)||Boolean(row.first.elapsed)!==Boolean(row.second.elapsed);
  });
  if(!scope.length)return null;
- const details=node('details',null,'tg-trace');details.dataset.pairedSolarElapsed='';
- details.append(node('summary','How long each solar pillar is in effect'),
-  node('p','Seun and Wolun describe the same elapsed window at different scales. Do not add their durations together. The finish is excluded.','marker-lens'));
- const reasons={
-  'outside-supported-range':'Solar timing is outside the supported range.',
-  'clock-unresolved':'The finish clock is unresolved.',
-  'start-clock-unresolved':'The start clock is unresolved.',
-  'outside-plan':'The date is outside the plan.',
-  'not-checked':'A completed window was not checked.',
-  'transition-unresolved':'The change within the window was not resolved.',
- };
- const clip=ms=>ms%60000===0?(ms/60000)+' min':(ms/1000)+' sec';
+ const details=node('details',null,'tg-trace');details.dataset.pairedSolarElapsed='';details.translate=false;
+ details.append(concurrentWrite('summary',(_,l)=>occupiedSolarCopy[l].title),
+  concurrentWrite('p',(_,l)=>occupiedSolarCopy[l].note,'marker-lens'));
  for(const level of scope){
   const group=node('section');group.dataset.pairedSolarLevel=level;
-  group.append(node('h5',timingLabels[level]));
-  for(const [side,label] of [['first','First window'],['second','Second window']]){
-   const data=view.levels[level][side],block=node('div');block.dataset.pairedSolarSide=side;
-   block.append(node('p',label,'marker-lens'));
-   if(!data.elapsed){block.append(node('p',reasons[data.status],'marker-lens'));group.append(block);continue;}
+  group.append(concurrentWrite('h5',copy=>concurrentLevel(level,copy)));
+  for(const [index,side] of ['first','second'].entries()){
+   const data=view.levels[level][side],block=node('div');block.dataset.pairedSolarSide=side;block.dataset.pairedSolarStatus=data.status;
+   block.append(concurrentWrite('p',copy=>copy.side[index],'marker-lens'));
+   if(!data.elapsed){
+    block.append(concurrentWrite('p',(_,l)=>occupiedSolarCopy[l].reasons[data.status]??occupiedSolarCopy[l].reasons['not-checked'],'marker-lens'));
+    group.append(block);continue;
+   }
    const list=node('ul');
    for(const {pillar,elapsedMs} of data.elapsed.byPillar){
-    const item=node('li',pillar+': '+clip(elapsedMs));
+    const item=concurrentWrite('li',(_,l)=>untimedPillarText(pillar,l)+(l==='ja'?'：':': ')+dateElapsedDuration(elapsedMs,l));
     item.dataset.solarElapsedPillar=pillar;item.dataset.elapsedMs=String(elapsedMs);list.append(item);
    }
    block.append(list);group.append(block);
   }
   details.append(group);
  }
- const guide=node('a','Compare a window that crosses Start of Spring','theory-link');
+ const guide=concurrentWrite('a',(_,l)=>occupiedSolarCopy[l].guide,'theory-link');
  guide.href='date-review-guide.html#solar-duration-by-pillar';
  details.append(guide);return details;
 }
