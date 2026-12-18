@@ -242,7 +242,9 @@ export function reviewCandidateDates(birth,options={}){
   const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
   const contextualWindow=compareDateWindow(date,clock,timing,window);
   const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc,contextualWindow?.changed,contextualWindow?.dayBoundaries);
-  const reviewedWindow=occupiedContext?{...contextualWindow,occupiedContext}:contextualWindow;
+  const daySpans=checkedOccupiedPillarSpans(occupiedContext);
+  const reviewedWindow=occupiedContext?{...contextualWindow,occupiedContext,
+   ...(daySpans?.spans.length>1?{occupiedDaySpans:daySpans}:{})}:contextualWindow;
   if(!timing.seun){
    const {layer,outlook}=readLevel('ilun',timing.ilun.pillar);
    return {...dated,status:'partial-timing',reason:'solar-cycle-range',
@@ -306,23 +308,31 @@ function compareDateCueCoverage(first,second){
 
 // Both reviewed windows are half-open. Sum disjoint elapsed visits without
 // treating the two end times, the net pillar change or the wall clock as duration.
-function occupiedElapsedByPillar(snapshot,level='ilun'){
+function checkedOccupiedPillarSpans(snapshot,level='ilun'){
  if(!snapshot)return null;
  const first=Date.parse(snapshot.start.utc),end=Date.parse(snapshot.finish.utc);
  if(!(end>first)||Date.parse(snapshot.lastOccupied.utc)!==end-1)return null;
  const boundaries=snapshot.cutovers.filter(edge=>edge.levels.includes(level));
- const elapsed=new Map();
+ const spans=[];
  let sign=snapshot.start.pillars[level],from=first;
  if(!sign)return null;
- const add=(key,ms)=>elapsed.set(key,(elapsed.get(key)??0)+ms);
+ const add=(to)=>spans.push({pillar:sign,startUtc:new Date(from).toISOString(),
+  endExclusiveUtc:new Date(to).toISOString(),elapsedMs:to-from});
  for(const edge of boundaries){
   const at=Date.parse(edge.utc);
   if(!(at>from&&at<end)||edge.before.pillars[level]!==sign||!edge.after.pillars[level])return null;
-  add(sign,at-from);sign=edge.after.pillars[level];from=at;
+  add(at);sign=edge.after.pillars[level];from=at;
  }
  if(!sign||snapshot.lastOccupied.pillars[level]!==sign)return null;
- add(sign,end-from);
- return {elapsedMs:end-first,byPillar:[...elapsed].map(([pillar,elapsedMs])=>({pillar,elapsedMs}))};
+ add(end);
+ return {elapsedMs:end-first,spans};
+}
+function occupiedElapsedByPillar(snapshot,level='ilun'){
+ const checked=checkedOccupiedPillarSpans(snapshot,level);
+ if(!checked)return null;
+ const elapsed=new Map();
+ for(const {pillar,elapsedMs} of checked.spans)elapsed.set(pillar,(elapsed.get(pillar)??0)+elapsedMs);
+ return {elapsedMs:checked.elapsedMs,byPillar:[...elapsed].map(([pillar,elapsedMs])=>({pillar,elapsedMs}))};
 }
 
 /** Compare witnessed time inside two scheduled windows, not their excluded finishes. */

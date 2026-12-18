@@ -7374,6 +7374,30 @@ function renderDateWindowLocalCutovers(section,zone){
  return details;
 }
 
+const occupiedDateDayCopy={
+ en:{title:'Time spent under each day pillar',intro:'Separate visits to a day pillar are shown as separate intervals. The exact finish is not counted.',
+  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+' to before '+b,lesson:'See a day pillar that returns within a window'},
+ ko:{title:'이 구간에서 일진이 이어진 시간',intro:'같은 일진이 다시 나타나도 앞뒤 구간을 나누어 표시합니다. 종료 시각 자체는 포함하지 않습니다.',
+  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+'부터 '+b+' 직전까지',lesson:'구간 중간에 일진이 바뀌었다 돌아오는 예시'},
+ ja:{title:'日柱ごとの経過時間',intro:'同じ日柱に戻った場合も、別々の区間として示します。終了時刻そのものは含めません。',
+  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+'から'+b+'の直前まで',lesson:'区間内で元の日柱に戻る例'},
+};
+function showOccupiedDateDaySpans(checked,zone){
+ if(!checked?.spans?.length)return null;
+ const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(occupiedDateDayCopy[l],l),klass);
+ const box=node('details',null,'tg-trace');box.dataset.dateOccupiedDaySpans='';
+ box.append(word('summary',t=>t.title),word('p',t=>t.intro,'marker-lens'));
+ const list=node('ol');
+ for(const span of checked.spans){
+  const row=node('li');row.dataset.dateDaySpan=span.pillar;row.dataset.elapsedMs=span.elapsedMs;
+  row.dataset.startUtc=span.startUtc;row.dataset.endExclusiveUtc=span.endExclusiveUtc;
+  row.append(word('b',(t,l)=>t.row(untimedPillarText(span.pillar,l),dateElapsedDuration(span.elapsedMs,l))),
+   word('p',(t,l)=>t.span(calendarNoonClock(span.startUtc,zone,l),calendarNoonClock(span.endExclusiveUtc,zone,l)),'marker-lens'));
+  list.append(row);
+ }
+ const link=word('a',t=>t.lesson,'theory-link');link.href='date-review-guide.html#returning-day-pillar';
+ box.append(list,link);return box;
+}
 function dateEndpointEvidence(window,zone){
  const view=node('div',null,'date-endpoint-evidence');
  const limited=!!window.dayEndpoints;
@@ -7420,6 +7444,7 @@ function dateEndpointEvidence(window,zone){
   const note=node('p','The day pillar matches at the two endpoints but changes inside the window. The boundary details below show the intermediate day.','marker-lens');
   note.dataset.dateInternalDayChange='';const guide=node('a','Work through a returning day pillar','theory-link');guide.href='date-review-guide.html#returning-day-pillar';note.append(' ',guide);view.append(note);
  }
+ const daySpans=showOccupiedDateDaySpans(window.occupiedDaySpans,zone);if(daySpans)view.append(daySpans);
  const occupied=dateOccupiedTimingEvidence(samples,zone);
  if(occupied)view.append(occupied);
  if(window.occupiedContext?.cutovers?.length)view.append(renderDateWindowLocalCutovers(window.occupiedContext.cutovers,zone));

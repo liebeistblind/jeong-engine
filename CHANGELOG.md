@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.196.0 - Show separate Day Pillar intervals in one candidate window
+
+- Show the actual duration of each verified Day Pillar segment, including a return to the original pillar after a clock adjustment. Starting and finishing under the same pillar does not merge the intervening time.
+- An exact finish remains excluded. Unresolved clocks do not produce a duration, and the schedule-fit result is unchanged.
+
 ## 0.195.0 - Separate the nominal daily cutoff from the actual clock change
 
 - Explain the chosen local cutoff, including repeated and skipped clock times, in the selected site language.
