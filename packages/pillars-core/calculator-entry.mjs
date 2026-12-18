@@ -9495,6 +9495,59 @@ function syncBirthTimeUnknown(){
  if(birthTimeUnknown.checked)time.value='';
 }
 birthTimeUnknown.addEventListener('change',syncBirthTimeUnknown);
+// The settings use the original controls so calculation rules, validation and
+// language switches all keep the same input values and form submission path.
+function mountChartSettings(){
+ const advanced=form.querySelector('.birth-advanced-fields');
+ const dialog=node('dialog',null,'chart-settings');
+ if(!advanced||typeof dialog.showModal!=='function')return;
+ dialog.id='chart-settings';dialog.setAttribute('aria-labelledby','chart-settings-title');
+ const copy={
+  en:{open:'Settings',title:'Calculation settings',clock:'Birth clock',period:'Period comparison',cancel:'Cancel',apply:'Apply',count:n=>n+' changed'},
+  ko:{open:'설정',title:'계산 설정',clock:'출생 시각',period:'운세 조회',cancel:'취소',apply:'적용',count:n=>n+'개 설정'},
+  ja:{open:'設定',title:'計算設定',clock:'出生時刻',period:'運勢の表示',cancel:'キャンセル',apply:'適用',count:n=>n+'件を設定'},
+ };
+ const groups=[['clock',2],['period',Infinity]],details=[...advanced.children];
+ const actions=node('div',null,'chart-settings-entry');
+ const trigger=node('button',null,'chart-settings-open');trigger.type='button';
+ trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);
+ trigger.append(dateWindowText('span',l=>copy[l].open));
+ const fields=[...advanced.querySelectorAll('input,select')];
+ const fieldValue=e=>e.type==='checkbox'?e.checked:e.value;
+ function activeCount(){return fields.filter(e=>!e.disabled&&fieldValue(e)).length;}
+ const badge=dateWindowText('span',l=>copy[l].count(activeCount()),'chart-settings-count');
+ const badgePaint=()=>{badge.hidden=!activeCount();badge.textContent=copy[relationshipScaleLocale(document.documentElement.lang)].count(activeCount());};
+ badgePaint();trigger.append(badge);actions.append(trigger);
+ const calculate=form.querySelector(':scope > button[type=submit]');
+ if(calculate)actions.append(calculate);
+ const header=node('header',null,'chart-settings-header');
+ const title=dateWindowText('h2',l=>copy[l].title);title.id='chart-settings-title';header.append(title);
+ const contents=node('div',null,'chart-settings-body');
+ let i=0;
+ for(const [key,n] of groups){
+  const box=node('section',null,'chart-settings-group');box.append(dateWindowText('h3',l=>copy[l][key]));
+  for(const section of details.slice(i,Math.min(i+n,details.length)))box.append(section);
+  i+=n;contents.append(box);
+ }
+ const end=node('div',null,'chart-settings-actions');
+ const cancel=dateWindowText('button',l=>copy[l].cancel,'chart-settings-cancel');cancel.type='button';
+ const apply=dateWindowText('button',l=>copy[l].apply,'chart-settings-apply');apply.type='button';
+ end.append(cancel,apply);dialog.append(header,contents,end);advanced.replaceWith(actions,dialog);
+ let saved=[],accepted=false;
+ const save=()=>{saved=fields.map(fieldValue);accepted=false;};
+ const restore=()=>{fields.forEach((e,n)=>{if(e.type==='checkbox')e.checked=saved[n];else e.value=saved[n];});};
+ trigger.addEventListener('click',()=>{save();dialog.showModal();});
+ // Draft changes must not invalidate the currently shown analysis.
+ for(const event of ['input','change'])dialog.addEventListener(event,e=>e.stopPropagation());
+ dialog.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();apply.click();}});
+ cancel.addEventListener('click',()=>dialog.close());
+ apply.addEventListener('click',()=>{accepted=true;dialog.close();if(form.reportValidity())form.requestSubmit();});
+ dialog.addEventListener('click',e=>{if(e.target.closest('#use-today-ilun')){accepted=true;dialog.close();}},true);
+ dialog.addEventListener('close',()=>{if(!accepted)restore();badgePaint();if(!accepted)trigger.focus();});
+ form.addEventListener('change',badgePaint);
+ form.addEventListener('submit',badgePaint);
+}
+
 function syncCalendarInput(){
  const lunar=get('birth-calendar').value==='korean-lunar';
  get('birth-lunar-options').hidden=!lunar;
@@ -9669,6 +9722,7 @@ if(toolView==='timing'){
 }
 syncBirthTimeUnknown();
 syncCalendarInput();
+mountChartSettings();
 form.addEventListener('submit',event=>{
  event.preventDefault();update();
  if(toolView==='date-selection'){

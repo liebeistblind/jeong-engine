@@ -84,20 +84,26 @@ const variants=[
  }],
  ['timing','timing.html',async p=>{
   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
-  await p.locator('#ilun-options > summary').click();
-  const submit=p.locator('#chart-form button[type=submit]');
-  const date=p.locator('[name=ilunDate]');
+  const settings=p.locator('#chart-settings');
+  const date=settings.locator('[name=ilunDate]');
   const score=p.locator('#ilun-activation');
   const evidence=score.locator('[data-daily-evidence-examples] > li');
+  const chooseDay=async day=>{
+   await p.locator('.chart-settings-open').click();
+   const group=settings.locator('#ilun-options');
+   if(!await group.evaluate(el=>el.open))await group.locator(':scope > summary').click();
+   await date.fill(day);await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+  };
   for(const [day,firstLinks] of [
    ['2024-02-01',['six-break','punishment-pair']],
    ['2024-02-04',['six-harmony']],
   ]){
-   await date.fill(day);await submit.click();
+   await chooseDay(day);
    assert.match(await score.innerText(), /3 \/ 8 checks active/u);
    assert.deepEqual(await evidence.first().locator('a').evaluateAll(els=>els.map(a=>a.hash.slice(1))),firstLinks);
   }
-  await date.fill('2027-02-07');await submit.click();
+  await chooseDay('2027-02-07');
   assert.match(await score.innerText(), /1 \/ 8 checks active/u);
   assert.equal(await evidence.count(),1);
   assert.ok(await evidence.first().isVisible(),'daily evidence should not require an extra click');
@@ -217,8 +223,21 @@ try{
    await page.locator('#daeun-sex').selectOption('female');
    await page.locator('#chart-form select[name=dayRule]').selectOption('midnight');
    await page.locator('#birth-time-unknown').check();
-   await page.locator('#birth-longitude-options > summary').click();
-   await page.locator('#daeun-options > summary').click();
+   const trigger=page.locator('.chart-settings-open'),settings=page.locator('#chart-settings');
+   const originalLongitude=await settings.locator('[name=birthLongitude]').inputValue();
+   await trigger.click();await settings.waitFor({state:'visible'});
+   assert.equal(await settings.getAttribute('aria-labelledby'),'chart-settings-title');
+   await settings.locator('#birth-longitude-options > summary').click();
+   await settings.locator('[name=birthLongitude]').fill('-74');
+   await settings.locator('#daeun-options > summary').click();
+   await page.keyboard.press('Escape');await settings.waitFor({state:'hidden'});
+   assert.equal(await settings.locator('[name=birthLongitude]').inputValue(),originalLongitude);
+   assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
+   await trigger.click();
+   await settings.locator('[name=birthLongitude]').fill('-74');
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+   assert.equal(await settings.locator('[name=birthLongitude]').inputValue(),'-74');
+   assert.ok(await trigger.locator('.chart-settings-count').isVisible());
    assert.deepEqual(await dimensions(),original,width+' '+lang+' optional settings shifted the basic fields');
    const spill=await page.evaluate(()=>[...document.querySelectorAll('main *')].flatMap(e=>{
     const r=e.getBoundingClientRect();

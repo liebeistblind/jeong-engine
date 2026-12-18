@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.212.0
+
+- Put optional birth clock and period controls in a shared settings dialog. Apply recalculates the chart; cancel restores the prior settings and returns focus.
+- Keep the Twelve Branch Markers reference table within its own scroll area on narrow screens.
+- Verify browser rendering on the Pages runner without starting a deployment.
+
 ## 0.211.0
 
 - Keep the birth fields in place while changing calendar, clock and other options. Put conditional help and advanced controls below the shared input grid.
