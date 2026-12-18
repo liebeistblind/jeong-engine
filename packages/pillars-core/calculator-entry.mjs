@@ -7904,84 +7904,77 @@ const dateRuleFamilyCopy={
 function showDateRuleFamilyWindows(pair){
  const families=pair.occupiedDateRuleDurations?.ruleFamilies;
  if(!families?.length)return null;
- const locale=birthClockLocale,copy=dateRuleFamilyCopy[locale]??dateRuleFamilyCopy.en;
- const panel=node('details',null,'tg-trace');panel.dataset.dateWindowRuleFamilies='';panel.lang=locale;
- panel.append(node('summary',copy.heading),node('p',copy.scope,'marker-lens'));
+ const write=(tag,fn,cls)=>dateWindowText(tag,l=>fn(dateRuleFamilyCopy[l],l),cls);
+ const panel=node('details',null,'tg-trace');panel.dataset.dateWindowRuleFamilies='';panel.translate=false;
+ panel.append(write('summary',t=>t.heading),write('p',t=>t.scope,'marker-lens'));
  for(const item of families){
   const section=node('section');section.dataset.dateWindowRuleFamily=item.id;section.dataset.natalSign=item.natal;
   section.dataset.durationComparison=item.durationBounds.comparison;
-  section.append(node('h5',item.natal+' · '+item.label));
+  const axis=item.axis??(item.id.startsWith('stem-')?'stem':'branch');
+  section.append(write('h5',(_,l)=>contextDecadeSign(item.natal,axis,l)+' · '+dateRuleName(item,l)));
   const list=node('ul');
   for(const side of ['first','second']){
    const bounds=item.durationBounds[side],signs=item.signs[side];
    const row=node('li',pair[side].date+': ');row.dataset.dateWindowRuleFamilySide=side;row.dataset.observedSigns=signs.join(',');
    if(!bounds){
-    row.dataset.coverage='unresolved';row.append(copy.unknown);
+    row.dataset.coverage='unresolved';row.append(write('span',t=>t.unknown));
    }else{
     row.dataset.elapsedMs=String(bounds.observedMs);row.dataset.upperMs=String(bounds.upperMs);
-    row.append((signs.length?signs.join(', '):copy.none)+' · '+copy.matched+': '+(relationshipScaleDuration(bounds.observedMs,locale)||'0')+'.');
-    if(bounds.upperMs!==bounds.observedMs)row.append(' '+copy.upper+': '+relationshipScaleDuration(bounds.upperMs,locale)+'.');
+    row.append(write('span',(t,l)=>(signs.length?signs.map(sign=>contextDecadeSign(sign,axis,l)).join(l==='ja'?'・':', '):t.none)+' · '+t.matched+(l==='ja'?'：':': ')+dateElapsedDuration(bounds.observedMs,l)));
+    if(bounds.upperMs!==bounds.observedMs)row.append(write('span',(t,l)=>' · '+t.upper+(l==='ja'?'：':': ')+dateElapsedDuration(bounds.upperMs,l)));
    }
    list.append(row);
   }
   section.append(list);panel.append(section);
  }
- const lesson=node('a',copy.lesson,'theory-link');lesson.href='date-review-guide.html#occupied-rule-across-signs';panel.append(lesson);
+ const lesson=write('a',t=>t.lesson,'theory-link');lesson.href='date-review-guide.html#occupied-rule-across-signs';panel.append(lesson);
  return panel;
 }
 
+const dateRuleName=(item,l)=>contextualPairNames[item.id]?.[l==='ko'?0:l==='ja'?1:-1]??item.label;
+const exactDateRuleCopy={
+ en:{title:'Compare time under the same birth-chart rule',note:'Count each moment once, even if more than one period supports the same rule. This does not rank dates.',label:'Birth-chart sign pair and rule',choose:'Choose a rule to compare',pair:(a,b,n)=>a+' and '+b+' / '+n,guide:'See why two different windows can have equal match time',excluded:'Excluded by the schedule.',unknown:'The window was not checked.',matched:d=>d+' matched.',noMatch:'No exact match in the checked window.',partial:d=>d+' could not be checked for this rule.',bounds:(a,b)=>'Checked minimum: '+a+'. Possible maximum: '+b+'.',trace:'When the rule matched, and in which periods',zone:z=>'Times in '+z+'.',until:' to just before ',levels:['Annual (Seun)','Monthly (Wolun)','Daily (Ilun)'],join:' and ',compare:{'not-comparable':()=> 'At least one booked window was not checked, so the durations cannot be compared.','equal-checked':()=> 'The rule matched for the same amount of time in both windows.','first-longer':d=>d+' matches for longer, even if every unchecked part of the other window matched.','second-longer':d=>d+' matches for longer, even if every unchecked part of the other window matched.','ordering-unresolved':()=> 'The unchecked time could change which window matches for longer.'}},
+ ko:{title:'같은 명리 관계가 성립한 시간 비교',note:'세운·월운·일운 가운데 여러 곳에서 같은 관계가 성립해도 시간이 겹치면 한 번만 셉니다. 날짜의 좋고 나쁨을 가리는 비교는 아닙니다.',label:'비교할 글자 쌍과 명리 관계',choose:'비교할 관계를 선택하세요',pair:(a,b,n)=>a+'·'+b+' · '+n,guide:'서로 다른 일정에서 일치 시간이 같은 예시 보기',excluded:'일정 조건에 맞지 않아 비교하지 않았습니다.',unknown:'이 일정의 시간을 확인하지 못했습니다.',matched:d=>d+' 동안 관계가 성립합니다.',noMatch:'확인한 시간에는 이 관계가 성립하지 않았습니다.',partial:d=>'성립 여부를 확인하지 못한 시간: '+d+'.',bounds:(a,b)=>'확인된 시간: '+a+'. 가능한 최대 시간: '+b+'.',trace:'관계가 성립한 시각과 운의 종류',zone:z=>'표시 시간대: '+z,until:'부터 ',levels:['세운','월운','일운'],join:'·',compare:{'not-comparable':()=> '시간을 확인하지 못한 일정이 있어 비교할 수 없습니다.','equal-checked':()=> '두 일정 모두 이 관계가 성립하는 시간이 같습니다.','first-longer':d=>'확인하지 못한 시간이 다른 일정에서 모두 성립하더라도 '+d+'의 일치 시간이 더 깁니다.','second-longer':d=>'확인하지 못한 시간이 다른 일정에서 모두 성립하더라도 '+d+'의 일치 시간이 더 깁니다.','ordering-unresolved':()=> '아직 확인하지 못한 시간에 따라 어느 쪽이 더 긴지 달라질 수 있습니다.'}},
+ ja:{title:'同じ命式上の関係が成立する時間を比較',note:'年運・月運・日運の複数で同じ関係が成立しても、重なる時間は一度だけ数えます。日取りの吉凶を判定するものではありません。',label:'比較する干支の組み合わせと関係',choose:'比較する関係を選ぶ',pair:(a,b,n)=>a+'と'+b+'・'+n,guide:'異なる予定で一致時間が同じになる例を見る',excluded:'日程の条件に合わないため、比較の対象外です。',unknown:'この予定の時間は確認できていません。',matched:d=>d+'にわたり関係が成立します。',noMatch:'確認できた時間内には、この関係は成立しませんでした。',partial:d=>d+'は、関係が成立するかどうか確認できませんでした。',bounds:(a,b)=>'確認できた時間：'+a+'。成立し得る最大時間：'+b+'。',trace:'関係が成立した時刻と運の種類',zone:z=>'表示時間帯：'+z,until:'から',levels:['年運','月運','日運'],join:'・',compare:{'not-comparable':()=> '時間を確認できていない予定があるため、比較できません。','equal-checked':()=> '二つの予定で、この関係が成立する時間は同じです。','first-longer':d=>'もう一方の未確認の時間がすべて一致しても、'+d+'の一致時間の方が長くなります。','second-longer':d=>'もう一方の未確認の時間がすべて一致しても、'+d+'の一致時間の方が長くなります。','ordering-unresolved':()=> '未確認の時間によって、どちらが長いか変わる可能性があります。'}},
+};
 function showDateWindowRuleDurations(pair,zone){
  const view=pair.occupiedDateRuleDurations;
  if(!view?.rules.length)return null;
- const details=node('details',null,'tg-trace');details.dataset.occupiedDateRuleDurations='';
- details.append(node('summary','Compare time under the same birth rule'),
-  node('p','Time counts once even if more than one period shows the rule. This does not make a date better or worse.','marker-lens'));
- const label=node('label','Exact birth-sign pair and rule');label.dataset.occupiedDateRulePicker='';
- const select=node('select');select.setAttribute('aria-label','Exact birth-sign pair and rule');
- const empty=node('option','Choose a rule to compare');empty.value='';select.append(empty);
+ const write=(tag,fn,cls)=>dateWindowText(tag,l=>fn(exactDateRuleCopy[l],l),cls);
+ const details=node('details',null,'tg-trace');details.dataset.occupiedDateRuleDurations='';details.translate=false;
+ details.append(write('summary',t=>t.title),write('p',t=>t.note,'marker-lens'));
+ const label=node('label');label.dataset.occupiedDateRulePicker='';
+ label.append(write('span',t=>t.label),' ');
+ const select=node('select');
+ const empty=write('option',t=>t.choose);empty.value='';select.append(empty);
  for(const [i,item] of view.rules.entries()){
-  const option=node('option',item.natal+' and '+item.observed+' / '+item.label);
+  const axis=item.axis??(item.id.startsWith('stem-')?'stem':'branch');
+  const option=write('option',(t,l)=>t.pair(contextDecadeSign(item.natal,axis,l),contextDecadeSign(item.observed,axis,l),dateRuleName(item,l)));
   option.value=String(i);option.dataset.rule=item.id;option.dataset.natal=item.natal;option.dataset.observed=item.observed;
   select.append(option);
  }
  label.append(select);details.append(label);
  const results=node('div');results.setAttribute('aria-live','polite');details.append(results);
- const guide=node('a','See why two different windows can have equal rule time','theory-link');guide.href='date-review-guide.html#occupied-exact-rule-duration';details.append(guide);
- const clockSettings={timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',
-  second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'};
- const clock=new Intl.DateTimeFormat('en-GB',clockSettings);
- const precise=new Intl.DateTimeFormat('en-GB',{...clockSettings,fractionalSecondDigits:3});
+ const guide=write('a',t=>t.guide,'theory-link');guide.href='date-review-guide.html#occupied-exact-rule-duration';details.append(guide);
  const stamp=utc=>{
-  const instant=new Date(utc),value=node('time',(instant.getUTCMilliseconds()?precise:clock).format(instant));
-  value.dateTime=utc;return value;
- };
- const duration=ms=>{
-  const total=Math.floor(ms/60000),h=Math.floor(total/60),m=total%60;
-  return ms===0?'0 min':total?((h?h+'h ':'')+(m?m+'m':'')).trim():'less than 1 minute';
+  const value=write('time',(_,l)=>dateConcurrentClock(utc,zone,l,{includeYear:true}));value.dateTime=utc;return value;
  };
  select.addEventListener('change',()=>{
   results.replaceChildren();
   if(select.value==='')return;
   const item=view.rules[Number(select.value)];
-  const boundTime=ms=>{
-   if(ms===0)return '0 min';
-   const wholeMinutes=Math.floor(ms/60000),hours=Math.floor(wholeMinutes/60),minutes=wholeMinutes%60,seconds=(ms%60000)/1000;
-   const quantity=new Intl.NumberFormat('en',{maximumFractionDigits:3});
-   return [hours?hours+'h':'',minutes?minutes+'m':'',seconds?quantity.format(seconds)+'s':''].filter(Boolean).join(' ');
-  };
   const list=node('ul');
   for(const side of ['first','second']){
    const data=item[side];
    const line=node('li',pair[side].date+': ');line.dataset.occupiedDateRuleSide=side;line.dataset.coverage=data.status;
-   if(data.elapsedMs===null){line.append(data.status==='outside-plan'?'Excluded by the schedule.':'The window was not checked.');}
+   if(data.elapsedMs===null){line.append(write('span',t=>data.status==='outside-plan'?t.excluded:t.unknown));}
    else{
     line.dataset.elapsedMs=String(data.elapsedMs);line.dataset.unresolvedMs=String(data.unresolvedMs);
-    if(data.elapsedMs)line.append(duration(data.elapsedMs)+' matched.');
-    else if(!data.unresolvedMs)line.append('No exact match in the checked window.');
+    if(data.elapsedMs)line.append(write('span',(t,l)=>t.matched(dateElapsedDuration(data.elapsedMs,l))));
+    else if(!data.unresolvedMs)line.append(write('span',t=>t.noMatch));
     if(data.unresolvedMs){
-     line.append((data.elapsedMs?' ':'')+duration(data.unresolvedMs)+' could not be checked for this rule.');
      const limits=item.durationBounds[side];
-     line.append(' Checked minimum: '+boundTime(limits.observedMs)+'. Upper bound: '+boundTime(limits.upperMs)+'.');
+     line.append(write('span',(t,l)=>(data.elapsedMs&&l!=='ja'?' ':'')+t.partial(dateElapsedDuration(data.unresolvedMs,l))+(l==='ja'?'':' ')+t.bounds(dateElapsedDuration(limits.observedMs,l),dateElapsedDuration(limits.upperMs,l))));
     }
    }
    if(data.spans.length){
@@ -7996,12 +7989,12 @@ function showDateWindowRuleDurations(pair,zone){
      }else spans.push({...segment,key});
     }
     const trace=node('details');trace.dataset.occupiedDateRuleSources=side;
-    trace.append(node('summary','When and where this match was checked'),node('p','Times in '+zone+'.','marker-lens'));
-    const rows=node('ul'),levelLabels={seun:'Seun (annual)',wolun:'Wolun (monthly)',ilun:'Ilun (daily)'};
+    trace.append(write('summary',t=>t.trace),write('p',t=>t.zone(zone),'marker-lens'));
+    const rows=node('ul');
     for(const span of spans){
      const source=node('li');source.dataset.occupiedDateRuleSourceLevels=span.levels.join(',');
      source.dataset.elapsedMs=String(span.elapsedMs);
-     source.append(stamp(span.startUtc),' to before ',stamp(span.endExclusiveUtc),'. '+span.levels.map(level=>levelLabels[level]).join(' and ')+'.');
+     source.append(stamp(span.startUtc),write('span',t=>t.until),stamp(span.endExclusiveUtc),write('span',(t,l)=>(l==='ko'?' 직전까지':l==='ja'?'の直前まで':'')+' · '+span.levels.map(level=>concurrentLevel(level,t)).join(t.join)));
      rows.append(source);
     }
     trace.append(rows);line.append(trace);
@@ -8009,14 +8002,7 @@ function showDateWindowRuleDurations(pair,zone){
    list.append(line);
   }
   const outcome=item.durationBounds.comparison;
-  const explanations={
-   'not-comparable':'No duration comparison: one booked window was not checked.',
-   'equal-checked':'Both booked windows have the same checked match time.',
-   'first-longer':pair.first.date+' has more match time for this rule, even if every unchecked part of the other window matched.',
-   'second-longer':pair.second.date+' has more match time for this rule, even if every unchecked part of the other window matched.',
-   'ordering-unresolved':'The unchecked time could change the comparison. There is no verified longer match.',
-  };
-  const note=node('p',explanations[outcome],'marker-lens');
+  const note=write('p',t=>t.compare[outcome]?.(outcome==='first-longer'?pair.first.date:pair.second.date)??'','marker-lens');
   note.dataset.occupiedDateRuleTimingComparison=outcome;
   results.append(list,note);
   const shares=renderDateWindowShares(item.windowFractions,pair);

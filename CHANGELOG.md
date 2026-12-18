@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.183.0 - Read how long a birth-chart rule matches
+
+- Compare exact sign pairs or all signs that support the same rule with Korean, English and Japanese labels.
+- Show the verified duration and time limits in the selected language without counting overlapping evidence twice.
+- Keep the selected rule, observation dates and exact interval boundaries when the site language changes.
+
 ## 0.182.0 - Read checked year and month durations in Date Selection
 
 - Display the duration for each year or month pillar with native terminology and units in Korean, English, and Japanese.
