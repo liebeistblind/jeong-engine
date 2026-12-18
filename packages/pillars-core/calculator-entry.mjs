@@ -4543,10 +4543,12 @@ function renderPersonalTimingComparison(birth,baseline,direction){
  const date=node('input');date.type='date';date.required=true;date.name='comparisonDate';date.min=baseline.date;
  const time=node('input');time.type='time';time.name='comparisonTime';
  const practice=workedTimingExample(location.search);
+ const samePracticeDirection=direction===practice?.direction||
+  (practice?.direction==='skip'&&direction===''&&get('layered-timing-form')?.elements.direction.value==='skip');
  if(practice?.comparisonDate&&practice.birthDate===birth.birthDate&&(birth.birthTime??'')===practice.birthTime&&
   birth.zone===practice.zone&&birth.dayRule===practice.dayRule&&!birth.birthLongitude&&!birth.fold&&
   baseline.date===practice.observationDate&&baseline.time===practice.observationTime&&
-  baseline.zone===practice.observationZone&&!baseline.fold&&direction===practice.direction){
+  baseline.zone===practice.observationZone&&!baseline.fold&&samePracticeDirection){
   date.value=practice.comparisonDate;time.value=practice.comparisonTime;
   box.append(node('p','Practice dates loaded. Select Compare the two observation clocks to see the result.','marker-lens'));
  }
@@ -8296,7 +8298,7 @@ if(toolView==='timing'){
   if(example.direction){
    const fields=analysisForm.elements;
    fields.direction.value=example.direction;
-   fields.order.disabled=false;fields.order.value=example.order==null?'':String(example.order);
+   fields.order.disabled=example.direction==='skip';fields.order.value=example.order==null?'':String(example.order);
   }
   const unknownHour=example.lesson==='ilun-possible-totals';
   const unknownDaeun=example.lesson==='daeun-unknown-clock';
@@ -8305,6 +8307,7 @@ if(toolView==='timing'){
   const dailyEcho=example.lesson==='daily-exact-or-similar';
   const dailyContext=example.lesson==='ilun-context-cutoff';
   const conditionalIlun=example.lesson==='conditional-ilun-spans',conditionalLong=example.lesson==='conditional-long-solar';
+  const conditionalDayBranch=example.lesson==='conditional-day-branch';
   const decadePath=example.lesson==='between-observed-decades';
   const fourPeriods=example.lesson==='four-periods-together';
   const decadeEdge=example.lesson==='modeled-decade-edges';
@@ -8315,6 +8318,7 @@ if(toolView==='timing'){
    ipchun?'Practice chart and UTC observation loaded. Compare timing layers, then open the next boundary or the one just entered. ':
    dailyContext?'Practice chart loaded with Forward direction and no reference period. Compare timing layers, then open the next cutoff under How the day changes. ':
    conditionalLong?'Practice birth time is unknown. Calculate the chart, compare both observations, then select the creative-project question. ':
+   conditionalDayBranch?'Practice clocks are loaded. Calculate the chart, compare both clocks, then choose the shared-commitment question. ':
    conditionalIlun?'Practice observations cross the Late Rat boundary. Calculate the timing chart, compare both clocks, then open Day-pillar changes inside the comparison. ':
    decadeEdge?'Practice birth and two clocks are ready. Calculate the timing chart and compare the clocks, then choose the creative-project question. ':
    fourPeriods?'Practice birth and two observations loaded. Calculate the chart, compare both clocks, then open How do the four periods fit together? ':
@@ -8328,7 +8332,7 @@ if(toolView==='timing'){
   const lesson=node('a',paired?'Return to the two-date example':trio?'Return to the solar group example':clock?'Return to the clock-change example':
    unknownHour?'Return to the possible-count example':unknownDaeun?'Return to the possible-period example':
    dailyContext?'Return to the context comparison':pairCutoff?'Return to the Midnight pairing example':ipchun?'Return to the Ipchun outlook example':dailyEcho?'Return to the daily rule comparison':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
-  lesson.href=decadeEdge?'daeun.html#modeled-decade-edges':conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
+  lesson.href=decadeEdge?'daeun.html#modeled-decade-edges':conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':conditionalDayBranch?'ilun.html#conditional-day-branch':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
    unknownHour?'ilun.html#same-total-unknown-hour':unknownDaeun?'daeun.html#unknown-clock-observation':
    dailyContext?'ilun.html#structural-context-contrast':pairCutoff?'ilun.html#midnight-pair-cutoff':ipchun?'seun.html#ipchun-outlook':dailyEcho?'ilun.html#daily-exact-or-similar':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);

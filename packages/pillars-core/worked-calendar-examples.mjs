@@ -91,6 +91,11 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
   observationDate:'2024-07-08',observationTime:'22:00',observationZone:'Asia/Seoul',
   comparisonDate:'2024-07-09',comparisonTime:'00:01',lesson:'conditional-ilun-spans',explicitUnknownTime:true,
  })],
+ ['timing-conditional-day-branch',Object.freeze({
+  birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',direction:'skip',
+  observationDate:'2027-02-07',observationTime:'21:00',observationZone:'Asia/Seoul',
+  comparisonDate:'2027-02-08',comparisonTime:'02:00',lesson:'conditional-day-branch',explicitUnknownTime:true,
+ })],
  ['timing-daily-similar-rule',dailyEcho('2026-06-03')],
  ['timing-daily-exact-repeat',dailyEcho('2024-07-18')],
  ['timing-cutoff-reading-change',dailyContextCutoff('2024-07-18')],

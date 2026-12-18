@@ -63,3 +63,13 @@ test('conditional Day Branch stays paired with its Day Stem when the question us
  }
  assert.equal(run('2027-02-08','').conditionalShortTiming,null);
 });
+
+test('the guide preset keeps the birth hour blank and both observation clocks explicit',async()=>{
+ const {workedTimingExample}=await import('./worked-calendar-examples.mjs');
+ const fixture=workedTimingExample('?example=timing-conditional-day-branch');
+ assert.deepEqual([fixture.birthTime,fixture.explicitUnknownTime,fixture.direction],['',true,'skip']);
+ assert.deepEqual([fixture.observationDate,fixture.observationTime,fixture.comparisonDate,fixture.comparisonTime],['2027-02-07','21:00','2027-02-08','02:00']);
+ const {readFile}=await import('node:fs/promises');
+ const guide=await readFile(new URL('../../docs/ilun.html',import.meta.url),'utf8');
+ assert.match(guide,/<section[^>]+id="conditional-day-branch">[\s\S]*?href="timing\.html\?example=timing-conditional-day-branch#layered-timing-panel" target="_blank"/u);
+});
