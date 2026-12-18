@@ -9,6 +9,7 @@ import { dateWindowShareCopy } from '../packages/pillars-core/date-window-share-
 import { namingPhoneticHelpCopy } from '../packages/pillars-core/naming-phonetic-help-copy.mjs';
 import { regionalBirthClockCopy, namingKoreanManseCopy } from '../packages/pillars-core/korean-manse-reference.mjs';
 import { namingPartialWitnessCopy } from '../packages/pillars-core/naming-partial-witness-copy.mjs';
+import { longConditionalSolarCopy } from '../packages/pillars-core/long-conditional-solar-copy.mjs';
 
 assert.deepEqual(languages, ['en', 'ko', 'ja']);
 const html = await readFile(new URL('../docs/timing.html', import.meta.url), 'utf8');
@@ -33,7 +34,7 @@ for (const [english, entry] of Object.entries(glossary)) {
 }
 console.log('Timing locale check passed for ' + Object.keys(glossary).length + ' phrases.');
 const guide = await readFile(new URL('../docs/ilun.html', import.meta.url), 'utf8');
-for (const id of ['conditional-ilun-agreement', 'overlap-with-role-factors', 'four-periods-together']) {
+for (const id of ['conditional-ilun-agreement', 'overlap-with-role-factors', 'four-periods-together', 'conditional-long-solar']) {
   const marker = '<section class="split" id="' + id + '">';
   assert.ok(guide.includes(marker), 'Missing worked example: ' + id);
   const block = guide.split(marker)[1].split('</section>')[0];
@@ -66,3 +67,16 @@ for (const [surface, catalog] of [
 const guideChoices = guide.match(/<select id="timing-guide-locale">([\s\S]*?)<\/select>/u)?.[1] ?? '';
 assert.deepEqual([...guideChoices.matchAll(/<option\b[^>]*\bvalue="([^"]+)"/gu)].map(match => match[1]), languages);
 console.log('Timing Guide, Relationship, Date Selection and Naming locale checks passed.');
+
+// Independently rendered long comparison headings, labels and factor names.
+assert.deepEqual(Object.keys(longConditionalSolarCopy), languages);
+const longText=Object.keys(longConditionalSolarCopy.en).sort();
+const factorNames=Object.keys(longConditionalSolarCopy.en.names).sort();
+assert.ok(factorNames.length>0 && longText.length>0, 'Missing scoped Timing copy');
+for (const [locale, entry] of Object.entries(longConditionalSolarCopy)) {
+  assert.deepEqual(Object.keys(entry).sort(), longText, locale);
+  assert.deepEqual(Object.keys(entry.names).sort(), factorNames, locale);
+  for (const label of longText.filter(key=>key!=='names')) assert.ok(entry[label].trim(), locale+': '+label);
+  for (const label of factorNames) assert.ok(entry.names[label].trim(), locale+': '+label);
+}
+console.log("Long Timing scope copy includes English, Korean and Japanese.");

@@ -1,3 +1,4 @@
+import {longConditionalSolarCopy} from './long-conditional-solar-copy.mjs';
 import {resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
@@ -2687,7 +2688,68 @@ function renderOccupiedQuestionEvidence(report){
  return details;
 }
 
+const localizedLongSolarPanels=new WeakMap();
+function renderLongConditionalQuestionEvidence(view,id){
+ const agreement=conditionalLifeQuestionAgreement(view.alternatives,id,{scope:'year-month'});
+ if(!agreement)return null;
+ const panel=node('section',null,'hidden-card');panel.dataset.conditionalLongSolarEvidence=id;
+ const redraw=()=>{
+  const locale=relationshipScaleLocale(get('timing-locale')?.value);
+  const copy=longConditionalSolarCopy[locale],factorName=id=>copy.names[id]??lifeQuestionFactorNames[id]??id;
+  const wasOpen=panel.querySelector(':scope > details')?.open??false;
+  panel.lang=locale;panel.replaceChildren(node('h5',copy.heading),node('p',copy.note,'marker-lens'));
+  const details=node('details',null,'tg-trace');details.open=wasOpen;details.append(node('summary',copy.show));
+  const list=node('ul');
+  for(const factor of agreement.factors.filter(x=>x.allMs||x.someMs||x.unresolvedMs)){
+   const line=node('li',factorName(factor.id)+': ');
+   line.dataset.conditionalLongSolarFactor=factor.id;line.dataset.allMs=String(factor.allMs);
+   line.dataset.someMs=String(factor.someMs);line.dataset.unresolvedMs=String(factor.unresolvedMs);
+   const text=[[factor.allMs,copy.all],[factor.someMs,copy.some],[factor.unresolvedMs,copy.unknown]]
+    .filter(([ms])=>ms).map(([ms,label])=>label+' ('+relationshipScaleDuration(ms,locale)+')');
+   line.append(text.join('; '));list.append(line);
+  }
+  details.append(list.childElementCount?list:node('p',copy.none,'marker-lens'));
+  for(const option of view.alternatives){
+   const report=option.questions.find(row=>row.id===id);
+   if(!report)continue;
+   const group=node('section');group.dataset.conditionalLongSolarStem=option.dayStem;
+   group.append(node('h6',copy.case+' '+option.dayStem));
+   const values=node('ul');
+   for(const row of report.factors){
+    const item=node('li',factorName(row.id)+': ');
+    item.dataset.factor=row.id;item.dataset.elapsedMs=String(row.elapsedMs);
+    const link=node('a',row.role.label+' '+row.role.stem,'theory-link');link.href='ten-gods.html#'+row.role.id;
+    const layers=row.origins.map(level=>level==='seun'?copy.year:copy.month).join(', ');
+    item.append(link,' · '+layers+' · '+relationshipScaleDuration(row.elapsedMs,locale));
+    if(row.originIntervals?.length){
+     const source=node('details');source.dataset.conditionalLongSolarOrigins='';
+     source.append(node('summary',copy.role+' (UTC)'));
+     const list=node('ul');
+     for(const span of row.originIntervals){
+      const line=node('li');line.dataset.elapsedMs=String(span.elapsedMs);
+      for(const [index,utc] of [span.startUtc,span.endExclusiveUtc].entries()){
+       if(index)line.append(' → ');
+       const stamp=node('time',utc);stamp.dateTime=utc;line.append(stamp);
+      }
+      line.append(' · '+span.origins.map(({level,slot})=>(level==='seun'?copy.year:copy.month)+' / '+(slot==='visible'?copy.visible:copy.principal)).join('; '));
+      list.append(line);
+     }
+     source.append(list);item.append(source);
+    }
+    values.append(item);
+   }
+   group.append(values.childElementCount?values:node('p',copy.none,'marker-lens'));details.append(group);
+  }
+  panel.append(details);
+ };
+ localizedLongSolarPanels.set(panel,redraw);redraw();
+ return panel;
+}
+
+
+
 function renderConditionalQuestionEvidence(view,id){
+ if(view?.scope==='solar-only')return renderLongConditionalQuestionEvidence(view,id);
  if(!view?.alternatives?.length)return null;
  const panel=node('section',null,'hidden-card');panel.dataset.conditionalQuestionEvidence=id;
  panel.append(node('h5','Read this question for each possible birth Day Stem'),
@@ -4439,7 +4501,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const possibleRoles=renderConditionalSolarDailyRoles(view.conditionalShortTiming,baseline.zone);
    if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
-   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming),backdrop);
+   results.append(renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
@@ -4593,7 +4655,10 @@ let birthClockLocale='en';
 try{birthClockLocale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
 const primaryBirthClock=mountRegionalBirthClock(form,{id:'recorded-birth-clock',advanced:get('birth-longitude-options'),locale:birthClockLocale});
 const birthClockSelector=get('timing-locale');
-birthClockSelector?.addEventListener('change',()=>primaryBirthClock.localize(birthClockSelector.value));
+birthClockSelector?.addEventListener('change',()=>{
+ primaryBirthClock.localize(birthClockSelector.value);
+ for(const panel of document.querySelectorAll('[data-conditional-long-solar-evidence]'))localizedLongSolarPanels.get(panel)?.();
+});
 const relationshipPanel=get('relationship-panel');
 const relationshipForm=get('relationship-form');
 const relationshipStatus=get('relationship-status');
@@ -8047,7 +8112,7 @@ if(toolView==='timing'){
   const ipchun=example.lesson==='ipchun-outlook';
   const dailyEcho=example.lesson==='daily-exact-or-similar';
   const dailyContext=example.lesson==='ilun-context-cutoff';
-  const conditionalIlun=example.lesson==='conditional-ilun-spans';
+  const conditionalIlun=example.lesson==='conditional-ilun-spans',conditionalLong=example.lesson==='conditional-long-solar';
   const decadePath=example.lesson==='between-observed-decades';
   const fourPeriods=example.lesson==='four-periods-together';
   const paired=!!example.comparisonDate;
@@ -8056,6 +8121,7 @@ if(toolView==='timing'){
    pairCutoff?'Practice chart and Seoul observation loaded. Compare timing layers, then open How the day changes under Ilun. ':
    ipchun?'Practice chart and UTC observation loaded. Compare timing layers, then open the next boundary or the one just entered. ':
    dailyContext?'Practice chart loaded with Forward direction and no reference period. Compare timing layers, then open the next cutoff under How the day changes. ':
+   conditionalLong?'Practice birth time is unknown. Calculate the chart, compare both observations, then select the creative-project question. ':
    conditionalIlun?'Practice observations cross the Late Rat boundary. Calculate the timing chart, compare both clocks, then open Day-pillar changes inside the comparison. ':
    fourPeriods?'Practice birth and two observations loaded. Calculate the chart, compare both clocks, then open How do the four periods fit together? ':
    decadePath?'Practice birth and two observations loaded. Calculate the chart, compare both clocks, then open Which modeled decades were active between these dates? ':
@@ -8068,7 +8134,7 @@ if(toolView==='timing'){
   const lesson=node('a',paired?'Return to the two-date example':trio?'Return to the solar group example':clock?'Return to the clock-change example':
    unknownHour?'Return to the possible-count example':unknownDaeun?'Return to the possible-period example':
    dailyContext?'Return to the context comparison':pairCutoff?'Return to the Midnight pairing example':ipchun?'Return to the Ipchun outlook example':dailyEcho?'Return to the daily rule comparison':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
-  lesson.href=conditionalIlun?'ilun.html#conditional-ilun-spans':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
+  lesson.href=conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
    unknownHour?'ilun.html#same-total-unknown-hour':unknownDaeun?'daeun.html#unknown-clock-observation':
    dailyContext?'ilun.html#structural-context-contrast':pairCutoff?'ilun.html#midnight-pair-cutoff':ipchun?'seun.html#ipchun-outlook':dailyEcho?'ilun.html#daily-exact-or-similar':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);
