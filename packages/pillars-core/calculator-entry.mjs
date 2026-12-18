@@ -13,7 +13,7 @@ import { chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPos
 import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
-import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
+import {relationshipPerspectiveRoles,relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {traditionalPartnerSymbolFor,possibleHourPartnerSymbolsFor} from './traditional-partner-symbol.mjs';
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
@@ -6391,7 +6391,39 @@ function showNatalRelationshipPrecedent(view,births){
  const lesson=node('a','Try this distinction in a worked example','theory-link');lesson.href='relationship-temperature.html#natal-precedent';note.append(lesson);block.append(note);return block;
 }
 
-function showRelationshipReading(view,temperature,births){
+function showRelationshipPerspectiveSummary(roles){
+ const panel=node('details',null,'tg-trace');
+ panel.dataset.relationshipPerspectiveSummary='';
+ const text=(tag,copy,cls)=>dateWindowText(tag,l=>copy[l],cls);
+ panel.append(text('summary',{en:'Ten Gods in both directions',ko:'A와 B, 기준 일간을 바꿔 본 십성',ja:'AとB、日干の基準を変えた通変星'}),
+  text('p',{en:'Take each Day Stem in turn as the reference. The other chart’s visible Day Stem and the main hidden stem in its Day Branch are separate sources.',
+   ko:'각자의 일간을 기준으로 상대의 일주를 봅니다. 상대의 일간과 일지의 본기는 서로 다른 근거입니다.',
+   ja:'それぞれの日干を基準に、相手の日柱を見ます。相手の日干と日支の本気は、別々の根拠です。'},'marker-lens'));
+ for(const row of relationshipPerspectiveRoles(roles)){
+  const {direction,reference,other,anchor,visible,hidden,comparison}=row;
+  const line=node('p',null,'marker-lens');line.dataset.relationshipPerspective=direction;line.dataset.roleSourceComparison=comparison;
+  line.append(dateWindowText('strong',l=>{
+   const sign=anchor?contextDecadeSign(anchor,'stem',l):null;
+   return {en:reference+(sign?' ('+sign+')':'')+' as the reference for '+other+': ',
+    ko:reference+(sign?'('+sign+')':'')+'의 일간으로 '+other+' 보기: ',
+    ja:reference+(sign?'（'+sign+'）':'')+'の日干から'+other+'を見る：'}[l];
+  }));
+  const add=(isVisible,role)=>{
+   line.append(text('span',isVisible?{en:'Day Stem ',ko:'상대 일간 ',ja:'相手の日干 '}:{
+    en:'Day Branch main hidden stem ',ko:'상대 일지 본기 ',ja:'相手の日支の本気 '}));
+   if(!role){line.append(text('span',{en:'not confirmed',ko:'미확정',ja:'未確定'}));return;}
+   const link=dateWindowText('a',l=>longSolarRoleName(role,l),'theory-link');
+   link.dataset.relationshipPerspectiveRole=role.id;link.href='ten-gods.html#'+role.id;line.append(link);
+  };
+  add(true,visible);line.append(' · ');add(false,hidden);panel.append(line);
+ }
+ panel.append(text('p',{en:'Different labels reflect a different reference or source, not a change in compatibility.',
+  ko:'기준이나 근거가 달라지면 십성도 달라질 수 있습니다. 궁합의 좋고 나쁨을 뜻하지는 않습니다.',
+  ja:'基準や根拠が変われば、通変星も変わることがあります。相性の良し悪しを示すものではありません。'},'marker-lens'));
+ return panel;
+}
+
+function showRelationshipReading(view,temperature,births,roles){
  const block=node('section',null,'relationship-reading');block.id='relationship-reading';
  const {examples,scope,context,contextPrompt,connection}=view;
  const both=examples.warmth&&examples.adjustment;
@@ -6436,7 +6468,7 @@ function showRelationshipReading(view,temperature,births){
  const prompt=node('aside',null,'relationship-reading-prompt');prompt.dataset.relationshipPromptBasis=contextPrompt.basis;
  prompt.append(node('h3',context.label+': one question to ask'),node('p',contextPrompt.question));
  const precedent=showNatalRelationshipPrecedent(view,births);if(precedent)block.append(precedent);
- block.append(prompt);return block;
+ block.append(prompt,showRelationshipPerspectiveSummary(roles));return block;
 }
 
 function showRelationshipDaeunBoundaries(view,zone,axis){
@@ -7856,7 +7888,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b}),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection));
+   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens);if(observation)relationshipResults.append(observation);

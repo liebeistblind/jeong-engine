@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {analyzeRelationship} from './relationship-analysis.mjs';
-import {relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
+import {relationshipPerspectiveRoles,relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 
 const a={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const review=(b,lens='communication')=>relationshipReading(analyzeRelationship(a,b,lens));
@@ -97,4 +97,18 @@ test('A stem and branch at the same positions give two separate conversation che
   [collab.examples[lane].aPosition,collab.examples[lane].bPosition],['day','day']);
  assert.equal(relationshipReading(analyzeRelationship(b,a,'family')).contextPrompt.question,family.contextPrompt.question);
  assert.deepEqual(analyzeRelationship(a,b,'collaboration').temperature,analyzeRelationship(a,b,'family').temperature);
+});
+
+test('Day-role sources swap direction without inventing missing roles',()=>{
+ const b={...a,birthDate:'1994-03-19'};
+ const roles=(x,y)=>relationshipPerspectiveRoles(analyzeRelationship(x,y).roles);
+ const facts=rows=>rows.map(r=>[r.anchor,r.visible?.id,r.hidden?.id,r.comparison]);
+ const original=facts(roles(a,b));
+ assert.deepEqual(original,[
+  ['Gye','hurting-officer','direct-officer','different-role'],
+  ['Gap','direct-resource','rival','different-role'],
+ ]);
+ assert.deepEqual(facts(roles(b,a)),[...original].reverse());
+ const incomplete=roles(a,{...b,birthTime:'',dayRule:'late-rat'});
+ assert.deepEqual(incomplete.map(r=>[r.visible,r.hidden,r.comparison]),[[null,null,'withheld'],[null,null,'withheld']]);
 });

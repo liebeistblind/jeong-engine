@@ -75,6 +75,17 @@ export function visibleDayPhaseBridge(roles){
  }
 }
 
+/** Preserve the reference direction and two target sources. */
+export function relationshipPerspectiveRoles(roles){
+ if(!roles)return [];
+ return [['aFromB','A','B'],['bFromA','B','A']].map(([direction,reference,other])=>{
+  const row=roles[direction],visible=row.role??null,hidden=row.principal?.role??null;
+  return {direction,reference,other,anchor:row.anchor??null,visible,hidden,
+   comparison:visible&&hidden?(visible.id===hidden.id?'same-role':'different-role'):
+    visible?'visible-only':hidden?'hidden-only':'withheld'};
+ });
+}
+
 function selectedPair(pairs,a,b,axis){
  const row=pairs.find(row=>row.aPosition===a&&row.bPosition===b)?.[axis];
  return row?.left&&row?.right?[row.left,row.right]:null;

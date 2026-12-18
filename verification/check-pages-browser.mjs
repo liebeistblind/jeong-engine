@@ -610,6 +610,33 @@ try{
  }
  console.log('Relationship: verified Chart B Enter-to-Apply, longitude error and repeated birth time in three languages.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+   await a.locator('#birth-date').fill('1994-03-18');await a.locator('#birth-time').fill('10:10');await a.locator('button[type=submit]').click();
+   await b.locator('[name=date]').fill('1994-03-19');await b.locator('[name=time]').fill('10:10');
+   await submit.click();
+   const panel=p.locator('#relationship-reading [data-relationship-perspective-summary]');
+   const read=async()=>{
+    await panel.locator(':scope > summary').click();
+    assert.equal(await panel.locator(':scope > summary').getAttribute('lang'),lang);
+    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    return panel.locator('[data-relationship-perspective]').evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll('a'),link=>[link.hash,link.lang])));
+   };
+   const original=[[['#hurting-officer',lang],['#direct-officer',lang]],[['#direct-resource',lang],['#rival',lang]]];
+   assert.deepEqual(await read(),original);
+   const tone=p.locator('[data-relationship-overview-temperature]');
+   const before=await tone.getAttribute('data-relationship-overview-temperature');
+   await b.locator('#relationship-swap').click();await submit.click();
+   assert.deepEqual(await read(),[...original].reverse());
+   assert.equal(await tone.getAttribute('data-relationship-overview-temperature'),before);
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship perspective: both Day-role sources and chart swap preserve evidence while reversing the reference.');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
