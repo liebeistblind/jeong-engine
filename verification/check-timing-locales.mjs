@@ -7,7 +7,7 @@ import { relationshipScaleCopy } from '../packages/pillars-core/relationship-sca
 import { pairedDateWindowShareCopy } from '../packages/pillars-core/date-paired-window-share-copy.mjs';
 import { dateWindowShareCopy } from '../packages/pillars-core/date-window-share-copy.mjs';
 import { namingPhoneticHelpCopy } from '../packages/pillars-core/naming-phonetic-help-copy.mjs';
-import { koreanManseReferenceCopy } from '../packages/pillars-core/korean-manse-reference.mjs';
+import { regionalBirthClockCopy, namingKoreanManseCopy } from '../packages/pillars-core/korean-manse-reference.mjs';
 import { namingPartialWitnessCopy } from '../packages/pillars-core/naming-partial-witness-copy.mjs';
 
 assert.deepEqual(languages, ['en', 'ko', 'ja']);
@@ -47,7 +47,8 @@ for (const [surface, catalog] of [
   ['Date Selection window share', dateWindowShareCopy],
   ['Conditional Date window share', pairedDateWindowShareCopy],
   ['Naming pronunciation', namingPartialWitnessCopy],
-  ['Korean Manse reference option', koreanManseReferenceCopy],
+  ['Korean birth clock defaults', regionalBirthClockCopy],
+  ['Naming Korean birth clock evidence', namingKoreanManseCopy],
   ['Naming phonetics input instructions', namingPhoneticHelpCopy],
 ]) {
   assert.deepEqual(Object.keys(catalog), languages, surface);
