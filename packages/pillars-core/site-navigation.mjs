@@ -1,4 +1,5 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
+import {localePublicationTags,pinSiteLocaleTags} from './site-locale-publication.mjs';
 
 export const MAIN_PAGES=Object.freeze([
  ['calculator.html','Calculator'],['timing.html','Timing'],['relationship.html','Relationship'],
@@ -16,12 +17,13 @@ export function primaryNavigation(name){
 }
 export async function buildSiteNavigation(docs,{write=true}={}){
  const pages=(await readdir(docs)).filter(name=>name.endsWith('.html')).sort();
+ const localeTags=await localePublicationTags(docs,pages);
  for(const name of pages){
   const path=new URL(name,docs);
   const source=await readFile(path,'utf8');
   const nav=/<nav aria-label="Main">[\s\S]*?<\/nav>/g;
   if([...source.matchAll(nav)].length!==1)throw Error('Expected one primary navigation on '+name);
-  const updated=source.replace(nav,primaryNavigation(name));
+  const updated=pinSiteLocaleTags(source.replace(nav,primaryNavigation(name)),localeTags);
   if(write&&updated!==source)await writeFile(path,updated);
  }
  return pages;
