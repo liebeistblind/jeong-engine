@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.202.0 - Keep both birth-rule directions visible in Timing
+
+- On a chosen observation date, offer possible Daeun results when different birth times could imply different traditional directions.
+- Do not promote any candidate to an active decade. Show each candidate’s dates in the observation time zone while keeping the birth chart and the exact period bounds separate.
+
 ## 0.201.0 - Show possible dates for an unresolved current Daeun
 
 - When the birth time is unknown, an active candidate can show its earliest and latest compatible start, each paired with the corresponding end.

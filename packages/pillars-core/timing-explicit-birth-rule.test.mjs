@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {daeunObservationPossibilities} from './index.mjs';
 import {analyzeTimingLayers as analyze,comparePersonalTimingObservations as compare} from './timing-analysis.mjs';
 
 const clock={date:'2024-07-07',zone:'Asia/Seoul'};
@@ -67,4 +68,31 @@ test('The birth-rule direction flips at the same Ipchun instant in Seoul and New
  }
  const result=period=>({sign:period.observationPeriod.pillar.pillar,window:period.observationWindow});
  assert.deepEqual(views[0].map(result),views[1].map(result));
+});
+
+
+test('An observation can check both birth-rule possibilities without confirming either one in Timing',()=>{
+ const birth=chart('2024-02-04','');
+ const options={direction:'birth-rule'};
+ const assess=observation=>{
+  const timing=analyze(birth,observation,options);
+  assert.equal(timing.outlook.at.daeun.status,'birth-rule-unresolved');
+  assert.equal(timing.layers.daeun.observationWindow,null);
+  const candidates=daeunObservationPossibilities(birth,timing.observation.utc,options.direction);
+  return {utc:timing.observation.utc,candidates};
+ };
+ const inSeoul=assess({date:'2034-01-01',time:'21:00',zone:'Asia/Seoul'});
+ const inNewYork=assess({date:'2034-01-01',time:'07:00',zone:'America/New_York'});
+ assert.equal(inSeoul.utc,'2034-01-01T12:00:00.000Z');
+ assert.deepEqual(inSeoul,inNewYork);
+ assert.deepEqual(inSeoul.candidates.options.map(x=>[x.direction,x.status]),[
+  ['reverse','active'],['forward','before-first'],['forward','active'],
+ ]);
+ const later=assess({date:'2034-07-01',time:'21:00',zone:'Asia/Seoul'});
+ assert.deepEqual(later.candidates.options.map(x=>[x.direction,x.status]),[['reverse','active'],['forward','active']]);
+ for(const row of later.candidates.options){
+  for(const {startUtc,endExclusiveUtc} of Object.values(row.windowLimits)){
+   assert.ok(startUtc<=later.utc&&later.utc<endExclusiveUtc);
+  }
+ }
 });

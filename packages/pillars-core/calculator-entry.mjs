@@ -4930,7 +4930,9 @@ analysisForm.addEventListener('submit',event=>{
     layer.status==='outside-supported-range'?'Outside the supported solar-cycle range':'Withheld: birth month unsettled');
    const reference=level==='daeun'&&layer.status==='selected-reference'?
     ' (reference '+layer.order+', '+layer.direction+')':'';
-   const value=node('dd',name+reference);
+   const timeUnknownBirthRule=level==='daeun'&&birthRuleSelected&&!birth.birthTime&&layer.status==='birth-rule-unresolved';
+   const value=node('dd',timeUnknownBirthRule?null:name+reference);
+   if(timeUnknownBirthRule)value.append(dateWindowText('span',l=>currentDaeunOptionsCopy[l].directionWithheld));
    if(level==='daeun'&&!directionChoice){
     if(direction){
      const note=node('p','Using the birth-chart direction: ','marker-lens');
@@ -4945,7 +4947,7 @@ analysisForm.addEventListener('submit',event=>{
       conditional.append(link,'.');value.append(conditional);
      }
     }
-    else if(birthDaeun?.conditionalSequences?.length){
+    else if(!timeUnknownBirthRule&&birthDaeun?.conditionalSequences?.length){
      const note=node('p','No single birth-chart direction was selected. See the birth conditions in ','marker-lens');
      const link=node('a','the Daeun decade sequence');link.href='#daeun-layer';note.append(link,'.');value.append(note);
     }
@@ -4967,6 +4969,9 @@ analysisForm.addEventListener('submit',event=>{
     if(layer.observationWindow)value.append(modeledDecadeCalendar(layer.observationWindow,zone));
    }
    if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
+   if(timeUnknownBirthRule)value.append(daeunOptionsDisclosure({
+    forObservation:true,zone,load:()=>daeunObservationPossibilities(birth,utc,'birth-rule'),
+   }));
    pillars.append(node('dt',timingFrames[level]+' ('+title+')'),value);
   }
   if(reading.solarCoverage!=='available'){
@@ -8549,13 +8554,13 @@ document.addEventListener('jeong:site-language',()=>{
  for(const e of document.querySelectorAll('[data-calendar-label]'))calendarLabels.get(e)?.();
 });
 const currentDaeunOptionsCopy={
- en:{title:'Check possible current Daeun',scope:'These are outcomes for possible birth times to the minute. No time, period or exact starting age is assigned.',
+ en:{title:'Check possible current Daeun',observationTitle:'Check possible Daeun on this date',directionWithheld:'Daeun not confirmed: the birth-year rule can give different directions.',scope:'These are outcomes for possible birth times to the minute. No time, period or exact starting age is assigned.',
   row:(month,direction)=>'Birth Month Pillar '+month+' · '+direction+': ',none:'No supported birth time could be checked.',failed:'The possible periods could not be checked.',
   optionsGuide:'See how an unknown birth time affects the current period',beforeBirth:'The observation is before birth.',beforeFirst:'The first period has not started.',afterCoverage:'Beyond the modeled periods.'},
- ko:{title:'현재 대운 후보 보기',scope:'가능한 출생 시각을 분 단위로 대조한 결과입니다. 출생 시각이나 현재 대운, 정확한 시작 나이를 확정하지 않습니다.',
+ ko:{title:'현재 대운 후보 보기',observationTitle:'이 날짜의 대운 후보 보기',directionWithheld:'대운 미확정: 출생 시각에 따라 순행과 역행이 달라질 수 있습니다.',scope:'가능한 출생 시각을 분 단위로 대조한 결과입니다. 출생 시각이나 현재 대운, 정확한 시작 나이를 확정하지 않습니다.',
   row:(month,direction)=>month+' 월주 · '+direction+': ',none:'대조할 수 있는 출생 시각이 없습니다.',failed:'대운 후보를 계산하지 못했습니다.',
   optionsGuide:'생시를 모를 때 현재 대운을 확인하는 방법',beforeBirth:'출생 전',beforeFirst:'첫 대운 시작 전',afterCoverage:'계산 범위를 벗어남'},
- ja:{title:'現在の大運の候補を見る',scope:'出生時刻の候補を分単位で照合した結果です。出生時刻や現在の大運、正確な開始年齢は確定しません。',
+ ja:{title:'現在の大運の候補を見る',observationTitle:'この日時の大運の候補を見る',directionWithheld:'大運は未確定です。出生時刻によって順行・逆行が異なる場合があります。',scope:'出生時刻の候補を分単位で照合した結果です。出生時刻や現在の大運、正確な開始年齢は確定しません。',
   row:(month,direction)=>month+'の月柱・'+direction+'：',none:'照合できる出生時刻がありません。',failed:'大運の候補を計算できませんでした。',
   optionsGuide:'出生時刻が不明な場合の大運の調べ方',beforeBirth:'出生前',beforeFirst:'最初の大運が始まる前',afterCoverage:'計算範囲外'},
 };
@@ -8590,17 +8595,22 @@ function currentDaeunWindowDetails({earliest,latest},zone){
 function currentDaeunDisclosure(periods,birth){
  if(birth?.birthTime||!['birth-month-unresolved','birth-time-required'].includes(periods.daeun.status))return null;
  if(!['forward','reverse'].includes(birth?.daeunDirection)&&!['male','female'].includes(birth?.daeunSex))return null;
+ return daeunOptionsDisclosure({forObservation:false,zone:periods.zone,load:()=>currentDaeunOptions(birth,periods)});
+}
+function daeunOptionsDisclosure({forObservation,zone,load}){
  const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(currentDaeunOptionsCopy[l],l),klass);
- const box=node('details',null,'tg-trace');box.dataset.currentDaeunOptions='';
+ const box=node('details',null,'tg-trace');
+ box.dataset[forObservation?'timingDaeunBirthOptions':'currentDaeunOptions']='';
  const content=node('div');
- box.append(word('summary',t=>t.title),content);
+ box.append(word('summary',t=>forObservation?t.observationTitle:t.title),content);
  box.addEventListener('toggle',()=>{
   if(!box.open||content.childElementCount)return;
   const fail=()=>content.append(word('p',t=>t.failed,'marker-lens'));
   try{
-   const checked=currentDaeunOptions(birth,periods);
+   const checked=load();
    if(!checked){fail();return;}
    box.dataset.currentDaeunCoverage=checked.status;
+   box.dataset.observationUtc=checked.observationUtc;
    content.append(word('p',t=>t.scope,'marker-lens'));
    if(!checked.options.length){content.append(word('p',t=>t.none,'marker-lens'));return;}
    const list=node('ul');
@@ -8609,7 +8619,7 @@ function currentDaeunDisclosure(periods,birth){
     const row=node('li');
     row.append(word('span',(t,l)=>t.row(untimedPillarText(option.month,l),daeunCalendarCopy[l][option.direction])+
      (option.pillar?daeunCalendarCopy[l].option(option.order,untimedPillarText(option.pillar,l)):t[key[option.status]])));
-    if(option.windowLimits)row.append(currentDaeunWindowDetails(option.windowLimits,periods.zone));
+    if(option.windowLimits)row.append(currentDaeunWindowDetails(option.windowLimits,zone));
     row.dataset.currentDaeunOption=option.status;row.dataset.month=option.month;row.dataset.direction=option.direction;
     if(option.pillar)row.dataset.pillar=option.pillar;list.append(row);
    }
