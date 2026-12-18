@@ -901,8 +901,10 @@ function jointPersonalTimingPath(daeun,solar,ilun){
 /** Observe the same annual, monthly and daily clock under each feasible
  * natal Day Stem. No case is chosen, counted as more likely, or given Daeun. */
 function conditionalShortTimingPath(solar,ilun){
- if(solar?.status!=='checked'||ilun?.status!=='checked'||(!solar.events.length&&!ilun.events.length)||
+ if(solar?.status!=='checked'||ilun?.status!=='checked'||
     ilun.occupied.roleStatus!=='ambiguous-day-stem'||!ilun.occupied.conditionalRoles?.length)return null;
+ const held=solar.events.length===0&&ilun.events.length===0;
+ if(held&&(solar.spans.length!==1||ilun.occupied.segments.length!==1))return null;
  const compact=role=>role?{id:role.id,label:role.label,stem:role.target.stem}:null;
  const alternatives=[];
  for(const {dayStem,periods} of ilun.occupied.conditionalRoles){
@@ -926,7 +928,7 @@ function conditionalShortTimingPath(solar,ilun){
   if(!path)return null;
   alternatives.push({dayStem,spans:path.spans,questions:Object.keys(LIFE_QUESTIONS).map(id=>occupiedLifeQuestionEvidence(path,id))});
  }
- return {startUtc:solar.startUtc,endUtc:solar.endUtc,scope:'without-daeun',alternatives};
+ return {startUtc:solar.startUtc,endUtc:solar.endUtc,scope:'without-daeun',alternatives,...(held?{held:true}:{})};
 }
 
 /** Only compare verified solar windows with each complete civil-clock Day Stem candidate.

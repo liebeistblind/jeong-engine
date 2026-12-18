@@ -100,7 +100,7 @@ test('an Ilun-only cutover keeps each feasible birth case alongside the held Seu
   }
   assert.ok(questions.every(q=>q.spans.every(span=>span.unknown.every(x=>x.level==='daeun'))));
  }
- assert.equal(compare(input,from,{...from,time:'22:00'}).conditionalShortTiming,null);
+ assert.equal(compare(input,from,{...from,time:'22:00'}).conditionalShortTiming.held,true);
 });
 
 test('shared creative factors and candidate-only cautions keep distinct sources and count each interval once',()=>{
@@ -161,4 +161,33 @@ test('all 60 consecutive natal days preserve both late-Rat witnesses at an Ilun-
  assert.equal(datedPillars.size,60);
  assert.equal(recordedDayStems.size,10);
  assert.equal(visibleRoles.size,10);
+});
+
+test('a held short path retains each possible Day Stem without inventing a change',()=>{
+ const zone='Asia/Seoul',input={birthDate:'1994-03-18',birthTime:'',zone,dayRule:'late-rat'};
+ const from={date:'2027-02-07',time:'21:00',zone},to={...from,time:'22:00'};
+ const result=compare(input,from,to),view=result.conditionalShortTiming;
+ assert.equal(view.held,true);
+ assert.deepEqual(result.solarPathBetween.events,[]);
+ assert.deepEqual(result.ilunBetween.events,[]);
+ assert.equal(result.daeunPathBetween,null);
+ const times={Gye:'22:59',Gap:'23:01'};
+ assert.deepEqual(view.alternatives.map(x=>x.dayStem).sort(),Object.keys(times).sort());
+ for(const {dayStem,spans,questions} of view.alternatives){
+  const named=compare({...input,birthTime:times[dayStem]},from,to).occupiedLifeQuestions;
+  assert.equal(spans.length,1);
+  assert.equal(spans[0].elapsedMs,3600000);
+  for(const outcome of questions){
+   const independentlyCalculated=named.find(x=>x.id===outcome.id);
+   assert.equal(independentlyCalculated.held,true);
+   assert.deepEqual(outcome.spans,independentlyCalculated.spans);
+   assert.deepEqual(outcome.factors,independentlyCalculated.factors);
+  }
+ }
+ const q=conditionalLifeQuestionAgreement(view.alternatives,'creative-project');
+ assert.equal(q.elapsedMs,3600000);
+ assert.ok(q.factors.some(x=>x.someMs===3600000));
+ assert.ok(q.factors.every(x=>x.unresolvedMs===0));
+ assert.equal(compare(input,from,{...to,date:'2027-02-08',time:''}).conditionalShortTiming,null);
+ assert.equal(compare(input,from,from).conditionalShortTiming,null);
 });

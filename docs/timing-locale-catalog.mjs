@@ -1,6 +1,8 @@
 export const languages = Object.freeze(['en', 'ko', 'ja']);
 
 export const glossary = Object.freeze({
+  "Which roles stay in view under each possible Day Stem?": {ko:"가능한 일간별로 어떤 십성이 유지되나요?",ja:"日干の候補ごとに、どの通変星が続きますか？"},
+  "The annual, monthly and daily pillars did not change during this checked interval. The two birth cases can still have different roles.": {ko:"확인한 구간에는 세운·월운·일운의 간지가 바뀌지 않았습니다. 그래도 일간 후보에 따라 십성이 다를 수 있습니다.",ja:"確認した時間帯では年運・月運・日運の干支は変わりませんでした。それでも日干の候補によって通変星は異なり得ます。"},
   "Support available": {ko:"받을 수 있는 지원",ja:"利用できる支援"},
   "Shared pace": {ko:"서로 맞는 속도",ja:"歩調の一致"},
   "Pressure or boundaries": {ko:"부담이나 경계",ja:"負担や距離感"},

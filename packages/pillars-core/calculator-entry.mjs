@@ -2816,7 +2816,7 @@ function renderConditionalQuestionEvidence(view,id){
  }
  for(const option of view.alternatives){
   const report=option.questions.find(row=>row.id===id);
-  const details=report?renderOccupiedQuestionEvidence({...report,scope:view.scope}):null;
+  const details=report?renderOccupiedQuestionEvidence({...report,scope:view.scope,...(view.held?{held:true}:{})}):null;
   if(!details)continue;
   const stem=node('section');stem.dataset.conditionalQuestionStem=option.dayStem;
   stem.append(node('h6','If the birth Day Stem is '+option.dayStem),details);panel.append(stem);
@@ -4448,8 +4448,10 @@ function renderConditionalSolarDailyRoles(view,zone){
  if(!view?.alternatives?.length)return null;
  const box=node('details',null,'tg-trace');
  box.dataset.personalConditionalElapsedRoles='';
- box.append(node('summary','How do the roles change under each possible Day Stem?'),
+ if(view.held)box.dataset.conditionalTimelineHeld='';
+ box.append(node('summary',view.held?'Which roles stay in view under each possible Day Stem?':'How do the roles change under each possible Day Stem?'),
   node('p','Both readings use the same checked annual, monthly and daily clocks. Each keeps one possible birth Day Stem fixed. No birth time is chosen and the decade is not included.','marker-lens'));
+ if(view.held)box.append(node('p','The annual, monthly and daily pillars did not change during this checked interval. The two birth cases can still have different roles.','marker-lens'));
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
   hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
  const stamp=utc=>{const value=node('time',fmt.format(new Date(utc)));value.dateTime=utc;return value;};
