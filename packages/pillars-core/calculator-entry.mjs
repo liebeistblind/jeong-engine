@@ -2658,6 +2658,10 @@ function renderQuestionBranchOverlap(report){
  return panel;
 }
 
+function modeledDaeunEvidenceLesson(){
+ const guide=node('a','Compare examples at both ends of modeled Daeun','theory-link');
+ guide.href='daeun.html#modeled-decade-edges';return guide;
+}
 function renderOccupiedQuestionEvidence(report){
  if(!report||report.status==='path-unavailable')return null;
  const appendTime=(line,utc)=>{
@@ -2675,13 +2679,13 @@ function renderOccupiedQuestionEvidence(report){
   const note=node('p','Daeun evidence starts at the first modeled decade. The earlier time keeps its checked evidence, but it does not count as a Daeun non-match.','marker-lens');
   note.dataset.firstModeledDaeunEntry=report.firstDaeunEntryUtc;
   note.append(' ',node('span','First modeled start:'),' ');appendTime(note,report.firstDaeunEntryUtc);
-  details.append(note);
+  details.append(note,modeledDaeunEvidenceLesson());
  }
  if(report.lastDaeunCoverageUtc){
   const note=node('p','The last modeled Daeun ends here. Later periods keep their checked evidence, but they do not count as Daeun non-matches.','marker-lens');
   note.dataset.lastModeledDaeunEnd=report.lastDaeunCoverageUtc;
   note.append(' ',node('span','End of modeled Daeun:'),' ');appendTime(note,report.lastDaeunCoverageUtc);
-  details.append(note);
+  details.append(note,modeledDaeunEvidenceLesson());
  }
  if(report.scope==='without-ilun')
   details.append(node('p','This range is too long for the daily timeline. Only verified decade, annual and monthly evidence is shown.','marker-lens'));
@@ -8197,6 +8201,7 @@ if(toolView==='timing'){
   const conditionalIlun=example.lesson==='conditional-ilun-spans',conditionalLong=example.lesson==='conditional-long-solar';
   const decadePath=example.lesson==='between-observed-decades';
   const fourPeriods=example.lesson==='four-periods-together';
+  const decadeEdge=example.lesson==='modeled-decade-edges';
   const paired=!!example.comparisonDate;
   const cue=node('p',unknownHour?'Practice chart loaded with birth time blank. Compare timing layers, then open the Ilun examples for possible counts. ':
    unknownDaeun?'Practice chart loaded with birth time blank and Forward period 2 as a reference. Compare timing layers, then check which Daeun could apply. ':
@@ -8205,6 +8210,7 @@ if(toolView==='timing'){
    dailyContext?'Practice chart loaded with Forward direction and no reference period. Compare timing layers, then open the next cutoff under How the day changes. ':
    conditionalLong?'Practice birth time is unknown. Calculate the chart, compare both observations, then select the creative-project question. ':
    conditionalIlun?'Practice observations cross the Late Rat boundary. Calculate the timing chart, compare both clocks, then open Day-pillar changes inside the comparison. ':
+   decadeEdge?'Practice birth and two clocks are ready. Calculate the timing chart and compare the clocks, then choose the creative-project question. ':
    fourPeriods?'Practice birth and two observations loaded. Calculate the chart, compare both clocks, then open How do the four periods fit together? ':
    decadePath?'Practice birth and two observations loaded. Calculate the chart, compare both clocks, then open Which modeled decades were active between these dates? ':
    example.explicitUnknownTime?'Practice chart loaded with the birth time unknown. Compare timing layers, then compare the two dates to see whether one birth chart supports both. ':
@@ -8216,7 +8222,7 @@ if(toolView==='timing'){
   const lesson=node('a',paired?'Return to the two-date example':trio?'Return to the solar group example':clock?'Return to the clock-change example':
    unknownHour?'Return to the possible-count example':unknownDaeun?'Return to the possible-period example':
    dailyContext?'Return to the context comparison':pairCutoff?'Return to the Midnight pairing example':ipchun?'Return to the Ipchun outlook example':dailyEcho?'Return to the daily rule comparison':example.direction?'Return to the annual example':'Return to the daily example','theory-link');
-  lesson.href=conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
+  lesson.href=decadeEdge?'daeun.html#modeled-decade-edges':conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
    unknownHour?'ilun.html#same-total-unknown-hour':unknownDaeun?'daeun.html#unknown-clock-observation':
    dailyContext?'ilun.html#structural-context-contrast':pairCutoff?'ilun.html#midnight-pair-cutoff':ipchun?'seun.html#ipchun-outlook':dailyEcho?'ilun.html#daily-exact-or-similar':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);

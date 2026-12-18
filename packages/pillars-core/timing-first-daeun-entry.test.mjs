@@ -57,3 +57,18 @@ test('last modeled Daeun stops at its exact end rather than borrowing a next dec
   [[231274101,['ilun','ilun']],[200725899,['daeun','daeun','ilun','ilun']]]);
  assert.equal(creative(compare(birth,first,{...last,time:''},forward).occupiedLifeQuestions).lastDaeunCoverageUtc,undefined);
 });
+
+test('named edge lessons set only fictional clocks and reproduce the verified coverage edges',async()=>{
+ const {workedTimingExample}=await import('./worked-calendar-examples.mjs');
+ for(const [key,column,bound] of [
+  ['timing-first-modeled-decade','firstDaeunEntryUtc','1997-03-23T13:14:34.101Z'],
+  ['timing-last-modeled-decade','lastDaeunCoverageUtc','2097-03-22T19:14:34.101Z'],
+ ]){
+  const ex=workedTimingExample('?example='+key+'&birthTime=18:00');
+  assert.equal(ex.birthTime,'10:10');
+  assert.equal(ex.lesson,'modeled-decade-edges');
+  assert.equal(workedTimingExample('?example='+key+'&example='+key),null);
+  const v=compare(ex,at(ex.observationDate,ex.observationTime),at(ex.comparisonDate,ex.comparisonTime),forward);
+  assert.equal(creative(v.occupiedLifeQuestions)[column],bound);
+ }
+});

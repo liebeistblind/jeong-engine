@@ -1,6 +1,7 @@
 export const languages = Object.freeze(['en', 'ko', 'ja']);
 
 export const glossary = Object.freeze({
+  "Compare examples at both ends of modeled Daeun": {ko:"첫 대운 시작과 마지막 대운 종료 예제 비교",ja:"最初と最後の大運の境界の例を比較する"},
   "The last modeled Daeun ends here. Later periods keep their checked evidence, but they do not count as Daeun non-matches.": {ko:"여기서 계산 범위의 마지막 대운이 끝납니다. 이후에 확인한 다른 근거는 유지하며, 대운 불일치로 세지 않습니다.",ja:"ここで計算範囲の最後の大運が終わります。それ以降の確認済みの根拠は残し、大運の不一致には数えません。"},
   "End of modeled Daeun:": {ko:"계산 범위의 마지막 대운 종료:",ja:"計算範囲の大運の終了："},
   "Daeun evidence starts at the first modeled decade. The earlier time keeps its checked evidence, but it does not count as a Daeun non-match.": {ko:"대운 근거는 계산 가능한 첫 대운부터 반영합니다. 그 전 구간의 다른 근거는 유지하며, 대운 불일치로 세지 않습니다.",ja:"大運の根拠は計算できる最初の大運から反映します。それ以前の確認済みの根拠は残し、大運の不一致には数えません。"},

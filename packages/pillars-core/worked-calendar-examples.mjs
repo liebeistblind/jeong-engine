@@ -71,6 +71,16 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
   observationDate:'2004-03-18',observationTime:'12:00',observationZone:'Asia/Seoul',
   comparisonDate:'2028-03-01',comparisonTime:'12:00',lesson:'between-observed-decades',
  })],
+ ['timing-first-modeled-decade',Object.freeze({
+  birthDate:'1994-03-27',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',direction:'forward',
+  observationDate:'1997-03-23',observationTime:'12:00',observationZone:'Asia/Seoul',comparisonDate:'1997-03-24',comparisonTime:'09:00',
+  lesson:'modeled-decade-edges',
+ })],
+ ['timing-last-modeled-decade',Object.freeze({
+  birthDate:'1994-03-27',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',direction:'forward',
+  observationDate:'2097-03-22',observationTime:'12:00',observationZone:'Asia/Seoul',comparisonDate:'2097-03-23',comparisonTime:'12:00',
+  lesson:'modeled-decade-edges',
+ })],
  ['timing-conditional-long-solar',Object.freeze({
   birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',direction:'',
   observationDate:'2025-02-01',observationTime:'01:00',observationZone:'Asia/Seoul',
