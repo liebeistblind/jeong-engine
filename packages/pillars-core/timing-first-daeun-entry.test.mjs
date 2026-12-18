@@ -38,3 +38,22 @@ test('does not add a first entry without a known clock, explicit direction and l
  assert.equal(creative(compare(birth,a,{...b,time:''},forward).occupiedLifeQuestions).firstDaeunEntryUtc,undefined);
  assert.equal(creative(compare(birth,a,at('1997-03-23','21:00'),forward).occupiedLifeQuestions).firstDaeunEntryUtc,undefined);
 });
+
+test('last modeled Daeun stops at its exact end rather than borrowing a next decade',()=>{
+ const bound='2097-03-22T19:14:34.101Z',first=at('2097-03-22','12:00'),last=at('2097-03-23','12:00');
+ const v=compare(birth,first,last,forward),r=creative(v.occupiedLifeQuestions);
+ assert.equal(v.daeunPathBetween,null);
+ assert.equal(r.firstDaeunEntryUtc,undefined);
+ assert.equal(r.lastDaeunCoverageUtc,bound);
+ assert.deepEqual(r.spans.map(x=>[x.elapsedMs,x.unknown.map(y=>y.level)]),[[43200000,[]],[15274101,[]],[27925899,['daeun','daeun']]]);
+ const resources=r.factors.find(x=>x.id==='project-resources'&&x.origins.includes('daeun'));
+ assert.equal(resources.elapsedMs,86400000);
+ const decade=resources.originIntervals.filter(x=>x.origins.some(o=>o.level==='daeun'));
+ assert.equal(decade.at(-1).endExclusiveUtc,bound);
+ assert.equal(resources.originIntervals.at(-1).origins.some(o=>o.level==='daeun'),false);
+ const long=creative(compare(birth,at('2097-03-20','12:00'),at('2097-03-25','12:00'),forward).occupiedLongLifeQuestions);
+ assert.equal(long.lastDaeunCoverageUtc,bound);
+ assert.deepEqual(long.spans.map(r=>[r.elapsedMs,r.unknown.map(x=>x.level)]),
+  [[231274101,['ilun','ilun']],[200725899,['daeun','daeun','ilun','ilun']]]);
+ assert.equal(creative(compare(birth,first,{...last,time:''},forward).occupiedLifeQuestions).lastDaeunCoverageUtc,undefined);
+});

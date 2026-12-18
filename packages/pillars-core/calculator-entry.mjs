@@ -2677,6 +2677,12 @@ function renderOccupiedQuestionEvidence(report){
   note.append(' ',node('span','First modeled start:'),' ');appendTime(note,report.firstDaeunEntryUtc);
   details.append(note);
  }
+ if(report.lastDaeunCoverageUtc){
+  const note=node('p','The last modeled Daeun ends here. Later periods keep their checked evidence, but they do not count as Daeun non-matches.','marker-lens');
+  note.dataset.lastModeledDaeunEnd=report.lastDaeunCoverageUtc;
+  note.append(' ',node('span','End of modeled Daeun:'),' ');appendTime(note,report.lastDaeunCoverageUtc);
+  details.append(note);
+ }
  if(report.scope==='without-ilun')
   details.append(node('p','This range is too long for the daily timeline. Only verified decade, annual and monthly evidence is shown.','marker-lens'));
  else if(report.scope==='solar-only')
