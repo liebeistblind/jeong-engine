@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.254.0
+
+- Present the two Naming entry modes before the birth form. Make the active mode visible, keep entered birth details when switching, and give both paths explicit controls rather than changing the text of one hidden-away toggle.
+
 ## 0.253.0
 
 - Start date selection with the actual dates, time and schedule constraints. Optional birth details are available separately below the date controls and are never required for a schedule-only review.

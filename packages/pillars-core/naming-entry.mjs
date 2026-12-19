@@ -23,6 +23,7 @@ const birthStatus=document.getElementById('naming-birth-status');
 const chartResult=document.getElementById('naming-chart-result');
 const chartSummary=document.getElementById('naming-chart-summary');
 const modeButton=document.getElementById('naming-practice-mode');
+const chartModeButton=document.getElementById('naming-chart-mode');
 const scope=document.getElementById('naming-comparison-scope');
 const entryTitle=document.getElementById('naming-entry-title');
 const positionLabel=p=>p[0].toUpperCase()+p.slice(1);
@@ -68,9 +69,10 @@ function showNamingMode(){
  held.hidden=practiceMode||!natal||!heldNames.length;
  heldStatus.hidden=practiceMode;
  form.inert=birthDraft&&!practiceMode;
- modeButton.disabled=birthDraft;
- modeButton.textContent=practiceMode?'Back to birth chart':'Try without a birth chart';
- entryTitle.textContent=practiceMode?'Try a name':'2. Compare a name';
+ modeButton.disabled=birthDraft;chartModeButton.disabled=birthDraft;
+ modeButton.setAttribute('aria-pressed',String(practiceMode));
+ chartModeButton.setAttribute('aria-pressed',String(!practiceMode));
+ entryTitle.textContent=practiceMode?'Try a name':'Compare a name';
  scope.textContent=practiceMode?'Name-only practice. These results are not compared with a birth chart.':
   natal?'Only the confirmed chart signs are used below.':'Calculate a birth chart to compare a name with its confirmed signs.';
  paintBirthDraft();
@@ -85,13 +87,20 @@ for(const {label,locations} of CHART_ZONE_GROUPS){
 birthForm.elements.zone.value=DEFAULT_CHART_ZONE;
 const namingManseLocale=savedNamingLocale();
 mountRegionalBirthClock(birthForm,{id:'naming-recorded-birth-clock',advanced:document.getElementById('naming-birth-clock-options'),locale:namingManseLocale});
-modeButton.addEventListener('click',()=>{
- practiceMode=!practiceMode;resetExampleChartEvidence();
+function selectNamingMode(practice){
+ if(practice===practiceMode){
+  if(practice||natal)entryTitle.focus();
+  else {birthStep.open=true;birthForm.elements.date.focus();}
+  return;
+ }
+ practiceMode=practice;resetExampleChartEvidence();
  status.textContent='';result.replaceChildren();
  showNamingMode();
  if(practiceMode||natal)entryTitle.focus();
  else {birthStep.open=true;birthForm.elements.date.focus();}
-});
+}
+modeButton.addEventListener('click',()=>selectNamingMode(true));
+chartModeButton.addEventListener('click',()=>selectNamingMode(false));
 birthForm.elements.calendar.addEventListener('change',()=>{
  const lunar=birthForm.elements.calendar.value==='korean-lunar';
  document.getElementById('naming-leap-option').hidden=!lunar;
@@ -225,7 +234,7 @@ function commitNamingBirth(data,{context,record}){
  result.replaceChildren();status.textContent='';resetExampleChartEvidence();
  natal=context;birthRecord=record;confirmedBirthFields=birthFields(data);birthDraft=false;
  birthStatus.textContent='Birth chart calculated.'+(clearHeldNames()?' Previous kept comparisons were cleared.':'');
- chartSummary.textContent='1. Birth chart calculated (edit)';
+ chartSummary.textContent='Edit birth details';
  renderNamingBirthChart();
  birthStep.open=false;showNamingMode();chartResult.querySelector('h2').focus();
 }
