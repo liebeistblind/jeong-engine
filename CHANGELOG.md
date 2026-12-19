@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.283.0
+
+- Explain the Ten Gods calculation and separate seasonal conditions, chart structure, and unknown-hour cases in the three-language Library.
+
 ## 0.282.0
 
 - Label sample names that show generation or restraint only when read against the spoken order. Keep the phase calculation and birth chart comparison unchanged.
