@@ -551,6 +551,11 @@ try{
    assert.doesNotMatch(await range.innerText(),/Next boundary|calendar span|Shown in/u);
    const activePeriod=results.locator('[data-daeun-observation-period=active]').first();
    assert.match(await activePeriod.innerText(),/조회 시각에 해당하는 대운.*경오/u);
+   const roles=results.locator('[data-observed-decade-role-contrast]');
+   assert.equal(await roles.count(),1);
+   assert.match(await roles.innerText(),/경 \(양금\)/u);
+   assert.doesNotMatch(await roles.innerText(),/\b(?:Metal|Wood|Yin|Yang)\b/u);
+   await assertKoreanResultWords(results.locator('[data-outlook-structure]').first(),/\b(?:Sul|Myo|Gyeong)\b/u,/지지/u);
    await p.goto(base+'/timing.html?example=timing-personal-unknown-late-rat');await settled(p,'ko');
    await p.locator('#layered-timing-form button[type=submit]').click();
    if(!await two.evaluate(e=>e.open))await two.locator(':scope > summary').click();
@@ -559,12 +564,25 @@ try{
    assert.ok(await cutover.count());
    assert.match((await cutover.allTextContents()).join(' '),/전환 전: .*전환 후: /u);
    assert.doesNotMatch((await cutover.allTextContents()).join(' '),/Changes from|Year branch|longer coordination/u);
+   await p.goto(base+'/timing.html?example=timing-personal-decade-path');await settled(p,'ko');
+   await p.locator('#layered-timing-form button[type=submit]').click();
+   if(!await two.evaluate(e=>e.open))await two.locator(':scope > summary').click();
+   await two.locator('button[type=submit]').click();await revealKoreanAuditDetails(two);
+   const decadeLessons=two.locator('[data-personal-daeun-path-theory]');
+   assert.ok(await decadeLessons.count()>1);
+   assert.match((await decadeLessons.allTextContents()).join(' '),/1번째 대운 2번째 대운/u);
+   assert.doesNotMatch((await decadeLessons.allTextContents()).join(' '),/Decade \d/u);
+
    await rel.goto(base+'/relationship.html?example=relationship-natal-precedent-different-signs');await settled(rel,'ko');
    await rel.locator('#relationship-form button[type=submit]').click();await revealKoreanAuditDetails(relationship);
    const origins=relationship.locator('[data-group-origin=three-harmony]');
    assert.ok(await origins.count());
    assert.match((await origins.allTextContents()).join(' '),/세 지지가 모두 이 원국에 있습니다/u);
    assert.doesNotMatch((await origins.allTextContents()).join(' '),/All three branches|This complete chart|A as base/u);
+   const pairHeadings=relationship.locator('[id^="relationship-pair-"] > h4');
+   assert.ok(await pairHeadings.count()>2);
+   assert.match((await pairHeadings.allTextContents()).join(' '),/천간: A [가-힣]+ · B [가-힣]+/u);
+   assert.doesNotMatch((await pairHeadings.allTextContents()).join(' '),/Stem: A|Branch: A|\b(?:Gap|Gyeong|Myo)\b/u);
    await rel.goto(base+'/relationship.html?example=relationship-short-question-with-decades');await settled(rel,'ko');
    await rel.locator('#relationship-form button[type=submit]').click();
    if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
@@ -575,6 +593,11 @@ try{
    assert.ok(await scale.count());
    assert.match((await scale.allTextContents()).join(' '),/두 명식에서 서로 다른 종류의 운에 규칙이 성립한 시간/u);
    assert.doesNotMatch((await scale.allTextContents()).join(' '),/Both charts|[0-9]+ day/u);
+   const exactTimes=panel.locator('[data-relationship-exact-cue-bucket]');
+   assert.equal(await exactTimes.count(),4);
+   assert.match((await exactTimes.allTextContents()).join(' '),/1일/u);
+   assert.doesNotMatch((await exactTimes.allTextContents()).join(' '),/\b(?:days?|hours?|minutes?)\b/u);
+
 
 
 
