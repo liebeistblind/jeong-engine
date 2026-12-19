@@ -3448,7 +3448,29 @@ function renderConditionalOriginAgreement(factor){
   const item=dateWindowText('li',l=>conditionalOriginAgreementCopy[l][key]+(l==='ja'?'：':': ')+dateElapsedCaption(ms,l));
   item.dataset.conditionalOriginState=key;item.dataset.elapsedMs=String(ms);list.append(item);
  }
- detail.append(list);return detail;
+ detail.append(list);
+ const sharedBySlot=new Map();
+ for(const interval of factor.intervals)for(const origin of interval.origins?.shared??[]){
+  const key=origin.level+':'+origin.slot;
+  const slot=sharedBySlot.get(key)??{...origin,elapsedMs:0};
+  slot.elapsedMs+=interval.elapsedMs;sharedBySlot.set(key,slot);
+ }
+ if(sharedBySlot.size){
+  detail.append(dateResultText('p','Common supporting slots. These durations can overlap; do not add them together.',
+   '공통 근거가 확인된 자리입니다. 서로 겹치는 시간이 있어 합산하지 않습니다.',
+   '共通の根拠を確認した位置です。時間帯が重なるため合計しません。','marker-lens'));
+  const slots=node('ul');
+  for(const [key,{level,slot,elapsedMs}] of sharedBySlot){
+   const item=dateWindowText('li',l=>{
+    const label={en:{visible:'visible stem',principal:'principal hidden stem'},ko:{visible:'천간',principal:'지장간 본기'},
+     ja:{visible:'天干',principal:'蔵干の本気'}}[l][slot];
+    return nativeTimingLevel[l][level]+' · '+label+(l==='ja'?'：':': ')+dateElapsedCaption(elapsedMs,l);
+   });
+   item.dataset.conditionalSharedOrigin=key;item.dataset.elapsedMs=String(elapsedMs);slots.append(item);
+  }
+  detail.append(slots);
+ }
+ return detail;
 }
 
 const localizedLongSolarPanels=new WeakMap();

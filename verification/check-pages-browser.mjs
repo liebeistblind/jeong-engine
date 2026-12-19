@@ -2340,6 +2340,14 @@ try{
     assert.equal(await factor.getAttribute('data-all-ms'),'18000000');
     await details.locator(':scope > summary').click();
     assert.equal(await details.locator('[data-conditional-origin-state='+state+']').getAttribute('data-elapsed-ms'),'18000000');
+    const slot=details.locator('[data-conditional-shared-origin="seun:visible"]');
+    if(state==='sharedSlotMs'){
+     assert.equal(await slot.getAttribute('data-elapsed-ms'),'18000000');
+     assert.match(await slot.innerText(),{en:/Seun.*visible stem/u,ko:/세운.*천간/u,ja:/年運.*天干/u}[lang]);
+     assert.equal(await details.locator('[data-conditional-shared-origin="ilun:visible"]').getAttribute('data-elapsed-ms'),'7200000');
+    }else{
+     assert.equal(await details.locator('[data-conditional-shared-origin]').count(),0);
+    }
    }
   }finally{await c.close();}
  }
