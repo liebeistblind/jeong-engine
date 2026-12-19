@@ -142,3 +142,34 @@ test('The other-pair lesson opens two fixed dates without setting a birth time',
  const r=relationshipCuePossibilities(a,b,{includeExamples:true,includeOtherRulePairs:true});
  assert.ok(r.otherRulePairs[r.outcomes.findIndex(x=>x.warmth===5&&x.adjustment===4&&!x.both)]);
 });
+
+test('Same relationship rules and locations can come from different contributing signs',()=>{
+ const zone='Asia/Seoul';
+ const options={includeExamples:true,includeAlternateLocations:true,includeAlternateRules:true,includeOtherRulePairs:true};
+ const locate=({outcomes})=>outcomes.findIndex(({warmth,adjustment,both})=>warmth===4&&adjustment===3&&both===0);
+ const trace=pair=>relationshipCueExampleLocations(pair).map(row=>({
+  positionA:row.aPosition,positionB:row.bPosition,axis:row.axis,track:row.track,
+  rules:{warmth:row.warmth.map(x=>x.id),adjustment:row.adjustment.map(x=>x.id)},
+  signs:[row.leftSign,row.rightSign],
+ }));
+ for(const dayRule of ['midnight','late-rat']){
+  const a={birthDate:'1998-03-18',zone,dayRule},b={birthDate:'1998-01-08',zone,dayRule};
+  const prior=relationshipCuePossibilities(a,b,options);
+  const {sameRuleSignPairs,...unchanged}=relationshipCuePossibilities(a,b,{...options,includeSameRuleSignPairs:true});
+  assert.deepEqual(unchanged,prior);
+  const i=locate(prior),pair=sameRuleSignPairs[i];
+  assert.ok(pair);
+  assert.equal(pair.usesPrimary,dayRule==='midnight');
+  const first=trace(pair.first),second=trace(pair.second);
+  const columns=rows=>rows.map(({signs,...row})=>row);
+  assert.deepEqual(columns(first),columns(second));
+  const changed=first.flatMap((row,j)=>row.signs.join('/')===second[j].signs.join('/')?[]:
+   [[row.positionA,row.positionB,row.axis,row.rules,row.signs,second[j].signs]]);
+  assert.deepEqual(changed,[['hour','hour','branch',{warmth:['half-combination'],adjustment:[]},['Chuk','Yu'],['Sa','Yu']]]);
+  const reversed=relationshipCuePossibilities(b,a,{...options,includeSameRuleSignPairs:true});
+  const swap=({a,b})=>({a:b,b:a});
+  assert.deepEqual(reversed.sameRuleSignPairs[locate(reversed)],{usesPrimary:pair.usesPrimary,first:swap(pair.first),second:swap(pair.second)});
+ }
+ assert.deepEqual(relationshipCuePossibilities({birthDate:'1998-03-18',zone},{birthDate:'1998-01-08',zone},{includeSameRuleSignPairs:true}),
+  relationshipCuePossibilities({birthDate:'1998-03-18',zone},{birthDate:'1998-01-08',zone}));
+});

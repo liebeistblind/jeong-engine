@@ -231,7 +231,7 @@ export function relationshipNatalCuePossibilities(birth,{position,axis,sign,coun
 }
 
 /** Whole chart pairs give jointly attainable counts, not weights or probabilities. */
-export function relationshipCuePossibilities(birthA,birthB,{includeExamples=false,includeAlternateLocations=false,includeAlternateRules=false,includeOtherRulePairs=false}={}){
+export function relationshipCuePossibilities(birthA,birthB,{includeExamples=false,includeAlternateLocations=false,includeAlternateRules=false,includeOtherRulePairs=false,includeSameRuleSignPairs=false}={}){
  const left=relationshipChart(birthA),right=relationshipChart(birthB);
  const base={profile:RELATIONSHIP_JOINT_CUE_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE};
  if(left.clock?.status==='resolved'&&right.clock?.status==='resolved'){
@@ -246,7 +246,10 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
  const signature=rows=>rows.map(({stem,branch})=>stem.stem+' '+branch.branch).join('/');
  const compareLocations=includeExamples&&includeAlternateLocations;
  const compareRules=includeExamples&&(includeAlternateRules||includeOtherRulePairs);
+ const compareSigns=includeExamples&&includeSameRuleSignPairs;
+ const recordRuleIds=compareRules||compareSigns;
  const sameLocationExamples=compareRules?new Map():null;
+ const sameRuleExamples=compareSigns?new Map():null;
  const order=examples?new Map([...a,...b].map(rows=>[rows,signature(rows)])):null;
  const comparePairKeys=(u,v)=>u.pairKey<v.pairKey?-1:u.pairKey>v.pairKey?1:0;
  const cache=new Map();
@@ -256,7 +259,7 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
   if(flags===undefined){
    const rules=visiblePart(x,y,axis).structural;
    const count=relationshipCueFlags(rules);
-   flags={count,ruleIds:compareRules?rules.filter(rule=>relationshipCueFlags([rule]))
+   flags={count,ruleIds:recordRuleIds?rules.filter(rule=>relationshipCueFlags([rule]))
     .map(rule=>rule.id).sort().join(','):''};
    cache.set(key,flags);
   }
@@ -265,11 +268,13 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
  for(const x of a)for(const y of b){
   // Count each position/axis once. Detailed cue traces are needed only for the confirmed reading.
   const tuple={warmth:0,adjustment:0,both:0};
-  let locations='',ruleIds='';
+  let locations='',ruleIds='',signTrace='';
   for(const first of x)for(const second of y)for(const axis of pairAxes){
    const {count:flags,ruleIds:cellRules}=cueAt(first,second,axis);
-   if(compareLocations||compareRules)locations+=flags;
-   if(compareRules)ruleIds+=cellRules+'|';
+   if(compareLocations||recordRuleIds)locations+=flags;
+   if(recordRuleIds)ruleIds+=cellRules+'|';
+   // Ignore changed signs at positions where neither check contributes.
+   if(compareSigns&&flags)signTrace+=first[axis][axis]+'/'+second[axis][axis]+'|';
    if(flags&1)tuple.warmth++;
    if(flags&2)tuple.adjustment++;
    if(flags===3)tuple.both++;
@@ -278,7 +283,18 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
   outcomes.set(key,tuple);
   if(examples){
    const pairKey=[order.get(x),order.get(y)].sort().join(' | ');
-   const candidate={pairKey,a:x,b:y,locations,ruleIds};
+   const candidate={pairKey,a:x,b:y,locations,ruleIds,signTrace};
+   if(compareSigns){
+    const byRule=sameRuleExamples.get(key)??new Map();
+    const bucket=JSON.stringify([locations,ruleIds]);
+    const best=byRule.get(bucket)??[];
+    const prior=best.findIndex(row=>row.signTrace===signTrace);
+    if(prior<0)best.push(candidate);
+    else if(pairKey<best[prior].pairKey)best[prior]=candidate;
+    best.sort(comparePairKeys);
+    byRule.set(bucket,best.slice(0,2));
+    sameRuleExamples.set(key,byRule);
+   }
    if(compareRules){
     const byLocation=sameLocationExamples.get(key)??new Map();
     const best=byLocation.get(locations)??[];
@@ -317,6 +333,15 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
   })}:{}),
   ...(includeExamples&&includeAlternateRules?{alternateRules:rulePairs.map(({relative})=>relative?presentPair(relative):null)}:{}),
   ...(includeExamples&&includeOtherRulePairs?{otherRulePairs:rulePairs.map(({other})=>other?other.map(presentPair):null)}:{}),
+  ...(compareSigns?{sameRuleSignPairs:sorted.map(tuple=>{
+   const key=JSON.stringify(tuple),primary=examples.get(key).primary,buckets=sameRuleExamples.get(key);
+   const sameRule=buckets.get(JSON.stringify([primary.locations,primary.ruleIds]));
+   const other=sameRule.find(row=>row.signTrace!==primary.signTrace);
+   if(other)return {usesPrimary:true,first:presentPair(primary),second:presentPair(other)};
+   const alternative=[...buckets.values()].filter(x=>x.length===2)
+    .sort((one,two)=>comparePairKeys(one[0],two[0])||comparePairKeys(one[1],two[1]))[0];
+   return alternative?{usesPrimary:false,first:presentPair(alternative[0]),second:presentPair(alternative[1])}:null;
+  })}:{}),
   ...(compareLocations?{alternateLocations:sorted.map(tuple=>{
    const alternate=examples.get(JSON.stringify(tuple)).alternate;
    return alternate?{a:present(alternate.a),b:present(alternate.b)}:null;

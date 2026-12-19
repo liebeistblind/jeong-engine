@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.325.0
+
+- Let Relationship consumers request two checked chart pairs with equal counts, positions, and rule names, but with different signs at a contributing position.
+
 ## 0.324.0
 
 - Add a linked Mina example showing confirmed Earth and Fire together with a possible additional Earth position, without choosing a birth hour.
