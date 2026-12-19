@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.285.0
+
+- Clarify the Library timing example: use the confirmed active decade and chart positions rather than adding up good or bad role labels.
+
 ## 0.284.0
 
 - Rewrite the Ten Gods authority workshop around the four exact hour inputs. Distinguish the Hour Stem from the Hour Branch’s Hidden Stems in all three languages.
