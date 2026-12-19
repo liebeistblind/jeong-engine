@@ -10,7 +10,7 @@ import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-co
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
-import {compareReviewedDateEvidence,dateShortlistLane,reviewCandidateDates} from './date-review.mjs';
+import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipPerspectiveRoles,relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
@@ -8165,8 +8165,8 @@ syncViewerWindows();
 let dateReviewSettings;
 let dateReviewZoneIsSeparate=false;
 dateReviewForm.elements.zone.addEventListener('change',()=>{dateReviewZoneIsSeparate=true;});
-// An explicit earlier/later choice belongs to the wall time and zone that
-// were reviewed. Keep an intentional "Use start setting" policy for the end.
+// An explicit earlier/later choice belongs to the actual repeated local instant.
+// Keep an intentional "Use start setting" policy for the end.
 const dateClockUses={
  time:['fold'],windowEnd:['endFold'],endDayOffset:['endFold'],
  readyFrom:['readyFold'],readyTime:['readyFold'],zone:['fold','endFold','readyFold'],
@@ -8180,6 +8180,28 @@ for(const [cause,choices] of Object.entries(dateClockUses)){
   }
  });
 }
+function candidateRangeInputs(){
+ const f=dateReviewForm.elements;return {start:f.start.value,end:f.end.value};
+}
+function validCandidateRange(range){
+ try{const days=(readCivil(range.end)-readCivil(range.start))/86400000;return days>=0&&days<MAX_CANDIDATE_DATES;}catch{return false;}
+}
+let previousCandidateRange=candidateRangeInputs();
+function recheckDateRangeChoices(){
+ const range=candidateRangeInputs();
+ if(!validCandidateRange(range))return; // Keep the last valid range while one endpoint is being edited.
+ if(range.start===previousCandidateRange.start&&range.end===previousCandidateRange.end)return;
+ const f=dateReviewForm.elements;
+ for(const [field,time,dayOffset] of [[f.fold,f.time.value,0],[f.endFold,f.windowEnd.value,Number(f.endDayOffset.value)]]){
+  if(!['earlier','later'].includes(field.value))continue;
+  const input={time,zone:f.zone.value,dayOffset};
+  const next=candidateRepeatScope({...range,...input});
+  if(next!==null&&next!==candidateRepeatScope({...previousCandidateRange,...input}))field.value='';
+ }
+ previousCandidateRange=range;
+}
+for(const name of ['start','end'])dateReviewForm.elements[name].addEventListener('input',recheckDateRangeChoices);
+dateReviewForm.addEventListener('reset',()=>queueMicrotask(()=>{previousCandidateRange=candidateRangeInputs();}));
 const dateReviewReasons={
  availability:'Outside your chosen days of the week.',
  'clock-gap':'This local clock time did not occur. Choose another time.',
@@ -8511,13 +8533,19 @@ function datePlanSummary(r){
   })[issue]??'Open the day to see the scheduling check that did not pass.';
   const line=node('p','No workable date under the current settings. ','marker-lens');
   line.dataset.datePlanFirstBlockingCheck=next.date;
-  const link=node('a','Check '+next.date,'theory-link');link.href='#date-plan-'+next.date;
+  const repeat=issue==='clock-ambiguous'||issue==='end-clock-ambiguous';
+  const link=repeat?dateWindowText('a',l=>({en:'Check '+next.date,ko:next.date+' 확인',ja:next.date+'を確認'})[l],'theory-link'):node('a','Check '+next.date,'theory-link');
+  link.href='#date-plan-'+next.date;
   link.addEventListener('click',event=>{
    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    event.preventDefault();
    const target=get('date-plan-'+next.date);target.open=true;target.querySelector('summary').focus();
   });
-  line.append(link,': '+extra);wrap.append(line);
+  const prompt=repeat?dateWindowText('span',l=>({
+   en:extra,ko:issue==='clock-ambiguous'?'시작 시각이 두 번 있었습니다. 어느 쪽인지 선택하세요.':'종료 시각이 두 번 있었습니다. 어느 쪽인지 선택하세요.',
+   ja:issue==='clock-ambiguous'?'開始時刻が二度ありました。どちらかを選んでください。':'終了時刻が二度ありました。どちらかを選んでください。',
+  })[l]):extra;
+  line.append(link,': ',prompt);wrap.append(line);
  }
  wrap.append(node('p','This shortlist uses your schedule constraints and preferences. It does not measure the chance of an outcome.','marker-lens'));
  return wrap;
@@ -9331,6 +9359,7 @@ function showPairedDateRules(review){
 }
 
 function readDateReviewResult(){
+ recheckDateRangeChoices();
  const a=dateChartNeedsUpdate?null:(dailyCalendarContext?.chartInput??null);
  if(!a&&toolView!=='date-selection')return null;
  const fields=new FormData(dateReviewForm);
@@ -9485,9 +9514,19 @@ function mountDateReviewSettings(){
   saved=null;clear();if(dialog.open)dialog.close();
   trigger.focus({preventScroll:true});
  }
+ function refreshOccurrenceOffsets(){
+  const f=dateReviewForm.elements,range=candidateRangeInputs();
+  for(const [field,time,dayOffset] of [[f.fold,f.time.value,0],[f.endFold,f.windowEnd.value,Number(f.endDayOffset.value)]]){
+   const scope=candidateRepeatScope({...range,time,dayOffset,zone:f.zone.value});
+   // A single hint describes one real repeated date; do not imply one offset pair fits several dates.
+   const instants=scope&&!scope.includes(';')?scope.split(',').map(Number):null;
+   repeatOffsetNote(field,instants,f.zone.value);
+  }
+ }
  function open(focusName=null){
   if(dialog.open)return;
   saved=fields.map(value);
+  refreshOccurrenceOffsets();
   if(focusName)sections[0].open=true;
   dialog.showModal();
   (focusName?dateReviewForm.elements[focusName]:firstDisclosure).focus();
@@ -9496,7 +9535,9 @@ function mountDateReviewSettings(){
  cancel.addEventListener('click',()=>close(false));
  dialog.addEventListener('cancel',event=>{event.preventDefault();close(false);});
  dialog.addEventListener('close',()=>{if(!dialog.open)close(false);});
- for(const type of ['input','change'])dialog.addEventListener(type,event=>{clear();event.stopPropagation();});
+ for(const type of ['input','change'])dialog.addEventListener(type,event=>{
+  clear();if(['windowEnd','endDayOffset'].includes(event.target.name))refreshOccurrenceOffsets();event.stopPropagation();
+ });
  apply.addEventListener('click',()=>{
   const invalid=fields.find(field=>!field.validity.valid);
   if(invalid){
@@ -10470,6 +10511,7 @@ if(toolView==='date-selection'){
   }
   if(scheduleOnly){
    plan.windowEnd.value=example.windowEnd;plan.fold.value=example.fold;plan.endFold.value=example.endFold;
+   previousCandidateRange=candidateRangeInputs();
    dateReviewZoneIsSeparate=true;
   }
   if(uncertainWindow)plan.windowEnd.value=example.windowEnd;

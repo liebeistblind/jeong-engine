@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.239.0
+
+- Keep an earlier or later date-review choice only while the range contains the same repeated instants. A different rollback asks again without losing the previous review.
+
 ## 0.238.0
 
 - Admit a same-day finish that looks earlier than the start only when a real clock rollback makes it later on at least one candidate date. Invalid times are explained without replacing the prior review.

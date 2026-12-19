@@ -690,6 +690,24 @@ try{
    const invalid=p.locator('[data-date-finish-order]');assert.equal(await invalid.getAttribute('lang'),lang);
    assert.match(await invalid.innerText(),{en:/previous comparison/u,ko:/이전에 조회한 결과/u,ja:/前回の比較結果/u}[lang]);
    assert.equal(await r.innerText(),fallbackReading);
+   // Preserve choices when extending a range over the same repeated instants.
+   await f.locator('[name=start]').fill('2024-11-03');await f.locator('[name=end]').fill('2024-11-03');
+   await submit.click();await resolve.click();await fold.selectOption('earlier');await apply.click();
+   await resolve.click();await endFold.selectOption('later');await apply.click();
+   await f.locator('[name=end]').fill('2024-11-04');
+   assert.equal(await fold.inputValue(),'earlier');assert.equal(await endFold.inputValue(),'later');
+   const applied=await r.innerText();
+   // A different rollback must not inherit either choice, even with the same wall-clock labels.
+   await f.locator('[name=start]').fill('2025-11-02');await f.locator('[name=end]').fill('2025-11-02');
+   assert.equal(await fold.inputValue(),'');assert.equal(await endFold.inputValue(),'');assert.equal(await r.innerText(),applied);
+   await submit.click();
+   const warning=r.locator('[data-date-plan-first-blocking-check="2025-11-02"]');
+   assert.match(await warning.innerText(),{en:/Choose which occurrence/u,ko:/시작 시각이 두 번/u,ja:/開始時刻が二度/u}[lang]);
+   await resolve.click();assert.equal(await fold.evaluate(e=>e===document.activeElement),true);
+   const offsets=fold.locator('..').locator('.repeated-clock-offsets');
+   assert.equal(await offsets.getAttribute('lang'),lang);
+   assert.match(await offsets.innerText(),/UTC[-\u2212]04:00.*UTC[-\u2212]05:00/u);
+   assert.ok((await fold.getAttribute('aria-describedby')).includes(await offsets.getAttribute('id')));
   }finally{await ctx.close();}
  }
  console.log('Date selection repeated clocks: fresh choices after edits, direct focus and Cancel restore verified in three locales.');

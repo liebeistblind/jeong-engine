@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewCandidateDates} from './date-review.mjs';
+import {candidateRepeatScope,reviewCandidateDates} from './date-review.mjs';
 import {ilunFor} from './index.mjs';
 const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const one=(date,extra={})=>({start:date,end:date,...extra});
@@ -231,4 +231,15 @@ test('Both second-zone windows must be satisfied by the same feasible rollback i
  for(const row of [miss,hit]){
   assert.equal(row.fit.status,'confirm-clock');assert.equal(row.utc,null);assert.equal(row.window,null);assert.equal(row.viewerClock,null);
  }
+});
+
+test('Repeated-clock scopes use actual start or next-day finish instants',()=>{
+ const scope=(start,end,dayOffset=0)=>candidateRepeatScope({start,end,time:'01:30',zone:'America/New_York',dayOffset});
+ const ny=scope('2024-11-03','2024-11-03');
+ assert.equal(ny,[Date.parse('2024-11-03T05:30Z'),Date.parse('2024-11-03T06:30Z')].join(','));
+ assert.equal(scope('2024-11-02','2024-11-04'),ny);
+ assert.equal(scope('2024-11-02','2024-11-02',1),ny);
+ assert.equal(scope('2024-11-04','2024-11-04'),'');
+ assert.notEqual(scope('2025-11-02','2025-11-02'),ny);
+ assert.equal(scope('2025-11-02','2024-11-04'),null);
 });

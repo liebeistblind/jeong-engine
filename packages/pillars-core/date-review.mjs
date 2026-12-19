@@ -16,7 +16,7 @@ import {viewerEndFits,viewerEndWindowFor,viewerStartFits,viewerStartWindowFor} f
 
 export const DATE_REVIEW_PROFILE='jeong-candidate-dates@4';
 const DAY=86400000;
-const MAX_DAYS=14;
+export const MAX_CANDIDATE_DATES=14;
 const purposes=Object.freeze({
  conversation:Object.freeze({label:'A planned conversation',question:'What time gives everyone enough privacy, time to talk and room to say no?'}),
  meeting:Object.freeze({label:'A group meeting',question:'Check shared availability, travel and preparation time before choosing a date.'}),
@@ -27,8 +27,22 @@ function candidateDates(start,end,reference){
  const first=readCivil(start,reference),last=readCivil(end,reference);
  if(first>last)throw RangeError('The last date cannot be before the first date.');
  const count=(last-first)/DAY+1;
- if(count>MAX_DAYS)throw RangeError('Review at most '+MAX_DAYS+' dates at a time.');
+ if(count>MAX_CANDIDATE_DATES)throw RangeError('Review at most '+MAX_CANDIDATE_DATES+' dates at a time.');
  return Array.from({length:count},(_,index)=>new Date(first+index*DAY));
+}
+
+/** Exact repeated instants in an editable candidate date range, not a selected occurrence. */
+export function candidateRepeatScope({start,end,time,zone,dayOffset=0}){
+ if(!time)return '';
+ try{
+  if(![0,1].includes(dayOffset))return null;
+  return candidateDates(start,end,'12:00').flatMap(civil=>{
+   const date=new Date(civil.getTime()+dayOffset*DAY).toISOString().slice(0,10);
+   if(date>'2099-12-31')return [];
+   const clocks=utcOptions(date,time,zone);
+   return clocks.length>1?[clocks.join(',')]:[];
+  }).join(';');
+ }catch{return null;}
 }
 
 const shortlistLanes=['preferred-fit','possible','confirm-clock','outside-plan','viewer-start','viewer-end','viewer-both'];
