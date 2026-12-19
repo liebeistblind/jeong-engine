@@ -10132,7 +10132,9 @@ function showPairedDateWindowShares(view,position){
  const sameLength=view.firstElapsedMs===view.secondElapsedMs;
  const panel=node('details',null,'tg-trace');panel.dataset.pairedDateShares='';panel.translate=false;
  const title=node('summary'),scope=node('p',null,'marker-lens'),controls=node('div',null,'analysis-controls');
- const practice=node('a',null,'theory-link');practice.href='date-selection.html?example=date-selection-'+position+'-window-shares#date-review-panel';
+ const equalHour=sameLength&&position==='hour';
+ const practice=node('a',null,'theory-link');practice.href=equalHour?'date-review-guide.html#equal-length-hour-window-shares':
+  'date-selection.html?example=date-selection-'+position+'-window-shares#date-review-panel';
  practice.target='_blank';practice.rel='noopener';
  const menu=(id)=>{
   const input=node('select'),caption=node('span'),label=node('label');input.dataset[id]='';
@@ -10158,7 +10160,7 @@ function showPairedDateWindowShares(view,position){
   const copy=pairedDateWindowShareCopy[locale];
   panel.lang=locale;panel.dataset.pairedDateWindows=sameLength?'equal-length':'different-length';
   title.textContent=copy.title;scope.textContent=copy.scope+(sameLength?' '+copy.sameWindowLength:'');
-  practice.textContent=position==='day'?copy.dayPractice:copy.practice;
+  practice.textContent=equalHour?copy.equalHourPractice:position==='day'?copy.dayPractice:copy.practice;
   rule.caption.textContent=copy.rule;branch.caption.textContent=copy.branch;language.caption.textContent=copy.language;
   // Update labels without rebuilding the controls or replacing their selected values.
   for(const entry of rule.input.options)entry.textContent=dateRuleName(rulesById.get(entry.value),locale);

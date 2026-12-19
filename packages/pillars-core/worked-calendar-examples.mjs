@@ -257,6 +257,9 @@ const possibleHourWindowShares=Object.freeze({
  observationZone:'America/New_York',start:'2024-03-09',end:'2024-03-21',
  time:'22:30',windowEnd:'05:30',endDayOffset:1,position:'hour',lesson:'possible-hour-window-shares',
 });
+const equalHourWindowShares=Object.freeze({...possibleHourWindowShares,
+ time:'09:00',windowEnd:'13:00',endDayOffset:0,lesson:'equal-length-hour-window-shares',
+});
 const possibleDayWindowShares=Object.freeze({...possibleHourWindowShares,
  start:'2024-11-02',end:'2024-11-14',position:'day',lesson:'possible-day-window-shares',
 });
@@ -277,7 +280,7 @@ const exactTimeAndShare=Object.freeze({
  observationZone:'America/New_York',start:'2024-03-09',end:'2024-03-10',
  time:'00:30',windowEnd:'05:30',endDayOffset:0,position:'day',lesson:'exact-time-and-window-share',
 });
-const dateExamples=new Map([['date-selection-exact-time-and-share',exactTimeAndShare],['date-selection-fixed-natal-branch',possibleFixedHour],['date-selection-rule-across-signs',sameRuleDifferentSigns],['date-selection-missing-window-finish',partialDayWindow],['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
+const dateExamples=new Map([['date-selection-exact-time-and-share',exactTimeAndShare],['date-selection-fixed-natal-branch',possibleFixedHour],['date-selection-rule-across-signs',sameRuleDifferentSigns],['date-selection-missing-window-finish',partialDayWindow],['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-equal-hour-window-shares',equalHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
  ['date-selection-repeated-both',dateRepeatBoth],['date-selection-seoul-minimum',dateSeoulMinimum]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.332.0
+
+- Add a separate equal-length date comparison exercise. It shows a genuine matched tie and cases that match neither window without changing the existing clock-change example.
+
 ## 0.331.0
 
 - Compare the share matched for a fixed possible birth branch even when the two checked bookings have the same length. Keep matched ties separate from cases with no match.

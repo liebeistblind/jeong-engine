@@ -1501,16 +1501,16 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
-   const p=await c.newPage();await p.goto(base+'/date-selection.html?example=date-selection-hour-window-shares');await settled(p,lang);
+   const p=await c.newPage();await p.goto(base+'/date-review-guide.html#equal-length-hour-window-shares');await settled(p,lang);
+   const guide=p.locator('#equal-length-hour-window-shares');
+   assert.match(await guide.innerText(),{en:/one matched tie and eleven/u,ko:/후보 11개에서는 두 날짜 모두 성립하지 않습니다/u,ja:/ほかの11候補では、どちらの時間枠でも成立しません/u}[lang]);
+   await guide.locator('a').click();await settled(p,lang);
+   assert.ok(await p.locator('#birth-time-unknown').isChecked());
+   assert.equal(await p.locator('#worked-date-example a').getAttribute('href'),'date-review-guide.html#equal-length-hour-window-shares');
    await p.locator('#chart-form button[type=submit]').click();
    const form=p.locator('#date-review-form');
-   await form.locator('[name=time]').fill('09:00');
-   await form.locator('.date-review-settings-open').click();
-   const dialog=form.locator('#date-review-settings');
-   const fields=dialog.locator('[name=windowEnd]');
-   await fields.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
-   await fields.fill('13:00');await dialog.locator('[name=endDayOffset]').selectOption('0');
-   await dialog.locator('.chart-settings-apply').click();
+   for(const [name,value] of [['start','2024-03-09'],['end','2024-03-21'],['time','09:00'],['windowEnd','13:00'],['endDayOffset','0'],['position','hour']])
+    assert.equal(await form.locator('[name='+name+']').inputValue(),value);
    await form.locator('button[type=submit]').click();
    const pair=p.locator('#paired-date-rules');
    if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
@@ -1536,6 +1536,7 @@ try{
    await share.locator('[data-paired-date-share-branch]').selectOption('Ja');
    assert.match(await share.locator('[data-paired-date-share-order=equal]').innerText(),
     {en:/matches neither window/u,ko:/두 일정 모두 이 규칙이 성립하지 않/u,ja:/どちらの時間枠も規則に一致しません/u}[lang]);
+   assert.equal(await share.locator('a.theory-link').getAttribute('href'),'date-review-guide.html#equal-length-hour-window-shares');
    assert.ok(await share.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
  }
