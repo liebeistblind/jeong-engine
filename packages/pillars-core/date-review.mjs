@@ -466,7 +466,18 @@ function comparePossibleBirthBranchRules(coverage,first,second,position){
    row.first.length?'possible-first-only':'possible-second-only';
   return {...row,shared,status};
  });
- return {status:'conditional',firstIlun:earlier,secondIlun:later,rules,...(coverage.clockBasis?{clockBasis:coverage.clockBasis}:{})};
+ // Fix one possible natal branch across the two clocks. This distinguishes
+ // two different rule sets from independent matches that need different birth branches.
+ const branchTransitions=coverage.branches.map(natalBranch=>{
+  const shared=[],firstOnly=[],secondOnly=[];
+  for(const row of rules){
+   const first=row.first.includes(natalBranch),second=row.second.includes(natalBranch);
+   if(!first&&!second)continue;
+   (first&&second?shared:first?firstOnly:secondOnly).push({id:row.id,label:row.label});
+  }
+  return {natalBranch,shared,firstOnly,secondOnly};
+ });
+ return {status:'conditional',firstIlun:earlier,secondIlun:later,rules,branchTransitions,...(coverage.clockBasis?{clockBasis:coverage.clockBasis}:{})};
 }
 
 /** Keep each feasible natal branch fixed through both reviewed windows.

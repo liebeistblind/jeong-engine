@@ -9773,6 +9773,43 @@ function showPairedOccupiedDays(view,zone){
 
 const dateBranchCorrectionNote=()=>dateResultText('p','Possible birth branches use the entered longitude. Only candidates consistent with the confirmed birth signs can be compared here.','출생지 경도를 반영한 지지 후보입니다. 원국에서 이미 확인한 간지와 어긋나지 않을 때만 비교합니다.','出生地の経度を反映した地支の候補です。命式で確認済みの干支と矛盾しない場合に限って比較します。','marker-lens');
 
+function showDateBranchTransitions(rows,position){
+ if(!rows?.length)return null;
+ const day=position==='day';
+ const block=node('section',null,'hidden-card');
+ block.dataset.dateBranchTransitions=position;
+ const select=node('select');select.dataset.dateBranchTransitionSelect='';
+ const label=node('label');
+ label.append(dateResultText('span',day?'Possible birth Day branch':'Possible birth Hour branch',
+  day?'일지 후보':'시지 후보',day?'日支の候補':'時支の候補'),select);
+ const description=dateResultText('p','Keep one possible birth branch fixed and see which relations are shared or change between the two dates.',
+  '지지 후보 하나를 고정한 뒤 두 날짜에 공통으로 성립하는 관계와 한쪽에서만 성립하는 관계를 비교합니다.',
+  '出生時の地支候補を一つに固定し、両日に成立する関係と片方だけに成立する関係を比べます。','marker-lens');
+ const title=dateResultText('h5','Hold the birth branch fixed','같은 지지 후보로 두 날짜 비교','同じ地支の候補で両日を比較');
+ const output=node('dl',null,'birth-date-pair');output.setAttribute('aria-live','polite');
+ for(const {natalBranch} of rows){
+  const choice=dateWindowText('option',l=>branchOverlapGlyph(natalBranch,l,true));choice.value=natalBranch;select.append(choice);
+ }
+ const render=()=>{
+  const value=rows.find(row=>row.natalBranch===select.value);
+  if(!value)return;
+  output.replaceChildren();output.dataset.dateBranchTransition=value.natalBranch;
+  for(const [key,en,ko,ja] of [['shared','Both dates','두 날짜 공통','両日に共通'],
+   ['firstOnly','First date only','첫 날짜에만','一つ目の日付のみ'],['secondOnly','Second date only','둘째 날짜에만','二つ目の日付のみ']]){
+   const row=node('dd');row.dataset.dateBranchTransitionSide=key;
+   if(!value[key].length)row.append(dateResultText('span','None','없음','なし'));
+   else for(const [i,rule] of value[key].entries()){
+    if(i)row.append(' · ');
+    const link=dateWindowText('a',l=>l==='en'?rule.label:contextualPairNames[rule.id]?.[l==='ko'?0:1]??rule.label,'theory-link');
+    link.href='natal-interactions.html#'+rule.id;link.dataset.dateBranchTransitionRule=rule.id;row.append(link);
+   }
+   output.append(dateResultText('dt',en,ko,ja),row);
+  }
+ };
+ select.addEventListener('change',render);render();
+ block.append(title,description,label,output);return block;
+}
+
 function showPossibleDateBirthBranches(view,position){
  const day=position==='day',label=day?'Day':'Hour';
  if(!view)return null;
@@ -9834,6 +9871,8 @@ function showPossibleDateBirthBranches(view,position){
  const guide=dateResultText('a',day?'Try this Day branch comparison':'Try this Hour branch comparison',
   day?'일지 후보 비교 예시 보기':'시지 후보 비교 예시 보기',day?'日支の候補を比べる例を見る':'時支の候補を比べる例を見る','theory-link');
  guide.href='date-review-guide.html#'+(day?'date-comparison-uncertain-birth-day':'date-comparison-unknown-hour');
+ const held=showDateBranchTransitions(view.branchTransitions,position);
+ if(held)panel.append(held);
  if(list.childElementCount)panel.append(list);
  panel.append(guide);return panel;
 }

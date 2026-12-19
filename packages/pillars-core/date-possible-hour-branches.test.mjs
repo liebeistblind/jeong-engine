@@ -49,3 +49,27 @@ test('Longitude-corrected branches can be compared only when all confirmed ancho
  assert.deepEqual(incompatible.possibleHourBranchRules,{status:'withheld',reason:'longitude-correction-unresolved',rules:[]});
  assert.equal(incompatible.possibleHourBranchWindowEvidence,null);
 });
+
+test('One feasible natal branch can have different rules on the two clocks without changing the shortlist',()=>{
+ const {review,pair}=run();
+ const view=pair.possibleHourBranchRules;
+ const transition=sign=>view.branchTransitions.find(({natalBranch})=>natalBranch===sign);
+ const ids=(sign,key)=>transition(sign)[key].map(({id})=>id);
+ assert.deepEqual(ids('Chuk','shared'),[]);
+ assert.deepEqual(ids('Chuk','firstOnly'),['six-harm']);
+ assert.deepEqual(ids('Chuk','secondOnly'),['punishment-pair']);
+ assert.deepEqual(transition('Sa'),{natalBranch:'Sa',shared:[],firstOnly:[],secondOnly:[]});
+ assert.equal(view.branchTransitions.length,12);
+ const reversed=compareReviewedDateEvidence(review,form.end,form.start).possibleHourBranchRules;
+ const chuk=reversed.branchTransitions.find(r=>r.natalBranch==='Chuk');
+ assert.deepEqual(chuk.firstOnly,transition('Chuk').secondOnly);
+ assert.deepEqual(chuk.secondOnly,transition('Chuk').firstOnly);
+ assert.deepEqual(review.shortlist,reviewCandidateDates(null,form).shortlist);
+});
+
+test('A rule can stay shared with the same natal branch rather than requiring a different time',()=>{
+ const {pair}=run(birth,{start:'2024-07-01',end:'2024-07-09'});
+ const stable=pair.possibleHourBranchRules.branchTransitions.find(({natalBranch})=>natalBranch==='O');
+ assert.ok(stable.shared.some(({id})=>id==='half-combination'));
+ assert.ok(![...stable.firstOnly,...stable.secondOnly].some(({id})=>id==='half-combination'));
+});
