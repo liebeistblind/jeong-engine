@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.273.0
+
+- Timing comparisons show which unresolved Day and Hour positions can match only one date, both dates, or neither, without treating the outcomes as simultaneous.
+
 ## 0.272.0
 
 - In a two-date Timing reading with an unknown birth time, show discrete possible differences by using each feasible civil birth chart for both observations. Keep the confirmed score withheld.

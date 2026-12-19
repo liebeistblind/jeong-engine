@@ -2005,6 +2005,13 @@ try{
    const basis=daily.locator('[data-personal-timing-clock-differences]');
    assert.equal(await basis.getAttribute('data-personal-timing-clock-differences'),'-6,-3,-2,-1');
    assert.match(await basis.textContent(),{en:/same possible birth time/u,ko:/두 날짜에 똑같이/u,ja:/同じ出生時刻/u}[lang]);
+   const possibilities=daily.locator('[data-personal-timing-conditional-positions]');
+   await possibilities.locator(':scope > summary').click();
+   assert.ok(await possibilities.locator('[data-conditional-daily-position=day-stem]').isVisible());
+   assert.equal(await possibilities.locator('[data-conditional-daily-position=day-stem]').getAttribute('data-conditional-daily-outcomes'),'neither,only-a');
+   assert.equal(await possibilities.locator('[data-conditional-daily-position=hour-branch]').count(),1);
+   assert.equal(await possibilities.locator('a').getAttribute('href'),'ilun.html#withheld-location-outcomes');
+   assert.match(await possibilities.textContent(),{en:/not results that must occur together/u,ko:/동시에 성립한다는 뜻은 아닙니다/u,ja:/同時に成り立つとは限りません/u}[lang]);
    assert.equal(await basis.locator('a').getAttribute('href'),'ilun.html#paired-clock-sensitivity');
   }finally{await c.close();}
  }

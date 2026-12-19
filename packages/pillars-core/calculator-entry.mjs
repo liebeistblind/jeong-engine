@@ -5521,6 +5521,37 @@ function personalTimingDailySummary(change){
   const guide=text('a',{en:'See a worked example',ko:'계산 예시 보기',ja:'計算例を見る'});
   guide.className='theory-link';guide.href='ilun.html#paired-clock-sensitivity';note.append(guide);box.append(note);
  }
+ const conditional=change.withheldLocationOutcomes;
+ if(conditional?.length){
+  const detail=node('details',null,'tg-trace');
+  detail.dataset.personalTimingConditionalPositions='';
+  detail.append(text('summary',{
+   en:'Which birth-chart positions could change?',
+   ko:'출생 시각에 따라 어느 자리가 달라지나요?',
+   ja:'出生時刻によって、どの位置が変わる？',
+  }),text('p',{
+   en:'These positions depend on the birth time. Each line shows all the results that can occur at that position, not results that must occur together.',
+   ko:'출생 시각에 따라 달라질 수 있는 자리입니다. 각 줄은 그 자리에서 가능한 결과를 보여 줍니다. 서로 다른 줄의 결과가 동시에 성립한다는 뜻은 아닙니다.',
+   ja:'出生時刻によって結果が変わり得る位置です。各行はその位置であり得る結果を示し、別の行の結果が同時に成り立つとは限りません。',
+  }));
+  const axis={stem:{en:' stem',ko:' 천간',ja:'の天干'},branch:{en:' branch',ko:' 지지',ja:'の地支'}};
+  const outcomes={
+   neither:{en:'neither date',ko:'두 날짜 모두 해당 없음',ja:'どちらも該当なし'},
+   'only-a':{en:'first date only',ko:'첫 날짜만 해당',ja:'最初の日だけ該当'},
+   'only-b':{en:'later date only',ko:'나중 날짜만 해당',ja:'後の日だけ該当'},
+   'at-both':{en:'both dates',ko:'두 날짜 모두 해당',ja:'両日とも該当'},
+  };
+  const list=node('ul');
+  for(const {position,axis:key,possible} of conditional){
+   const line=dateWindowText('li',l=>chartPositionName(position,l)+axis[key][l]+(l==='ja'?'：':': ')+possible.map(state=>outcomes[state][l]).join(l==='ja'?'、':' / '));
+   line.dataset.conditionalDailyPosition=position+'-'+key;
+   line.dataset.conditionalDailyOutcomes=possible.join(',');
+   list.append(line);
+  }
+  const guide=text('a',{en:'See why a possible match is not a confirmed one',ko:'가능한 결과와 확정된 결과의 차이',ja:'あり得る結果と確定した結果の違い'});
+  guide.className='theory-link';guide.href='ilun.html#withheld-location-outcomes';
+  detail.append(list,guide);box.append(detail);
+ }
  const sample=changedAtBoth.find(row=>row.cueGroupChange)??changedAtBoth[0];
  if(sample){
   const detail=node('details',null,'tg-trace');
