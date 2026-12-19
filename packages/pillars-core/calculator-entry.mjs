@@ -8817,11 +8817,40 @@ const dateReviewReasons={
 };
 const weekdayName=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
+let dateRangeFeedback=null;
+function clearDateRangeFeedback(){
+ if(!dateRangeFeedback)return;
+ const {field,invalid,description}=dateRangeFeedback;
+ dateRangeFeedback=null;
+ if(invalid===null)field.removeAttribute('aria-invalid');else field.setAttribute('aria-invalid',invalid);
+ if(description===null)field.removeAttribute('aria-describedby');else field.setAttribute('aria-describedby',description);
+}
+function reportDateRangeFeedback(issue){
+ clearDateRangeFeedback();
+ const field=dateReviewForm.elements.end;
+ const kept=dateReviewResults.childElementCount>0;
+ const message=dateWindowText('span',l=>{
+  const copy=({
+   en:{order:'Choose a last date on or after the first date.',limit:'Choose a range of up to '+MAX_CANDIDATE_DATES+' days.',previous:'The previous comparison is still shown below.'},
+   ko:{order:'마지막 날짜를 시작일과 같거나 그 이후로 선택하세요.',limit:'한 번에 '+MAX_CANDIDATE_DATES+'일까지만 비교할 수 있습니다.',previous:'아래에는 이전 비교 결과가 남아 있습니다.'},
+   ja:{order:'終了日は開始日と同じ日か、それ以降を選んでください。',limit:'一度に比較できるのは'+MAX_CANDIDATE_DATES+'日までです。',previous:'下には前回の比較結果を表示しています。'},
+  })[l];
+  return copy[issue]+(kept?' '+copy.previous:'');
+ });
+ message.id='date-review-range-error';message.dataset.dateRangeIssue=issue;
+ dateRangeFeedback={field,invalid:field.getAttribute('aria-invalid'),description:field.getAttribute('aria-describedby')};
+ field.setAttribute('aria-invalid','true');
+ field.setAttribute('aria-describedby',[dateRangeFeedback.description,message.id].filter(Boolean).join(' '));
+ dateReviewStatus.replaceChildren(message);
+ field.focus();
+}
 function clearDateReview(){
+ clearDateRangeFeedback();
  dateReviewStatus.textContent='';
  dateReviewResults.replaceChildren();
 }
 dateReviewForm.addEventListener('input',()=>{
+ clearDateRangeFeedback();
  const stale=!!(dateReviewResults.childElementCount||dateReviewStatus.textContent);
  if(stale){
   dateReviewStatus.replaceChildren(dateWindowText('span',l=>({
@@ -10262,8 +10291,11 @@ const dateReadyClockIssue=message=>message.includes('earliest ready date with th
  message.includes('ready time occurred twice')?'repeat':message.includes('ready time did not occur')?'gap':null;
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
+ clearDateRangeFeedback();
  try{paintDateReviewResult(readDateReviewResult());}
  catch(error){
+  if(error.message==='The last date cannot be before the first date.'){reportDateRangeFeedback('order');return;}
+  if(error.message==='Review at most '+MAX_CANDIDATE_DATES+' dates at a time.'){reportDateRangeFeedback('limit');return;}
   const issue=dateReadyClockIssue(error.message);
   if(issue){
    const feedback=dateReadyClocks[issue];

@@ -675,3 +675,5 @@ html[lang=ja] .calendar-current-hanja{display:none}
 .date-use-current-range{font:inherit;font-size:.84rem;margin-block-start:.45rem;padding:.22rem .5rem}
 
 .date-result-jump :is(select,button),.date-use-current-range{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:.35rem;min-block-size:40px}.date-result-jump button:hover,.date-use-current-range:hover{border-color:var(--moss)}@media(max-width:480px){.date-result-jump{display:grid;grid-template-columns:minmax(0,1fr) auto}.date-result-jump label{grid-column:1/-1}.date-result-jump select{width:100%}}
+
+#date-review-form [name=end][aria-invalid="true"]{border-color:var(--accent)}#date-review-range-error{color:var(--accent);font-weight:650}

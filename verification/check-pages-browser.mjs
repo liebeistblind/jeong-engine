@@ -1211,6 +1211,40 @@ try{
  console.log('Candidate range defaults: local today in the current month, manual dates and fixed lessons preserved.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage(),route=base+'/date-selection.html?example=date-selection-natal-cues';
+   await p.goto(route);await settled(p,lang);
+   const f=p.locator('#date-review-form'),a=f.locator('[name=start]'),z=f.locator('[name=end]'),submit=f.locator('button[type=submit]');
+   const results=p.locator('#date-review-results');
+   await a.fill('2024-07-01');await z.fill('2024-07-03');await submit.click();
+   const before=await results.innerText();assert.ok(before.trim());
+   const prior=z.getAttribute('aria-describedby');
+   for(const [issue,end] of [['order','2024-06-30'],['limit','2024-08-01']]){
+    await z.fill(end);await submit.click();
+    const warn=p.locator('#date-review-range-error');
+    assert.equal(await warn.getAttribute('data-date-range-issue'),issue);
+    assert.equal(await warn.getAttribute('lang'),lang);
+    assert.match(await warn.innerText(),{en:/previous comparison/u,ko:/이전 비교 결과/u,ja:/前回の比較結果/u}[lang]);
+    assert.equal(await z.getAttribute('aria-invalid'),'true');
+    assert.ok((await z.getAttribute('aria-describedby')).split(' ').includes('date-review-range-error'));
+    assert.equal(await z.evaluate(e=>document.activeElement===e),true);
+    assert.equal(await results.innerText(),before);
+    await z.fill('2024-07-02');
+    assert.equal(await z.getAttribute('aria-invalid'),null);
+    assert.equal(await z.getAttribute('aria-describedby'),await prior);
+    assert.equal(await warn.count(),0);
+   }
+   await submit.click();
+   assert.equal(await p.locator('[data-date-review="2024-07-02"]').count(),1);
+   assert.equal(await p.locator('[data-date-review="2024-07-03"]').count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Date range errors identify and focus the end date without replacing the previous result.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:880}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);

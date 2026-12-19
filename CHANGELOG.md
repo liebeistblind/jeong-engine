@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.263.0
+
+- Explain date range errors next to the end date, return focus there, and keep the previous comparison while dates are being corrected.
+
 ## 0.262.0
 
 - Localize worked examples and expanded calendar, timing, relationship, and naming controls and evidence. Add a rendered Korean audit for the full route inventory and linked examples, including untagged text and accessible names.
