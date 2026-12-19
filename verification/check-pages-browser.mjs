@@ -2168,6 +2168,21 @@ try{
  }
  console.log('Relationship modeled Daeun interval preserves both instants and uses natural start/end order in three languages.');
  console.log('Relationship clock blockers explain unchanged results and name the affected natal positions in all three languages.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html#naming-flow-examples');await settled(p,lang);
+   const examples=p.locator('#naming-flow-examples');
+   if(!await examples.evaluate(x=>x.open))await examples.locator(':scope > summary').click();
+   const forward=examples.locator('[data-naming-flow-example="generation"] h4').filter({hasText:'Sam Holt'});
+   const reverse=examples.locator('[data-naming-flow-example="generation"] h4').filter({hasText:'Kate Hall'});
+   await reverse.waitFor();const label=await reverse.innerText();
+   assert.match(label,{en:/Generation in reverse order only/u,ko:/발음 순서를 거꾸로 볼 때만 상생/u,ja:/発音と逆の順でのみ相生/u}[lang]);
+   assert.doesNotMatch(await forward.innerText(),/reverse order only|거꾸로 볼 때만|逆の順でのみ/u);
+  }finally{await c.close()}
+ }
+ console.log('Naming example headings distinguish a forward sound sequence from generation found only in reverse.');
  console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
 
 const fixtures=[

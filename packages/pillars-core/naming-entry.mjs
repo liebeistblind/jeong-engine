@@ -1181,14 +1181,23 @@ flowSample.addEventListener('toggle',()=>{
  flowSample.append(examplePicker,examples);
  for(const sample of samples){
   const section=el('section');section.className='hidden-card';section.dataset.namingFlowExample=sample.type;
-  section.append(el('h4',sample.name+' · '+labels[sample.type]),
+  const orientation=namingFlowDirections(sample.edges);
+  const {forward,reverse}=orientation;
+  const reverseOnly=(reverse.generation||reverse.restraint)&&!forward.generation&&!forward.restraint;
+  const reverseNames={
+   generation:['Generation in reverse order only','발음 순서를 거꾸로 볼 때만 상생','発音と逆の順でのみ相生'],
+   restraint:['Restraint in reverse order only','발음 순서를 거꾸로 볼 때만 상극','発音と逆の順でのみ相剋'],
+   mixed:['Generation and restraint in reverse order only','발음 순서를 거꾸로 볼 때만 상생과 상극','発音と逆の順でのみ相生と相剋'],
+  };
+  const titles=reverseOnly?reverseNames[sample.type]:null;
+  const title=titles?localizedNamingNote('h4',lang=>sample.name+' · '+nameWords(lang,...titles)):el('h4',sample.name+' · '+labels[sample.type]);
+  section.append(title,
    el('p',sample.sequence.map(row=>row.sound+' ('+(row.phase??'not mapped')+')').join(' → ')));
   const directions=el('ul');
   for(const [i,relation] of sample.edges.entries()){
    directions.append(el('li',phaseDirection(sample.sequence[i],sample.sequence[i+1],relation)));
   }
   section.append(el('h5','Within the spoken name'),directions);
-  const orientation=namingFlowDirections(sample.edges);
   if(orientation.reverse.generation||orientation.reverse.restraint)section.append(localizedNamingNote('p',lang=>namingDirectionSentence(orientation,lang).trim()));
   section.append(el('h5','In this example birth chart'),namingPresenceList(sample.presence));
   examples.append(section);
