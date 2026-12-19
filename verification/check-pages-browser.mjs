@@ -2715,6 +2715,22 @@ try{
    ];
    for(const [i,side] of ['first','second'].entries())
     await clue.locator('[data-joint-cue-alternate-side='+side+']').filter({hasText:sides[i]}).waitFor();
+   if(lang==='en'){
+    const states={
+     ko:['같은 규칙을 성립시키는 글자가 다른 경우',/축 \/ 유.*반합/u,/사 \/ 유.*반합/u],
+     ja:['同じ規則が異なる干支で成立する例',/丑 \/ 酉.*半合/u,/巳 \/ 酉.*半合/u],
+     en:['Same rules, different contributing signs',/Chuk \/ Yu.*Half combination/iu,/Sa \/ Yu.*Half combination/iu],
+    };
+    for(const candidate of ['ko','ja','en']){
+     await p.locator('#site-locale').selectOption(candidate);
+     await settled(p,candidate);
+     const [title,firstSide,secondSide]=states[candidate];
+     await panel.locator(':scope > summary').filter({hasText:title}).waitFor();
+     assert.equal(await panel.evaluate(x=>x.open),true);
+     await clue.locator('[data-joint-cue-alternate-side=first]').filter({hasText:firstSide}).waitFor();
+     await clue.locator('[data-joint-cue-alternate-side=second]').filter({hasText:secondSide}).waitFor();
+    }
+   }
   }finally{await c.close();}
  }
  console.log('Relationship replays different contributing signs under the same position and half-combination rule.');
