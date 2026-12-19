@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.258.0
+
+- Preserve the last personal date comparison while birth details are being edited. Invalid edits no longer erase it; restore the applied birth details in one action or apply a valid new chart before comparing again.
+
 ## 0.257.0
 
 - Label the Manseoryeok’s starting chart as an example. Offer a direct way to clear the prefilled birth date and time without clearing independent settings, and keep the example label on the displayed result until a different birth chart is applied.

@@ -8408,7 +8408,23 @@ relationshipForm.addEventListener('submit',event=>{
 
 const dateReviewPanel=get('date-review-panel');
 const dateChartMode=get('date-chart-mode');
-let dateChartNeedsUpdate=false,dateScheduleOnlyMode=false,dateBirthStepApplied=false;
+let dateChartNeedsUpdate=false,dateScheduleOnlyMode=false,dateBirthStepApplied=false,dateAppliedBirthFields=null;
+const dateBirthControls=()=>[
+ get('birth-date'),get('birth-time'),get('birth-time-unknown'),get('birth-calendar'),get('birth-lunar-leap'),
+ form.elements.zone,form.elements.dayRule,form.elements.fold,form.elements.birthLongitude,primaryBirthClock.pick
+];
+const dateBirthValues=()=>dateBirthControls().map(e=>e.type==='checkbox'?e.checked:e.value);
+function restoreAppliedDateBirth(){
+ if(!dateAppliedBirthFields)return;
+ const fields=dateBirthControls();
+ fields.forEach((e,i)=>{e[e.type==='checkbox'?'checked':'value']=dateAppliedBirthFields[i];});
+ syncBirthTimeUnknown();syncCalendarInput();
+ form.elements.zone.dispatchEvent(new Event('change'));
+ form.elements.fold.value=dateAppliedBirthFields[7];
+ clearRecordedClockAlert();get('calc-status').textContent='';
+ dateChartNeedsUpdate=false;describeDateChartMode();
+ get('date-birth-options')?.querySelector('summary')?.focus({preventScroll:true});
+}
 const personalDateModeCopy={
  en:{ready:'Birth chart active: {date} · {zone}. Candidate dates are compared with this chart.',apply:'Calculate your birth chart to compare personal dates.',draft:'Apply the edited birth details before comparing personal dates.',schedule:'Schedule checks only. No birth-chart rules are applied.',compare:'Compare dates with your birth chart',check:'Check candidate schedules'},
  ko:{ready:'{date} · {zone} 출생 사주를 기준으로 후보 날짜를 비교합니다.',apply:'내 사주를 먼저 계산한 뒤 후보 날짜를 비교하세요.',draft:'출생 정보를 수정했습니다. 변경한 사주를 먼저 적용하세요.',schedule:'일정 조건만 확인합니다. 사주 규칙은 적용하지 않습니다.',compare:'내 사주로 날짜 비교',check:'후보 일정 확인'},
@@ -8423,12 +8439,16 @@ function describeDateChartMode(){
   const clear=get('clear-date-birth');
   if(clear)clear.hidden=!chart&&!get('birth-date').value.trim();
   const mode=ready?'ready':dateScheduleOnlyMode?'schedule':dateChartNeedsUpdate?'draft':'apply';
-  dateChartMode.replaceChildren(dateWindowText('span',l=>personalDateModeCopy[l][mode]
-   .replace('{date}',chart?.birthDate??'').replace('{zone}',chart?.zone??'')));
+  dateChartMode.replaceChildren(dateWindowText('span',l=>{
+   const message=personalDateModeCopy[l][mode].replace('{date}',chart?.birthDate??'').replace('{zone}',chart?.zone??'');
+   if(mode!=='draft'||!dateReviewResults.childElementCount)return message;
+   return message+' '+({en:'The previous personal comparison remains below.',ko:'아래에는 이전 사주로 비교한 결과가 남아 있습니다.',ja:'下には前回の命式で比較した結果が表示されています。'})[l];
+  }));
+  if(dateBirthDiscard)dateBirthDiscard.hidden=mode!=='draft'||!dateAppliedBirthFields;
   dateChartMode.dataset.dateBasis=mode;
   submit.disabled=!ready&&!dateScheduleOnlyMode;
   submit.replaceChildren(dateWindowText('span',l=>personalDateModeCopy[l][dateScheduleOnlyMode&&!ready?'check':'compare']));
-  if(link)link.hidden=ready||dateScheduleOnlyMode;
+  if(link)link.hidden=!!chart||dateScheduleOnlyMode;
   return;
  }
  dateChartMode.textContent=dateChartNeedsUpdate?'Schedule only until you add the edited birth chart.':
@@ -8439,6 +8459,7 @@ function describeDateChartMode(){
 const dateReviewForm=get('date-review-form');
 const dateReviewStatus=get('date-review-status');
 const dateReviewResults=get('date-review-results');
+let dateBirthDiscard=null;
 dateReviewForm.elements.zone.replaceChildren(...[...form.elements.zone.children].map(o=>o.cloneNode(true)));
 dateReviewForm.elements.viewerZone.append(...[...dateReviewForm.elements.zone.children].map(o=>o.cloneNode(true)));
 for(const option of dateReviewForm.elements.viewerZone.querySelectorAll('[selected]'))option.removeAttribute('selected');
@@ -10473,7 +10494,42 @@ window.addEventListener('hashchange',()=>{
  if(!forwardOldCalculatorLink())expandAnalysisTarget(location.hash,{scroll:true});
 });
 
-function update({skipBirth=false}={}){
+function prepareBirthCalculation(){
+ const input=Object.fromEntries(new FormData(form));
+ Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
+ Object.assign(input,resolveBirthClockConvention({...input,recorded:input.recordedBirthClock==='on'}));
+ const conversion=input.calendarInput==='korean-lunar'
+  ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
+ const chartInput={...input,birthDate:conversion?.gregorian??input.birthDate};
+ const compareDaeunOnly=input.daeunDirection==='compare';
+ if(compareDaeunOnly){chartInput.daeunDirection='';chartInput.daeunSex='';}
+ const currentInstant=toolView==='calendar'?Date.now():null;
+ const result=chart(chartInput,{currentInstant});
+ return {input,conversion,chartInput,compareDaeunOnly,currentInstant,result};
+}
+function validateDateBirthDraft(){
+ const date=get('birth-date'),time=get('birth-time'),lunar=get('birth-calendar').value==='korean-lunar';
+ const reject=(field,kind)=>{
+  const copy={
+   date:{en:'Enter a valid birth date.',ko:'생년월일을 확인해 주세요.',ja:'生年月日を確認してください。'},
+   time:{en:'Check the birth time, or leave it blank if unknown.',ko:'출생 시각을 확인해 주세요. 모르면 비워 두세요.',ja:'出生時刻を確認してください。不明な場合は空欄にしてください。'},
+   lunar:{en:'Check the lunar birth date and leap-month setting.',ko:'음력 생년월일과 윤달 설정을 확인해 주세요.',ja:'旧暦の生年月日と閏月の設定を確認してください。'},
+   clock:{en:'Check the birth time and the selected clock settings.',ko:'출생 시각과 출생 설정을 확인해 주세요.',ja:'出生時刻と時刻設定を確認してください。'},
+  };
+  const alert=dateWindowText('span',l=>copy[kind][l]);alert.setAttribute('role','alert');
+  get('calc-status').replaceChildren(alert);field.focus({preventScroll:true});return null;
+ };
+ try{
+  const entered=normalizeBirthFields(date.value,'').birthDate;
+  if(lunar)koreanLunarToGregorian(entered,{leap:get('birth-lunar-leap').checked});else readCivil(entered);
+ }catch{return reject(date,lunar?'lunar':'date');}
+ try{
+  const parsed=normalizeBirthFields(date.value,time.value).birthTime;
+  if(parsed&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(parsed))return reject(time,'time');
+ }catch{return reject(time,'time');}
+ try{return prepareBirthCalculation();}catch{return reject(time.disabled?date:time,'clock');}
+}
+function update({skipBirth=false,prepared=null}={}){
  if(calendarLayout){
   calendarLayout.grid.hidden=true;calendarLayout.status.hidden=true;
   calendarLayout.selectObservation=null;
@@ -10512,16 +10568,7 @@ function update({skipBirth=false}={}){
  resetSeunResult();resetWolunResult();resetIlunResult();
  if(skipBirth){status.textContent='No birth chart is attached.';return;}
  try{
-  const input=Object.fromEntries(new FormData(form));
-  Object.assign(input,normalizeBirthFields(get('birth-date').value,get('birth-time').value));
-  Object.assign(input,resolveBirthClockConvention({...input,recorded:input.recordedBirthClock==='on'}));
-  const conversion=input.calendarInput==='korean-lunar'
-   ?koreanLunarToGregorian(input.birthDate,{leap:get('birth-lunar-leap').checked}):null;
-  const chartInput={...input,birthDate:conversion?.gregorian??input.birthDate};
-  const compareDaeunOnly=input.daeunDirection==='compare';
-  if(compareDaeunOnly){chartInput.daeunDirection='';chartInput.daeunSex='';}
-  const currentInstant=toolView==='calendar'?Date.now():null;
-  const result=chart(chartInput,{currentInstant});
+  const {input,conversion,chartInput,compareDaeunOnly,currentInstant,result}=prepared??prepareBirthCalculation();
   const currentPeriods=currentInstant===null?null:currentCalendarPeriods(result,currentInstant);
   const dates=node('dl',null,'birth-date-pair');
   const lunarLabel=node('dd');
@@ -10569,6 +10616,7 @@ function update({skipBirth=false}={}){
   get('birth-date').value=input.birthDate;
   get('birth-time').value=input.birthTime;
   if(toolView==='calendar')calendarExample?.applied();
+  if(toolView==='date-selection')dateAppliedBirthFields=dateBirthValues();
   status.textContent=calendarLayout&&result.birthClock.status==='resolved'||toolView==='relationship'?'':result.note;
   if(!result.pillars){
    const day=result.candidateAgreement?.signs.day;
@@ -11095,7 +11143,9 @@ form.addEventListener('submit',event=>{
   focus.focus();return;
  }
  if(chartSettings&&!chartSettings.guardDailyClock())return;
- update();
+ const prepared=toolView==='date-selection'?validateDateBirthDraft():null;
+ if(toolView==='date-selection'&&!prepared){describeDateChartMode();return;}
+ update({prepared});
  if(toolView==='date-selection'){
   dateChartNeedsUpdate=!dailyCalendarContext?.chartInput&&!!get('birth-date').value.trim();
   if(dailyCalendarContext?.chartInput){
@@ -11161,13 +11211,16 @@ if(toolView==='relationship'||toolView==='timing'){
  });
 }
 if(toolView==='date-selection'){
- form.addEventListener('input',()=>{
-  const needsUpdate=!!dailyCalendarContext?.chartInput||!!get('birth-date').value.trim();
-  if(dateChartNeedsUpdate===needsUpdate)return;
-  dateChartNeedsUpdate=needsUpdate;
-  if(dailyCalendarContext?.chartInput)clearDateReview();
-  describeDateChartMode();
- });
+ dateBirthDiscard=dateWindowText('button',l=>({en:'Discard birth edits',ko:'출생 정보 수정 취소',ja:'出生情報の編集を取り消す'})[l],'date-birth-discard');
+ dateBirthDiscard.type='button';dateBirthDiscard.hidden=true;dateBirthDiscard.id='date-birth-discard';
+ dateBirthDiscard.addEventListener('click',restoreAppliedDateBirth);dateChartMode.after(dateBirthDiscard);
+ const onDateBirthEdit=()=>{
+  const snapshot=dateBirthValues();
+  dateChartNeedsUpdate=dateAppliedBirthFields?
+   snapshot.some((v,i)=>v!==dateAppliedBirthFields[i]):!!get('birth-date').value.trim();
+  get('calc-status').textContent='';describeDateChartMode();
+ };
+ for(const event of ['input','change'])form.addEventListener(event,onDateBirthEdit);
  const dateBirthOptions=get('date-birth-options');
  const schedule=get('date-schedule-only');
  schedule?.addEventListener('click',()=>{
@@ -11180,7 +11233,7 @@ if(toolView==='date-selection'){
  const clear=get('clear-date-birth');
  clear.disabled=false;
  clear.addEventListener('click',()=>{
-  dateBirthStepApplied=false;dateScheduleOnlyMode=false;
+  dateBirthStepApplied=false;dateScheduleOnlyMode=false;dateAppliedBirthFields=null;
   form.reset();
   syncBirthTimeUnknown();
   syncCalendarInput();

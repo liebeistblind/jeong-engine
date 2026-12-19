@@ -658,3 +658,7 @@ html[lang=ja] .calendar-current-hanja{display:none}
 .calendar-natal-title-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .55rem;margin-block-end:.58rem}
 .calendar-room .calendar-natal-title-row h2{margin:0}
 .calendar-example-label:not([hidden]){padding:.13rem .42rem;border:1px solid var(--manse-rule);border-radius:.28rem;color:var(--muted);font-size:.74rem;font-weight:650}
+
+.date-birth-discard{inline-size:auto;min-block-size:40px;margin-block:0 .45rem;padding:.34rem .65rem;background:transparent;border:1px solid var(--rule);border-radius:5px;color:var(--moss);font:inherit;font-size:.82rem;font-weight:650;cursor:pointer}
+.date-birth-discard[hidden]{display:none}
+.date-birth-discard:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
