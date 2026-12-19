@@ -7342,24 +7342,51 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
  const time=node('input');time.type='time';time.name='laterRelationshipTime';
  if(practice){date.value=practice.second;time.value=practice.secondTime??practice.time;}
  const fold=node('select');fold.name='laterRelationshipFold';
- for(const [value,text] of [['','Ask if ambiguous'],['earlier','Earlier occurrence'],['later','Later occurrence']]){
-  const option=node('option',text);option.value=value;fold.append(option);
+ const copy={
+  en:{date:'Later date',time:'Later time (noon if blank)',fold:'Repeated later time',ask:'Choose an occurrence',earlier:'Earlier occurrence',later:'Later occurrence'},
+  ko:{date:'비교할 날짜',time:'비교할 시각 (기본: 정오)',fold:'중복 시각',ask:'순서 선택',earlier:'앞선 시각',later:'뒤의 시각'},
+  ja:{date:'後の日付',time:'後の時刻（未入力は正午）',fold:'二度あった時刻',ask:'どちらかを選ぶ',earlier:'早い方',later:'遅い方'},
+ };
+ const local=(tag,key)=>dateWindowText(tag,l=>copy[l][key]);
+ for(const [value,key] of [['','ask'],['earlier','earlier'],['later','later']]){
+  const option=local('option',key);option.value=value;fold.append(option);
  }
- for(const [caption,input] of [['Later observation date',date],['Later local time (noon if blank)',time],['Repeated later time',fold]]){
-  const label=node('label',caption);label.append(input);controls.append(label);
+ for(const [key,input] of [['date',date],['time',time],['fold',fold]]){
+  const label=node('label');label.append(local('span',key),input);controls.append(label);
  }
+ const foldLabel=fold.closest('label');
+ function laterOptions(){
+  let options=null;
+  if(date.value)try{options=utcOptions(date.value,time.value||'12:00',first.zone);}catch{}
+  const repeated=!!options&&options.length>1;
+  foldLabel.hidden=!repeated;fold.disabled=!repeated;repeatOffsetNote(fold,options,first.zone);
+  return options;
+ }
+ laterOptions();
  const button=node('button','Compare relationship dates');button.type='submit';controls.append(button);
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');details.append(controls,status,results);
- controls.addEventListener('input',()=>{status.textContent='';results.replaceChildren();});
+ function statusWith(message){
+  status.replaceChildren(message);
+  if(results.childElementCount)status.append(' ',timingSettingsText('span','stale'));
+ }
+ controls.addEventListener('input',event=>{
+  if(event.target===date||event.target===time){fold.value='';laterOptions();}
+  status.replaceChildren(...(results.childElementCount?[timingSettingsText('span','stale')]:[]));
+ });
  controls.addEventListener('submit',event=>{
-  event.preventDefault();status.textContent='';results.replaceChildren();
+  event.preventDefault();
+  const options=laterOptions();
+  if(!options){statusWith(timingSettingsText('span','date'));date.focus();return;}
+  if(!options.length){statusWith(timingSettingsText('span','gap'));time.focus();return;}
+  if(options.length>1&&!fold.value){statusWith(timingSettingsText('span','repeat'));fold.focus();return;}
   try{
+   const pending=document.createDocumentFragment();
    const next={date:date.value,time:time.value,fold:fold.value,zone:first.zone};
    const view=compareRelationshipTimingObservations(birthA,birthB,{...cue,first,second:next,daeunDirections,contextLens});
    const noonDates=[...new Set([[view.before,first.date],[view.after,next.date]]
     .filter(([observation])=>observation.timeMode==='local-noon').map(([,date])=>date))];
-   status.textContent='Compared '+first.date+' with '+next.date+' in '+first.zone+'. The natal comparison is unchanged.';
+
    if(noonDates.length){
     let locale='en';try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
     const dates=noonDates.join(', ');
@@ -7370,7 +7397,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
     };
     const note=node('p',copy[locale],'marker-lens');note.lang=locale;
     note.dataset.relationshipComparisonNoon='';
-    results.append(note);
+    pending.append(note);
    }
    const readings={unchanged:'Same checked evidence',withheld:'Period not available at one or both observations',
     'exact-match-ended':'Exact other-chart sign match no longer appears',
@@ -7380,24 +7407,24 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
     'observed-evidence-changed':'Observed evidence changes'};
    const repeated=showRepeatedRelationshipTimingCues(view.cueCoverage);
    const alignment=showExactRelationshipScaleAlignment(view.exactScaleAlignment);
-   if(repeated)results.append(repeated);
-   if(alignment)results.append(alignment);
+   if(repeated)pending.append(repeated);
+   if(alignment)pending.append(alignment);
    const boundaries=showRelationshipDaeunBoundaries(view.daeunBoundaries,view.before.zone,cue.axis);
-   if(boundaries)results.append(boundaries);
+   if(boundaries)pending.append(boundaries);
    const solar=showRelationshipSolarIntervals(view.solarIntervals,view.before.zone,cue.axis);
-   if(solar)results.append(solar);
+   if(solar)pending.append(solar);
    const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
    const joint=showRelationshipJointPeriods(dailyJoint??view.solarDailyPeriodEvidence??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
-   if(joint)results.append(joint);
+   if(joint)pending.append(joint);
    const dailyClockChanges=showRelationshipDailyClockChanges(view.dailyClockChanges,view.before.zone,cue.axis);
-   if(dailyClockChanges)results.append(dailyClockChanges);
+   if(dailyClockChanges)pending.append(dailyClockChanges);
    const independent=showRelationshipOneDecade(view.singleDecadeDailyEvidence,view.before.zone)??
     showRelationshipOneDecadeSolar(view.singleDecadeSolarEvidence,view.before.zone);
-   if(independent)results.append(independent);
+   if(independent)pending.append(independent);
    const staggered=showRelationshipOneDecadeSolar(view.staggeredDecadeDailyEvidence??view.staggeredDecadeSolarEvidence,view.before.zone);
-   if(staggered)results.append(staggered);
+   if(staggered)pending.append(staggered);
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone,view.questionShortElapsed,view.questionShortJointElapsed,view.questionShortOneDecadeElapsed,view.questionShortStaggeredDecades);
-   if(contextual)results.append(contextual);
+   if(contextual)pending.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
     const card=node('section',null,'hidden-card');card.dataset.relationshipDeltaPeriod=level;
     card.dataset.relationshipExactChange=layer.exactBothSides.scope;card.append(node('h4',timingLabels[level]));
@@ -7423,9 +7450,12 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
      if(item.status!=='unchanged'||role.status!=='same-ten-god')appendRelationshipRoleChange(row,role);
      data.append(row);
     }
-    card.append(data,showJointRelationshipRoleChange(layer.jointRoleChange));results.append(card);
+    card.append(data,showJointRelationshipRoleChange(layer.jointRoleChange));pending.append(card);
    }
-  }catch(error){status.textContent=error.message;}
+   results.replaceChildren(pending);
+   results.dataset.relationshipLaterUtc=view.after.utc;
+   status.textContent='Compared '+first.date+' with '+next.date+' in '+first.zone+'. The natal comparison is unchanged.';
+  }catch(error){statusWith(node('span',error.message));}
  });
  return details;
 }

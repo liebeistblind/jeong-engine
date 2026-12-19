@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.233.0
+
+- Keep a two-date relationship comparison visible while editing the later date. Reset the repeated clock choice on edits and show when the new time is repeated or did not occur.
+
 ## 0.232.0
 
 - In date-specific relationship readings, keep an intentionally unselected Daeun distinct from one that cannot be calculated. Selecting one person’s Daeun does not silently request the other’s.

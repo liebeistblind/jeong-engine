@@ -745,6 +745,37 @@ try{
  }
  console.log('Relationship observation summary: distinguishes an exact sign, a different sign under the same rule, and an unavailable period.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/relationship.html?example=relationship-staggered-decade-short');await settled(p,lang);
+   await p.locator('#chart-form button[type=submit]').click();await p.locator('#relationship-form button[type=submit]').click();
+   const panel=p.locator('#relationship-timing-context');if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   const first=panel.locator(':scope > form');
+   await first.locator('[name=zone]').selectOption('America/New_York');await first.locator('[name=date]').fill('2024-11-01');
+   await first.locator('button[type=submit]').click();
+   const later=panel.locator('[data-relationship-observation-delta]');await later.locator(':scope > summary').click();
+   const f=later.locator(':scope > form'),d=f.locator('[name=laterRelationshipDate]'),t=f.locator('[name=laterRelationshipTime]'),fold=f.locator('[name=laterRelationshipFold]'),submit=f.locator('button[type=submit]');
+   assert.equal(await fold.isVisible(),false);
+   await d.fill('2024-11-03');await t.fill('01:30');await fold.selectOption('later');await submit.click();
+   const result=later.locator('[data-relationship-later-utc]');
+   assert.equal(await result.getAttribute('data-relationship-later-utc'),'2024-11-03T06:30:00.000Z');
+   const prior=await result.innerText();
+   await d.fill('2025-11-02');assert.equal(await fold.inputValue(),'');assert.equal(await result.innerText(),prior);
+   await submit.click();assert.equal(await fold.evaluate(e=>e===document.activeElement),true);
+   assert.equal(await result.innerText(),prior);
+   const note=f.locator('.repeated-clock-offsets');assert.equal(await note.getAttribute('lang'),lang);
+   assert.match(await note.innerText(),/UTC−04:00.*UTC−05:00/u);
+   await fold.selectOption('earlier');await submit.click();
+   assert.equal(await result.getAttribute('data-relationship-later-utc'),'2025-11-02T05:30:00.000Z');
+   await d.fill('2025-03-09');await t.fill('02:15');assert.equal(await fold.isVisible(),false);
+   await submit.click();assert.equal(await t.evaluate(e=>e===document.activeElement),true);
+   assert.equal(await result.getAttribute('data-relationship-later-utc'),'2025-11-02T05:30:00.000Z');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship second observation: preserves prior result through repeated and skipped local times.');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
