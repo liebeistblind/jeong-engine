@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.307.0
+
+- Show two separate examples when matching counts and positions can hide different Relationship rules outside the first example. Both possible charts stay visible for each pair.
+
 ## 0.306.0
 
 - Let consumers request two complete relationship examples that keep the same count and positions but differ in rules, even when neither is the default example.

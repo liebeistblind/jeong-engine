@@ -2463,6 +2463,42 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();
+   await p.goto(base+'/relationship.html?example=relationship-same-positions-different-rules');await settled(p,lang);
+   await p.locator('#worked-relationship-example').waitFor({state:'attached'});
+   assert.equal(await p.locator('#birth-date').inputValue(),'1998-03-18');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   const b=p.locator('#relationship-form');
+   assert.equal(await b.locator('[name=date]').inputValue(),'1994-05-10');
+   await b.locator('[name=time]').fill('');
+   await b.locator('button[type=submit]').click();
+   const detail=p.locator('#relationship-joint-cues');
+   await detail.waitFor({state:'attached'});
+   await detail.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await detail.locator(':scope > button').click();
+   const outcome=detail.locator('[data-joint-cue-counts="5/4/0"]');
+   const pair=outcome.locator('details[data-joint-cue-other-rule-pair]');
+   const caption={en:'Compare two other examples at matching positions',ko:'두 가지 다른 예에서 규칙 비교',ja:'別の二つの例で規則を比較'}[lang];
+   await pair.locator(':scope > summary').filter({hasText:caption}).click();
+   const evidence=pair.locator('[data-joint-cue-alternate-location="hour/month/branch"]');
+   const first={en:/Six harm.*Punishment/iu,ko:/해.*삼형/u,ja:/六害.*刑/u}[lang],other={en:/Six clash/iu,ko:/충/u,ja:/六冲/u}[lang];
+   await evidence.locator('[data-joint-cue-alternate-side=first]').filter({hasText:first}).waitFor();
+   await evidence.locator('[data-joint-cue-alternate-side=second]').filter({hasText:other}).waitFor();
+   for(const side of ['first','second']){
+    const signs=pair.locator('[data-joint-cue-alternate-signs='+side+']');
+    await signs.waitFor();
+    assert.equal(await signs.locator('dd').count(),8);
+   }
+   assert.equal(await pair.locator('[data-joint-cue-alternate-location]').count(),2);
+  }finally{await c.close();}
+ }
+ console.log('Relationship shows two non-default whole pairs with different rules in three languages.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();await p.goto(base+'/naming.html#naming-flow-examples');await settled(p,lang);
    const examples=p.locator('#naming-flow-examples');
    if(!await examples.evaluate(x=>x.open))await examples.locator(':scope > summary').click();
