@@ -2311,6 +2311,38 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();
+   for(const [birthday,state] of [['1994-03-18','differentSlotMs'],['1994-03-19','sharedSlotMs']]){
+    await p.goto(base+'/timing.html?example=timing-conditional-day-branch');await settled(p,lang);
+    await p.locator('#worked-timing-example').waitFor({state:'attached'});
+    if(birthday!=='1994-03-18')await p.locator('#birth-date').fill(birthday);
+    await p.locator('#chart-form button[type=submit]').click();
+    await p.locator('#layered-timing-form button[type=submit]').click();
+    const compare=p.locator('#personal-timing-comparison');
+    if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+    await compare.locator('[name=comparisonDate]').fill('2027-02-08');
+    await compare.locator('[name=comparisonTime]').fill('02:00');
+    await compare.locator('form button[type=submit]').click();
+    const progress=compare.locator('[data-life-question-progression]');
+    await progress.locator('select').first().selectOption('creative-project');
+    const section=progress.locator('[data-conditional-question-agreement=creative-project]');
+    const factor=section.locator('[data-conditional-agreement-factor=making-and-sharing]');
+    const details=factor.locator('[data-conditional-origin-agreement=making-and-sharing]');
+    const title={en:'Did the evidence come from the same places?',ko:'근거가 같은 자리에서 나왔나요?',ja:'根拠は同じ位置から出ていますか？'}[lang];
+    assert.equal(await details.locator(':scope > summary').innerText(),title);
+    assert.equal(await factor.getAttribute('data-all-ms'),'18000000');
+    await details.locator(':scope > summary').click();
+    assert.equal(await details.locator('[data-conditional-origin-state='+state+']').getAttribute('data-elapsed-ms'),'18000000');
+   }
+  }finally{await c.close();}
+ }
+ console.log('Conditional Timing distinguishes five hours of shared focus with either common or different evidence slots in all three languages.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1998-03-18');
    await p.locator('#birth-time').fill('');

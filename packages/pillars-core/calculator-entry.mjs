@@ -3428,6 +3428,29 @@ function renderOccupiedQuestionEvidence(report){
  return details;
 }
 
+const conditionalOriginAgreementCopy={
+ en:{title:'Did the evidence come from the same places?',scope:'Agreement on a factor does not mean the same Ten God was present. This checks which period and stem slot supplied the evidence.',
+  sharedSlotMs:'At least one common period and slot',differentSlotMs:'Different period or stem slots only',unresolvedSlotMs:'Evidence slots not fully checked'},
+ ko:{title:'근거가 같은 자리에서 나왔나요?',scope:'같은 단서가 확인돼도 같은 십성이라는 뜻은 아닙니다. 어느 운의 천간 또는 지장간 본기에서 근거가 나왔는지 비교합니다.',
+  sharedSlotMs:'같은 운의 같은 자리에 공통 근거가 있음',differentSlotMs:'서로 다른 자리에서만 근거가 확인됨',unresolvedSlotMs:'근거가 나오는 자리를 모두 확인하지 못함'},
+ ja:{title:'根拠は同じ位置から出ていますか？',scope:'同じ要素が確認されても、同じ通変星とは限りません。どの運の天干または蔵干の本気に根拠があるかを比べます。',
+  sharedSlotMs:'同じ運の同じ位置に共通の根拠あり',differentSlotMs:'異なる位置にのみ根拠あり',unresolvedSlotMs:'根拠の位置をすべて確認できていない'},
+};
+function renderConditionalOriginAgreement(factor){
+ if(!factor.allMs||!factor.originAgreement)return null;
+ const detail=node('details',null,'tg-trace');
+ detail.dataset.conditionalOriginAgreement=factor.id;
+ const copy=(tag,key,cls)=>dateWindowText(tag,l=>conditionalOriginAgreementCopy[l][key],cls);
+ detail.append(copy('summary','title'),copy('p','scope','marker-lens'));
+ const list=node('ul');
+ for(const [key,ms] of Object.entries(factor.originAgreement)){
+  if(!ms)continue;
+  const item=dateWindowText('li',l=>conditionalOriginAgreementCopy[l][key]+(l==='ja'?'：':': ')+dateElapsedCaption(ms,l));
+  item.dataset.conditionalOriginState=key;item.dataset.elapsedMs=String(ms);list.append(item);
+ }
+ detail.append(list);return detail;
+}
+
 const localizedLongSolarPanels=new WeakMap();
 function renderLongConditionalQuestionEvidence(view,id){
  const agreement=conditionalLifeQuestionAgreement(view.alternatives,id,{scope:'year-month'});
@@ -3449,7 +3472,9 @@ function renderLongConditionalQuestionEvidence(view,id){
    line.dataset.someMs=String(factor.someMs);line.dataset.unresolvedMs=String(factor.unresolvedMs);
    const text=[[factor.allMs,copy.all],[factor.someMs,copy.some],[factor.unresolvedMs,copy.unknown]]
     .filter(([ms])=>ms).map(([ms,label])=>label+' ('+relationshipScaleDuration(ms,locale)+')');
-   line.append(text.join('; '));list.append(line);
+   line.append(text.join('; '));
+   const origins=renderConditionalOriginAgreement(factor);if(origins)line.append(origins);
+   list.append(line);
   }
   details.append(list.childElementCount?list:node('p',copy.none,'marker-lens'));
   for(const option of view.alternatives){
@@ -3507,7 +3532,8 @@ function renderConditionalQuestionEvidence(view,id){
    node('p','This compares checked annual, monthly and daily evidence only. A shared factor can have different sources; it does not settle the birth time.','marker-lens'));
   const list=node('ul');
   for(const factor of agreement.factors.filter(x=>x.allMs||x.someMs)){
-   const item=dateWindowText('li',l=>{
+   const item=node('li');
+   item.append(dateWindowText('span',l=>{
     const f=longConditionalSolarCopy[l].names[factor.id]??lifeQuestionFactorNames[factor.id];
     const labels={
      en:['verified in every case','verified only in some cases','unresolved within these three periods'],
@@ -3516,7 +3542,8 @@ function renderConditionalQuestionEvidence(view,id){
     }[l];
     const values=[factor.allMs,factor.someMs,factor.unresolvedMs].flatMap((ms,i)=>ms?[dateElapsedCaption(ms,l)+' '+labels[i]]:[]);
     return f+': '+values.join('; ')+(l==='ja'?'。':'.');
-   });
+   }));
+   const origins=renderConditionalOriginAgreement(factor);if(origins)item.append(origins);
    item.dataset.conditionalAgreementFactor=factor.id;
    item.dataset.allMs=String(factor.allMs);item.dataset.someMs=String(factor.someMs);item.dataset.unresolvedMs=String(factor.unresolvedMs);
    list.append(item);

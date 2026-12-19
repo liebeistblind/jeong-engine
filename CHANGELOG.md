@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.302.0
+
+- For a Timing cue supported by every possible Day Stem, distinguish verified common period-and-stem slots from different or unverified sources. The duration bins do not change the original cue totals.
+
 ## 0.301.0
 
 - Render possible unresolved daily relations in the manual Timing overlay’s chosen language, including the distinction between a possible match and a confirmed count.

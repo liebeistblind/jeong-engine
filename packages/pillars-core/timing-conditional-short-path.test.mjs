@@ -191,3 +191,24 @@ test('a held short path retains each possible Day Stem without inventing a chang
  assert.equal(compare(input,from,{...to,date:'2027-02-08',time:''}).conditionalShortTiming,null);
  assert.equal(compare(input,from,from).conditionalShortTiming,null);
 });
+
+test('Agreement on a factor separates common evidence slots from disjoint and unverified slots',()=>{
+ const from={date:'2027-02-07',time:'21:00',zone},to={date:'2027-02-08',time:'02:00',zone};
+ const forDate=birthDate=>compare({...birth,birthDate},from,to).conditionalShortTiming.alternatives;
+ const factor=a=>conditionalLifeQuestionAgreement(a,'creative-project').factors.find(row=>row.id==='making-and-sharing');
+ const different=forDate('1994-03-18');
+ const one=factor(different);
+ assert.deepEqual(one.originAgreement,{sharedSlotMs:0,differentSlotMs:18000000,unresolvedSlotMs:0});
+ assert.ok(one.intervals.every(({origins})=>origins.state==='differentSlot'));
+ const same=factor(forDate('1994-03-19'));
+ assert.deepEqual(same.originAgreement,{sharedSlotMs:18000000,differentSlotMs:0,unresolvedSlotMs:0});
+ assert.ok(same.intervals.every(({origins})=>origins.shared.some(o=>o.level==='seun'&&o.slot==='visible')));
+ const missing=structuredClone(different);
+ const row=missing.find(item=>item.dayStem==='Gye').questions.find(q=>q.id==='creative-project').spans[0];
+ row.unknown.push({level:'seun',slot:'visible'});
+ const held=factor(missing);
+ assert.deepEqual(held.originAgreement,{sharedSlotMs:0,differentSlotMs:10800000,unresolvedSlotMs:7200000});
+ assert.equal(held.allMs,one.allMs);
+ for(const item of [one,same,held])
+  assert.equal(Object.values(item.originAgreement).reduce((a,b)=>a+b,0),item.allMs);
+});

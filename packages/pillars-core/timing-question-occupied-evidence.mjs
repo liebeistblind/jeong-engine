@@ -111,7 +111,8 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
  const horizon=new Set(levels);
  const factors=[...new Set(Object.values(lens.leads))].map(id=>({id,lane:'relevant'}))
   .concat([...new Set(Object.values(lens.checks))].map(id=>({id,lane:'check'})));
- const result=factors.map(item=>({...item,allMs:0,someMs:0,noneMs:0,unresolvedMs:0,intervals:[]}));
+ const result=factors.map(item=>({...item,allMs:0,someMs:0,noneMs:0,unresolvedMs:0,intervals:[],
+  originAgreement:{sharedSlotMs:0,differentSlotMs:0,unresolvedSlotMs:0}}));
  let elapsedMs=0;
  for(const [i,span] of frame.entries()){
   const aligned=cases.map(({dayStem,report})=>({dayStem,row:report.spans[i]}));
@@ -129,7 +130,19 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
    const observed=byStem.filter(x=>x.state==='observed').length;
    const status=observed===byStem.length?'all':byStem.some(x=>x.state==='unresolved')?'unresolved':observed?'some':'none';
    factor[status+'Ms']+=span.elapsedMs;
-   factor.intervals.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,status,byStem});
+   let origins=null;
+   if(status==='all'){
+    const availability=byStem.map(item=>new Set(item.evidence.flatMap(({origins})=>origins.map(o=>o.level+':'+o.slot))));
+    const shared=levels.flatMap(level=>slots.filter(slot=>availability.every(positions=>positions.has(level+':'+slot)))
+     .map(slot=>({level,slot})));
+    const missing=aligned.some(({row})=>row.unknown.some(x=>horizon.has(x.level)));
+    // A verified shared slot stays shared even if there may be other evidence.
+    // Without a shared known slot, missing slots cannot prove disjoint origins.
+    const state=shared.length?'sharedSlot':missing?'unresolvedSlot':'differentSlot';
+    factor.originAgreement[state+'Ms']+=span.elapsedMs;
+    origins={state,shared};
+   }
+   factor.intervals.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,status,byStem,origins});
   }
  }
  return {id,scope:levels,elapsedMs,factors:result};
