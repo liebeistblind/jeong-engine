@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.286.0
+
+- Rewrite the Gap chapter’s opening and worked comparison so readers can distinguish the birth season from rooting and restraint in each chart.
+
 ## 0.285.0
 
 - Clarify the Library timing example: use the confirmed active decade and chart positions rather than adding up good or bad role labels.
