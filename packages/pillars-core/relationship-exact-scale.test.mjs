@@ -24,7 +24,8 @@ test('a missing individual decade never becomes a negative, or a match on the ot
  const view=relationshipTimingContext(a,b,{...cue,daeunDirections:{a:'reverse'},observation:date('2024-07-09')});
  assert.deepEqual(view.exactScaleAlignment,{checked:'one-side-in-checked-periods',coverage:'partial',shared:[],
   a:{levels:['ilun'],missing:[]},b:{levels:[],missing:['daeun']}});
- assert.equal(view.cueCoverage.b.exactCoverage,'not-seen-in-partial-coverage');
+ assert.equal(view.cueCoverage.b.exactCoverage,'not-seen-in-checked-levels');
+ assert.deepEqual(view.cueCoverage.b.notRequested,['daeun']);
 });
 
 test('swapping the participants changes side labels and not scale alignment',()=>{

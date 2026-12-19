@@ -22,8 +22,14 @@ test('A repeated sign is one kind of evidence across the active decade, month an
 test('Alternate signs and unobserved decades do not turn into exact matches or checked negatives',()=>{
  const early=read('2024-07-01',{daeunDirections:{b:'forward'}});
  assert.deepEqual(early.a.alternateSign,[{observed:'In',match:'same-rule-different-sign',levels:['ilun']}]);
- assert.equal(early.a.exactCoverage,'not-seen-in-partial-coverage');
- assert.deepEqual(early.a.withheld,['daeun']);
+ assert.equal(early.a.exactCoverage,'not-seen-in-checked-levels');
+ assert.deepEqual(early.a.withheld,[]);
+ assert.deepEqual(early.a.notRequested,['daeun']);
+ const uncertain=at({...a,birthTime:''},b,{...cue,observation:when('2024-07-01')}).cueCoverage;
+ assert.deepEqual(uncertain.a.withheld,['daeun']);
+ assert.deepEqual(uncertain.a.notRequested,[]);
+ assert.deepEqual(uncertain.a.alternateSign,early.a.alternateSign);
+ assert.equal(uncertain.a.exactCoverage,'not-seen-in-partial-coverage');
  const noRequest=read('2024-07-01',{daeunDirections:undefined});
  assert.deepEqual(noRequest.a.withheld,[]);
  assert.deepEqual(noRequest.a.notRequested,['daeun']);

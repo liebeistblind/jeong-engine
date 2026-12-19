@@ -494,7 +494,7 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
   reflection:{id:lens,...lenses[lens]},questionEvidence:relationshipQuestionEvidence(pairs,lens),roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks),markerPairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks,'symbolic'),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
 }
 
-export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@2';
+export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@3';
 
 function relationshipPeriodContext(axis,position,natal,other,ruleId,period){
  if(!period)return {position,natal,observed:null,status:'period-unavailable'};
@@ -549,7 +549,9 @@ function relationshipTimingCueCoverage(layers,person){
  const grouped=new Map(),checked=[],withheld=[],notRequested=[];
  for(const level of ['daeun','seun','wolun','ilun']){
   const layer=layers[level],row=layer?.[person];
-  if(!layer){notRequested.push(level);continue;}
+  if(!layer||(level==='daeun'&&layer.periods?.[person]?.status==='direction-not-selected')){
+   notRequested.push(level);continue;
+  }
   if(!row||row.status==='period-unavailable'){withheld.push(level);continue;}
   checked.push(level);
   if(row.status!=='same-sign-and-rule'&&row.status!=='same-rule-different-sign')continue;

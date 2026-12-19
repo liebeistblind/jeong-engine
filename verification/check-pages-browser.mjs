@@ -732,7 +732,11 @@ try{
    assert.deepEqual(await brief(b),[['exact','O','daeun wolun',lang]]);
    await da.selectOption('');await submit.click();
    assert.deepEqual(await brief(a),[['alternate','In','ilun',lang]]);
-   assert.equal(await a.locator('[data-relationship-observation-coverage=withheld]').count(),1);
+   const omission=a.locator('[data-relationship-observation-coverage=notRequested i]');
+   assert.equal(await omission.count(),1);
+   assert.equal(await omission.getAttribute('lang'),lang);
+   assert.match(await omission.innerText(),{en:/Not selected: Daeun/u,ko:/미선택: 대운/u,ja:/未選択: 大運/u}[lang]);
+   assert.equal(await a.locator('[data-relationship-observation-coverage=withheld]').count(),0);
    assert.deepEqual(await brief(b),[['exact','O','daeun wolun',lang]]);
    await f.locator('[name=date]').fill('2024-07-09');await submit.click();
    assert.deepEqual(await brief(a),[['exact','Sul','ilun',lang]]);
