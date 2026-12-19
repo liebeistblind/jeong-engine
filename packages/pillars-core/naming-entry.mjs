@@ -872,7 +872,7 @@ function buildJointNamingPhaseCoverage(view,alternateRows){
  const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
  const groups=[['sound',copy.sound,view.sounds],['meaning',copy.meaning,view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate',copy.alternate,alternateRows]);
- const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows,{includePlacementAlternates:true,includeSignAlternates:true})})).filter(row=>row.view);
+ const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows,{includePlacementAlternates:true,includeSignAlternates:true,includeConstantPlacements:true})})).filter(row=>row.view);
  if(!covered.length)return null;
  const panel=details(copy.heading);panel.dataset.namingJointPhases='';panel.lang=locale;
  panel.append(el('p',copy.scope,'marker-lens'));
@@ -881,6 +881,14 @@ function buildJointNamingPhaseCoverage(view,alternateRows){
  const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
  for(const {kind,label,view:row} of covered){
   const section=el('section');section.dataset.namingJointChannel=kind;section.append(el('h4',label));
+  if(!row.variable.length){
+   const note=el('p',{
+    en:'The phase pattern is the same in every checked chart. The examples below show how the supporting positions or signs can still differ.',
+    ko:'확인한 명식 모두에서 오행의 양상은 같습니다. 아래는 근거가 되는 자리나 글자가 달라지는 예입니다.',
+    ja:'確認したすべての命式で五行の現れ方は同じです。以下の例では、根拠となる位置や干支がどのように異なるかを示します。'
+   }[locale],'marker-lens');
+   note.dataset.namingConstantPlacementContrast='';section.append(note);
+  }
   for(const [phase,status] of Object.entries(row.constant)){
    const line=el('p',fill(copy.constant,{phase:copy[phase],status:labels[status]}),'marker-lens');
    line.dataset.namingJointConstant=phase;line.dataset.presence=status;section.append(line);

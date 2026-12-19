@@ -2029,6 +2029,21 @@ try{
    assert.equal(await samePosition.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=branch]').count(),0);
    const fire=x=>x.locator('[data-naming-joint-witness-phase=Fire] [data-naming-joint-witness-slot]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.position,n.dataset.namingJointWitnessSlot,n.dataset.sign]));
    assert.deepEqual(await fire(samePosition),await fire(first));
+   await form.locator('[name=given-name]').fill('Mina');
+   const sounds=form.locator('[name=given-sounds]');
+   await sounds.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await sounds.fill('m n');
+   await form.locator('button[type=submit]').click();
+   const constant=p.locator('#naming-result [data-naming-joint-phases]');
+   if(!await constant.evaluate(e=>e.open))await constant.locator(':scope > summary').click();
+   const channel=constant.locator('[data-naming-joint-channel=sound]');
+   const meaning=channel.locator('[data-naming-constant-placement-contrast]');
+   assert.match(await meaning.innerText(),{en:/same in every checked chart.*differ/u,ko:/모두에서 오행의 양상은 같습니다.*달라지는/u,ja:/すべての命式で五行の現れ方は同じ.*異なる/u}[lang]);
+   assert.equal(await channel.locator('[data-naming-joint-constant=Earth]').getAttribute('data-presence'),'visible');
+   assert.equal(await channel.locator('[data-naming-joint-constant=Fire]').getAttribute('data-presence'),'visible');
+   const chart=channel.locator('[data-naming-joint-pattern="Fire:visible,Earth:visible"] [data-naming-alternate-placement]');
+   await chart.locator(':scope > summary').click();
+   await chart.locator('[data-naming-joint-witness-phase=Earth] [data-naming-joint-witness-slot=branch][data-position=hour][data-sign=Chuk]').waitFor();
   }finally{await c.close();}
  }
  console.log('Naming distinguishes the Hour Stem and Hour Branch as different evidence for an unchanged possible phase pattern.');

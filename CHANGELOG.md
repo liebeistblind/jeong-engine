@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.323.0
+
+- Keep distinct whole-chart Naming witnesses when every checked candidate has the same phase pattern but the supporting positions or signs are different.
+
 ## 0.322.0
 
 - Extend the Cato lesson to contrast three feasible charts: the original evidence, Wood at a different position, and Wood at the same position supported by a different sign.

@@ -96,3 +96,24 @@ test('The Cato practice retains three distinct whole charts and leaves the birth
   .records.find(r=>r.states.Wood==='visible'&&r.states.Fire==='visible');
  assert.deepEqual([row.example.hour,row.alternateSigns.example.hour,row.alternatePlacement.example.hour],['Gap Ja','Eul Chuk','Byeong In']);
 });
+
+
+test('Fixed visible phases retain an optional contrast when a possible Hour branch adds support',()=>{
+ const natal=namingNatalContext({birthDate:'1990-01-04',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight'});
+ const view=namingComparisonToNatal(natal,reviewNamingParts([{kind:'given',onsets:['m','n']}]));
+ assert.equal(namingJointPhasePresence(view,view.sounds),null);
+ const optional={includePlacementAlternates:true,includeSignAlternates:true,includeConstantPlacements:true};
+ const result=namingJointPhasePresence(view,view.sounds,optional);
+ assert.deepEqual(result.variable,[]);
+ assert.deepEqual(result.constant,{Fire:'visible',Earth:'visible'});
+ assert.equal(result.records.length,1);
+ const [row]=result.records;
+ assert.equal(row.example.hour,'Gap Ja');
+ assert.ok(row.locations.Earth.every(x=>x.position!=='hour'));
+ assert.equal(row.alternatePlacement.example.hour,'Eul Chuk');
+ assert.ok(row.alternatePlacement.locations.Earth.some(x=>x.position==='hour'&&x.axis==='branch'&&x.sign==='Chuk'));
+ assert.deepEqual(row.alternatePlacement.locations.Fire,row.locations.Fire);
+ const known=namingComparisonToNatal(namingNatalContext({birthDate:'1990-01-04',birthTime:'10:10',zone:'Asia/Seoul'}),
+  reviewNamingParts([{kind:'given',onsets:['m','n']}]));
+ assert.equal(namingJointPhasePresence(known,known.sounds,optional),null);
+});

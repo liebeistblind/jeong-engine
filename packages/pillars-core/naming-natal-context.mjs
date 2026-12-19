@@ -192,13 +192,13 @@ export function summarizeNamingPhasePresence(view,rows){
 
 /** Project simultaneous phase evidence from whole candidate charts, never
  * combining phases from separate clock examples or weighting a witness. */
-export function namingJointPhasePresence(view,rows,{includePlacementAlternates=false,includeSignAlternates=false}={}){
+export function namingJointPhasePresence(view,rows,{includePlacementAlternates=false,includeSignAlternates=false,includeConstantPlacements=false}={}){
  const coverage=view.phaseClockCoverage;
  const requested=new Set(rows.map(row=>row.phase).filter(phase=>phases.includes(phase)));
  if(coverage?.status!=='checked'||requested.size<2||!coverage.vectors?.length)return null;
  const selected=phases.filter(phase=>requested.has(phase));
  const variable=selected.filter(phase=>coverage.byPhase[phase]?.length>1);
- if(!variable.length)return null;
+ if(!variable.length&&!includeConstantPlacements)return null;
  const constant=Object.fromEntries(selected.filter(phase=>!variable.includes(phase)).map(phase=>[phase,coverage.byPhase[phase][0].state]));
  const examples=new Map();
  for(const vector of coverage.vectors){
@@ -225,6 +225,9 @@ export function namingJointPhasePresence(view,rows,{includePlacementAlternates=f
   }
  }
  const records=[...examples.values()];
+ // Constant visibility is not a fixed location. Do not show a constant
+ // comparison unless at least two whole charts produce distinct evidence.
+ if(!variable.length&&!records.some(row=>row.alternatePlacement||row.alternateSigns))return null;
  const separatelyVisible=variable.filter(phase=>records.some(row=>row.states[phase]==='visible'));
  const jointVisible=separatelyVisible.length>1&&records.some(row=>separatelyVisible.every(phase=>row.states[phase]==='visible'));
  return {selected,variable,constant,separatelyVisible,jointVisible,records};
