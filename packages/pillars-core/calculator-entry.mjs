@@ -5300,6 +5300,35 @@ function personalTimingDailySummary(change){
  return box;
 }
 
+const personalPeriodCopy={
+ en:{heading:'Periods at a glance',order:'First observation → second observation',same:'Same period',sameSigns:'Same signs, different periods',
+  missing:{'before-birth':'Before birth','before-first':'Before the first modeled decade','after-coverage':'Beyond the modeled decades','not-selected':'Not included','birth-time-required':'Birth time needed','birth-rule-unresolved':'Daeun direction unresolved','outside-supported-range':'Outside the supported calendar range',fallback:'Active period not confirmed'}},
+ ko:{heading:'기간별 변화',order:'첫 시각 → 둘째 시각',same:'같은 기간',sameSigns:'간지는 같고 기간은 다름',
+  missing:{'before-birth':'출생 전','before-first':'첫 대운 시작 전','after-coverage':'계산 범위 이후','not-selected':'비교에서 제외','birth-time-required':'출생 시각 필요','birth-rule-unresolved':'대운 방향 미확정','outside-supported-range':'달력 계산 범위 밖',fallback:'해당 기간 미확정'}},
+ ja:{heading:'運の変化を一覧で',order:'最初の観測 → 二度目の観測',same:'同じ期間',sameSigns:'干支は同じ・期間は別',
+  missing:{'before-birth':'出生前','before-first':'最初の大運が始まる前','after-coverage':'大運の計算範囲外','not-selected':'比較対象外','birth-time-required':'出生時刻が必要','birth-rule-unresolved':'大運の方向が未確定','outside-supported-range':'暦の計算範囲外',fallback:'該当する期間は未確定'}},
+};
+function renderPersonalTimingPeriodSummary(layers){
+ const section=node('section',null,'hidden-card timing-period-summary');section.dataset.personalTimingPeriods='';
+ const heading=dateWindowText('h4',l=>personalPeriodCopy[l].heading);
+ const order=dateWindowText('p',l=>personalPeriodCopy[l].order,'marker-lens');
+ const list=node('dl');
+ for(const [level,row] of Object.entries(layers)){
+  const entry=node('div');entry.dataset.personalTimingHorizon=level;entry.dataset.change=row.periodStatus;
+  const label=dateWindowText('dt',l=>nativeTimingLevel[l][level]);
+  const value=dateWindowText('dd',l=>{
+   const copy=personalPeriodCopy[l];
+   const period=(pillar,coverage)=>pillar?untimedPillarText(pillar,l):(copy.missing[coverage.reason]??copy.missing.fallback);
+   const first=period(row.beforePillar,row.periodCoverage.before),later=period(row.afterPillar,row.periodCoverage.after);
+   if(row.periodStatus==='same-signs'&&row.intervalStatus==='same-window')return first+' · '+copy.same;
+   if(row.periodStatus==='same-signs'&&row.intervalStatus==='different-windows')return first+' · '+copy.sameSigns;
+   if(row.periodStatus==='withheld'&&!row.beforePillar&&!row.afterPillar&&row.periodCoverage.before.reason===row.periodCoverage.after.reason)return first;
+   return first+' → '+later;
+  });entry.append(label,value);list.append(entry);
+ }
+ section.append(heading,order,list);return section;
+}
+
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
@@ -5385,19 +5414,8 @@ function renderPersonalTimingComparison(birth,baseline,direction){
   try{
    const view=comparePersonalTimingObservations(birth,baseline,{date:date.value,time:time.value,fold:fold.value,zone:baseline.zone},{direction});
    const pending=document.createDocumentFragment();
-   const list=node('ul');
-   for(const [level,row] of Object.entries(view.layers)){
-    const line=node('li',timingLabels[level]+': ');line.dataset.personalTimingHorizon=level;line.dataset.change=row.periodStatus;
-    if(row.periodStatus==='withheld'){
-     const first=describeComparisonPeriod(row.periodCoverage.before,row.beforePillar);
-     const later=describeComparisonPeriod(row.periodCoverage.after,row.afterPillar);
-     line.append('First: '+first+'; later: '+later+'.');
-    }else line.append(row.beforePillar+' / '+row.afterPillar+'. '+(row.periodStatus==='changed-signs'?'Signs changed.':
-     row.intervalStatus==='different-windows'?'Same signs in different windows.':'Same signs.'));
-    list.append(line);
-   }
-   const backdrop=node('section',null,'hidden-card');backdrop.append(node('h4','What changed on the calendar?'),list,
-    renderPersonalTimingCutovers(view.cutovers,baseline.zone));
+   const periods=renderPersonalTimingPeriodSummary(view.layers);
+   const backdrop=node('section',null,'hidden-card');backdrop.append(renderPersonalTimingCutovers(view.cutovers,baseline.zone));
    if(view.daeunPathBetween)backdrop.append(renderPersonalDaeunPath(view.daeunPathBetween,baseline.zone));
    const solarPath=renderPersonalSolarPath(view.solarPathBetween,baseline.zone);
    if(solarPath)backdrop.append(solarPath);
@@ -5411,7 +5429,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const possibleRoles=renderConditionalSolarDailyRoles(view.conditionalShortTiming,baseline.zone);
    if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
-   pending.append(personalTimingDailySummary(view.dailyActivationChange),
+   pending.append(periods,personalTimingDailySummary(view.dailyActivationChange),
     renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',

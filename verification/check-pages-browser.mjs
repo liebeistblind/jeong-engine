@@ -551,6 +551,14 @@ try{
    const gap=panel.locator('[data-solar-path-withheld=observation-time-not-entered] > span');
    assert.equal(await gap.getAttribute('lang'),lang);
    assert.match(await gap.innerText(),{en:/local noon/u,ko:/정오/u,ja:/正午/u}[lang]);
+   const periods=panel.locator('[data-personal-timing-periods]');
+   const decade=periods.locator('[data-personal-timing-horizon=daeun] dd');
+   assert.equal(await decade.getAttribute('lang'),lang);
+   assert.equal(await decade.innerText(),{en:'Not included',ko:'비교에서 제외',ja:'比較対象外'}[lang]);
+   assert.ok(await periods.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const changed=periods.locator('[data-personal-timing-horizon=wolun] dd');
+   assert.match(await changed.innerText(),{en:/Gyeong O → Sin Mi/u,ko:/경오 → 신미/u,ja:/庚午 → 辛未/u}[lang]);
+   assert.equal(await periods.evaluate(e=>e.nextElementSibling?.hasAttribute('data-personal-timing-daily')),true);
    const scope=panel.locator('[data-timing-theme-scope]');
    assert.equal(await scope.getAttribute('data-timing-theme-scope'),'seun,wolun,ilun');
    assert.equal(await scope.getAttribute('lang'),lang);

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.237.0
+
+- Show the four timing periods before interpretation results. The compact summary distinguishes an unchanged interval, recurring signs in different intervals, and a period that was omitted or could not be confirmed.
+
 ## 0.236.0
 
 - Separate an unrequested decade from an unresolved one in two-date timing theme comparisons. A one-sided theme can be confirmed within the checked year, month, and day without making a claim about Daeun.
