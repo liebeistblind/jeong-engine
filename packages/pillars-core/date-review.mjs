@@ -123,16 +123,16 @@ function summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd){
 function possibleBirthBranches(reading,birth,position){
  if(!reading||birth.birthTime||reading.pillars?.[position]?.branch||
   reading.candidateAgreement?.signs?.[position]?.branch?.value)return null;
- if(birth.birthLongitude!=null&&birth.birthLongitude!=='')return {status:'withheld',reason:'longitude-correction-unresolved'};
- const {charts}=natalClockCoverageFor(birth);
+ const {charts,clockBasis}=natalClockCoverageFor(birth);
+ const corrected=clockBasis==='mean-solar';
  const positions=['year','month','day'];
  const consistent=charts.length&&charts.every(chart=>positions.every(position=>['stem','branch'].every(axis=>{
   const confirmed=reading.pillars?.[position]?.[axis]??reading.candidateAgreement?.signs?.[position]?.[axis]?.value;
   return !confirmed||chart[position]?.[axis]===confirmed;
  })));
- if(!consistent)return {status:'withheld',reason:charts.length?'confirmed-signs-disagree':'no-supported-clock'};
+ if(!consistent)return {status:'withheld',reason:charts.length?(corrected?'longitude-correction-unresolved':'confirmed-signs-disagree'):'no-supported-clock'};
  const branches=[...new Set(charts.map(chart=>chart[position]?.branch).filter(Boolean))];
- return branches.length?{status:'conditional',branches}:{status:'withheld',reason:position+'-branch-unavailable'};
+ return branches.length?{status:'conditional',branches,...(corrected?{clockBasis}:{})}:{status:'withheld',reason:position+'-branch-unavailable'};
 }
 
 /** Compare a short range of candidate dates, in calendar order, at an explicit reference clock. */
@@ -466,7 +466,7 @@ function comparePossibleBirthBranchRules(coverage,first,second,position){
    row.first.length?'possible-first-only':'possible-second-only';
   return {...row,shared,status};
  });
- return {status:'conditional',firstIlun:earlier,secondIlun:later,rules};
+ return {status:'conditional',firstIlun:earlier,secondIlun:later,rules,...(coverage.clockBasis?{clockBasis:coverage.clockBasis}:{})};
 }
 
 /** Keep each feasible natal branch fixed through both reviewed windows.
@@ -529,6 +529,7 @@ function comparePossibleBranchWindows(coverage,first,second){
   return [{id,label,...summary,branchCases,windowShares}];
  });
  return {status:partial?'partial':'checked',firstElapsedMs:a?.elapsedMs??null,secondElapsedMs:b?.elapsedMs??null,alternatives,pairedComparisons,
+  ...(coverage.clockBasis?{clockBasis:coverage.clockBasis}:{}),
   ...(partial?{clockIssues:{first:a?null:clockIssue(first),second:b?null:clockIssue(second)}}:{})};
 }
 

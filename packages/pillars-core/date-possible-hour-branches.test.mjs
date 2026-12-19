@@ -35,3 +35,17 @@ test('a provided hour removes the conditional view and an unresolved correction 
  const corrected=run({...birth,birthLongitude:127}).pair.possibleHourBranchRules;
  assert.deepEqual(corrected,{status:'withheld',reason:'longitude-correction-unresolved',rules:[]});
 });
+test('Longitude-corrected branches can be compared only when all confirmed anchors survive',()=>{
+ const correctedBirth={...birth,dayRule:'late-rat',birthLongitude:127.5};
+ const {review,pair}=run(correctedBirth);
+ assert.equal(review.hourBranches.clockBasis,'mean-solar');
+ assert.equal(pair.possibleHourBranchRules.clockBasis,'mean-solar');
+ assert.equal(pair.layers.ilun.branch.status,'unconfirmed-birth-sign');
+ assert.deepEqual(pair.layers.ilun.branch.shared,[]);
+ const clash=pair.possibleHourBranchRules.rules.find(row=>row.id==='six-clash');
+ assert.deepEqual([clash.first,clash.second,clash.shared],[['Ja'],['Jin'],[]]);
+ assert.deepEqual(review.shortlist,reviewCandidateDates(null,form).shortlist);
+ const incompatible=run({...correctedBirth,dayRule:'midnight'}).pair;
+ assert.deepEqual(incompatible.possibleHourBranchRules,{status:'withheld',reason:'longitude-correction-unresolved',rules:[]});
+ assert.equal(incompatible.possibleHourBranchWindowEvidence,null);
+});

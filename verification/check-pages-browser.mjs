@@ -2054,6 +2054,40 @@ try{
     [['day-stem','neither'],['day-branch','neither,only-b'],['hour-stem','neither,only-a,only-b'],['hour-branch','neither,only-a,only-b,at-both']]);
   }finally{await c.close();}
  }
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/date-selection.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('');
+   const settings=p.locator('#chart-settings');
+   await p.locator('.chart-settings-open').click();
+   const longitude=settings.locator('#birth-longitude-options');
+   if(!await longitude.evaluate(e=>e.open))await longitude.locator(':scope > summary').click();
+   await longitude.locator('[name=birthLongitude]').fill('127.5');
+   await settings.locator('[name=dayRule]').selectOption('late-rat');
+   await settings.locator('.chart-settings-apply').click();
+   const f=p.locator('#date-review-form');
+   await f.locator('[name=start]').fill('2024-07-05');await f.locator('[name=end]').fill('2024-07-09');
+   await f.locator('[name=time]').fill('12:00');
+   await f.locator('.date-review-settings-open').click();
+   const positionOptions=f.locator('#date-position-options');
+   if(!await positionOptions.evaluate(e=>e.open))await positionOptions.locator(':scope > summary').click();
+   await f.locator('[name=position]').selectOption('hour');
+   await f.locator('#date-review-settings .chart-settings-apply').click();
+   await f.locator('button[type=submit]').click();
+   const pair=p.locator('#paired-date-rules');
+   if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
+   await pair.locator('[name=pairDateFirst]').selectOption('2024-07-05');await pair.locator('[name=pairDateSecond]').selectOption('2024-07-09');
+   await pair.locator('button[type=submit]').click();
+   const proof=pair.locator('[data-possible-date-hour-branches]');
+   assert.equal(await proof.getAttribute('data-possible-date-birth-clock-basis'),'mean-solar');
+   await proof.locator(':scope > summary').click();
+   assert.match(await proof.innerText(),{en:/use the entered longitude/u,ko:/출생지 경도를 반영한 지지 후보/u,ja:/出生地の経度を反映した地支の候補/u}[lang]);
+   assert.equal(await proof.locator('[data-possible-date-hour-rule=six-clash]').getAttribute('data-possible-date-hour-status'),'different-hour-branches');
+  }finally{await c.close();}
+ }
+ console.log('Date Selection distinguishes conditional longitude-corrected natal branches without changing the confirmed evidence.');
  console.log('Timing uses one feasible birth clock on both dates and shows the discrete possibilities −6, −3, −2, −1 without inventing a score.');
  console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
 

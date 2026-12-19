@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.276.0
+
+- Date Selection can compare longitude-corrected natal branch candidates when every candidate preserves confirmed natal signs; it still withholds the comparison when the bases disagree.
+
 ## 0.275.0
 
 - Add a reproducible Timing example for unknown birth positions and label matched positions as counts, including when two observation times share the same date.

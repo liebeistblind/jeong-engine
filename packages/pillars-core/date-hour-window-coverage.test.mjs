@@ -35,6 +35,9 @@ test('extending both windows ties Jin but another feasible Hour still reverses t
 test('no finish, known birth Hour, and unresolved correction do not produce a conditional comparison',()=>{
  assert.equal(get('').possibleHourBranchWindowEvidence,null);
  assert.equal(get('23:30',false,{birthTime:'10:10'}).possibleHourBranchWindowEvidence,undefined);
- assert.equal(get('23:30',false,{birthLongitude:127}).possibleHourBranchWindowEvidence,null);
+ const corrected=get('23:30',false,{birthLongitude:127}).possibleHourBranchWindowEvidence;
+ assert.equal(corrected.clockBasis,'mean-solar');
+ assert.deepEqual(corrected.pairedComparisons.find(row=>row.id==='six-clash').branchCases,witness('23:30').branchCases);
+ assert.equal(get('23:30',false,{dayRule:'midnight',birthLongitude:127}).possibleHourBranchWindowEvidence,null);
  assert.equal(get('23:30',false,{},{position:'month'}).possibleHourBranchWindowEvidence,undefined);
 });

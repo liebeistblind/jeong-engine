@@ -9675,6 +9675,8 @@ function showPairedOccupiedDays(view,zone){
  return details;
 }
 
+const dateBranchCorrectionNote=()=>dateResultText('p','Possible birth branches use the entered longitude. Only candidates consistent with the confirmed birth signs can be compared here.','출생지 경도를 반영한 지지 후보입니다. 원국에서 이미 확인한 간지와 어긋나지 않을 때만 비교합니다.','出生地の経度を反映した地支の候補です。命式で確認済みの干支と矛盾しない場合に限って比較します。','marker-lens');
+
 function showPossibleDateBirthBranches(view,position){
  const day=position==='day',label=day?'Day':'Hour';
  if(!view||(!day&&(view.status!=='conditional'||!view.rules.length)))return null;
@@ -9695,6 +9697,10 @@ function showPossibleDateBirthBranches(view,position){
   dateResultText('p','First date Ilun: '+view.firstIlun+'; second date Ilun: '+view.secondIlun+'.',
    '첫 날짜 일운: '+dateResultPillar(view.firstIlun,'ko')+' / 둘째 날짜 일운: '+dateResultPillar(view.secondIlun,'ko'),
    '一つ目の日運：'+dateResultPillar(view.firstIlun,'ja')+'／二つ目の日運：'+dateResultPillar(view.secondIlun,'ja'),'marker-lens'));
+ if(view.clockBasis==='mean-solar'){
+  panel.dataset.possibleDateBirthClockBasis=view.clockBasis;
+  panel.append(dateBranchCorrectionNote());
+ }
  if(!view.rules.length)panel.append(dateResultText('p','None of the checked structural branch rules matched either date.',
   '두 날짜 모두 확인한 지지 관계에 해당하지 않습니다.','両日とも確認した地支の関係に該当しません。','marker-lens'));
  const labels={
@@ -9816,6 +9822,7 @@ function showPossibleBranchWindowEvidence(view, position){
    status.dataset.partialWindowSide=side;status.dataset.clockIssue=issue;panel.append(status);
   }
  }else panel.append(node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
+ if(view.clockBasis==='mean-solar'){panel.dataset.possibleDateWindowClockBasis=view.clockBasis;panel.append(dateBranchCorrectionNote());}
  const shares=showPairedDateWindowShares(view,position);if(shares)panel.append(shares);
  const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
  const elapsed=ms=>ms%60000===0?number.format(ms/60000)+' min':number.format(ms/1000)+' sec';
