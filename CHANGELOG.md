@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.284.0
+
+- Rewrite the Ten Gods authority workshop around the four exact hour inputs. Distinguish the Hour Stem from the Hour Branch’s Hidden Stems in all three languages.
+
 ## 0.283.0
 
 - Explain the Ten Gods calculation and separate seasonal conditions, chart structure, and unknown-hour cases in the three-language Library.
