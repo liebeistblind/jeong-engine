@@ -1154,6 +1154,37 @@ try{
  }
  console.log('Expanded date results: birth and period signs, repeated clock choices and invalid combinations are localized.');
 
+ {
+  const ctx=await browser.newContext({viewport:{width:320,height:800}});
+  try{
+   await ctx.addInitScript(()=>localStorage.setItem('jeong.site.locale','ko'));
+   const p=await ctx.newPage();
+   const ids=['rule-across-signs','missing-window-finish','day-window-shares','hour-window-shares','uncertain-birth-day','evening-possible-day','natal-cues','repeated-start','repeated-both','seoul-minimum'];
+   for(const id of ids){
+    await p.goto(base+'/date-selection.html?example=date-selection-'+id);
+    await settled(p,'ko');
+    const f=p.locator('#date-review-form'),r=p.locator('#date-review-results'),submit=f.locator('button[type=submit]');
+    assert.equal(await submit.isEnabled(),true,id);
+    await submit.click();
+    assert.ok((await r.innerText()).trim(),id);
+    await r.locator('details').evaluateAll(nodes=>nodes.forEach(e=>{e.open=true;}));
+    const pair=r.locator('#paired-date-rules');
+    if(await pair.isVisible()){
+     const options=await pair.locator('[name=pairDateFirst] option').evaluateAll(nodes=>nodes.map(e=>e.value).filter(Boolean));
+     if(options.length>1){
+      await pair.locator('[name=pairDateFirst]').selectOption(options[0]);await pair.locator('[name=pairDateSecond]').selectOption(options[1]);
+      await pair.locator('button[type=submit]').click();
+      await r.locator('details').evaluateAll(nodes=>nodes.forEach(e=>{e.open=true;}));
+     }
+    }
+    const text=await r.innerText();
+    assert.doesNotMatch(text,/Korean symbolic pair|No match at the selected birth position|First window|Second window|same birth hour support both dates|can match either date|can match only the (?:first|second) date|Try this Hour branch|Try two windows with an unknown birth hour|Solar year:|Same sign pair on both dates|Evidence on the (?:first|second) date|minutes (?:until|after) the selected|not before the selected finish|the minimum of [\d.]+ elapsed minutes|see how elapsed time changes a shortlist/iu,id);
+   }
+  }finally{await ctx.close();}
+ }
+ console.log('All ten Date Selection presets: Korean expanded results and available two-date comparisons rechecked.');
+
+
 
  for(const width of [501,560,561,768])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:640}});

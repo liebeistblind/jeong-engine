@@ -8798,7 +8798,8 @@ function renderDateWindowLocalCutovers(section,zone){
     line.dataset.occupiedWindowCutoverSide=side;
     const matches=evidence.flatMap(axis=>axis.matches??[]);
     if(!matches.length)line.append(evidence.some(axis=>['unknown','ambiguous'].includes(axis.status))?
-     'Birth position not fully confirmed.':'No match at the selected birth position.');
+     dateResultText('span','Birth position not fully confirmed.','원국의 해당 자리가 확정되지 않았습니다.','命式の該当位置は確定していません。'):
+     dateResultText('span','No match at the selected birth position.','선택한 원국 자리에는 해당 관계가 없습니다.','指定した命式の位置には該当する関係がありません。'));
     else for(const [i,match] of matches.entries()){
      if(i)line.append('; ');
      const label=node('a',match.label,'theory-link');label.href='natal-interactions.html#'+match.id;line.append(label);
@@ -8890,6 +8891,14 @@ function dateEndpointEvidence(window,zone){
  return view;
 }
 
+function dateResultText(tag,en,ko,ja,cls){
+ return dateWindowText(tag,l=>({en,ko,ja})[l],cls);
+}
+function dateResultPillar(value,l){
+ if(!value)return l==='en'?'Not available':l==='ko'?'확인할 수 없음':'確認できません';
+ const [stem,branch]=value.split(' ');
+ return l==='en'?value:branchOverlapGlyph(stem,l,false)+branchOverlapGlyph(branch,l,true);
+}
 function candidateSignTrace(kind,row){
  const group=node('div',null,'date-review-axis');
  const copy={
@@ -8909,7 +8918,7 @@ function candidateSignTrace(kind,row){
  const matches=node('ul');
  for(const {id,label,category} of row.matches){
   const link=node('a',label,'theory-link');link.href='natal-interactions.html#'+id;
-  const li=node('li');li.append(link,category==='symbolic-marker'?' (Korean symbolic pair)':'');
+  const li=node('li');li.append(link);if(category==='symbolic-marker')li.append(' ',dateResultText('span','(Korean symbolic pair)','(신살 관계)','（神殺の関係）'));
   matches.append(li);
  }
  group.append(matches);
@@ -8937,9 +8946,10 @@ function datePlanSummary(r){
   const line=node('p');line.append(example);wrap.append(line);
  }
  if(r.plan.minimumMinutes!==null){
-  const threshold=node('p','Minimum for this plan: '+r.plan.minimumMinutes+' elapsed minutes.','marker-lens');
+  const n=r.plan.minimumMinutes;
+  const threshold=dateResultText('p','Minimum for this plan: '+n+' elapsed minutes.','필요한 최소 경과 시간: '+n+'분.','必要な最短経過時間：'+n+'分。','marker-lens');
   threshold.dataset.dateMinimumDuration=String(r.plan.minimumMinutes);
-  const example=node('a','See how elapsed time changes a shortlist','theory-link');
+  const example=dateResultText('a','See how elapsed time changes a shortlist','경과 시간이 후보 목록에 미치는 영향 보기','経過時間によって候補が変わる例を見る','theory-link');
   example.href='date-review-guide.html#minimum-duration';
   threshold.append(' ',example);wrap.append(threshold);
  }
@@ -9062,9 +9072,17 @@ function dateFitTrace(row){
   const choicesList=node('ul');
   for(const choice of choices){
    const item=node('li');item.append(node('span',(choice.occurrence==='earlier'?'Earlier':'Later')+': '+dateClockLabel(choice)));
-   if(choice.startsBeforeFinish===false)item.append(endpoint==='start'?' — not before the selected finish':' — not after the selected start');
-   else if(choice.elapsedMinutes!=null)item.append(' — '+choice.elapsedMinutes+
-    (endpoint==='start'?' minutes until the selected finish':' minutes after the selected start'));
+   if(choice.startsBeforeFinish===false)item.append(dateWindowText('span',l=>({
+    en:endpoint==='start'?' · not before the selected finish':' · not after the selected start',
+    ko:endpoint==='start'?' · 선택한 종료 시각보다 앞서지 않음':' · 선택한 시작 시각보다 늦지 않음',
+    ja:endpoint==='start'?' · 選択した終了時刻より前ではありません':' · 選択した開始時刻より後ではありません',
+   })[l]));
+   else if(choice.elapsedMinutes!=null){
+    const n=choice.elapsedMinutes;
+    item.append(dateResultText('span',' · '+n+(endpoint==='start'?' minutes until the selected finish':' minutes after the selected start'),
+     ' · '+(endpoint==='start'?'선택한 종료까지 ':'선택한 시작부터 ')+n+'분',
+     ' · '+(endpoint==='start'?'選択した終了まで':'選択した開始から')+n+'分'));
+   }
    choicesList.append(item);
   }
   repeats.append(choicesList,node('p','Choose one in the time options. This clock preview does not check all scheduling constraints.'));
@@ -9101,7 +9119,10 @@ function dateFitTrace(row){
     return 'Start: '+a+'; finish: '+b+'. '+(elapsedMinutes===null?'No window: the finish does not follow the start.':'Elapsed: '+elapsedMinutes+' minutes.');
    }));
    if(durationCheck){
-    const threshold=node('p',(durationCheck.status==='meets-minimum'?'Meets':'Below')+' the minimum of '+durationCheck.requiredMinutes+' elapsed minutes.','marker-lens');
+    const meets=durationCheck.status==='meets-minimum',n=durationCheck.requiredMinutes;
+    const threshold=dateResultText('p',(meets?'Meets':'Below')+' the minimum of '+n+' elapsed minutes.',
+     '최소 '+n+'분 조건'+(meets?'을 충족합니다.':'에 못 미칩니다.'),
+     '最短'+n+'分の条件を'+(meets?'満たします。':'満たしません。'),'marker-lens');
     threshold.dataset.datePairDurationCheck=durationCheck.status;
     item.append(threshold);
    }
@@ -9254,8 +9275,8 @@ function dateSajuReading(value,clock){
  for(const [key,label] of [['month','Solar month'],['year','Solar year']]){
   const row=value[key],context=node('section');
   context.dataset.dateSolarContext=key;
-  context.append(node('h5',label+': '+(row?.pillar.pillar??'Not available')),
-   row?dateSajuRoleList(row):node('p','Outside the supported solar-cycle range.','marker-lens'));
+  context.append(dateWindowText('h5',l=>(l==='en'?label:l==='ko'?(key==='month'?'월운':'세운'):(key==='month'?'月運':'年運'))+': '+dateResultPillar(row?.pillar.pillar,l)),
+   row?dateSajuRoleList(row):dateResultText('p','Outside the supported solar-cycle range.','지원하는 절기 범위 밖입니다.','対応する節気の範囲外です。','marker-lens'));
   dates.append(context);
  }
  box.append(dates);return box;
@@ -9321,7 +9342,7 @@ function showPairedOccupiedDays(view,zone){
   hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  for(const [side,label] of [['first','First window'],['second','Second window']]){
   const {status,sequence}=view[side];
-  details.append(node('h5',label));
+  details.append(dateResultText('h5',label,side==='first'?'첫 번째 시간대':'두 번째 시간대',side==='first'?'一つ目の時間帯':'二つ目の時間帯'));
   if(status!=='checked'){
    const reason={'not-checked':'No completed start and finish were checked.',
     'clock-unresolved':'The finish clock is unresolved.','outside-plan':'No evidence for the excluded date.'}[status];
@@ -9344,29 +9365,47 @@ function showPossibleDateBirthBranches(view,position){
  const day=position==='day',label=day?'Day':'Hour';
  if(!view||(!day&&(view.status!=='conditional'||!view.rules.length)))return null;
  const panel=node('details',null,'tg-trace');panel.dataset['possibleDate'+label+'Branches']='';
- panel.append(node('summary',day?'Would the same birth Day branch support both dates?':'Would the same birth hour support both dates?'));
+ panel.append(dateResultText('summary',day?'Would the same birth Day branch support both dates?':'Would the same birth hour support both dates?',
+  day?'같은 일지 후보에서 두 날짜 모두 해당할까요?':'같은 시지 후보에서 두 날짜 모두 해당할까요?',
+  day?'同じ日支の候補で両日とも該当しますか？':'同じ時支の候補で両日とも該当しますか？'));
  if(view.status!=='conditional'){
-  panel.append(node('p','The natal Day branch is unresolved and the possible branches could not be checked for these dates.','marker-lens'));
+  panel.append(dateResultText('p','The natal Day branch is unresolved and the possible branches could not be checked for these dates.',
+   '일지가 확정되지 않아 두 날짜의 관계를 대조하지 못했습니다.',
+   '日支が確定していないため、両日の関係を照合できませんでした。','marker-lens'));
   return panel;
  }
- panel.append(node('p',day?'The birth time and chosen day boundary leave more than one possible natal Day branch. This checks the Ilun branch at each chosen clock against those branches. It does not pick a birth time or rank either date.':
-  'The birth hour is unknown. This checks the Day branch at each chosen clock against possible birth Hour branches. It does not pick a birth time or rank either date.','marker-lens'),
-  node('p','First date Ilun: '+view.firstIlun+'; second date Ilun: '+view.secondIlun+'.','marker-lens'));
- if(!view.rules.length)panel.append(node('p','None of the checked structural branch rules matched either date.','marker-lens'));
- const labels={['shared-'+position+'-branch']:'Some possible '+label+' branches support this rule on both dates.',
-  ['different-'+position+'-branches']:'The rule can match either date, but not both with the same '+label+' branch.',
-  'possible-first-only':'The rule can match only the first date under the checked '+label+' branches.',
-  'possible-second-only':'The rule can match only the second date under the checked '+label+' branches.'};
+ panel.append(dateResultText('p',day?'The birth time and chosen day boundary leave more than one possible natal Day branch. This checks the Ilun branch at each chosen clock against those branches. It does not pick a birth time or rank either date.':
+  'The birth hour is unknown. This checks the Day branch at each chosen clock against possible birth Hour branches. It does not pick a birth time or rank either date.',
+  '출생 시각과 날짜 전환 기준이 남긴 '+(day?'일지':'시지')+' 후보를 각 날짜의 지지와 대조합니다. 출생 시각을 추정하거나 날짜에 순위를 매기지 않습니다.',
+  '出生時刻と日の切り替え規則から考えられる'+(day?'日支':'時支')+'を、各日付の地支と照らし合わせます。出生時刻の推定や日付の順位付けは行いません。','marker-lens'),
+  dateResultText('p','First date Ilun: '+view.firstIlun+'; second date Ilun: '+view.secondIlun+'.',
+   '첫 날짜 일운: '+dateResultPillar(view.firstIlun,'ko')+' / 둘째 날짜 일운: '+dateResultPillar(view.secondIlun,'ko'),
+   '一つ目の日運：'+dateResultPillar(view.firstIlun,'ja')+'／二つ目の日運：'+dateResultPillar(view.secondIlun,'ja'),'marker-lens'));
+ if(!view.rules.length)panel.append(dateResultText('p','None of the checked structural branch rules matched either date.',
+  '두 날짜 모두 확인한 지지 관계에 해당하지 않습니다.','両日とも確認した地支の関係に該当しません。','marker-lens'));
+ const labels={
+  ['shared-'+position+'-branch']:['Some possible '+label+' branches support this rule on both dates.','같은 후보 지지에서 두 날짜 모두 이 관계가 성립할 수 있습니다.','同じ地支の候補で両日ともこの関係が成立する場合があります。'],
+  ['different-'+position+'-branches']:['The rule can match either date, but not both with the same '+label+' branch.','두 날짜 모두에서 성립할 수 있지만, 같은 후보 지지가 두 날짜에 모두 해당하지는 않습니다.','どちらの日付でも成立する場合がありますが、同じ地支では両日に成立しません。'],
+  'possible-first-only':['The rule can match only the first date under the checked '+label+' branches.','확인한 후보 중 첫 번째 날짜에만 해당하는 경우가 있습니다.','確認した候補では一つ目の日付でのみ該当する場合があります。'],
+  'possible-second-only':['The rule can match only the second date under the checked '+label+' branches.','확인한 후보 중 두 번째 날짜에만 해당하는 경우가 있습니다.','確認した候補では二つ目の日付でのみ該当する場合があります。'],
+ };
  const list=node('ul');
  for(const row of view.rules){
   const item=node('li');item.dataset['possibleDate'+label+'Rule']=row.id;item.dataset['possibleDate'+label+'Status']=row.status;
-  const theory=node('a',row.label,'theory-link');theory.href='natal-interactions.html#'+row.id;
-  item.append(theory,node('p',labels[row.status],'marker-lens'),
-   node('p','First date: '+(row.first.join(', ')||'none')+'; second date: '+(row.second.join(', ')||'none')+
-    (row.shared.length?'; shared: '+row.shared.join(', '):'')+'.','marker-lens'));
+  const theory=dateWindowText('a',l=>l==='en'?row.label:(branchOverlapRules[row.label]?.[l==='ko'?0:1]??row.label),'theory-link');
+  theory.href='natal-interactions.html#'+row.id;
+  const phrasing=labels[row.status];
+  if(phrasing)item.append(theory,dateResultText('p',phrasing[0],phrasing[1],phrasing[2],'marker-lens'));
+  else item.append(theory);
+  item.append(dateWindowText('p',l=>{
+   const names=l==='en'?['First date','second date','shared','none']:l==='ko'?['첫 날짜','둘째 날짜','공통','없음']:['一つ目の日付','二つ目の日付','共通','なし'];
+   const sign=xs=>xs.map(x=>branchOverlapGlyph(x,l,true)).join(', ')||names[3];
+   return names[0]+': '+sign(row.first)+'; '+names[1]+': '+sign(row.second)+(row.shared.length?'; '+names[2]+': '+sign(row.shared):'')+'.';
+  },'marker-lens'));
   list.append(item);
  }
- const guide=node('a',day?'Try this Day branch comparison':'Try this Hour branch comparison','theory-link');
+ const guide=dateResultText('a',day?'Try this Day branch comparison':'Try this Hour branch comparison',
+  day?'일지 후보 비교 예시 보기':'시지 후보 비교 예시 보기',day?'日支の候補を比べる例を見る':'時支の候補を比べる例を見る','theory-link');
  guide.href='date-review-guide.html#'+(day?'date-comparison-uncertain-birth-day':'date-comparison-unknown-hour');
  if(list.childElementCount)panel.append(list);
  panel.append(guide);return panel;
@@ -9477,7 +9516,19 @@ function showPossibleBranchWindowEvidence(view, position){
    'depends-on-possible-branch':'Which window is longer depends on the possible birth '+label+' branch.',
   };
   for(const row of view.pairedComparisons){
-   const item=node('li',row.label+': '+descriptions[row.status]);
+   const statusCopy={
+    'first-always-longer':['모든 후보에서 첫 번째 시간대가 더 깁니다.','どの候補でも一つ目の時間帯の方が長くなります。'],
+    'second-always-longer':['모든 후보에서 두 번째 시간대가 더 깁니다.','どの候補でも二つ目の時間帯の方が長くなります。'],
+    'always-equal':['모든 후보에서 두 시간대의 확인 시간이 같습니다.','どの候補でも両方の該当時間は同じです。'],
+    'first-longer-or-equal':['첫 번째 시간대가 더 짧아지는 경우는 없습니다. 같을 수는 있습니다.','一つ目の時間帯の方が短くなることはありません。同じになる場合はあります。'],
+    'second-longer-or-equal':['두 번째 시간대가 더 짧아지는 경우는 없습니다. 같을 수는 있습니다.','二つ目の時間帯の方が短くなることはありません。同じになる場合はあります。'],
+    'depends-on-possible-branch':['어느 시간대가 더 긴지는 원국 지지 후보에 따라 달라집니다.','どちらの時間帯が長いかは命式の地支候補によります。'],
+   };
+   const item=node('li');item.append(dateWindowText('span',l=>{
+    if(l==='en')return row.label+': '+descriptions[row.status];
+    const i=l==='ko'?0:1,rule=branchOverlapRules[row.label]?.[i]??row.label;
+    return rule+': '+(statusCopy[row.status]?.[i]??descriptions[row.status]);
+   }));
    item.dataset.pairedRule=row.id;item.dataset.pairedOrder=row.status;
    if(row.branchCases?.length){
     const cases=node('ul');
@@ -9533,7 +9584,9 @@ function showPossibleBranchWindowEvidence(view, position){
   panel.append(group);
  }
  const link=partial?dateWindowText('a',(_,copy)=>copy.partialGuide,'theory-link'):
-  node('a',position==='hour'?'Try two windows with an unknown birth hour':'Try an evening window with two possible birth branches','theory-link');
+  dateResultText('a',position==='hour'?'Try two windows with an unknown birth hour':'Try an evening window with two possible birth branches',
+   position==='hour'?'시지가 미확정인 명식의 두 시간대 예시':'두 지지가 가능한 저녁 시간대 예시',
+   position==='hour'?'時支が未確定の命式で二つの時間帯を比べる例':'地支の候補が二つある夜の時間帯の例','theory-link');
  link.href=partial?'date-review-guide.html#one-unresolved-booking-window':'date-review-guide.html#possible-birth-'+position+'-window';
  panel.append(link);
  return panel;
@@ -9891,7 +9944,14 @@ function showPairedDateRules(review){
       const buckets=[['shared','Same sign pair on both dates'],['firstOnly','Evidence on the first date'],['secondOnly','Evidence on the second date']];
       const list=node('ul');
       for(const [bucket,caption] of buckets)for(const row of trace[bucket]){
-       const item=node('li',caption+': '+row.natal+' with '+row.observed+'; ');item.dataset.datePairRelation=bucket;
+       const item=node('li');item.dataset.datePairRelation=bucket;
+       item.append(dateWindowText('span',l=>{
+        if(l==='en')return caption+': '+row.natal+' with '+row.observed+'; ';
+        const label=({ko:{shared:'두 날짜에서 같은 관계',firstOnly:'첫 번째 날짜의 근거',secondOnly:'두 번째 날짜의 근거'},
+         ja:{shared:'両日で同じ関係',firstOnly:'一つ目の日付の根拠',secondOnly:'二つ目の日付の根拠'}})[l][bucket];
+        const sign=s=>branchOverlapGlyph(s,l,axis==='branch');
+        return label+': '+sign(row.natal)+' / '+sign(row.observed)+' · ';
+       }));
        const cite=node('a',row.label,'theory-link');cite.href='natal-interactions.html#'+row.id;item.append(cite);list.append(item);
       }
       for(const row of trace.sameRuleDifferentSign){
