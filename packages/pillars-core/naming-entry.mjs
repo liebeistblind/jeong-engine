@@ -348,7 +348,23 @@ const meaningExampleCopy={
  ja:['意味の例を選択','成長や新たな始まり（木）','温かさや表現（火）','安定や確かな土台（土）','明確さや緻密さ（金）','柔軟さや奥深さ（水）'],
 };
 const activeNamingLanguage=()=>relationshipScaleLocale(document.documentElement.lang);
+const namingFieldHint={
+ name:{en:'Name as written',ko:'이름 표기 입력',ja:'表記どおりに入力'},
+ meaning:{en:'e.g. growing, sheltering',ko:'예: 성장, 보금자리',ja:'例：成長、安らげる場所'},
+};
+function namingFirstSoundCaption(index,lang){
+ if(lang==='ko')return index===1?'첫소리':index+'번째 음절의 첫소리';
+ if(lang==='ja')return index===1?'最初の音':'第'+index+'音節の最初の音';
+ return index===1?'First sound':'First sound of syllable '+index;
+}
+function renderNamingSyllable(row,lang){
+ const caption=namingFirstSoundCaption(Number(row.dataset.namingSyllable),lang);
+ row.querySelector('span').textContent=caption;
+ row.querySelector('select').setAttribute('aria-label',caption);
+}
 function renderNamingPickers(lang=activeNamingLanguage(),root=form){
+ for(const row of root.querySelectorAll('[data-naming-syllable]'))renderNamingSyllable(row,lang);
+ for(const input of root.querySelectorAll('[data-naming-field-hint]'))input.placeholder=namingFieldHint[input.dataset.namingFieldHint][lang];
  for(const group of root.querySelectorAll('optgroup[data-naming-sound-group]')){
   group.label=namingSoundGroupLabel(Number(group.dataset.namingSoundGroup),lang);
  }
@@ -396,7 +412,9 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
  const alternate=el('small','Compare a second pronunciation without changing the first sound choices.');
  alternate.id=key+'-pronunciation-comparison';
  for(const [id,text,hint] of [['name','Name','Name as written'],['sounds','First sounds in phonetic notation','m n'],['other','Other pronunciation (optional)','g m'],['meaning','Meaning or association','e.g. growing, sheltering']]){
-  const input=el('input');input.name=key+'-'+id;input.placeholder=hint;input.maxLength=80;
+  const input=el('input');input.name=key+'-'+id;
+  if(namingFieldHint[id])input.dataset.namingFieldHint=id;
+  input.placeholder=namingFieldHint[id]?.[activeNamingLanguage()]??hint;input.maxLength=80;
   const help=id==='sounds'?source:id==='other'?alternate:null;
   if(help)input.setAttribute('aria-describedby',format.id+' '+help.id);
   (id==='name'?part:id==='meaning'?meaningFields:advanced).append(label(text,input));
@@ -415,9 +433,10 @@ for(const [key,title] of [['given','Given name'],['family','family name'],['addi
    select.append(group);
   }
   renderNamingPickers(activeNamingLanguage(),select);
-  const caption=index===1?'First sound':'First sound of syllable '+index;
-  select.setAttribute('aria-label',caption);
-  rows.append(label(caption,select));
+  const row=el('label'),caption=el('span');
+  row.dataset.namingSyllable=String(index);caption.translate=false;
+  row.append(caption,select);renderNamingSyllable(row,activeNamingLanguage());
+  rows.append(row);
   showButtons();if(showFocus)select.focus();return select;
  }
  addRow();
@@ -1164,25 +1183,37 @@ fitSample.addEventListener('toggle',()=>{
  }
  fitSample.append(rows,el('p','Notice that Sam fits the Day Stem goal but also restrains the Month Branch. Meeting one goal is not a verdict on the name. A different chart or goal can change the comparison.'));
 });
+function namingContrastChartLabel(example,lang){
+ if(lang==='ko')return example.id==='march'?'명식 A: 서울에서 3월에 출생':'명식 B: 서울에서 5월에 출생';
+ if(lang==='ja')return example.id==='march'?'命式 A：ソウルで3月に出生':'命式 B：ソウルで5月に出生';
+ return example.label;
+}
 const sample=document.getElementById('naming-chart-contrast');
 sample.addEventListener('toggle',()=>{
  if(!sample.open||sample.childElementCount>1)return;
  const {name,examples}=namingChartContrast();
  const description=el('p','The declared sounds m (Earth) and n (Fire) stay the same. Only the fictional birth chart changes. Your own form is not changed.','marker-lens');
- const chooser=el('div');chooser.className='naming-sound-actions';chooser.setAttribute('role','group');chooser.setAttribute('aria-label','Fictional birth charts');
+ const chooser=el('div');chooser.className='naming-sound-actions';chooser.setAttribute('role','group');
+ const updateChooserLabel=()=>chooser.setAttribute('aria-label',({en:'Fictional birth charts',ko:'비교용 가상 명식',ja:'比較用の架空の命式'})[activeNamingLanguage()]);
+ updateChooserLabel();document.addEventListener('jeong:site-language',updateChooserLabel);
  const sampleResult=el('div');sampleResult.className='hidden-card';sampleResult.setAttribute('aria-live','polite');
  const buttons=examples.map(example=>{
-  const button=action(example.label);chooser.append(button);
+  const button=localizedNamingNote('button',lang=>namingContrastChartLabel(example,lang));button.type='button';chooser.append(button);
   button.addEventListener('click',()=>show(example));
   return button;
  });
  function show(example){
   buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(examples[i]===example)));
   const {view,birth}=example;
-  const title=el('h4',name+' with '+example.label);
-  const confirmed=el('p',birth.birthDate+' at '+birth.birthTime+' in '+birth.zone+
-   ' · Day Stem '+view.dayStem.stem+' ('+view.dayStem.phase+')'+
-   ' · Month Branch '+view.monthBranch.branch+' ('+view.monthBranch.phase+').','marker-lens');
+  const title=localizedNamingNote('h4',lang=>lang==='en'?name+' with '+example.label:name+' · '+namingContrastChartLabel(example,lang));
+  const confirmed=localizedNamingNote('p',lang=>{
+   const day=namingSignToken(view.dayStem.stem,lang,'stem'),month=namingSignToken(view.monthBranch.branch,lang,'branch');
+   const dayPhase=localNamingPhase(view.dayStem.phase,lang),monthPhase=localNamingPhase(view.monthBranch.phase,lang);
+   const when=birth.birthDate+' '+birth.birthTime+' ('+birth.zone+')';
+   return lang==='ko'?when+' · 일간 '+day+'('+dayPhase+') · 월지 '+month+'('+monthPhase+')':
+    lang==='ja'?when+' · 日干 '+day+'（'+dayPhase+'） · 月支 '+month+'（'+monthPhase+'）':
+    when+' · Day Stem '+day+' ('+dayPhase+') · Month Branch '+month+' ('+monthPhase+').';
+  },'marker-lens');
   const list=el('ul');
   for(const row of view.sounds){
    const item=el('li');item.dataset.namingContrastPhase=row.phase;

@@ -51,12 +51,26 @@ function node(tag, text, cls){
  if(cls)el.className=cls;
  return el;
 }
+const nativeAriaLabels=new WeakMap();
+document.addEventListener('jeong:site-language',()=>{
+ for(const element of document.querySelectorAll('[data-native-aria-label]'))nativeAriaLabels.get(element)?.();
+});
+function localizedAriaLabel(element,write){
+ const paint=()=>element.setAttribute('aria-label',write(relationshipScaleLocale(document.documentElement.lang)));
+ element.dataset.nativeAriaLabel='';
+ nativeAriaLabels.set(element,paint);paint();
+ return element;
+}
 function dayCycleLink(stem,branch){
  const reference=dayPillarReferenceFor(stem,branch);
  if(!reference)return null;
- const link=node('a','Cycle '+reference.ordinal+'/60','day-cycle-link');
+ const n=reference.ordinal;
+ const link=dateWindowText('a',l=>({en:'Cycle '+n+'/60',ko:'육십갑자 '+n+'/60',ja:'六十干支 '+n+'/60'})[l],'day-cycle-link');
  link.href='day-pillar-directory.html#'+reference.id;
- link.setAttribute('aria-label',reference.pillar+', pair '+reference.ordinal+' of 60: open its directory entry');
+ localizedAriaLabel(link,l=>{
+  const pillar=untimedPillarText(reference.pillar,l);
+  return l==='ko'?pillar+', 육십갑자 '+n+'번째 항목 보기':l==='ja'?pillar+'、六十干支の第'+n+'項目を開く':pillar+', pair '+n+' of 60: open its directory entry';
+ });
  return link;
 }
 function card(key,p){
@@ -1388,26 +1402,34 @@ function renderDaeunAlternatives(info,zone,slot){
  }
 }
 
+const daeunDirectionStudyCopy={
+ en:{compare:'Compare Forward and Reverse side by side',wait:'Natal comparisons are withheld until there is a settled month anchor in the birth chart.',natal:'Compare natal evidence at the same sequence order',order:'Sequence order ',age:'Compare at the same modeled age',ageHelp:'Enter the same age for both directions. This compares modeled ages, not birthdays or predictions.',ageLabel:'Modeled age (years) ',submit:'Compare age',invalid:'Enter a nonnegative modeled age.',at:n=>'At modeled age '+n+':',span:(a,b)=>'Starts at about '+a+'; next boundary about '+b+'.',evidence:(d,n)=>'Natal evidence for '+d+' Period '+n,before:n=>'Before the first period (starts at about '+n+').',outside:n=>'Outside the ten shown periods (coverage ends at about '+n+').',changed:'Age changed. Compare again to update both directions.',anchor:p=>'Both directions begin beside the same month pillar: '+p+'.',boundary:d=>d+' boundary',sequence:'Sequence order, not equal calendar ages.',period:'Period',inspect:n=>'Inspect evidence for period '+n,conditional:'There is no single birth-month anchor. Each condition is a separate pair of sequences.',termBefore:'Before the solar term',termAfter:'At or after the solar term',clockLead:'Selectable birth clocks: ',clockBetween:' to ',clockEnd:'. The offset identifies each actual instant.',unavailable:'No shared or conditional month anchor could be compared.',error:'The directions could not be compared.'},
+ ko:{compare:'순행과 역행 나란히 비교',wait:'원국의 월주가 확정되지 않아 원국과 대조할 수 없습니다.',natal:'같은 순서의 대운이 원국과 맺는 관계',order:'대운 순서 ',age:'같은 추정 나이로 비교',ageHelp:'같은 추정 나이에 각 방향에서 어느 대운에 해당하는지 비교합니다. 생일이나 앞으로의 일을 예측하는 기능은 아닙니다.',ageLabel:'추정 만 나이 ',submit:'나이로 비교',invalid:'0 이상의 나이를 입력하세요.',at:n=>'추정 만 '+n+'세 비교',span:(a,b)=>'약 만 '+a+'세에 시작하며, 다음 대운은 약 만 '+b+'세에 시작합니다.',evidence:(d,n)=>d+' '+n+'번째 대운과 원국의 관계',before:n=>'첫 대운이 시작되기 전입니다. (약 만 '+n+'세 시작)',outside:n=>'표시한 10개 대운의 범위를 벗어납니다. (약 만 '+n+'세까지)',changed:'나이를 바꿨습니다. 다시 비교하면 두 방향의 결과가 갱신됩니다.',anchor:p=>'순행과 역행은 모두 '+p+' 월주를 기준으로 합니다.',boundary:d=>d+' 기준 절입',sequence:'대운의 순서가 같은 항목을 보여 줍니다. 시작 나이는 서로 다릅니다.',period:'순서',inspect:n=>n+'번째 대운의 원국 대조 결과 보기',conditional:'월주가 하나로 확정되지 않습니다. 조건마다 순행과 역행을 따로 보여 줍니다.',termBefore:'절입 전',termAfter:'절입 시각부터',clockLead:'가능한 출생 시각: ',clockBetween:'부터 ',clockEnd:'까지. 표준시와의 시차를 함께 표시합니다.',unavailable:'비교할 수 있는 월주가 없습니다.',error:'대운 방향을 비교할 수 없습니다.'},
+ ja:{compare:'順行と逆行を並べて比較',wait:'命式の月柱が確定していないため、命式との照合は行いません。',natal:'同じ順番の大運と命式の関係を比較',order:'大運の順番 ',age:'同じ推定年齢で比較',ageHelp:'同じ推定年齢に当たる大運を両方向で比較します。誕生日や将来の出来事を予測するものではありません。',ageLabel:'推定満年齢 ',submit:'年齢で比較',invalid:'0歳以上の年齢を入力してください。',at:n=>'推定満'+n+'歳での比較',span:(a,b)=>'満'+a+'歳頃に始まり、次の大運は満'+b+'歳頃に始まります。',evidence:(d,n)=>d+'の第'+n+'大運と命式の関係',before:n=>'最初の大運が始まる前です（満'+n+'歳頃に開始）。',outside:n=>'表示した10期の範囲外です（満'+n+'歳頃まで）。',changed:'年齢を変更しました。もう一度比較すると両方向の結果が更新されます。',anchor:p=>'順行・逆行ともに月柱の'+p+'を基準とします。',boundary:d=>d+'の基準となる節入り',sequence:'大運の順番で並べています。開始年齢は一致しません。',period:'順番',inspect:n=>'第'+n+'大運と命式の関係を開く',conditional:'一つの月柱に確定できないため、条件ごとに順行と逆行を示します。',termBefore:'節入り前',termAfter:'節入り以降',clockLead:'出生時刻の候補：',clockBetween:'から',clockEnd:'まで。標準時との時差も表示します。',unavailable:'比較できる月柱がありません。',error:'大運の方向を比較できません。'},
+};
+const daeunStudyText=(tag,read,cls)=>dateWindowText(tag,l=>read(daeunDirectionStudyCopy[l],daeunCalendarCopy[l],l),cls);
 function renderDaeunDirectionStudy(input,zone,open){
  const details=node('details',null,'calendar-trace daeun-directions-study');
- details.append(node('summary','Compare Forward and Reverse side by side'));
+ details.append(daeunStudyText('summary',t=>t.compare));
  const content=node('div',null,'daeun-direction-comparison');
  details.append(content);get('daeun-directions').append(details);
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
- const local=utc=>fmt.format(new Date(utc));
+ const timeMark=utc=>{
+  const time=dateWindowText('time',l=>calendarNoonClock(utc,zone,l));
+  time.dateTime=utc;return time;
+ };
  function directionNatalComparison(section,group){
   const ready=group.forward.periods.some(period=>period.byPillar||period.confirmedByPillar)&&
    group.reverse.periods.some(period=>period.byPillar||period.confirmedByPillar);
   if(!ready){
-   section.append(node('p','Natal comparisons are withheld until there is a settled month anchor in the birth chart.','period-coverage-note'));
+   section.append(daeunStudyText('p',t=>t.wait,'period-coverage-note'));
    return;
   }
   const review=node('details',null,'daeun-natal-direction-study');
-  review.append(node('summary','Compare natal evidence at the same sequence order'));
-  const label=node('label','Sequence order ');
+  review.append(daeunStudyText('summary',t=>t.natal));
+  const label=node('label');label.append(daeunStudyText('span',t=>t.order));
   const select=node('select');
   for(const row of group.rows){
-   const option=node('option','Period '+row.order);option.value=String(row.order);select.append(option);
+   const option=daeunCalendarText('option',t=>t.period(row.order));option.value=String(row.order);select.append(option);
   }
   label.append(select);review.append(label);
   const slot=node('div',null,'hidden-pillars');
@@ -1416,11 +1438,11 @@ function renderDaeunDirectionStudy(input,zone,open){
   function render(){
    const i=Number(select.value)-1;
    slot.replaceChildren();
-   for(const [key,title] of [['forward','Forward'],['reverse','Reverse']]){
+   for(const key of ['forward','reverse']){
     const layer=group[key],period=layer.periods[i];
     if(!period)continue;
     const card=node('section',null,'hidden-card daeun-natal-'+key);
-    card.append(node('h4',title+' · '+period.pillar.pillar));
+    card.append(daeunCalendarText('h4',(t,l)=>t[key]+' · '+untimedPillarText(period.pillar.pillar,l)));
     renderPeriodRows(layer.positionStatus?{positionStatus:layer.positionStatus,confirmedByPillar:period.confirmedByPillar}:
      {byPillar:period.byPillar},card,'period','periodSign','div');
     slot.append(card);
@@ -1439,70 +1461,70 @@ function renderDaeunDirectionStudy(input,zone,open){
  function directionAgeStudy(section,group){
   if(!Number.isFinite(group.forward.firstAgeYears)||!Number.isFinite(group.reverse.firstAgeYears))return;
   const panel=node('details',null,'calendar-trace daeun-age-study');
-  panel.append(node('summary','Compare at the same modeled age'));
-  const help=node('p','Enter the same age for both directions. This compares modeled ages, not birthdays or predictions.');
-  const label=node('label','Modeled age (years) ');
+  panel.append(daeunStudyText('summary',t=>t.age));
+  const help=daeunStudyText('p',t=>t.ageHelp);
+  const label=node('label');label.append(daeunStudyText('span',t=>t.ageLabel));
   const age=node('input'); age.type='number';age.min='0';age.step='any';age.placeholder='15';age.inputMode='decimal';
   label.append(age);
-  const action=node('button','Compare age');action.type='button';
+  const action=daeunStudyText('button',t=>t.submit);action.type='button';
   const status=node('p');status.setAttribute('role','status');
   const result=node('div',null,'hidden-pillars');
   panel.append(help,label,action,status,result);section.append(panel);
   function render(){
    const value=age.valueAsNumber;
    result.replaceChildren();
-   if(!Number.isFinite(value)||value<0){status.textContent='Enter a nonnegative modeled age.';return;}
+   if(!Number.isFinite(value)||value<0){status.replaceChildren(daeunStudyText('span',t=>t.invalid));return;}
    const evidence=daeunPeriodsAtAge(group,value);
-   status.textContent='At modeled age '+value+':';
+   status.replaceChildren(daeunStudyText('span',t=>t.at(value)));
    const format=n=>Number(n.toFixed(4)).toString();
-   for(const [key,title] of [['forward','Forward'],['reverse','Reverse']]){
+   for(const key of ['forward','reverse']){
     const row=evidence[key],card=node('section',null,'hidden-card daeun-age-'+key);
-    card.append(node('h4',title));
+    card.append(daeunCalendarText('h4',t=>t[key]));
     if(row.status==='active'){
-     card.append(node('p','Period '+row.order+' · '+row.pillar.pillar));
-     card.append(node('p','Starts at about '+format(row.startAgeYears)+'; next boundary about '+format(row.endAgeYearsExclusive)+'.'));
+     card.append(daeunCalendarText('p',(t,l)=>t.option(row.order,untimedPillarText(row.pillar.pillar,l))));
+     card.append(daeunStudyText('p',t=>t.span(format(row.startAgeYears),format(row.endAgeYearsExclusive))));
      const chosen=group[key].periods[row.order-1];
      const detail=node('details',null,'daeun-age-evidence');
-     detail.append(node('summary','Natal evidence for '+title+' Period '+row.order));
+     detail.append(daeunStudyText('summary',(t,d)=>t.evidence(d[key],row.order)));
      renderPeriodRows({byPillar:chosen.byPillar},detail,'period','periodSign','div');
      card.append(detail);
     }else if(row.status==='before-first'){
-     card.append(node('p','Before the first period (starts at about '+format(row.startAgeYears)+').'));
+     card.append(daeunStudyText('p',t=>t.before(format(row.startAgeYears))));
     }else{
-     card.append(node('p','Outside the ten shown periods (coverage ends at about '+format(row.endAgeYearsExclusive)+').'));
+     card.append(daeunStudyText('p',t=>t.outside(format(row.endAgeYearsExclusive))));
     }
     result.append(card);
    }
   }
   age.addEventListener('input',()=>{
-   if(result.childElementCount)status.textContent='Age changed. Compare again to update both directions.';
-   else status.textContent='';
+   if(result.childElementCount)status.replaceChildren(daeunStudyText('span',t=>t.changed));
+   else status.replaceChildren();
    result.replaceChildren();
   });
   age.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();render();}});
   action.addEventListener('click',render);
  }
  function showPair(section,group){
-  const summary=node('p','Both directions begin beside the same month pillar: '+group.birthMonth+'.');
+  const summary=daeunStudyText('p',(t,_,l)=>t.anchor(untimedPillarText(group.birthMonth,l)));
   section.append(summary);
   const sources=node('dl',null,'daeun-direction-terms');
-  for(const [key,title] of [['forward','Forward boundary'],['reverse','Reverse boundary']]){
+  for(const key of ['forward','reverse']){
    const meta=group[key].boundary??group[key].firstAgeRange?.boundary;
    const record=node('dd');
    if(meta){
-    const time=node('time',local(meta.utc));time.dateTime=meta.utc;
-    record.append(daeunCalendarText('span',(_,l)=>solarTermDisplayName(meta.name,l)+' · '),time);
-   }else record.textContent='Start boundary unavailable';
+    record.append(daeunCalendarText('span',(_,l)=>solarTermDisplayName(meta.name,l)+' · '),timeMark(meta.utc));
+   }else record.append(daeunCalendarText('span',t=>t.unavailable));
    const ages=daeunStartingAges(group[key]);if(ages)record.append(ages);
-   const boundaryLabel=node('dt');boundaryLabel.append(daeunTheoryValue(title,'direction'));sources.append(boundaryLabel,record);
+   const boundaryLabel=node('dt'),link=daeunStudyText('a',(t,d)=>t.boundary(d[key]),'theory-link');
+   link.href='daeun.html#direction';boundaryLabel.append(link);sources.append(boundaryLabel,record);
   }
   const table=node('table',null,'daeun-direction-table');
   let openOrder=null;
   const canInspect=group.forward.periods.some(p=>p.byPillar||p.confirmedByPillar)&&group.reverse.periods.some(p=>p.byPillar||p.confirmedByPillar);
-  table.append(node('caption','Sequence order, not equal calendar ages.'));
+  table.append(daeunStudyText('caption',t=>t.sequence));
   const header=node('tr');
-  for(const name of ['Period','Forward','Reverse']){
-   const col=node('th',name);col.scope='col';header.append(col);
+  for(const key of ['period','forward','reverse']){
+   const col=daeunStudyText('th',(t,d)=>key==='period'?t.period:d[key]);col.scope='col';header.append(col);
   }
   const thead=node('thead');thead.append(header);table.append(thead);
   const tbody=node('tbody');
@@ -1510,15 +1532,15 @@ function renderDaeunDirectionStudy(input,zone,open){
    const tr=node('tr'),label=node('th');label.scope='row';
    if(canInspect){
     const jump=node('button',String(row.order),'daeun-order-link');
-    jump.type='button';jump.setAttribute('aria-label','Inspect evidence for period '+row.order);
+    jump.type='button';localizedAriaLabel(jump,l=>daeunDirectionStudyCopy[l].inspect(row.order));
     jump.addEventListener('click',()=>openOrder?.(row.order));
     label.append(jump);
    }else label.textContent=String(row.order);
    tr.append(label);
    for(const side of [row.forward,row.reverse]){
-    const cell=node('td'), age=side.startsAtAgeYears!==null?'Estimated start age: '+side.startsAtAgeYears.toFixed(1):
-     side.startAgeRange?daeunPossibleAge(side.startAgeRange):'Start age unavailable';
-    cell.append(node('b',side.pillar.pillar),node('small',age));tr.append(cell);
+    const cell=node('td'),age=daeunCalendarText('small',t=>side.startsAtAgeYears!==null?t.start(side.startsAtAgeYears.toFixed(1)):
+     side.startAgeRange?t.range(daeunPossibleAgeRange(side.startAgeRange)):t.unavailable);
+    cell.append(daeunCalendarText('b',(_,l)=>untimedPillarText(side.pillar.pillar,l)),age);tr.append(cell);
    }
    tbody.append(tr);
   }
@@ -1534,20 +1556,18 @@ function renderDaeunDirectionStudy(input,zone,open){
    const comparison=compareDaeunDirections(input);
    if(comparison.status==='shared-anchor')showPair(content,comparison);
    else if(comparison.status==='conditional'){
-    content.append(node('p','There is no single birth-month anchor. Each condition is a separate pair of sequences.'));
+    content.append(daeunStudyText('p',t=>t.conditional));
     for(const group of comparison.conditions){
      const block=node('details',null,'hidden-card daeun-direction-condition');
-     const label=group.condition==='before'?'Before the solar term':'At or after the solar term';
-     block.append(node('summary',label+' · '+group.birthMonth));
+     block.append(daeunStudyText('summary',(t,_,l)=>t[group.condition==='before'?'termBefore':'termAfter']+' · '+untimedPillarText(group.birthMonth,l)));
      const clocks=node('p',null,'daeun-direction-clocks');
-     const first=node('time',local(group.firstClockUtc));first.dateTime=group.firstClockUtc;
-     const last=node('time',local(group.lastClockUtc));last.dateTime=group.lastClockUtc;
-     clocks.append('Selectable birth clocks: ',first,' to ',last,'. The offset identifies each actual instant.');
+     clocks.append(daeunStudyText('span',t=>t.clockLead),timeMark(group.firstClockUtc),
+      daeunStudyText('span',t=>t.clockBetween),timeMark(group.lastClockUtc),daeunStudyText('span',t=>t.clockEnd));
      block.append(clocks);
      showPair(block,group);content.append(block);
     }
-   }else content.append(node('p','No shared or conditional month anchor could be compared.'));
-  }catch(error){content.append(node('p',error.message||'The directions could not be compared.'));}
+   }else content.append(daeunStudyText('p',t=>t.unavailable));
+  }catch{content.append(daeunStudyText('p',t=>t.error));}
  };
  details.addEventListener('toggle',render);
  if(open){details.open=true;render();}

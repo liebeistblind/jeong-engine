@@ -1532,6 +1532,57 @@ try{
  }
  console.log('Naming: verified birth edits, discarded settings, invalid leap month and valid apply in three languages on mobile and desktop.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#daeun-sex').selectOption('male');await p.locator('#chart-form button[type=submit]').click();
+   const cycle=p.locator('#natal-basic-summary .day-cycle-link');
+   assert.match(await cycle.getAttribute('aria-label'),{en:/Gye Myo, pair 40 of 60/u,ko:/계묘, 육십갑자 40번째/u,ja:/癸卯、六十干支の第40項目/u}[lang]);
+   const expandDaeun=p.locator('#calendar-daeun-details > summary');
+   if(!await expandDaeun.evaluate(e=>e.parentElement.open))await expandDaeun.click();
+   const study=p.locator('.daeun-directions-study');
+   if(!await study.evaluate(e=>e.open))await study.locator(':scope > summary').click();
+   const natal=study.locator('.daeun-natal-direction-study');
+   await natal.locator(':scope > summary').click();
+   const directions={en:['Forward','Reverse'],ko:['순행','역행'],ja:['順行','逆行']}[lang];
+   assert.match(await natal.locator('.daeun-natal-forward h4').innerText(),new RegExp('^'+directions[0]+' · ','u'));
+   assert.match(await natal.locator('.daeun-natal-reverse h4').innerText(),new RegExp('^'+directions[1]+' · ','u'));
+   if(lang!=='en'){
+    assert.doesNotMatch(await natal.locator('.daeun-natal-forward h4').innerText(),/[A-Za-z]/u);
+    assert.doesNotMatch(await natal.locator('.daeun-natal-reverse h4').innerText(),/[A-Za-z]/u);
+   }
+   const age=study.locator('.daeun-age-study');
+   await age.locator(':scope > summary').click();await age.locator('button').click();
+   assert.match(await age.getByRole('status').innerText(),{en:/nonnegative/u,ko:/0 이상의 나이/u,ja:/0歳以上/u}[lang]);
+   await age.locator('input').fill('15');await age.locator('button').click();
+   assert.equal(await age.locator('.daeun-age-forward h4').innerText(),directions[0]);
+   assert.equal(await age.locator('.daeun-age-reverse h4').innerText(),directions[1]);
+
+   await p.goto(base+'/naming.html');await settled(p,lang);
+   await p.locator('#naming-practice-mode').click();await p.locator('#naming-try-example').click();
+   const second=p.locator('#naming-parts [data-naming-syllable="2"]');
+   const firstSound={en:'First sound of syllable 2',ko:'2번째 음절의 첫소리',ja:'第2音節の最初の音'}[lang];
+   assert.equal(await second.locator('span').innerText(),firstSound);
+   assert.equal(await second.locator('select').getAttribute('aria-label'),firstSound);
+   await p.locator('#naming-additional-part > summary').click();
+   assert.equal(await p.locator('[name=additional-name]').getAttribute('placeholder'),
+    {en:'Name as written',ko:'이름 표기 입력',ja:'表記どおりに入力'}[lang]);
+   assert.equal(await p.locator('[name=additional-meaning]').getAttribute('placeholder'),
+    {en:'e.g. growing, sheltering',ko:'예: 성장, 보금자리',ja:'例：成長、安らげる場所'}[lang]);
+   const contrast=p.locator('#naming-chart-contrast');
+   await contrast.locator(':scope > summary').click();
+   const months={en:['March in Seoul','May in Seoul'],ko:['서울에서 3월에 출생','서울에서 5월에 출생'],ja:['ソウルで3月に出生','ソウルで5月に出生']}[lang];
+   const buttons=contrast.locator('button');
+   assert.match(await buttons.nth(0).innerText(),new RegExp(months[0],'u'));
+   await buttons.nth(1).click();
+   assert.match(await contrast.locator('[data-naming-contrast-chart] h4').innerText(),new RegExp(months[1],'u'));
+  }finally{await ctx.close();}
+ }
+ console.log('Manse and Naming: Daeun direction and age comparison, directory descriptions, phonetic controls and fictional comparison charts stay in the selected language.');
+
 const fixtures=[
  ['calendar','calculator.html','.chart-settings-open','#chart-settings'],
  ['timing','timing.html?example=timing-observed-decade-role-contrast','.timing-settings-open','#timing-observation-settings'],
