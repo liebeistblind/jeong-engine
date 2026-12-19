@@ -1390,20 +1390,22 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
-   const p=await c.newPage();await p.goto(base+'/date-selection.html');await settled(p,lang);
-   await p.locator('#birth-date').fill('1994-03-18');
-   await p.locator('#birth-time').fill('10:10');
-   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');
-   await p.locator('#chart-form button[type=submit]').click();
+   const p=await c.newPage();
+   await p.goto(base+'/date-review-guide.html#exact-time-and-window-share');await settled(p,lang);
+   const guide=p.locator('#exact-time-and-window-share');
+   assert.match(await guide.innerText(),{en:/five elapsed hours.*four on March 10/u,ko:/첫날은 5시간.*둘째 날은 4시간/u,ja:/実時間で5時間.*4時間/u}[lang]);
+   await guide.locator('a').click();await settled(p,lang);
+   const banner=p.locator('#worked-date-example');
+   await banner.filter({hasText:{en:/two New York windows are loaded/u,ko:/뉴욕의 두 일정을 불러왔습니다/u,ja:/ニューヨークの二つの予定を読み込みました/u}[lang]}).waitFor();
+   assert.equal(await banner.locator('a').getAttribute('href'),'date-review-guide.html#exact-time-and-window-share');
+   assert.equal(await p.locator('#birth-date').inputValue(),'1994-03-18');
+   assert.equal(await p.locator('#birth-time').inputValue(),'10:10');
+   assert.equal(await p.locator('#birth-time-zone').inputValue(),'Asia/Seoul');
    const form=p.locator('#date-review-form');
-   await form.locator('[name=zone]').selectOption('America/New_York');
-   await form.locator('[name=start]').fill('2024-03-09');await form.locator('[name=end]').fill('2024-03-10');
-   await form.locator('[name=time]').fill('00:30');
-   await form.locator('.date-review-settings-open').click();
-   const timeOptions=form.locator('#date-time-options');
-   if(!await timeOptions.evaluate(e=>e.open))await timeOptions.locator(':scope > summary').click();
-   await form.locator('[name=windowEnd]').fill('05:30');await form.locator('[name=endDayOffset]').selectOption('0');
-   await form.locator('#date-review-settings .chart-settings-apply').click();
+   for(const [name,value] of [['zone','America/New_York'],['start','2024-03-09'],['end','2024-03-10'],['time','00:30'],['windowEnd','05:30'],['endDayOffset','0']]){
+    assert.equal(await form.locator('[name='+name+']').inputValue(),value);
+   }
+   await p.locator('#chart-form button[type=submit]').click();
    await form.locator('button[type=submit]').click();
    const comparison=p.locator('#paired-date-rules');
    await comparison.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});

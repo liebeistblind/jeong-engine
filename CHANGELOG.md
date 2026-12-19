@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.310.0
+
+- Add a three-language Date Selection lesson showing why a five-hour match and a four-hour match can both cover 100% of a New York booking.
+
 ## 0.309.0
 
 - In Date Selection, explain when exact match duration and the share of a booked window disagree or tie differently. Do not draw that distinction from partially checked windows.

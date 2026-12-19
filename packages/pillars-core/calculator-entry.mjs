@@ -11940,7 +11940,8 @@ if(toolView==='date-selection'){
   else{plan.start.value=example.start;plan.end.value=example.end;}
   const ruleFamilyExample=example.lesson==='occupied-rule-across-signs';
   const partialWindowExample=example.lesson==='one-unresolved-booking-window';
-  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample);
+  const exactShareExample=example.lesson==='exact-time-and-window-share';
+  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample||exactShareExample);
   if(pairedShareExample){
    plan.windowEnd.value=example.windowEnd;plan.endDayOffset.value=String(example.endDayOffset);
    plan.position.value=example.position;get('date-position-options').open=true;
@@ -11972,7 +11973,11 @@ if(toolView==='date-selection'){
    ko:'예시 명식을 불러왔습니다. 후보일은 선택한 시간대의 오늘부터 시작합니다. ',
    ja:'例の命式を読み込みました。候補日は指定したタイムゾーンの今日からです。 ',
   })[l]));
-  if(pairedShareExample)cue.append(dateWindowText('span',l=>(ruleFamilyExample?dateRuleFamilyCopy[l].ready:
+  if(exactShareExample)cue.append(dateResultText('span',
+   'The two New York windows are loaded. Add the birth chart, review the dates, and compare elapsed time and window share. ',
+   '뉴욕의 두 일정을 불러왔습니다. 명식을 추가하고 후보일을 조회한 뒤 성립 시간과 일정에서 차지하는 비율을 비교하세요. ',
+   'ニューヨークの二つの予定を読み込みました。命式を追加して候補日を確認し、成立時間とその割合を比べてください。 '));
+  else if(pairedShareExample)cue.append(dateWindowText('span',l=>(ruleFamilyExample?dateRuleFamilyCopy[l].ready:
    pairedDateWindowShareCopy[l][partialWindowExample?'partialReady':'ready'])+' '));
   const lesson=node('a','Return to the date example','theory-link');lesson.href='date-review-guide.html#'+(example.lesson??'natal-comparison');
   cue.append(lesson);dateReviewForm.prepend(cue);

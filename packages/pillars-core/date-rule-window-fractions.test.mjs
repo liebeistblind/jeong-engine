@@ -49,3 +49,14 @@ test('Duration and window share distinguish exact differences without ranking ei
  assert.equal(contrast(checked(0,60),checked(0,30)),null);
  assert.equal(contrast(a,null),null);
 });
+
+test('The daylight-saving practice supplies two exact windows with different elapsed time',async()=>{
+ const {workedDateExample}=await import('./worked-calendar-examples.mjs');
+ const key='date-selection-exact-time-and-share';
+ const {birthDate,birthTime,zone,dayRule,observationZone,start,end,time,windowEnd,endDayOffset,position}=workedDateExample('?example='+key+'&windowEnd=02%3A00');
+ assert.equal(workedDateExample('?example='+key+'&example='+key),null);
+ const run=review({birthDate,birthTime,zone,dayRule},{start,end,zone:observationZone,time,windowEnd,endDayOffset,position});
+ const row=compare(run,start,end).occupiedDateRuleDurations.rules.find(r=>r.id==='stem-clash'&&r.natal==='Gye'&&r.observed==='Jeong');
+ assert.deepEqual([row.first.elapsedMs,row.second.elapsedMs],[18000000,14400000]);
+ assert.deepEqual(row.durationShareContrast,{kind:'equal-share-different-time',elapsed:'first',share:'equal'});
+});

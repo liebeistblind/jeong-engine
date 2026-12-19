@@ -263,7 +263,12 @@ const possibleFixedHour=Object.freeze({
  birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',start:'2024-07-05',end:'2024-07-09',
  time:'12:00',position:'hour',explicitUnknownTime:true,lesson:'date-fixed-natal-branch',
 });
-const dateExamples=new Map([['date-selection-fixed-natal-branch',possibleFixedHour],['date-selection-rule-across-signs',sameRuleDifferentSigns],['date-selection-missing-window-finish',partialDayWindow],['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
+const exactTimeAndShare=Object.freeze({
+ birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ observationZone:'America/New_York',start:'2024-03-09',end:'2024-03-10',
+ time:'00:30',windowEnd:'05:30',endDayOffset:0,position:'day',lesson:'exact-time-and-window-share',
+});
+const dateExamples=new Map([['date-selection-exact-time-and-share',exactTimeAndShare],['date-selection-fixed-natal-branch',possibleFixedHour],['date-selection-rule-across-signs',sameRuleDifferentSigns],['date-selection-missing-window-finish',partialDayWindow],['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
  ['date-selection-repeated-both',dateRepeatBoth],['date-selection-seoul-minimum',dateSeoulMinimum]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */
