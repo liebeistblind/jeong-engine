@@ -445,6 +445,11 @@ function compareConcurrentWindowPeriods(first,second){
  return {first:concurrentWindowPeriods(first),second:concurrentWindowPeriods(second)};
 }
 
+/** The inputs must come from the same candidate natal branch. */
+export function dateBranchRuleBucket(first,second){
+ return first?(second?'shared':'firstOnly'):(second?'secondOnly':'neither');
+}
+
 function comparePossibleBirthBranchRules(coverage,first,second,position){
  if(!coverage)return null;
  if(coverage.status!=='conditional')return {...coverage,rules:[]};
@@ -469,13 +474,12 @@ function comparePossibleBirthBranchRules(coverage,first,second,position){
  // Fix one possible natal branch across the two clocks. This distinguishes
  // two different rule sets from independent matches that need different birth branches.
  const branchTransitions=coverage.branches.map(natalBranch=>{
-  const shared=[],firstOnly=[],secondOnly=[];
+  const buckets={shared:[],firstOnly:[],secondOnly:[]};
   for(const row of rules){
-   const first=row.first.includes(natalBranch),second=row.second.includes(natalBranch);
-   if(!first&&!second)continue;
-   (first&&second?shared:first?firstOnly:secondOnly).push({id:row.id,label:row.label});
+   const key=dateBranchRuleBucket(row.first.includes(natalBranch),row.second.includes(natalBranch));
+   if(key!=='neither')buckets[key].push({id:row.id,label:row.label});
   }
-  return {natalBranch,shared,firstOnly,secondOnly};
+  return {natalBranch,...buckets};
  });
  return {status:'conditional',firstIlun:earlier,secondIlun:later,rules,branchTransitions,...(coverage.clockBasis?{clockBasis:coverage.clockBasis}:{})};
 }
