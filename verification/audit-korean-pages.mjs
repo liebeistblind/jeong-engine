@@ -127,7 +127,7 @@ async function checkWorkedBanners(browser,routes){
     try{
      while(next<routes.length){
       const route=routes[next++];
-      const type={'calculator.html':'calendar','timing.html':'timing','relationship.html':'relationship','date-selection.html':'date'}[route.split('?')[0]];
+      const type={'calculator.html':'calendar','timing.html':'timing','relationship.html':'relationship','date-selection.html':'date','naming.html':'naming'}[route.split('?')[0]];
       if(!type)continue;
       try{
        const response=await page.goto(base+'/'+route,{timeout:30000});

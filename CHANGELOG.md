@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.298.0
+
+- Require linked Naming examples to pass the Korean and Japanese banner and return-link audit.
+
 ## 0.297.0
 
 - Add Lean and JavaScript parity checks for Date Selection’s four comparison buckets. A shared rule requires one possible natal branch that supports both dates.

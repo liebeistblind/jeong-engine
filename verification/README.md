@@ -122,3 +122,5 @@ The executable comparison checks 36 slots against the JavaScript roster. For eac
 
 In the `jeong-candidate-dates@4` profile, `partial-timing` means the selected clock can still be compared against the birth chart for Ilun, but solar year and solar month are unavailable. The start and finish still describe a 60-minute schedule, and only the day pillar can be checked at both endpoints where the solar layers are out of range. This is not a full three-layer or all-day comparison. Removing the practice birth chart must leave the same scheduling shortlist. This is reproducible behavior at a model boundary, not a claim about events on those dates.
 **Paired dates.** `PairedDateRule.lean` proves that a shared hit needs one candidate branch satisfying both checks. The JavaScript parity check evaluates all four outcomes. It verifies the rule partition, not the validity of date-selection predictions.
+
+The rendered worked-example audit includes Naming links and their localized return controls alongside the calendar, Timing, Relationship, and Date Selection.
