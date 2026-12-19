@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.236.0
+
+- Separate an unrequested decade from an unresolved one in two-date timing theme comparisons. A one-sided theme can be confirmed within the checked year, month, and day without making a claim about Daeun.
+
 ## 0.235.0
 
 - Use the selected language for exact cutover times in single- and two-date timing traces. Fractional boundaries and the instant used by the engine are preserved.

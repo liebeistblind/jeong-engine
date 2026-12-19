@@ -24,12 +24,13 @@ test('Different natal Day Stems produce different reviewed themes across the sam
  }
 });
 
-test('Missing Daeun holds absence claims even when the two short periods are fully known',()=>{
+test('An omitted decade allows absence only within the three requested periods',()=>{
  const r=compare(birth,first,second);
  assert.deepEqual(r.uncheckedHorizons,['daeun']);
  assert.equal(r.layers.daeun.slots.visible.status,'withheld');
- assert.equal(r.themes.find(x=>x.id==='shared-capacity').status,'seen-after-other-side-partial');
- assert.equal(r.themes.find(x=>x.id==='allocation').status,'seen-before-other-side-partial');
+ assert.deepEqual(r.themeCoverage,{scope:['seun','wolun','ilun'],omitted:['daeun'],unresolved:{before:[],after:[]}});
+ assert.equal(r.themes.find(x=>x.id==='shared-capacity').status,'only-after-in-scope');
+ assert.equal(r.themes.find(x=>x.id==='allocation').status,'only-before-in-scope');
  assert.ok(!r.themes.some(x=>x.status==='only-before'||x.status==='only-after'));
 });
 
@@ -51,4 +52,11 @@ test('Daily support can change at the same checked location without changing the
  const partial=compare({...birth,birthTime:''},a,b).dailyActivationChange;
  assert.deepEqual([partial.a.score,partial.b.score,partial.delta],[null,null,null]);
  assert.equal(partial.shared.checked,6);
+});
+
+test('A requested but unresolved decade still holds absence claims',()=>{
+ const r=compare({...birth,birthTime:''},first,second,opts);
+ assert.deepEqual(r.themeCoverage,{scope:['daeun','seun','wolun','ilun'],omitted:[],unresolved:{before:['daeun'],after:['daeun']}});
+ assert.equal(r.themes.find(x=>x.id==='shared-capacity').status,'seen-after-other-side-partial');
+ assert.equal(r.themes.find(x=>x.id==='allocation').status,'seen-before-other-side-partial');
 });

@@ -674,7 +674,7 @@ function analyzePreparedTimingLayers(prepared,observation){
  nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
 
-export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@3';
+export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@4';
 
 /** An edge of the modeled coverage is not a transition between two
  * observed pillars. Keep it separate and deduplicate matching endpoint reports. */
@@ -1165,7 +1165,12 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   return byTheme;
  };
  const left=mapFor('before'),right=mapFor('after');
- const checked=side=>horizons.every(level=>slotNames.every(slot=>layers[level].slots[slot][side]));
+ const omitted=horizons.filter(level=>['before','after'].every(side=>layers[level].periodCoverage[side].state==='not-selected'));
+ const scope=horizons.filter(level=>!omitted.includes(level));
+ const unresolvedFor=side=>scope.filter(level=>slotNames.some(slot=>!layers[level].slots[slot][side]));
+ const themeCoverage={scope,omitted,unresolved:{before:unresolvedFor('before'),after:unresolvedFor('after')}};
+ const absenceAt=(side,extra)=>themeCoverage.unresolved[side].length?extra:
+  side==='before'?(omitted.length?'only-after-in-scope':'only-after'):(omitted.length?'only-before-in-scope':'only-before');
  const themes=[...new Set([...left.keys(),...right.keys()])].map(id=>{
   const first=left.get(id)??[],second=right.get(id)??[];
   const key=({level,slot,roleId,dayStem,observedStem})=>[level,slot,roleId,dayStem,observedStem].join(':');
@@ -1174,8 +1179,8 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   const added=second.filter(item=>!earlier.has(key(item))&&layers[item.level].slots[item.slot].before);
   const withheld=first.some(item=>!layers[item.level].slots[item.slot].after)||second.some(item=>!layers[item.level].slots[item.slot].before);
   const status=first.length&&second.length?(removed.length||added.length?'retained-basis-changed':withheld?'retained-partial':'retained'):
-   first.length?(checked('after')?'only-before':'seen-before-other-side-partial'):
-   checked('before')?'only-after':'seen-after-other-side-partial';
+   first.length?absenceAt('after','seen-before-other-side-partial'):
+   absenceAt('before','seen-after-other-side-partial');
   return {id,label:(first[0]??second[0]).themeLabel,status,before:first,after:second,removed,added};
  });
  const daeunPathBetween=verifiedDaeunPathBetween(prepared,a,b);
@@ -1215,7 +1220,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   branchEvidence:occupiedQuestionBranchEvidence(longerQuestionPath,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
   ...longQuestionPath?.coverageMetadata,
  })):[];
- return {profile,before:a.observation,after:b.observation,layers,themes,
+ return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
   dailyActivationChange:compareDailySignals(a.dailyActivation,b.dailyActivation),lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),

@@ -478,6 +478,7 @@ try{
        const row=trace.locator('[data-personal-cutover-level=seun],[data-solar-path-level=seun]').first();
        assert.doesNotMatch(await row.innerText(),/Gye Myo|Gap Jin|Visible stem|Principal hidden|solar year|observation/iu);
        assert.match(await row.innerText(),{ko:/세운.*계묘/u,ja:/年運.*癸卯/u}[lang]);
+       if(kind==='[data-personal-timing-cutovers]')assert.match(await row.innerText(),{ko:/두 시각을 기준으로 확인한 같은 전환/u,ja:/両方の観測時刻から同じ切り替えを確認/u}[lang]);
       }
      }
     }
@@ -531,6 +532,39 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing daily comparison: equal counts with changed month-branch evidence and withheld overall score for unknown birth time verified.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2024-07-05');
+   await form.locator('.timing-settings-open').click();
+   const settings=form.locator('#timing-observation-settings');
+   await settings.locator('[name=direction]').selectOption('skip');await settings.locator('.chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const panel=p.locator('#personal-timing-comparison');await panel.locator(':scope > summary').click();
+   await panel.locator('[name=comparisonDate]').fill('2024-07-07');await panel.locator('button[type=submit]').click();
+   const gap=panel.locator('[data-solar-path-withheld=observation-time-not-entered] > span');
+   assert.equal(await gap.getAttribute('lang'),lang);
+   assert.match(await gap.innerText(),{en:/local noon/u,ko:/정오/u,ja:/正午/u}[lang]);
+   const scope=panel.locator('[data-timing-theme-scope]');
+   assert.equal(await scope.getAttribute('data-timing-theme-scope'),'seun,wolun,ilun');
+   assert.equal(await scope.getAttribute('lang'),lang);
+   const shared=panel.locator('[data-personal-timing-theme=shared-capacity]');
+   const allocation=panel.locator('[data-personal-timing-theme=allocation]');
+   assert.equal(await shared.getAttribute('data-change'),'only-after-in-scope');
+   assert.equal(await allocation.getAttribute('data-change'),'only-before-in-scope');
+   await shared.locator('summary').click();
+   assert.match(await shared.innerText(),{en:/only at the second observation/u,ko:/둘째 시각에만/u,ja:/二度目の観測時刻にだけ/u}[lang]);
+   assert.ok(await shared.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.match(await shared.locator('a').first().getAttribute('href'),/^ten-gods\.html#/u);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing theme coverage: an omitted decade allows a scoped comparison without a four-period claim.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

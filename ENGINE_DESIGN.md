@@ -51,7 +51,7 @@ The engine does not select a canned reading from a zodiac sign. It compares a sp
 | Entry point | Inspectable comparison | What remains separate |
 |---|---|---|
 | `analyzeTimingLayers` | `natalRoleContext.at` ties each observed Ten God to tested natal positions. `contextualRolePairs` joins a Ten God match and a structural rule only at the same position and corresponding sign axis. | Exact Ten God versus different Ten God in the same Five-Phase direction; selected reference Daeun versus the active decade. |
-| `comparePersonalTimingObservations` | `natalRoleChanges` records retained, added, removed, changed-kind and withheld evidence per period and natal position. | A repeated theme does not imply the same supporting roles; a withheld slot never implies disappearance. |
+| `comparePersonalTimingObservations` | `natalRoleChanges` records retained, added, removed, changed-kind and withheld evidence per period and natal position. | A repeated theme can have different supporting roles. Only-in-scope can exclude an unrequested Daeun; a requested but unresolved slot still withholds an absence claim. |
 | `compareRelationshipTimingObservations` | `cueCoverage.before` and `cueCoverage.after` record which periods carry the same signs for each chart separately. | A sign repeated at three scales is still one sign. A different sign satisfying the same rule is not an exact repeat. The natal relationship reading is unchanged. |
 | `compareReviewedDateEvidence` | `cueCoverage` names the timing scales where the same checked sign-and-rule pair is still observed across both candidates. | Office hours, travel and other scheduling constraints are evaluated separately. An excluded date or an unavailable period does not disprove a traditional match. |
 

@@ -4802,9 +4802,9 @@ function renderPersonalTimingCutovers(view,zone){
    row.append(dateWindowText('span',l=>nativeTimingLevel[l][source.level]+': '+timingBoundaryPillars(source.before.pillar,source.after.pillar,l)),
     dateWindowText('small',l=>{
      const witnesses={
-      en:{firstNext:'First change after the first observation',secondEntered:'Last change by the second observation',both:'Only change in this interval'},
-      ko:{firstNext:'첫 시각 이후 첫 전환',secondEntered:'둘째 시각까지 마지막 전환',both:'이 구간의 유일한 전환'},
-      ja:{firstNext:'最初の観測後、最初の切り替え',secondEntered:'二度目の観測までで最後の切り替え',both:'この区間で唯一の切り替え'},
+      en:{firstNext:'First change after the first observation',secondEntered:'Last change by the second observation',both:'Same change verified from both observations'},
+      ko:{firstNext:'첫 시각 이후 첫 전환',secondEntered:'둘째 시각까지 마지막 전환',both:'두 시각을 기준으로 확인한 같은 전환'},
+      ja:{firstNext:'最初の観測後、最初の切り替え',secondEntered:'二度目の観測までで最後の切り替え',both:'両方の観測時刻から同じ切り替えを確認'},
      };
      return witnesses[l][source.witnessedBy.length>1?'both':source.witnessedBy[0]];
     },'timing-cutover-witness'));changes.append(row);
@@ -4885,7 +4885,14 @@ function renderPersonalSolarPath(view,zone){
   };
   const text=explanations[view.reason];
   if(!text)return null;
-  const notice=node('p',text+' ','marker-lens');notice.dataset.solarPathWithheld=view.reason;
+  const notice=node('p',null,'marker-lens');notice.dataset.solarPathWithheld=view.reason;
+  if(view.reason==='observation-time-not-entered'){
+   notice.append(dateWindowText('span',l=>({
+    en:explanations[view.reason],
+    ko:'시각을 비워 두면 해당 날짜의 정오를 기준으로 봅니다. 두 날짜 사이에 세운이나 월운이 언제 바뀌었는지 보려면 두 시각을 모두 입력하세요.',
+    ja:'時刻が未入力の日は現地の正午を基準にします。二つの日付の間で年運と月運がいつ変わったかを確認するには、両方の時刻を入力してください。',
+   })[l]+' '));
+  }else notice.append(text+' ');
   const help=node('a','Solar timeline limits and example','theory-link');
   help.href='wolun.html#occupied-solar-months';notice.append(help);
   return notice;
@@ -5413,6 +5420,19 @@ function renderPersonalTimingComparison(birth,baseline,direction){
     'seen-before-other-side-partial':'Seen at the first observation; the later evidence is incomplete.',
     'seen-after-other-side-partial':'Seen at the later observation; the first evidence is incomplete.'};
    const themes=node('section',null,'hidden-card');themes.append(node('h4','What changed in the interpretation?'));
+   const scopedCopy={
+    en:{scope:'Daeun is not included. This comparison covers the annual, monthly, and daily periods.',before:'In the periods compared, this theme appears only at the first observation.',after:'In the periods compared, this theme appears only at the second observation.'},
+    ko:{scope:'대운은 빼고 세운·월운·일운을 비교했습니다.',before:'비교한 세 운에서는 이 주제가 첫 시각에만 나타납니다.',after:'비교한 세 운에서는 이 주제가 둘째 시각에만 나타납니다.'},
+    ja:{scope:'大運を除き、年運・月運・日運を比較しました。',before:'比較した三つの運では、このテーマは最初の観測時刻にだけ現れます。',after:'比較した三つの運では、このテーマは二度目の観測時刻にだけ現れます。'},
+   };
+   const themeLabels={
+    'shared-capacity':['역할 분담과 경계','役割分担と境界線'],output:['만들고 표현하기','制作と表現'],
+    allocation:['시간과 자원의 배분','時間と資源の配分'],constraints:['기대와 제약','期待と制約'],support:['준비와 지원','準備と支援'],
+   };
+   if(view.themeCoverage.omitted.includes('daeun')){
+    const scope=dateWindowText('p',l=>scopedCopy[l].scope,'marker-lens');
+    scope.dataset.timingThemeScope=view.themeCoverage.scope.join(',');themes.append(scope);
+   }
    if(!view.themes.length){
     themes.append(node('p','There is not enough confirmed Day Stem evidence to compare themes.','marker-lens'));
     if(!birth.birthTime){
@@ -5423,13 +5443,18 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    }
    for(const theme of view.themes){
     const detail=node('details',null,'tg-trace');detail.dataset.personalTimingTheme=theme.id;detail.dataset.change=theme.status;
-    detail.append(node('summary',theme.label),node('p',descriptions[theme.status],'marker-lens'));
+    const scopedSide=theme.status==='only-before-in-scope'?'before':theme.status==='only-after-in-scope'?'after':null;
+    detail.append(dateWindowText('summary',l=>l==='en'?theme.label:themeLabels[theme.id]?.[l==='ko'?0:1]??theme.label),
+     scopedSide?dateWindowText('p',l=>scopedCopy[l][scopedSide],'marker-lens'):node('p',descriptions[theme.status],'marker-lens'));
     for(const [side,label] of [['before','First observation'],['after','Later observation']]){
      if(!theme[side].length)continue;
-     const line=node('p',label+': ','marker-lens');const evidence=node('ul');
+     const line=dateWindowText('p',l=>({en:label,ko:side==='before'?'첫 시각':'둘째 시각',ja:side==='before'?'最初の観測':'二度目の観測'})[l]+':','marker-lens');
+     const evidence=node('ul');
      for(const item of theme[side]){
-      const row=node('li',timingLabels[item.level]+' '+(item.slot==='visible'?'visible':'principal hidden')+' '+item.observedStem+' ');
-      const link=node('a',item.role,'theory-link');link.href='ten-gods.html#'+item.roleId;row.append(link);evidence.append(row);
+      const slots={en:['visible stem','principal hidden stem'],ko:['천간','지장간 본기'],ja:['天干','蔵干の本気']};
+      const row=node('li');row.append(dateWindowText('span',l=>nativeTimingLevel[l][item.level]+' · '+slots[l][item.slot==='visible'?0:1]+' '));
+      const role={id:item.roleId,label:item.role,stem:item.observedStem};
+      const link=dateWindowText('a',l=>longSolarRoleLabel(role,l),'theory-link');link.href='ten-gods.html#'+item.roleId;row.append(link);evidence.append(row);
      }
      detail.append(line,evidence);
     }
