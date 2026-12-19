@@ -8271,13 +8271,22 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
        card.append(alternatives);
       }
       if(model.window){
-       const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:result.observation.zone,day:'numeric',month:'short',year:'numeric'});
-       const interval=node('p','Modeled span: ','marker-lens');
-       for(const [index,instant] of [model.window.startUtc,model.window.endExclusiveUtc].entries()){
-        const stamp=node('time',fmt.format(new Date(instant)));stamp.dateTime=instant;
-        if(index)interval.append(' until ');interval.append(stamp);
-       }
-       interval.append(' (end not included).');card.append(interval);
+       const interval=node('p',null,'marker-lens');
+       interval.dataset.relationshipDecadeWindow=key;
+       interval.dataset.nativeDateWindowText='';
+       const renderInterval=()=>{
+        const lang=relationshipScaleLocale(document.documentElement.lang);
+        const fmt=new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[lang],{
+         timeZone:result.observation.zone,year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+        });
+        const time=instant=>{const stamp=node('time',fmt.format(new Date(instant)));stamp.dateTime=instant;return stamp;};
+        const start=time(model.window.startUtc),end=time(model.window.endExclusiveUtc);
+        interval.lang=lang;
+        if(lang==='ko')interval.replaceChildren('계산상 적용 기간: ',start,'부터 ',end,' 직전까지.');
+        else if(lang==='ja')interval.replaceChildren('計算上の適用期間：',start,'から',end,'の直前まで。');
+        else interval.replaceChildren('Calculated period: ',start,' up to, but not including, ',end,'.');
+       };
+       dateWindowTextBindings.set(interval,renderInterval);renderInterval();card.append(interval);
       }
      }
      line.dataset.relationshipObservationPerson=key;line.dataset.match=trace.status;card.append(line);

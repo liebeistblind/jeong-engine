@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.280.0
+
+- Use whole localized sentences for modeled Daeun intervals and clarify related Timing, Relationship, and Naming results.
+
 ## 0.279.0
 
 - Rewrite the home introduction and editorial method in English, Korean and Japanese. Explain directional Ten Gods readings without treating chart combinations as one-way matches.

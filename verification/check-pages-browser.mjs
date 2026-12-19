@@ -2147,6 +2147,26 @@ try{
    }
   }finally{await c.close();}
  }
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();
+   await p.goto(base+'/relationship.html?example=relationship-staggered-decade-short');await settled(p,lang);
+   await p.locator('#relationship-form button[type=submit]').click();
+   const context=p.locator('#relationship-timing-context');
+   if(!await context.evaluate(el=>el.open))await context.locator(':scope > summary').click();
+   await context.locator(':scope > form button[type=submit]').click();
+   const window=context.locator('[data-relationship-decade-window=a]');
+   const times=await window.locator('time').evaluateAll(nodes=>nodes.map(el=>el.dateTime));
+   assert.equal(times.length,2);
+   assert.ok(Date.parse(times[0])<Date.parse(times[1]));
+   assert.deepEqual(await window.locator('time').count(),2);
+   assert.match(await window.innerText(),{en:/Calculated period: .+ up to, but not including, .+\./u,ko:/계산상 적용 기간: .+부터 .+ 직전까지\./u,ja:/計算上の適用期間：.+から.+の直前まで。/u}[lang]);
+   if(lang!=='en')assert.doesNotMatch(await window.innerText(),/until|end not included/iu);
+  }finally{await c.close();}
+ }
+ console.log('Relationship modeled Daeun interval preserves both instants and uses natural start/end order in three languages.');
  console.log('Relationship clock blockers explain unchanged results and name the affected natal positions in all three languages.');
  console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
 
