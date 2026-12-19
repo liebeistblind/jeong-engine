@@ -9018,12 +9018,25 @@ function showViewerDateClock(clock,row){
  return section;
 }
 
+const dateSajuEmphasisCopy={
+ 'shared-capacity':{ko:'역할 분담과 서로의 범위',ja:'役割分担と互いの範囲'},
+ output:{ko:'만들고 표현하기',ja:'つくることと伝えること'},
+ allocation:{ko:'시간과 자원을 어디에 쓸지',ja:'時間と資源の使い方'},
+ constraints:{ko:'기대와 제약',ja:'期待と制約'},
+ support:{ko:'준비와 지원',ja:'準備と支援'},
+};
 function dateSajuRoleList(period){
  const roleList=node('ul');roleList.dataset.dateSajuRoles='true';
  for(const item of period.emphases)for(const role of item.basis){
-  const line=node('li',(role.slot==='visible'?'Visible stem ':'Principal hidden stem ')+role.observedStem+': ');
-  const link=node('a',role.role,'theory-link');link.href='ten-gods.html#'+role.roleId;
-  line.append(link,' · '+item.label+'.');roleList.append(line);
+  const line=node('li'),visible=role.slot==='visible';
+  const stem=dateWindowText('span',l=>{
+   const sign=branchOverlapGlyph(role.observedStem,l,false);
+   return l==='ko'?(visible?'천간 ':'지장간 본기 ')+sign+': ':l==='ja'?(visible?'天干':'蔵干の本気')+' '+sign+'：':(visible?'Visible stem ':'Principal hidden stem ')+sign+': ';
+  });
+  const link=dateWindowText('a',l=>l==='en'?role.role:(branchOverlapRoles[role.role]?.[l==='ko'?0:1]??role.role),'theory-link');
+  link.href='ten-gods.html#'+role.roleId;
+  const emphasis=dateWindowText('span',l=>' · '+(dateSajuEmphasisCopy[item.id]?.[l]??item.label)+(l==='en'?'.':''));
+  line.append(stem,link,emphasis);roleList.append(line);
  }
  return roleList.childElementCount?roleList:node('p','Day Stem roles are withheld because the birth Day Stem is not confirmed.','marker-lens');
 }
@@ -9035,7 +9048,15 @@ function dateSajuReading(value,clock){
   node('p','Checked at '+clock.reference+' local time in '+clock.zone+'. The reading applies to this observation, not the entire day.','marker-lens'));
  const roleList=dateSajuRoleList(day);
  const anchor=day.emphases.flatMap(item=>item.basis).find(row=>row.dayStem)?.dayStem;
- if(anchor)box.append(node('p','Birth Day Stem: '+anchor+'. The roles below compare it with the candidate day.'));
+ if(anchor){
+  const basis=dateWindowText('p',l=>{
+   const sign=branchOverlapGlyph(anchor,l,false);
+   return l==='ko'?'원국의 일간은 '+sign+'입니다. 아래 십성은 후보일의 천간과 지장간 본기를 이 일간과 대조한 결과입니다.':
+    l==='ja'?'命式の日干は'+sign+'です。下の通変星は、候補日の天干と蔵干の本気を、この日干と照らし合わせた結果です。':
+    'Birth Day Stem: '+sign+'. The roles below compare it with the candidate day.';
+  });
+  basis.dataset.dateSajuDayStem='';box.append(basis);
+ }
  box.append(roleList);
  const overlap=showTimingCueOverlap(checks.overlap);
  if(overlap){
@@ -9062,10 +9083,22 @@ function dateSajuReading(value,clock){
   }
   grid.append(section);
  }
- box.append(grid,node('p',checks.withheld?checks.withheld+' chart checks were withheld. Neither checked lane cancels the other.':'These are traditional chart relationships, not a rating or a prediction.','marker-lens'));
+ box.append(grid,dateWindowText('p',l=>checks.withheld?({
+  en:checks.withheld+' chart checks were withheld. Neither checked lane cancels the other.',
+  ko:'정보가 부족한 '+checks.withheld+'개 항목은 판정을 보류했습니다. 서로 다른 관계가 함께 나타날 수 있습니다.',
+  ja:'情報が不足している'+checks.withheld+'項目は判定を保留しました。異なる関係が同時に現れることがあります。',
+ })[l]:({
+  en:'These are traditional chart relationships, not a rating or a prediction.',
+  ko:'명리 규칙에서 확인한 관계입니다. 날짜에 점수를 매기거나 결과를 예측하지 않습니다.',
+  ja:'命理の規則で確認した関係です。日取りの採点や結果の予測ではありません。',
+ })[l],'marker-lens'));
  const dates=node('details',null,'tg-trace');
  dates.append(node('summary','See the month and year context'));
- dates.append(node('p','These pillars set the broader timing context at the same clock. Compare each against the birth Day Stem; do not count their roles as extra votes for the day.','marker-lens'));
+ dates.append(dateWindowText('p',l=>({
+  en:'These pillars set the broader timing context at the same clock. Compare each against the birth Day Stem; do not count their roles as extra votes for the day.',
+  ko:'같은 시각의 월운과 세운을 원국 일간과 각각 대조합니다. 일운 풀이에 가산점을 더하는 항목은 아닙니다.',
+  ja:'同じ時刻の月運と年運を、命式の日干とそれぞれ照らし合わせます。日運に加点する項目ではありません。',
+ })[l],'marker-lens'));
  for(const [key,label] of [['month','Solar month'],['year','Solar year']]){
   const row=value[key],context=node('section');
   context.dataset.dateSolarContext=key;

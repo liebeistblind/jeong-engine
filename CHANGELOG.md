@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.261.0
+
+- Localize the birth Day Stem, Ten God explanations, and reading limits in personal date results, including expanded month and year context.
+
 ## 0.260.0
 
 - Keep the current Timing and personal date-selection results when birth settings are confirmed without changes. Applying different settings still recalculates the chart.

@@ -1000,6 +1000,40 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Date-pair simulator: active results stay in place during edits and distinguish the same rule on different signs.');
+ for (const width of [320,1280]) for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:880}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage(),facts=[];
+   for(const birthDate of ['1994-03-18','1994-03-19']){
+    await p.goto(base+'/date-selection.html');await settled(p,lang);
+    const selector=p.locator('#date-review-form'),birth=p.locator('#chart-form'),submit=selector.locator('button[type=submit]');
+    assert.equal(await submit.isEnabled(),false);
+    await birth.locator('#birth-date').fill(birthDate);await birth.locator('#birth-time').fill('10:10');await birth.locator('button[type=submit]').click();
+    assert.equal(await p.locator('#date-chart-mode').getAttribute('data-date-basis'),'ready');
+    await selector.locator('[name=start]').fill('2024-07-01');await selector.locator('[name=end]').fill('2024-07-03');await submit.click();
+    const row=p.locator('[data-date-review="2024-07-01"]'),reading=row.locator('[data-date-saju-reading]');
+    await reading.waitFor({state:'visible'});
+    const basis=reading.locator('[data-date-saju-day-stem]');
+    assert.equal(await basis.getAttribute('lang'),lang);
+    const open=reading.locator('details:has(> [data-date-solar-context])');
+    await open.locator(':scope > summary').click();
+    assert.equal(await open.locator('[data-date-solar-context]').count(),2);
+    const body=await reading.innerText();
+    if(lang!=='en')assert.doesNotMatch(body,/Birth Day Stem|Visible stem|Principal hidden stem|Choices about time|Making and communicating|not a rating|These pillars set|Outside the supported|Solar month|Solar year|See the other|Not available/iu);
+    assert.ok(body.length>100);
+    facts.push({header:await row.locator(':scope > summary').innerText(),title:await reading.locator('h4').innerText(),anchor:await basis.innerText(),body});
+   }
+   assert.equal(facts[0].header,facts[1].header);
+   assert.equal(facts[0].title,facts[1].title);
+   assert.match(facts[0].anchor,{en:/Day Stem: Gye/u,ko:/일간은 계/u,ja:/日干は癸/u}[lang]);
+   assert.match(facts[1].anchor,{en:/Day Stem: Gap/u,ko:/일간은 갑/u,ja:/日干は甲/u}[lang]);
+   assert.notEqual(facts[0].body,facts[1].body);
+   console.log(JSON.stringify({width,lang,anchors:facts.map(x=>x.anchor),sameCandidate:facts[0].title}));
+  }finally{await ctx.close();}
+ }
+
+ console.log('Personal date results: same candidate dates reflect each birth chart in all three languages.');
  for(const width of [501,560,561,768])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:640}});
   try{
