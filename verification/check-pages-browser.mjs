@@ -2011,7 +2011,7 @@ try{
    const joint=p.locator('#naming-result [data-naming-joint-phases]');
    await joint.locator(':scope > summary').click();
    const row=joint.locator('[data-naming-joint-channel=sound] [data-naming-joint-pattern="Wood:visible,Fire:visible"]');
-   const first=row.locator('details[data-naming-joint-witness]:not([data-naming-alternate-placement])');
+   const first=row.locator('details[data-naming-joint-witness]:not([data-naming-alternate-placement],[data-naming-alternate-signs])');
    const other=row.locator('details[data-naming-alternate-placement]');
    const heading={en:'Same phase evidence, different chart positions',ko:'오행은 같지만 나타나는 자리가 다른 후보',ja:'五行は同じで、現れる位置が異なる候補'}[lang];
    assert.equal(await other.locator(':scope > summary').innerText(),heading);
@@ -2020,6 +2020,14 @@ try{
    await first.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=stem][data-position=hour][data-sign=Gap]').waitFor();
    await other.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=branch][data-position=hour][data-sign=In]').waitFor();
    assert.equal(await other.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=stem]').count(),0);
+   const samePosition=row.locator('details[data-naming-alternate-signs]');
+   const signHeading={en:'Same positions, different supporting signs',ko:'같은 자리에서 근거 글자가 달라지는 후보',ja:'同じ位置で根拠となる干支が異なる候補'}[lang];
+   assert.equal(await samePosition.locator(':scope > summary').innerText(),signHeading);
+   await samePosition.locator(':scope > summary').click();
+   await samePosition.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=stem][data-position=hour][data-sign=Eul]').waitFor();
+   assert.equal(await samePosition.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=branch]').count(),0);
+   const fire=x=>x.locator('[data-naming-joint-witness-phase=Fire] [data-naming-joint-witness-slot]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.position,n.dataset.namingJointWitnessSlot,n.dataset.sign]));
+   assert.deepEqual(await fire(samePosition),await fire(first));
   }finally{await c.close();}
  }
  console.log('Naming distinguishes the Hour Stem and Hour Branch as different evidence for an unchanged possible phase pattern.');

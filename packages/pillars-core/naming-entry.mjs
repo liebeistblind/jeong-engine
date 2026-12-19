@@ -872,7 +872,7 @@ function buildJointNamingPhaseCoverage(view,alternateRows){
  const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
  const groups=[['sound',copy.sound,view.sounds],['meaning',copy.meaning,view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate',copy.alternate,alternateRows]);
- const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows,{includePlacementAlternates:true})})).filter(row=>row.view);
+ const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows,{includePlacementAlternates:true,includeSignAlternates:true})})).filter(row=>row.view);
  if(!covered.length)return null;
  const panel=details(copy.heading);panel.dataset.namingJointPhases='';panel.lang=locale;
  panel.append(el('p',copy.scope,'marker-lens'));
@@ -891,7 +891,7 @@ function buildJointNamingPhaseCoverage(view,alternateRows){
    note.dataset.noJointVisibility='';section.append(note);
   }
   const records=el('ul');
-  for(const {states,example,locations,alternatePlacement} of row.records){
+  for(const {states,example,locations,alternatePlacement,alternateSigns} of row.records){
    const item=el('li',Object.entries(states).map(([phase,status])=>fill(copy.pattern,{phase:copy[phase],status:labels[status]})).join('; '));
    item.dataset.namingJointPattern=Object.entries(states).map(([phase,state])=>phase+':'+state).join(',');
    item.append(namingWholeChartWitness(copy,fill,example,locations,locale));
@@ -902,6 +902,15 @@ function buildJointNamingPhaseCoverage(view,alternateRows){
      ja:'五行が表面に現れるか蔵干にだけ含まれるかは同じです。根拠となる位置は異なりますが、どちらも実際の出生時刻を示しません。'}[locale];
     const other=namingWholeChartWitness(copy,fill,alternatePlacement.example,alternatePlacement.locations,locale,heading);
     other.dataset.namingAlternatePlacement='';
+    other.append(el('p',note,'marker-lens'));item.append(other);
+   }
+   if(alternateSigns){
+    const heading={en:'Same positions, different supporting signs',ko:'같은 자리에서 근거 글자가 달라지는 후보',ja:'同じ位置で根拠となる干支が異なる候補'}[locale];
+    const note={en:'The same phases appear in the same positions, but at least one supporting sign differs. Neither chart identifies a birth time.',
+     ko:'같은 오행이 같은 자리에 있어도 근거가 되는 글자는 달라질 수 있습니다. 어느 쪽도 실제 출생 시각을 뜻하지 않습니다.',
+     ja:'同じ位置に同じ五行が現れても、根拠となる干支が異なる場合があります。どちらも実際の出生時刻を示すものではありません。'}[locale];
+    const other=namingWholeChartWitness(copy,fill,alternateSigns.example,alternateSigns.locations,locale,heading);
+    other.dataset.namingAlternateSigns='';
     other.append(el('p',note,'marker-lens'));item.append(other);
    }
    records.append(item);
