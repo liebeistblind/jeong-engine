@@ -10911,6 +10911,8 @@ function mountChartSettings(){
    if(changed)paintRelationshipDraft();
    return;
   }
+  // Confirming unchanged settings must not erase the dedicated reading.
+  if(timingBirth&&!changed)return;
   if(form.reportValidity())form.requestSubmit();
  });
  dialog.addEventListener('click',e=>{

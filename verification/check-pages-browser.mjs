@@ -516,6 +516,56 @@ try{
  console.log('Timing birth drafts: invalid edits retain the reading; discard preserves both dates; a valid chart replaces the previous basis.');
 
 
+
+ // Confirming an unchanged birth-settings dialog must not resubmit the chart.
+ for(const width of [320,1280])for(const lang of ['en','ko','ja'])for(const view of ['timing','date-selection']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/'+view+'.html');await settled(p,lang);
+   const timing=view==='timing',birth=p.locator('#chart-form');
+   const openBirthEdit=async()=>{
+    if(timing)return;
+    const wrap=p.locator('#date-birth-options');
+    if(!await wrap.evaluate(e=>e.open))await wrap.locator(':scope > summary').click();
+   };
+   await birth.locator('#birth-date').fill('1994-03-18');await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('button[type=submit]').click();
+   const form=p.locator(timing?'#layered-timing-form':'#date-review-form');
+   const date=form.locator(timing?'[name=date]':'[name=start]');
+   await date.fill('2024-07-01');
+   if(!timing)await form.locator('[name=end]').fill('2024-07-03');
+   await form.locator('button[type=submit]').click();
+   const result=p.locator(timing?'#layered-timing-results':'#date-review-results');
+   const compare=result.locator('#personal-timing-comparison');
+   if(timing){
+    await compare.locator(':scope > summary').click();
+    await compare.locator('[name=comparisonDate]').fill('2024-07-03');
+    await compare.locator('button[type=submit]').click();
+    assert.equal(await compare.locator('[data-timing-comparison-clock=applied]').count(),1);
+   }
+   const before=await result.innerText();assert.ok(before.length>100);
+   await openBirthEdit();
+   const trigger=birth.locator('.chart-settings-open'),settings=birth.locator('#chart-settings'),apply=settings.locator('.chart-settings-apply');
+   await trigger.click();await apply.click();await settings.waitFor({state:'hidden'});
+   assert.equal(await result.innerText(),before,view+' lost its result when unchanged birth settings were confirmed');
+   assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
+   if(timing){
+    assert.equal(await compare.locator('[name=comparisonDate]').inputValue(),'2024-07-03');
+    assert.equal(await compare.locator('[data-timing-comparison-clock=applied]').count(),1);
+   }else assert.equal(await p.locator('#date-chart-mode').getAttribute('data-date-basis'),'ready');
+   assert.equal(await date.inputValue(),'2024-07-01');
+   await trigger.click();
+   const rule=settings.locator('[name=dayRule]');
+   const chosen=(await rule.inputValue())==='late-rat'?'midnight':'late-rat';
+   await rule.selectOption(chosen);await apply.click();await settings.waitFor({state:'hidden'});
+   assert.equal(await rule.inputValue(),chosen);
+   assert.equal(await result.innerText(),'');
+   assert.equal(await date.inputValue(),'2024-07-01');
+  }finally{await ctx.close();}
+ }
+ console.log('Birth settings: unchanged confirmation keeps both results and dates; real settings still apply.');
+
  // The same computed instant must be the old period's exclusive end and
  // the new period's inclusive start; never flatten it to the whole minute.
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
