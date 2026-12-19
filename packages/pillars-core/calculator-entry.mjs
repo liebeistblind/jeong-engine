@@ -2003,17 +2003,29 @@ function renderWithheldIlunLocations(rows,witnesses){
  if(!rows?.length)return null;
  const detail=node('details',null,'tg-trace');
  detail.dataset.ilunWithheldLocations='true';
- detail.append(node('summary','See possible matches at unresolved birth positions'),
-  node('p','Each row shows what can happen at that birth position. If it lists just one outcome, every compatible birth time gives that result there. Outcomes from different rows may not occur at the same birth time. None of these results changes the confirmed score.','marker-lens'));
- const categories={neither:'No match at either','only-a':'A only','only-b':'B only','at-both':'Both A and B'};
+ const native={
+  en:{title:'See possible matches at unresolved birth positions',
+   body:'Each row shows what can happen at that birth position. If it lists just one outcome, every compatible birth time gives that result there. Outcomes from different rows may not occur at the same birth time. None of these results changes the confirmed score.',
+   neither:'No match at either','only-a':'A only','only-b':'B only','at-both':'Both A and B',guide:'See what can be known without a birth time'},
+  ko:{title:'출생 시각을 모를 때 성립할 수 있는 관계',
+   body:'각 줄은 그 자리에서 가능한 결과입니다. 결과가 하나뿐이라면 가능한 어느 출생 시각에서도 그 자리의 결과는 같습니다. 서로 다른 줄의 결과가 동시에 성립한다는 뜻은 아니며, 이미 확인한 점수에는 더하지 않습니다.',
+   neither:'두 시점 모두 해당 없음','only-a':'A만 해당','only-b':'B만 해당','at-both':'A와 B 모두 해당',guide:'출생 시각이 없는 비교 예제 보기'},
+  ja:{title:'出生時刻が不明な位置で成立し得る関係',
+   body:'各行はその位置であり得る結果を示します。結果が一つだけなら、どの出生時刻の候補でもその位置の結果は同じです。別の行の結果が同時に成り立つとは限らず、確認済みの件数には加えません。',
+   neither:'どちらも該当なし','only-a':'Aのみ','only-b':'Bのみ','at-both':'A・Bともに該当',guide:'出生時刻が不明な場合の比較例を見る'},
+ };
+ const copy=(tag,key,cls)=>dateWindowText(tag,l=>native[l][key],cls);
+ detail.append(copy('summary','title'),copy('p','body','marker-lens'));
  const list=node('ul');
  for(const {position,axis,possible} of rows){
-  const row=node('li',positionName(position)+' '+axis+': '+possible.map(key=>categories[key]).join('; ')+'.');
+  const row=node('li');
+  row.append(dateWindowText('span',l=>chartPositionName(position,l)+' '+jointCueAxis(axis,l)+(l==='ja'?'：':': ')+
+   possible.map(key=>native[l][key]).join(l==='ja'?'、':' / ')));
   row.dataset.conditionalLocation=position+'-'+axis;
   const example=conditionalIlunWitness(witnesses,position,axis);if(example)row.append(example);
   list.append(row);
  }
- const example=node('a','See what can be known without a birth time','theory-link');
+ const example=copy('a','guide','theory-link');
  example.href='ilun.html#withheld-location-outcomes';
  const exampleLine=node('p');exampleLine.append(example);detail.append(list,exampleLine);
  return detail;

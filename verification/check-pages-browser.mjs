@@ -2269,6 +2269,44 @@ try{
 
 
  console.log('Timing uses one feasible birth clock on both dates and shows the discrete possibilities −6, −3, −2, −1 without inventing a score.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('.chart-settings-open').waitFor({state:'visible'});
+   await p.locator('#birth-date').fill('1996-03-20');
+   await p.locator('#birth-time').fill('');
+   await p.locator('.chart-settings-open').click();
+   const settings=p.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('late-rat');
+   const ilunOptions=settings.locator('#ilun-options');
+   if(!await ilunOptions.evaluate(e=>e.open))await ilunOptions.locator(':scope > summary').click();
+   await settings.locator('[name=ilunDate]').fill('2024-02-01');
+   await settings.locator('[name=ilunTime]').fill('12:00');
+   await settings.locator('.chart-settings-apply').click();
+   await p.locator('#chart-form button[type=submit]').click();
+   const compare=p.locator('#ilun-layer .endpoint-study');
+   await compare.waitFor({state:'attached'});
+   await compare.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await compare.locator('[name=comparisonDate]').fill('2024-02-04');
+   await compare.locator('[name=comparisonTime]').fill('12:00');
+   await compare.locator('button[type=submit]').click();
+   const detail=compare.locator('[data-ilun-withheld-locations]');
+   const headline={en:'See possible matches at unresolved birth positions',ko:'출생 시각을 모를 때 성립할 수 있는 관계',ja:'出生時刻が不明な位置で成立し得る関係'}[lang];
+   assert.equal(await detail.locator(':scope > summary').innerText(),headline);
+   await detail.locator(':scope > summary').click();
+   const row=detail.locator('[data-conditional-location=hour-branch]');
+   assert.match(await row.locator(':scope > span').innerText(),{en:/Both A and B/u,ko:/A와 B 모두 해당/u,ja:/A・Bともに該当/u}[lang]);
+   const witness=row.locator('[data-ilun-conditional-witness=hour-branch]');
+   await witness.locator(':scope > summary').click();
+   const both=witness.locator('[data-ilun-conditional-example=at-both]');
+   assert.deepEqual(await both.locator('[data-ilun-conditional-observation=second] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['punishment-pair']);
+  }finally{await c.close();}
+ }
+ console.log('The manual Timing overlay renders conditional Ilun results and links in all three languages.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{

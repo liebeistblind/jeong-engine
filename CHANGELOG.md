@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.301.0
+
+- Render possible unresolved daily relations in the manual Timing overlay’s chosen language, including the distinction between a possible match and a confirmed count.
+
 ## 0.300.0
 
 - Explain why the same withheld Hour Branch can match both daily observations through different rules. The case links to the exact dates and birth-clock settings.
