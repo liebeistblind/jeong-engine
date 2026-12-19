@@ -814,13 +814,31 @@ try{
    assert.equal(await result.innerText(),prior);assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
    await trigger.click();await longitude.fill('126.98');await longitude.press('Enter');await dialog.waitFor({state:'hidden'});
    assert.equal(await longitude.inputValue(),'126.98');assert.ok(await result.innerText());
+   const afterSettings=await result.innerText();
+   const initialDate=await b.locator('[name=date]').inputValue(),initialLens=await b.locator('[name=lens]').inputValue();
+   const otherLens=initialLens==='friends'?'family':'friends';
+   await b.locator('[name=lens]').selectOption(otherLens);
+   const draft=b.locator('[data-relationship-draft]');await draft.waitFor();
+   assert.equal(await draft.locator('[role=status]').getAttribute('lang'),lang);
+   assert.equal(await result.innerText(),afterSettings);
+   assert.equal(await b.locator('#relationship-swap').isDisabled(),true);
+   await b.locator('[name=date]').fill('2024-11-02');
+   if(process.env.JEONG_RELATIONSHIP_PROOF&&lang==='ko'){await draft.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-draft-'+width+'.png'});}
+   await draft.locator('button').click();
+   await draft.waitFor({state:'hidden'});
+   assert.equal(await b.locator('[name=lens]').inputValue(),initialLens);
+   assert.equal(await b.locator('[name=date]').inputValue(),initialDate);
+   assert.equal(await b.locator('#relationship-swap').isDisabled(),false);
+   assert.equal(await result.innerText(),afterSettings);
    await b.locator('[name=zone]').selectOption('America/New_York');await b.locator('[name=date]').fill('2024-11-03');
    await b.locator('[name=time]').fill('01:30');await submit.click();
+   assert.equal(await result.innerText(),afterSettings);
    const fold=dialog.locator('[name=fold]');await dialog.waitFor();
    assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
    assert.match(await dialog.locator('.repeated-clock-offsets').innerText(),/UTC−04:00.*UTC−05:00/u);
    await fold.selectOption('later');await apply.click();await dialog.waitFor({state:'hidden'});
-   assert.ok(await result.innerText());assert.equal(await fold.inputValue(),'later');
+   assert.notEqual(await result.innerText(),afterSettings);assert.equal(await fold.inputValue(),'later');
+   assert.equal(await draft.isVisible(),false);
   }finally{await ctx.close();}
  }
  console.log('Relationship: verified Chart B Enter-to-Apply, longitude error and repeated birth time in three languages.');

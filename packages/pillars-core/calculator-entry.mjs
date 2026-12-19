@@ -5634,15 +5634,66 @@ document.addEventListener('jeong:site-language',event=>{
  secondaryBirthClock?.localize(birthClockLocale);
 });
 
+let comparedRelationshipFields=null,relationshipDraft=null;
+const relationshipInputState=()=>Object.fromEntries(new FormData(relationshipForm));
+function relationshipEditPending(){
+ if(!comparedRelationshipFields)return false;
+ const current=relationshipInputState();
+ return [...new Set([...Object.keys(current),...Object.keys(comparedRelationshipFields)])].some(key=>current[key]!==comparedRelationshipFields[key]);
+}
+function paintRelationshipDraft(){
+ if(toolView!=='relationship')return;
+ if(!relationshipDraft&&relationshipEditPending()){
+  relationshipDraft=node('div',null,'comparison-edit-notice');
+  relationshipDraft.dataset.relationshipDraft='';
+  const notice=dateWindowText('p',l=>({
+   en:'Changes not applied. The previous comparison is still shown.',
+   ko:'아직 적용하지 않은 변경 사항이 있습니다. 아래는 이전 궁합 결과입니다.',
+   ja:'変更はまだ反映されていません。下には前回の相性比較を表示しています。'
+  })[l]);
+  notice.setAttribute('role','status');
+  const discard=dateWindowText('button',l=>({en:'Discard edits',ko:'수정 취소',ja:'編集を取り消す'})[l]);
+  discard.type='button';
+  discard.addEventListener('click',()=>{
+   if(!comparedRelationshipFields)return;
+   const applied=comparedRelationshipFields;
+   for(const name of ['calendar','zone','date','time','dayRule','birthLongitude','lens']){
+    relationFields[name].value=applied[name]??'';
+   }
+   syncRelationshipLunar();
+   relationFields.zone.dispatchEvent(new Event('change'));
+   for(const name of ['leap','recordedBirthClock']){
+    if(relationFields[name])relationFields[name].checked=applied[name]==='on';
+   }
+   relationFields.fold.value=applied.fold??'';
+   relationshipStatus.textContent='';
+   paintRelationshipDraft();relationshipForm.querySelector('button[type=submit]').focus();
+  });
+  relationshipDraft.append(notice,discard);relationshipForm.append(relationshipDraft);
+ }
+ const pending=relationshipEditPending();
+ if(relationshipDraft)relationshipDraft.hidden=!pending;
+ const swap=get('relationship-swap');
+ if(swap)swap.disabled=pending||!(get('birth-date').value.trim()&&relationFields.date.value.trim());
+}
 function resetRelationship(){
  relationshipStatus.textContent='';
  relationshipResults.replaceChildren();
+ comparedRelationshipFields=null;
+ if(relationshipDraft)relationshipDraft.hidden=true;
 }
-relationshipForm.addEventListener('input',()=>{
+function syncRelationshipLunar(){
  const lunar=relationFields.calendar.value==='korean-lunar';
  get('relationship-lunar-options').hidden=!lunar;
  relationFields.leap.disabled=!lunar;
  if(!lunar)relationFields.leap.checked=false;
+}
+relationshipForm.addEventListener('input',()=>{
+ syncRelationshipLunar();
+ if(toolView==='relationship'&&comparedRelationshipFields){
+  relationshipStatus.textContent='';
+  paintRelationshipDraft();return;
+ }
  if(relationshipResults.childElementCount||relationshipStatus.textContent){
   resetRelationship();
   relationshipStatus.textContent='Inputs changed. Compare again to see the new result.';
@@ -8018,7 +8069,7 @@ function mountComparisonBirthSettings(){
  actions.append(cancel,apply);dialog.append(header,body,actions);
  bindSettingsSubmit(dialog,relationshipForm,apply);
  const value=e=>e.type==='checkbox'?e.checked:e.value;
- let draft=null,alert=null,invalidField=null,previousDescription=null,forced=false;
+ let draft=null,alert=null,invalidField=null,previousDescription=null,forced=false,pendingBeforeSettings=false;
  function clear(){
   alert?.remove();alert=null;
   if(!invalidField)return;
@@ -8038,7 +8089,7 @@ function mountComparisonBirthSettings(){
  }
  function show(repeat=false){
   if(!dialog.open){
-   draft=fields.map(value);forced=repeat;
+   draft=fields.map(value);forced=repeat;pendingBeforeSettings=relationshipEditPending();
    try{const {b}=relationshipBirthInput();repeatOffsetNote(relationFields.fold,b.birthTime?utcOptions(b.birthDate,b.birthTime,b.zone):null,b.zone);}
    catch{repeatOffsetNote(relationFields.fold,null,null);}
    dialog.showModal();
@@ -8066,9 +8117,10 @@ function mountComparisonBirthSettings(){
     if(issue){error(issue,issue==='repeat'?relationFields.fold:null);return;}
    }catch{error('date',null);return;}
   }
-  const refresh=forced||relationshipResults.childElementCount>0;
+  const refresh=forced||relationshipResults.childElementCount>0&&!pendingBeforeSettings;
   close(true);
   if(refresh&&relationshipForm.reportValidity())relationshipForm.requestSubmit();
+  else paintRelationshipDraft();
  });
  return {show};
 }
@@ -8090,6 +8142,8 @@ relationshipForm.addEventListener('submit',event=>{
   }
   const r=analyzeRelationship(a,b,raw.lens);
   resetRelationship();
+  if(toolView==='relationship')comparedRelationshipFields=relationshipInputState();
+  paintRelationshipDraft();
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Unconfirmed signs are withheld.';
   const dedicated=toolView==='relationship';
   const evidence=dedicated?node('details',null,'calendar-trace'):relationshipResults;
@@ -10740,7 +10794,7 @@ if(toolView==='relationship'){
   const first={calendar:get('birth-calendar'),date:get('birth-date'),time:get('birth-time'),
    leap:get('birth-lunar-leap'),zone:form.elements.zone,fold:form.elements.fold,
    dayRule:form.elements.dayRule,birthLongitude:form.elements.birthLongitude};
-  const updateSwap=()=>{swap.disabled=!(first.date.value.trim()&&relationFields.date.value.trim());};
+  const updateSwap=()=>{swap.disabled=relationshipEditPending()||!(first.date.value.trim()&&relationFields.date.value.trim());};
   for(const input of [form,relationshipForm])input.addEventListener('input',updateSwap);
   updateSwap();
   swap.addEventListener('click',()=>{

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.243.0
+
+- Keep the applied relationship comparison visible when editing the second chart or the relationship context. Discard the edits or calculate again before swapping charts.
+
 ## 0.242.0
 
 - Keep the last birth chart and name comparison visible while birth details are edited. Apply a new calculation or discard the draft without losing the previous result.
