@@ -535,3 +535,23 @@ html[lang=ja] .calendar-current-hanja{display:none}
 
 #personal-timing-comparison>.hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
 #personal-timing-comparison [data-timing-comparison-clock=applied]{grid-column:1/-1;margin-block:.2rem .45rem}
+
+/* Keep the two-date form independent of the number of optional clock controls. */
+#personal-timing-comparison .timing-comparison-controls{grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "time" "hint" "action";gap:.65rem .85rem;align-items:start;margin:.8rem 0;max-inline-size:50rem}
+#personal-timing-comparison .timing-comparison-controls:has([data-comparison-field=fold]:not([hidden])){grid-template-areas:"date" "time" "hint" "fold" "action"}
+.timing-comparison-controls [data-comparison-field=date]{grid-area:date}
+.timing-comparison-controls [data-comparison-field=time]{grid-area:time}
+.timing-comparison-controls [data-comparison-field=fold]{grid-area:fold}
+#personal-timing-comparison .timing-comparison-controls button{grid-area:action;min-block-size:44px;white-space:nowrap}
+#personal-timing-comparison .timing-comparison-hint{grid-area:hint;margin:0;font-size:.81rem}
+#personal-timing-comparison .timing-comparison-guide{margin-block:.65rem 0}
+#personal-timing-comparison>[role=status]:empty{display:none}
+@media(min-width:520px){
+ #personal-timing-comparison .timing-comparison-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"date time" "hint hint" "action action"}
+ #personal-timing-comparison .timing-comparison-controls:has([data-comparison-field=fold]:not([hidden])){grid-template-areas:"date time" "hint hint" "fold action"}
+}
+@media(min-width:720px){
+ #personal-timing-comparison .timing-comparison-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"date time action" "hint hint hint"}
+ #personal-timing-comparison .timing-comparison-controls:has([data-comparison-field=fold]:not([hidden])){grid-template-areas:"date time ." "hint hint hint" "fold fold action"}
+}
+#personal-timing-comparison>:is(summary,p):lang(ko),#personal-timing-comparison .timing-comparison-controls :lang(ko){word-break:keep-all;overflow-wrap:anywhere}

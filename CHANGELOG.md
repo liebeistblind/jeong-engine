@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.251.0
+
+- Give two-date timing a dedicated set of controls. Keep date and clock inputs aligned, disclose repeated-clock choices only when needed, and retain the last applied dates while editing. Use short, native action labels and explain the noon default beside the time field.
+
 ## 0.250.0
 
 - Do not mark an unselected period as missing structural evidence in a two-date timing comparison. Show the rule, position and sign pair in the selected language and give the comparison room to wrap without forcing narrow columns.

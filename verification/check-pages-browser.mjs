@@ -603,11 +603,29 @@ try{
    const d=panel.locator('[name=comparisonDate]'),t=panel.locator('[name=comparisonTime]'),
     fold=panel.locator('[name=comparisonFold]'),submit=panel.locator('button[type=submit]');
    assert.equal(await fold.isVisible(),false);
+   assert.equal(await submit.innerText(),{en:'Compare dates',ko:'비교하기',ja:'比較する'}[lang]);
+   assert.equal(await submit.getAttribute('lang'),lang);
+   const hint=panel.locator('#timing-comparison-clock-hint');
+   assert.equal(await t.getAttribute('aria-describedby'),await hint.getAttribute('id'));
+   assert.equal(await hint.getAttribute('lang'),lang);
+   const controlGeometry=()=>panel.locator('form').evaluate(form=>{
+    const rect=key=>form.querySelector('[data-comparison-field='+key+']').getBoundingClientRect();
+    const a=rect('date'),b=rect('time'),button=form.querySelector('button').getBoundingClientRect(),fold=rect('fold');
+    return {overflow:form.scrollWidth-form.clientWidth,dateWidth:a.width,timeWidth:b.width,
+     sameRow:a.top===b.top,buttonHeight:button.height,foldBeforeAction:fold.top<=button.top};
+   });
+   const initial=await controlGeometry();
+   assert.ok(initial.overflow<=1);
+   assert.equal(initial.sameRow,width>=520);
+   assert.ok(initial.buttonHeight>=44&&initial.buttonHeight<=54);
    const anchor=panel.locator('[data-timing-comparison-clock=first]');
    assert.equal(await anchor.getAttribute('lang'),lang);
    assert.match(await anchor.innerText(),/2024-11-01 12:00 \(UTC-04:00\) · America\/New_York/u);
    await d.fill('2024-11-03');await t.fill('01:30');
    assert.ok(await fold.isVisible());
+   const repeated=await controlGeometry();
+   assert.deepEqual([repeated.dateWidth,repeated.timeWidth],[initial.dateWidth,initial.timeWidth]);
+   assert.ok(repeated.overflow<=1&&repeated.foldBeforeAction);
    await fold.selectOption('later');await submit.click();
    const result=panel.locator('[data-later-observation-utc]');
    assert.equal(await result.getAttribute('data-later-observation-utc'),'2024-11-03T06:30:00.000Z');
@@ -620,6 +638,7 @@ try{
    assert.equal(await result.innerText(),first);
    await d.fill('2025-11-02');await t.fill('01:30');assert.equal(await fold.inputValue(),'');
    assert.equal(await result.innerText(),first);
+   assert.match(await panel.getByRole('status').innerText(),{en:/previous comparison/u,ko:/이전 비교 결과/u,ja:/前回の比較結果/u}[lang]);
    await submit.click();assert.equal(await p.evaluate(()=>document.activeElement.name),'comparisonFold');
    const offsets=panel.locator('.repeated-clock-offsets');
    assert.equal(await offsets.getAttribute('lang'),lang);

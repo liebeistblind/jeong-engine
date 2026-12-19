@@ -5358,13 +5358,13 @@ function renderPersonalTimingPeriodSummary(layers){
 
 function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
- box.append(node('summary','Compare this reading with a later date'),
-  node('p','Keep the birth chart and the time zone. Compare the active periods at each clock, not a selected reference decade.','marker-lens'));
  const labels={
-  en:{first:'First observation',applied:'Compared with',noon:'default noon'},
-  ko:{first:'첫 기준 시각',applied:'비교 시각',noon:'기본값: 정오'},
-  ja:{first:'最初の観測時刻',applied:'比較した時刻',noon:'時刻未指定のため正午'},
+  en:{title:'Compare with a later date',intro:'Both readings use the birth chart and time zone from the first reading.',first:'First reading',applied:'Compared with',noon:'local noon',lesson:'See a worked example',preset:'Example dates are ready. Choose Compare dates to see how the periods change.',date:'Later date',time:'Later time',hint:'Leave the time blank to use local noon.',run:'Compare dates',stale:'Showing the previous comparison. Select Compare dates to apply your changes.'},
+  ko:{title:'다른 날짜의 운세와 비교',intro:'같은 명식과 시간대를 기준으로 두 날짜의 운세를 비교합니다.',first:'첫 조회',applied:'비교한 시각',noon:'현지 정오',lesson:'비교 사례 보기',preset:'예시 날짜를 불러왔습니다. 비교하기를 누르면 달라진 운의 흐름을 볼 수 있습니다.',date:'비교 날짜',time:'비교 시각',hint:'시각을 비워 두면 현지 정오로 계산합니다.',run:'비교하기',stale:'이전 비교 결과입니다. 바꾼 날짜나 시각으로 보려면 비교하기를 누르세요.'},
+  ja:{title:'別の日の運勢と比較',intro:'最初の結果と同じ命式・タイムゾーンで、二つの日付の運勢を比較します。',first:'最初の結果',applied:'比較した日時',noon:'現地の正午',lesson:'比較の例を見る',preset:'例の日付が入力されています。「比較する」を押すと、運の変化を確認できます。',date:'比較する日',time:'比較する時刻',hint:'時刻を入力しない場合は、現地の正午で計算します。',run:'比較する',stale:'前回の比較結果を表示しています。変更を反映するには「比較する」を押してください。'},
  };
+ const interfaceText=(tag,key,cls)=>dateWindowText(tag,l=>labels[l][key],cls);
+ box.append(interfaceText('summary','title'),interfaceText('p','intro','marker-lens'));
  function observationReadout(key,instant,defaultNoon=false){
   const clock=dateClockLabel(civilClockAt(Date.parse(instant),baseline.zone));
   const line=dateWindowText('p',l=>labels[l][key]+': '+clock+(key==='first'?' · '+baseline.zone:'')+
@@ -5373,9 +5373,9 @@ function renderPersonalTimingComparison(birth,baseline,direction){
   return line;
  }
  box.append(observationReadout('first',baseline.utc,!baseline.time));
- const lesson=node('a','Try a worked comparison with two birth charts','theory-link');
- lesson.href='wolun.html#compare-two-observations';const guide=node('p');guide.append(lesson);box.append(guide);
- const controls=node('form',null,'endpoint-controls analysis-controls');
+ const lesson=interfaceText('a','lesson','theory-link');
+ lesson.href='wolun.html#compare-two-observations';
+ const controls=node('form',null,'endpoint-controls analysis-controls timing-comparison-controls');
  const date=node('input');date.type='date';date.required=true;date.name='comparisonDate';date.min=baseline.date;
  const time=node('input');time.type='time';time.name='comparisonTime';
  const practice=workedTimingExample(location.search);
@@ -5386,7 +5386,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
   baseline.date===practice.observationDate&&baseline.time===practice.observationTime&&
   baseline.zone===practice.observationZone&&!baseline.fold&&samePracticeDirection){
   date.value=practice.comparisonDate;time.value=practice.comparisonTime;
-  box.append(node('p','Practice dates loaded. Select Compare the two observation clocks to see the result.','marker-lens'));
+  box.append(interfaceText('p','preset','marker-lens'));
  }
  const fold=node('select');fold.name='comparisonFold';
  const copy={
@@ -5398,13 +5398,13 @@ function renderPersonalTimingComparison(birth,baseline,direction){
  for(const [value,key] of [['','ask'],['earlier','earlier'],['later','later']]){
   const option=local('option',key);option.value=value;fold.append(option);
  }
- for(const [titles,input] of [
-  [{en:'Later date',ko:'비교할 날짜',ja:'後の日付'},date],
-  [{en:'Later time (noon if blank)',ko:'비교할 시각 (기본: 정오)',ja:'後の時刻（未入力は正午）'},time],
- ]){
-  const label=node('label');label.append(dateWindowText('span',l=>titles[l]),input);controls.append(label);
+ for(const [key,input] of [['date',date],['time',time]]){
+  const label=node('label');label.dataset.comparisonField=key;
+  label.append(interfaceText('span',key),input);controls.append(label);
  }
- const foldLabel=node('label');foldLabel.append(local('span','fold'),fold);controls.append(foldLabel);
+ const hint=interfaceText('p','hint','timing-comparison-hint');
+ hint.id='timing-comparison-clock-hint';time.setAttribute('aria-describedby',hint.id);
+ const foldLabel=node('label');foldLabel.dataset.comparisonField='fold';foldLabel.append(local('span','fold'),fold);controls.append(foldLabel);
  function laterOptions(){
   let options=null;
   if(date.value)try{options=utcOptions(date.value,time.value||'12:00',baseline.zone);}catch{}
@@ -5414,17 +5414,18 @@ function renderPersonalTimingComparison(birth,baseline,direction){
   return options;
  }
  laterOptions();
- const button=node('button','Compare the two observation clocks');button.type='submit';controls.append(button);
+ const button=interfaceText('button','run');button.type='submit';controls.append(button,hint);
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');
- box.append(controls,status,results);
+ const guide=node('p',null,'timing-comparison-guide');guide.append(lesson);
+ box.append(controls,status,results,guide);
  function statusWith(message){
   status.replaceChildren(message);
-  if(results.childElementCount)status.append(' ',timingSettingsText('span','stale'));
+  if(results.childElementCount)status.append(' ',interfaceText('span','stale'));
  }
  controls.addEventListener('input',event=>{
   if(event.target===date||event.target===time){fold.value='';laterOptions();}
-  status.replaceChildren(...(results.childElementCount?[timingSettingsText('span','stale')]:[]));
+  status.replaceChildren(...(results.childElementCount?[interfaceText('span','stale')]:[]));
  });
  controls.addEventListener('submit',event=>{
   event.preventDefault();
