@@ -6400,8 +6400,25 @@ function relationshipClockBlocker(tag,blockers,context,className){
  return row;
 }
 
+const jointCueTraceCopy={
+ en:{counts:({warmth:w,adjustment:a,both:b})=>w+' warmth / '+a+' adjustment ('+b+' counted in both)',
+  summary:'See one possible pair of charts',a:'Chart A',b:'Chart B',warmth:'Warmth',adjustment:'Adjustment',
+  trace:'See where these counts come from',source:(k,u)=>k+' already confirmed; '+u+' depend on the example’s unconfirmed signs.',
+  confirmed:'Already confirmed in both birth charts.',depends:values=>'Depends on '+values.join(' and ')+'.'},
+ ko:{counts:({warmth:w,adjustment:a,both:b})=>'협력 '+w+'건 · 조율 '+a+'건'+(b?' (두 항목에 공통 '+b+'건)':''),
+  summary:'가능한 명식 한 쌍 보기',a:'사주 A',b:'사주 B',warmth:'협력',adjustment:'조율',
+  trace:'각 단서의 근거 보기',source:(k,u)=>'이미 확인된 근거 '+k+'건, 생시가 달라지면 달라질 수 있는 근거 '+u+'건',
+  confirmed:'두 명식에서 이미 확인된 관계입니다.',depends:values=>values.join(' · ')+'에 어떤 글자가 오느냐에 따라 달라집니다.'},
+ ja:{counts:({warmth:w,adjustment:a,both:b})=>'協力'+w+'件・調整'+a+'件'+(b?'（両方に該当：'+b+'件）':''),
+  summary:'成立しうる命式の組み合わせを見る',a:'命式 A',b:'命式 B',warmth:'協力',adjustment:'調整',
+  trace:'それぞれの手がかりの根拠を見る',source:(k,u)=>'確認済み：'+k+'件。出生時刻によって変わりうる根拠：'+u+'件。',
+  confirmed:'二つの命式ですでに確認できた関係です。',depends:values=>values.join('・')+'に入る字によって変わります。'},
+};
+const jointCueAxis=(axis,l)=>({en:{stem:'stem',branch:'branch'},ko:{stem:'천간',branch:'지지'},ja:{stem:'天干',branch:'地支'}})[l][axis];
+
 function showJointRelationshipCues(a,b,confirmedPairs){
  const confirmedByPosition=new Map(confirmedPairs.map(pair=>[pair.aPosition+'/'+pair.bPosition,pair]));
+ const traceCopy=(tag,key,cls)=>dateWindowText(tag,l=>jointCueTraceCopy[l][key],cls);
  const detail=node('details',null,'tg-trace');detail.id='relationship-joint-cues';
  const trigger=node('button','Compare counts together');trigger.type='button';
  const result=node('div');result.setAttribute('aria-live','polite');
@@ -6419,23 +6436,25 @@ function showJointRelationshipCues(a,b,confirmedPairs){
     const examples=new Map(view.outcomes.map((row,i)=>[row,{first:view.examples?.[i],alternate:view.alternateLocations?.[i],otherRules:view.alternateRules?.[i]}]));
     const render=rows=>{
      list.replaceChildren(...rows.map(row=>{
-      const li=node('li',row.warmth+' warmth / '+row.adjustment+' adjustment ('+row.both+' counted in both)');
+      const li=node('li');
+      li.append(dateWindowText('span',l=>jointCueTraceCopy[l].counts(row),'joint-cue-totals'));
       li.dataset.jointCueCounts=[row.warmth,row.adjustment,row.both].join('/');
       const {first:pair,alternate,otherRules}=examples.get(row);
       if(pair){
        const details=node('details',null,'tg-trace');details.dataset.jointCueSigns='';
-       details.append(node('summary','See one possible pair of charts'));
+       details.append(traceCopy('summary','summary'));
        details.addEventListener('toggle',()=>{
         if(!details.open||details.childElementCount>1)return;
         details.append(node('p','These signs are one way the checks can occur together. They do not identify either birth time or change the confirmed comparison.','marker-lens'));
-        for(const [heading,signs] of [['Chart A',pair.a],['Chart B',pair.b]]){
-         details.append(node('h5',heading));
+        for(const [heading,signs] of [['a',pair.a],['b',pair.b]]){
+         details.append(traceCopy('h5',heading));
          const values=node('dl',null,'birth-date-pair');
-         for(const sign of signs)values.append(node('dt',positionName(sign.position)),node('dd',sign.stem+' '+sign.branch));
+         for(const sign of signs)values.append(dateWindowText('dt',l=>resultPosition(sign.position,l)),
+          dateWindowText('dd',l=>untimedPillarText(sign.stem+' '+sign.branch,l)));
          details.append(values);
         }
         const checks=node('details',null,'tg-trace');checks.dataset.jointCueTrace='';
-        checks.append(node('summary','See where these counts come from'));
+        checks.append(traceCopy('summary','trace'));
         checks.addEventListener('toggle',()=>{
          if(!checks.open||checks.childElementCount>1)return;
          const trace=relationshipCueExampleLocations(pair);
@@ -6447,24 +6466,30 @@ function showJointRelationshipCues(a,b,confirmedPairs){
          const sources=trace.map(check=>{
           const original=confirmedByPosition.get(check.aPosition+'/'+check.bPosition)?.[check.axis];
           return [check,[
-           ...(original?.left===check.leftSign?[]:['Chart A '+positionName(check.aPosition)+' '+check.axis]),
-           ...(original?.right===check.rightSign?[]:['Chart B '+positionName(check.bPosition)+' '+check.axis]),
+           ...(original?.left===check.leftSign?[]:[['a',check.aPosition]]),
+           ...(original?.right===check.rightSign?[]:[['b',check.bPosition]]),
           ]];
          });
          const known=sources.filter(([,dependent])=>!dependent.length).length;
-         const split=node('p',known+' already confirmed; '+(sources.length-known)+' depend on the example’s unconfirmed signs.','marker-lens');
+         const split=dateWindowText('p',l=>jointCueTraceCopy[l].source(known,sources.length-known),'marker-lens');
          split.dataset.jointCueSourceSplit='';
          checks.append(split);
          const list=node('ul');
          for(const [check,dependent] of sources){
           const item=node('li');item.dataset.jointCueLocation=check.track;
           item.dataset.jointCueSource=dependent.length?'example-only':'confirmed';
-          item.append(node('strong','A '+positionName(check.aPosition)+' '+check.leftSign+
-           ' / B '+positionName(check.bPosition)+' '+check.rightSign+' ('+check.axis+')'));
-          if(dependent.length)item.append(node('p','Depends on '+dependent.join(' and ')+'.','marker-lens'));
-          else item.append(node('p','Already confirmed in both birth charts.','marker-lens'));
-          if(check.warmth.length)item.append(node('p','Warmth: '+check.warmth.map(rule=>rule.label).join(', ')+'.','marker-lens'));
-          if(check.adjustment.length)item.append(node('p','Adjustment: '+check.adjustment.map(rule=>rule.label).join(', ')+'.','marker-lens'));
+          item.append(dateWindowText('strong',l=>'A '+relationshipNatalSign(check.aPosition,check.leftSign,check.axis,l)+
+           ' / B '+relationshipNatalSign(check.bPosition,check.rightSign,check.axis,l)));
+          if(dependent.length)item.append(dateWindowText('p',l=>{
+           const names=dependent.map(([side,position])=>
+            [jointCueTraceCopy[l][side],resultPosition(position,l),jointCueAxis(check.axis,l)].join(' '));
+           return jointCueTraceCopy[l].depends(names);
+          },'marker-lens'));
+          else item.append(traceCopy('p','confirmed','marker-lens'));
+          for(const kind of ['warmth','adjustment'])if(check[kind].length)item.append(dateWindowText('p',l=>{
+           const rules=check[kind].map(rule=>l==='en'?rule.label:(contextualPairNames[rule.id]?.[l==='ko'?0:1]??rule.label));
+           return jointCueTraceCopy[l][kind]+(l==='ja'?'：':': ')+rules.join(l==='ja'?'、':', ')+(l==='ja'?'。':'.');
+          },'marker-lens'));
           list.append(item);
          }
          checks.append(list);

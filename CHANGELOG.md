@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.290.0
+
+- Localize relationship cue totals, chart signs and rule evidence at render time. Explain which signs are confirmed and which depend on a missing birth time in all three languages.
+
 ## 0.289.0
 
 - Show when possible relationship chart pairs reach the same counts at the same positions through different rules. Keep the confirmed result and the existing different-position examples unchanged.

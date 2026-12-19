@@ -2227,6 +2227,17 @@ try{
    await evidence.locator('[data-joint-cue-alternate-side=first]').filter({hasText:first}).waitFor();
    await evidence.locator('[data-joint-cue-alternate-side=second]').filter({hasText:other}).waitFor();
    assert.equal(await outcome.locator('details[data-joint-cue-alternate]').count(),0);
+   const total={en:'4 warmth / 6 adjustment (0 counted in both)',ko:'협력 4건 · 조율 6건',ja:'協力4件・調整6件'}[lang];
+   await outcome.locator('.joint-cue-totals').filter({hasText:total}).waitFor();
+   const examples=outcome.locator('[data-joint-cue-signs]');
+   await examples.locator(':scope > summary').click();
+   const trace=examples.locator('[data-joint-cue-trace]');
+   await trace.locator(':scope > summary').click();
+   const source={en:/already confirmed;.*depend on/,ko:/이미 확인된 근거.*생시/,ja:/確認済み.*出生時刻/}[lang];
+   await trace.locator('[data-joint-cue-source-split]').filter({hasText:source}).waitFor();
+   assert.ok(await trace.locator('[data-joint-cue-source=confirmed]').count()>0);
+   assert.ok(await trace.locator('[data-joint-cue-source=example-only]').count()>0);
+
   }finally{await c.close();}
  }
  console.log('Relationship offers separate named rules at equal positions and counts in all three languages.');
