@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.313.0
+
+- Show common Timing periods separately when the supporting stem positions differ or are unverified. Show elapsed time without adding overlapping periods.
+
 ## 0.312.0
 
 - Distinguish Timing cues that share a period but not a supporting stem position from cues that do not share any period. Keep unverified periods separate.

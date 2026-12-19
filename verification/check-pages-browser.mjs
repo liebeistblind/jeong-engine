@@ -2361,7 +2361,7 @@ try{
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();
-   for(const [birthday,state] of [['1994-03-18','differentSlotMs'],['1994-03-19','sharedSlotMs']]){
+   for(const [birthday,state] of [['1994-03-18','differentSlotMs'],['1994-03-19','sharedSlotMs'],['1994-03-10','differentSlotMs']]){
     await p.goto(base+'/ilun.html#conditional-ilun-agreement');await settled(p,lang);
     const lesson=p.locator('#conditional-ilun-agreement [data-source-agreement-case]');
     const example={en:/five hours.*no common period.*March 19.*at least one shared slot/u,
@@ -2396,6 +2396,15 @@ try{
      assert.equal(await details.locator('[data-conditional-shared-origin="ilun:visible"]').getAttribute('data-elapsed-ms'),'7200000');
     }else{
      assert.equal(await details.locator('[data-conditional-shared-origin]').count(),0);
+    }
+    const only=details.locator('[data-conditional-period-only=differentSlot]');
+    if(birthday==='1994-03-10'){
+     assert.equal(await only.getAttribute('data-elapsed-ms'),'18000000');
+     assert.match(await only.innerText(),{en:/Same period, different supporting positions/u,ko:/같은 운에서.*자리는 다릅니다/u,ja:/同じ運の中で根拠の位置が異なります/u}[lang]);
+     assert.equal(await details.locator('[data-conditional-shared-period=seun]').getAttribute('data-elapsed-ms'),'18000000');
+     assert.equal(await details.locator('[data-conditional-shared-period=ilun]').getAttribute('data-elapsed-ms'),'10800000');
+    }else{
+     assert.equal(await only.count(),0);
     }
    }
   }finally{await c.close();}

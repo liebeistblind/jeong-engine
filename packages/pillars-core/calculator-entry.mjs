@@ -3449,6 +3449,37 @@ function renderConditionalOriginAgreement(factor){
   item.dataset.conditionalOriginState=key;item.dataset.elapsedMs=String(ms);list.append(item);
  }
  detail.append(list);
+ const periodOnly=new Map();
+ for(const interval of factor.intervals){
+  const origins=interval.origins;
+  if(!origins?.periods?.shared.length||origins.state==='sharedSlot')continue;
+  const group=periodOnly.get(origins.state)??{elapsed:0,levels:new Map()};
+  group.elapsed+=interval.elapsedMs;
+  for(const level of origins.periods.shared)group.levels.set(level,(group.levels.get(level)??0)+interval.elapsedMs);
+  periodOnly.set(origins.state,group);
+ }
+ for(const [state,{elapsed,levels}] of periodOnly){
+  const heading=dateWindowText('p',l=>{
+   const copy={
+    en:{differentSlot:'Same period, different supporting positions',unresolvedSlot:'Same period confirmed, positions not yet resolved'},
+    ko:{differentSlot:'같은 운에서 나왔지만 근거의 자리는 다릅니다',unresolvedSlot:'같은 운에서 나왔지만 근거의 자리까지는 확인하지 못했습니다'},
+    ja:{differentSlot:'同じ運の中で根拠の位置が異なります',unresolvedSlot:'同じ運に根拠はありますが、位置までは確認できていません'},
+   }[l];
+   return copy[state]+(l==='ja'?'：':': ')+dateElapsedCaption(elapsed,l);
+  },'marker-lens');
+  heading.dataset.conditionalPeriodOnly=state;heading.dataset.elapsedMs=String(elapsed);
+  detail.append(heading);
+  if(levels.size>1)detail.append(dateResultText('p','The periods can cover the same minutes. Do not add their times together.',
+   '같은 시간에 여러 운이 해당될 수 있어 각 시간을 더하지 않습니다.',
+   '同じ時間帯に複数の運が該当するため、時間は合計しません。','marker-lens'));
+  const sources=node('ul');
+  for(const [level,ms] of levels){
+   const item=dateWindowText('li',l=>nativeTimingLevel[l][level]+(l==='ja'?'：':': ')+dateElapsedCaption(ms,l));
+   item.dataset.conditionalSharedPeriod=level;item.dataset.conditionalPeriodGroup=state;item.dataset.elapsedMs=String(ms);
+   sources.append(item);
+  }
+  detail.append(sources);
+ }
  const sharedBySlot=new Map();
  for(const interval of factor.intervals)for(const origin of interval.origins?.shared??[]){
   const key=origin.level+':'+origin.slot;
