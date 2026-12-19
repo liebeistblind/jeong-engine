@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.303.0
+
+- Add a worked contrast showing how a shared creative-project cue can have distinct or common sources, using the same five-hour observation window in all three languages.
+
 ## 0.302.0
 
 - For a Timing cue supported by every possible Day Stem, distinguish verified common period-and-stem slots from different or unverified sources. The duration bins do not change the original cue totals.

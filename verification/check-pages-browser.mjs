@@ -2313,7 +2313,14 @@ try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();
    for(const [birthday,state] of [['1994-03-18','differentSlotMs'],['1994-03-19','sharedSlotMs']]){
-    await p.goto(base+'/timing.html?example=timing-conditional-day-branch');await settled(p,lang);
+    await p.goto(base+'/ilun.html#conditional-ilun-agreement');await settled(p,lang);
+    const lesson=p.locator('#conditional-ilun-agreement [data-source-agreement-case]');
+    const example={en:/five hours.*no common period.*March 19.*at least one shared slot/u,
+     ko:/다섯 시간.*같은 운의 같은 자리.*3월 19일.*적어도 한 자리/u,
+     ja:/5時間.*位置は重なりません.*3月19日.*少なくとも一つ/u}[lang];
+    await lesson.filter({hasText:example}).waitFor();
+    await lesson.locator('a').click();
+    await settled(p,lang);
     await p.locator('#worked-timing-example').waitFor({state:'attached'});
     if(birthday!=='1994-03-18')await p.locator('#birth-date').fill(birthday);
     await p.locator('#chart-form button[type=submit]').click();
