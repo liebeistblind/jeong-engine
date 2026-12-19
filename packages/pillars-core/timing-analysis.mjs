@@ -594,7 +594,11 @@ function prepareTimingBirth(birth,requestedDirection,order){
   return civilCoverage=natalClockCoverageFor(input);
  };
  const getCandidates=()=>getCivilCoverage()?.charts??null;
- return {input,reading,order,direction,directed,directionUnavailable,directionBasis,branchAnchors,getCandidates,getCivilCoverage};
+ // Daily pairing can evaluate fully corrected charts independently; the other
+ // timing comparisons still use only the civil candidates matching their anchors.
+ const getDailyClockCoverage=()=>birthTime?null:
+  birthLongitude!=null&&birthLongitude!==''?natalClockCoverageFor(input):getCivilCoverage();
+ return {input,reading,order,direction,directed,directionUnavailable,directionBasis,branchAnchors,getCandidates,getDailyClockCoverage};
 }
 
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
@@ -1223,7 +1227,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  })):[];
  const dailyActivationChange=compareDailySignals(a.dailyActivation,b.dailyActivation);
  if(dailyActivationChange.delta===null){
-  const coverage=prepared.getCivilCoverage();
+  const coverage=prepared.getDailyClockCoverage();
   if(coverage){
    const paired=dailyDetailsAcrossClocks(coverage,a.layers.ilun.pillar,b.layers.ilun.pillar,a.dailyActivation.checks,b.dailyActivation.checks);
    if(paired.clockSensitivity)Object.assign(dailyActivationChange,paired);

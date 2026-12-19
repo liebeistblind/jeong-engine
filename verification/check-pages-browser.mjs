@@ -2013,6 +2013,24 @@ try{
    assert.equal(await possibilities.locator('a').getAttribute('href'),'ilun.html#withheld-location-outcomes');
    assert.match(await possibilities.textContent(),{en:/not results that must occur together/u,ko:/동시에 성립한다는 뜻은 아닙니다/u,ja:/同時に成り立つとは限りません/u}[lang]);
    assert.equal(await basis.locator('a').getAttribute('href'),'ilun.html#paired-clock-sensitivity');
+   const settings=p.locator('#chart-settings');
+   await p.locator('.chart-settings-open').click();
+   if(!await settings.locator('#birth-longitude-options').evaluate(e=>e.open))await settings.locator('#birth-longitude-options > summary').click();
+   await settings.locator('[name=birthLongitude]').fill('0');
+   await settings.locator('.chart-settings-apply').click();
+   await p.locator('#chart-form button[type=submit]').click();
+   await f.locator('[name=date]').fill('2026-12-01');await f.locator('[name=time]').fill('12:00');
+   await f.locator('button[type=submit]').click();
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   await panel.locator('[name=comparisonDate]').fill('2026-12-03');
+   await panel.locator('[name=comparisonTime]').fill('12:00');
+   await panel.locator('form button[type=submit]').click();
+   await daily.waitFor();
+   assert.equal(await daily.getAttribute('data-daily-comparison'),'partial');
+   assert.equal(await basis.getAttribute('data-personal-timing-clock-basis'),'mean-solar');
+   assert.equal(await basis.getAttribute('data-personal-timing-clock-differences'),'-3,-2,-1,0');
+   assert.equal(await possibilities.count(),0,'Do not mix uncorrected positions into the longitude-corrected evidence');
+   assert.match(await basis.textContent(),{en:/separately from the uncorrected checks/u,ko:/위의 보정 전 확인 결과/u,ja:/補正前の結果とは別に/u}[lang]);
   }finally{await c.close();}
  }
  console.log('Timing uses one feasible birth clock on both dates and shows the discrete possibilities −6, −3, −2, −1 without inventing a score.');

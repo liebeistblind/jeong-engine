@@ -5509,6 +5509,12 @@ function personalTimingDailySummary(change){
   const note=node('div',null,'marker-lens');
   const values=sensitivity.possibleDifferences.map(n=>n>0?'+'+n:n<0?'−'+(-n):'0').join(', ');
   note.dataset.personalTimingClockDifferences=sensitivity.possibleDifferences.join(',');
+  note.dataset.personalTimingClockBasis=sensitivity.clockBasis;
+  if(sensitivity.clockBasis==='mean-solar')note.append(text('p',{
+   en:'The possibilities below use the birth longitude to correct each candidate time. They are calculated separately from the uncorrected checks above.',
+   ko:'아래 값은 출생지 경도를 반영해 출생 시각 후보를 하나씩 보정한 결과입니다. 위의 보정 전 확인 결과와는 따로 계산합니다.',
+   ja:'以下の値は、出生地の経度で時刻の候補を一つずつ補正して求めたものです。上の補正前の結果とは別に計算しています。',
+  }));
   note.append(text('p',{
    en:'Possible changes in matched positions (later minus first): '+values+'.',
    ko:'일치 개수의 가능한 변화(나중 날짜 − 첫 날짜): '+values+'개.',

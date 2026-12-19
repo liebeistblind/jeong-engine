@@ -17,13 +17,15 @@ test('Both dates use the same feasible chart; independent endpoints create false
  assert.deepEqual(result.withheldLocationOutcomes,calculator.withheldLocationOutcomes);
  assert.deepEqual(compare(birth,first,first).dailyActivationChange.clockSensitivity.possibleDifferences,[0]);
 });
-test('Known or longitude-corrected clocks are not interpreted as unknown civil candidates',()=>{
+test('Known time is resolved and corrected candidates stay separate from ordinary civil checks',()=>{
  const actual=compare({...birth,birthTime:'10:10'},first,second).dailyActivationChange;
  assert.equal(actual.delta,-2);
  assert.equal(actual.clockSensitivity,undefined);
  const corrected=compare({...birth,birthLongitude:127.5},first,second).dailyActivationChange;
  assert.equal(corrected.delta,null);
- assert.equal(corrected.clockSensitivity,undefined);
+ assert.equal(corrected.clockSensitivity.clockBasis,'mean-solar');
+ assert.equal(corrected.withheldLocationOutcomes,null);
+ assert.deepEqual(corrected.clockSensitivity,compareTimingEndpoints({...birth,birthLongitude:127.5},first,second).dailySignal.clockSensitivity);
 });
 
 test('The late-rat boundary produces a discrete extreme without selecting a natal time',()=>{
@@ -35,4 +37,15 @@ test('The late-rat boundary produces a discrete extreme without selecting a nata
  assert.deepEqual(unknown.clockSensitivity.possibleDifferences,[-6,-3,-2,-1]);
  assert.equal(compare({...late,birthTime:'22:59'},first,second).dailyActivationChange.delta,-1);
  assert.equal(compare({...late,birthTime:'23:00'},first,second).dailyActivationChange.delta,-6);
+});
+
+test('Zero longitude is explicit and cannot leak ordinary civil deltas into the corrected comparison',()=>{
+ const late={...birth,dayRule:'late-rat'};
+ const corrected=compare({...late,birthLongitude:0},first,second).dailyActivationChange;
+ assert.equal(corrected.delta,null);
+ assert.equal(corrected.clockSensitivity.clockBasis,'mean-solar');
+ assert.deepEqual(corrected.clockSensitivity.possibleDifferences,[-3,-2,-1,0]);
+ assert.equal(corrected.withheldLocationOutcomes,null);
+ assert.deepEqual(compare(late,first,second).dailyActivationChange.clockSensitivity.possibleDifferences,[-6,-3,-2,-1]);
+ assert.ok(!compare({...late,birthTime:'23:00',birthLongitude:0},first,second).dailyActivationChange.clockSensitivity);
 });
