@@ -2464,13 +2464,19 @@ try{
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();
-   await p.goto(base+'/relationship.html?example=relationship-same-positions-different-rules');await settled(p,lang);
-   await p.locator('#worked-relationship-example').waitFor({state:'attached'});
+   await p.goto(base+'/relationship-temperature.html#joint-cue-other-rule-pairs');await settled(p,lang);
+   const guide=p.locator('#joint-cue-other-rule-pairs');
+   assert.match(await guide.innerText(),{en:/five warmth checks.*four adjustment checks/u,ko:/협력 5건, 조율 4건/u,ja:/協力5件・調整4件/u}[lang]);
+   await guide.locator('a').click();await settled(p,lang);
+   const banner=p.locator('#worked-relationship-example');
+   await banner.filter({hasText:{en:/Both birth times are blank/,ko:/두 명식 모두 생시를 비워/,ja:/二つの命式の出生時刻は空欄/}[lang]}).waitFor();
+   assert.equal(await banner.locator('a').getAttribute('href'),'relationship-temperature.html#joint-cue-other-rule-pairs');
    assert.equal(await p.locator('#birth-date').inputValue(),'1998-03-18');
    assert.equal(await p.locator('#birth-time').inputValue(),'');
+   assert.ok(await p.locator('#birth-time-unknown').isChecked());
    const b=p.locator('#relationship-form');
    assert.equal(await b.locator('[name=date]').inputValue(),'1994-05-10');
-   await b.locator('[name=time]').fill('');
+   assert.equal(await b.locator('[name=time]').inputValue(),'');
    await b.locator('button[type=submit]').click();
    const detail=p.locator('#relationship-joint-cues');
    await detail.waitFor({state:'attached'});

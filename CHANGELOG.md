@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.308.0
+
+- Add a three-language worked relationship lesson comparing two non-default chart pairs with matching counts and positions, and open it with both birth times blank.
+
 ## 0.307.0
 
 - Show two separate examples when matching counts and positions can hide different Relationship rules outside the first example. Both possible charts stay visible for each pair.

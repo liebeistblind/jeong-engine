@@ -129,3 +129,16 @@ test('A same-position rule contrast may require two non-default relationship exa
  assert.deepEqual(reverse.otherRulePairs[i],[one,two].map(p=>({a:p.b,b:p.a})));
  assert.deepEqual(relationshipCuePossibilities(a,b,{includeOtherRulePairs:true}),relationshipCuePossibilities(a,b));
 });
+
+test('The other-pair lesson opens two fixed dates without setting a birth time',async()=>{
+ const {workedRelationshipExample}=await import('./worked-calendar-examples.mjs');
+ const key='relationship-other-rule-pairs';
+ const sample=workedRelationshipExample('?example='+key+'&bTime=06%3A10');
+ assert.deepEqual(sample,{aDate:'1998-03-18',aTime:'',bDate:'1994-05-10',bTime:'',
+  zone:'Asia/Seoul',dayRule:'midnight',bDayRule:'midnight',lesson:'joint-cue-other-rule-pairs'});
+ assert.equal(workedRelationshipExample('?example='+key+'&example='+key),null);
+ const a={birthDate:sample.aDate,birthTime:sample.aTime,zone:sample.zone,dayRule:sample.dayRule};
+ const b={birthDate:sample.bDate,birthTime:sample.bTime,zone:sample.zone,dayRule:sample.bDayRule};
+ const r=relationshipCuePossibilities(a,b,{includeExamples:true,includeOtherRulePairs:true});
+ assert.ok(r.otherRulePairs[r.outcomes.findIndex(x=>x.warmth===5&&x.adjustment===4&&!x.both)]);
+});
