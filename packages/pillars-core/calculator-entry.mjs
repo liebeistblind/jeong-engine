@@ -5504,6 +5504,23 @@ function personalTimingDailySummary(change){
    })[state],
   }));
  }
+ const sensitivity=change.clockSensitivity;
+ if(sensitivity){
+  const note=node('div',null,'marker-lens');
+  const values=sensitivity.possibleDifferences.map(n=>n>0?'+'+n:n<0?'−'+(-n):'0').join(', ');
+  note.dataset.personalTimingClockDifferences=sensitivity.possibleDifferences.join(',');
+  note.append(text('p',{
+   en:'Possible changes in matched positions (later minus first): '+values+'.',
+   ko:'일치 개수의 가능한 변화(나중 날짜 − 첫 날짜): '+values+'개.',
+   ja:'一致数の変化としてあり得る値（後の観測 − 最初の観測）：'+values+'件。',
+  }),text('p',{
+   en:'Each calculation uses the same possible birth time for both dates. No birth time was chosen, and these values are not probabilities or ratings.',
+   ko:'가능한 출생 시각 하나를 두 날짜에 똑같이 적용해 비교했습니다. 출생 시각을 추정한 것이 아니며, 이 값은 확률이나 좋고 나쁨을 뜻하지 않습니다.',
+   ja:'出生時刻の候補ごとに、両日を同じ出生時刻で比べています。出生時刻を推定した結果ではなく、値は確率や良し悪しを表しません。',
+  }));
+  const guide=text('a',{en:'See a worked example',ko:'계산 예시 보기',ja:'計算例を見る'});
+  guide.className='theory-link';guide.href='ilun.html#paired-clock-sensitivity';note.append(guide);box.append(note);
+ }
  const sample=changedAtBoth.find(row=>row.cueGroupChange)??changedAtBoth[0];
  if(sample){
   const detail=node('details',null,'tg-trace');

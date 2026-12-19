@@ -1984,6 +1984,31 @@ try{
   }finally{await c.close();}
  }
  console.log('Relationship both-clock rule: midnight retains Yu; 23:00 changes to Sul and ends the same exact cue in all three languages.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('');
+   await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#layered-timing-form');
+   await f.locator('[name=date]').fill('2026-12-01');await f.locator('[name=time]').fill('12:00');
+   await f.locator('button[type=submit]').click();
+   const panel=p.locator('#personal-timing-comparison');
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   await panel.locator('[name=comparisonDate]').fill('2026-12-03');
+   await panel.locator('[name=comparisonTime]').fill('12:00');
+   await panel.locator('form button[type=submit]').click();
+   const daily=panel.locator('[data-personal-timing-daily]');
+   await daily.waitFor();
+   assert.equal(await daily.getAttribute('data-daily-comparison'),'partial');
+   const basis=daily.locator('[data-personal-timing-clock-differences]');
+   assert.equal(await basis.getAttribute('data-personal-timing-clock-differences'),'-6,-3,-2,-1');
+   assert.match(await basis.textContent(),{en:/same possible birth time/u,ko:/두 날짜에 똑같이/u,ja:/同じ出生時刻/u}[lang]);
+   assert.equal(await basis.locator('a').getAttribute('href'),'ilun.html#paired-clock-sensitivity');
+  }finally{await c.close();}
+ }
+ console.log('Timing uses one feasible birth clock on both dates and shows the discrete possibilities −6, −3, −2, −1 without inventing a score.');
  console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
 
 const fixtures=[

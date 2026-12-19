@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.272.0
+
+- In a two-date Timing reading with an unknown birth time, show discrete possible differences by using each feasible civil birth chart for both observations. Keep the confirmed score withheld.
+
 ## 0.271.0
 
 - Keep the later Relationship date and time when applying a new day boundary to the same chart pair, rule and time zone. Recheck repeated clocks and never reuse a result from the previous settings.

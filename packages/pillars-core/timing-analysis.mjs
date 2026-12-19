@@ -16,7 +16,7 @@ import {compareObservedBranchRoutes} from './timing-branch-route-change.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 import {observedClassicalOfficerCase} from './timing-classical-officer-case.mjs';
 import {compareClassicalOfficerPlacement} from './classical-natal-placement.mjs';
-import {compareDailySignals,dailyCountsAcrossCivilCandidates,dailySignalFor} from './daily-signal.mjs';
+import {compareDailySignals,dailyCountsAcrossCivilCandidates,dailyDetailsAcrossClocks,dailySignalFor} from './daily-signal.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@6';
 const positions=['year','month','day','hour'];
@@ -587,13 +587,14 @@ function prepareTimingBirth(birth,requestedDirection,order){
  const branchAnchors=timingBranchAnchors(reading);
  // Lazy and shared by the current-observation comparisons only. The untimed chart
  // does not apply longitude correction, so do not mix it with corrected candidates.
- let civilCandidates;
- const getCandidates=()=>{
-  if(civilCandidates!==undefined)return civilCandidates;
-  if(birthTime||birthLongitude!=null&&birthLongitude!=='')return civilCandidates=null;
-  return civilCandidates=natalClockCoverageFor(input).charts;
+ let civilCoverage;
+ const getCivilCoverage=()=>{
+  if(civilCoverage!==undefined)return civilCoverage;
+  if(birthTime||birthLongitude!=null&&birthLongitude!=='')return civilCoverage=null;
+  return civilCoverage=natalClockCoverageFor(input);
  };
- return {input,reading,order,direction,directed,directionUnavailable,directionBasis,branchAnchors,getCandidates};
+ const getCandidates=()=>getCivilCoverage()?.charts??null;
+ return {input,reading,order,direction,directed,directionUnavailable,directionBasis,branchAnchors,getCandidates,getCivilCoverage};
 }
 
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
@@ -1220,8 +1221,16 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   branchEvidence:occupiedQuestionBranchEvidence(longerQuestionPath,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
   ...longQuestionPath?.coverageMetadata,
  })):[];
+ const dailyActivationChange=compareDailySignals(a.dailyActivation,b.dailyActivation);
+ if(dailyActivationChange.delta===null){
+  const coverage=prepared.getCivilCoverage();
+  if(coverage){
+   const paired=dailyDetailsAcrossClocks(coverage,a.layers.ilun.pillar,b.layers.ilun.pillar,a.dailyActivation.checks,b.dailyActivation.checks);
+   if(paired.clockSensitivity)Object.assign(dailyActivationChange,paired);
+  }
+ }
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
-  dailyActivationChange:compareDailySignals(a.dailyActivation,b.dailyActivation),lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
+  dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
