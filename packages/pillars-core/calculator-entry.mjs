@@ -6495,6 +6495,20 @@ function showPossibleNatalLocations(input,spec){
  return details;
 }
 
+const relationshipNatalCopy={
+ en:{title:'What is already present in either birth chart?',reading:'These checks show how each highlighted sign relates to the rest of its own birth chart. They don’t add matches between the two charts or change the relationship summary.',both:'both cues',warmth:'the cooperation cue',adjustment:'the adjustment cue',
+  same:'Same checked rule and signs.',different:'Same rule, different sign pair.',partial:'No matching natal relation in the confirmed positions.',none:'No matching natal relation at this sign on the same axis.',unconfirmed:'Unconfirmed natal positions: ',lesson:'Try this distinction in a worked example'},
+ ko:{title:'각자의 원국에는 어떤 관계가 있을까요?',reading:'비교에서 눈에 띈 글자가 각자의 원국에서 다른 글자와 어떻게 연결되는지 살펴봅니다. 아래에서 확인한 관계를 두 사람 사이의 궁합에 다시 더하지는 않습니다.',both:'두 단서에 공통으로 쓰인',warmth:'협력의 단서가 된',adjustment:'조율의 단서가 된',
+  same:'비교에 쓰인 규칙과 글자가 같습니다.',different:'규칙은 같지만 대상 글자가 다릅니다.',partial:'확인된 자리에서는 해당하는 원국 관계가 없습니다.',none:'원국에서 이 글자에 해당하는 관계는 없었습니다.',unconfirmed:'확인하지 못한 자리: ',lesson:'예제로 이 차이 확인하기'},
+ ja:{title:'それぞれの命式にはどんな関係がある？',reading:'比較で取り上げた字が、本人の命式のほかの字とどう関わるかを見ます。ここで見つけた関係を二人の相性に重ねて数えることはありません。',both:'二つの手がかりに共通する',warmth:'協力の手がかりとなる',adjustment:'調整の手がかりとなる',
+  same:'比較に使った規則と字が同じです。',different:'規則は同じですが、対象の字が異なります。',partial:'確認できた位置では該当する関係はありません。',none:'本人の命式内で、この字に該当する関係はありません。',unconfirmed:'確認できなかった柱：',lesson:'具体例でこの違いを確認する'},
+};
+function relationshipNatalSign(position,sign,axis,locale){
+ if(locale==='en')return positionName(position)+' '+sign;
+ const prefix=({ko:{year:'연',month:'월',day:'일',hour:'시'},ja:{year:'年',month:'月',day:'日',hour:'時'}})[locale][position];
+ const branch=axis==='branch';
+ return prefix+(locale==='ko'?(branch?'지':'간'):(branch?'支':'干'))+' '+branchOverlapGlyph(sign,locale,branch);
+}
 function showNatalRelationshipPrecedent(view,births){
  const byPair=new Map();
  for(const [lane,source] of Object.entries(view.natalPrecedent)){
@@ -6506,33 +6520,40 @@ function showNatalRelationshipPrecedent(view,births){
  }
  if(!byPair.size)return null;
  const block=node('details',null,'tg-trace');block.dataset.relationshipNatalPrecedent='';
- block.append(node('summary','What is already present in either birth chart?'),
-  node('p','These checks show how each highlighted sign relates to the rest of its own birth chart. They don’t add matches between the two charts or change the relationship summary.','marker-lens'));
+ const copy=(tag,key,cls)=>dateWindowText(tag,l=>relationshipNatalCopy[l][key],cls);
+ block.append(copy('summary','title'),copy('p','reading','marker-lens'));
  for(const {axis,source,example,lanes} of byPair.values()){
   const group=node('section',null,'hidden-card');group.dataset.relationshipNatalLanes=lanes.join(' ');
-  group.append(node('h4',positionName(axis)+' context for '+(lanes.length===2?'both cues':lanes[0]==='warmth'?'the cooperation cue':'the adjustment cue')));
+  const laneName=lanes.length===2?'both':lanes[0];
+  group.append(dateWindowText('h4',l=>{
+   const phrase=relationshipNatalCopy[l][laneName];
+   return l==='en'?positionName(axis)+' context for '+phrase:l==='ko'?
+    phrase+' '+(axis==='branch'?'지지':'천간')+'의 원국 관계':
+    phrase+(axis==='branch'?'地支':'天干')+'と本人の命式との関係';
+  }));
   for(const [chart,row] of Object.entries(source)){
    const label=chart.toUpperCase(),part=node('section');part.dataset.relationshipNatalChart=chart;
-   part.append(node('h5','Chart '+label+' / '+positionName(row.position)+' '+row.sign));
+   part.append(dateWindowText('h5',l=>({en:'Chart '+label,ko:label+' 명식',ja:'命式'+label})[l]+' · '+relationshipNatalSign(row.position,row.sign,axis,l)));
    if(row.rules.length){
     const list=node('ul');
     for(const rule of row.rules){
-     const li=node('li',rule.participants.map(x=>positionName(x.position)+' '+x.sign).join(' / ')+': ');
-     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;li.append(link);
+     const li=node('li');
+     li.append(dateWindowText('span',l=>rule.participants.map(x=>relationshipNatalSign(x.position,x.sign,axis,l)).join(' / ')+(l==='ja'?'：':': ')));
+     const link=dateWindowText('a',l=>relationshipOverviewRule(rule,l),'theory-link');link.href='natal-interactions.html#'+rule.id;li.append(link);
      const sameLocation=(a,b)=>a.id===b.id&&a.participants.length===b.participants.length&&
       a.participants.every((p,i)=>p.position===b.participants[i].position&&p.sign===b.participants[i].sign);
      const relations=lanes.flatMap(lane=>view.natalPrecedent[lane][chart].rules.filter(other=>sameLocation(rule,other)).map(other=>other.relationToCue));
      if(relations.includes('same-rule-same-signs')){
-      li.dataset.relationshipNatalRelation='same-signs';li.append(' · Same checked rule and signs.');
+      li.dataset.relationshipNatalRelation='same-signs';li.append(' · ',copy('span','same'));
      }else if(relations.includes('same-rule-different-signs')){
-      li.dataset.relationshipNatalRelation='different-signs';li.append(' · Same rule, different sign pair.');
+      li.dataset.relationshipNatalRelation='different-signs';li.append(' · ',copy('span','different'));
      }
      list.append(li);
     }
     part.append(list);
-   }else part.append(node('p',row.withheld.length?'No matching natal relation in the confirmed positions.':'No matching natal relation at this sign on the same axis.','marker-lens'));
+   }else part.append(copy('p',row.withheld.length?'partial':'none','marker-lens'));
    if(row.withheld.length){
-    part.append(node('p','Unconfirmed natal positions: '+row.withheld.map(positionName).join(', ')+'.','marker-lens'));
+    part.append(dateWindowText('p',l=>relationshipNatalCopy[l].unconfirmed+row.withheld.map(p=>l==='en'?positionName(p):relationshipOverviewPosition[l][p]).join(l==='ja'?'、':', ')+(l==='ja'?'。':'.'),'marker-lens'));
     if(births[chart]&&!births[chart].birthTime)part.append(showPossibleNatalLocations(births[chart],{
      axis,position:row.position,sign:row.sign,counterpart:source[chart==='a'?'b':'a'].sign,ruleId:example.id,
     }));
@@ -6542,7 +6563,7 @@ function showNatalRelationshipPrecedent(view,births){
   block.append(group);
  }
  const note=node('p',null,'marker-lens');
- const lesson=node('a','Try this distinction in a worked example','theory-link');lesson.href='relationship-temperature.html#natal-precedent';note.append(lesson);block.append(note);return block;
+ const lesson=copy('a','lesson','theory-link');lesson.href='relationship-temperature.html#natal-precedent';note.append(lesson);block.append(note);return block;
 }
 
 function showRelationshipPerspectiveSummary(roles){
@@ -6593,7 +6614,9 @@ const relationshipOverviewPosition={
 };
 function relationshipOverviewRule(rule,lang){
  if(lang==='en')return rule.label;
- const table={'stem-combination':['천간합','天干の干合'],'stem-clash':['천간충','天干の冲']};
+ const table={'stem-combination':['천간합','天干の干合'],'stem-clash':['천간충','天干の冲'],
+  'three-wonders-heaven':['천상삼기','天上三奇'],'three-wonders-human':['인중삼기','人中三奇'],
+  'three-wonders-earth':['지하삼기','地下三奇'],'punishment-trio':['삼형','三刑']};
  return (table[rule.id]??branchOverlapRules[rule.label])?.[lang==='ko'?0:1]??rule.label;
 }
 const overviewConnectionCopy={

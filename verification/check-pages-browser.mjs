@@ -847,6 +847,18 @@ try{
    if(lang==='ja')assert.match(await q.innerText(),/先に一声/u);
    const evidenceLinks=await overview.locator('[data-relationship-reading-lane] a.theory-link').evaluateAll(links=>links.map(a=>a.hash));
    assert.ok(evidenceLinks.includes('#punishment-pair'));
+   const own=overview.locator('[data-relationship-natal-precedent]');
+   await own.locator(':scope > summary').click();
+   const branch=own.locator('h4').first(),example=own.locator('[data-relationship-natal-chart=b] h5').first();
+   assert.equal(await branch.getAttribute('lang'),lang);
+   assert.match(await branch.innerText(),lang==='ko'?/지지의 원국 관계/u:lang==='ja'?/地支と本人の命式/u:/Branch context/u);
+   assert.match(await example.innerText(),lang==='ko'?/일지 신/u:lang==='ja'?/日支 申/u:/Day Sin/u);
+   const related=own.locator('[data-relationship-natal-relation=same-signs]');
+   assert.ok(await related.count()>0);assert.ok(await related.locator('a[href$="#six-harmony"]').count()>0);
+   if(lang!=='en')assert.doesNotMatch(await own.innerText(),/Day Sin|Hour Sa|Branch context for both cues/u);
+   if(process.env.JEONG_RELATIONSHIP_PROOF&&lang==='ko'){await branch.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-natal-'+width+'.png'});}
+   await own.locator(':scope > summary').click();
+
 
    if(process.env.JEONG_RELATIONSHIP_PROOF&&lang==='ko'){await calendarHint.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-lunar-'+width+'.png'});}
    const lunarResult=await result.innerText(),time=b.locator('[name=time]'),boundary=dialog.locator('[name=dayRule]');
