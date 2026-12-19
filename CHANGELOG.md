@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.262.0
+
+- Start ordinary date selection and the sample chart from today in the candidate time zone. Keep the initial range within the current month and preserve manually chosen dates and fixed teaching cases.
+- Localize expanded candidate signs, unavailable-clock warnings, and repeated start/end alternatives.
+
+- Put personal date results before the two-date comparison and scheduling details. Use a compact date picker to jump directly to any candidate without scrolling past the first reading.
+
 ## 0.261.0
 
 - Localize the birth Day Stem, Ten God explanations, and reading limits in personal date results, including expanded month and year context.

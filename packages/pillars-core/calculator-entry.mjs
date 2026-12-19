@@ -8502,7 +8502,24 @@ dateReviewForm.addEventListener('reset',()=>queueMicrotask(syncViewerWindows));
 syncViewerWindows();
 let dateReviewSettings;
 let dateReviewZoneIsSeparate=false;
-dateReviewForm.elements.zone.addEventListener('change',()=>{dateReviewZoneIsSeparate=true;});
+let dateReviewUsesCurrentRange=toolView==='date-selection';
+function fillCurrentCandidateRange(){
+ const f=dateReviewForm.elements;
+ const today=civilDateAt(Date.now(),f.zone.value||form.elements.zone.value||'Asia/Seoul');
+ const [year,month,day]=today.split('-').map(Number);
+ const last=new Date(Date.UTC(year,month,0)).getUTCDate();
+ f.start.value=today;f.end.value=today.slice(0,8)+String(Math.min(day+2,last)).padStart(2,'0');
+ recheckDateRangeChoices();
+}
+function setInheritedCandidateZone(zone){
+ if(dateReviewZoneIsSeparate)return;
+ dateReviewForm.elements.zone.value=zone;
+ if(dateReviewUsesCurrentRange)fillCurrentCandidateRange();
+}
+dateReviewForm.elements.zone.addEventListener('change',()=>{
+ dateReviewZoneIsSeparate=true;
+ if(dateReviewUsesCurrentRange)fillCurrentCandidateRange();
+});
 // An explicit earlier/later choice belongs to the actual repeated local instant.
 // Keep an intentional "Use start setting" policy for the end.
 const dateClockUses={
@@ -8538,7 +8555,10 @@ function recheckDateRangeChoices(){
  }
  previousCandidateRange=range;
 }
-for(const name of ['start','end'])dateReviewForm.elements[name].addEventListener('input',recheckDateRangeChoices);
+for(const name of ['start','end'])dateReviewForm.elements[name].addEventListener('input',()=>{
+ dateReviewUsesCurrentRange=false;
+ recheckDateRangeChoices();
+});
 dateReviewForm.addEventListener('reset',()=>queueMicrotask(()=>{previousCandidateRange=candidateRangeInputs();}));
 const dateReviewReasons={
  availability:'Outside your chosen days of the week.',
@@ -8768,10 +8788,18 @@ function dateEndpointEvidence(window,zone){
 
 function candidateSignTrace(kind,row){
  const group=node('div',null,'date-review-axis');
- const title=positionName(kind)+': birth '+(row.natal??row.status)+' / period '+row.observed;
- group.append(node('p',title,'marker-lens'));
+ const copy={
+  ko:{stem:'천간',branch:'지지',birth:'원국',period:'후보일의 운',matched:'',unknown:'원국의 글자를 확인할 수 없습니다.',ambiguous:'원국의 글자가 하나로 확정되지 않습니다.','no-supported-match':'확인한 규칙 가운데 해당하는 관계가 없습니다.','outside-supported-range':'지원하는 절기 범위를 벗어났습니다.'},
+  ja:{stem:'天干',branch:'地支',birth:'命式',period:'候補日の運',matched:'',unknown:'命式の干支を確認できません。',ambiguous:'命式の干支が一つに定まりません。','no-supported-match':'確認した規則に該当する関係はありません。','outside-supported-range':'対応する節気の範囲外です。'},
+ };
+ group.append(dateWindowText('p',l=>{
+  const c=copy[l];
+  if(!c)return positionName(kind)+': birth '+(row.natal??row.status)+' / period '+row.observed;
+  const sign=x=>x?branchOverlapGlyph(x,l,kind==='branch'):'未確定';
+  return c[kind]+': '+c.birth+' '+(row.natal?sign(row.natal):(l==='ko'?'미확정':'未確定'))+' / '+c.period+' '+(row.observed?sign(row.observed):(l==='ko'?'미확정':'未確定'));
+ },'marker-lens'));
  if(row.status!=='matched'){
-  group.append(node('p',analysisLabels[row.status],'marker-lens'));
+  group.append(dateWindowText('p',l=>copy[l]?.[row.status]??analysisLabels[row.status],'marker-lens'));
   return group;
  }
  const matches=node('ul');
@@ -8906,12 +8934,27 @@ function dateFitTrace(row){
   section.append(node('p','Candidate start: '+dateClockLabel(row.excludedStartClock)+'.','marker-lens'));
  }
  const list=node('ul');
- for(const fact of [...row.fit.needs,...row.fit.reasons])list.append(node('li',fact.text));
+ const clockFacts={
+  'clock-gap':['선택한 현지 시각이 존재하지 않습니다. 다른 시각을 입력하세요.','指定した現地時刻は存在しません。別の時刻を入力してください。'],
+  'clock-ambiguous':['현지 시작 시각이 두 번 있었습니다. 이른 시각이나 늦은 시각을 선택하세요.','現地の開始時刻が二度あります。早い方か遅い方を選んでください。'],
+  'end-date-range':['종료일이 지원 범위를 벗어났습니다. 후보일을 앞당겨 주세요.','終了日が対応範囲外です。より早い候補日を選んでください。'],
+  'end-clock-gap':['선택한 현지 종료 시각이 존재하지 않습니다. 다른 종료 시각을 입력하세요.','指定した現地の終了時刻は存在しません。別の終了時刻を入力してください。'],
+  'end-clock-ambiguous':['현지 종료 시각이 두 번 있었습니다. 이른 시각이나 늦은 시각을 선택하세요.','現地の終了時刻が二度あります。早い方か遅い方を選んでください。'],
+  'clock-order':['종료 시각이 시작 시각보다 늦어야 합니다. 선택한 시각을 확인하세요.','終了時刻は開始時刻より後である必要があります。指定した時刻を確認してください。'],
+ };
+ for(const fact of [...row.fit.needs,...row.fit.reasons]){
+  const localized=clockFacts[fact.id];
+  list.append(localized?dateWindowText('li',l=>l==='en'?fact.text:localized[l==='ko'?0:1]):node('li',fact.text));
+ }
  section.append(list);
  if(row.repeatedLocalClocks){
   const {endpoint,choices}=row.repeatedLocalClocks;
   const repeats=node('div',null,'marker-lens');repeats.dataset.dateRepeatedClock=endpoint;
-  repeats.append(node('p',endpoint==='start'?'The local start has two occurrences:':'The local finish has two occurrences:'));
+  repeats.append(dateWindowText('p',l=>({
+   en:endpoint==='start'?'The local start has two occurrences:':'The local finish has two occurrences:',
+   ko:endpoint==='start'?'현지 시작 시각이 두 번 있었습니다.':'현지 종료 시각이 두 번 있었습니다.',
+   ja:endpoint==='start'?'現地の開始時刻が二度あります。':'現地の終了時刻が二度あります。',
+  })[l]));
   const choicesList=node('ul');
   for(const choice of choices){
    const item=node('li');item.append(node('span',(choice.occurrence==='earlier'?'Earlier':'Later')+': '+dateClockLabel(choice)));
@@ -8943,11 +8986,16 @@ function dateFitTrace(row){
    summary.dataset.dateRepeatedViewerWindows='';options.append(summary);
   }
   const list=node('ul');
-  const caption=clock=>(clock.occurrence==='earlier'?'Earlier':'Later')+' '+dateClockLabel(clock);
+  const caption=(clock,l)=>({en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']})[l][clock.occurrence==='earlier'?0:1]+' '+dateClockLabel(clock);
   for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck} of row.repeatedWindowPairs){
-   const item=node('li','Start: '+caption(start)+'; finish: '+caption(end)+'. ');
+   const item=node('li');
    item.dataset.dateRepeatedPair=start.occurrence+'-'+end.occurrence;
-   item.append(elapsedMinutes===null?'No window: the finish does not follow the start.':'Elapsed: '+elapsedMinutes+' minutes.');
+   item.append(dateWindowText('span',l=>{
+    const a=caption(start,l),b=caption(end,l);
+    if(l==='ko')return '시작: '+a+' / 종료: '+b+'. '+(elapsedMinutes===null?'종료 시각이 시작보다 늦지 않아 이 조합은 성립하지 않습니다.':'실제 경과 시간: '+elapsedMinutes+'분.');
+    if(l==='ja')return '開始：'+a+'／終了：'+b+'。'+(elapsedMinutes===null?'終了が開始より後ではないため、この組み合わせは成立しません。':'実際の経過時間：'+elapsedMinutes+'分。');
+    return 'Start: '+a+'; finish: '+b+'. '+(elapsedMinutes===null?'No window: the finish does not follow the start.':'Elapsed: '+elapsedMinutes+' minutes.');
+   }));
    if(durationCheck){
     const threshold=node('p',(durationCheck.status==='meets-minimum'?'Meets':'Below')+' the minimum of '+durationCheck.requiredMinutes+' elapsed minutes.','marker-lens');
     threshold.dataset.datePairDurationCheck=durationCheck.status;
@@ -9796,13 +9844,12 @@ function paintDateReviewResult(r){
   if(dedicated&&personal){
    const feasible=r.rows.filter(row=>['preferred-fit','possible'].includes(dateShortlistLane(row))).length;
    const summary=dateWindowText('p',l=>({
-    en:r.rows.length+' dates in this range. '+feasible+' pass the scheduling checks. Open a date to see which birth-chart rules apply at the chosen time.',
-    ko:'후보 '+r.rows.length+'일 중 '+feasible+'일이 일정 조건을 충족합니다. 날짜를 열면 선택한 시각에 원국과 어떤 관계가 생기는지 볼 수 있습니다.',
-    ja:'候補'+r.rows.length+'日のうち'+feasible+'日が日程の条件を満たします。日付を開くと、選んだ時刻と命式との関係を確認できます。',
+    en:'Each date is compared with your birth chart at the selected time. '+feasible+' of '+r.rows.length+' dates pass the scheduling checks.',
+    ko:'선택한 시각을 기준으로 후보일과 원국을 대조했습니다. 후보 '+r.rows.length+'일 중 '+feasible+'일이 별도의 일정 조건을 충족합니다.',
+    ja:'指定した時刻を基準に、候補日を命式と照合しました。候補'+r.rows.length+'日のうち'+feasible+'日が別途確認した日程条件を満たします。',
    })[l]);
    summary.dataset.dateReviewFirstLook=String(feasible);
-   dateReviewResults.append(dateWindowText('h3',l=>({en:'Candidate dates at a glance',ko:'후보 날짜 한눈에 보기',ja:'候補日の概要'})[l]),summary,
-    node('p','Compare the birth chart with candidate dates. Practical availability is shown separately. Chart cues are not used to rank the dates.','marker-lens'));
+   dateReviewResults.append(dateWindowText('h3',l=>({en:'Candidate dates and your chart',ko:'후보일과 내 사주',ja:'候補日と自分の命式'})[l]),summary);
   }
   else dateReviewResults.append(datePlanSummary(r),prompt);
   if(dedicated&&dateReviewSettings){
@@ -9821,17 +9868,36 @@ function paintDateReviewResult(r){
     dateReviewResults.append(row);
    }
   }
-  if(dedicated&&personal){
-   const compare=showPairedDateRules(r);
-   if(compare)dateReviewResults.append(compare);
-  }
   const evaluated=row=>row.status==='reviewed'||row.status==='partial-timing';
   const feasible=row=>evaluated(row)&&['preferred-fit','possible'].includes(dateShortlistLane(row));
   // Keep calendar order; choose the default disclosure by scheduling constraints only.
   const initial=(dedicated?r.rows.find(feasible):null)??r.rows.find(evaluated)??
    (dedicated?r.rows.find(row=>dateShortlistLane(row)==='confirm-clock')??r.rows[0]:null);
+  const dateCards=new Map();
+  if(dedicated&&personal&&r.rows.length>1){
+   const jump=node('div',null,'date-result-jump');
+   const choice=node('select');choice.id='date-result-jump-date';
+   const label=dateWindowText('label',l=>({en:'Jump to a date',ko:'날짜 바로 보기',ja:'日付へ移動'})[l]);
+   label.htmlFor=choice.id;
+   for(const row of r.rows){
+    const option=node('option',row.date);option.value=row.date;choice.append(option);
+   }
+   choice.value=initial.date;
+   const go=dateWindowText('button',l=>({en:'Show date',ko:'보기',ja:'表示'})[l]);
+   go.type='button';
+   go.addEventListener('click',()=>{
+    const card=dateCards.get(choice.value);
+    if(!card)return;
+    for(const other of dateCards.values())if(other!==card)other.open=false;
+    card.open=true;
+    card.querySelector(':scope > summary').focus({preventScroll:true});
+    card.scrollIntoView({block:'start'});
+   });
+   jump.append(label,choice,go);dateReviewResults.append(jump);
+  }
   for(const row of r.rows){
    const detail=node('details',null,'tg-trace date-review-day');
+   dateCards.set(row.date,detail);
    detail.dataset.dateReview=row.date;detail.id='date-plan-'+row.date;
    const label=dateShortlistLabel(row);
    const suffix=' · '+label;
@@ -9865,8 +9931,10 @@ function paintDateReviewResult(r){
    dateReviewResults.append(detail);
   }
   if(dedicated&&personal){
-   const practical=node('details',null,'calendar-trace');practical.open=true;
-   practical.append(node('summary','Scheduling constraints'),datePlanSummary(r),prompt);
+   const compare=showPairedDateRules(r);
+   if(compare)dateReviewResults.append(compare);
+   const practical=node('details',null,'calendar-trace');practical.dataset.dateResultSchedule='';
+   practical.append(dateWindowText('summary',l=>({en:'Scheduling constraints',ko:'일정 조건',ja:'日程条件'})[l]),datePlanSummary(r),prompt);
    dateReviewResults.append(practical);
   }
 }
@@ -10659,7 +10727,7 @@ function update({skipBirth=false,prepared=null}={}){
   analysisPanel.hidden=toolView!=='timing';
   get('relationship-chart-a').textContent='Chart A: '+chartInput.birthDate+' in '+result.zone+' (last calculated).';
   relationshipPanel.hidden=toolView!=='relationship';
-  if(!dateReviewZoneIsSeparate)dateReviewForm.elements.zone.value=result.zone;
+  setInheritedCandidateZone(result.zone);
   dateReviewPanel.hidden=toolView!=='date-selection';
   if(currentPeriods){
    const selected=result.ilun?.date??currentPeriods.clock.date;
@@ -11059,8 +11127,11 @@ if(toolView==='date-selection'){
    birthTimeUnknown.checked=true;syncBirthTimeUnknown();
   }
   const plan=dateReviewForm.elements;
-  plan.start.value=example.start;plan.end.value=example.end;
+  const params=new URLSearchParams(location.search);
+  dateReviewUsesCurrentRange=params.get('example')==='date-selection-natal-cues'&&params.get('lesson')!=='fixed';
   plan.time.value=example.time;plan.zone.value=example.observationZone??example.zone;
+  if(dateReviewUsesCurrentRange)fillCurrentCandidateRange();
+  else{plan.start.value=example.start;plan.end.value=example.end;}
   const ruleFamilyExample=example.lesson==='occupied-rule-across-signs';
   const partialWindowExample=example.lesson==='one-unresolved-booking-window';
   const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample);
@@ -11083,8 +11154,13 @@ if(toolView==='date-selection'){
    seoulMinimum?'Seoul practice window loaded without a birth chart. Review candidate dates to see which possible interval meets 30 minutes. Neither clock is selected. ':
    repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
    scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
-   'Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
+   dateReviewUsesCurrentRange?null:'Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
   cue.id='worked-date-example';
+  if(dateReviewUsesCurrentRange)cue.append(dateWindowText('span',l=>({
+   en:'Example birth chart loaded. The candidate dates start today in the selected time zone. ',
+   ko:'예시 명식을 불러왔습니다. 후보일은 선택한 시간대의 오늘부터 시작합니다. ',
+   ja:'例の命式を読み込みました。候補日は指定したタイムゾーンの今日からです。 ',
+  })[l]));
   if(pairedShareExample)cue.append(dateWindowText('span',l=>(ruleFamilyExample?dateRuleFamilyCopy[l].ready:
    pairedDateWindowShareCopy[l][partialWindowExample?'partialReady':'ready'])+' '));
   const lesson=node('a','Return to the date example','theory-link');lesson.href='date-review-guide.html#'+(example.lesson??'natal-comparison');
@@ -11295,6 +11371,13 @@ if(toolView==='date-selection'){
  };
  for(const event of ['input','change'])form.addEventListener(event,onDateBirthEdit);
  const dateBirthOptions=get('date-birth-options');
+ const resetRange=dateWindowText('button',l=>({en:'Use this month',ko:'이번 달로',ja:'今月に戻す'})[l],'date-use-current-range');
+ resetRange.id='date-use-current-range';resetRange.type='button';
+ resetRange.addEventListener('click',()=>{
+  dateReviewUsesCurrentRange=true;
+  fillCurrentCandidateRange();
+ });
+ dateReviewForm.querySelector('.date-field-grid').after(resetRange);
  const schedule=get('date-schedule-only');
  schedule?.addEventListener('click',()=>{
   dateScheduleOnlyMode=true;
@@ -11327,7 +11410,7 @@ if(forwardOldCalculatorLink()){
  get('relationship-chart-a').textContent='Enter and calculate Chart A to begin.';
 }else if(toolView==='date-selection'&&!get('birth-date').value){
  dateReviewPanel.hidden=false;dateReviewPanel.open=true;
- if(!dateReviewZoneIsSeparate)dateReviewForm.elements.zone.value=form.elements.zone.value;
+ setInheritedCandidateZone(form.elements.zone.value);
  describeDateChartMode();
 }else if(toolView==='timing'&&!get('birth-date').value){
  analysisPanel.hidden=false;analysisPanel.open=true;

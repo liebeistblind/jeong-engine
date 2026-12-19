@@ -669,3 +669,9 @@ html[lang=ja] .calendar-current-hanja{display:none}
 .timing-birth-draft button:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
 #layered-timing-form button[type=submit]:disabled{cursor:not-allowed;opacity:.55}
 .timing-birth-draft :lang(ko){word-break:keep-all;overflow-wrap:break-word}
+
+.date-result-jump{display:flex;align-items:center;gap:.4rem .5rem;flex-wrap:wrap;margin:.5rem 0 .65rem}.date-result-jump label{font-size:.86rem;font-weight:650}.date-result-jump select{max-width:100%;min-width:0}.date-result-jump :is(select,button){font:inherit;font-size:.86rem;padding:.27rem .5rem}.date-result-jump button{white-space:nowrap}
+
+.date-use-current-range{font:inherit;font-size:.84rem;margin-block-start:.45rem;padding:.22rem .5rem}
+
+.date-result-jump :is(select,button),.date-use-current-range{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:.35rem;min-block-size:40px}.date-result-jump button:hover,.date-use-current-range:hover{border-color:var(--moss)}@media(max-width:480px){.date-result-jump{display:grid;grid-template-columns:minmax(0,1fr) auto}.date-result-jump label{grid-column:1/-1}.date-result-jump select{width:100%}}

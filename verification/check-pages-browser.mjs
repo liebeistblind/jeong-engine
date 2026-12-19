@@ -947,6 +947,23 @@ try{
    const reviewReceipt=p.locator('[data-date-review-receipt]');
    assert.equal(await reviewReceipt.getAttribute('lang'),lang);
    assert.match(await reviewReceipt.innerText(),{en:/local noon/u,ko:/정오/u,ja:/正午/u}[lang]);
+   const jump=p.locator('.date-result-jump'),choice=jump.locator('select'),last=p.locator('#date-plan-2024-07-07'),first=p.locator('#date-plan-2024-07-01');
+   const practical=p.locator('[data-date-result-schedule]'),pair=p.locator('#paired-date-rules');
+   assert.equal(await choice.inputValue(),'2024-07-01');
+   assert.equal(await choice.locator('option').count(),7);
+   assert.equal(await choice.evaluate(e=>e.labels.length),1);
+   assert.equal(await practical.evaluate(e=>e.open),false);
+   assert.ok(await last.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('#paired-date-rules'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+   assert.ok(await pair.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('[data-date-result-schedule]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+   assert.ok(await jump.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   if(width===320)assert.ok(Math.abs((await choice.boundingBox()).y-(await jump.locator('button').boundingBox()).y)<=2);
+   await choice.selectOption('2024-07-07');await jump.locator('button').focus();await p.keyboard.press('Enter');
+   assert.equal(await last.evaluate(e=>e.open),true);assert.equal(await first.evaluate(e=>e.open),false);
+   assert.equal(await last.locator(':scope > summary').evaluate(e=>document.activeElement===e),true);
+   assert.ok(await last.locator('[data-date-saju-reading]').isVisible());
+   await choice.selectOption('2024-07-01');await jump.locator('button').click();
+   assert.equal(await first.evaluate(e=>e.open),true);
+   assert.equal(await last.evaluate(e=>e.open),false);
    const panel=p.locator('#paired-date-rules');await panel.locator(':scope > summary').click();
    const a=panel.locator('[name=pairDateFirst]'),b=panel.locator('[name=pairDateSecond]'),submit=panel.locator('button[type=submit]');
    await a.selectOption('2024-07-01');await b.selectOption('2024-07-07');await submit.click();
@@ -1034,6 +1051,62 @@ try{
  }
 
  console.log('Personal date results: same candidate dates reflect each birth chart in all three languages.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:880}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();await p.clock.setFixedTime(new Date('2026-12-31T16:00:00Z'));
+   const route=base+'/date-selection.html',f=p.locator('#date-review-form'),a=f.locator('[name=start]'),z=f.locator('[name=end]'),zone=f.locator('[name=zone]');
+   const current=async(first,last)=>{assert.equal(await a.inputValue(),first);assert.equal(await z.inputValue(),last);};
+   await p.goto(route);await settled(p,lang);await current('2027-01-01','2027-01-03');
+   await zone.selectOption('America/New_York');await current('2026-12-31','2026-12-31');
+   await a.fill('2026-12-01');await z.fill('2026-12-04');
+   await zone.selectOption('Asia/Seoul');await current('2026-12-01','2026-12-04');
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();await current('2026-12-01','2026-12-04');
+   await f.locator('#date-use-current-range').click();await current('2027-01-01','2027-01-03');
+   await p.goto(route+'?example=date-selection-natal-cues');await settled(p,lang);
+   await current('2027-01-01','2027-01-03');
+   assert.equal(await p.locator('#date-chart-mode').getAttribute('data-date-basis'),'ready');
+   await p.goto(route+'?example=date-selection-natal-cues&lesson=fixed');await settled(p,lang);
+   await current('2027-02-01','2027-02-03');
+   await p.goto(route+'?example=date-selection-repeated-both');await settled(p,lang);
+   await current('2024-11-03','2024-11-03');
+  }finally{await ctx.close();}
+ }
+ console.log('Candidate range defaults: local today in the current month, manual dates and fixed lessons preserved.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:880}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage(),route=base+'/date-selection.html',f=p.locator('#date-review-form');
+   await p.goto(route);await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   await f.locator('[name=start]').fill('2024-07-01');await f.locator('[name=end]').fill('2024-07-03');
+   await f.locator('button[type=submit]').click();
+   const first=p.locator('#date-plan-2024-07-01');
+   await first.locator(':scope > details').evaluateAll(nodes=>{for(const e of nodes)e.open=true;});
+   const axes=first.locator('.date-review-axis');
+   const trace=await axes.first().innerText();
+   assert.match(trace,{en:/Stem: birth Gye/u,ko:/천간: 원국 계/u,ja:/天干: 命式 癸/u}[lang]);
+   if(lang!=='en')assert.doesNotMatch((await axes.allInnerTexts()).join(' '),/Stem: birth|Branch: birth|No supported match/u);
+   await p.goto(route+'?example=date-selection-repeated-both');await settled(p,lang);
+   await f.locator('button[type=submit]').click();
+   const recent=p.locator('[data-date-repeated-pair-preview]');
+   if(!await recent.evaluate(e=>e.open))await recent.locator(':scope > summary').click();
+   const pairs=recent.locator('[data-date-repeated-pair]');
+   assert.equal(await pairs.count(),4);
+   const read=await recent.innerText();
+   assert.match(read,{en:/Start: Earlier/u,ko:/시작: 이른 시각/u,ja:/開始：早い方/u}[lang]);
+   if(lang!=='en')assert.doesNotMatch(read,/Start: Earlier|finish:|No window:|Elapsed:/u);
+  }finally{await ctx.close();}
+ }
+ console.log('Expanded date results: birth and period signs, repeated clock choices and invalid combinations are localized.');
+
+
  for(const width of [501,560,561,768])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:640}});
   try{
