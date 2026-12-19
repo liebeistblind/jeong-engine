@@ -42,3 +42,15 @@ test('reject unavailable or duplicate cases and do not equate close rounded frac
  assert.equal(shares([a],200000,200001).cases[0].order,'first');
  assert.equal(shares([a,{natalBranch:'B',firstMs:0,secondMs:1}],200000,200001).status,'depends-on-possible-branch');
 });
+
+test('The Hour-window lesson opens the fixed 30-minute contrast and links back to that example',async()=>{
+ const {workedDateExample}=await import('./worked-calendar-examples.mjs');
+ const cfg=workedDateExample('?example=date-selection-hour-window-shares&time=07%3A00');
+ assert.deepEqual([cfg.birthTime,cfg.position,cfg.start,cfg.end,cfg.time,cfg.windowEnd,cfg.observationZone,cfg.lesson],
+  ['', 'hour','2024-03-09','2024-03-21','22:30','05:30','America/New_York','possible-hour-window-shares']);
+ const r=example().rule;
+ assert.deepEqual(r.branchCases.find(x=>x.natalBranch==='In'),{
+  natalBranch:'In',firstMs:1800000,secondMs:1800000,differenceMs:0,
+ });
+ assert.deepEqual(r.windowShares.branchCounts,{first:1,equalMatched:0,second:1,neither:10});
+});

@@ -1438,7 +1438,20 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
-   const p=await c.newPage();await p.goto(base+'/date-selection.html?example=date-selection-hour-window-shares');await settled(p,lang);
+   const p=await c.newPage();
+   await p.goto(base+'/date-review-guide.html#possible-hour-window-shares');await settled(p,lang);
+   const guide=p.locator('#possible-hour-window-shares');
+   assert.match(await guide.innerText(),{en:/six elapsed hours.*8\.33% and 7\.14%/u,ko:/6시간.*8\.33%와 7\.14%/u,ja:/6時間.*8\.33%と7\.14%/u}[lang]);
+   await guide.locator('a').click();await settled(p,lang);
+   const banner=p.locator('#worked-date-example');
+   await banner.waitFor({state:'attached'});
+   assert.equal(await banner.locator('a').getAttribute('href'),'date-review-guide.html#possible-hour-window-shares');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   assert.ok(await p.locator('#birth-time-unknown').isChecked());
+   const ready=p.locator('#date-review-form');
+   for(const [name,value] of [['start','2024-03-09'],['end','2024-03-21'],['time','22:30'],['windowEnd','05:30'],['zone','America/New_York'],['position','hour']]){
+    assert.equal(await ready.locator('[name='+name+']').inputValue(),value);
+   }
    await p.locator('#chart-form button[type=submit]').click();
    await p.locator('#date-review-form button[type=submit]').click();
    const compare=p.locator('#paired-date-rules');

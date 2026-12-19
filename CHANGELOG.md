@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.319.0
+
+- Link the possible Hour-branch date comparison to its own six- and seven-hour example, with the actual percentages and the separate no-match cases.
+
 ## 0.318.0
 
 - Localize Date Selection’s possible-branch and rule menus without changing the checked branch when the panel language changes.

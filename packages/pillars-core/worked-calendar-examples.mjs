@@ -251,7 +251,7 @@ const uncertainBirthDayWindow=Object.freeze({...uncertainBirthDay,time:'22:30',w
 const possibleHourWindowShares=Object.freeze({
  birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',explicitUnknownTime:true,
  observationZone:'America/New_York',start:'2024-03-09',end:'2024-03-21',
- time:'22:30',windowEnd:'05:30',endDayOffset:1,position:'hour',lesson:'possible-birth-hour-window',
+ time:'22:30',windowEnd:'05:30',endDayOffset:1,position:'hour',lesson:'possible-hour-window-shares',
 });
 const possibleDayWindowShares=Object.freeze({...possibleHourWindowShares,
  start:'2024-11-02',end:'2024-11-14',position:'day',lesson:'possible-day-window-shares',
