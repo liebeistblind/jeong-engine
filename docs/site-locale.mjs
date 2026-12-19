@@ -1417,6 +1417,10 @@ if(header){
   return !!lang&&lang.getAttribute('lang').toLowerCase()!=='en';
  };
  function displayTranslation(value,element){
+  if((active==='ko'||active==='ja')&&element?.id==='core-version'){
+   const version=/^CORE (\d+\.\d+\.\d+(?:[-+][\w.-]+)?)$/u.exec(normalizeSiteText(value));
+   if(version)return (active==='ko'?'엔진 ':'エンジン ')+version[1];
+  }
   if((active==='ko'||active==='ja')&&element?.closest('#ilun-layer,#date-review-results')){
    const ja=active==='ja',text=normalizeSiteText(value);
    const wrap=copy=>value.match(/^\s*/u)[0]+copy+value.match(/\s*$/u)[0];

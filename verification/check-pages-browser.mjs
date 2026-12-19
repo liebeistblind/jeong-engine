@@ -1849,6 +1849,10 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
       assert.equal(response.status(),200,route);
       await settled(p,language);
       await assertLanguage(p,language,route);
+      const versionBadge=p.locator('#core-version');
+      if(await versionBadge.count()){
+       assert.match(await versionBadge.textContent(),{en:/^CORE \d+\.\d+\.\d+/u,ko:/^엔진 \d+\.\d+\.\d+/u,ja:/^エンジン \d+\.\d+\.\d+/u}[language]);
+      }
       if(route==='twelve-spirits.html'){
        const region=p.locator('.reference-table-scroll');
        assert.equal(await region.getAttribute('tabindex'),'0');
