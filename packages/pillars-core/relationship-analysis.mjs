@@ -9,7 +9,7 @@ import {TEN_GODS_PROFILE} from './ten-gods.mjs';
 
 import {relationshipCueFlags,relationshipTemperature} from './relationship-temperature.mjs';
 
-import {relationshipJointPeriodEvidence,relationshipSolarDailyEvidence,solarAndDaily} from './relationship-joint-periods.mjs';
+import {relationshipDailyOnlyEvidence,relationshipJointPeriodEvidence,relationshipSolarDailyEvidence,solarAndDaily} from './relationship-joint-periods.mjs';
 import {checkedOneDecadeSpans,partialRelationshipOverlap} from './relationship-one-decade.mjs';
 import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {civilClockAt,ilunPillarAtInstant} from './index.mjs';
@@ -1148,6 +1148,8 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
  }
  const solarIntervals=observedRelationshipSolarIntervals(a,b,prepared,contextLens);
  const daily=solarIntervals.status==='checked'?relationshipDailyInterval(a,b,prepared):null;
+ const dailyWithoutSolar=solarIntervals.reason==='solar-period-out-of-range'?relationshipDailyInterval(a,b,prepared):null;
+ const dailyOnlyPeriodEvidence=relationshipDailyOnlyEvidence(dailyWithoutSolar);
  const shortFrame=contextLens!=null&&daily?contextualRelationshipShortFrame(solarIntervals,daily):null;
  const shortFocus=shortFrame?relationshipQuestionEvidence(prepared.analysis.pairs,contextLens):null;
  const questionShortElapsed=shortFrame?contextualRelationshipFrameResult(shortFrame,shortFocus):null;
@@ -1187,5 +1189,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   }
  }
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
-  jointDailyPeriodEvidence,dailyClockChanges:daily?.clockChanges??null,solarDailyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+  jointDailyPeriodEvidence,dailyClockChanges:(daily??dailyWithoutSolar)?.clockChanges??null,solarDailyPeriodEvidence,dailyOnlyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

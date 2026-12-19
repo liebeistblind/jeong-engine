@@ -1941,6 +1941,20 @@ try{
     assert.match(await note.textContent(),{en:/Both observations/u,ko:/두 관측/u,ja:/両方の観測/u}[lang]);
    };
    await compare('midnight','unchanged');await compare('late-rat','exact-match-ended');
+   await boundary.selectOption('midnight');
+   await f.locator('[name=date]').fill('1901-01-06');await f.locator('[name=time]').fill('23:30');
+   await f.locator('button[type=submit]').click();
+   const older=context.locator('[data-relationship-observation-delta]');
+   if(!await older.evaluate(e=>e.open))await older.locator(':scope > summary').click();
+   await older.locator('[name=laterRelationshipDate]').fill('1901-01-07');
+   await older.locator('[name=laterRelationshipTime]').fill('00:30');
+   await older.locator('form button[type=submit]').click();
+   const daily=older.locator('[data-relationship-joint-scale=ilun-only]');
+   assert.ok(await daily.isVisible());
+   assert.equal(await older.locator('[data-relationship-joint-scale=solar-daily]').count(),0);
+   assert.equal(await daily.locator('[data-relationship-joint-bucket=aOnly]').getAttribute('data-elapsed-ms'),'1800000');
+   assert.equal(await daily.locator('[data-relationship-joint-bucket=neither]').getAttribute('data-elapsed-ms'),'1800000');
+   assert.match(await daily.textContent(),{en:/Only the daily period/u,ko:/일운만 확인/u,ja:/日運だけ/u}[lang]);
   }finally{await c.close();}
  }
  console.log('Relationship both-clock rule: midnight retains Yu; 23:00 changes to Sul and ends the same exact cue in all three languages.');

@@ -7314,12 +7314,17 @@ function showRelationshipOneDecadeSolar(view,zone){
 function showRelationshipJointPeriods(view,zone,includeDaily=false){
  if(view?.status!=='checked')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipJointPeriods='';
- const withoutDaeun=view.scope==='without-daeun';
- panel.dataset.relationshipJointScale=withoutDaeun?'solar-daily':includeDaily?'four-periods':'three-periods';
- const levels=withoutDaeun?['seun','wolun','ilun']:includeDaily?['daeun','seun','wolun','ilun']:['daeun','seun','wolun'];
- panel.append(dateWindowText('summary',l=>({en:withoutDaeun?'When did the exact pair recur across year, month and day?':includeDaily?'When did the exact pair recur across decade, year, month and day?':'When did the exact pair recur across decade, year and month?',
+ const withoutDaeun=view.scope==='without-daeun',dayOnly=view.scope==='ilun-only';
+ panel.dataset.relationshipJointScale=dayOnly?'ilun-only':withoutDaeun?'solar-daily':includeDaily?'four-periods':'three-periods';
+ const levels=dayOnly?['ilun']:withoutDaeun?['seun','wolun','ilun']:includeDaily?['daeun','seun','wolun','ilun']:['daeun','seun','wolun'];
+ panel.append(dateWindowText('summary',l=>({en:dayOnly?'When did the exact pair recur in the daily period?':withoutDaeun?'When did the exact pair recur across year, month and day?':includeDaily?'When did the exact pair recur across decade, year, month and day?':'When did the exact pair recur across decade, year and month?',
   ko:resultLevels(levels,l)+'에서 같은 조합이 나타난 구간',ja:resultLevels(levels,l)+'で同じ組み合わせが現れた区間'})[l]),
   node('p','Only time checked on both charts is included. If two periods support the pair at the same time, that time counts once. A different sign with the same rule does not count.','marker-lens'));
+ if(dayOnly)panel.append(dateWindowText('p',l=>({
+  en:'Only the daily period could be verified here. The annual and monthly interval is outside the supported range. No decade evidence is counted in these totals.',
+  ko:'이 구간은 일운만 확인할 수 있습니다. 세운·월운은 지원하는 범위를 벗어나며, 아래 시간에는 대운도 포함하지 않습니다.',
+  ja:'この区間では日運だけを確認できました。年運・月運は対応範囲外で、以下の集計には大運も含めません。',
+ })[l],'marker-lens'));
  if(withoutDaeun)panel.append(node('p','Daeun is not included for either chart in this comparison. A match not shown here could still occur in a decade.','marker-lens'));
  const duration=elapsed=>{
   const parts=[];
@@ -7334,7 +7339,7 @@ function showRelationshipJointPeriods(view,zone,includeDaily=false){
   note.dataset.relationshipJointUnchecked=String(view.uncheckedMs);panel.append(note);
  }
  const labels={both:'Both charts',aOnly:'Chart A only',bOnly:'Chart B only',
-  neither:withoutDaeun?'No exact repeat in the checked periods':'No exact repeat on either chart'};
+  neither:dayOnly?'No exact repeat in the daily period':withoutDaeun?'No exact repeat in the checked periods':'No exact repeat on either chart'};
  const names={en:labels,ko:{both:'양쪽 명식',aOnly:'A 명식만',bOnly:'B 명식만',neither:'확인 범위에서 같은 조합 없음'},
   ja:{both:'両方の命式',aOnly:'命式 A のみ',bOnly:'命式 B のみ',neither:'確認範囲に同じ組み合わせなし'}};
  const elapsed=(ms,l)=>l==='en'?duration(ms):relationshipScaleDuration(ms,l)||(l==='ko'?'0초':'0秒');
@@ -7921,6 +7926,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const dailyJoint=view.jointDailyPeriodEvidence?.status==='checked'?view.jointDailyPeriodEvidence:null;
    const joint=showRelationshipJointPeriods(dailyJoint??view.solarDailyPeriodEvidence??view.jointPeriodEvidence,view.before.zone,!!dailyJoint);
    if(joint)pending.append(joint);
+   const dailyOnly=showRelationshipJointPeriods(view.dailyOnlyPeriodEvidence,view.before.zone);
+   if(dailyOnly)pending.append(dailyOnly);
    const dailyClockChanges=showRelationshipDailyClockChanges(view.dailyClockChanges,view.before.zone,cue.axis);
    if(dailyClockChanges)pending.append(dailyClockChanges);
    const independent=showRelationshipOneDecade(view.singleDecadeDailyEvidence,view.before.zone)??

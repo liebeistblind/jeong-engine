@@ -95,3 +95,25 @@ export function relationshipSolarDailyEvidence(solar,daily){
  const result=report(startUtc,endUtc,observedMs);
  return result.checkedMs===observedMs?{...result,scope:'without-daeun'}:null;
 }
+
+/** Verify elapsed evidence for Ilun alone when the solar range is unavailable.
+ * No missing annual, monthly or decade coverage counts as a non-match. */
+export function relationshipDailyOnlyEvidence(daily){
+ if(!daily?.spans?.length)return null;
+ const {startUtc,endUtc}=daily,start=Date.parse(startUtc),end=Date.parse(endUtc);
+ if(!(end>start))return null;
+ const {add,report}=elapsedCollector();
+ let cursor=start;
+ for(const row of daily.spans){
+  const a=Date.parse(row.startUtc),b=Date.parse(row.endExclusiveUtc);
+  if(a!==cursor||!(b>a)||b>end)return null;
+  const origins={};
+  for(const p of people){
+   const status=row.evidence?.[p]?.status;
+   if(!states.has(status))return null;
+   origins[p]=status===exact?['ilun']:[];
+  }
+  add(a,b,origins);cursor=b;
+ }
+ return cursor===end?{...report(startUtc,endUtc,end-start),scope:'ilun-only'}:null;
+}

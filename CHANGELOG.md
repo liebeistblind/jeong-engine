@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.270.0
+
+- Keep independently verified daily Relationship evidence when the observation interval is too early for annual and monthly coverage. Missing periods remain unverified.
+
 ## 0.269.0
 
 - Let Relationship comparisons use either midnight or 23:00 for the shared observation day boundary. Apply the same rule at both observations, independently of each birth chart’s settings.
