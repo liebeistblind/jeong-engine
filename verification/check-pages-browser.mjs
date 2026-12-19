@@ -2156,6 +2156,43 @@ try{
   }finally{await c.close();}
  }
  console.log('Date Selection distinguishes conditional longitude-corrected natal branches without changing the confirmed evidence.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();
+   await p.goto(base+'/date-review-guide.html#date-fixed-natal-branch');await settled(p,lang);
+   const lesson=p.locator('#date-fixed-natal-branch');
+   assert.match(await lesson.innerText(),{en:/Chuk: it forms Six Harm.*punishment trio/u,ko:/축으로 두고 비교하면.*해가.*삼형/u,ja:/丑に固定すると.*六害.*三刑/u}[lang]);
+   await lesson.locator('a').click();await settled(p,lang);
+   assert.equal(await p.locator('#birth-date').inputValue(),'1994-03-18');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   assert.ok(await p.locator('#birth-time-unknown').isChecked());
+   const f=p.locator('#date-review-form');
+   assert.equal(await f.locator('[name=position]').inputValue(),'hour');
+   assert.equal(await f.locator('[name=start]').inputValue(),'2024-07-05');
+   assert.equal(await f.locator('[name=end]').inputValue(),'2024-07-09');
+   assert.equal(await p.locator('#worked-date-example a').getAttribute('href'),'date-review-guide.html#date-fixed-natal-branch');
+   await p.locator('#chart-form button[type=submit]').click();
+   await f.locator('button[type=submit]').click();
+   const pair=p.locator('#paired-date-rules');
+   if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
+   await pair.locator('[name=pairDateFirst]').selectOption('2024-07-05');
+   await pair.locator('[name=pairDateSecond]').selectOption('2024-07-09');
+   await pair.locator('button[type=submit]').click();
+   const proof=pair.locator('[data-possible-date-hour-branches]');
+   await proof.locator(':scope > summary').click();
+   const fixed=proof.locator('[data-date-branch-transitions=hour]');
+   await fixed.locator('select').selectOption('Chuk');
+   const chuk=fixed.locator('[data-date-branch-transition=Chuk]');
+   assert.deepEqual(await chuk.locator('a').evaluateAll(xs=>xs.map(x=>x.dataset.dateBranchTransitionRule)),['six-harm','punishment-pair']);
+   await fixed.locator('select').selectOption('Sa');
+   assert.equal(await fixed.locator('[data-date-branch-transition=Sa] a').count(),0);
+  }finally{await c.close();}
+ }
+ console.log('The date lesson link populates an unknown birth hour and reproduces differing rules and no match, in all three languages.');
+
  console.log('Timing uses one feasible birth clock on both dates and shows the discrete possibilities −6, −3, −2, −1 without inventing a score.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.292.0
+
+- Add a three-language worked Date Selection example contrasting a possible Hour branch that changes which rule matches with another possibility in which neither date matches.
+
 ## 0.291.0
 
 - In Date Selection, keep one possible natal branch fixed across both chosen dates. Show relations shared by the two dates and those that occur only on one date without inferring a birth time or ranking the dates.

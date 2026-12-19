@@ -73,3 +73,17 @@ test('A rule can stay shared with the same natal branch rather than requiring a 
  assert.ok(stable.shared.some(({id})=>id==='half-combination'));
  assert.ok(![...stable.firstOnly,...stable.secondOnly].some(({id})=>id==='half-combination'));
 });
+
+test('The fixed-branch lesson loads a reproducible unknown-hour review, not a simulated known time',async()=>{
+ const {workedDateExample}=await import('./worked-calendar-examples.mjs');
+ const key='date-selection-fixed-natal-branch';
+ const input=workedDateExample('?example='+key+'&birthTime=10%3A10');
+ assert.equal(input.birthTime,'');
+ assert.equal(input.explicitUnknownTime,true);
+ assert.equal(input.lesson,'date-fixed-natal-branch');
+ assert.equal(workedDateExample('?example='+key+'&example='+key),null);
+ const result=reviewCandidateDates(input,input);
+ const fixed=compareReviewedDateEvidence(result,input.start,input.end).possibleHourBranchRules.branchTransitions
+  .find(row=>row.natalBranch==='Chuk');
+ assert.deepEqual([fixed.firstOnly[0].id,fixed.secondOnly[0].id],['six-harm','punishment-pair']);
+});

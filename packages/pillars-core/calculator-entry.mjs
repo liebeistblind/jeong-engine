@@ -11759,6 +11759,7 @@ if(toolView==='date-selection'){
  const example=workedDateExample(location.search);
  if(example){
   const uncertainBirthDay=example.lesson==='date-comparison-uncertain-birth-day';
+  const fixedNatalBranch=example.lesson==='date-fixed-natal-branch';
   const uncertainWindow=example.lesson==='possible-birth-day-window';
   const seoulMinimum=example.lesson==='seoul-clock-minimum';
   const repeatedBoth=seoulMinimum||example.lesson==='repeated-window-choices';
@@ -11787,16 +11788,21 @@ if(toolView==='date-selection'){
    previousCandidateRange=candidateRangeInputs();
    dateReviewZoneIsSeparate=true;
   }
+  if(fixedNatalBranch){plan.position.value=example.position;get('date-position-options').open=true;}
   if(uncertainWindow)plan.windowEnd.value=example.windowEnd;
   if(seoulMinimum)plan.minimumMinutes.value=String(example.minimumMinutes);
   const timeOptions=get('date-time-options');if(timeOptions)timeOptions.open=true;
-  const cue=node('p',pairedShareExample?null:uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
+  const cue=node('p',pairedShareExample||fixedNatalBranch?null:uncertainWindow?'Practice birth and evening windows are filled in. Add the birth chart with time unknown, then review the dates and compare the checked rules. ':
    uncertainBirthDay?'Practice birth and dates are filled in, with the birth time explicitly unknown. Add the birth chart, then review the dates and compare the checked rules. ':
    seoulMinimum?'Seoul practice window loaded without a birth chart. Review candidate dates to see which possible interval meets 30 minutes. Neither clock is selected. ':
    repeatedBoth?'Practice clock window loaded without a birth chart. Both clock occurrences are unresolved. Review candidate dates to compare their pairings. ':
    scheduleOnly?'Practice clock window loaded without a birth chart. Select Review candidate dates to compare the two starts. ':
    dateReviewUsesCurrentRange?null:'Practice range and chart loaded. Select Review candidate dates to compare them. ','marker-lens');
   cue.id='worked-date-example';
+  if(fixedNatalBranch)cue.append(dateResultText('span',
+   'The practice birth chart has no recorded hour. Review the two dates, then compare them using the same possible Hour branch. ',
+   '예시 명식에는 출생 시각이 없습니다. 후보일을 조회한 뒤 같은 시지 후보로 두 날짜를 비교해 보세요. ',
+   '例の命式には出生時刻がありません。候補日を確認してから、同じ時支の候補で二つの日付を比べてください。 '));
   if(dateReviewUsesCurrentRange)cue.append(dateWindowText('span',l=>({
    en:'Example birth chart loaded. The candidate dates start today in the selected time zone. ',
    ko:'예시 명식을 불러왔습니다. 후보일은 선택한 시간대의 오늘부터 시작합니다. ',
