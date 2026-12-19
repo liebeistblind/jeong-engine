@@ -341,6 +341,39 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Calculator: verified skipped birth time and explicit second occurrence in three languages.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   const form=p.locator('#chart-form'),sample=p.locator('#calendar-example-label'),entry=form.locator('#calendar-example-entry');
+   const date=form.locator('#birth-date'),time=form.locator('#birth-time'),zone=form.locator('#birth-time-zone');
+   const panel=p.locator('#calendar-overview');
+   assert.equal(await sample.innerText(),{en:'Example birth chart',ko:'예시 명식',ja:'例の命式'}[lang]);
+   assert.equal(await sample.getAttribute('lang'),lang);
+   assert.equal(await date.inputValue(),'1994-03-18');
+   assert.ok(await entry.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   if(process.env.JEONG_MANSE_EXAMPLE_PROOF&&lang==='ko'){
+    await entry.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_MANSE_EXAMPLE_PROOF+'-start-'+width+'.png'});
+   }
+   await zone.selectOption('Asia/Tokyo');
+   await entry.locator('button').press('Enter');
+   assert.equal(await date.inputValue(),'');assert.equal(await time.inputValue(),'');
+   assert.equal(await zone.inputValue(),'Asia/Tokyo');
+   assert.equal(await date.evaluate(e=>document.activeElement===e),true);
+   assert.equal(await entry.isVisible(),false);assert.equal(await panel.isVisible(),false);
+   await date.fill('1994-03-18');await time.fill('10:10');await form.locator('button[type=submit]').click();
+   await panel.waitFor();assert.equal(await sample.isVisible(),false);
+   await p.reload();await settled(p,lang);
+   assert.ok(await sample.isVisible());
+   await date.fill('1995-04-05');
+   assert.equal(await entry.isVisible(),false);assert.ok(await sample.isVisible());
+   await form.locator('button[type=submit]').click();assert.equal(await sample.isVisible(),false);
+  }finally{await ctx.close();}
+ }
+ console.log('Manseoryeok: sample is labeled, own-details action preserves time zone, and an applied personal chart is not called a sample.');
+
  for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width:390,height:900}});
   try{

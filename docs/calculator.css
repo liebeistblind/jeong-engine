@@ -648,3 +648,13 @@ html[lang=ja] .calendar-current-hanja{display:none}
 #date-birth-options #chart-form .chart-settings-entry{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-inline-size:23rem}
 #date-birth-options #chart-form .chart-settings-entry>button{width:100%;min-inline-size:0;padding-inline:.35rem;font-size:.87rem;word-break:keep-all}
 [data-tool-view="date-selection"] .calc-intro p:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+
+/* The starting chart is a demonstration, not the visitor's birth chart. */
+.calc-panel #chart-form .calendar-example-entry:not([hidden]){grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .8rem;border-bottom:1px solid #779084;padding:0 0 .55rem}
+.calc-panel #chart-form .calendar-example-entry[hidden]{display:none}
+.calendar-example-entry p{flex:1 1 13rem;margin:0;color:#f0ecdf;font-size:.82rem;word-break:keep-all;overflow-wrap:break-word}
+.calc-panel #chart-form .calendar-example-entry button{width:auto;min-height:40px;padding:.32rem .66rem;background:transparent;color:#f8f4eb;border-color:#a0b0a0;font-size:.82rem}
+.calc-panel #chart-form .calendar-example-entry button:hover{background:#304c3e}
+.calendar-natal-title-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .55rem;margin-block-end:.58rem}
+.calendar-room .calendar-natal-title-row h2{margin:0}
+.calendar-example-label:not([hidden]){padding:.13rem .42rem;border:1px solid var(--manse-rule);border-radius:.28rem;color:var(--muted);font-size:.74rem;font-weight:650}

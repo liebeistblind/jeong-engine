@@ -10568,6 +10568,7 @@ function update({skipBirth=false}={}){
   showDailyCalendar();get('daily-calendar-layer').hidden=false;
   get('birth-date').value=input.birthDate;
   get('birth-time').value=input.birthTime;
+  if(toolView==='calendar')calendarExample?.applied();
   status.textContent=calendarLayout&&result.birthClock.status==='resolved'||toolView==='relationship'?'':result.note;
   if(!result.pillars){
    const day=result.candidateAgreement?.signs.day;
@@ -10903,6 +10904,38 @@ function fillSyntheticBirth(date,time,{zone,dayRule}){
  primaryBirthClock.pick.checked=zone==='Asia/Seoul';
 }
 if(toolView==='calendar')loadWorkedCalendarExample();
+const calendarExample=toolView==='calendar'?mountCalendarExampleEntry():null;
+function mountCalendarExampleEntry(){
+ const birth=get('birth-date'),clock=get('birth-time'),calendar=get('birth-calendar');
+ const identity=()=>[birth.value,clock.value,calendar.value].join('|');
+ const seed=identity();
+ let discarded=false;
+ const localized={
+  en:{sample:'Example birth chart',entry:'An example is filled in. Use your own birth details to calculate your chart.',start:'Enter my details',ready:'Enter your birth date to start. Leave the time blank if you don’t know it.'},
+  ko:{sample:'예시 명식',entry:'예시 출생 정보입니다. 내 사주를 보려면 생년월일을 바꿔 주세요.',start:'내 정보 입력',ready:'생년월일을 입력하세요. 태어난 시각을 모르면 비워 두세요.'},
+  ja:{sample:'例の命式',entry:'例の出生情報が入っています。ご自身の命式を見るには、生年月日を変更してください。',start:'自分の情報を入力',ready:'生年月日を入力してください。出生時刻が分からなければ空欄にしてください。'}
+ };
+ const t=(tag,key,cls)=>dateWindowText(tag,l=>localized[l][key],cls);
+ const label=t('span','sample','calendar-example-label');label.id='calendar-example-label';label.hidden=true;
+ const title=get('calendar-natal-heading'),head=node('div',null,'calendar-natal-title-row');
+ title.replaceWith(head);head.append(title,label);
+ const note=node('div',null,'calendar-example-entry');note.id='calendar-example-entry';
+ const button=t('button','start');button.type='button';
+ note.append(t('p','entry'),button);form.querySelector('.birth-core-fields').before(note);
+ const refresh=()=>{note.hidden=discarded||identity()!==seed;};
+ form.addEventListener('input',refresh);
+ form.addEventListener('change',refresh);
+ button.addEventListener('click',()=>{
+  if(discarded||identity()!==seed)return;
+  // Clear only the example date and time, not the user's chosen location or settings.
+  discarded=true;birth.value='';clock.value='';birthTimeUnknown.checked=false;
+  syncBirthTimeUnknown();label.hidden=true;refresh();update({skipBirth:true});
+  get('calc-status').replaceChildren(t('span','ready'));birth.focus({preventScroll:true});
+ });
+ return {
+  applied(){label.hidden=!dailyCalendarContext?.chartInput||discarded||identity()!==seed;refresh();},
+ };
+}
 if(toolView==='date-selection'){
  const example=workedDateExample(location.search);
  if(example){

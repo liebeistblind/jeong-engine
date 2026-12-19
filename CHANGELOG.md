@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.257.0
+
+- Label the Manseoryeok’s starting chart as an example. Offer a direct way to clear the prefilled birth date and time without clearing independent settings, and keep the example label on the displayed result until a different birth chart is applied.
+
 ## 0.256.0
 
 - Make birth-chart-based date selection the primary flow. Require an applied birth chart before a personal comparison and make schedule-only checks an explicit alternative. Clearing a birth chart no longer silently substitutes a schedule-only result.
