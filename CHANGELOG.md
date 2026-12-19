@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.287.0
+
+- Keep a second possible daily example when two birth-clock candidates match the same locations but different structural rules. The confirmed result and possible counts stay unchanged.
+
 ## 0.286.0
 
 - Rewrite the Gap chapter’s opening and worked comparison so readers can distinguish the birth season from rooting and restraint in each chart.

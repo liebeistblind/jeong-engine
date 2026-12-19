@@ -2930,9 +2930,16 @@ function renderObservedIlunActivation(signal,possibilities,examples){
     group.append(describe(example.checks));
     if(example.alternative){
      const different=node('details',null,'tg-trace');different.dataset.dailyAlternativeExample='';
-     different.append(node('summary','Same total, different matched locations'),
-      node('p','This separate possible chart gives the same count but matches a different location. Do not combine signs from the two examples.','marker-lens'),
-      describe(example.alternative,true));
+     if(example.alternativeReason==='same-locations-different-rules'){
+      different.dataset.dailyAlternativeReason=example.alternativeReason;
+      different.append(
+       resultNative('summary',{en:'Same total and locations, different rules',ko:'같은 수와 위치, 다른 관계',ja:'件数と位置は同じ、成立する関係は別'}),
+       resultNative('p',{en:'The same positions match in both possible charts, but at least one rule is different. Read the two charts separately; neither is a guess at the birth time.',
+        ko:'두 명식 후보에서 관계가 성립하는 위치는 같지만, 그중 적어도 한 곳에서 성립하는 관계가 다릅니다. 두 후보는 따로 읽으며, 어느 쪽도 생시를 추정한 결과가 아닙니다.',
+        ja:'二つの命式候補では該当する位置は同じですが、少なくとも一か所で成立する関係が異なります。それぞれを分けて読み、どちらも出生時刻の推定には使いません。'},'marker-lens'));
+     }else different.append(node('summary','Same total, different matched locations'),
+      node('p','This separate possible chart gives the same count but matches a different location. Do not combine signs from the two examples.','marker-lens'));
+     different.append(describe(example.alternative,true));
      group.append(different);
     }
     explain.append(group);

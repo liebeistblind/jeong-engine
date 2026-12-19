@@ -655,6 +655,38 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing birth drafts: invalid edits retain the reading; discard preserves both dates; a valid chart replaces the previous basis.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1998-03-18');await p.locator('#birth-time').fill('');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('select[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#layered-timing-form');
+   await f.locator('[name=date]').fill('2026-06-04');
+   await f.locator('[name=time]').fill('12:00');
+   await f.locator('button[type=submit]').click();
+   const info=p.locator('#timing-observed-ilun-activation');
+   assert.equal(await info.getAttribute('data-activation-status'),'partial');
+   const ilunOutlook=p.locator('details[data-outlook-level="ilun"]');
+   if(!await ilunOutlook.evaluate(e=>e.open))await ilunOutlook.locator(':scope > summary').click();
+   const examples=info.locator('[data-daily-candidate-checks]');
+   if(!await examples.evaluate(e=>e.open))await examples.locator(':scope > summary').click();
+   const five=examples.locator('[data-daily-candidate-total="5"]');
+   assert.equal(await five.locator('[data-daily-candidate-match=active]').count(),2);
+   const alternative=five.locator('[data-daily-alternative-reason="same-locations-different-rules"]');
+   assert.match(await alternative.locator(':scope > summary').innerText(),{en:/Same total and locations, different rules/u,ko:/같은 수와 위치, 다른 관계/u,ja:/件数と位置は同じ、成立する関係は別/u}[lang]);
+   await alternative.locator(':scope > summary').click();
+   assert.equal(await alternative.locator('[data-daily-alternative-match=active]').count(),2);
+   assert.match(await five.locator('[data-daily-candidate-match=active]').last().innerText(),{en:/Six break/ui,ko:/육파/u,ja:/六破/u}[lang]);
+   assert.match(await alternative.locator('[data-daily-alternative-match=active]').last().innerText(),{en:/Six harm/ui,ko:/육해/u,ja:/六害/u}[lang]);
+  }finally{await c.close();}
+ }
+ console.log('Timing daily candidate: same total and matched locations can retain six-break versus six-harm evidence.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

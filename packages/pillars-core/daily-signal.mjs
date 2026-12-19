@@ -53,17 +53,22 @@ export function dailyCountsAcrossCivilCandidates(known,candidates,period,{includ
    const rows=checks.filter(row=>withheld.has(row.position+'/'+row.axis));
    const key=rows.map(row=>row.natal).join('/');
    const activeSlots=rows.map(row=>row.status==='active'?'1':'0').join('');
+   const ruleSignature=rows.map(row=>row.matches.map(rule=>rule.id).sort().join(',')).join('/');
+   const pattern=activeSlots+';'+ruleSignature;
    if(!examples.has(score))examples.set(score,new Map());
    const patterns=examples.get(score);
-   if(!patterns.has(activeSlots)||patterns.get(activeSlots).key>key)patterns.set(activeSlots,{key,rows});
+   if(!patterns.has(pattern)||patterns.get(pattern).key>key)patterns.set(pattern,{key,rows,activeSlots,ruleSignature});
   }
  }
  const ordered=[...counts].sort((a,b)=>a-b);
  return {profile:'jeong-ilun-civil-candidate-counts@1',
   clockBasis:'civil',distinctCharts:candidates.length,counts:ordered,
   ...(examples?{examples:ordered.map(count=>{
-   const [first,alternative]=[...examples.get(count).values()].sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
-   return {count,checks:first.rows,...(alternative?{alternative:alternative.rows}:{})};
+   const [first,...other]=[...examples.get(count).values()].sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
+   const differentSlots=other.find(row=>row.activeSlots!==first.activeSlots);
+   const alternative=differentSlots??other.find(row=>row.ruleSignature!==first.ruleSignature);
+   return {count,checks:first.rows,...(alternative?{alternative:alternative.rows,
+    ...(!differentSlots?{alternativeReason:'same-locations-different-rules'}:{})}:{})};
   })}:{})};
 }
 

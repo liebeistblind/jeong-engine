@@ -655,3 +655,24 @@ test('The same possible Ilun total can come from different withheld locations',(
  assert.equal(three.checks.length,2);
  assert.equal(three.alternative.length,2);
 });
+
+test('One possible daily count can have identical match locations but different relations',()=>{
+ const birth={birthDate:'1998-03-18',zone:'Asia/Seoul',dayRule:'midnight'};
+ const observation={date:'2026-06-04',time:'12:00',zone:'Asia/Seoul'};
+ const reading=analyzeTimingLayers(birth,observation);
+ assert.equal(reading.dailyActivation.score,null);
+ assert.equal(reading.dailyActivation.activated,3);
+ assert.deepEqual(reading.dailyActivationPossibilities.counts,[3,4,5]);
+ const fifth=reading.dailyActivationExamples.find(r=>r.count===5);
+ assert.equal(fifth.alternativeReason,'same-locations-different-rules');
+ const active=rs=>rs.filter(r=>r.status==='active').map(r=>r.position+'/'+r.axis);
+ assert.deepEqual(active(fifth.checks),['hour/stem','hour/branch']);
+ assert.deepEqual(active(fifth.alternative),active(fifth.checks));
+ const r=rs=>rs.find(x=>x.position==='hour'&&x.axis==='branch');
+ assert.deepEqual([r(fifth.checks).natal,r(fifth.checks).observed,r(fifth.checks).matches.map(x=>x.id)],['Ja','Yu',['six-break']]);
+ assert.deepEqual([r(fifth.alternative).natal,r(fifth.alternative).observed,r(fifth.alternative).matches.map(x=>x.id)],['Sul','Yu',['six-harm']]);
+ const p=reading.layers.ilun.pillar, candidates=natalClockCoverageFor(birth).charts;
+ const reordered=dailyCountsAcrossCivilCandidates(reading.dailyActivation,[...candidates].reverse(),p,{includeExamples:true});
+ assert.deepEqual(reordered.examples,reading.dailyActivationExamples);
+ for(const t of ['00:10','21:10'])assert.equal(analyzeTimingLayers({...birth,birthTime:t},observation).dailyActivationExamples,null);
+});
