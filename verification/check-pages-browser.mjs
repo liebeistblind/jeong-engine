@@ -117,7 +117,7 @@ const variants=[
   await p.waitForFunction(()=>Boolean(document.querySelector('#layered-timing-results')?.innerText.trim())).catch(async e=>{throw Error('Timing result missing: '+await p.locator('#layered-timing-status').innerText(),{cause:e});});
  }],
  ['relationship','relationship.html?example=relationship-staggered-decade-short',async p=>{
-  await p.locator('#chart-form button[type=submit]').click();await p.locator('#relationship-form button[type=submit]').click();
+  await p.locator('#relationship-form button[type=submit]').click();
   const t=p.locator('#relationship-timing-context');if(!await t.evaluate(x=>x.open))await t.locator(':scope > summary').click();
   await t.getByRole('button',{name:'Check this date'}).click();
   const d=t.locator('[data-relationship-observation-delta]');if(!await d.evaluate(x=>x.open))await d.locator(':scope > summary').click();
@@ -855,7 +855,7 @@ try{
    await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
    const p=await ctx.newPage();await p.goto(base+'/relationship.html?example=relationship-staggered-decade-short');await settled(p,lang);
    const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
-   await a.locator('button[type=submit]').click();await submit.click();
+   await submit.click();
    const result=p.locator('#relationship-results');assert.ok(await result.innerText());
    const prior=await result.innerText(),trigger=b.locator('.comparison-settings-open'),dialog=b.locator('#comparison-birth-settings');
    const longitude=dialog.locator('[name=birthLongitude]'),apply=dialog.locator('.chart-settings-apply');
@@ -975,8 +975,24 @@ try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
    const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
-   await a.locator('#birth-date').fill('1994-03-18');await a.locator('#birth-time').fill('10:10');await a.locator('button[type=submit]').click();
-   await b.locator('[name=date]').fill('1994-03-19');await b.locator('[name=time]').fill('10:10');
+   const firstDate=a.locator('#birth-date'),secondDate=b.locator('[name=date]');
+   const firstCard=p.locator('[data-relationship-chart=a]'),secondCard=p.locator('[data-relationship-chart=b]');
+   const [ab,bb]=await Promise.all([firstCard.boundingBox(),secondCard.boundingBox()]);
+   assert.ok(width<680?bb.y>=ab.y+ab.height:Math.abs(ab.y-bb.y)<1);
+   assert.deepEqual(await p.locator('.relationship-card-head h2').allTextContents(),
+    {en:['Chart A','Chart B'],ko:['사주 A','사주 B'],ja:['命式 A','命式 B']}[lang]);
+   const names={en:['Chart A settings','Chart B settings'],ko:['사주 A 설정','사주 B 설정'],ja:['命式 A の設定','命式 B の設定']}[lang];
+   assert.deepEqual(await p.locator('.relationship-card-head button').allTextContents(),names);
+   const aTrigger=firstCard.getByRole('button',{name:names[0],exact:true});
+   const aDialog=firstCard.locator('#chart-settings');
+   await aTrigger.click();
+   const calendar=aDialog.locator('#birth-calendar');await calendar.selectOption('korean-lunar');
+   await p.keyboard.press('Escape');assert.equal(await calendar.inputValue(),'gregorian');
+   assert.equal(await aTrigger.evaluate(e=>e===document.activeElement),true);
+   await submit.click();assert.equal(await firstDate.evaluate(e=>e===document.activeElement),true);
+   await firstDate.fill('1994-03-18');await a.locator('#birth-time').fill('10:10');
+   await submit.click();assert.equal(await secondDate.evaluate(e=>e===document.activeElement),true);
+   await secondDate.fill('1994-03-19');await b.locator('[name=time]').fill('10:10');
    await submit.click();
    const panel=p.locator('#relationship-reading [data-relationship-perspective-summary]');
    const read=async()=>{
@@ -997,7 +1013,14 @@ try{
    assert.ok(await panel.locator("[data-relationship-perspective-role]").evaluateAll(links=>links.every(link=>getComputedStyle(link).whiteSpace==="nowrap")));
    const tone=p.locator('[data-relationship-overview-temperature]');
    const before=await tone.getAttribute('data-relationship-overview-temperature');
-   await b.locator('#relationship-swap').click();await submit.click();
+   const result=p.locator('#relationship-results');const content=await result.innerText();
+   const draft=b.locator('[data-relationship-draft]');
+   await firstDate.fill('1994-13-18');await submit.click();
+   assert.equal(await result.innerText(),content);assert.ok(await draft.isVisible());
+   assert.equal(await firstDate.evaluate(e=>e===document.activeElement),true);
+   await draft.locator('button').click();assert.equal(await firstDate.inputValue(),'1994-03-18');
+   assert.equal(await draft.isVisible(),false);assert.equal(await result.innerText(),content);
+   await b.locator('#relationship-swap').click();
    assert.deepEqual(await read(),[...original].reverse());
    assert.deepEqual(await sources(),[...expected.slice(2),...expected.slice(0,2)]);
    assert.equal(await tone.getAttribute('data-relationship-overview-temperature'),before);
@@ -1010,7 +1033,7 @@ try{
   try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/relationship.html?example=relationship-staggered-decade-short');await settled(p,lang);
-   await p.locator('#chart-form button[type=submit]').click();await p.locator('#relationship-form button[type=submit]').click();
+   await p.locator('#relationship-form button[type=submit]').click();
    const panel=p.locator('#relationship-timing-context');
    if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
    const f=panel.locator(':scope > form'),d=f.locator('[name=date]'),t=f.locator('[name=time]'),
@@ -1040,7 +1063,7 @@ try{
   try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/relationship.html?example=relationship-short-question');await settled(p,lang);
-   await p.locator('#chart-form button[type=submit]').click();await p.locator('#relationship-form button[type=submit]').click();
+   await p.locator('#relationship-form button[type=submit]').click();
    const panel=p.locator('#relationship-timing-context');
    if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
    const f=panel.locator(':scope > form'),submit=f.locator('button[type=submit]');
@@ -1088,7 +1111,7 @@ try{
   try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/relationship.html?example=relationship-staggered-decade-short');await settled(p,lang);
-   await p.locator('#chart-form button[type=submit]').click();await p.locator('#relationship-form button[type=submit]').click();
+   await p.locator('#relationship-form button[type=submit]').click();
    const panel=p.locator('#relationship-timing-context');if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
    const first=panel.locator(':scope > form');
    await first.locator('[name=zone]').selectOption('America/New_York');await first.locator('[name=date]').fill('2024-11-01');
@@ -1217,7 +1240,7 @@ for(const size of [{width:568,height:320},{width:320,height:480}])for(const lang
   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
   for(const [tool,route,button,id] of fixtures){
    const p=await ctx.newPage();await p.goto(base+'/'+route);await settled(p,lang);
-   if(['timing','relationship','date'].includes(tool)){
+   if(['timing','date'].includes(tool)){
     const birth=p.locator('#birth-date');
     if(!await birth.inputValue()){await birth.fill('1994-03-18');await p.locator('#birth-time').fill('10:10');}
     await p.locator('#chart-form button[type=submit]').click();

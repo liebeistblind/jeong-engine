@@ -17,7 +17,7 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "none": "No exact repeat in the checked periods",
     "toBefore": " to before ",
     "practice": "Try a week with only one verified Daeun (new tab)",
-    "ready": "Two practice charts are ready. Calculate Chart A, compare the two charts, then check both observation dates. Only Chart B has a selected Daeun direction.",
+    "ready": "Two practice charts are ready. Choose Compare relationship, then check both observation dates. Only Chart B has a selected Daeun direction.",
     "returnToLesson": "Read how one verified decade is handled"
   },
   "ko": {
@@ -38,7 +38,7 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "none": "확인한 운에서는 같은 규칙이 나타나지 않음",
     "toBefore": "부터 다음 시각 직전까지: ",
     "practice": "한 사람의 대운만 확인할 수 있는 일주일 예시 (새 탭)",
-    "ready": "연습용 명식 두 개를 불러왔습니다. 명식 A를 계산하고 두 명식을 비교한 뒤, 두 날짜를 각각 확인하세요. 대운 방향은 명식 B에만 미리 지정했습니다.",
+    "ready": "연습용 명식 두 개를 불러왔습니다. 궁합 보기를 누른 뒤 두 날짜를 각각 확인하세요. 대운 방향은 명식 B에만 미리 지정했습니다.",
     "returnToLesson": "한 사람의 대운만 확인되는 경우 읽기"
   },
   "ja": {
@@ -59,7 +59,7 @@ export const relationshipOneDecadeSolarCopy=Object.freeze({
     "none": "確認した運では同じ規則の再現なし",
     "toBefore": "から次の時刻の直前まで：",
     "practice": "一人の大運だけを確認する一週間の例（新しいタブ）",
-    "ready": "練習用の二つの命式を読み込みました。命式Aを計算し、二つの命式を比較してから、二つの観測日を確認してください。大運の進行方向は命式Bにだけ設定されています。",
+    "ready": "練習用の二つの命式を読み込みました。「相性を見る」を選んでから、二つの観測日を確認してください。大運の進行方向は命式Bにだけ設定されています。",
     "returnToLesson": "一人の大運だけを確認する仕組みを読む"
   }
 });
@@ -68,19 +68,19 @@ export const relationshipStaggeredDecadeSolarCopy=Object.freeze({
   "en": {
     "title": "What can be checked when the two Daeun windows start at different times?",
     "scope": "Seun and Wolun are checked on both charts. Each Daeun is counted only inside its modeled window; time without a checked decade is not a negative by itself. If one chart has no exact repeat in all its checked periods, including its verified decade, the pair cannot repeat on both charts in that interval. Ilun is not included.",
-    "ready": "Two fictional births are loaded. Calculate Chart A, compare both charts, then check the first and later observation. Each chart has its own Daeun direction.",
+    "ready": "Two fictional births are loaded. Choose Compare relationship, then check the first and later observation. Each chart has its own Daeun direction.",
     "returnToLesson": "Read both examples of different Daeun starts"
   },
   "ko": {
     "title": "두 사람의 대운 시작이 다를 때 어디까지 확인할 수 있을까?",
     "scope": "두 명식에서 세운·월운을 확인하고, 대운은 각자 확인할 수 있는 구간에 한해 함께 봅니다. 대운을 확인하지 못했다고 불일치로 보지는 않습니다. 한쪽에서 확인할 수 있는 대운까지 살펴도 해당 관계가 없었다면, 그 시간에는 두 명식 모두에서 같은 관계가 성립할 수 없습니다. 이 비교에 일운은 포함하지 않습니다.",
-    "ready": "가상의 명식 두 개를 불러왔습니다. A 명식을 계산하고 두 명식을 비교한 뒤, 첫 날짜와 나중 날짜를 확인하세요. 각 명식의 대운 방향은 따로 정해져 있습니다.",
+    "ready": "가상의 명식 두 개를 불러왔습니다. 궁합 보기를 누른 뒤 첫 날짜와 나중 날짜를 확인하세요. 각 명식의 대운 방향은 따로 정해져 있습니다.",
     "returnToLesson": "대운 시작이 다른 두 사례 읽기"
   },
   "ja": {
     "title": "二人の大運の開始が異なるとき、どこまで確認できるか",
     "scope": "両方の命式で年運・月運を確認し、大運は各自の算出区間でのみ扱います。大運が未確認であるだけでは不一致にしません。一方の命式で確認済みの大運も含めて同じ関係がなければ、その区間に両方で同時に一致することはありません。日運は含めません。",
-    "ready": "架空の命式を二つ読み込みました。命式Aを算出し、両方を比較してから、二つの観測時刻を確認してください。大運の進む方向は命式ごとに設定されています。",
+    "ready": "架空の命式を二つ読み込みました。「相性を見る」を選んでから、二つの観測時刻を確認してください。大運の進む方向は命式ごとに設定されています。",
     "returnToLesson": "大運の開始が異なる二つの事例を読む"
   }
 });

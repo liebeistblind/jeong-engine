@@ -555,3 +555,56 @@ html[lang=ja] .calendar-current-hanja{display:none}
  #personal-timing-comparison .timing-comparison-controls:has([data-comparison-field=fold]:not([hidden])){grid-template-areas:"date time ." "hint hint hint" "fold fold action"}
 }
 #personal-timing-comparison>:is(summary,p):lang(ko),#personal-timing-comparison .timing-comparison-controls :lang(ko){word-break:keep-all;overflow-wrap:anywhere}
+
+/* A single comparison workspace: two equal birth cards, then shared controls. */
+.relationship-inputs{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;min-inline-size:0}
+[data-tool-view="relationship"] .relationship-inputs #relationship-form{display:contents}
+.relationship-input-card{min-inline-size:0;background:var(--sheet);border:1px solid var(--rule);border-radius:.55rem;padding:clamp(.8rem,2.25vw,1.25rem);color:var(--ink);height:auto}
+.relationship-card-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-block-end:.65rem;border-block-end:1px solid var(--rule);margin-block-end:.75rem}
+.relationship-card-head h2{font:650 clamp(1.2rem,2.3vw,1.55rem)/1.25 system-ui,sans-serif;margin:0;letter-spacing:0}
+.relationship-inputs .relationship-card-head button,.relationship-inputs .calc-panel #chart-form .relationship-card-head .chart-settings-open{
+ width:auto;min-inline-size:0;min-block-size:40px;padding:.28rem .68rem;color:var(--moss);background:transparent;border:1px solid var(--rule);font-size:.85rem;font-weight:650;white-space:nowrap;justify-self:auto
+}
+.relationship-inputs .relationship-card-head button:hover,.relationship-inputs .calc-panel #chart-form .relationship-card-head .chart-settings-open:hover{background:var(--paper)}
+.relationship-inputs .calc-panel #chart-form .chart-settings-entry{display:none}
+.relationship-inputs [hidden]{display:none!important}
+.relationship-inputs #chart-form>.relationship-card-head{margin:0}
+.relationship-inputs #chart-form{gap:.75rem}
+.relationship-b-fields,.relationship-inputs .calc-panel .birth-core-fields{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.6rem .7rem}
+.relationship-b-fields>label,.relationship-inputs .birth-core-fields>:is(label,.birth-time-field){display:grid;grid-row:auto;grid-template-rows:none;gap:.25rem;min-inline-size:0;font-size:.86rem;font-weight:650}
+.relationship-inputs .birth-core-fields .birth-time-input{grid-row:auto;grid-template-rows:none}
+.relationship-inputs .birth-core-fields .birth-time-hints,.relationship-inputs .birth-core-fields>label>small{display:none}
+.relationship-inputs #birth-setting-notes:empty,.relationship-inputs #calc-status:empty{display:none}
+.relationship-inputs :is(.relationship-b-fields,.birth-core-fields,.relationship-compare-controls) :is(input:not([type=checkbox]),select){
+ min-inline-size:0;inline-size:100%;min-block-size:42px;box-sizing:border-box;color:var(--ink);background:var(--paper);border:1px solid #a9ad99;border-radius:5px;padding:.45rem .55rem;font:inherit;font-weight:400
+}
+.relationship-inputs .relationship-b-fields>label{overflow-wrap:break-word}
+.relationship-inputs .chart-settings-count{display:none}
+.relationship-inputs #recorded-birth-clock-error,.relationship-inputs #calc-status:not(:empty){color:#8d3f2d;margin:0;font-size:.83rem}
+.relationship-inputs .comparison-calendar-hint{font-size:.76rem;font-weight:600;color:var(--muted)}
+.relationship-inputs .chart-settings .chart-settings-body{display:grid;grid-template-columns:minmax(0,1fr)}
+.relationship-inputs .chart-settings .chart-settings-body :is(label,input,select){min-inline-size:0;max-inline-size:100%}
+.relationship-compare-controls{display:grid;grid-column:1/-1;gap:.6rem;grid-template-columns:minmax(0,1fr);align-items:end;padding:.75rem .9rem;background:var(--paper);border:1px solid var(--rule);border-radius:.55rem}
+.relationship-compare-controls .analysis-context{grid-column:auto;display:grid;gap:.25rem;font-size:.85rem;font-weight:650}
+.relationship-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;min-inline-size:0}
+.relationship-actions button{min-block-size:44px;white-space:normal}
+.relationship-actions #relationship-swap{background:transparent;color:var(--moss);border-color:var(--rule)}
+.relationship-actions #relationship-swap:disabled{opacity:.55;cursor:not-allowed}
+.relationship-compare-controls .privacy{grid-column:1/-1;color:var(--muted)}
+#relationship-form .comparison-edit-notice{padding:.4rem .65rem;border:1px solid var(--rule);border-radius:.45rem}
+[data-tool-view="relationship"] #relationship-panel>:is(summary,p:not(#relationship-status)){display:none}
+[data-tool-view="relationship"] #relationship-panel:not(:has(#relationship-results>:first-child,#relationship-status:not(:empty))){display:none}
+[data-tool-view="relationship"] #relationship-panel{padding:0;border:0;background:none}
+@media(min-width:680px){.relationship-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.relationship-compare-controls{grid-template-columns:minmax(12rem,1fr) auto}}
+@media(min-width:460px) and (max-width:679px), (min-width:900px){
+ .relationship-b-fields,.relationship-inputs .calc-panel .birth-core-fields{grid-template-columns:minmax(0,1fr) minmax(0,.85fr)}
+ .relationship-b-fields>label:has([name=zone]),.relationship-inputs .birth-core-fields>label:has([name=zone]){grid-column:1/-1}
+}
+
+.relationship-inputs .chart-settings .birth-setting-notes small{margin:0;color:var(--muted);font-size:.79rem;font-weight:400}
+.relationship-inputs .chart-settings .birth-setting-notes:not(:has(small:not([hidden]))){display:none}
+.relationship-inputs :lang(ko){word-break:keep-all;overflow-wrap:break-word}
+[data-tool-view="relationship"] .calc-intro h1{font-size:clamp(2.35rem,5vw,4rem)}
+@media(min-width:680px){.relationship-compare-controls{grid-template-columns:minmax(12rem,29rem) auto;justify-content:start}}
+.relationship-inputs .calc-panel .birth-core-fields .birth-time-input{row-gap:.25rem}
+[data-tool-view="relationship"] .calc-intro p:lang(ko){word-break:keep-all;overflow-wrap:break-word}

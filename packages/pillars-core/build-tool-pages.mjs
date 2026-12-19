@@ -19,7 +19,7 @@ export function blankToolBirthInputs(html){
 /** Build focused entry pages from the same calculator shell, not forked rule code. */
 export async function buildToolPages(docs,{write=true}={}){
  const template=await readFile(new URL('calculator.html',docs),'utf8');
- const tools=[{name:'relationship',title:'Relationship comparison',heading:'Relationship comparison.',intro:'Enter two birth dates in this workspace. Start with Chart A, then compare it with Chart B to see shared patterns, differences and what remains unknown.',setup:'Chart A',action:'Calculate Chart A',setupPrompt:'Enter a birth date to calculate Chart A.'},
+ const tools=[{name:'relationship',title:'Relationship comparison',heading:'Relationship comparison.',intro:'Enter both birth dates, then compare the two charts. Leave a birth time blank if you don’t know it.',setup:'Chart A',action:'Calculate Chart A',setupPrompt:'Enter a birth date to calculate Chart A.'},
   {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Compare dates against your schedule. Add a birth chart to see what traditional Saju rules say about each candidate.',setup:'Birth chart (optional)',action:'Add birth chart',setupPrompt:''},
   {name:'timing',title:'Timing interpretation',heading:'Timing interpretation.',intro:'Read the same birth chart across ten-year, yearly, monthly and daily cycles. Pick a date to see which rules apply, what changes when a cycle turns over, and where the reading needs more birth information.',setup:'Birth chart for timing',action:'Calculate timing chart',setupPrompt:'Enter a birth date to compare the timing layers.'}];
  const pages={};
@@ -39,7 +39,28 @@ export async function buildToolPages(docs,{write=true}={}){
   if(tool.name==='relationship'){
    const compare='<button type="submit">Compare two charts</button>';
    if(!html.includes(compare))throw Error('Relationship compare control marker changed');
-   html=html.replace(compare,compare+'<button type="button" id="relationship-swap" disabled>Swap charts A and B</button>');
+   html=html.replace(compare,'<div class="relationship-actions">'+compare.replace('Compare two charts','Compare relationship')+'<button type="button" id="relationship-swap" disabled>Swap charts A and B</button></div>');
+   // Both birth forms are peers in the input area, before any results.
+   const aForm=/<aside class="calc-panel">(<form id="chart-form"[^]*?<\/form>)<\/aside>/;
+   const bForm=/<form id="relationship-form"[^]*?<\/form>/;
+   const status=/<p id="calc-status"[^>]*>[^<]*<\/p>/;
+   const aMarkup=html.match(aForm)?.[1],bMarkup=html.match(bForm)?.[0],statusMarkup=html.match(status)?.[0];
+   if(!aMarkup||!bMarkup||!statusMarkup)throw Error('Relationship form layout markers changed');
+   const chartA=aMarkup.replace('<h2 class="tool-setup-heading">Chart A</h2>','<header class="relationship-card-head"><h2 id="relationship-a-title">Chart A</h2></header>')
+    .replace('<button type="submit" disabled>','<button type="submit" disabled hidden>')
+    .replace('<p class="privacy">Calculated on this device. No birth data is sent or saved.</p>',statusMarkup.replace('Enter a birth date to calculate Chart A.',''));
+   const firstField='<label>Chart B calendar';
+   const context='<label class="analysis-context">';
+   if(!bMarkup.includes(firstField)||!bMarkup.includes(context))throw Error('Relationship field layout markers changed');
+   const bHeader='<section class="relationship-input-card" data-relationship-chart="b" aria-labelledby="relationship-b-title"><header class="relationship-card-head"><h2 id="relationship-b-title">Chart B</h2></header>';
+   const secondaryAdv=/<details id="relationship-birth-longitude-options">.*?<\/details>/;
+   const advanced=bMarkup.match(secondaryAdv)?.[0];
+   if(!advanced)throw Error('Chart B settings marker changed');
+   const chartB=bMarkup.replace('<form id="relationship-form"','<form novalidate id="relationship-form"').replace(advanced,'').replace(firstField,bHeader+'<div class="relationship-b-fields">'+firstField)
+    .replace('Chart B birth date','Birth date').replace('Chart B birth time','Local time').replace('Chart B time zone','Birth city / time zone')
+    .replace(context,advanced+'</div></section><div class="relationship-compare-controls">'+context).replace('>Context <select name="lens"','>Relationship or topic <select name="lens"')
+    .replace('</form>','<p class="privacy">Calculated on this device. No birth data is sent or saved.</p></div></form>');
+   html=html.replace(bForm,'').replace(status,'').replace(aForm,'<div class="relationship-inputs"><section class="calc-panel relationship-input-card" data-relationship-chart="a" aria-labelledby="relationship-a-title">'+chartA+'</section>'+chartB+'</div>');
    const summary='<p>'+tool.intro+'</p>';
    html=html.replace(summary,summary+'<p class="marker-lens"><a class="theory-link" href="relationship.html?example=relationship-two-cues#relationship-panel" target="_blank" rel="noopener">Try a sample comparison</a> (opens in a new tab). No birth details needed.</p>');
   }
