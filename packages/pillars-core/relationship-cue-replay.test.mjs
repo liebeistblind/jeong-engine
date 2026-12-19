@@ -104,3 +104,28 @@ test('The same-position practice loads fixed A and B examples while leaving only
  assert.ok(i>=0&&alternateRules[i]);
  assert.equal(alternateLocations[i],null);
 });
+
+test('A same-position rule contrast may require two non-default relationship examples',()=>{
+ const zone='Asia/Seoul',a={birthDate:'1998-03-18',zone},b={birthDate:'1994-05-10',zone};
+ const opts={includeExamples:true,includeAlternateLocations:true,includeAlternateRules:true};
+ const baseline=relationshipCuePossibilities(a,b,opts);
+ const {otherRulePairs,...unchanged}=relationshipCuePossibilities(a,b,{...opts,includeOtherRulePairs:true});
+ assert.deepEqual(unchanged,baseline);
+ const i=baseline.outcomes.findIndex(({warmth,adjustment,both})=>warmth===5&&adjustment===4&&both===0);
+ assert.ok(i>=0);
+ assert.equal(baseline.alternateRules[i],null);
+ const [one,two]=otherRulePairs[i];
+ const hours=p=>[p.a.at(-1).branch,p.b.at(-1).branch];
+ assert.deepEqual([hours(one),hours(two)],[['In','Chuk'],['Hae','Chuk']]);
+ const trace=p=>relationshipCueExampleLocations(p);
+ const footprint=p=>trace(p).map(r=>[r.aPosition,r.bPosition,r.axis,r.track]);
+ assert.notDeepEqual(footprint(baseline.examples[i]),footprint(one));
+ assert.deepEqual(footprint(one),footprint(two));
+ const rules=p=>trace(p).find(r=>r.aPosition==='hour'&&r.bPosition==='month'&&r.axis==='branch').adjustment.map(x=>x.id);
+ assert.deepEqual(rules(one),['six-harm','punishment-pair']);
+ assert.deepEqual(rules(two),['six-clash']);
+ const reverse=relationshipCuePossibilities(b,a,{...opts,includeOtherRulePairs:true});
+ assert.deepEqual(reverse.outcomes,baseline.outcomes);
+ assert.deepEqual(reverse.otherRulePairs[i],[one,two].map(p=>({a:p.b,b:p.a})));
+ assert.deepEqual(relationshipCuePossibilities(a,b,{includeOtherRulePairs:true}),relationshipCuePossibilities(a,b));
+});
