@@ -516,6 +516,25 @@ try{
    await revealKoreanAuditDetails(panel);
    await assertKoreanResultWords(panel,/Exact sign and rule in|When did the exact pair recur|Both charts|No exact repeat in the checked periods|First observation: Different Five-Phase/u,/같은 글자와 같은 규칙/u);
    await assertKoreanResultWords(relationship,/Stems Gap|Branches O|Year Sul and Day O|Year Sul and Hour Sa/u,/갑 \/ 경: 천간충/u);
+   await p.goto(base+'/timing.html?example=timing-conditional-day-branch');await settled(p,'ko');
+   await p.locator('#layered-timing-form button[type=submit]').click();
+   const two=p.locator('#personal-timing-comparison');
+   if(!await two.evaluate(e=>e.open))await two.locator(':scope > summary').click();
+   await two.locator('button[type=submit]').click();
+   await revealKoreanAuditDetails(two);
+   const elapsed=two.locator('[data-conditional-elapsed-level]');
+   assert.ok(await elapsed.count());
+   assert.doesNotMatch((await elapsed.allTextContents()).join(' '),/Seun|Wolun|Ilun|visible|principal hidden/u);
+   await rel.goto(base+'/relationship.html?example=relationship-solar-layer-overlap');await settled(rel,'ko');
+   await rel.locator('#relationship-form button[type=submit]').click();
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   await panel.locator('form button[type=submit]').first().click();
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('form button[type=submit]').click();await revealKoreanAuditDetails(panel);
+   const solar=panel.locator('[data-relationship-solar-intervals]');
+   assert.equal(await solar.count(),1);
+   await assertKoreanResultWords(solar,/Chart A|Both charts|Different checked rule|Neither chart|elapsed evidence|Seun Jeong/u,/경과 시간/u);
+
   }finally{await ctx.close();}
  }
  console.log('Korean result disclosures: verify Timing cutoffs and relationship repeats in the displayed language.');
