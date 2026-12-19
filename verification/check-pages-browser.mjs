@@ -712,6 +712,42 @@ try{
  }
  console.log('Date selection repeated clocks: fresh choices after edits, direct focus and Cancel restore verified in three locales.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/date-selection.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const form=p.locator('#date-review-form');
+   await form.locator('[name=start]').fill('2024-07-01');await form.locator('[name=end]').fill('2024-07-07');
+   await form.locator('.date-review-settings-open').click();
+   const dialog=form.locator('#date-review-settings');
+   await dialog.locator('#date-position-options > summary').click();
+   await dialog.locator('[name=position]').selectOption('hour');await dialog.locator('.chart-settings-apply').click();
+   const reviewReceipt=p.locator('[data-date-review-receipt]');
+   assert.equal(await reviewReceipt.getAttribute('lang'),lang);
+   assert.match(await reviewReceipt.innerText(),{en:/local noon/u,ko:/정오/u,ja:/正午/u}[lang]);
+   const panel=p.locator('#paired-date-rules');await panel.locator(':scope > summary').click();
+   const a=panel.locator('[name=pairDateFirst]'),b=panel.locator('[name=pairDateSecond]'),submit=panel.locator('button[type=submit]');
+   await a.selectOption('2024-07-01');await b.selectOption('2024-07-07');await submit.click();
+   const applied=panel.locator('[data-date-pair-applied]');
+   assert.equal(await applied.getAttribute('data-date-pair-applied'),'2024-07-01,2024-07-07');
+   const card=panel.locator('[data-date-pair-different-signs]');
+   assert.equal(await card.locator('h4').getAttribute('lang'),lang);
+   const evidence=card.locator('[data-date-pair-witness=punishment-pair][data-date-pair-level=ilun]');
+   assert.match(await evidence.innerText(),{en:/In → Sin/u,ko:/인 → 신/u,ja:/寅 → 申/u}[lang]);
+   assert.equal(await evidence.locator('a').getAttribute('href'),'natal-interactions.html#punishment-pair');
+   assert.ok(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await b.selectOption('2024-07-01');await submit.click();
+   assert.equal(await b.evaluate(e=>e===document.activeElement),true);
+   assert.equal(await applied.getAttribute('data-date-pair-applied'),'2024-07-01,2024-07-07');
+   await b.selectOption('2024-07-06');await submit.click();
+   assert.equal(await applied.getAttribute('data-date-pair-applied'),'2024-07-01,2024-07-06');
+  }finally{await ctx.close();}
+ }
+ console.log('Date-pair simulator: active results stay in place during edits and distinguish the same rule on different signs.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

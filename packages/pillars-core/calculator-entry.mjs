@@ -9276,39 +9276,68 @@ function showPairedDateRules(review){
   node('p','Both dates use the same birth position and observation clock settings. This does not change scheduling fit or rank either date.','marker-lens'));
  const link=node('a','Read a worked pair comparison','theory-link');link.href='date-review-guide.html#paired-date-evidence';
  const intro=node('p');intro.append(link);scope.append(intro);
+ const native={
+  en:{first:'First date',second:'Second date',choose:'Choose a date',compare:'Compare dates',previous:'The previous comparison is still shown below.',same:'Choose two different reviewed dates.',error:'These two dates could not be compared.',differences:'Same rule, different signs',desc:'The same rule applies on both dates, but the signs supporting it have changed.'},
+  ko:{first:'첫 날짜',second:'둘째 날짜',choose:'날짜 선택',compare:'두 날짜 비교',previous:'아래에는 이전 비교 결과가 남아 있습니다.',same:'서로 다른 날짜 두 개를 선택하세요.',error:'두 날짜를 비교할 수 없습니다.',differences:'같은 규칙, 달라진 글자',desc:'두 날짜에 같은 규칙이 성립하지만, 그 근거가 되는 글자는 다릅니다.'},
+  ja:{first:'最初の日付',second:'二つ目の日付',choose:'日付を選択',compare:'二つの日付を比較',previous:'下には前回の比較結果を表示しています。',same:'異なる日付を二つ選んでください。',error:'二つの日付を比較できませんでした。',differences:'同じ規則・異なる干支',desc:'両日で同じ規則が成り立ちますが、その根拠となる干支は異なります。'},
+ };
+ const local=(tag,key,cls)=>dateWindowText(tag,l=>native[l][key],cls);
  const controls=node('form',null,'endpoint-controls analysis-controls');
- const selects=['First date','Second date'].map((label,index)=>{
+ const selects=['first','second'].map((label,index)=>{
   const select=node('select');select.name=index?'pairDateSecond':'pairDateFirst';select.required=true;
-  const blank=node('option','Choose a date');blank.value='';select.append(blank);
+  const blank=local('option','choose');blank.value='';select.append(blank);
   for(const row of options){
-   const copy=pairedDateWindowShareCopy[birthClockLocale]??pairedDateWindowShareCopy.en;
-   const option=node('option',row.date+(hasStartIssue(row)?' ('+copy.unresolvedStart+')':''));
+   const option=dateWindowText('option',(l,copy)=>row.date+(hasStartIssue(row)?' ('+copy.unresolvedStart+')':''));
    option.value=row.date;select.append(option);
   }
-  const title=node('label',label);title.append(select);controls.append(title);return select;
+  const title=node('label');title.append(local('span',label),select);controls.append(title);return select;
  });
- const button=node('button','Compare the checked rules');button.type='submit';controls.append(button);
+ const button=local('button','compare');button.type='submit';controls.append(button);
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const output=node('div',null,'hidden-pillars');
  scope.append(controls,status,output);
- controls.addEventListener('input',()=>{output.replaceChildren();status.textContent='';});
+ const report=(key=null)=>{
+  status.replaceChildren();
+  if(key)status.append(local('span',key));
+  if(output.childElementCount){if(key)status.append(' ');status.append(local('span','previous'));}
+ };
+ controls.addEventListener('input',()=>report());
  controls.addEventListener('submit',event=>{
-  event.preventDefault();output.replaceChildren();status.textContent='';
+  event.preventDefault();
+  if(selects[0].value===selects[1].value){report('same');selects[1].focus();return;}
   try{
    const pair=compareReviewedDateEvidence(review,...selects.map(item=>item.value));
-   status.textContent=pair.first.date+' and '+pair.second.date+'. Birth position: '+positionName(pair.position)+'.';
+   const pending=document.createDocumentFragment();
+   const applied=dateWindowText('p',l=>pair.first.date+' → '+pair.second.date+' · '+chartPositionName(pair.position,l),'marker-lens');
+   applied.dataset.datePairApplied=pair.first.date+','+pair.second.date;pending.append(applied);
+   const differences=Object.entries(pair.layers).flatMap(([level,layer])=>['stem','branch'].flatMap(axis=>
+    layer[axis].sameRuleDifferentSign.map(row=>({level,axis,...row}))));
+   if(differences.length){
+    const card=node('section',null,'hidden-card');card.dataset.datePairDifferentSigns='';
+    card.append(local('h4','differences'),local('p','desc','marker-lens'));
+    const list=node('ul');
+    for(const row of differences){
+     const item=node('li');item.dataset.datePairWitness=row.id;item.dataset.datePairLevel=row.level;
+     const link=dateWindowText('a',l=>l==='en'?row.label:contextualPairNames[row.id]?.[l==='ko'?0:1]??row.label,'theory-link');
+     link.href='natal-interactions.html#'+row.id;
+     item.append(dateWindowText('span',l=>nativeTimingLevel[l][row.level]+' · '),link,
+      dateWindowText('span',l=>': '+contextDecadeSign(row.first,row.axis,l)+' → '+contextDecadeSign(row.second,row.axis,l)));
+     list.append(item);
+    }
+    card.append(list);pending.append(card);
+   }
    const scaleEvidence=showPairedDateCueScales(pair.cueCoverage);
-   if(scaleEvidence)output.append(scaleEvidence);
-   const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)output.append(occupied);
-   const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)output.append(solarDuration);
-   const durations=showDateWindowRuleDurations(pair,review.clock.zone);if(durations)output.append(durations);
-   const ruleFamilies=showDateRuleFamilyWindows(pair);if(ruleFamilies)output.append(ruleFamilies);
-   const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)output.append(concurrent);
+   if(scaleEvidence)pending.append(scaleEvidence);
+   const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)pending.append(occupied);
+   const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)pending.append(solarDuration);
+   const durations=showDateWindowRuleDurations(pair,review.clock.zone);if(durations)pending.append(durations);
+   const ruleFamilies=showDateRuleFamilyWindows(pair);if(ruleFamilies)pending.append(ruleFamilies);
+   const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)pending.append(concurrent);
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
-    const panel=showPossibleDateBirthBranches(branches,position);if(panel)output.append(panel);
+    const panel=showPossibleDateBirthBranches(branches,position);if(panel)pending.append(panel);
    }
    for(const [position,windows] of [['day',pair.possibleDayBranchWindowEvidence],['hour',pair.possibleHourBranchWindowEvidence]]){
-    const possibleWindows=showPossibleBranchWindowEvidence(windows,position);if(possibleWindows)output.append(possibleWindows);
+    const possibleWindows=showPossibleBranchWindowEvidence(windows,position);if(possibleWindows)pending.append(possibleWindows);
    }
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
@@ -9351,9 +9380,10 @@ function showPairedDateRules(review){
      }
      card.append(group);
     }
-    output.append(card);
+    pending.append(card);
    }
-  }catch(error){status.textContent=error.message;}
+   output.replaceChildren(pending);status.replaceChildren();
+  }catch{report('error');}
  });
  return scope;
 }
@@ -9376,11 +9406,18 @@ function paintDateReviewResult(r){
   const reviewed=r.rows.filter(row=>row.status==='reviewed').length;
   const partial=r.rows.filter(row=>row.status==='partial-timing').length;
   const personal=r.mode==='with-birth-evidence',dedicated=toolView==='date-selection';
-  dateReviewStatus.textContent=reviewed+' of '+r.rows.length+' dates checked at '+clock.reference+
-   (clock.timeMode==='local-noon'?' (local noon)':'')+' in '+clock.zone+'. '+
-   (personal?'Day boundary: '+(clock.dayRule==='late-rat'?'23:00 (Late Rat)':'00:00 (Midnight)')+'.':
-    'Schedule checks only; no birth chart is attached.')+
-   (partial?' '+partial+' additional '+(partial===1?'date has':'dates have')+' day and schedule checks only.':'');
+  const receipt=dateWindowText('span',l=>{
+   const atNoon=clock.timeMode==='local-noon',late=clock.dayRule==='late-rat';
+   if(l==='ko')return '후보 '+r.rows.length+'개 중 '+reviewed+'개를 '+clock.zone+' 현지 '+clock.reference+(atNoon?'(정오)':'')+' 기준으로 확인했습니다. '+
+    (personal?'일주 전환 기준: '+(late?'23:00(야자시)':'00:00(자정)')+'.':'명식 없이 일정 조건만 확인했습니다.')+
+    (partial?' 이와 별도로 '+partial+'개 날짜는 일운과 일정만 확인했습니다.':'');
+   if(l==='ja')return r.rows.length+'件の候補のうち'+reviewed+'件を'+clock.zone+'の現地時刻'+clock.reference+(atNoon?'（正午）':'')+'で確認しました。'+
+    (personal?'日柱の切り替え：'+(late?'23:00（夜子時）':'00:00（午前0時）')+'。':'命式は使わず、予定の条件だけを確認しました。')+
+    (partial?'このほか'+partial+'件は日運と予定のみ確認しました。':'');
+   return reviewed+' of '+r.rows.length+' dates checked at '+clock.reference+(atNoon?' (local noon)':'')+' in '+clock.zone+'. '+
+    (personal?'Day boundary: '+(late?'23:00 (Late Rat)':'00:00 (midnight)')+'.':'Schedule checks only; no birth chart is attached.')+
+    (partial?' '+partial+' additional '+(partial===1?'date has':'dates have')+' day and schedule checks only.':'');
+  });receipt.dataset.dateReviewReceipt='';dateReviewStatus.replaceChildren(receipt);
   const prompt=node('aside',null,'hidden-card');
   prompt.append(node('h3',r.purpose.label),node('p',r.purpose.question));
   const checks=node('ul');for(const item of r.purpose.checklist)checks.append(node('li',item));

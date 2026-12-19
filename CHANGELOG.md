@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.240.0
+
+- Keep the last applied date comparison while choosing new dates. The comparison brings forward rules that apply in both readings but rely on different signs.
+
 ## 0.239.0
 
 - Keep an earlier or later date-review choice only while the range contains the same repeated instants. A different rollback asks again without losing the previous review.
