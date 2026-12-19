@@ -55,12 +55,13 @@ const nativeAriaLabels=new WeakMap();
 document.addEventListener('jeong:site-language',()=>{
  for(const element of document.querySelectorAll('[data-native-aria-label]'))nativeAriaLabels.get(element)?.();
 });
-function localizedAriaLabel(element,write){
- const paint=()=>element.setAttribute('aria-label',write(relationshipScaleLocale(document.documentElement.lang)));
+function localizedA11yLabel(element,attribute,write){
+ const paint=()=>element.setAttribute(attribute,write(relationshipScaleLocale(document.documentElement.lang)));
  element.dataset.nativeAriaLabel='';
  nativeAriaLabels.set(element,paint);paint();
  return element;
 }
+const localizedAriaLabel=(element,write)=>localizedA11yLabel(element,'aria-label',write);
 function dayCycleLink(stem,branch){
  const reference=dayPillarReferenceFor(stem,branch);
  if(!reference)return null;
@@ -2213,7 +2214,10 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
     const label=rule.id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
     const a=toolView==='calendar'?natalMarkerLink({id:rule.id,label}):node('a',label);
     a.href=markerGuideHref(rule.id);
-    if(rule.target)a.title='Period '+rule.target.kind+': '+rule.target.sign;
+    if(rule.target)localizedA11yLabel(a,'title',l=>{
+     const branch=rule.target.kind==='branch',sign=branchOverlapGlyph(rule.target.sign,l,branch);
+     return l==='ko'?'운의 '+(branch?'지지':'천간')+': '+sign:l==='ja'?'運の'+(branch?'地支':'天干')+'：'+sign:'Period '+rule.target.kind+': '+sign;
+    });
     body.append(a);
     if(rule.scope==='yin-comparison'&&toolView!=='calendar')body.append(' (Yin comparison)');
    }

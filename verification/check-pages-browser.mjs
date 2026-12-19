@@ -1686,6 +1686,50 @@ try{
  }
  console.log('Manse and Naming: Daeun direction and age comparison, directory descriptions, phonetic controls and fictional comparison charts stay in the selected language.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const form=p.locator('#naming-form'),result=p.locator('#naming-result'),birth=p.locator('#naming-birth-form');
+   await birth.locator('[name=date]').fill('1988-07-01');await birth.locator('button[type=submit]').click();
+   const expandDetails=async root=>{
+    for(let i=0;i<4;i++)await root.evaluate(e=>{
+     for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+    });
+   };
+   await expandDetails(form);
+   await form.locator('[name=given-name]').fill('Mina');
+   await form.locator('[name=given-sounds]').fill('m n ?');
+   await form.locator('[name=given-other]').fill('s g');
+   await form.locator('[name=given-meaning]').fill('芽');
+   await form.locator('[name=given-phase]').selectOption('Wood');
+   await form.locator('button[type=submit]').click();await expandDetails(result);
+   assert.match(await result.locator('[data-naming-within-pronunciations]').innerText(),{
+    en:/different syllable counts/u,ko:/음절 수가 3개와 2개로 달라/u,ja:/音節数が3と2で異なる/u,
+   }[lang]);
+   assert.match(await result.locator('[data-naming-chart-evidence=primary]').innerText(),{
+    en:/Earth/u,ko:/토/u,ja:/土/u,
+   }[lang]);
+   await result.locator('[data-keep-naming-comparison]').click();
+   await form.locator('[name=given-name]').fill('Sora');
+   await form.locator('[name=given-sounds]').fill('g t');
+   await form.locator('button[type=submit]').click();
+   await result.locator('[data-keep-naming-comparison]').click();
+   const held=p.locator('#naming-held-comparisons');
+   await expandDetails(held);
+   assert.equal(await held.locator('[data-naming-held-name]').count(),2);
+   assert.match(await held.locator('[data-naming-contrast-channel=sounds] h4').innerText(),{
+    en:/Mapped sound phases/u,ko:/소리에서 확인한 오행/u,ja:/音から確認した五行/u,
+   }[lang]);
+   assert.match(await held.locator('[data-naming-kept-inputs]').first().innerText(),{
+    en:/Mina, syllable 1/u,ko:/Mina의 1번째 음절/u,ja:/Minaの第1音節/u,
+   }[lang]);
+   if(lang!=='en')assert.doesNotMatch(await result.innerText(),/different syllable counts|At least one phase is unresolved|Sound unrecorded|outside profile|One checked sound phase|No hidden stem in the Month roster/u);
+  }finally{await ctx.close();}
+ }
+ console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
+
 const fixtures=[
  ['calendar','calculator.html','.chart-settings-open','#chart-settings'],
  ['timing','timing.html?example=timing-observed-decade-role-contrast','.timing-settings-open','#timing-observation-settings'],

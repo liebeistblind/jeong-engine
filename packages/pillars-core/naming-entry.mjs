@@ -597,7 +597,36 @@ function namingPartialWitnessSection(alternatives,parts){
  render();return section;
 }
 
-function phaseDirection(a,b,relation){
+const namingLocaleIndex={en:0,ko:1,ja:2};
+const nameWords=(lang,en,ko,ja)=>[en,ko,ja][namingLocaleIndex[lang]];
+const namingPhaseLabel=(phase,lang)=>localNamingPhase(phase,lang)??phase;
+const phaseSubject=phase=>phase+(['목','금'].includes(phase)?'이':'가');
+const phaseObject=phase=>phase+(['목','금'].includes(phase)?'을':'를');
+function namePartCaption(kind,syllable,lang,custom=null){
+ const labels={
+  given:['Given name','이름','名'],family:['Family name','성','姓'],additional:['Additional name','추가 이름','追加の名前'],
+ };
+ const label=custom&&custom!==namingPartLabels[kind]?custom:labels[kind]?.[namingLocaleIndex[lang]]??custom;
+ return !Number.isInteger(syllable)?label:nameWords(lang,label+', syllable '+(syllable+1),label+'의 '+(syllable+1)+'번째 음절',label+'の第'+(syllable+1)+'音節');
+}
+const nameReadType=(index,lang)=>index===0?nameWords(lang,'First pronunciation','첫 번째 발음','最初の発音'):nameWords(lang,'Other pronunciation','다른 발음','別の発音');
+function namePresencePosition(position,axis,sign,lang,role=null){
+ const copy=namingJointWitnessCopy[lang];
+ const at=namingSignToken(sign,lang,axis==='hidden'?'stem':axis);
+ if(lang==='en')return axis==='hidden'?positionLabel(position)+' hidden stem: '+sign+' ('+role+' slot)':positionLabel(position)+' '+axis+': '+sign;
+ const slots={carryover:['여기','余気'],intermediate:['중기','中気'],principal:['본기','本気']};
+ return copy[position]+' '+(axis==='hidden'?nameWords(lang,'','지장간','蔵干'):copy[axis])+': '+at+(role?' ('+(slots[role]?.[lang==='ko'?0:1]??role)+')':'');
+}
+function phaseDirection(a,b,relation,lang='en'){
+ if(lang!=='en'){
+  const left=namingPhaseLabel(a.phase,lang),right=namingPhaseLabel(b.phase,lang);
+  if(!relation||!left||!right)return nameWords(lang,'','하나 이상의 오행을 확인할 수 없습니다.','一方または両方の五行を確定できません。');
+  if(relation==='same-phase')return nameWords(lang,'','둘 다 '+left+'에 해당합니다.','どちらも'+left+'です。');
+  const reverse=relation.startsWith('reverse-'),generate=relation.endsWith('generation');
+  const source=reverse?right:left,target=reverse?left:right;
+  if(lang==='ko')return (reverse?'반대 순서로 ':'입력한 순서대로 ')+phaseSubject(source)+' '+phaseObject(target)+' '+(generate?'생합니다.':'극합니다.');
+  return (reverse?'逆の順に':'入力順に')+source+'が'+target+'を'+(generate?'生じます。':'剋します。');
+ }
  return {
   'same-phase':'Both are '+a.phase+'.',
   'forward-generation':a.phase+' generates '+b.phase+' in this order.',
@@ -641,14 +670,20 @@ function listRows(section,label,rows,adjacent,parts){
  const list=el('ul');
  const chosenLabels=new Map(namingSoundChoices[1].options);
  for(const row of rows){
-  const choice=chosenLabels.get(row.symbol);
-  const declared=choice&&row.symbol!=='other'?choice+' ('+row.symbol+')':choice??row.symbol;
-  const part=parts[row.part].label;
-  const caption=Number.isInteger(row.syllable)?part+', syllable '+(row.syllable+1):part;
-  const text=row.status==='no-consonant-onset'?'No consonant at the start':
-   row.status==='unrecorded'?(Number.isInteger(row.syllable)?'Sound unrecorded':'No meaning selected'):
-   (declared??row.label)+' \u00b7 '+(row.phase??human(row.status));
-  list.append(el('li',caption+': '+text));
+  list.append(localizedNamingNote('li',lang=>{
+   const raw=chosenLabels.get(row.symbol),prefix=namePartCaption(row.kind,row.syllable,lang,parts[row.part].label);
+   const choice=lang==='en'?raw:raw?namingSoundOptionLabel(row.symbol,lang):null;
+   const declared=choice&&row.symbol!=='other'?choice+' ('+row.symbol+')':choice??row.symbol;
+   const statuses={
+    'outside-profile':nameWords(lang,'outside profile','지원 목록 밖의 소리','対応表にない音'),
+    'no-consonant-onset':nameWords(lang,'No consonant at the start','첫 자음 없음','語頭に子音なし'),
+    unrecorded:Number.isInteger(row.syllable)?nameWords(lang,'Sound unrecorded','입력하지 않은 소리','音の入力なし'):
+     nameWords(lang,'No meaning selected','선택한 뜻 없음','意味を選択していません'),
+   };
+   const text=row.status==='no-consonant-onset'||row.status==='unrecorded'?statuses[row.status]:
+    (declared??row.label)+' · '+(row.phase?namingPhaseLabel(row.phase,lang):statuses[row.status]??(lang==='en'?human(row.status):nameWords(lang,'','분류하지 못했습니다','分類できません')));
+   return prefix+': '+text;
+  }));
  }
  section.append(list);
  if(!adjacent.length)return;
@@ -659,14 +694,12 @@ function listRows(section,label,rows,adjacent,parts){
  section.append(summary);
  if(partial)section.append(el('p','This describes only the checked pairs. Unmapped or unrecorded sounds do not join the sounds on either side.'));
  const sequence=el('ol');sequence.dataset.namingSequence=label;
- const position=row=>{
-  const part=namingPartLabels[row.kind];
-  return Number.isInteger(row.syllable)?part+', syllable '+(row.syllable+1):part;
- };
  for(const {from,to,relation} of adjacent){
   const a=rows[from],b=rows[to];
-  const explanation=phaseDirection(a,b,relation);
-  sequence.append(el('li',position(a)+' to '+position(b)+': '+explanation));
+  sequence.append(localizedNamingNote('li',lang=>{
+   const start=namePartCaption(a.kind,a.syllable,lang),end=namePartCaption(b.kind,b.syllable,lang);
+   return start+nameWords(lang,' to ',' → ',' → ')+end+': '+phaseDirection(a,b,relation,lang);
+  }));
  }
  section.append(el('p','Read each pair in the order you chose:'),sequence);
 }
@@ -697,15 +730,21 @@ function showNamingBirthBasis(view,{beforeName=false}={}){
  const basis=view.birthBasis;
  if(basis.monthToDay)evidence.append(localizedNamingNote('p',lang=>describeNativeNamingLink(view.monthBranch.phase,view.dayStem,basis.monthToDay,lang,'month-to-day','Month Branch compared with Day Stem: ')));
  else evidence.append(el('p','The Month-to-Day relation is withheld until both anchors are confirmed.'));
- if(basis.monthPrincipal)evidence.append(el('p','Principal hidden stem of this Month Branch: '+basis.monthPrincipal.stem+' ('+basis.monthPrincipal.phase+').'));
+ if(basis.monthPrincipal)evidence.append(localizedNamingNote('p',lang=>{
+  const stem=namingSignToken(basis.monthPrincipal.stem,lang,'stem'),phase=namingPhaseLabel(basis.monthPrincipal.phase,lang);
+  return nameWords(lang,'Principal hidden stem of this Month Branch: '+stem+' ('+phase+').','이 월지의 본기: '+stem+'('+phase+')','この月支の本気：'+stem+'（'+phase+'）');
+ }));
  const root={
-  'same-phase-only':'The Month roster contains the same phase as the Day Stem, but not the exact stem.',
-  'no-same-phase':'No hidden stem in the Month roster shares the Day Stem phase. Other branches are separate evidence.',
-  withheld:'The Month rooting check is withheld from the current birth evidence.',
+  'same-phase-only':['The Month roster contains the same phase as the Day Stem, but not the exact stem.','월지의 지장간에는 일간과 같은 오행이 있지만 천간 자체는 다릅니다.','月支の蔵干には日干と同じ五行がありますが、天干そのものは異なります。'],
+  'no-same-phase':['No hidden stem in the Month roster shares the Day Stem phase. Other branches are separate evidence.','월지의 지장간에는 일간과 같은 오행이 없습니다. 다른 지지는 별도로 확인합니다.','月支の蔵干に日干と同じ五行はありません。他の地支は別に確認します。'],
+  withheld:['The Month rooting check is withheld from the current birth evidence.','확정된 출생 정보만으로는 일간이 월지에 통근하는지 확인할 수 없습니다.','確定した出生情報だけでは、日干が月支に通根するかを確認できません。'],
  }[basis.monthRootStatus];
- if(root)evidence.append(el('p',root));
+ if(root)evidence.append(localizedNamingNote('p',lang=>root[namingLocaleIndex[lang]]));
  else if(basis.monthRootStatus==='same-stem'&&basis.monthExactRoots.length){
-  evidence.append(el('p','The exact Day Stem occurs in the Month roster: '+basis.monthExactRoots.map(({stem,role})=>stem+' ('+role+' slot)').join(', ')+'.'));
+  evidence.append(localizedNamingNote('p',lang=>{
+   const roots=basis.monthExactRoots.map(({stem,role})=>lang==='en'?stem+' ('+role+' slot)':namePresencePosition('month','hidden',stem,lang,role)).join(', ');
+   return nameWords(lang,'The exact Day Stem occurs in the Month roster: '+roots+'.','월지의 지장간에서 일간과 같은 천간이 확인됩니다: '+roots+'.','月支の蔵干に日干と同じ天干があります：'+roots+'。');
+  }));
  }
  const lesson=el('a','See why Month roles and roots are separate');lesson.href='hidden-stems.html#month-principal-context';lesson.className='theory-link';
  evidence.append(lesson,el('p','This records the Month evidence before the name is added. It does not measure overall strength or decide what is favorable.'));
@@ -716,24 +755,37 @@ function namingPresenceList(rows,evidenceRows=[]){
  for(const row of evidenceRows)if(row.phase&&!firstByPhase.has(row.phase))firstByPhase.set(row.phase,row);
  const list=el('ul');
  for(const {phase,visible,hidden,status} of rows){
-  const text=status==='visible'?visible+' visible; '+hidden+' in checked hidden-stem slots.':
+  const english=status==='visible'?visible+' visible; '+hidden+' in checked hidden-stem slots.':
    status==='hidden-only'?'Not seen in confirmed visible signs; found in '+hidden+' checked hidden-stem '+(hidden===1?'slot.':'slots.'):
    status==='not-found'?'Not found in any of the eight visible signs or four hidden-stem rosters.':
    'Not seen in confirmed signs or checked hidden stems. Unresolved birth positions may still contain it.';
   const item=el('li');
   item.dataset.namingPresence=status;item.dataset.namingPresencePhase=phase;
-  item.append(el('strong',phase+': '),el('span',text));
+  item.append(localizedNamingNote('strong',lang=>namingPhaseLabel(phase,lang)+': '),localizedNamingNote('span',lang=>{
+   if(lang==='en')return english;
+   const localized={
+    visible:['드러난 간지 '+visible+'곳, 확인한 지장간 '+hidden+'곳에서 확인됩니다.','表に出る干支'+visible+'か所、確認した蔵干'+hidden+'か所にあります。'],
+    'hidden-only':['드러난 간지에는 없고, 확인한 지장간 '+hidden+'곳에 있습니다.','確定した表の干支にはなく、確認した蔵干'+hidden+'か所にあります。'],
+    'not-found':['여덟 글자와 네 지지의 지장간에서 확인되지 않습니다.','八つの干支と四つの地支の蔵干に見つかりません。'],
+    unknown:['확정된 간지와 지장간에는 없지만, 미확정 위치에 있을 수 있습니다.','確定した干支と蔵干にはありませんが、未確定の位置に含まれる可能性があります。'],
+   };
+   return (localized[status]??localized.unknown)[lang==='ko'?0:1];
+  }));
   const evidence=firstByPhase.get(phase);
   if(evidence&&(evidence.visibleInChart.length||evidence.hiddenInChart.length)){
-   const spots=details('Where '+phase+' appears');
+   const spots=details(null);
+   spots.replaceChildren(localizedNamingNote('summary',lang=>{
+    const value=namingPhaseLabel(phase,lang);
+    return nameWords(lang,'Where '+value+' appears',phaseSubject(value)+' 나타나는 위치',value+'が現れる位置');
+   }));
    spots.dataset.namingPresenceLocations=phase;
    const list=el('ul');
    for(const {position,axis,sign} of evidence.visibleInChart){
-    const place=el('li',positionLabel(position)+' '+axis+': '+sign);
+    const place=localizedNamingNote('li',lang=>namePresencePosition(position,axis,sign,lang));
     place.dataset.namingPresenceLocation='visible';list.append(place);
    }
    for(const {position,stem,role} of evidence.hiddenInChart){
-    const place=el('li',positionLabel(position)+' hidden stem: '+stem+' ('+role+' slot)');
+    const place=localizedNamingNote('li',lang=>namePresencePosition(position,'hidden',stem,lang,role));
     place.dataset.namingPresenceLocation='hidden';list.append(place);
    }
    spots.append(list);item.append(spots);
@@ -932,10 +984,12 @@ function showPartSoundMeaning(view,parts,alternateRows){
  if(!rows.length)return null;
  const panel=details('Where do sound and meaning agree?');panel.dataset.namingPartSoundMeaning='';
  panel.append(el('p','This compares the sounds and your chosen meaning within each name part. It does not decide which pronunciation or name fits better.','marker-lens'));
- const statuses={'same-checked-phase':'The checked sounds share the chosen meaning phase.',
-  'meaning-and-other-sound-phases':'One checked sound phase matches the meaning, and another differs.',
-  'different-checked-phases':'The checked sound phases differ from the chosen meaning phase.',
-  'no-classified-sounds':'No sound in this part can be classified from the recorded inputs.'};
+ const statuses={
+  'same-checked-phase':['The checked sounds share the chosen meaning phase.','확인된 소리의 오행과 입력한 뜻의 오행이 같습니다.','確認した音の五行は、選んだ意味の五行と同じです。'],
+  'meaning-and-other-sound-phases':['One checked sound phase matches the meaning, and another differs.','확인된 소리 중 뜻과 같은 오행도 있고 다른 오행도 있습니다.','確認した音には、意味と同じ五行も異なる五行もあります。'],
+  'different-checked-phases':['The checked sound phases differ from the chosen meaning phase.','확인된 소리의 오행과 입력한 뜻의 오행이 다릅니다.','確認した音の五行は、選んだ意味の五行と異なります。'],
+  'no-classified-sounds':['No sound in this part can be classified from the recorded inputs.','입력된 소리 중 오행을 분류할 수 있는 것이 없습니다.','入力した音には、五行を分類できるものがありません。'],
+ };
  const unclassified={ko:{'unsupported-onset':'아직 오행으로 분류하지 않는 첫소리입니다.','missing-onset':'입력한 정보만으로는 첫소리를 확인하기 어렵습니다.'},ja:{'unsupported-onset':'この試験では五行に対応づけていない最初の音です。','missing-onset':'入力された情報だけでは最初の音を確認できません。'}};
  for(const row of rows){
   const section=el('section');section.dataset.namingSoundMeaningPart=row.part;
@@ -946,7 +1000,7 @@ function showPartSoundMeaning(view,parts,alternateRows){
   },'marker-lens'));
   for(const track of row.channels){
    const block=el('div');block.dataset.namingSoundMeaningTrack=track.kind;block.dataset.namingSoundMeaningStatus=track.status;
-   block.append(el('h5',track.kind==='primary'?'Sound':'Other pronunciation'),el('p',statuses[track.status],'marker-lens'));
+   block.append(el('h5',track.kind==='primary'?'Sound':'Other pronunciation'),localizedNamingNote('p',lang=>statuses[track.status][namingLocaleIndex[lang]],'marker-lens'));
    const list=el('ul');
    const syllableLead=(syllables,lang)=>{
     const nums=syllables.map(i=>i+1);
@@ -973,8 +1027,11 @@ function showPartSoundMeaning(view,parts,alternateRows){
    const row=el('section');
    row.dataset.namingPartClockTrack=comparison.kind;
    row.dataset.namingPartClockPart=comparison.part;
-   const channel=comparison.kind==='primary'?'Sound':'Other pronunciation';
-   row.append(el('h4',parts[comparison.part].label+': '+channel+' '+comparison.sound+' / meaning '+comparison.meaning));
+   row.append(localizedNamingNote('h4',lang=>{
+    const sound=namingPhaseLabel(comparison.sound,lang),meaning=namingPhaseLabel(comparison.meaning,lang);
+    const channel=comparison.kind==='primary'?nameWords(lang,'Sound','소리','音'):nameReadType(1,lang);
+    return parts[comparison.part].label+': '+channel+' '+sound+' / '+nameWords(lang,'meaning','뜻','意味')+' '+meaning;
+   }));
    if(comparison.eachVisible&&!comparison.visibleTogether){
     const note=el('p','Each phase can appear in visible signs, but not together in any checked chart.','marker-lens');
     note.dataset.namingPartVisibility='separate-only';row.append(note);
@@ -999,9 +1056,10 @@ function showPartSoundMeaning(view,parts,alternateRows){
     }
     item.append(witness);
     for(const [key,phase,locations] of [['sound',comparison.sound,soundLocations],['meaning',comparison.meaning,meaningLocations]]){
-     const line=el('p',(key==='sound'?'Sound':'Meaning')+' '+phase+': ','marker-lens');
+     const line=el('p',null,'marker-lens');
+     line.append(localizedNamingNote('span',lang=>(key==='sound'?nameWords(lang,'Sound','소리','音'):nameWords(lang,'Meaning','뜻','意味'))+' '+namingPhaseLabel(phase,lang)+': '));
      line.dataset.namingPartWitnessTrace=key;
-     if(!locations.length)line.append('No checked location in this example.');
+     if(!locations.length)line.append(localizedNamingNote('span',lang=>nameWords(lang,'No checked location in this example.','이 예시에서는 확인된 위치가 없습니다.','この例には確認できる位置がありません。')));
      else for(const [i,{position,axis,sign,branch,role}] of locations.entries()){
       if(i)line.append('; ');
       const slot=localizedNamingNote('span',locale=>{
@@ -1029,8 +1087,8 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
  box.append(el('h3','Name with your birth chart'));
  const anchors=el('dl');
- anchors.append(el('dt','Day Stem'),el('dd',view.dayStem?view.dayStem.stem+' '+view.dayStem.character+' ('+view.dayStem.phase+')':'Not confirmed'));
- anchors.append(el('dt','Month Branch'),el('dd',view.monthBranch?view.monthBranch.branch+' '+view.monthBranch.character+' ('+view.monthBranch.phase+')':'Not confirmed'));
+ anchors.append(el('dt','Day Stem'),localizedNamingNote('dd',lang=>chartSign(view.dayStem?{...view.dayStem,sign:view.dayStem.stem}:null,lang)));
+ anchors.append(el('dt','Month Branch'),localizedNamingNote('dd',lang=>chartSign(view.monthBranch?{...view.monthBranch,sign:view.monthBranch.branch}:null,lang)));
  box.append(anchors,showNamingBirthBasis(view));
  const presence=namingPersonalPresence(view,alternateRows);
  if(presence)box.append(presence);
@@ -1055,19 +1113,24 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
   }
   const list=el('ul');
   for(const row of known){
-   const part=parts[row.part].label;
-   const caption=Number.isInteger(row.syllable)?part+', syllable '+(row.syllable+1):part;
    const item=el('li');item.dataset.namingChartPhase=row.phase;
-   item.append(el('strong',caption+' ('+row.phase+')'));
+   item.append(localizedNamingNote('strong',lang=>namePartCaption(row.kind,row.syllable,lang,parts[row.part].label)+' ('+namingPhaseLabel(row.phase,lang)+')'));
    const detail=el('ul');
    detail.append(localizedNamingNote('li',lang=>describeNativeNamingLink(row.phase,view.dayStem,row.dayStemRelation,lang,'name-to-day','With the Day Stem: ')),
     localizedNamingNote('li',lang=>describeNativeNamingLink(row.phase,view.monthBranch,row.monthBranchRelation,lang,'name-to-month','With the Month Branch: ')),
-    el('li',row.visibleInChart.length?row.phase+' already appears in confirmed signs: '+row.visibleInChart.map(s=>positionLabel(s.position)+' '+s.axis+' '+s.sign).join(', ')+'.':
-     row.phase+' does not appear in the confirmed visible signs. This is not proof that the chart needs it.'));
-   if(row.hiddenInChart.length)detail.append(el('li','Confirmed hidden stems also contain '+row.phase+': '+
-    row.hiddenInChart.map(s=>positionLabel(s.position)+' '+s.stem+' ('+s.role+')').join(', ')+'.'));
-   else if(view.hiddenPositionsChecked)detail.append(el('li','No '+row.phase+' was found in the '+view.hiddenPositionsChecked+
-    ' checked branch'+(view.hiddenPositionsChecked===1?' roster.':' rosters.')));
+    localizedNamingNote('li',lang=>{
+     const phase=namingPhaseLabel(row.phase,lang),listed=row.visibleInChart.map(x=>lang==='en'?positionLabel(x.position)+' '+x.axis+' '+x.sign:namePresencePosition(x.position,x.axis,x.sign,lang)).join(', ');
+     return row.visibleInChart.length?nameWords(lang,phase+' already appears in confirmed signs: '+listed+'.','확정된 간지에서 '+phaseSubject(phase)+' 확인됩니다: '+listed+'.','確定した干支に'+phase+'があります：'+listed+'。'):
+      nameWords(lang,phase+' does not appear in the confirmed visible signs. This is not proof that the chart needs it.','확정된 간지에서는 '+phaseObject(phase)+' 확인하지 못했습니다. 명식에 이 오행이 필요하다는 뜻은 아닙니다.','確定した干支に'+phase+'は見つかりませんが、命式に必要だという意味ではありません。');
+    }));
+   if(row.hiddenInChart.length)detail.append(localizedNamingNote('li',lang=>{
+    const phase=namingPhaseLabel(row.phase,lang),listed=row.hiddenInChart.map(x=>lang==='en'?positionLabel(x.position)+' '+x.stem+' ('+x.role+')':namePresencePosition(x.position,'hidden',x.stem,lang,x.role)).join(', ');
+    return nameWords(lang,'Confirmed hidden stems also contain '+phase+': '+listed+'.','확정된 지장간에 '+phase+'도 있습니다: '+listed+'.','確定した蔵干にも'+phase+'があります：'+listed+'。');
+   }));
+   else if(view.hiddenPositionsChecked)detail.append(localizedNamingNote('li',lang=>{
+    const phase=namingPhaseLabel(row.phase,lang),n=view.hiddenPositionsChecked;
+    return nameWords(lang,'No '+phase+' was found in the '+n+' checked branch'+(n===1?' roster.':' rosters.'),'확인한 '+n+'개 지지의 지장간에는 '+phaseSubject(phase)+' 없습니다.','確認した'+n+'つの地支の蔵干には'+phase+'がありません。');
+   }));
    item.append(detail);list.append(item);
   }
   section.append(list);box.append(section);
@@ -1104,10 +1167,10 @@ flowSample.addEventListener('toggle',()=>{
   if(!sample)return;
   const view=namingComparisonToNatal(natal,sample.review);
   const presence=summarizeNamingPhasePresence(view,view.sounds);
-  const title=el('h5',sample.name+' in your current birth chart');
+  const title=localizedNamingNote('h5',lang=>nameWords(lang,sample.name+' in your current birth chart',sample.name+'의 오행과 내 명식',sample.name+'の五行と自分の命式'));
   sampleChartEvidence.append(title,presence.length?namingPresenceList(presence,view.sounds):el('p','No sound phase can be checked for this example.'));
   sampleChartEvidence.append(el('p','Your written names and kept comparisons have not been changed.'));
-  sampleChartNotice.textContent='Compared '+sample.name+' with your current chart.';
+  sampleChartNotice.replaceChildren(localizedNamingNote('span',lang=>nameWords(lang,'Compared '+sample.name+' with your current chart.','비교 완료: '+sample.name+'의 오행과 내 명식.','比較完了：'+sample.name+'の五行と自分の命式。')));
  });
  const controls=el('div');controls.className='naming-example-controls';
  controls.append(label('Example name',picker),compareExample);
@@ -1228,27 +1291,51 @@ sample.addEventListener('toggle',()=>{
  sample.append(description,chooser,sampleResult);
  show(examples[0]);
 });
+function nameFlowLabel(relation,lang){
+ const labels={
+  'forward-generation':['generation in spoken order','입력한 순서의 상생','入力順の相生'],
+  'reverse-generation':['generation against spoken order','반대 순서의 상생','逆順の相生'],
+  'forward-restraint':['restraint in spoken order','입력한 순서의 상극','入力順の相剋'],
+  'reverse-restraint':['restraint against spoken order','반대 순서의 상극','逆順の相剋'],
+  'same-phase':['the same phase','같은 오행','同じ五行'],
+ };
+ return labels[relation]?.[namingLocaleIndex[lang]]??(lang==='en'?human(relation):nameWords(lang,'','미확정','未確定'));
+}
 function showHeldPhaseContrast(){
  const detail=el('details');detail.className='tg-trace';detail.dataset.namingHeldContrast='';
  detail.append(el('summary','What is shared or different?'));
- const option=i=>'Option '+(i+1)+' ('+heldNames[i].name+')';
+ const options=heldNames.map(item=>item.name);
+ const option=(i,lang)=>nameWords(lang,'Option '+(i+1),(i+1)+'번 이름','名前'+(i+1))+' ('+options[i]+')';
+ const localPhaseList=(phases,lang)=>phases.map(p=>namingPhaseLabel(p,lang)).join(', ');
+ const optionList=(items,lang)=>items.map(i=>option(i,lang)).join(nameWords(lang,' and ', ', ', '、'));
  for(const {channel,comparable,skipped,shared,only,partlyShared=[]} of keptNamePhaseContrast(heldNames)){
   const box=el('section');box.dataset.namingContrastChannel=channel;
-  box.append(el('h4',channel==='sounds'?'Mapped sound phases':'Chosen meaning phases'));
+  box.append(localizedNamingNote('h4',lang=>channel==='sounds'?nameWords(lang,'Mapped sound phases','소리에서 확인한 오행','音から確認した五行'):
+   nameWords(lang,'Chosen meaning phases','입력한 뜻의 오행','選んだ意味の五行')));
   if(comparable.length>=2){
-   box.append(el('p',shared.length?'Shared by the checked options: '+shared.join(', ')+'.':'No recorded phase is shared by all checked options.'));
+   box.append(localizedNamingNote('p',lang=>{
+    const list=localPhaseList(shared,lang);
+    return shared.length?nameWords(lang,'Shared by the checked options: '+list+'.','확인한 이름 모두에 있는 오행: '+list+'.','確認した名前に共通する五行：'+list+'。'):
+     nameWords(lang,'No recorded phase is shared by all checked options.','확인한 이름 모두에 나타나는 오행은 없습니다.','確認した名前すべてに共通する五行はありません。');
+   }));
    if(partlyShared.length||only.length){
     const list=el('ul');
     for(const entry of partlyShared){
-     const row=el('li',entry.phases.join(', ')+' recorded in '+entry.options.map(option).join(' and ')+'.');
+     const row=localizedNamingNote('li',lang=>{
+      const list=localPhaseList(entry.phases,lang),picked=optionList(entry.options,lang);
+      return nameWords(lang,list+' recorded in '+picked+'.',picked+'에서 확인한 오행: '+list+'.',picked+'で確認した五行：'+list+'。');
+     });
      row.dataset.namingPartlyShared=entry.options.map(i=>i+1).join(',');
      list.append(row);
     }
-    for(const entry of only)list.append(el('li','Recorded only for '+option(entry.index)+': '+entry.phases.join(', ')+'.'));
+    for(const entry of only)list.append(localizedNamingNote('li',lang=>{
+     const picked=option(entry.index,lang),phases=localPhaseList(entry.phases,lang);
+     return nameWords(lang,'Recorded only for '+picked+': '+phases+'.',picked+'에서만 확인한 오행: '+phases+'.',picked+'にだけある五行：'+phases+'。');
+    }));
     box.append(list);
    }
   }else box.append(el('p','At least two options need recorded phases for this comparison.'));
-  if(skipped.length)box.append(el('p','Not compared here: '+skipped.map(option).join('; ')+'.','marker-lens'));
+  if(skipped.length)box.append(localizedNamingNote('p',lang=>nameWords(lang,'Not compared here: ','이 비교에서 제외한 이름: ','比較の対象外：')+optionList(skipped,lang),'marker-lens'));
   detail.append(box);
  }
  const fullOrder=keptNamingOrderContrast(heldNames);
@@ -1261,17 +1348,16 @@ function showHeldPhaseContrast(){
     'The first pronunciations of the given names are mapped. At least one sound outside those parts is unmapped, so no whole-name sequence is compared here.','marker-lens'));
   for(const row of order){
    const pair=el('div');pair.dataset.namingOrderContrast=row.status;
-   pair.append(el('h5',row.options.map(option).join(' and ')),
+   pair.append(localizedNamingNote('h5',lang=>optionList(row.options,lang)),
     el('p',row.status==='same-counts-different-order'?'The same phases occur equally often, but in a different order.':
      'The same phases appear, but they repeat a different number of times.'));
    const list=el('ul');
    for(const [i,trace] of row.traces.entries()){
-    const side=el('li',option(row.options[i])+': '+trace.join(' \→ ')+'.');
-    if(row.firstRelationChange){
-     const labels={'forward-generation':'generation in spoken order','reverse-generation':'generation against spoken order',
-      'forward-restraint':'restraint in spoken order','reverse-restraint':'restraint against spoken order','same-phase':'the same phase'};
-     side.append(' First changed relation: '+labels[row.firstRelationChange.relations[i]]+'.');
-    }
+    const side=localizedNamingNote('li',lang=>{
+     const content=option(row.options[i],lang)+': '+trace.map(value=>namingPhaseLabel(value,lang)).join(' → ')+'.';
+     if(!row.firstRelationChange)return content;
+     return content+nameWords(lang,' First changed relation: ',' 처음 달라지는 관계: ',' 最初に異なる関係：')+nameFlowLabel(row.firstRelationChange.relations[i],lang)+'.';
+    });
     list.append(side);
    }
    pair.append(list);section.append(pair);
@@ -1284,18 +1370,20 @@ function showHeldPhaseContrast(){
 function showHeldNamingInputs(entry){
  const panel=details('See the exact inputs kept');
  panel.dataset.namingKeptInputs='';
- const labels=['First pronunciation','Chosen meanings','Other pronunciation'];
+ const label=(i,lang)=>i===1?nameWords(lang,'Chosen meanings','입력한 뜻','選んだ意味'):nameReadType(i===0?0:1,lang);
  for(const [i,rows] of [entry.view.sounds,entry.view.meanings,entry.otherRows??[]].entries()){
   if(!rows.length)continue;
   const list=el('ul');
   for(const row of rows){
-   const syllable=Number.isInteger(row.syllable)?', syllable '+(row.syllable+1):'';
-   const input=i===1?(row.declaredMeaning??'Not entered'):
-    row.sourceStatus==='no-consonant-onset'?'No initial consonant':
-    row.declaredOnset?'/'+row.declaredOnset+'/'+(row.sourceStatus==='outside-profile'?' (outside this profile)':''):'Not entered';
-   list.append(el('li',entry.parts[row.part].label+syllable+': '+input));
+   list.append(localizedNamingNote('li',lang=>{
+    const missing=nameWords(lang,'Not entered','입력 없음','入力なし');
+    const input=i===1?(row.declaredMeaning??missing):
+     row.sourceStatus==='no-consonant-onset'?nameWords(lang,'No initial consonant','첫 자음 없음','語頭に子音なし'):
+     row.declaredOnset?'/'+row.declaredOnset+'/'+(row.sourceStatus==='outside-profile'?nameWords(lang,' (outside this profile)',' (지원하지 않는 소리)','（対応表にない音）'):''):missing;
+    return namePartCaption(entry.parts[row.part].kind,row.syllable,lang,entry.parts[row.part].label)+': '+input;
+   }));
   }
-  panel.append(el('h5',labels[i]),list);
+  panel.append(localizedNamingNote('h5',lang=>label(i,lang)),list);
  }
  return panel;
 }
@@ -1320,7 +1408,8 @@ function renderHeldNames(){
      localizedNamingNote('span',lang=>describeNativeNamingLink(row.phase,entry.view.monthBranch,row.monthBranchRelation,lang,'name-to-month','Month Branch: ')));
     list.append(item);
    }
-   card.append(el('h5',label));
+   const headings={Sounds:['Sounds','소리','音'],Meaning:['Meaning','뜻','意味'],'Other pronunciation':['Other pronunciation','다른 발음','別の発音']};
+   card.append(localizedNamingNote('h5',lang=>headings[label][namingLocaleIndex[lang]]));
    if(pattern&&pattern.type!=='none'){
     const narrative=localizedNamingNote('p',lang=>namingFlowSentence(pattern,lang,label==='Meaning'),'marker-lens');narrative.dataset.namingKeptFlow=label;
     card.append(narrative);
@@ -1434,16 +1523,24 @@ form.addEventListener('submit',event=>{
     entries,edges:adjacent.filter(edge=>edge.acrossNameParts),
    }));
    for(const [index,edge] of alternatives.boundaries.entries()){
-    const description=edge.pairStatus==='same-phase-pair'?'same phase pair and relation in both ('+human(edge.stableRelation)+')':
-     edge.pairStatus==='same-flow-different-phases'?'same kind of flow ('+human(edge.stableRelation)+'), but the phases change':
-     edge.pairStatus==='different-flow'?'relation changes between these pronunciations':
-     edge.pairStatus==='different-pairs-with-gap'?'checked phase pairs differ; some pronunciation evidence is missing':'not enough evidence to compare';
-    const row=el('li',parts[edge.fromPart].label+' to '+parts[edge.toPart].label+': '+description);
+    const row=el('li');
+    row.append(localizedNamingNote('span',lang=>{
+     const relation=nameFlowLabel(edge.stableRelation,lang);
+     const description={
+      'same-phase-pair':nameWords(lang,'same phase pair and relation in both ('+relation+')','두 발음에서 오행의 짝과 관계가 같습니다('+relation+').','二つの発音で五行の組と関係は同じです（'+relation+'）。'),
+      'same-flow-different-phases':nameWords(lang,'same kind of flow ('+relation+'), but the phases change','오행의 짝은 달라지지만 관계는 같습니다('+relation+').','五行の組は異なりますが、関係は同じです（'+relation+'）。'),
+      'different-flow':nameWords(lang,'relation changes between these pronunciations','발음에 따라 오행의 관계가 달라집니다.','発音によって五行の関係が変わります。'),
+      'different-pairs-with-gap':nameWords(lang,'checked phase pairs differ; some pronunciation evidence is missing','확인된 오행의 짝이 다르고, 일부 발음은 확인할 수 없습니다.','確認した五行の組は異なり、一部の音は確認できません。'),
+     }[edge.pairStatus]??nameWords(lang,'not enough evidence to compare','비교에 필요한 정보가 부족합니다.','比較に必要な情報が足りません。');
+     const from=namePartCaption(parts[edge.fromPart].kind,null,lang,parts[edge.fromPart].label);
+     const to=namePartCaption(parts[edge.toPart].kind,null,lang,parts[edge.toPart].label);
+     return from+nameWords(lang,' to ',' → ',' → ')+to+': '+description;
+    }));
     row.dataset.namingBoundaryPair=edge.pairStatus;
     for(const [n,{entries,edges}] of variants.entries()){
      const {from,to,relation}=edges[index];
-     const note=el('p',(n===0?'First pronunciation: ':'Other pronunciation: ')+phaseDirection(entries[from],entries[to],relation));
-     note.className='marker-lens';row.append(note);
+     const note=localizedNamingNote('p',lang=>nameReadType(n,lang)+': '+phaseDirection(entries[from],entries[to],relation,lang),'marker-lens');
+     row.append(note);
     }
     boundaries.append(row);
    }
@@ -1460,16 +1557,17 @@ form.addEventListener('submit',event=>{
      if(get(parts[item.part].kind+'-name'))title.setAttribute('translate','no');
      part.append(title);
      if(item.status==='different-syllable-counts'){
-      part.append(el('p','The two pronunciations have different syllable counts ('+item.counts.join(' and ')+'). No pairs are aligned.','marker-lens'));
+      part.append(localizedNamingNote('p',lang=>nameWords(lang,'The two pronunciations have different syllable counts ('+item.counts.join(' and ')+'). No pairs are aligned.','두 발음의 음절 수가 '+item.counts.join('개와 ')+'개로 달라, 같은 위치끼리 비교하지 않습니다.','二つの発音で音節数が'+item.counts.join('と')+'で異なるため、同じ位置同士の比較は行いません。'),'marker-lens'));
      }else{
       const list=el('ol');
       for(const edge of item.edges){
-       const row=el('li','Syllables '+(edge.fromSyllable+1)+' and '+(edge.toSyllable+1)+'.');
+       const row=el('li');
+       const [from,to]=[edge.fromSyllable+1,edge.toSyllable+1];
+       row.append(localizedNamingNote('span',lang=>nameWords(lang,'Syllables '+from+' and '+to+'.',from+'번째와 '+to+'번째 음절',from+'番目と'+to+'番目の音節')));
        row.dataset.namingWithinPairStatus=edge.pairStatus;
        for(const [n,phases] of edge.phasePairs.entries()){
-        const prefix=n===0?'First pronunciation: ':'Other pronunciation: ';
-        const sentence=phases?phaseDirection({phase:phases[0]},{phase:phases[1]},edge.relations[n]):'At least one sound phase is not classified.';
-        row.append(el('p',prefix+sentence,'marker-lens'));
+        row.append(localizedNamingNote('p',lang=>nameReadType(n,lang)+': '+(phases?phaseDirection({phase:phases[0]},{phase:phases[1]},edge.relations[n],lang):
+         nameWords(lang,'At least one sound phase is not classified.','하나 이상의 소리에서 오행을 분류하지 못했습니다.','一方または両方の音の五行を分類できません。')),'marker-lens'));
        }
        list.append(row);
       }
