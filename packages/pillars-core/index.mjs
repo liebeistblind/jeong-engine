@@ -43,7 +43,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.298.0';
+export const CORE_VERSION='0.299.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -938,7 +938,7 @@ export function compareTimingEndpoints(birth,observationA,observationB){
  }));
  const dailySignal=compareDailySignals(a.ilun.signal,b.ilun.signal);
  const clockTrace=birth?.birthTime?{clockSensitivity:null,withheldLocationOutcomes:null}:
-  dailyDetailsAcrossClocks(natalClockCoverageFor(birth),a.ilun.pillar,b.ilun.pillar,a.ilun.signal.checks,b.ilun.signal.checks);
+  dailyDetailsAcrossClocks(natalClockCoverageFor(birth),a.ilun.pillar,b.ilun.pillar,a.ilun.signal.checks,b.ilun.signal.checks,{includeWitnesses:true});
  Object.assign(dailySignal,clockTrace);
  return {a:{utc:a.observationUtc,timeMode:a.timeMode},b:{utc:b.observationUtc,timeMode:b.timeMode},sameInstant:a.observationUtc===b.observationUtc,periodStarts:endpointStarts(a,b),layers,dailySignal};
 }

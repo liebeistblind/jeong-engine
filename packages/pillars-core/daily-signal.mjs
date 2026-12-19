@@ -132,7 +132,7 @@ const dailyLocationKey=({position,axis})=>position+':'+axis;
 const outcomeNames=['neither','only-a','only-b','at-both'];
 
 /** Keep conditional outcomes separate from the confirmed checks and aggregate difference. */
-export function dailyDetailsAcrossClocks(coverage,a,b,checksA,checksB){
+export function dailyDetailsAcrossClocks(coverage,a,b,checksA,checksB,{includeWitnesses=false}={}){
  const aggregate=()=>({clockSensitivity:evaluateClockPairs(coverage,a,b),withheldLocationOutcomes:null});
  if(coverage?.clockBasis!=='civil'||!checksA?.length||!checksB?.length)return aggregate();
  const right=new Map(checksB.map(row=>[dailyLocationKey(row),row]));
@@ -146,7 +146,7 @@ export function dailyDetailsAcrossClocks(coverage,a,b,checksA,checksB){
  for(const row of checksA){
   const key=dailyLocationKey(row),other=right.get(key);
   if(!anchors.has(key)&&row.status==='withheld'&&other?.status==='withheld'){
-   pending.push({key,position:row.position,axis:row.axis,values:new Set()});
+   pending.push({key,position:row.position,axis:row.axis,values:new Set(),witnesses:includeWitnesses?new Map():null});
   }
  }
  if(!anchors.size||!pending.length)return aggregate();
@@ -158,14 +158,21 @@ export function dailyDetailsAcrossClocks(coverage,a,b,checksA,checksB){
   for(const [key,sign] of anchors){
    if(leftRows.get(key)?.natal!==sign||rightRows.get(key)?.natal!==sign){compatible=false;return;}
   }
-  for(const {key,values} of pending){
+  for(const {key,values,witnesses} of pending){
    const one=leftRows.get(key),two=rightRows.get(key);
    if(!one||!two||one.natal!==two.natal||one.status==='withheld'||two.status==='withheld'){compatible=false;return;}
-   values.add(outcomeNames[(one.status==='active'?1:0)+(two.status==='active'?2:0)]);
+   const outcome=outcomeNames[(one.status==='active'?1:0)+(two.status==='active'?2:0)];
+   values.add(outcome);
+   if(witnesses&&!witnesses.has(outcome)){
+    const evidence=row=>({observed:row.observed,rules:row.matches});
+    witnesses.set(outcome,{outcome,natal:one.natal,first:evidence(one),second:evidence(two)});
+   }
   }
  });
  const withheldLocationOutcomes=clockSensitivity&&compatible?pending.map(({position,axis,values})=>({
   position,axis,possible:outcomeNames.filter(state=>values.has(state)),
  })):null;
- return {clockSensitivity,withheldLocationOutcomes};
+ const withheldLocationWitnesses=includeWitnesses&&withheldLocationOutcomes?
+  pending.map(({position,axis,witnesses})=>({position,axis,examples:outcomeNames.flatMap(state=>witnesses.has(state)?[witnesses.get(state)]:[])})):null;
+ return {clockSensitivity,withheldLocationOutcomes,...(withheldLocationWitnesses?{withheldLocationWitnesses}:{})};
 }

@@ -121,3 +121,30 @@ test('The worked guide distinguishes outcomes at a position from outcomes of one
  assert.ok(possible.some(([,hour])=>hour==='at-both'));
  assert.ok(!possible.some(([day,hour])=>day==='neither'&&hour==='at-both'));
 });
+
+test('Both-day examples retain their actual rules under one compatible natal sign',()=>{
+ const coverage=natalClockCoverageFor(birth);
+ const old=dailyDetailsAcrossClocks(coverage,a,b,checks(a),checks(b));
+ const added=dailyDetailsAcrossClocks(coverage,a,b,checks(a),checks(b),{includeWitnesses:true});
+ const {withheldLocationWitnesses:examples,...unchanged}=added;
+ assert.deepEqual(unchanged,old);
+ for(const [i,location] of examples.entries()){
+  const {position,axis}=location;
+  assert.deepEqual(location.examples.map(x=>x.outcome),old.withheldLocationOutcomes[i].possible);
+  for(const row of location.examples){
+   assert.ok(coverage.charts.some(chart=>chart[position][axis]===row.natal&&
+    [a,b].every((p,j)=>{
+     const found=dailySignalFor(chart,p).checks.find(q=>q.position===position&&q.axis===axis);
+     const expected=j===0?row.first:row.second;
+     return found.observed===expected.observed&&JSON.stringify(found.matches)===JSON.stringify(expected.rules);
+    })));
+  }
+ }
+ const example=examples.find(x=>x.position==='hour'&&x.axis==='branch').examples.find(x=>x.outcome==='at-both');
+ assert.equal(example.natal,'Chuk');
+ assert.deepEqual(example.first.rules.map(x=>x.id),['six-clash','punishment-pair']);
+ assert.deepEqual(example.second.rules.map(x=>x.id),['punishment-pair']);
+ assert.deepEqual(report.dailySignal.withheldLocationWitnesses,examples);
+ assert.equal(report.dailySignal.delta,null);
+ assert.equal(dailyDetailsAcrossClocks({...coverage,clockBasis:'mean-solar'},a,b,checks(a),checks(b),{includeWitnesses:true}).withheldLocationWitnesses,undefined);
+});

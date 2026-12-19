@@ -1229,7 +1229,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  if(dailyActivationChange.delta===null){
   const coverage=prepared.getDailyClockCoverage();
   if(coverage){
-   const paired=dailyDetailsAcrossClocks(coverage,a.layers.ilun.pillar,b.layers.ilun.pillar,a.dailyActivation.checks,b.dailyActivation.checks);
+   const paired=dailyDetailsAcrossClocks(coverage,a.layers.ilun.pillar,b.layers.ilun.pillar,a.dailyActivation.checks,b.dailyActivation.checks,{includeWitnesses:true});
    if(paired.clockSensitivity)Object.assign(dailyActivationChange,paired);
   }
  }

@@ -1956,7 +1956,50 @@ function alignedNatalComparison(input){
  return detail;
 }
 
-function renderWithheldIlunLocations(rows){
+const conditionalIlunWitnessCopy={
+ en:{title:'See examples from the same birth sign',scope:'Each example uses one possible natal sign for both observations. It is not an assigned birth time.',
+  natal:'Possible natal sign',first:'First observation',second:'Second observation',none:'No checked rule matches',
+  neither:'Neither observation','only-a':'First observation only','only-b':'Second observation only','at-both':'Both observations'},
+ ko:{title:'같은 원국 글자로 두 시점 비교',scope:'각 예시는 가능한 원국 글자 하나를 두 시점에 똑같이 적용한 경우입니다. 실제 출생 시각을 뜻하지 않습니다.',
+  natal:'원국 글자 후보',first:'첫 시점',second:'두 번째 시점',none:'해당 관계 없음',
+  neither:'두 시점 모두 해당 없음','only-a':'첫 시점만 해당','only-b':'두 번째 시점만 해당','at-both':'두 시점 모두 해당'},
+ ja:{title:'命式の同じ文字で二つの時点を比較',scope:'各例では、命式に入り得る一つの文字を両方の時点に用いています。実際の出生時刻を示すものではありません。',
+  natal:'命式に入り得る文字',first:'最初の時点',second:'二番目の時点',none:'該当する関係なし',
+  neither:'どちらも該当なし','only-a':'最初の時点だけ該当','only-b':'二番目の時点だけ該当','at-both':'両時点で該当'},
+};
+function conditionalIlunWitness(rows,position,axis){
+ const examples=rows?.find(item=>item.position===position&&item.axis===axis)?.examples;
+ if(!examples?.length)return null;
+ const detail=node('details',null,'tg-trace');
+ detail.dataset.ilunConditionalWitness=position+'-'+axis;
+ const copy=(tag,key,cls)=>dateWindowText(tag,l=>conditionalIlunWitnessCopy[l][key],cls);
+ detail.append(copy('summary','title'),copy('p','scope','marker-lens'));
+ const list=node('ul');
+ for(const entry of examples){
+  const row=node('li');row.dataset.ilunConditionalExample=entry.outcome;
+  row.append(dateWindowText('strong',l=>{
+   const c=conditionalIlunWitnessCopy[l];
+   return c[entry.outcome]+' · '+c.natal+' '+contextDecadeSign(entry.natal,axis,l);
+  }));
+  const times=node('dl',null,'birth-date-pair');
+  for(const key of ['first','second']){
+   const evidence=entry[key],rules=node('dd');
+   rules.dataset.ilunConditionalObservation=key;
+   rules.append(dateWindowText('span',l=>contextDecadeSign(evidence.observed,axis,l)+' · '));
+   if(!evidence.rules.length)rules.append(copy('span','none'));
+   for(const [i,rule] of evidence.rules.entries()){
+    if(i)rules.append(' · ');
+    const cite=dateWindowText('a',l=>l==='en'?rule.label:contextualPairNames[rule.id]?.[l==='ko'?0:1]??rule.label,'theory-link');
+    cite.href='natal-interactions.html#'+rule.id;cite.dataset.ilunConditionalRule=rule.id;rules.append(cite);
+   }
+   times.append(copy('dt',key),rules);
+  }
+  row.append(times);list.append(row);
+ }
+ detail.append(list);return detail;
+}
+
+function renderWithheldIlunLocations(rows,witnesses){
  if(!rows?.length)return null;
  const detail=node('details',null,'tg-trace');
  detail.dataset.ilunWithheldLocations='true';
@@ -1967,6 +2010,7 @@ function renderWithheldIlunLocations(rows){
  for(const {position,axis,possible} of rows){
   const row=node('li',positionName(position)+' '+axis+': '+possible.map(key=>categories[key]).join('; ')+'.');
   row.dataset.conditionalLocation=position+'-'+axis;
+  const example=conditionalIlunWitness(witnesses,position,axis);if(example)row.append(example);
   list.append(row);
  }
  const example=node('a','See what can be known without a birth time','theory-link');
@@ -2014,7 +2058,7 @@ function dailySignalChange(view){
   const exampleLine=node('p');exampleLine.append(example);scenario.append(exampleLine);
   block.append(scenario);
  }
- const unresolved=renderWithheldIlunLocations(view.withheldLocationOutcomes);
+ const unresolved=renderWithheldIlunLocations(view.withheldLocationOutcomes,view.withheldLocationWitnesses);
  if(unresolved)block.append(unresolved);
  const direction=delta>0?'more':'fewer';
  const changed=view.positions.filter(x=>x.status==='only-a'||x.status==='only-b');
@@ -5556,9 +5600,11 @@ function personalTimingDailySummary(change){
   };
   const list=node('ul');
   for(const {position,axis:key,possible} of conditional){
-   const line=dateWindowText('li',l=>chartPositionName(position,l)+axis[key][l]+(l==='ja'?'：':': ')+possible.map(state=>outcomes[state][l]).join(l==='ja'?'、':' / '));
+   const line=node('li');
+   line.append(dateWindowText('span',l=>chartPositionName(position,l)+axis[key][l]+(l==='ja'?'：':': ')+possible.map(state=>outcomes[state][l]).join(l==='ja'?'、':' / ')));
    line.dataset.conditionalDailyPosition=position+'-'+key;
    line.dataset.conditionalDailyOutcomes=possible.join(',');
+   const example=conditionalIlunWitness(change.withheldLocationWitnesses,position,key);if(example)line.append(example);
    list.append(line);
   }
   const guide=text('a',{en:'See why a possible match is not a confirmed one',ko:'가능한 결과와 확정된 결과의 차이',ja:'あり得る結果と確定した結果の違い'});

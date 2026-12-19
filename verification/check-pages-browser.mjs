@@ -2076,7 +2076,7 @@ try{
    assert.ok(await possibilities.locator('[data-conditional-daily-position=day-stem]').isVisible());
    assert.equal(await possibilities.locator('[data-conditional-daily-position=day-stem]').getAttribute('data-conditional-daily-outcomes'),'neither,only-a');
    assert.equal(await possibilities.locator('[data-conditional-daily-position=hour-branch]').count(),1);
-   assert.equal(await possibilities.locator('a').getAttribute('href'),'ilun.html#withheld-location-outcomes');
+   assert.equal(await possibilities.locator(':scope > a').getAttribute('href'),'ilun.html#withheld-location-outcomes');
    assert.match(await possibilities.textContent(),{en:/not results that must occur together/u,ko:/동시에 성립한다는 뜻은 아닙니다/u,ja:/同時に成り立つとは限りません/u}[lang]);
    assert.equal(await basis.locator('a').getAttribute('href'),'ilun.html#paired-clock-sensitivity');
    const settings=p.locator('#chart-settings');
@@ -2100,6 +2100,7 @@ try{
    await p.goto(base+'/ilun.html#withheld-location-outcomes');await settled(p,lang);
    await p.locator('#withheld-location-outcomes a[href*="timing-withheld-positions"]').click();
    await settled(p,lang);
+   await p.locator('#worked-timing-example').waitFor({state:'attached'});
    assert.equal(await p.locator('#birth-date').inputValue(),'1996-03-20');
    assert.equal(await p.locator('#birth-time').inputValue(),'');
    assert.ok(await p.locator('#birth-time-unknown').isChecked());
@@ -2118,6 +2119,16 @@ try{
    assert.match(await daily.textContent(),{en:/total number of matches is unknown/u,ko:/전체 일치 개수는 확정할 수 없습니다/u,ja:/全体の該当数は確定できません/u}[lang]);
    assert.deepEqual(await possibilities.locator('[data-conditional-daily-position]').evaluateAll(rows=>rows.map(row=>[row.dataset.conditionalDailyPosition,row.dataset.conditionalDailyOutcomes])),
     [['day-stem','neither'],['day-branch','neither,only-b'],['hour-stem','neither,only-a,only-b'],['hour-branch','neither,only-a,only-b,at-both']]);
+   const example=possibilities.locator('[data-ilun-conditional-witness=hour-branch]');
+   const caption={en:'See examples from the same birth sign',ko:'같은 원국 글자로 두 시점 비교',ja:'命式の同じ文字で二つの時点を比較'}[lang];
+   assert.equal(await example.locator(':scope > summary').innerText(),caption);
+   await example.locator(':scope > summary').click();
+   const both=example.locator('[data-ilun-conditional-example=at-both]');
+   assert.match(await both.locator('strong').innerText(),{en:/Possible natal sign Chuk/u,ko:/원국 글자 후보 축/u,ja:/命式に入り得る文字 丑/u}[lang]);
+   assert.deepEqual(await both.locator('[data-ilun-conditional-observation=first] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['six-clash','punishment-pair']);
+   assert.deepEqual(await both.locator('[data-ilun-conditional-observation=second] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['punishment-pair']);
+   assert.match(await both.locator('[data-ilun-conditional-observation=first]').innerText(),{en:/Six clash.*punishment/u,ko:/충.*삼형/u,ja:/六冲.*三刑/u}[lang]);
+
   }finally{await c.close();}
  }
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

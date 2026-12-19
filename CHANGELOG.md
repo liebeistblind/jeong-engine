@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.299.0
+
+- For an unresolved birth position, show one feasible natal-sign example for each paired daily outcome, together with the named rules at both observations. Keep aggregate counts and withheld results unchanged.
+
 ## 0.298.0
 
 - Require linked Naming examples to pass the Korean and Japanese banner and return-link audit.
