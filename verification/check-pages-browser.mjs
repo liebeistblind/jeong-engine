@@ -1561,6 +1561,11 @@ try{
    assert.equal(await age.locator('.daeun-age-forward h4').innerText(),directions[0]);
    assert.equal(await age.locator('.daeun-age-reverse h4').innerText(),directions[1]);
 
+   await p.goto(base+'/calculator.html?example=month-root-clock-midnight');await settled(p,lang);
+   const confirmed=p.locator('#pillars > p.pillar-refs > span');
+   assert.equal(await confirmed.textContent(),{en:'Confirmed Day Pillar: Mu Jin.',ko:'확정된 일주: 무진',ja:'確定した日柱：戊辰'}[lang]);
+   assert.ok(await confirmed.locator('..').locator('.day-cycle-link').count());
+
    await p.goto(base+'/naming.html');await settled(p,lang);
    await p.locator('#naming-practice-mode').click();await p.locator('#naming-try-example').click();
    const second=p.locator('#naming-parts [data-naming-syllable="2"]');

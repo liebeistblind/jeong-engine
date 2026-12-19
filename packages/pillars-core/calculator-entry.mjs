@@ -10772,11 +10772,18 @@ function update({skipBirth=false,prepared=null}={}){
     ?dayCycleLink(day.stem.value,day.branch.value):null;
    if(dayReference){
     const confirmed=node('p',null,'pillar-refs');
-    confirmed.append('Confirmed Day Pillar: '+day.stem.value+' '+day.branch.value+'.',dayReference);
+    const reading=day.stem.value+' '+day.branch.value;
+    confirmed.append(dateWindowText('span',l=>{
+     const value=untimedPillarText(reading,l);
+     return l==='ko'?'확정된 일주: '+value:l==='ja'?'確定した日柱：'+value:'Confirmed Day Pillar: '+value+'.';
+    }),dayReference);
     pills.append(confirmed);
    }
    const list=node('ul',null,'alternatives');
-   for(const p of result.alternatives)list.append(node('li','Year '+p.year+' · Month '+p.month+' · Day '+p.day));
+   for(const p of result.alternatives)list.append(dateWindowText('li',l=>{
+    const [year,month,day]=[p.year,p.month,p.day].map(value=>untimedPillarText(value,l));
+    return l==='ko'?'년주 '+year+' · 월주 '+month+' · 일주 '+day:l==='ja'?'年柱 '+year+' · 月柱 '+month+' · 日柱 '+day:'Year '+year+' · Month '+month+' · Day '+day;
+   }));
    if(!calendarLayout||list.childElementCount||pills.childElementCount){pills.append(list);pills.hidden=false;}
    if(result.unknownClock?.hasAlternatives)pills.append(unknownClockDetails(result.unknownClock,result.zone));if(result.confirmedNatalInteractions)renderInteractions(result.confirmedNatalInteractions);if(result.confirmedHiddenStems)renderHidden(result.confirmedHiddenStems,result.dayStemRoots,result.hiddenStemVisibility,chartInput);if(result.confirmedTenGods)renderTenGods(result.confirmedTenGods);activeSpirits=result.confirmedBranchMarkers;renderSpirits();activeStages=result.confirmedTwelveStages;renderStages();if(result.confirmedVoidBranches)renderVoids(result.confirmedVoidBranches);if(result.dohwa)renderBranchEvidence('dohwa',result.dohwa);if(result.yeokma)renderBranchEvidence('yeokma',result.yeokma);if(result.confirmedDayStemMarkers)renderDayStemMarkers(result.confirmedDayStemMarkers.markers,result.confirmedDayStemMarkers.positionStatus);if(result.confirmedCheonmun)renderCheonmun(result.confirmedCheonmun);if(result.confirmedPillarPairMarkers)renderPillarPairMarkers(result.confirmedPillarPairMarkers.markers,result.confirmedPillarPairMarkers);if(result.confirmedMonthBranchMarkers)renderMonthBranchMarkers(result.confirmedMonthBranchMarkers.markers,result.confirmedMonthBranchMarkers.positionStatus);renderDaeun(result.daeun,result.zone,chartInput,compareDaeunOnly,result.pillars?.year??result.candidateAgreement?.pillars.year,currentPeriods?.daeun.order);renderSeun(result.seun,result.zone,chartInput,currentPeriods?result.wolun:null);renderWolun(result.wolun,result.zone);renderIlun(result.ilun,chartInput);showCurrentCalendar(currentPeriods,chartInput,result);return;
   }
