@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.278.0
+
+- Explain incompatible birth-clock candidates in the selected language for joint cue counts, conditional Ten Gods, and unresolved relationship pairs.
+
 ## 0.277.0
 
 - Explain why Date Selection leaves a branch comparison unresolved when correcting longitude would conflict with confirmed birth signs.

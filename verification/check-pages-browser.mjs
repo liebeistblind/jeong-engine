@@ -2112,6 +2112,42 @@ try{
  }
  console.log('Date Selection distinguishes conditional longitude-corrected natal branches without changing the confirmed evidence.');
  console.log('Timing uses one feasible birth clock on both dates and shows the discrete possibilities −6, −3, −2, −1 without inventing a score.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1998-03-18');
+   await p.locator('#birth-time').fill('');
+   await p.locator('.chart-settings-open').click();
+   const settings=p.locator('#chart-settings'),longitude=settings.locator('#birth-longitude-options');
+   if(!await longitude.evaluate(e=>e.open))await longitude.locator(':scope > summary').click();
+   await longitude.locator('[name=birthLongitude]').fill('0');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-03-18');await b.locator('[name=time]').fill('10:10');
+   await b.locator('button[type=submit]').click();
+   const detail=p.locator('#relationship-joint-cues');await detail.waitFor({state:'attached'});
+   await detail.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await detail.locator(':scope > button').click();
+   const check=async (mount,context)=>{
+    const row=mount.locator('[data-relationship-clock-blocker='+context+']');
+    assert.equal(await row.getAttribute('lang'),lang);
+    const str=await row.innerText();
+    assert.match(str,{en:/with longitude correction.*Day stem, Day branch/u,ko:/출생지 경도를 반영하면.*일주 천간, 일주 지지/u,ja:/出生地の経度を反映すると.*日柱の天干、日柱の地支/u}[lang]);
+    if(lang!=='en')assert.doesNotMatch(str,/confirmed|Clock|Day stem|Day branch/i);
+   };
+   await check(detail,'counts');
+   for(const [selector,context] of [['#relationship-conditional-roles','roles'],['#relationship-conditional-pair','pair']]){
+    const view=p.locator(selector);
+    await view.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await view.locator('select').first().selectOption({index:1});
+    await check(view,context);
+   }
+  }finally{await c.close();}
+ }
+ console.log('Relationship clock blockers explain unchanged results and name the affected natal positions in all three languages.');
  console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
 
 const fixtures=[

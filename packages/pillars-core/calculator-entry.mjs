@@ -6109,7 +6109,7 @@ function showConditionalRoleOptions(positions,birthA,birthB){
   const {direction,position}=open[Number(select.value)];
   try{
    const view=relationshipConditionalRoles(birthA,birthB,{direction,position});
-   if(!view.examples.length){status.textContent=relationshipClockBlockerText(view.blockers)||'No supported role alternatives for these clocks.';return;}
+   if(!view.examples.length){status.replaceChildren(relationshipClockBlocker('span',view.blockers,'roles'));return;}
    status.textContent=view.status==='same-roles-across-supported-signs'?'The supported signs give the same two role labels. No birth sign is confirmed by this check.':
     'Supported signs give different role labels. The confirmed reading remains unchanged.';
    const list=node('ul');
@@ -6361,13 +6361,36 @@ function showRelationshipCueCoverage(value){
  card.append(explain);return card;
 }
 
-function relationshipClockBlockerText(blockers=[]){
+function relationshipClockBlockerText(blockers,locale){
+ const axis={stem:{en:' stem',ko:' 천간',ja:'の天干'},branch:{en:' branch',ko:' 지지',ja:'の地支'}};
  return blockers.map(({chart,reason,clockBasis,changed})=>{
-  if(reason==='no-supported-clock')return 'Chart '+chart+': no usable clock candidates.';
-  const signs=changed.map(x=>positionName(x.position)+' '+x.axis).join(', ');
-  return 'Chart '+chart+': some possible '+(clockBasis==='mean-solar'?'mean solar':'civil')+
-   ' clock times change confirmed signs ('+signs+'). We keep the confirmed reading separate.';
- }).join(' ');
+  if(reason==='no-supported-clock')return {
+   en:'Chart '+chart+': no usable birth-clock candidates.',
+   ko:'사주 '+chart+': 비교할 수 있는 출생 시각 후보가 없습니다.',
+   ja:'命式'+chart+'：比較できる出生時刻の候補がありません。',
+  }[locale];
+  const signs=changed.map(({position,axis:key})=>chartPositionName(position,locale)+axis[key][locale]).join(locale==='ja'?'、':', ');
+  const corrected=clockBasis==='mean-solar';
+  return {
+   en:'Chart '+chart+': '+(corrected?'with longitude correction,':'using local clock time,')+' some birth-time candidates change confirmed signs ('+signs+').',
+   ko:'사주 '+chart+': '+(corrected?'출생지 경도를 반영하면':'출생지 시각을 그대로 쓰면')+' 일부 출생 시각 후보에서 이미 확인한 간지('+signs+')가 달라집니다.',
+   ja:'命式'+chart+'：'+(corrected?'出生地の経度を反映すると、':'出生地の時計時刻を使うと、')+'一部の出生時刻の候補で確認済みの干支（'+signs+'）が変わります。',
+  }[locale];
+ }).join(locale==='ja'?'':' ');
+}
+
+function relationshipClockBlocker(tag,blockers,context,className){
+ const fallback={
+  roles:{en:'No supported role alternatives for these birth clocks.',ko:'이 출생 시각 조건에서는 십성 후보를 비교할 수 없습니다.',ja:'この出生時刻の条件では十神の候補を比較できません。'},
+  counts:{en:'No usable chart candidates for these birth inputs.',ko:'이 출생 정보로는 비교에 쓸 명식 후보를 확인할 수 없습니다.',ja:'この出生情報では比較に使える命式の候補を確認できません。'},
+  pair:{en:'The birth-time candidates could not reproduce the confirmed signs.',ko:'출생 시각 후보가 이미 확인한 간지와 맞지 않습니다.',ja:'出生時刻の候補が確認済みの干支と一致しません。'},
+ };
+ const stays=context==='pair'?
+  {en:'This pair stays unchecked.',ko:'이 두 자리는 비교하지 않습니다.',ja:'この組み合わせは比較しません。'}:
+  {en:'The confirmed reading stays unchanged.',ko:'이미 확인한 결과는 그대로 유지됩니다.',ja:'確認済みの結果は変わりません。'};
+ const row=dateWindowText(tag,l=>(relationshipClockBlockerText(blockers,l)||fallback[context][l])+(l==='ja'?'':' ')+stays[l],className);
+ row.dataset.relationshipClockBlocker=context;
+ return row;
 }
 
 function showJointRelationshipCues(a,b,confirmedPairs){
@@ -6382,7 +6405,7 @@ function showJointRelationshipCues(a,b,confirmedPairs){
   try{
    const view=relationshipCuePossibilities(a,b,{includeExamples:true,includeAlternateLocations:true});
    if(!view.outcomes.length){
-    result.append(node('p',(relationshipClockBlockerText(view.blockers)||'The missing clock cannot be compared under these inputs.')+' The confirmed cues above are unchanged.','marker-lens'));
+    result.append(relationshipClockBlocker('p',view.blockers,'counts','marker-lens'));
    }else{
     result.append(node('p',view.status==='same-counts-for-all'?'Every checked clock combination gives these same counts.':'Each row is possible on its own. Do not combine the highest values from different rows.','marker-lens'));
     const list=node('ul');
@@ -6722,7 +6745,7 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
   try{
    const result=relationshipPairPossibilities(birthA,birthB,{aPosition,bPosition});
    if(!result.outcomes.length){
-    status.textContent=(relationshipClockBlockerText(result.blockers)||'The supported clock candidates could not reproduce the confirmed chart signs.')+' This pair stays unchecked.';
+    status.replaceChildren(relationshipClockBlocker('span',result.blockers,'pair'));
     return;
    }
    status.textContent=result.status==='same-pattern-for-all'?
