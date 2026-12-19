@@ -2200,6 +2200,37 @@ try{
  }
  console.log('Relationship modeled Daeun interval preserves both instants and uses natural start/end order in three languages.');
  console.log('Relationship clock blockers explain unchanged results and name the affected natal positions in all three languages.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1998-03-18');
+   await p.locator('#birth-time').fill('');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-05-10');await b.locator('[name=time]').fill('10:10');
+   await b.locator('button[type=submit]').click();
+   const detail=p.locator('#relationship-joint-cues');await detail.waitFor({state:'attached'});
+   await detail.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await detail.locator(':scope > button').click();
+   const outcome=detail.locator('[data-joint-cue-counts="4/6/0"]');
+   const alternate=outcome.locator('details[data-joint-cue-alternate-rules]');
+   const summary=alternate.locator(':scope > summary');
+   const caption={en:'See different rules at the same positions',ko:'같은 자리에서 성립한 규칙 비교',ja:'同じ位置で成立した規則を比較'}[lang];
+   await alternate.locator(':scope > summary').filter({hasText:caption}).waitFor();
+   await summary.click();
+   const evidence=alternate.locator('[data-joint-cue-alternate-location="hour/month/branch"]');
+   await evidence.waitFor();
+   const first={en:/Six harm.*Punishment/iu,ko:/해.*삼형/u,ja:/六害.*刑/u}[lang];
+   const other={en:/Six clash/iu,ko:/충/u,ja:/六冲/u}[lang];
+   await evidence.locator('[data-joint-cue-alternate-side=first]').filter({hasText:first}).waitFor();
+   await evidence.locator('[data-joint-cue-alternate-side=second]').filter({hasText:other}).waitFor();
+   assert.equal(await outcome.locator('details[data-joint-cue-alternate]').count(),0);
+  }finally{await c.close();}
+ }
+ console.log('Relationship offers separate named rules at equal positions and counts in all three languages.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{

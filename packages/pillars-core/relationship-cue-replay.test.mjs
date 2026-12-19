@@ -65,3 +65,27 @@ test('A relationship replay preserves possible rules, impossible co-occurrence, 
  assert.deepEqual([names(replay.examples[empty]),names(replay.otherExamples[empty])],q.noMatchWitnesses);
  assert.deepEqual(analyzeRelationship(q.a,q.b),baseline);
 });
+
+test('Same count and positions can retain different structural rule evidence',()=>{
+ const a={birthDate:'1998-03-18',zone:'Asia/Seoul'};
+ const b={birthDate:'1994-05-10',birthTime:'10:10',zone:'Asia/Seoul'};
+ const options={includeExamples:true,includeAlternateLocations:true};
+ const baseline=relationshipCuePossibilities(a,b,options);
+ const {alternateRules,...unchanged}=relationshipCuePossibilities(a,b,{...options,includeAlternateRules:true});
+ assert.deepEqual(unchanged,baseline);
+ assert.deepEqual(relationshipCuePossibilities(a,b,{includeAlternateRules:true}),relationshipCuePossibilities(a,b));
+ const index=baseline.outcomes.findIndex(({warmth,adjustment,both})=>warmth===4&&adjustment===6&&both===0);
+ assert.ok(index>=0&&alternateRules[index]);
+ assert.equal(baseline.alternateLocations[index],null);
+ const first=relationshipCueExampleLocations(baseline.examples[index]),other=relationshipCueExampleLocations(alternateRules[index]);
+ const positions=rows=>rows.map(({aPosition,bPosition,axis,track})=>[aPosition,bPosition,axis,track]);
+ assert.deepEqual(positions(first),positions(other));
+ const ids=rows=>rows.find(row=>row.aPosition==='hour'&&row.bPosition==='month'&&row.axis==='branch')
+  .adjustment.map(({id})=>id);
+ assert.deepEqual(ids(first),['six-harm','punishment-pair']);
+ assert.deepEqual(ids(other),['six-clash']);
+ assert.deepEqual(relationshipCuePossibilities(a,b,{...options,includeAlternateRules:true}).alternateRules,alternateRules);
+ const reverse=relationshipCuePossibilities(b,a,{...options,includeAlternateRules:true});
+ assert.deepEqual(reverse.outcomes,baseline.outcomes);
+ assert.deepEqual(reverse.alternateRules[index],{a:alternateRules[index].b,b:alternateRules[index].a});
+});

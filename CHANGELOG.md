@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.289.0
+
+- Show when possible relationship chart pairs reach the same counts at the same positions through different rules. Keep the confirmed result and the existing different-position examples unchanged.
+
 ## 0.288.0
 
 - Add a worked three-language Ilun case showing why equal totals at equal positions can still describe different branch rules.

@@ -6410,18 +6410,18 @@ function showJointRelationshipCues(a,b,confirmedPairs){
   trigger,result);
  trigger.addEventListener('click',()=>{
   try{
-   const view=relationshipCuePossibilities(a,b,{includeExamples:true,includeAlternateLocations:true});
+   const view=relationshipCuePossibilities(a,b,{includeExamples:true,includeAlternateLocations:true,includeAlternateRules:true});
    if(!view.outcomes.length){
     result.append(relationshipClockBlocker('p',view.blockers,'counts','marker-lens'));
    }else{
     result.append(node('p',view.status==='same-counts-for-all'?'Every checked clock combination gives these same counts.':'Each row is possible on its own. Do not combine the highest values from different rows.','marker-lens'));
     const list=node('ul');
-    const examples=new Map(view.outcomes.map((row,i)=>[row,{first:view.examples?.[i],alternate:view.alternateLocations?.[i]}]));
+    const examples=new Map(view.outcomes.map((row,i)=>[row,{first:view.examples?.[i],alternate:view.alternateLocations?.[i],otherRules:view.alternateRules?.[i]}]));
     const render=rows=>{
      list.replaceChildren(...rows.map(row=>{
       const li=node('li',row.warmth+' warmth / '+row.adjustment+' adjustment ('+row.both+' counted in both)');
       li.dataset.jointCueCounts=[row.warmth,row.adjustment,row.both].join('/');
-      const {first:pair,alternate}=examples.get(row);
+      const {first:pair,alternate,otherRules}=examples.get(row);
       if(pair){
        const details=node('details',null,'tg-trace');details.dataset.jointCueSigns='';
        details.append(node('summary','See one possible pair of charts'));
@@ -6472,39 +6472,71 @@ function showJointRelationshipCues(a,b,confirmedPairs){
         details.append(checks);
        });
        li.append(details);
-       if(alternate){
-        const alternative=node('details',null,'tg-trace');alternative.dataset.jointCueAlternate='';
-        alternative.append(node('summary','See the same counts at different positions'));
+       for(const [contrast,alternativePair] of [['positions',alternate],['rules',otherRules]]){
+        if(!alternativePair)continue;
+        const compareRules=contrast==='rules';
+        const alternative=node('details',null,'tg-trace');
+        if(compareRules)alternative.dataset.jointCueAlternateRules='';
+        else alternative.dataset.jointCueAlternate='';
+        const compareCopy={
+         en:{rules:'See different rules at the same positions',positions:'See the same counts at different positions',
+          rulesNote:'The same positions contribute to the same totals, but different rules account for some matches. Neither example establishes a birth time.',
+          positionsNote:'This other pair gives the same totals, but some birth-sign locations contribute differently. Both pairs are examples, not guesses for either birth time.',
+          first:'First pair',second:'Other pair',a:'Chart A',b:'Chart B',warmth:'warmth',adjustment:'adjustment',both:'both tracks',none:'No cue counted.'},
+         ko:{rules:'같은 자리에서 성립한 규칙 비교',positions:'같은 수가 다른 자리에서 나온 경우',
+          rulesNote:'같은 자리에서 같은 수만큼 성립하더라도 적용된 규칙은 다를 수 있습니다. 어느 쪽도 실제 출생 시각을 뜻하지 않습니다.',
+          positionsNote:'전체 개수는 같지만, 명식에서 단서가 나타난 자리는 다릅니다. 두 경우 모두 실제 출생 시각을 뜻하지 않습니다.',
+          first:'첫 번째 예',second:'다른 예',a:'사주 A',b:'사주 B',warmth:'협력',adjustment:'조율',both:'협력·조율',none:'해당 단서 없음'},
+         ja:{rules:'同じ位置で成立した規則を比較',positions:'件数は同じで位置が異なる例',
+          rulesNote:'同じ位置で同じ件数になっても、成立した規則は一部異なります。どちらの例も実際の出生時刻を示すものではありません。',
+          positionsNote:'合計は同じでも、手がかりが現れた位置は異なります。どちらも出生時刻を推定するものではありません。',
+          first:'最初の例',second:'別の例',a:'命式 A',b:'命式 B',warmth:'協力',adjustment:'調整',both:'協力・調整',none:'該当する手がかりなし'},
+        };
+        const localized=(tag,key,cls)=>dateWindowText(tag,l=>compareCopy[l][key],cls);
+        alternative.append(localized('summary',contrast));
         alternative.addEventListener('toggle',()=>{
          if(!alternative.open||alternative.childElementCount>1)return;
-         alternative.append(node('p','This other pair gives the same totals, but some birth-sign locations contribute differently. Both pairs are examples, not guesses for either birth time.','marker-lens'));
+         alternative.append(localized('p',contrast+'Note','marker-lens'));
          const use=rows=>new Map(rows.map(row=>[[row.aPosition,row.bPosition,row.axis].join('/'),row]));
-         const before=use(relationshipCueExampleLocations(pair)),after=use(relationshipCueExampleLocations(alternate));
-         const list=node('ul'),label={warmth:'warmth',adjustment:'adjustment',both:'both tracks',none:'no cue counted'};
+         const before=use(relationshipCueExampleLocations(pair)),after=use(relationshipCueExampleLocations(alternativePair));
+         const list=node('ul');
+         const ruleKey=row=>[...(row?.warmth??[]),...(row?.adjustment??[])].map(rule=>rule.id).sort().join(',');
          for(const key of new Set([...before.keys(),...after.keys()])){
           const first=before.get(key),second=after.get(key);
           const left=first?.track??'none',right=second?.track??'none';
-          if(left===right)continue;
+          if(compareRules?ruleKey(first)===ruleKey(second):left===right)continue;
           const [aPosition,bPosition,axis]=key.split('/');
           const item=node('li');
           item.dataset.jointCueAlternateLocation=key;
-          item.append(node('strong','A '+positionName(aPosition)+' / B '+positionName(bPosition)+' ('+axis+')'));
+          item.append(dateWindowText('strong',l=>{
+           if(l==='en')return 'A '+positionName(aPosition)+' / B '+positionName(bPosition)+' ('+axis+')';
+           const ans=axis==='stem'?(l==='ko'?'천간':'天干'):(l==='ko'?'지지':'地支');
+           return 'A '+resultPosition(aPosition,l)+' / B '+resultPosition(bPosition,l)+' ('+ans+')';
+          }));
           const grid=node('div',null,'date-field-grid');
-          for(const [side,title,row,track] of [['first','First pair',first,left],['second','Other pair',second,right]]){
+          for(const [side,row,track] of [['first',first,left],['second',second,right]]){
            const evidence=node('dl',null,'period-evidence-side');evidence.dataset.jointCueAlternateSide=side;
-           const summary=row?row.leftSign+' / '+row.rightSign+' ('+label[track]+'): '+
-            [...row.warmth,...row.adjustment].map(rule=>rule.label).join(', ')+'.':'No cue counted.';
-           evidence.append(node('dt',title),node('dd',summary));grid.append(evidence);
+           const summary=dateWindowText('dd',l=>{
+            const copy=compareCopy[l];
+            if(!row)return copy.none;
+            const sign=x=>contextDecadeSign(x,axis,l);
+            const list=[...row.warmth,...row.adjustment].map(rule=>l==='en'?rule.label:
+             (contextualPairNames[rule.id]?.[l==='ko'?0:1]??rule.label));
+            return sign(row.leftSign)+' / '+sign(row.rightSign)+' ('+copy[track]+')'+
+             (l==='ja'?'：':': ')+list.join(l==='ja'?'、':', ')+(l==='ja'?'。':'.');
+           });
+           evidence.append(localized('dt',side),summary);grid.append(evidence);
           }
           item.append(grid);list.append(item);
          }
          const charts=node('div',null,'date-field-grid');
          charts.dataset.jointCueAlternateSigns='';
-         for(const [heading,signs] of [['Chart A',alternate.a],['Chart B',alternate.b]]){
+         for(const [heading,signs] of [['a',alternativePair.a],['b',alternativePair.b]]){
           const chart=node('div');
           const values=node('dl',null,'birth-date-pair');
-          for(const sign of signs)values.append(node('dt',positionName(sign.position)),node('dd',sign.stem+' '+sign.branch));
-          chart.append(node('h5',heading),values);charts.append(chart);
+          for(const sign of signs)values.append(dateWindowText('dt',l=>resultPosition(sign.position,l)),
+           dateWindowText('dd',l=>untimedPillarText(sign.stem+' '+sign.branch,l)));
+          chart.append(localized('h5',heading),values);charts.append(chart);
          }
          alternative.append(list,charts);
         });

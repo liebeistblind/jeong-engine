@@ -231,7 +231,7 @@ export function relationshipNatalCuePossibilities(birth,{position,axis,sign,coun
 }
 
 /** Whole chart pairs give jointly attainable counts, not weights or probabilities. */
-export function relationshipCuePossibilities(birthA,birthB,{includeExamples=false,includeAlternateLocations=false}={}){
+export function relationshipCuePossibilities(birthA,birthB,{includeExamples=false,includeAlternateLocations=false,includeAlternateRules=false}={}){
  const left=relationshipChart(birthA),right=relationshipChart(birthB);
  const base={profile:RELATIONSHIP_JOINT_CUE_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE};
  if(left.clock?.status==='resolved'&&right.clock?.status==='resolved'){
@@ -245,13 +245,18 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
  const present=rows=>rows.map(({position,stem,branch})=>({position,stem:stem.stem,branch:branch.branch}));
  const signature=rows=>rows.map(({stem,branch})=>stem.stem+' '+branch.branch).join('/');
  const compareLocations=includeExamples&&includeAlternateLocations;
+ const compareRules=includeExamples&&includeAlternateRules;
+ const sameLocationExamples=compareRules?new Map():null;
  const order=examples?new Map([...a,...b].map(rows=>[rows,signature(rows)])):null;
  const cache=new Map();
- const flagsAt=(x,y,axis)=>{
+ const cueAt=(x,y,axis)=>{
   const key=axis+':'+x[axis][axis]+':'+y[axis][axis];
   let flags=cache.get(key);
   if(flags===undefined){
-   flags=relationshipCueFlags(visiblePart(x,y,axis).structural);
+   const rules=visiblePart(x,y,axis).structural;
+   const count=relationshipCueFlags(rules);
+   flags={count,ruleIds:compareRules?rules.filter(rule=>relationshipCueFlags([rule]))
+    .map(rule=>rule.id).sort().join(','):''};
    cache.set(key,flags);
   }
   return flags;
@@ -259,10 +264,11 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
  for(const x of a)for(const y of b){
   // Count each position/axis once. Detailed cue traces are needed only for the confirmed reading.
   const tuple={warmth:0,adjustment:0,both:0};
-  let locations='';
+  let locations='',ruleIds='';
   for(const first of x)for(const second of y)for(const axis of pairAxes){
-   const flags=flagsAt(first,second,axis);
-   if(compareLocations)locations+=flags;
+   const {count:flags,ruleIds:cellRules}=cueAt(first,second,axis);
+   if(compareLocations||compareRules)locations+=flags;
+   if(compareRules)ruleIds+=cellRules+'|';
    if(flags&1)tuple.warmth++;
    if(flags&2)tuple.adjustment++;
    if(flags===3)tuple.both++;
@@ -271,7 +277,17 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
   outcomes.set(key,tuple);
   if(examples){
    const pairKey=[order.get(x),order.get(y)].sort().join(' | ');
-   const candidate={pairKey,a:x,b:y,locations};
+   const candidate={pairKey,a:x,b:y,locations,ruleIds};
+   if(compareRules){
+    const bucketKey=key+':'+locations;
+    const best=sameLocationExamples.get(bucketKey)??[];
+    const prior=best.findIndex(row=>row.ruleIds===ruleIds);
+    if(prior<0)best.push(candidate);
+    else if(pairKey<best[prior].pairKey)best[prior]=candidate;
+    best.sort((u,v)=>u.pairKey<v.pairKey?-1:u.pairKey>v.pairKey?1:0);
+    // Only the smallest two distinct rule sets can be needed for the contrast.
+    sameLocationExamples.set(bucketKey,best.slice(0,2));
+   }
    const current=examples.get(key);
    if(!current)examples.set(key,{primary:candidate,alternate:null});
    else if(current.primary.pairKey>pairKey){
@@ -286,6 +302,13 @@ export function relationshipCuePossibilities(birthA,birthB,{includeExamples=fals
   ...(examples?{examples:sorted.map(tuple=>{
    const {a,b}=examples.get(JSON.stringify(tuple)).primary;
    return {a:present(a),b:present(b)};
+  })}:{}),
+  ...(compareRules?{alternateRules:sorted.map(tuple=>{
+   const key=JSON.stringify(tuple);
+   const primary=examples.get(key).primary;
+   const alternate=sameLocationExamples.get(key+':'+primary.locations)
+    .find(row=>row.ruleIds!==primary.ruleIds);
+   return alternate?{a:present(alternate.a),b:present(alternate.b)}:null;
   })}:{}),
   ...(compareLocations?{alternateLocations:sorted.map(tuple=>{
    const alternate=examples.get(JSON.stringify(tuple)).alternate;
