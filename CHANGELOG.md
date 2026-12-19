@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.246.0
+
+- Send Chart B date and time validation to the matching input rather than the leap-month checkbox. The previous comparison stays visible while the corrected fields are pending.
+
 ## 0.245.0
 
 - Localize the relationship overview’s rule explanations, signs, example prompts and contextual question when reading in Korean or Japanese. The evidence and rule selection have not changed.

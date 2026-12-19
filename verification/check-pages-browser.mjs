@@ -849,6 +849,25 @@ try{
    assert.ok(evidenceLinks.includes('#punishment-pair'));
 
    if(process.env.JEONG_RELATIONSHIP_PROOF&&lang==='ko'){await calendarHint.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-lunar-'+width+'.png'});}
+   const lunarResult=await result.innerText(),time=b.locator('[name=time]'),boundary=dialog.locator('[name=dayRule]');
+   await time.fill('25:25');await trigger.click();
+   await boundary.selectOption((await boundary.inputValue())==='late-rat'?'midnight':'late-rat');await apply.click();
+   await dialog.waitFor({state:'hidden'});
+   assert.equal(await leap.getAttribute('aria-invalid'),null);
+   assert.equal(await time.getAttribute('aria-invalid'),'true');
+   assert.equal(await time.evaluate(e=>document.activeElement===e),true);
+   const invalidClock=b.locator('#relationship-main-birth-error');
+   assert.equal(await invalidClock.getAttribute('lang'),lang);
+   assert.match(await invalidClock.innerText(),/00:00.*23:59/u);
+   assert.ok(await time.evaluate(e=>e.closest('label').contains(document.getElementById('relationship-main-birth-error'))));
+   assert.equal(await result.innerText(),lunarResult);
+   if(process.env.JEONG_RELATIONSHIP_PROOF&&lang==='ko'){await time.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-bad-clock-'+width+'.png'});}
+   await time.fill('1010');assert.equal(await time.getAttribute('aria-invalid'),null);
+   await submit.click();assert.match(await birthReceipt.innerText(),/2024-06-25/u);
+   await date.fill('2024-13-20');await submit.click();
+   assert.equal(await date.getAttribute('aria-invalid'),'true');
+   assert.equal(await date.evaluate(e=>document.activeElement===e),true);
+   await date.fill('2024-05-20');await submit.click();
    await trigger.click();await calendar.selectOption('gregorian');await apply.click();
    await dialog.waitFor({state:'hidden'});assert.equal(await calendarHint.isVisible(),false);
    const afterSettings=await result.innerText();

@@ -5679,7 +5679,7 @@ function paintRelationshipDraft(){
  if(swap)swap.disabled=pending||!(get('birth-date').value.trim()&&relationFields.date.value.trim());
 }
 function resetRelationship(){
- relationshipStatus.textContent='';
+ clearRelationshipMainBirthError();relationshipStatus.textContent='';
  relationshipResults.replaceChildren();
  comparedRelationshipFields=null;
  if(relationshipDraft)relationshipDraft.hidden=true;
@@ -5691,7 +5691,7 @@ function syncRelationshipLunar(){
  if(!lunar)relationFields.leap.checked=false;
 }
 relationshipForm.addEventListener('input',()=>{
- syncRelationshipLunar();showComparisonCalendar();
+ clearRelationshipMainBirthError();syncRelationshipLunar();showComparisonCalendar();
  if(toolView==='relationship'&&comparedRelationshipFields){
   relationshipStatus.textContent='';
   paintRelationshipDraft();return;
@@ -8063,6 +8063,45 @@ function renderRelationshipQuestionEvidence(view,reflection){
  return panel;
 }
 
+// Syntax validation belongs to the visible birth fields, not the lunar settings.
+let relationshipMainBirthError=null;
+const relationshipMainBirthCopy={
+ date:{en:'Enter a valid birth date in YYYY-MM-DD or YYYYMMDD form.',ko:'B의 생년월일을 확인해 주세요. YYYY-MM-DD 또는 YYYYMMDD 형식으로 입력할 수 있습니다.',ja:'Bの生年月日を確認してください。YYYY-MM-DDまたはYYYYMMDD形式で入力できます。'},
+ time:{en:'Enter a local birth time from 00:00 through 23:59, or leave it blank.',ko:'B의 출생 시각을 00:00~23:59 사이로 입력하세요. 모르면 비워 두세요.',ja:'Bの出生時刻は00:00〜23:59で入力してください。不明な場合は空欄にできます。'},
+ gap:{en:'This birth time did not occur in the selected time zone. Check the recorded time.',ko:'선택한 시간대에 이 출생 시각은 없었습니다. 기록된 시각을 확인해 주세요.',ja:'選択した時間帯にこの出生時刻はありません。記録された時刻を確認してください。'},
+};
+function relationshipMainBirthIssue(){
+ let date;
+ try{
+  date=normalizeBirthFields(relationFields.date.value,'').birthDate;
+  if(relationFields.calendar.value==='korean-lunar'){
+   const [year,month,day]=date.split('-').map(Number);
+   if(year<1901||year>2050||month<1||month>12||day<1||day>30)return 'date';
+  }else readCivil(date);
+ }catch{return 'date';}
+ try{
+  const {birthTime}=normalizeBirthFields(date,relationFields.time.value);
+  if(birthTime&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(birthTime))return 'time';
+ }catch{return 'time';}
+ return null;
+}
+function clearRelationshipMainBirthError(){
+ if(!relationshipMainBirthError)return;
+ const {field,description,message}=relationshipMainBirthError;relationshipMainBirthError=null;
+ message.remove();
+ field.removeAttribute('aria-invalid');
+ if(description===null)field.removeAttribute('aria-describedby');
+ else field.setAttribute('aria-describedby',description);
+}
+function focusRelationshipMainBirthError(kind){
+ clearRelationshipMainBirthError();
+ const field=relationFields[kind==='date'?'date':'time'];
+ const message=dateWindowText('span',l=>relationshipMainBirthCopy[kind][l]);
+ message.id='relationship-main-birth-error';message.className='relationship-field-error';message.setAttribute('role','alert');
+ const description=field.getAttribute('aria-describedby');relationshipMainBirthError={field,description,message};
+ field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',[description,message.id].filter(Boolean).join(' '));
+ relationshipStatus.textContent='';field.closest('label').append(message);field.focus();
+}
 function relationshipBirthInput(){
  const raw=Object.fromEntries(new FormData(relationshipForm));
  const birthFields=normalizeBirthFields(raw.date,raw.time);
@@ -8165,10 +8204,16 @@ function mountComparisonBirthSettings(){
   try{parseBirthLongitude(relationFields.birthLongitude.value);}
   catch{error('longitude',relationFields.birthLongitude);return;}
   if(relationFields.date.value.trim()){
+   const fieldIssue=relationshipMainBirthIssue();
+   if(fieldIssue){close(true);paintRelationshipDraft();focusRelationshipMainBirthError(fieldIssue);return;}
    try{
     const issue=relationshipClockIssue(relationshipBirthInput().b);
-    if(issue){error(issue,issue==='repeat'?relationFields.fold:null);return;}
-   }catch{error('date',relationFields.calendar.value==='korean-lunar'?relationFields.leap:null);return;}
+    if(issue==='repeat'){error(issue,relationFields.fold);return;}
+    if(issue==='gap'){close(true);paintRelationshipDraft();focusRelationshipMainBirthError('gap');return;}
+   }catch{
+    if(relationFields.calendar.value==='korean-lunar'&&relationFields.leap.checked){error('date',relationFields.leap);return;}
+    close(true);paintRelationshipDraft();focusRelationshipMainBirthError('date');return;
+   }
   }
   const refresh=forced||relationshipResults.childElementCount>0&&!pendingBeforeSettings;
   close(true);
@@ -8185,14 +8230,14 @@ relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  const a=dailyCalendarContext?.chartInput;
  if(!a){resetRelationship();relationshipStatus.textContent='Calculate Chart A before comparing the two charts.';get('birth-date').focus();return;}
+ clearRelationshipMainBirthError();
+ const fieldIssue=relationshipMainBirthIssue();
+ if(fieldIssue){focusRelationshipMainBirthError(fieldIssue);return;}
  try{
   const {raw,b}=relationshipBirthInput();
   const clockIssue=relationshipClockIssue(b);
   if(clockIssue==='repeat'&&comparisonBirthSettings){comparisonBirthSettings.show(true);return;}
-  if(clockIssue==='gap'){
-   relationshipStatus.replaceChildren(dateWindowText('span',l=>recordedClockCopies.birthGap[l]));
-   relationFields.time.focus();return;
-  }
+  if(clockIssue==='gap'){focusRelationshipMainBirthError('gap');return;}
   const r=analyzeRelationship(a,b,raw.lens);
   resetRelationship();
   if(toolView==='relationship')comparedRelationshipFields=relationshipInputState();

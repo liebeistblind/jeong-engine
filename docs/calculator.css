@@ -498,3 +498,8 @@ html[lang=ja] .calendar-current-hanja{display:none}
  [data-tool-view="relationship"] #relationship-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);max-width:none}
  [data-tool-view="relationship"] #relationship-form>.analysis-context{grid-column:1/-1;max-width:27rem}
 }
+
+#relationship-form .relationship-field-error{
+ font-size:.78rem;line-height:1.42;font-weight:650;color:#8d3f2d;word-break:keep-all;overflow-wrap:break-word
+}
+#relationship-form input[aria-invalid=true]{border-color:#a24a34}
