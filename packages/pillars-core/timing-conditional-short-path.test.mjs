@@ -209,6 +209,17 @@ test('Agreement on a factor separates common evidence slots from disjoint and un
  const held=factor(missing);
  assert.deepEqual(held.originAgreement,{sharedSlotMs:0,differentSlotMs:10800000,unresolvedSlotMs:7200000});
  assert.equal(held.allMs,one.allMs);
- for(const item of [one,same,held])
+ const unrelated=structuredClone(different);
+ const candidates=unrelated.map(item=>item.questions.find(q=>q.id==='creative-project').spans[0]);
+ const unrelatedSlot={level:'seun',slot:'principal'};
+ assert.ok(candidates.every(row=>row.evidence.filter(item=>item.id==='making-and-sharing')
+  .every(item=>!item.origins.some(slot=>slot.level===unrelatedSlot.level&&slot.slot===unrelatedSlot.slot))));
+ candidates[0].unknown.push(unrelatedSlot);
+ const stillDifferent=factor(unrelated);
+ assert.deepEqual(stillDifferent.originAgreement,one.originAgreement);
+ candidates[1].unknown.push(unrelatedSlot);
+ const bothMissing=factor(unrelated);
+ assert.deepEqual(bothMissing.originAgreement,held.originAgreement);
+ for(const item of [one,same,held,stillDifferent,bothMissing])
   assert.equal(Object.values(item.originAgreement).reduce((a,b)=>a+b,0),item.allMs);
 });

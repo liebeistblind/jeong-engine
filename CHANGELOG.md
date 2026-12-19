@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.305.0
+
+- Keep different sources distinct when an unverified Timing slot cannot supply a common basis across candidate Day Stems.
+
 ## 0.304.0
 
 - Name the specific common period-and-stem slots behind a shared Timing cue and show how long each was verified, without adding overlapping durations.

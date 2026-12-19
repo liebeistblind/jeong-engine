@@ -132,13 +132,15 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
    factor[status+'Ms']+=span.elapsedMs;
    let origins=null;
    if(status==='all'){
-    const availability=byStem.map(item=>new Set(item.evidence.flatMap(({origins})=>origins.map(o=>o.level+':'+o.slot))));
-    const shared=levels.flatMap(level=>slots.filter(slot=>availability.every(positions=>positions.has(level+':'+slot)))
-     .map(slot=>({level,slot})));
-    const missing=aligned.some(({row})=>row.unknown.some(x=>horizon.has(x.level)));
-    // A verified shared slot stays shared even if there may be other evidence.
-    // Without a shared known slot, missing slots cannot prove disjoint origins.
-    const state=shared.length?'sharedSlot':missing?'unresolvedSlot':'differentSlot';
+    const positions=levels.flatMap(level=>slots.map(slot=>({level,slot})));
+    const key=({level,slot})=>level+':'+slot;
+    const availability=byStem.map(item=>new Set(item.evidence.flatMap(({origins})=>origins.map(key))));
+    const unknown=aligned.map(({row})=>new Set(row.unknown.map(key)));
+    const shared=positions.filter(slot=>availability.every(known=>known.has(key(slot))));
+    // Only a slot that can supply the factor for every candidate can leave
+    // common support unresolved. Uncertainty at unrelated slots does not.
+    const possiblyShared=positions.some(slot=>availability.every((known,index)=>known.has(key(slot))||unknown[index].has(key(slot))));
+    const state=shared.length?'sharedSlot':possiblyShared?'unresolvedSlot':'differentSlot';
     factor.originAgreement[state+'Ms']+=span.elapsedMs;
     origins={state,shared};
    }
