@@ -137,6 +137,10 @@ const shortStaggeredBase=staggeredPractice('1994-03-07','1994-03-27','1997-03-23
 const shortStaggeredPractice=Object.freeze({...shortStaggeredBase,staggeredLong:false,staggeredShort:true,lesson:'different-decade-starts-short',
  observation:Object.freeze({...shortStaggeredBase.observation,secondTime:'09:00'})});
 const relationshipExamples=new Map([
+ ['relationship-same-positions-different-rules',Object.freeze({
+  aDate:'1998-03-18',aTime:'',bDate:'1994-05-10',bTime:'10:10',zone:'Asia/Seoul',
+  dayRule:'midnight',bDayRule:'midnight',lesson:'joint-cue-same-positions',
+ })],
  ['relationship-short-question',Object.freeze({
   aDate:'1994-03-09',bDate:'1994-03-25',time:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
   lesson:'short-relationship-question',lens:'partners',

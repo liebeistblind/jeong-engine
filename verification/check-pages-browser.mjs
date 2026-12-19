@@ -2283,11 +2283,18 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
-   const p=await c.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
-   await p.locator('#birth-date').fill('1998-03-18');
-   await p.locator('#birth-time').fill('');
+   const p=await c.newPage();
+   await p.goto(base+'/relationship-temperature.html#joint-cue-same-positions');await settled(p,lang);
+   const lesson=p.locator('#joint-cue-same-positions');
+   assert.match(await lesson.innerText(),{en:/Six Harm.*Six Clash/u,ko:/협력 4건, 조율 6건.*삼형/u,ja:/協力4件・調整6件.*六害.*六冲/u}[lang]);
+   await lesson.locator('a').click();await settled(p,lang);
+   assert.equal(await p.locator('#birth-date').inputValue(),'1998-03-18');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   assert.ok(await p.locator('#birth-time-unknown').isChecked());
    const b=p.locator('#relationship-form');
-   await b.locator('[name=date]').fill('1994-05-10');await b.locator('[name=time]').fill('10:10');
+   assert.equal(await b.locator('[name=date]').inputValue(),'1994-05-10');
+   assert.equal(await b.locator('[name=time]').inputValue(),'10:10');
+   assert.equal(await p.locator('#worked-relationship-example a').getAttribute('href'),'relationship-temperature.html#joint-cue-same-positions');
    await b.locator('button[type=submit]').click();
    const detail=p.locator('#relationship-joint-cues');await detail.waitFor({state:'attached'});
    await detail.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});

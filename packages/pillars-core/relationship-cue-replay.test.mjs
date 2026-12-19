@@ -89,3 +89,18 @@ test('Same count and positions can retain different structural rule evidence',()
  assert.deepEqual(reverse.outcomes,baseline.outcomes);
  assert.deepEqual(reverse.alternateRules[index],{a:alternateRules[index].b,b:alternateRules[index].a});
 });
+
+test('The same-position practice loads fixed A and B examples while leaving only A’s hour unknown',async()=>{
+ const {workedRelationshipExample}=await import('./worked-calendar-examples.mjs');
+ const key='relationship-same-positions-different-rules';
+ const config=workedRelationshipExample('?example='+key+'&aTime=10%3A10');
+ assert.deepEqual([config.aDate,config.aTime,config.bDate,config.bTime],['1998-03-18','','1994-05-10','10:10']);
+ assert.equal(workedRelationshipExample('?example='+key+'&example='+key),null);
+ const a={birthDate:config.aDate,birthTime:config.aTime,zone:config.zone,dayRule:config.dayRule};
+ const b={birthDate:config.bDate,birthTime:config.bTime,zone:config.zone,dayRule:config.bDayRule};
+ const {outcomes,alternateRules,alternateLocations}=relationshipCuePossibilities(a,b,
+  {includeExamples:true,includeAlternateLocations:true,includeAlternateRules:true});
+ const i=outcomes.findIndex(r=>r.warmth===4&&r.adjustment===6&&r.both===0);
+ assert.ok(i>=0&&alternateRules[i]);
+ assert.equal(alternateLocations[i],null);
+});

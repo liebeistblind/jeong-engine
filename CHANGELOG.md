@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.294.0
+
+- Add a reproducible relationship lesson in English, Korean, and Japanese for equal counts and positions with different underlying rules.
+
 ## 0.293.0
 
 - Render Date Selection’s period headings, unavailable birth signs and named rule differences in the selected language, with direct links to rule definitions.
