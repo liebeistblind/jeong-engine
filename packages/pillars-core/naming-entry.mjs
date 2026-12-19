@@ -26,7 +26,23 @@ const modeButton=document.getElementById('naming-practice-mode');
 const scope=document.getElementById('naming-comparison-scope');
 const entryTitle=document.getElementById('naming-entry-title');
 const positionLabel=p=>p[0].toUpperCase()+p.slice(1);
-let natal=null,birthRecord=null,confirmedBirthFields=null,practiceMode=false;
+let natal=null,birthRecord=null,confirmedBirthFields=null,practiceMode=false,birthDraft=false;
+const birthDraftCopy={
+ en:['Birth details not applied. The previous chart and name comparisons are still shown.','Discard edits'],
+ ko:['출생 정보 수정 사항이 아직 반영되지 않았습니다. 이전 명식과 작명 결과를 표시하고 있습니다.','수정 취소'],
+ ja:['出生情報の変更はまだ反映されていません。変更前の命式と命名の比較を表示しています。','編集を取り消す'],
+};
+const birthDraftControls=el('div');birthDraftControls.className='naming-birth-draft';birthDraftControls.hidden=true;
+const birthDraftNotice=el('p');birthDraftNotice.setAttribute('role','status');
+const discardBirthDraft=el('button');discardBirthDraft.type='button';discardBirthDraft.className='naming-discard-draft';
+birthDraftControls.append(birthDraftNotice,discardBirthDraft);birthForm.append(birthDraftControls);
+function paintBirthDraft(){
+ const [notice,discard]=birthDraftCopy[document.documentElement.lang]??birthDraftCopy.en;
+ birthDraftControls.hidden=!birthDraft;birthDraftNotice.textContent=birthDraft?notice:'';
+ discardBirthDraft.textContent=discard;
+ if(birthDraft&&!practiceMode)scope.textContent=notice;
+}
+document.addEventListener('jeong:site-language',paintBirthDraft);
 const held=document.getElementById('naming-held-comparisons');
 const heldStatus=document.getElementById('naming-held-status');
 const heldNames=[];
@@ -51,10 +67,13 @@ function showNamingMode(){
  chartResult.hidden=practiceMode||!natal;
  held.hidden=practiceMode||!natal||!heldNames.length;
  heldStatus.hidden=practiceMode;
+ form.inert=birthDraft&&!practiceMode;
+ modeButton.disabled=birthDraft;
  modeButton.textContent=practiceMode?'Back to birth chart':'Try without a birth chart';
  entryTitle.textContent=practiceMode?'Try a name':'2. Compare a name';
  scope.textContent=practiceMode?'Name-only practice. These results are not compared with a birth chart.':
   natal?'Only the confirmed chart signs are used below.':'Calculate a birth chart to compare a name with its confirmed signs.';
+ paintBirthDraft();
 }
 for(const {label,locations} of CHART_ZONE_GROUPS){
  const group=el('optgroup');group.label=label;
@@ -110,14 +129,23 @@ function sameBirthFields(fields){
  return confirmedBirthFields&&Object.keys(fields).every(name=>fields[name]===confirmedBirthFields[name]);
 }
 function changeBirthEntry(){
- if(!natal||sameBirthFields(birthFields(new FormData(birthForm))))return;
- natal=null;birthRecord=null;confirmedBirthFields=null;resetExampleChartEvidence();
- chartResult.replaceChildren();result.replaceChildren();status.textContent='';
- chartSummary.textContent='1. Calculate the birth chart';
- birthStatus.textContent='Birth details changed. Calculate again to compare the name.'+
-  (clearHeldNames()?' Names kept for the previous chart were cleared.':'');
+ birthDraft=Boolean(natal&&!sameBirthFields(birthFields(new FormData(birthForm))));
+ birthStatus.textContent='';
  showNamingMode();
 }
+discardBirthDraft.addEventListener('click',()=>{
+ if(!birthDraft||!confirmedBirthFields)return;
+ for(const [name,value] of Object.entries(confirmedBirthFields)){
+  const field=birthForm.elements[name];if(!field)continue;
+  if(field.type==='checkbox')field.checked=value!==null;
+  else field.value=value??'';
+ }
+ birthForm.elements.zone.dispatchEvent(new Event('change'));
+ birthForm.elements.calendar.dispatchEvent(new Event('change'));
+ labelFoldChoices(birthRecord.date,birthRecord.time,birthRecord.zone);
+ changeBirthEntry();
+ birthStep.open=false;chartResult.querySelector('h2').focus();
+});
 birthForm.addEventListener('input',changeBirthEntry);
 birthForm.addEventListener('change',changeBirthEntry);
 const nativeChartSignReading={甲:'갑',乙:'을',丙:'병',丁:'정',戊:'무',己:'기',庚:'경',辛:'신',壬:'임',癸:'계',子:'자',丑:'축',寅:'인',卯:'묘',辰:'진',巳:'사',午:'오',未:'미',申:'신',酉:'유',戌:'술',亥:'해'};
@@ -195,7 +223,7 @@ function calculateNamingBirth(data){
 }
 function commitNamingBirth(data,{context,record}){
  result.replaceChildren();status.textContent='';resetExampleChartEvidence();
- natal=context;birthRecord=record;confirmedBirthFields=birthFields(data);
+ natal=context;birthRecord=record;confirmedBirthFields=birthFields(data);birthDraft=false;
  birthStatus.textContent='Birth chart calculated.'+(clearHeldNames()?' Previous kept comparisons were cleared.':'');
  chartSummary.textContent='1. Birth chart calculated (edit)';
  renderNamingBirthChart();
@@ -283,14 +311,14 @@ function mountNamingSettings(){
  cancel.addEventListener('click',()=>settle(false));
  apply.addEventListener('click',()=>{
   const changed=before&&fields.some((e,i)=>read(e)!==before[i]);
-  const recalculate=Boolean(natal&&changed||retry);
+  const recalculate=Boolean(natal&&!birthDraft&&changed||retry);
   if(recalculate){
    const data=new FormData(birthForm);
    try{
     const calculated=calculateNamingBirth(data);
     settle(true);commitNamingBirth(data,calculated);
    }catch(error){report(error.code==='clock-ambiguous'?4:5);}
-  }else settle(true);
+  }else{settle(true);if(changed)changeBirthEntry();}
  });
  dialog.addEventListener('cancel',event=>{event.preventDefault();settle(false);});
  dialog.addEventListener('close',()=>{if(!dialog.open)settle(false);});
@@ -1036,6 +1064,7 @@ flowSample.addEventListener('toggle',()=>{
  sampleChartEvidence=el('div');sampleChartEvidence.id='naming-example-personal-evidence';
  picker.addEventListener('change',resetExampleChartEvidence);
  compareExample.addEventListener('click',()=>{
+  if(birthDraft)return;
   resetExampleChartEvidence();
   if(!natal){
    if(practiceMode){practiceMode=false;showNamingMode();}
@@ -1279,7 +1308,7 @@ function holdNamingComparison(card,view,otherRows,parts,flows){
  const add=action('Keep this name for comparison');add.dataset.keepNamingComparison='';
  card.append(add);
  add.addEventListener('click',()=>{
-  if(practiceMode||natal!==current)return;
+  if(practiceMode||birthDraft||natal!==current)return;
   if(heldNames.some(entry=>entry.key===key)){
    heldStatus.textContent='This exact comparison is already kept.';return;
   }
@@ -1299,7 +1328,7 @@ function focusNamingProblem(kind,name,message){
  field.focus();
 }
 form.addEventListener('submit',event=>{
- event.preventDefault();result.replaceChildren();status.textContent='';
+ event.preventDefault();if(birthDraft&&!practiceMode)return;result.replaceChildren();status.textContent='';
  if(!practiceMode&&!natal){status.textContent='Calculate a birth chart first.';return;}
  form.querySelectorAll('[aria-invalid]').forEach(clearNamingProblem);
  try{

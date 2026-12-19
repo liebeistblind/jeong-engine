@@ -969,6 +969,12 @@ try{
    const choose=lang==='ko'?'설정':lang==='ja'?'設定':'Settings';
    assert.equal(await trigger.innerText(),choose);
    assert.equal(await calendar.isVisible(),false);
+   if(width>780){
+    const fields=await birth.locator(':scope > label').evaluateAll(nodes=>nodes.slice(0,3).map(e=>({top:e.offsetTop,right:e.getBoundingClientRect().right})));
+    assert.equal(fields.length,3);
+    assert.ok(fields.every(e=>e.top===fields[0].top));
+    const area=await birth.boundingBox();assert.ok(Math.abs(area.x+area.width-fields[2].right)<2);
+   }
    await birth.locator('[name=date]').fill('2024-05-20');
    await birth.locator('button[type=submit]').click();
    const chart=p.locator('#naming-chart-result');await chart.waitFor();
@@ -997,6 +1003,24 @@ try{
    assert.equal(await name.innerText(),previousName);
    await trigger.click();await dialog.locator('.chart-settings-apply').click();
    assert.equal(await name.innerText(),previousName);
+   await birth.locator('[name=date]').fill('2024-05-21');
+   const draft=birth.locator('.naming-birth-draft');await draft.waitFor();
+   assert.match(await draft.innerText(),lang==='ko'?/이전 명식/u:lang==='ja'?/変更前の命式/u:/previous chart/u);
+   assert.equal(await chart.innerText(),prior);
+   assert.equal(await name.innerText(),previousName);
+   assert.equal(await form.evaluate(e=>e.inert),true);
+   const draftBox=await draft.boundingBox();assert.ok(draftBox.x>=0&&draftBox.x+draftBox.width<=width);
+   if(process.env.JEONG_NAMING_PROOF && lang==='ko'){await draft.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_NAMING_PROOF+'-draft-'+width+'.png'});}
+   await trigger.click();await calendar.selectOption('korean-lunar');
+   await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});
+   assert.equal(await name.innerText(),previousName);
+   assert.equal(await calendar.inputValue(),'korean-lunar');
+   await draft.locator('button').click();
+   assert.equal(await birth.locator('[name=date]').inputValue(),'2024-05-20');
+   assert.equal(await calendar.inputValue(),'gregorian');
+   assert.equal(await form.evaluate(e=>e.inert),false);
+   assert.equal(await name.innerText(),previousName);
+   await edit.click();
    await trigger.click();await calendar.selectOption('korean-lunar');
    await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});
    assert.notEqual(await chart.innerText(),prior);
@@ -1019,7 +1043,7 @@ try{
 
   }finally{await ctx.close();}
  }
- console.log('Naming: verified private draft, invalid leap month, Escape and valid apply in three languages on mobile and desktop.');
+ console.log('Naming: verified birth edits, discarded settings, invalid leap month and valid apply in three languages on mobile and desktop.');
 
 const fixtures=[
  ['calendar','calculator.html','.chart-settings-open','#chart-settings'],

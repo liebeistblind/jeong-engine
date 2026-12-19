@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.242.0
+
+- Keep the last birth chart and name comparison visible while birth details are edited. Apply a new calculation or discard the draft without losing the previous result.
+
 ## 0.241.0
 
 - Show both UTC offsets for a repeated readiness time, and guide the ready-time field when its clock is repeated or skipped. Keep the applied scheduling results until the draft is valid.
