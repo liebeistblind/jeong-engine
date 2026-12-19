@@ -1,5 +1,6 @@
 import {compareOccupiedDateRuleDurations,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
 import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
+import {exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
 import {chart,civilClockAt,natalClockCoverageFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
@@ -541,7 +542,12 @@ function comparePossibleBranchWindows(coverage,first,second){
    return {natalBranch,firstMs,secondMs,differenceMs:firstMs-secondMs};
   });
   const windowShares=pairedRuleWindowShares(branchCases,a.elapsedMs,b.elapsedMs);
-  return [{id,label,...summary,branchCases,windowShares}];
+  const windowShareContrasts=windowShares?.cases.flatMap(({natalBranch,firstMs,secondMs})=>{
+   const exact=(observedMs,windowMs)=>({observedMs,upperMs:observedMs,windowMs});
+   const contrast=exactDateDurationShareContrast(exact(firstMs,a.elapsedMs),exact(secondMs,b.elapsedMs));
+   return contrast?[{natalBranch,...contrast}]:[];
+  })??[];
+  return [{id,label,...summary,branchCases,windowShares,...(windowShareContrasts.length?{windowShareContrasts}:{})}];
  });
  return {status:partial?'partial':'checked',firstElapsedMs:a?.elapsedMs??null,secondElapsedMs:b?.elapsedMs??null,alternatives,pairedComparisons,
   ...(coverage.clockBasis?{clockBasis:coverage.clockBasis}:{}),

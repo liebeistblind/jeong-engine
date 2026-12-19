@@ -1434,6 +1434,42 @@ try{
  }
  console.log('Date Selection distinguishes 5 and 4 hours of exact matching with the same full window share in three languages.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/date-selection.html?example=date-selection-hour-window-shares');await settled(p,lang);
+   await p.locator('#chart-form button[type=submit]').click();
+   await p.locator('#date-review-form button[type=submit]').click();
+   const compare=p.locator('#paired-date-rules');
+   await compare.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const first=compare.locator('[name=pairDateFirst]'),second=compare.locator('[name=pairDateSecond]');
+   for(const [from,to,larger,firstLength] of [
+    ['2024-03-09','2024-03-21','first','21600000'],
+    ['2024-03-21','2024-03-09','second','25200000'],
+   ]){
+    await first.selectOption(from);await second.selectOption(to);await compare.locator('button[type=submit]').click();
+    const panel=compare.locator('[data-paired-date-shares]');
+    await panel.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    if(!await panel.evaluate(x=>x.open))await panel.locator(':scope > summary').click();
+    assert.equal(await panel.getAttribute('lang'),lang);
+    await panel.locator('[data-paired-date-share-rule]').selectOption('six-clash');
+    const branch=panel.locator('[data-paired-date-share-branch]');await branch.selectOption('In');
+    const contrast=panel.locator('[data-paired-date-duration-share-contrast=equal-time-different-share]');
+    assert.equal(await contrast.getAttribute('data-paired-date-elapsed-order'),'equal');
+    assert.equal(await contrast.getAttribute('data-paired-date-share-contrast-order'),larger);
+    assert.match(await contrast.innerText(),{en:/matched time is the same.*larger share/u,ko:/시간은 같지만.*비율이 더 높습니다/u,ja:/成立した時間の長さは同じ.*割合が大きく/u}[lang]);
+    assert.equal(await panel.locator('[data-paired-date-share-side=first]').getAttribute('data-window-ms'),firstLength);
+    for(const side of ['first','second'])
+     assert.equal(await panel.locator('[data-paired-date-share-side='+side+']').getAttribute('data-matched-ms'),'1800000');
+    await branch.selectOption('Ja');
+    assert.equal(await contrast.count(),0);
+   }
+  }finally{await c.close();}
+ }
+ console.log('Date Selection fixed-hour candidate shows equal match duration and unequal share, without mixing branches.');
+
+
 
 
 

@@ -17,11 +17,18 @@ test('equal match duration occupies a different share of real six- and seven-hou
  assert.deepEqual(find(a,'In'),{natalBranch:'In',firstMs:1800000,secondMs:1800000,order:'first'});
  assert.equal(find(b,'In').order,'second');
  assert.equal(find(a,'Ja').order,'equal');
+ assert.deepEqual(a.rule.windowShareContrasts.find(x=>x.natalBranch==='In'),
+  {natalBranch:'In',kind:'equal-time-different-share',elapsed:'equal',share:'first'});
+ assert.deepEqual(b.rule.windowShareContrasts.find(x=>x.natalBranch==='In'),
+  {natalBranch:'In',kind:'equal-time-different-share',elapsed:'equal',share:'second'});
+ assert.equal(a.rule.windowShareContrasts.some(x=>x.natalBranch==='Ja'),false);
 });
 test('different match durations can both occupy the complete booking',()=>{
  const a=example({time:'23:30',windowEnd:'04:30'});
  assert.deepEqual(a.shares.cases.find(x=>x.natalBranch==='Myo'),{natalBranch:'Myo',firstMs:14400000,secondMs:18000000,order:'equal'});
  assert.equal(a.shares.status,'always-equal');
+ assert.deepEqual(a.rule.windowShareContrasts.find(x=>x.natalBranch==='Myo'),
+  {natalBranch:'Myo',kind:'equal-share-different-time',elapsed:'second',share:'equal'});
 });
 test('reject unavailable or duplicate cases and do not equate close rounded fractions',()=>{
  const a={natalBranch:'A',firstMs:100000,secondMs:100000};

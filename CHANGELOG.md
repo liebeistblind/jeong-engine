@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.316.0
+
+- Compare matching minutes and window share together for one fixed possible birth branch. Keep unchecked bookings and branches separate.
+
 ## 0.315.0
 
 - Let readers open each common Timing period to see the checked stem positions for each possible Day Stem and the time those positions applied.

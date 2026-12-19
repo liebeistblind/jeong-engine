@@ -10107,18 +10107,17 @@ function showPairedDateWindowShares(view,position){
  const option=(select,id,text)=>{const x=node('option',text);x.value=id;select.append(x);};
  for(const item of items)option(rule.input,item.id,item.label);
  for(const [i,locale] of RELATIONSHIP_SCALE_LOCALES.entries())option(language.input,locale,['English','한국어','日本語'][i]);
- let locale='en';
- try{locale=relationshipScaleLocale(localStorage.getItem(RELATIONSHIP_SCALE_LOCALE_KEY));}catch{}
- const selected=()=>items.find(item=>item.id===rule.input.value)?.windowShares;
+ let locale=relationshipScaleLocale(document.documentElement.lang);
+ const selected=()=>items.find(item=>item.id===rule.input.value);
  const populateBranches=()=>{
-  const prior=branch.input.value,cases=selected().cases;
+  const prior=branch.input.value,cases=selected().windowShares.cases;
   branch.input.replaceChildren();
   for(const row of cases)option(branch.input,row.natalBranch,row.natalBranch);
   branch.input.value=cases.some(x=>x.natalBranch===prior)?prior:
    (cases.find(x=>x.firstMs||x.secondMs)??cases[0]).natalBranch;
  };
  const render=()=>{
-  const share=selected(),item=share.cases.find(x=>x.natalBranch===branch.input.value);
+  const matchedRule=selected(),share=matchedRule.windowShares,item=share.cases.find(x=>x.natalBranch===branch.input.value);
   const copy=pairedDateWindowShareCopy[locale];
   panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;practice.textContent=position==='day'?copy.dayPractice:copy.practice;
   rule.caption.textContent=copy.rule;branch.caption.textContent=copy.branch;language.caption.textContent=copy.language;
@@ -10130,17 +10129,24 @@ function showPairedDateWindowShares(view,position){
   const list=node('ul');
   for(const id of ['first','second']){
    const ms=item[id+'Ms'],windowMs=share[id+'WindowMs'];
-   const row=node('li',copy[id+'Window']+': '+dateWindowSharePercent(ms,windowMs,locale));
+   const row=node('li',copy[id+'Window']+(locale==='ja'?'：':': ')+
+    dateElapsedDuration(ms,locale)+' · '+dateWindowSharePercent(ms,windowMs,locale));
    row.dataset.pairedDateShareSide=id;row.dataset.matchedMs=String(ms);row.dataset.windowMs=String(windowMs);
    list.append(row);
   }
   result.append(decision,list);
+  const contrast=matchedRule.windowShareContrasts?.find(row=>row.natalBranch===item.natalBranch);
+  if(contrast){
+   const detail=node('p',dateDurationShareContrastCopy[locale][contrast.kind],'marker-lens');
+   detail.dataset.pairedDateDurationShareContrast=contrast.kind;
+   detail.dataset.pairedDateElapsedOrder=contrast.elapsed;detail.dataset.pairedDateShareContrastOrder=contrast.share;
+   result.append(detail);
+  }
  };
  rule.input.addEventListener('change',()=>{populateBranches();render();});
  branch.input.addEventListener('change',render);
  language.input.addEventListener('change',()=>{
   locale=relationshipScaleLocale(language.input.value);
-  try{localStorage.setItem(RELATIONSHIP_SCALE_LOCALE_KEY,locale);}catch{}
   render();
  });
  panel.append(title,scope,controls,result,practice);
