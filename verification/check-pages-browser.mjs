@@ -837,6 +837,48 @@ try{
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2025-04-04');await form.locator('[name=time]').fill('01:00');
+   await form.locator('[name=observationZone]').selectOption('Asia/Seoul');
+   await form.locator('.timing-settings-open').click();
+   const settings=form.locator('#timing-observation-settings');
+   await settings.locator('[name=direction]').selectOption('reverse');await settings.locator('.chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const panel=p.locator('#personal-timing-comparison');await panel.locator(':scope > summary').click();
+   await panel.locator('[name=comparisonDate]').fill('2025-04-06');await panel.locator('[name=comparisonTime]').fill('18:00');
+   await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('creative-project');
+   const role=panel.locator('[data-occupied-question-evidence=creative-project]');
+   await role.locator(':scope > summary').click();
+   const pair=role.locator('[data-occupied-question-coexistence=creative-project]');
+   await pair.locator(':scope > summary').click();
+   const options=pair.locator('[data-occupied-coexistence-controls] select');
+   await options.nth(0).selectOption('tools-and-learning');
+   await options.nth(1).selectOption('schedule-obligations');
+   const intervals=pair.locator('[data-question-factor-intervals]');
+   const summary=intervals.locator(':scope > summary');
+   await summary.click();
+   assert.equal(await summary.innerText(),{en:'When the comparison changes (UTC)',ko:'비교 결과가 달라지는 시각 (UTC)',ja:'比較結果が変わる時刻（UTC）'}[lang]);
+   assert.deepEqual(await intervals.locator('li').evaluateAll(rows=>rows.map(row=>[row.dataset.questionFactorInterval,
+    ...[...row.querySelectorAll('time')].map(t=>t.dateTime)])),[
+     ['focus-only','2025-04-03T16:00:00.000Z','2025-04-04T12:48:34.186Z'],
+     ['together','2025-04-04T12:48:34.186Z','2025-04-06T09:00:00.000Z'],
+    ]);
+   assert.ok(await intervals.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await options.nth(1).selectOption('project-resources');
+   assert.equal(await intervals.count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing factor comparison shows only real continuous state changes with exact bounds in all three locales.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
    const submit=p.locator('#chart-form button[type=submit]'),clock=p.locator('#birth-time');

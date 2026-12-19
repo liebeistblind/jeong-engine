@@ -69,7 +69,7 @@ export function coexistingQuestionFactors(report,supportId,checkId){
  const keys=['together','focus-only','check-only','not-observed','unresolved'];
  const totals=Object.fromEntries(keys.map(key=>[key,0]));
  const base={question:report.id,supportId,checkId,totals};
- if(report.status==='path-unavailable'||!report.spans.length)return {...base,status:'path-unavailable',spans:[],coverage:null};
+ if(report.status==='path-unavailable'||!report.spans.length)return {...base,status:'path-unavailable',spans:[],intervals:[],coverage:null};
  const coverage={elapsedMs:0,focus:{observedMs:0,ruledOutMs:0,unresolvedMs:0},
   check:{observedMs:0,ruledOutMs:0,unresolvedMs:0},together:{observedMs:0,ruledOutMs:0,unresolvedMs:0}};
  const count=(lane,state,ms)=>{coverage[lane][state==='present'?'observedMs':state==='not-observed'?'ruledOutMs':'unresolvedMs']+=ms;};
@@ -91,9 +91,19 @@ export function coexistingQuestionFactors(report,supportId,checkId){
    focusState==='present'&&checkState==='present'?'present':'unresolved';
   count('together',together,row.elapsedMs);
   return {startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,status,
-   focus:{status:focusState,evidence:focus},check:{status:checkState,evidence:check}};
+   focus:{status:focusState,evidence:focus},check:{status:checkState,evidence:check},together};
  });
- return {...base,status:totals.unresolved?'partial':'checked',spans,coverage};
+ // Merge adjacent spans only while what is known about both factors stays
+ // the same. A change in the contributing slot alone is not a new interval.
+ const intervals=[];
+ for(const {startUtc,endExclusiveUtc,elapsedMs,status,focus,check,together} of spans){
+  const earlier=intervals.at(-1);
+  if(earlier?.endExclusiveUtc===startUtc&&earlier.status===status&&
+     earlier.focus===focus.status&&earlier.check===check.status&&earlier.together===together){
+   earlier.endExclusiveUtc=endExclusiveUtc;earlier.elapsedMs+=elapsedMs;
+  }else intervals.push({startUtc,endExclusiveUtc,elapsedMs,status,focus:focus.status,check:check.status,together});
+ }
+ return {...base,status:totals.unresolved?'partial':'checked',spans,intervals,coverage};
 }
 
 /** Compare one named question across complete alternatives on the same

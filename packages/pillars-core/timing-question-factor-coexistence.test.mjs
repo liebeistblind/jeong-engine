@@ -56,3 +56,27 @@ test('the same question can begin with obligations alone before support appears 
  assert.equal(result.spans[0].check.status,'present');
  assert.equal(result.spans[1].status,'together');
 });
+
+test('continuous coexistence windows give the exact change time without multiplying counts',()=>{
+ const p=pair(report(inspect())),time='2025-04-04T12:48:34.186Z';
+ assert.deepEqual(p.intervals.map(r=>[r.status,r.startUtc,r.endExclusiveUtc,r.elapsedMs]),[
+   ['focus-only','2025-04-03T16:00:00.000Z',time,74914186],
+   ['together',time,'2025-04-06T09:00:00.000Z',159085814],
+ ]);
+ assert.equal(p.intervals.reduce((sum,r)=>sum+r.elapsedMs,0),p.coverage.elapsedMs);
+ const other=coexist(report(inspect()),'tools-and-learning','project-resources');
+ assert.equal(other.spans.length>1,true);
+ assert.deepEqual(other.intervals.map(x=>[x.status,x.elapsedMs]),[['together',65*h]]);
+});
+
+test('different kinds of unresolved evidence stay in adjacent separate windows',()=>{
+ const ref={level:'ilun',slot:'principal'};
+ const span=(start,end,lane)=>({startUtc:start,endExclusiveUtc:end,elapsedMs:3600000,
+  evidence:[lane==='relevant'?{lane,id:'tools-and-learning'}:{lane,id:'schedule-obligations'}],unknown:[ref]});
+ const a='2025-04-03T16:00:00.000Z',b='2025-04-03T17:00:00.000Z',c='2025-04-03T18:00:00.000Z';
+ const p=pair({id:'creative-project',status:'partial',spans:[span(a,b,'relevant'),span(b,c,'check')]});
+ assert.deepEqual(p.intervals.map(r=>[r.status,r.focus,r.check,r.together]),[
+  ['unresolved','present','unresolved','unresolved'],['unresolved','unresolved','present','unresolved'],
+ ]);
+ assert.equal(p.totals.unresolved,2*h);
+});

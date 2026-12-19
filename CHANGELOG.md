@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.328.0
+
+- Show when two timing factors begin or stop coexisting, using verified intervals rather than only elapsed totals. Unknown evidence remains separate.
+
 ## 0.327.0
 
 - Add a linked Relationship lesson with two possible Hour-branch pairs that share the same Half Combination rule and totals.

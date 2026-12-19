@@ -3120,6 +3120,25 @@ function renderQuestionFactorCoexistence(report){
    line.dataset.elapsedMs=String(elapsedMs);list.append(line);
   }
   results.append(list);
+  if(evidence.intervals.length>1){
+   const periods=node('details',null,'tg-trace');periods.dataset.questionFactorIntervals='';
+   periods.append(resultNative('summary',{en:'When the comparison changes (UTC)',ko:'비교 결과가 달라지는 시각 (UTC)',ja:'比較結果が変わる時刻（UTC）'}));
+   const rows=node('ul');
+   const time=utc=>{const stamp=node('time',utc.replace('T',' ').replace(/\.000Z$/u,'Z').replace('Z',' UTC'));stamp.dateTime=utc;return stamp;};
+   const labels={
+    together:{en:'Both factors observed',ko:'두 요인 모두 확인',ja:'両方の要素を確認'},
+    'focus-only':{en:'Focus factor only',ko:'중점 요인만 확인',ja:'着目点のみ確認'},
+    'check-only':{en:'Point to check only',ko:'점검 요인만 확인',ja:'確認すべき点のみ該当'},
+    'not-observed':{en:'Neither factor observed',ko:'두 요인 모두 해당 없음',ja:'両方とも該当なし'},
+    unresolved:{en:'Not enough verified information',ko:'확인할 정보가 부족함',ja:'確認できた情報が不足'},
+   };
+   for(const interval of evidence.intervals){
+    const row=node('li');row.dataset.questionFactorInterval=interval.status;row.dataset.elapsedMs=String(interval.elapsedMs);
+    row.append(resultNative('strong',labels[interval.status]),' · ',time(interval.startUtc),' ',
+     resultNative('span',{en:'to before',ko:'부터 다음 시각 직전까지:',ja:'から次の時刻の直前まで：'}),' ',time(interval.endExclusiveUtc));rows.append(row);
+   }
+   periods.append(rows);results.append(periods);
+  }
   if(evidence.status==='partial'&&evidence.coverage){
    const coverage=node('div',null,'marker-lens');coverage.dataset.questionFactorCoverage='';
    coverage.append(node('p','What can still be confirmed separately?'));
