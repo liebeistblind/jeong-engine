@@ -2387,6 +2387,23 @@ try{
    await fixed.locator('select').selectOption('Chuk');
    const chuk=fixed.locator('[data-date-branch-transition=Chuk]');
    assert.deepEqual(await chuk.locator('a').evaluateAll(xs=>xs.map(x=>x.dataset.dateBranchTransitionRule)),['six-harm','punishment-pair']);
+   if(lang==='en'){
+    const labels={
+     en:{first:/Six harm/iu,second:/Punishment/iu},
+     ko:{first:/해/u,second:/형/u},
+     ja:{first:/六害/u,second:/刑/u},
+    };
+    for(const target of ['ko','ja','en']){
+     await p.locator('#site-locale').selectOption(target);await settled(p,target);
+     await chuk.locator('[data-date-branch-transition-rule="six-harm"]').filter({hasText:labels[target].first}).waitFor({timeout:6000});
+     await chuk.locator('[data-date-branch-transition-rule="punishment-pair"]').filter({hasText:labels[target].second}).waitFor({timeout:6000});
+     assert.ok(await proof.evaluate(e=>e.open));
+     assert.ok(await pair.evaluate(e=>e.open));
+     assert.equal(await pair.locator('[name=pairDateFirst]').inputValue(),'2024-07-05');
+     assert.equal(await pair.locator('[name=pairDateSecond]').inputValue(),'2024-07-09');
+     assert.equal(await fixed.locator('select').inputValue(),'Chuk');
+    }
+   }
    await fixed.locator('select').selectOption('Sa');
    assert.equal(await fixed.locator('[data-date-branch-transition=Sa] a').count(),0);
   }finally{await c.close();}
