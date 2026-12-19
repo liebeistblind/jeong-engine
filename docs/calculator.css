@@ -630,3 +630,21 @@ html[lang=ja] .calendar-current-hanja{display:none}
  [data-tool-view="timing"] #layered-timing-form .timing-form-actions>button{grid-column:auto;padding-inline:.35rem}
  [data-tool-view="timing"] #layered-timing-form .timing-form-actions>button[type=submit]{grid-column:1/-1}
 }
+
+#date-birth-options[open]{max-inline-size:none}
+#date-review-form #date-schedule-only{background:transparent;color:var(--moss);border-color:var(--rule)}
+#date-review-form #date-schedule-only[hidden]{display:none}
+#date-review-form button[type=submit]:disabled{opacity:.55;cursor:not-allowed}
+#date-chart-mode:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+
+#date-birth-options .calc-panel #chart-form .birth-core-fields>label>small{display:none}
+#date-birth-options .calc-panel .birth-time-hints small{display:none}
+#date-birth-options .calc-panel .chart-settings .birth-setting-notes small{color:var(--muted);font-size:.8rem}
+#date-birth-options #clear-date-birth[hidden]{display:none}
+#date-birth-options #chart-form .chart-settings-entry{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center}
+#date-birth-options #chart-form .chart-settings-entry>button[type=submit]{min-inline-size:0}
+#date-birth-options #clear-date-birth{justify-self:start;width:auto}
+#date-birth-options .calc-panel p.privacy{color:#e0e3d1;font-size:.75rem}
+#date-birth-options #chart-form .chart-settings-entry{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-inline-size:23rem}
+#date-birth-options #chart-form .chart-settings-entry>button{width:100%;min-inline-size:0;padding-inline:.35rem;font-size:.87rem;word-break:keep-all}
+[data-tool-view="date-selection"] .calc-intro p:lang(ko){word-break:keep-all;overflow-wrap:break-word}

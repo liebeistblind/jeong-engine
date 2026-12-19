@@ -20,7 +20,7 @@ export function blankToolBirthInputs(html){
 export async function buildToolPages(docs,{write=true}={}){
  const template=await readFile(new URL('calculator.html',docs),'utf8');
  const tools=[{name:'relationship',title:'Relationship comparison',heading:'Relationship comparison.',intro:'Enter both birth dates, then compare the two charts. Leave a birth time blank if you don’t know it.',setup:'Chart A',action:'Calculate Chart A',setupPrompt:'Enter a birth date to calculate Chart A.'},
-  {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Compare dates against your schedule. Add a birth chart to see what traditional Saju rules say about each candidate.',setup:'Birth chart (optional)',action:'Add birth chart',setupPrompt:''},
+  {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Start with your own birth chart, then compare candidate dates against it. Scheduling constraints are checked separately.',setup:'Birth chart for date selection',action:'Apply chart',setupPrompt:''},
   {name:'timing',title:'Timing interpretation',heading:'Timing interpretation.',intro:'Read the same birth chart across ten-year, yearly, monthly and daily cycles. Pick a date to see which rules apply, what changes when a cycle turns over, and where the reading needs more birth information.',setup:'Birth details for timing',action:'Calculate timing chart',setupPrompt:'Enter a birth date to compare the timing layers.'}];
  const pages={};
  for(const tool of tools){
@@ -97,17 +97,20 @@ export async function buildToolPages(docs,{write=true}={}){
    if(!help.test(html))throw Error('Date-review help marker changed');
    const panel='<form id="date-review-form"';
    if(!html.includes(panel))throw Error('Date review form marker changed');
-   html=html.replace(panel,'<p id="date-chart-mode" class="marker-lens" role="status">Schedule only. Add a birth chart to use Saju.</p>\n'+panel);
+   html=html.replace(panel,'<p id="date-chart-mode" class="marker-lens" role="status">Calculate your birth chart to compare personal dates.</p>\n'+panel);
+   html=html.replace('<summary>Taegil: choose dates that fit your plan</summary>','<summary>Taegil with your birth chart</summary>');
    const practice='<a href="date-selection.html?example=date-selection-natal-cues#date-review-panel" target="_blank" rel="noopener">Try a sample date review</a> (opens in a new tab).';
-   html=html.replace('</button><p class="privacy">','</button><button type="button" id="clear-date-birth" disabled>Clear birth chart</button><p class="privacy">').replace(help,'<p>'+practice+' <a href="date-review-guide.html#natal-comparison">Read the worked example</a>.</p>');
-   // Date review works on its own; put the optional birth input after its controls.
+   html=html.replace('</button><p class="privacy">','</button><button type="button" id="clear-date-birth" disabled hidden>Clear birth chart</button><p class="privacy">').replace(help,'<p>'+practice+' <a href="date-review-guide.html#natal-comparison">Read the worked example</a>.</p>');
+   // Put the primary birth input before the candidate dates on the dedicated page.
    const aside=/<aside class="calc-panel">(<form id="chart-form"[^]*?<\/form>)<\/aside>/;
    const status=/<p id="calc-status"[^>]*>[^<]*<\/p>/;
-   const optional=html.match(aside)?.[1],message=html.match(status)?.[0],anchor='<div id="date-review-results">';
+   const optional=html.match(aside)?.[1],message=html.match(status)?.[0],anchor='<p id="date-chart-mode"';
    if(!optional||!message||!html.includes(anchor))throw Error('Date review layout markers changed');
-   const birth=optional.replace('<h2 class="tool-setup-heading">Birth chart (optional)</h2>','').replace('</form>',message+'</form>');
+   const birth=optional.replace('<h2 class="tool-setup-heading">Birth chart for date selection</h2>','').replace('</form>',message+'</form>');
    html=html.replace(aside,'').replace(status,'').replace(anchor,
-    '<details id="date-birth-options" class="date-form-options"><summary>Birth chart (optional)</summary><div class="calc-panel">'+birth+'</div></details>'+anchor);
+    '<details id="date-birth-options" class="date-form-options" open><summary>Birth chart for date selection</summary><div class="calc-panel">'+birth+'</div></details>'+anchor);
+   html=html.replace('<button type="submit">Review candidate dates</button>',
+    '<button type="submit" disabled>Compare dates with your birth chart</button><button type="button" id="date-schedule-only">Check schedule only</button>');
 
   }
   pages[tool.name]=html;

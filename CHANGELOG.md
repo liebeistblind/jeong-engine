@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.256.0
+
+- Make birth-chart-based date selection the primary flow. Require an applied birth chart before a personal comparison and make schedule-only checks an explicit alternative. Clearing a birth chart no longer silently substitutes a schedule-only result.
+
 ## 0.255.0
 
 - Give Timing separate headings and settings for birth details and the date being read. After a valid birth calculation, an empty reading date starts at today in the observation time zone. Existing dates and worked examples are left alone.

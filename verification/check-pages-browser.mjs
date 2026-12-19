@@ -804,12 +804,18 @@ try{
   try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/date-selection.html');await settled(p,lang);
-   const birthOptions=p.locator('#date-birth-options');assert.equal(await birthOptions.evaluate(e=>e.open),false);
-   const formOrder=await p.locator('#date-review-form').evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('#date-birth-options'))&Node.DOCUMENT_POSITION_FOLLOWING));
-   assert.ok(formOrder);await birthOptions.locator(':scope > summary').click();
+   const birthOptions=p.locator('#date-birth-options');assert.equal(await birthOptions.evaluate(e=>e.open),true);
+   const form=p.locator('#date-review-form'),review=form.locator('button[type=submit]');
+   const formOrder=await birthOptions.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('#date-review-form'))&Node.DOCUMENT_POSITION_FOLLOWING));
+   assert.ok(formOrder);assert.equal(await review.isEnabled(),false);
+   assert.equal(await p.locator('#date-chart-mode').getAttribute('data-date-basis'),'apply');
+   assert.ok(await form.locator('#date-schedule-only').isVisible());
    await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
    await p.locator('#chart-form button[type=submit]').click();
-   const form=p.locator('#date-review-form');
+   assert.equal(await review.isEnabled(),true);
+   assert.equal(await p.locator('#date-chart-mode').getAttribute('data-date-basis'),'ready');
+   assert.equal(await form.locator('#date-schedule-only').isVisible(),false);
+   assert.match(await p.locator('#date-chart-mode').innerText(),/1994-03-18/u);
    await form.locator('[name=start]').fill('2024-07-01');await form.locator('[name=end]').fill('2024-07-07');
    await form.locator('.date-review-settings-open').click();
    const dialog=form.locator('#date-review-settings');
@@ -834,6 +840,17 @@ try{
    assert.equal(await applied.getAttribute('data-date-pair-applied'),'2024-07-01,2024-07-07');
    await b.selectOption('2024-07-06');await submit.click();
    assert.equal(await applied.getAttribute('data-date-pair-applied'),'2024-07-01,2024-07-06');
+   await birthOptions.locator(':scope > summary').click();
+   await p.locator('#clear-date-birth').click();
+   assert.equal(await review.isEnabled(),false);
+   assert.equal(await p.locator('#date-chart-mode').getAttribute('data-date-basis'),'apply');
+   assert.equal(await p.locator('#date-review-results').innerText(),'');
+   assert.equal(await form.locator('[name=start]').inputValue(),'2024-07-01');
+   assert.equal(await form.locator('[name=end]').inputValue(),'2024-07-07');
+   await form.locator('#date-schedule-only').click();
+   assert.equal(await p.locator('#date-chart-mode').getAttribute('data-date-basis'),'schedule');
+   assert.equal(await p.locator('[data-date-review-first-look]').count(),0);
+   assert.ok(await p.locator('[data-date-review-receipt]').innerText());
   }finally{await ctx.close();}
  }
  console.log('Date-pair simulator: active results stay in place during edits and distinguish the same rule on different signs.');

@@ -8408,10 +8408,29 @@ relationshipForm.addEventListener('submit',event=>{
 
 const dateReviewPanel=get('date-review-panel');
 const dateChartMode=get('date-chart-mode');
-let dateChartNeedsUpdate=false;
+let dateChartNeedsUpdate=false,dateScheduleOnlyMode=false,dateBirthStepApplied=false;
+const personalDateModeCopy={
+ en:{ready:'Birth chart active: {date} · {zone}. Candidate dates are compared with this chart.',apply:'Calculate your birth chart to compare personal dates.',draft:'Apply the edited birth details before comparing personal dates.',schedule:'Schedule checks only. No birth-chart rules are applied.',compare:'Compare dates with your birth chart',check:'Check candidate schedules'},
+ ko:{ready:'{date} · {zone} 출생 사주를 기준으로 후보 날짜를 비교합니다.',apply:'내 사주를 먼저 계산한 뒤 후보 날짜를 비교하세요.',draft:'출생 정보를 수정했습니다. 변경한 사주를 먼저 적용하세요.',schedule:'일정 조건만 확인합니다. 사주 규칙은 적용하지 않습니다.',compare:'내 사주로 날짜 비교',check:'후보 일정 확인'},
+ ja:{ready:'{date}・{zone} の出生時の命式を基準に候補日を比べます。',apply:'先に出生時の命式を計算してから候補日を比べてください。',draft:'出生情報を変更しました。先に変更後の命式を適用してください。',schedule:'日程条件のみを確認します。命式の規則は適用しません。',compare:'自分の命式で候補日を比較',check:'候補日の日程を確認'}
+};
 function describeDateChartMode(){
  if(!dateChartMode)return;
  const chart=dailyCalendarContext?.chartInput;
+ if(toolView==='date-selection'){
+  const submit=dateReviewForm.querySelector(':scope button[type=submit]');
+  const link=get('date-schedule-only'),ready=!!chart&&!dateChartNeedsUpdate;
+  const clear=get('clear-date-birth');
+  if(clear)clear.hidden=!chart&&!get('birth-date').value.trim();
+  const mode=ready?'ready':dateScheduleOnlyMode?'schedule':dateChartNeedsUpdate?'draft':'apply';
+  dateChartMode.replaceChildren(dateWindowText('span',l=>personalDateModeCopy[l][mode]
+   .replace('{date}',chart?.birthDate??'').replace('{zone}',chart?.zone??'')));
+  dateChartMode.dataset.dateBasis=mode;
+  submit.disabled=!ready&&!dateScheduleOnlyMode;
+  submit.replaceChildren(dateWindowText('span',l=>personalDateModeCopy[l][dateScheduleOnlyMode&&!ready?'check':'compare']));
+  if(link)link.hidden=ready||dateScheduleOnlyMode;
+  return;
+ }
  dateChartMode.textContent=dateChartNeedsUpdate?'Schedule only until you add the edited birth chart.':
   chart?'Saju comparison active. The last calculated birth chart will be used.':
   'Schedule only. Add a birth chart to use Saju.';
@@ -9665,7 +9684,7 @@ function showPairedDateRules(review){
 function readDateReviewResult(){
  recheckDateRangeChoices();
  const a=dateChartNeedsUpdate?null:(dailyCalendarContext?.chartInput??null);
- if(!a&&toolView!=='date-selection')return null;
+ if(!a&&(toolView!=='date-selection'||!dateScheduleOnlyMode))return null;
  const fields=new FormData(dateReviewForm);
  const {unavailableDateList,endFold,endDayOffset,...candidateFields}=Object.fromEntries(fields);
  const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
@@ -10649,7 +10668,8 @@ function mountChartSettings(){
  if(!advanced||typeof dialog.showModal!=='function')return;
  dialog.id='chart-settings';dialog.setAttribute('aria-labelledby','chart-settings-title');
  const paired=toolView==='relationship';
- const timingBirth=toolView==='timing';
+ const timingBirth=toolView==='timing'||toolView==='date-selection';
+ const dateBirth=toolView==='date-selection';
  const timingNames={en:'Birth settings',ko:'출생 설정',ja:'出生設定'};
  const relationshipNames={en:'Chart A settings',ko:'사주 A 설정',ja:'命式 A の設定'};
  const copy={
@@ -10679,6 +10699,7 @@ function mountChartSettings(){
  const contents=node('div',null,'chart-settings-body');
  if(paired)contents.append(...extra,get('birth-setting-notes'));
  if(timingBirth)contents.append(...extra);
+ if(dateBirth)contents.append(get('birth-setting-notes'));
  let i=0;
  for(const [key,n] of paired?groups.slice(0,1):groups){
   const box=node('section',null,'chart-settings-group');box.append(dateWindowText('h3',l=>copy[l][key]));
@@ -10906,6 +10927,7 @@ if(toolView==='date-selection'){
    dateReviewZoneIsSeparate=true;
   }
   if(scheduleOnly){
+   dateScheduleOnlyMode=true;
    plan.windowEnd.value=example.windowEnd;plan.fold.value=example.fold;plan.endFold.value=example.endFold;
    previousCandidateRange=candidateRangeInputs();
    dateReviewZoneIsSeparate=true;
@@ -11043,6 +11065,15 @@ form.addEventListener('submit',event=>{
  update();
  if(toolView==='date-selection'){
   dateChartNeedsUpdate=!dailyCalendarContext?.chartInput&&!!get('birth-date').value.trim();
+  if(dailyCalendarContext?.chartInput){
+   dateScheduleOnlyMode=false;
+   if(!dateBirthStepApplied){
+    dateBirthStepApplied=true;
+    const option=get('date-birth-options');
+    if(option)option.open=false;
+    dateReviewForm.elements.start.focus({preventScroll:true});
+   }
+  }
   dateReviewPanel.hidden=false;dateReviewPanel.open=true;describeDateChartMode();
  }
  if(toolView==='timing'){
@@ -11105,11 +11136,18 @@ if(toolView==='date-selection'){
   describeDateChartMode();
  });
  const dateBirthOptions=get('date-birth-options');
- if(dateBirthOptions&&get('birth-date').value)dateBirthOptions.open=true;
+ const schedule=get('date-schedule-only');
+ schedule?.addEventListener('click',()=>{
+  dateScheduleOnlyMode=true;
+  if(dateBirthOptions)dateBirthOptions.open=false;
+  describeDateChartMode();
+  if(dateReviewForm.reportValidity())dateReviewForm.requestSubmit();
+ });
+ if(dateBirthOptions)dateBirthOptions.open=!dateScheduleOnlyMode;
  const clear=get('clear-date-birth');
  clear.disabled=false;
  clear.addEventListener('click',()=>{
-  const hadReview=dateReviewResults.childElementCount>0;
+  dateBirthStepApplied=false;dateScheduleOnlyMode=false;
   form.reset();
   syncBirthTimeUnknown();
   syncCalendarInput();
@@ -11118,8 +11156,8 @@ if(toolView==='date-selection'){
   describeDateChartMode();
   dateReviewPanel.hidden=false;
   dateReviewPanel.open=true;
-  if(hadReview)dateReviewForm.requestSubmit();
-  else dateReviewStatus.textContent='No birth chart is attached. You can still compare schedules.';
+  if(dateBirthOptions)dateBirthOptions.open=true;
+  get('birth-date').focus({preventScroll:true});
  });
 }
 form.querySelector('button[type="submit"]').disabled=false;
@@ -11131,6 +11169,7 @@ if(forwardOldCalculatorLink()){
 }else if(toolView==='date-selection'&&!get('birth-date').value){
  dateReviewPanel.hidden=false;dateReviewPanel.open=true;
  if(!dateReviewZoneIsSeparate)dateReviewForm.elements.zone.value=form.elements.zone.value;
+ describeDateChartMode();
 }else if(toolView==='timing'&&!get('birth-date').value){
  analysisPanel.hidden=false;analysisPanel.open=true;
 }else{

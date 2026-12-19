@@ -19,9 +19,12 @@ test('Date selection distinguishes personal chart evidence from scheduling and l
  const docs=new URL('../../docs/',import.meta.url);
  const {['date-selection']:dates,timing,relationship}=await buildToolPages(docs,{write:false});
  const guide=await readFile(new URL('date-review-guide.html',docs),'utf8');
- assert.match(dates,/<button type="button" id="clear-date-birth" disabled>Clear birth chart<\/button>/);
+ assert.match(dates,/<button type="button" id="clear-date-birth" disabled hidden>Clear birth chart<\/button>/);
  for(const view of [timing,relationship])assert.doesNotMatch(view,/id="clear-date-birth"/);
- assert.match(dates,/Schedule only[.] Add a birth chart to use Saju[.]/);
+ assert.ok(dates.indexOf('id="date-birth-options"')<dates.indexOf('id="date-review-form"'));
+ assert.match(dates,/Calculate your birth chart to compare personal dates[.]/);
+ assert.match(dates,/<button type="submit" disabled>Compare dates with your birth chart<\/button>/);
+ assert.match(dates,/<button type="button" id="date-schedule-only">Check schedule only<\/button>/);
  assert.match(dates,/<p id="calc-status" role="status" aria-live="polite"><\/p>/);
  for(const id of ['daeun-options','seun-options','wolun-options','ilun-options']){
   assert.match(timing,new RegExp('<details id="'+id+'">'));
