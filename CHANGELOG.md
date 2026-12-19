@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.330.0
+
+- Display timing-factor boundaries in the selected observation time zone with its offset. Keep the exact UTC endpoints and preserve the open comparison when switching languages.
+
 ## 0.329.0
 
 - Connect Timing’s two-factor interval comparison to a worked example with exact boundaries, using the already verified two-observation preset.

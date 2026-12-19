@@ -865,13 +865,31 @@ try{
    const intervals=pair.locator('[data-question-factor-intervals]');
    const summary=intervals.locator(':scope > summary');
    await summary.click();
-   assert.equal(await summary.innerText(),{en:'When the comparison changes (UTC)',ko:'비교 결과가 달라지는 시각 (UTC)',ja:'比較結果が変わる時刻（UTC）'}[lang]);
+   const titles={en:'When the comparison changes',ko:'비교 결과가 달라지는 시각',ja:'比較結果が変わる時刻'};
+   const edge='2025-04-04T12:48:34.186Z';
+   const recheck=async(locale)=>{
+    assert.equal(await summary.innerText(),titles[locale]);
+    assert.equal(await intervals.getAttribute('data-question-factor-zone'),'Asia/Seoul');
+    const boundary=intervals.locator('time[datetime="'+edge+'"]').first();
+    assert.equal(await boundary.getAttribute('lang'),locale);
+    assert.match(await boundary.innerText(),{
+     en:/21:48:34\.186 GMT\+9/u,ko:/21시 48분 34\.186초 GMT\+9/u,ja:/21時48分34\.186秒 GMT\+9/u,
+    }[locale]);
+   };
+   await recheck(lang);
    assert.deepEqual(await intervals.locator('li').evaluateAll(rows=>rows.map(row=>[row.dataset.questionFactorInterval,
     ...[...row.querySelectorAll('time')].map(t=>t.dateTime)])),[
      ['focus-only','2025-04-03T16:00:00.000Z','2025-04-04T12:48:34.186Z'],
      ['together','2025-04-04T12:48:34.186Z','2025-04-06T09:00:00.000Z'],
     ]);
    assert.ok(await intervals.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   if(lang==='en')for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    await recheck(locale);
+    assert.ok(await intervals.evaluate(el=>el.open));
+    assert.equal(await options.nth(0).inputValue(),'tools-and-learning');
+    assert.equal(await options.nth(1).inputValue(),'schedule-obligations');
+   }
    await options.nth(1).selectOption('project-resources');
    assert.equal(await intervals.count(),0);
   }finally{await ctx.close();}

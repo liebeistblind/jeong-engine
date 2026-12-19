@@ -3086,7 +3086,7 @@ const lifeQuestionFactorNames={
   'expectations':'Expectations','overlapping-care':'Overlapping responsibilities',
  };
 
-function renderQuestionFactorCoexistence(report){
+function renderQuestionFactorCoexistence(report,zone){
  const lens=LIFE_QUESTIONS[report.id];
  if(!lens||report.status==='path-unavailable')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.occupiedQuestionCoexistence=report.id;
@@ -3124,9 +3124,11 @@ function renderQuestionFactorCoexistence(report){
   results.append(list);
   if(evidence.intervals.length>1){
    const periods=node('details',null,'tg-trace');periods.dataset.questionFactorIntervals='';
-   periods.append(resultNative('summary',{en:'When the comparison changes (UTC)',ko:'비교 결과가 달라지는 시각 (UTC)',ja:'比較結果が変わる時刻（UTC）'}));
+   periods.dataset.questionFactorZone=zone;
+   periods.append(resultNative('summary',{en:'When the comparison changes',ko:'비교 결과가 달라지는 시각',ja:'比較結果が変わる時刻'}));
+   periods.append(dateWindowText('p',l=>({en:'Observation time zone: ',ko:'관측 기준 시간대: ',ja:'観測のタイムゾーン：'})[l]+zone,'marker-lens'));
    const rows=node('ul');
-   const time=utc=>{const stamp=node('time',utc.replace('T',' ').replace(/\.000Z$/u,'Z').replace('Z',' UTC'));stamp.dateTime=utc;return stamp;};
+   const time=utc=>timingSolarBoundaryTime(utc,zone);
    const labels={
     together:{en:'Both factors observed',ko:'두 요인 모두 확인',ja:'両方の要素を確認'},
     'focus-only':{en:'Focus factor only',ko:'중점 요인만 확인',ja:'着目点のみ確認'},
@@ -3369,7 +3371,7 @@ function modeledDaeunEvidenceLesson(){
  const guide=node('a','Compare examples at both ends of modeled Daeun','theory-link');
  guide.href='daeun.html#modeled-decade-edges';return guide;
 }
-function renderOccupiedQuestionEvidence(report){
+function renderOccupiedQuestionEvidence(report,zone){
  if(!report||report.status==='path-unavailable')return null;
  const appendTime=(line,utc)=>{
   const value=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));
@@ -3442,7 +3444,7 @@ function renderOccupiedQuestionEvidence(report){
   list.append(item);
  }
  details.append(list);
- const paired=renderQuestionFactorCoexistence(report);
+ const paired=renderQuestionFactorCoexistence(report,zone);
  if(paired)details.append(paired);
  const branchOverlap=renderQuestionBranchOverlap(report);
  if(branchOverlap)details.append(branchOverlap);
@@ -3628,7 +3630,7 @@ function renderLongConditionalQuestionEvidence(view,id){
 
 
 
-function renderConditionalQuestionEvidence(view,id){
+function renderConditionalQuestionEvidence(view,id,zone){
  if(view?.scope==='solar-only')return renderLongConditionalQuestionEvidence(view,id);
  if(!view?.alternatives?.length)return null;
  const panel=node('section',null,'hidden-card');panel.dataset.conditionalQuestionEvidence=id;
@@ -3664,7 +3666,7 @@ function renderConditionalQuestionEvidence(view,id){
  }
  for(const option of view.alternatives){
   const report=option.questions.find(row=>row.id===id);
-  const details=report?renderOccupiedQuestionEvidence({...report,scope:view.scope,...(view.held?{held:true}:{})}):null;
+  const details=report?renderOccupiedQuestionEvidence({...report,scope:view.scope,...(view.held?{held:true}:{})},zone):null;
   if(!details)continue;
   const stem=node('section');stem.dataset.conditionalQuestionStem=option.dayStem;
   stem.append(node('h6','If the birth Day Stem is '+option.dayStem),details);panel.append(stem);
@@ -3672,7 +3674,7 @@ function renderConditionalQuestionEvidence(view,id){
  return panel.childElementCount>2?panel:null;
 }
 
-function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null){
+function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,zone='UTC'){
  const section=node('section',null,'hidden-card');section.dataset.lifeQuestionProgression='';
  section.append(node('h4','What changed for your question?'),
   node('p','Compare the Ten Gods behind each reading on the two dates. A cycle that was skipped or couldn’t be checked does not count as a lost match.','marker-lens'));
@@ -3753,9 +3755,9 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null)
    }
    output.append(block);
   }
-  const inBetween=renderOccupiedQuestionEvidence(occupied.find(question=>question.id===view.id));
+  const inBetween=renderOccupiedQuestionEvidence(occupied.find(question=>question.id===view.id),zone);
   if(inBetween)output.append(inBetween);
-  const underEachStem=renderConditionalQuestionEvidence(conditionalTiming,view.id);
+  const underEachStem=renderConditionalQuestionEvidence(conditionalTiming,view.id,zone);
   if(underEachStem)output.append(underEachStem);
  });
  return section;
@@ -5925,7 +5927,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
    pending.append(periods,personalTimingDailySummary(view.dailyActivationChange),
-    renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming),backdrop);
+    renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming,baseline.zone),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
