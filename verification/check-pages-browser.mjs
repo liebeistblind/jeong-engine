@@ -1977,6 +1977,12 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
        assert.ok(order.every((row,i)=>!i||row.x>order[i-1].x),route+' natal positions must be read from the right');
       }
       if(route==='index.html'){
+       const palette=await p.locator('.plate ol [data-position]').evaluateAll(cells=>cells.map(e=>{
+        const style=getComputedStyle(e);return {pillar:e.dataset.position,background:style.backgroundColor,color:style.color};
+       }));
+       const neutral=palette.find(x=>x.pillar==='year');
+       assert.deepEqual(palette.filter(x=>x.background!==neutral.background).map(x=>x.pillar),['day'],'Home accent must follow the Day Pillar, not its column index');
+       assert.notEqual(palette.find(x=>x.pillar==='day').color,neutral.color,'Home Day Pillar contrast changed');
        const examples=p.locator('#demo .case-card');
        assert.equal(await examples.count(),2);
        for(const example of await examples.all())assert.ok(await example.locator('p').last().isVisible(),'Home examples require an extra click');
