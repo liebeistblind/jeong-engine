@@ -6600,19 +6600,19 @@ function showJointRelationshipCues(a,b,confirmedPairs){
   trigger,result);
  trigger.addEventListener('click',()=>{
   try{
-   const view=relationshipCuePossibilities(a,b,{includeExamples:true,includeAlternateLocations:true,includeAlternateRules:true,includeOtherRulePairs:true});
+   const view=relationshipCuePossibilities(a,b,{includeExamples:true,includeAlternateLocations:true,includeAlternateRules:true,includeOtherRulePairs:true,includeSameRuleSignPairs:true});
    if(!view.outcomes.length){
     result.append(relationshipClockBlocker('p',view.blockers,'counts','marker-lens'));
    }else{
     result.append(node('p',view.status==='same-counts-for-all'?'Every checked clock combination gives these same counts.':'Each row is possible on its own. Do not combine the highest values from different rows.','marker-lens'));
     const list=node('ul');
-    const examples=new Map(view.outcomes.map((row,i)=>[row,{first:view.examples?.[i],alternate:view.alternateLocations?.[i],otherRules:view.alternateRules?.[i],otherRulePair:view.otherRulePairs?.[i]}]));
+    const examples=new Map(view.outcomes.map((row,i)=>[row,{first:view.examples?.[i],alternate:view.alternateLocations?.[i],otherRules:view.alternateRules?.[i],otherRulePair:view.otherRulePairs?.[i],sameRuleSignPair:view.sameRuleSignPairs?.[i]}]));
     const render=rows=>{
      list.replaceChildren(...rows.map(row=>{
       const li=node('li');
       li.append(dateWindowText('span',l=>jointCueTraceCopy[l].counts(row),'joint-cue-totals'));
       li.dataset.jointCueCounts=[row.warmth,row.adjustment,row.both].join('/');
-      const {first:pair,alternate,otherRules,otherRulePair}=examples.get(row);
+      const {first:pair,alternate,otherRules,otherRulePair,sameRuleSignPair}=examples.get(row);
       if(pair){
        const details=node('details',null,'tg-trace');details.dataset.jointCueSigns='';
        details.append(traceCopy('summary','summary'));
@@ -6670,28 +6670,40 @@ function showJointRelationshipCues(a,b,confirmedPairs){
         details.append(checks);
        });
        li.append(details);
-       for(const [contrast,alternativePair,firstPair=pair] of [['positions',alternate],['rules',otherRules??otherRulePair?.[1],otherRulePair?.[0]]]){
+       for(const [contrast,alternativePair,firstPair=pair] of [['positions',alternate],['rules',otherRules??otherRulePair?.[1],otherRulePair?.[0]],
+        ['signs',sameRuleSignPair?.second,sameRuleSignPair?.first]]){
         if(!alternativePair)continue;
-        const compareRules=contrast==='rules';
+        const compareRules=contrast==='rules',compareSigns=contrast==='signs';
         const alternative=node('details',null,'tg-trace');
         if(compareRules)alternative.dataset.jointCueAlternateRules='';
+        else if(compareSigns)alternative.dataset.jointCueSameRuleSigns='';
         else alternative.dataset.jointCueAlternate='';
-        const separate=compareRules&&!!otherRulePair;
-        if(separate)alternative.dataset.jointCueOtherRulePair='';
+        const separate=compareRules&&!!otherRulePair||compareSigns&&!sameRuleSignPair.usesPrimary;
+        if(separate&&compareRules)alternative.dataset.jointCueOtherRulePair='';
+        if(separate&&compareSigns)alternative.dataset.jointCueOtherSignPair='';
         const compareCopy={
          en:{rules:'See different rules at the same positions',positions:'See the same counts at different positions',
+          signs:'Same rules, different contributing signs',otherSigns:'Compare two other examples with the same rules',
+          signsNote:'The counts, positions and matching rules stay the same. Some of the signs that make the rules match are different. Neither pair identifies a birth time.',
+          otherSignsNote:'Neither pair below is the first example above. These two pairs share counts, positions and rules, but the signs behind some matches differ. Neither establishes a birth time.',
           other:'Compare two other examples at matching positions',
           otherNote:'Neither pair below is the first example above. These two pairs have the same totals and matching positions, but some rules differ. Neither determines a birth time.',
           rulesNote:'The same positions contribute to the same totals, but different rules account for some matches. Neither example establishes a birth time.',
           positionsNote:'This other pair gives the same totals, but some birth-sign locations contribute differently. Both pairs are examples, not guesses for either birth time.',
           first:'First pair',second:'Other pair',a:'Chart A',b:'Chart B',warmth:'warmth',adjustment:'adjustment',both:'both tracks',none:'No cue counted.'},
          ko:{rules:'같은 자리에서 성립한 규칙 비교',positions:'같은 수가 다른 자리에서 나온 경우',
+          signs:'같은 규칙을 성립시키는 글자가 다른 경우',otherSigns:'같은 규칙이 성립하는 두 가지 다른 예',
+          signsNote:'단서의 개수와 자리, 성립한 규칙은 같지만 근거 글자가 일부 다릅니다. 어느 쪽도 실제 출생 시각을 뜻하지 않습니다.',
+          otherSignsNote:'아래 두 예는 위의 첫 번째 예와 다릅니다. 두 예의 개수와 자리, 성립한 규칙은 같지만 근거 글자가 일부 다릅니다. 실제 출생 시각을 추정한 결과는 아닙니다.',
           other:'두 가지 다른 예에서 규칙 비교',
           otherNote:'아래 두 예는 위의 첫 번째 예와 다릅니다. 단서가 나온 자리와 전체 개수는 서로 같지만, 성립한 규칙은 일부 다릅니다. 어느 쪽도 실제 출생 시각을 뜻하지 않습니다.',
           rulesNote:'같은 자리에서 같은 수만큼 성립하더라도 적용된 규칙은 다를 수 있습니다. 어느 쪽도 실제 출생 시각을 뜻하지 않습니다.',
           positionsNote:'전체 개수는 같지만, 명식에서 단서가 나타난 자리는 다릅니다. 두 경우 모두 실제 출생 시각을 뜻하지 않습니다.',
           first:'첫 번째 예',second:'다른 예',a:'사주 A',b:'사주 B',warmth:'협력',adjustment:'조율',both:'협력·조율',none:'해당 단서 없음'},
          ja:{rules:'同じ位置で成立した規則を比較',positions:'件数は同じで位置が異なる例',
+          signs:'同じ規則が異なる干支で成立する例',otherSigns:'同じ規則が成立する別の二つの例',
+          signsNote:'手がかりの件数と位置、成立する規則は同じですが、一部で根拠となる干支が異なります。出生時刻を推定するものではありません。',
+          otherSignsNote:'以下の二つは、上の最初の例とは別の組み合わせです。件数、位置、規則は同じですが、根拠となる干支が一部異なります。出生時刻を示すものではありません。',
           other:'別の二つの例で規則を比較',
           otherNote:'以下の二つは、上の最初の例とは別の組み合わせです。手がかりの位置と件数は同じですが、一部で異なる規則が成立します。出生時刻を推定するものではありません。',
           rulesNote:'同じ位置で同じ件数になっても、成立した規則は一部異なります。どちらの例も実際の出生時刻を示すものではありません。',
@@ -6699,7 +6711,7 @@ function showJointRelationshipCues(a,b,confirmedPairs){
           first:'最初の例',second:'別の例',a:'命式 A',b:'命式 B',warmth:'協力',adjustment:'調整',both:'協力・調整',none:'該当する手がかりなし'},
         };
         const localized=(tag,key,cls)=>dateWindowText(tag,l=>compareCopy[l][key],cls);
-        const heading=separate?'other':contrast;
+        const heading=separate?(compareSigns?'otherSigns':'other'):contrast;
         alternative.append(localized('summary',heading));
         alternative.addEventListener('toggle',()=>{
          if(!alternative.open||alternative.childElementCount>1)return;
@@ -6711,7 +6723,8 @@ function showJointRelationshipCues(a,b,confirmedPairs){
          for(const key of new Set([...before.keys(),...after.keys()])){
           const first=before.get(key),second=after.get(key);
           const left=first?.track??'none',right=second?.track??'none';
-          if(compareRules?ruleKey(first)===ruleKey(second):left===right)continue;
+          if(compareRules?ruleKey(first)===ruleKey(second):compareSigns?
+           first?.leftSign===second?.leftSign&&first?.rightSign===second?.rightSign:left===right)continue;
           const [aPosition,bPosition,axis]=key.split('/');
           const item=node('li');
           item.dataset.jointCueAlternateLocation=key;

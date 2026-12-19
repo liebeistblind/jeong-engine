@@ -2681,6 +2681,39 @@ try{
  }
  console.log('Relationship shows two non-default whole pairs with different rules in three languages.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/relationship.html?example=relationship-other-rule-pairs');await settled(p,lang);
+   await p.locator('#worked-relationship-example').waitFor({state:'attached'});
+   assert.equal(await p.locator('#birth-date').inputValue(),'1998-03-18');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   const form=p.locator('#relationship-form');
+   await form.locator('[name=date]').fill('1998-01-08');
+   assert.equal(await form.locator('[name=time]').inputValue(),'');
+   await form.locator('button[type=submit]').click();
+   const joint=p.locator('#relationship-joint-cues');
+   await joint.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await joint.locator(':scope > button').click();
+   const panel=joint.locator('[data-joint-cue-counts="4/3/0"] [data-joint-cue-same-rule-signs]');
+   const caption={en:'Same rules, different contributing signs',ko:'같은 규칙을 성립시키는 글자가 다른 경우',ja:'同じ規則が異なる干支で成立する例'}[lang];
+   await panel.locator(':scope > summary').filter({hasText:caption}).click();
+   const rows=panel.locator('[data-joint-cue-alternate-location]');
+   const clue=panel.locator('[data-joint-cue-alternate-location="hour/hour/branch"]');
+   await clue.waitFor();
+   assert.equal(await rows.count(),1);
+   const sides=[
+    {en:/Chuk \/ Yu.*Half combination/iu,ko:/축 \/ 유.*반합/u,ja:/丑 \/ 酉.*半合/u}[lang],
+    {en:/Sa \/ Yu.*Half combination/iu,ko:/사 \/ 유.*반합/u,ja:/巳 \/ 酉.*半合/u}[lang],
+   ];
+   for(const [i,side] of ['first','second'].entries())
+    await clue.locator('[data-joint-cue-alternate-side='+side+']').filter({hasText:sides[i]}).waitFor();
+  }finally{await c.close();}
+ }
+ console.log('Relationship replays different contributing signs under the same position and half-combination rule.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

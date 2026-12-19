@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.326.0
+
+- Show Relationship examples where the checked rules stay the same but the contributing signs differ, without treating either whole chart as the real birth time.
+
 ## 0.325.0
 
 - Let Relationship consumers request two checked chart pairs with equal counts, positions, and rule names, but with different signs at a contributing position.
