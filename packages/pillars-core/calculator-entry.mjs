@@ -1,3 +1,4 @@
+import {relationshipOverviewCue,relationshipOverviewContext} from './relationship-overview-copy.mjs';
 import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
 import {solarTermDisplayName} from '../../docs/solar-term-display.mjs';
 import {currentCalendarPeriods,currentDaeunOptions} from './current-calendar-periods.mjs';
@@ -5908,7 +5909,11 @@ function displayRelationshipPair(pair){
 
 function relationshipPairLink(a,b){
  const target='relationship-pair-'+a+'-'+b;
- const location=node('a','A '+positionName(a)+' with B '+positionName(b),'theory-link');
+ const location=dateWindowText('a',l=>{
+  const names=relationshipOverviewPosition[l];
+  return l==='en'?'A '+positionName(a)+' with B '+positionName(b):
+   l==='ko'?'A의 '+names[a]+' · B의 '+names[b]:'Aの'+names[a]+'・Bの'+names[b];
+ },'theory-link');
  location.href='#'+target;
  location.addEventListener('click',event=>{
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
@@ -6583,6 +6588,19 @@ function showRelationshipPerspectiveSummary(roles){
  return panel;
 }
 
+const relationshipOverviewPosition={
+ ko:{year:'연주',month:'월주',day:'일주',hour:'시주'},ja:{year:'年柱',month:'月柱',day:'日柱',hour:'時柱'}
+};
+function relationshipOverviewRule(rule,lang){
+ if(lang==='en')return rule.label;
+ const table={'stem-combination':['천간합','天干の干合'],'stem-clash':['천간충','天干の冲']};
+ return (table[rule.id]??branchOverlapRules[rule.label])?.[lang==='ko'?0:1]??rule.label;
+}
+const overviewConnectionCopy={
+ en:['The two examples come from the same pair of branches or stems. One does not cancel the other.','The same two pillars suggest different questions in their stems and branches.','The two examples come from different chart positions. Keep those situations separate.','Use this as a way to think about the relationship, not as a description of either person.'],
+ ko:['두 예시는 같은 천간 또는 지지의 조합에서 나왔습니다. 어느 한쪽이 다른 쪽을 없애지는 않습니다.','같은 두 기둥이라도 천간과 지지에서 살펴볼 질문이 다릅니다.','두 예시는 명식의 서로 다른 자리에서 나왔습니다. 각각의 상황을 나누어 보세요.','두 사람을 단정하는 설명이 아니라, 관계를 돌아볼 질문으로 읽어주세요.'],
+ ja:['二つの例は、同じ天干または地支の組み合わせから出ています。片方がもう片方を打ち消すわけではありません。','同じ二つの柱でも、天干と地支では考える問いが異なります。','二つの例は命式の異なる位置から出ています。それぞれの場面を分けて考えましょう。','どちらかの人物像を決めつけず、関係を考えるための問いとしてお読みください。'],
+};
 function showRelationshipReading(view,temperature,births,roles){
  const block=node('section',null,'relationship-reading');block.id='relationship-reading';
  const {examples,scope,context,contextPrompt,connection}=view;
@@ -6590,10 +6608,8 @@ function showRelationshipReading(view,temperature,births,roles){
  const firstLook=dateWindowText('h2',l=>({en:'Relationship at a glance',ko:'한눈에 보는 궁합',ja:'相性の概要'})[l]);
  firstLook.dataset.relationshipFirstLook='';
  block.append(firstLook);
- const why=node('p',connection==='same-axis'?'The two examples come from the same pair of branches or stems. One does not cancel the other.':
-  connection==='same-position-pair'?'The same two pillars suggest different questions in their stems and branches.':
-  both?'The two examples come from different chart positions. Keep those situations separate.':
-  'Use this as a way to think about the relationship, not as a description of either person.');
+ const why=dateWindowText('p',l=>overviewConnectionCopy[l][connection==='same-axis'?0:connection==='same-position-pair'?1:both?2:3]);
+ why.dataset.relationshipOverviewCopy='reason';
  const labels={mixed:'Mixed cues', 'warm-cues':'Warmth cues', 'adjustment-cues':'Adjustment cues',
   quiet:'No supported cues',unresolved:'Still open'};
  const tone=node('p',null,'marker-lens');
@@ -6606,27 +6622,43 @@ function showRelationshipReading(view,temperature,births,roles){
  for(const [lane,label,empty] of [['warmth','Where cooperation may come easier','No cooperation cue in the confirmed checks.'],
      ['adjustment','Where to leave room for adjustment','No adjustment cue in the confirmed checks.']]){
   const item=examples[lane],card=node('section');card.dataset.relationshipReadingLane=lane;
-  card.append(node('h3',label),node('p',item?.prompt??empty));
+  const prompt=dateWindowText('p',l=>item?relationshipOverviewCue(l,item):({
+   en:empty,ko:lane==='warmth'?'확인된 범위에서 협력의 단서는 찾지 못했습니다.':'확인된 범위에서 조율이 필요한 단서는 찾지 못했습니다.',
+   ja:lane==='warmth'?'確認できた範囲では協力の手がかりは見つかりませんでした。':'確認できた範囲では調整の手がかりは見つかりませんでした。'
+  })[l]);
+  prompt.dataset.relationshipOverviewCopy=lane;
+  card.append(dateWindowText('h3',l=>l==='en'?label:l==='ko'?
+   (lane==='warmth'?'함께하기 수월한 지점':'서로 조율해 볼 지점'):
+   (lane==='warmth'?'協力しやすいところ':'すり合わせたいところ')),prompt);
   if(item){
-   const basis=node('p',item.label+' · '+item.signs.join(' / ')+' · ','marker-lens');
-   basis.append(relationshipPairLink(item.aPosition,item.bPosition));card.append(basis);
+   const basis=node('p',null,'marker-lens');
+   basis.append(dateWindowText('span',l=>relationshipOverviewRule(item,l)+' · '+item.signs.map(s=>branchOverlapGlyph(s,l,item.axis==='branch')).join(' / ')),
+    ' · ',relationshipPairLink(item.aPosition,item.bPosition));card.append(basis);
    const companions=view.companionRules[lane];
    if(companions.length){
-    const note=node('p','Also at this same position: ','marker-lens');
+    const note=node('p',null,'marker-lens');note.append(dateWindowText('span',l=>({en:'Also at this same position: ',ko:'같은 위치에서 확인한 규칙: ',ja:'同じ位置で確認した規則：'})[l]));
     for(const [i,rule] of companions.entries()){
      if(i)note.append('; ');
-     const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;note.append(link);
+     const link=dateWindowText('a',l=>relationshipOverviewRule(rule,l),'theory-link');link.href='natal-interactions.html#'+rule.id;note.append(link);
     }
     note.append('.');card.append(note);
    }
   }
   cards.append(card);
  }
- block.append(cards,node('p',scope.withheld?scope.withheld+' of '+scope.total+
-  ' comparisons are withheld. Other cues may appear when birth-time information is available.':
-  'All '+scope.total+' position checks were available. The examples are not rankings, probabilities or a compatibility grade.','marker-lens'));
+ const count=dateWindowText('p',l=>({
+  en:scope.withheld?scope.withheld+' of '+scope.total+' comparisons are withheld. Other cues may appear when birth-time information is available.':'All '+scope.total+' position checks were available. The examples are not rankings, probabilities or a compatibility grade.',
+  ko:scope.withheld?'전체 '+scope.total+'건 중 '+scope.withheld+'건은 확인하지 못했습니다. 출생 시각을 알면 더 살펴볼 근거가 생길 수 있습니다.':'명식의 자리별 비교 '+scope.total+'건을 모두 확인했습니다. 위 예시는 순위나 확률, 궁합 등급이 아닙니다.',
+  ja:scope.withheld?'全'+scope.total+'件のうち'+scope.withheld+'件は確認できませんでした。出生時刻が分かれば、別の手がかりを確かめられる場合があります。':'命式の位置ごとの比較'+scope.total+'件はすべて確認できました。上の例は順位や確率、相性の等級を示すものではありません。'
+ })[l],'marker-lens');count.dataset.relationshipOverviewCopy='scope';
+ block.append(cards,count);
  const prompt=node('aside',null,'relationship-reading-prompt');prompt.dataset.relationshipPromptBasis=contextPrompt.basis;
- prompt.append(node('h3',context.label+': one question to ask'),node('p',contextPrompt.question));
+ const question=dateWindowText('p',l=>relationshipOverviewContext(l,context,contextPrompt).question);
+ question.dataset.relationshipOverviewCopy='question';
+ prompt.append(dateWindowText('h3',l=>{
+  const name=relationshipOverviewContext(l,context,contextPrompt).label;
+  return l==='en'?name+': one question to ask':l==='ko'?name+'에서 생각해 볼 질문':name+'で考えたい問い';
+ }),question);
  const precedent=showNatalRelationshipPrecedent(view,births);if(precedent)block.append(precedent);
  block.append(prompt,showRelationshipPerspectiveSummary(roles));return block;
 }

@@ -832,6 +832,22 @@ try{
    await dialog.waitFor({state:'hidden'});await calendarHint.waitFor();
    assert.equal(await calendarHint.getAttribute('lang'),lang);
    assert.match(await birthReceipt.innerText(),/2024-06-25/u);
+   const overview=result.locator('#relationship-reading');
+   for(const key of ['reason','warmth','adjustment','question','scope']){
+    const copy=overview.locator('[data-relationship-overview-copy='+key+']');
+    assert.equal(await copy.getAttribute('lang'),lang);
+    assert.match(await copy.innerText(),lang==='ko'?/[가-힣]/u:lang==='ja'?/[ぁ-んァ-ン]/u:/[A-Za-z]/u);
+   }
+   const reason=overview.locator('[data-relationship-overview-copy=reason]');
+   if(lang==='ko')assert.match(await reason.innerText(),/같은 천간 또는 지지/u);
+   if(lang==='ja')assert.match(await reason.innerText(),/同じ天干または地支/u);
+   if(lang==='en')assert.match(await reason.innerText(),/same pair of branches or stems/u);
+   const q=overview.locator('[data-relationship-overview-copy=question]');
+   if(lang==='ko')assert.match(await q.innerText(),/돕기 전에 먼저/u);
+   if(lang==='ja')assert.match(await q.innerText(),/先に一声/u);
+   const evidenceLinks=await overview.locator('[data-relationship-reading-lane] a.theory-link').evaluateAll(links=>links.map(a=>a.hash));
+   assert.ok(evidenceLinks.includes('#punishment-pair'));
+
    if(process.env.JEONG_RELATIONSHIP_PROOF&&lang==='ko'){await calendarHint.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-lunar-'+width+'.png'});}
    await trigger.click();await calendar.selectOption('gregorian');await apply.click();
    await dialog.waitFor({state:'hidden'});assert.equal(await calendarHint.isVisible(),false);
