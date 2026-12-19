@@ -1455,6 +1455,12 @@ try{
     assert.equal(await panel.getAttribute('lang'),lang);
     await panel.locator('[data-paired-date-share-rule]').selectOption('six-clash');
     const branch=panel.locator('[data-paired-date-share-branch]');await branch.selectOption('In');
+    const counts=panel.locator('[data-paired-date-branch-summary]');
+    await counts.locator(':scope > summary').click();
+    assert.match(await counts.innerText(),{en:/do not say how likely.*birth branch/u,ko:/실제 원국에 해당할 확률은 아닙니다/u,ja:/実際に該当する確率ではありません/u}[lang]);
+    for(const [category,count] of Object.entries({first:1,equalMatched:0,second:1,neither:10})){
+     assert.equal(await counts.locator('[data-paired-date-branch-count='+category+']').getAttribute('data-count'),String(count));
+    }
     const contrast=panel.locator('[data-paired-date-duration-share-contrast=equal-time-different-share]');
     assert.equal(await contrast.getAttribute('data-paired-date-elapsed-order'),'equal');
     assert.equal(await contrast.getAttribute('data-paired-date-share-contrast-order'),larger);
@@ -1464,6 +1470,8 @@ try{
      assert.equal(await panel.locator('[data-paired-date-share-side='+side+']').getAttribute('data-matched-ms'),'1800000');
     await branch.selectOption('Ja');
     assert.equal(await contrast.count(),0);
+    assert.equal(await counts.evaluate(el=>el.open),true);
+    assert.equal(await counts.locator('[data-paired-date-branch-count=neither]').getAttribute('data-count'),'10');
    }
   }finally{await c.close();}
  }

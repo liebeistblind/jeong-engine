@@ -10122,6 +10122,7 @@ function showPairedDateWindowShares(view,position){
   panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;practice.textContent=position==='day'?copy.dayPractice:copy.practice;
   rule.caption.textContent=copy.rule;branch.caption.textContent=copy.branch;language.caption.textContent=copy.language;
   language.input.value=locale;
+  const summaryOpen=result.querySelector('[data-paired-date-branch-summary]')?.open??false;
   result.replaceChildren();
   if(!item)return;
   const decision=node('p',copy[item.firstMs||item.secondMs?item.order:'neither'],'marker-lens');
@@ -10133,6 +10134,17 @@ function showPairedDateWindowShares(view,position){
     dateElapsedDuration(ms,locale)+' · '+dateWindowSharePercent(ms,windowMs,locale));
    row.dataset.pairedDateShareSide=id;row.dataset.matchedMs=String(ms);row.dataset.windowMs=String(windowMs);
    list.append(row);
+  }
+  if(share.branchCounts){
+   const aggregate=node('details',null,'tg-trace');aggregate.dataset.pairedDateBranchSummary='';aggregate.open=summaryOpen;
+   aggregate.append(node('summary',copy.branchSummary),node('p',copy.branchScope,'marker-lens'));
+   const counts=node('dl',null,'birth-date-pair');
+   for(const [key,label] of [['first','branchFirst'],['equalMatched','branchEqualMatched'],['second','branchSecond'],['neither','branchNeither']]){
+    const value=node('dd',new Intl.NumberFormat(locale).format(share.branchCounts[key]));
+    value.dataset.pairedDateBranchCount=key;value.dataset.count=String(share.branchCounts[key]);
+    counts.append(node('dt',copy[label]),value);
+   }
+   aggregate.append(counts);result.append(aggregate);
   }
   result.append(decision,list);
   const contrast=matchedRule.windowShareContrasts?.find(row=>row.natalBranch===item.natalBranch);

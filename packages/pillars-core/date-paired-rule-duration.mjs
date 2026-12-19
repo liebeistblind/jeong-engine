@@ -21,6 +21,7 @@ export function pairedRuleWindowShares(rows,firstWindowMs,secondWindowMs){
  const whole=[firstWindowMs,secondWindowMs];
  if(!whole.every(ms=>Number.isSafeInteger(ms)&&ms>0)||!Array.isArray(rows)||!rows.length)return null;
  const cases=[],seen=new Set(),totals={first:0,equal:0,second:0};
+ const branchCounts={first:0,equalMatched:0,second:0,neither:0};
  for(const row of rows){
   if(!row||typeof row.natalBranch!=='string'||!row.natalBranch||seen.has(row.natalBranch))return null;
   const matched=[row.firstMs,row.secondMs];
@@ -29,10 +30,13 @@ export function pairedRuleWindowShares(rows,firstWindowMs,secondWindowMs){
   const cross=BigInt(row.firstMs)*BigInt(secondWindowMs)-BigInt(row.secondMs)*BigInt(firstWindowMs);
   const order=cross>0n?'first':cross<0n?'second':'equal';
   totals[order]++;
+  // A zero on both fully checked windows is not a matched tie.
+  const kind=order==='equal'?(row.firstMs||row.secondMs?'equalMatched':'neither'):order;
+  branchCounts[kind]++;
   cases.push({natalBranch:row.natalBranch,firstMs:row.firstMs,secondMs:row.secondMs,order});
  }
  const status=totals.first&&totals.second?'depends-on-possible-branch':
   totals.first?(totals.equal?'first-larger-or-equal':'first-always-larger'):
   totals.second?(totals.equal?'second-larger-or-equal':'second-always-larger'):'always-equal';
- return {status,firstWindowMs,secondWindowMs,totals,cases};
+ return {status,firstWindowMs,secondWindowMs,totals,branchCounts,cases};
 }

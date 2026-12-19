@@ -1,5 +1,11 @@
 export const pairedDateWindowShareCopy=Object.freeze({
   "en": {
+    "branchSummary": "Results across the possible birth branches",
+    "branchScope": "Each checked branch is counted once. These counts do not say how likely any birth branch is.",
+    "branchFirst": "Larger share in the first window",
+    "branchSecond": "Larger share in the second window",
+    "branchEqualMatched": "The same share, with a match in both",
+    "branchNeither": "No match in either window",
     "unresolvedStart": "Start time unresolved",
     "clock-gap": "The start time did not occur on this date.",
     "clock-ambiguous": "The start time occurred twice; choose the intended occurrence.",
@@ -26,6 +32,12 @@ export const pairedDateWindowShareCopy=Object.freeze({
     "partialReady": "The practice birth chart and two New York bookings are filled in. Add the birth chart, review the dates and select March 8 and March 10. The second booking has no confirmed finish."
   },
   "ko": {
+    "branchSummary": "가능한 원국 지지를 모두 비교한 결과",
+    "branchScope": "확인한 지지 후보를 하나씩 셉니다. 각 후보가 실제 원국에 해당할 확률은 아닙니다.",
+    "branchFirst": "첫 일정에서 성립 비율이 더 높음",
+    "branchSecond": "둘째 일정에서 성립 비율이 더 높음",
+    "branchEqualMatched": "두 일정 모두 성립하고 비율이 같음",
+    "branchNeither": "두 일정 모두 성립하지 않음",
     "unresolvedStart": "시작 시각 미확인",
     "clock-gap": "이날 시계가 바뀌면서 입력한 시작 시각을 건너뛰었습니다.",
     "clock-ambiguous": "이날 같은 시작 시각이 두 번 기록됩니다. 앞선 시각과 나중 시각 중에서 골라 주세요.",
@@ -52,6 +64,12 @@ export const pairedDateWindowShareCopy=Object.freeze({
     "partialReady": "예제 명식과 뉴욕의 두 일정이 입력돼 있습니다. 명식을 추가하고 날짜를 검토한 다음 3월 8일과 10일을 고르세요. 두 번째 일정의 종료 시각은 확인할 수 없습니다."
   },
   "ja": {
+    "branchSummary": "出生時の地支候補をすべて比べた結果",
+    "branchScope": "確認した地支候補を一つずつ数えます。それぞれの候補が実際に該当する確率ではありません。",
+    "branchFirst": "最初の時間枠で一致割合が大きい",
+    "branchSecond": "二つ目の時間枠で一致割合が大きい",
+    "branchEqualMatched": "両方で成立し、一致割合が等しい",
+    "branchNeither": "どちらの時間枠でも成立しない",
     "unresolvedStart": "開始時刻は未確認",
     "clock-gap": "この日には指定された開始時刻が存在しませんでした。",
     "clock-ambiguous": "開始時刻が二度ありました。どちらの時刻かを選んでください。",
