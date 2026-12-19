@@ -1999,6 +1999,7 @@ try{
    await p.goto(base+'/hidden-stems.html#naming-phase-positions');await settled(p,lang);
    const lesson=p.locator('#naming-phase-positions');
    assert.match(await lesson.innerText(),{en:/Hour Stem Gap.*Hour Branch In/u,ko:/시주 천간인 갑.*시주 지지인 인/u,ja:/時干の甲.*時支の寅/u}[lang]);
+   assert.match(await lesson.innerText(),{en:/Eul Chuk.*Hour Stem Eul rather than Gap/u,ko:/을축도 가능한 시주.*그 글자는 갑이 아니라 을/u,ja:/乙丑も候補.*甲ではなく乙/u}[lang]);
    await lesson.locator('a').click();await settled(p,lang);
    const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
    assert.equal(await birth.locator('[name=date]').inputValue(),'1990-01-04');

@@ -86,3 +86,13 @@ test('Same Naming phases and same positions can use different recorded signs',()
  assert.deepEqual(chosen.alternateSigns.locations.Fire,chosen.locations.Fire);
  assert.equal(namingJointPhasePresence(view,view.sounds).records.some(row=>row.alternateSigns),false);
 });
+
+test('The Cato practice retains three distinct whole charts and leaves the birth hour blank',async()=>{
+ const {workedNamingExample}=await import('./worked-calendar-examples.mjs');
+ const sample=workedNamingExample('?example=naming-phase-positions&birthTime=04%3A00');
+ assert.equal(sample.birthTime,'');
+ const view=namingComparisonToNatal(namingNatalContext(sample),reviewNamingParts([{kind:'given',onsets:['k','t']}]));
+ const row=namingJointPhasePresence(view,view.sounds,{includePlacementAlternates:true,includeSignAlternates:true})
+  .records.find(r=>r.states.Wood==='visible'&&r.states.Fire==='visible');
+ assert.deepEqual([row.example.hour,row.alternateSigns.example.hour,row.alternatePlacement.example.hour],['Gap Ja','Eul Chuk','Byeong In']);
+});

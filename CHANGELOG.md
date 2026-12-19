@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.322.0
+
+- Extend the Cato lesson to contrast three feasible charts: the original evidence, Wood at a different position, and Wood at the same position supported by a different sign.
+
 ## 0.321.0
 
 - Show a separate whole-chart Naming example when the supporting signs differ even though their phases and chart positions are unchanged.
