@@ -616,3 +616,17 @@ html[lang=ja] .calendar-current-hanja{display:none}
 #date-birth-options>.calc-panel{margin-block-start:.55rem}
 #date-birth-options #calc-status{font-size:.84rem;color:inherit}
 #date-birth-options #calc-status:empty{display:none}
+
+/* Timing: distinguish birth options from the clock used to read the result. */
+[data-tool-view="timing"] .calc-intro h1{font-size:clamp(2.35rem,5vw,4rem)}
+[data-tool-view="timing"] .calc-intro p:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+[data-tool-view="timing"] .tool-setup-heading{font:650 clamp(1.2rem,2.3vw,1.55rem)/1.25 system-ui,sans-serif}
+[data-tool-view="timing"] #layered-timing-panel>summary{font-weight:700}
+[data-tool-view="timing"] #layered-timing-form .timing-form-actions{margin-top:.15rem}
+[data-tool-view="timing"] #layered-timing-form label:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+
+@media(max-width:500px){
+ [data-tool-view="timing"] #layered-timing-form .timing-form-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ [data-tool-view="timing"] #layered-timing-form .timing-form-actions>button{grid-column:auto;padding-inline:.35rem}
+ [data-tool-view="timing"] #layered-timing-form .timing-form-actions>button[type=submit]{grid-column:1/-1}
+}

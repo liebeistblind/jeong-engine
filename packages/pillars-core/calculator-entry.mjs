@@ -10649,6 +10649,8 @@ function mountChartSettings(){
  if(!advanced||typeof dialog.showModal!=='function')return;
  dialog.id='chart-settings';dialog.setAttribute('aria-labelledby','chart-settings-title');
  const paired=toolView==='relationship';
+ const timingBirth=toolView==='timing';
+ const timingNames={en:'Birth settings',ko:'출생 설정',ja:'出生設定'};
  const relationshipNames={en:'Chart A settings',ko:'사주 A 설정',ja:'命式 A の設定'};
  const copy={
   en:{open:'Settings',title:'Calculation settings',clock:'Birth clock',period:'Period comparison',cancel:'Cancel',apply:'Apply',count:n=>n+' changed'},
@@ -10659,10 +10661,12 @@ function mountChartSettings(){
  const actions=node('div',null,'chart-settings-entry');
  const trigger=node('button',null,'chart-settings-open');trigger.type='button';
  trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);
- trigger.append(dateWindowText('span',l=>paired?relationshipNames[l]:copy[l].open));
+ trigger.append(dateWindowText('span',l=>paired?relationshipNames[l]:timingBirth?timingNames[l]:copy[l].open));
  const fields=[...advanced.querySelectorAll('input,select')];
- const extra=paired?[get('birth-calendar').closest('label'),get('birth-lunar-options'),form.elements.dayRule.closest('label')]:[];
+ const dayBoundary=form.elements.dayRule.closest('label');
+ const extra=paired?[get('birth-calendar').closest('label'),get('birth-lunar-options'),dayBoundary]:timingBirth?[dayBoundary]:[];
  if(paired)fields.push(get('birth-calendar'),get('birth-lunar-leap'),form.elements.dayRule);
+ if(timingBirth)fields.push(form.elements.dayRule);
  const fieldValue=e=>e.type==='checkbox'?e.checked:e.value;
  function activeCount(){return fields.filter(e=>!e.disabled&&fieldValue(e)&&!(e.name==='calendarInput'&&e.value==='gregorian')).length;}
  const badge=dateWindowText('span',l=>copy[l].count(activeCount()),'chart-settings-count');
@@ -10671,9 +10675,10 @@ function mountChartSettings(){
  const calculate=form.querySelector(':scope > button[type=submit]');
  if(calculate)actions.append(calculate);
  const header=node('header',null,'chart-settings-header');
- const title=dateWindowText('h2',l=>paired?relationshipNames[l]:copy[l].title);title.id='chart-settings-title';header.append(title);
+ const title=dateWindowText('h2',l=>paired?relationshipNames[l]:timingBirth?timingNames[l]:copy[l].title);title.id='chart-settings-title';header.append(title);
  const contents=node('div',null,'chart-settings-body');
  if(paired)contents.append(...extra,get('birth-setting-notes'));
+ if(timingBirth)contents.append(...extra);
  let i=0;
  for(const [key,n] of paired?groups.slice(0,1):groups){
   const box=node('section',null,'chart-settings-group');box.append(dateWindowText('h3',l=>copy[l][key]));
@@ -11040,7 +11045,12 @@ form.addEventListener('submit',event=>{
   dateChartNeedsUpdate=!dailyCalendarContext?.chartInput&&!!get('birth-date').value.trim();
   dateReviewPanel.hidden=false;dateReviewPanel.open=true;describeDateChartMode();
  }
- if(toolView==='timing'){analysisPanel.hidden=false;analysisPanel.open=true;}
+ if(toolView==='timing'){
+  analysisPanel.hidden=false;analysisPanel.open=true;
+  if(dailyCalendarContext?.chartInput&&!analysisForm.elements.date.value){
+   analysisForm.elements.date.value=civilDateAt(Date.now(),timingObservationZone());
+  }
+ }
  if(toolView==='relationship'){relationshipPanel.hidden=false;relationshipPanel.open=true;}
 });
 if(toolView==='relationship'){

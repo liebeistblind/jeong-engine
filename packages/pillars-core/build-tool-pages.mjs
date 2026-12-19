@@ -21,7 +21,7 @@ export async function buildToolPages(docs,{write=true}={}){
  const template=await readFile(new URL('calculator.html',docs),'utf8');
  const tools=[{name:'relationship',title:'Relationship comparison',heading:'Relationship comparison.',intro:'Enter both birth dates, then compare the two charts. Leave a birth time blank if you don’t know it.',setup:'Chart A',action:'Calculate Chart A',setupPrompt:'Enter a birth date to calculate Chart A.'},
   {name:'date-selection',title:'Date selection',heading:'Date selection.',intro:'Compare dates against your schedule. Add a birth chart to see what traditional Saju rules say about each candidate.',setup:'Birth chart (optional)',action:'Add birth chart',setupPrompt:''},
-  {name:'timing',title:'Timing interpretation',heading:'Timing interpretation.',intro:'Read the same birth chart across ten-year, yearly, monthly and daily cycles. Pick a date to see which rules apply, what changes when a cycle turns over, and where the reading needs more birth information.',setup:'Birth chart for timing',action:'Calculate timing chart',setupPrompt:'Enter a birth date to compare the timing layers.'}];
+  {name:'timing',title:'Timing interpretation',heading:'Timing interpretation.',intro:'Read the same birth chart across ten-year, yearly, monthly and daily cycles. Pick a date to see which rules apply, what changes when a cycle turns over, and where the reading needs more birth information.',setup:'Birth details for timing',action:'Calculate timing chart',setupPrompt:'Enter a birth date to compare the timing layers.'}];
  const pages={};
  for(const tool of tools){
   const intro=/<h1>Four Pillars <em>Calculator\.<\/em><\/h1><p>[^<]+<\/p>/;
@@ -83,10 +83,12 @@ export async function buildToolPages(docs,{write=true}={}){
     .replace(workbench,"<div id=\"timing-locale-control\" class=\"timing-locale\"><label for=\"timing-locale\">Language / &#xC5B8;&#xC5B4;</label><select id=\"timing-locale\"><option value=\"en\" lang=\"en\">English</option><option value=\"ko\" lang=\"ko\">&#xD55C;&#xAD6D;&#xC5B4;</option><option value=\"ja\" lang=\"ja\">&#x65E5;&#x672C;&#x8A9E;</option></select><small id=\"timing-locale-note\" aria-live=\"polite\" hidden></small></div>"+workbench);
    const clock='<label>Observation time <input type="time" name="time"><small>Leave blank for local noon.</small></label>';
    const introLine='<p>'+tool.intro+'</p>';
+   html=html.replace('<summary>Compare four timing layers</summary>','<summary>Date to read</summary>');
+   html=html.replace("Start with the ten-year flow, then zoom in to the yearly theme, monthly pattern, and daily reading. Choose a direction to see the modeled active decade, then choose a reference number only if you want an additional comparison. The year, month, and day all use the same selected time.","Choose a date to read the four periods together. To include a ten-year period or compare a different one, open the observation settings.");
    html=html.replace(introLine,'<p data-editorial-copy="timing-page-introduction">'+tool.intro+'</p><p class="marker-lens" id="timing-practice-entry"><a class="theory-link" href="timing.html?example=timing-annual-roles#layered-timing-panel" target="_blank" rel="noopener">Open a practice reading</a> or <a class="theory-link" href="timing.html?example=timing-personal-march-18#layered-timing-panel" target="_blank" rel="noopener">compare two dates with a sample chart</a>. Both open in a new tab. No birth details needed.</p>');
    const compare='<button type="submit">Compare timing layers</button>';
    if(!html.includes(compare))throw Error('Timing compare control marker changed');
-   html=html.replace(compare,'<div class="timing-form-actions">'+compare+'<button type="button" id="timing-use-today">Use today\'s date</button></div>');
+   html=html.replace(compare,'<div class="timing-form-actions"><button type="button" id="timing-use-today">Use today\'s date</button>'+compare+'</div>');
    if(!html.includes(clock))throw Error('Timing observation clock marker changed');
    html=html.replace(clock,clock+'<label>Observation time zone <select name="observationZone"><option value="">Use the birth time zone</option></select><small>This changes the observation clock, not the birth chart.</small></label>');
   }

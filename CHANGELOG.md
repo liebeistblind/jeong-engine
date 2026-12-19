@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.255.0
+
+- Give Timing separate headings and settings for birth details and the date being read. After a valid birth calculation, an empty reading date starts at today in the observation time zone. Existing dates and worked examples are left alone.
+
 ## 0.254.0
 
 - Present the two Naming entry modes before the birth form. Make the active mode visible, keep entered birth details when switching, and give both paths explicit controls rather than changing the text of one hidden-away toggle.

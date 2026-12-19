@@ -381,10 +381,21 @@ try{
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   await ctx.addInitScript(()=>{Date.now=()=>Date.UTC(2027,0,1,1);});
    const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
-   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
-   await p.locator('#chart-form button[type=submit]').click();
+   const chart=p.locator('#chart-form'),chartDialog=chart.locator('#chart-settings'),chartTrigger=chart.locator('.chart-settings-open');
    const f=p.locator('#layered-timing-form'),date=f.locator('[name=date]'),time=f.locator('[name=time]');
+   await f.locator('[name=observationZone]').selectOption('America/New_York');
+   assert.equal(await chart.locator('[name=dayRule]').isVisible(),false);
+   await chartTrigger.click();
+   const boundary=chartDialog.locator('[name=dayRule]');await boundary.selectOption('midnight');
+   await p.keyboard.press('Escape');assert.equal(await boundary.inputValue(),'');
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await chart.locator('button[type=submit]').click();
+   assert.equal(await date.inputValue(),'2026-12-31');
+   await date.fill('2024-05-20');
+   await chart.locator('button[type=submit]').click();
+   assert.equal(await date.inputValue(),'2024-05-20');
    const submit=f.locator('button[type=submit]'),trigger=f.locator('.timing-settings-open');
    const dialog=f.locator('#timing-observation-settings'),direction=dialog.locator('[name=direction]'),order=dialog.locator('[name=order]');
    const fold=dialog.locator('[name=fold]'),apply=dialog.locator('.chart-settings-apply');
