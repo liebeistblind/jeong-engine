@@ -2416,6 +2416,15 @@ try{
      assert.match(await only.innerText(),{en:/Same period, different supporting positions/u,ko:/같은 운에서.*자리는 다릅니다/u,ja:/同じ運の中で根拠の位置が異なります/u}[lang]);
      assert.equal(await details.locator('[data-conditional-shared-period=seun]').getAttribute('data-elapsed-ms'),'18000000');
      assert.equal(await details.locator('[data-conditional-shared-period=ilun]').getAttribute('data-elapsed-ms'),'10800000');
+     const year=details.locator('[data-conditional-shared-period=seun]');
+     await year.locator('summary').click();
+     const profile=year.locator('[data-conditional-period-position-profile]');
+     assert.equal(await profile.getAttribute('data-elapsed-ms'),'18000000');
+     const eul=profile.locator('[data-conditional-period-position=Eul]'),byeong=profile.locator('[data-conditional-period-position=Byeong]');
+     assert.equal(await eul.getAttribute('data-slots'),'visible');
+     assert.equal(await byeong.getAttribute('data-slots'),'principal');
+     assert.equal(await eul.innerText(),{en:'visible stem',ko:'천간',ja:'天干'}[lang]);
+     assert.equal(await byeong.innerText(),{en:'principal hidden stem',ko:'지장간 본기',ja:'蔵干の本気'}[lang]);
     }else{
      assert.equal(await only.count(),0);
     }

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.315.0
+
+- Let readers open each common Timing period to see the checked stem positions for each possible Day Stem and the time those positions applied.
+
 ## 0.314.0
 
 - Add a fixed three-language Timing example for a common Seun with different supporting positions and an overlapping Ilun.

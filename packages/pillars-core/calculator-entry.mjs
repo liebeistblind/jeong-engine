@@ -3455,7 +3455,19 @@ function renderConditionalOriginAgreement(factor){
   if(!origins?.periods?.shared.length||origins.state==='sharedSlot')continue;
   const group=periodOnly.get(origins.state)??{elapsed:0,levels:new Map()};
   group.elapsed+=interval.elapsedMs;
-  for(const level of origins.periods.shared)group.levels.set(level,(group.levels.get(level)??0)+interval.elapsedMs);
+  for(const level of origins.periods.shared){
+   const source=group.levels.get(level)??{elapsed:0,profiles:new Map()};
+   source.elapsed+=interval.elapsedMs;
+   const rows=interval.byStem.map(({dayStem,evidence})=>({
+    dayStem,
+    slots:['visible','principal'].filter(slot=>evidence.some(item=>item.origins.some(o=>o.level===level&&o.slot===slot))),
+   }));
+   const key=JSON.stringify(rows);
+   const profile=source.profiles.get(key)??{rows,elapsed:0};
+   profile.elapsed+=interval.elapsedMs;
+   source.profiles.set(key,profile);
+   group.levels.set(level,source);
+  }
   periodOnly.set(origins.state,group);
  }
  for(const [state,{elapsed,levels}] of periodOnly){
@@ -3473,8 +3485,31 @@ function renderConditionalOriginAgreement(factor){
    '같은 시간에 여러 운이 해당될 수 있어 각 시간을 더하지 않습니다.',
    '同じ時間帯に複数の運が該当するため、時間は合計しません。','marker-lens'));
   const sources=node('ul');
-  for(const [level,ms] of levels){
-   const item=dateWindowText('li',l=>nativeTimingLevel[l][level]+(l==='ja'?'：':': ')+dateElapsedCaption(ms,l));
+  for(const [level,{elapsed:ms,profiles}] of levels){
+   const item=node('li');
+   const evidence=node('details',null,'tg-trace');
+   evidence.append(dateWindowText('summary',l=>nativeTimingLevel[l][level]+(l==='ja'?'：':': ')+dateElapsedCaption(ms,l)));
+   evidence.append(dateResultText('p','These are the checked supporting positions for each possible Day Stem.',
+    '일간 후보마다 확인된 근거의 자리만 보여 줍니다.',
+    '日干候補ごとに、根拠が確認できた位置だけを示します。','marker-lens'));
+   const details=node('ul');
+   for(const {rows,elapsed} of profiles.values()){
+    const pattern=node('li');pattern.dataset.conditionalPeriodPositionProfile='';pattern.dataset.elapsedMs=String(elapsed);
+    pattern.append(dateWindowText('p',l=>dateElapsedCaption(elapsed,l)));
+    const values=node('dl',null,'birth-date-pair');
+    for(const {dayStem,slots} of rows){
+     const heading=dateWindowText('dt',l=>contextDecadeSign(dayStem,'stem',l));
+     const value=dateWindowText('dd',l=>{
+      const label={en:{visible:'visible stem',principal:'principal hidden stem'},ko:{visible:'천간',principal:'지장간 본기'},
+       ja:{visible:'天干',principal:'蔵干の本気'}}[l];
+      return slots.map(slot=>label[slot]).join(l==='ja'?'・':', ');
+     });
+     value.dataset.conditionalPeriodPosition=dayStem;value.dataset.slots=slots.join(',');
+     values.append(heading,value);
+    }
+    pattern.append(values);details.append(pattern);
+   }
+   evidence.append(details);item.append(evidence);
    item.dataset.conditionalSharedPeriod=level;item.dataset.conditionalPeriodGroup=state;item.dataset.elapsedMs=String(ms);
    sources.append(item);
   }
