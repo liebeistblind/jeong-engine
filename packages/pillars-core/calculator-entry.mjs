@@ -9773,6 +9773,32 @@ function showPairedOccupiedDays(view,zone){
 
 const dateBranchCorrectionNote=()=>dateResultText('p','Possible birth branches use the entered longitude. Only candidates consistent with the confirmed birth signs can be compared here.','출생지 경도를 반영한 지지 후보입니다. 원국에서 이미 확인한 간지와 어긋나지 않을 때만 비교합니다.','出生地の経度を反映した地支の候補です。命式で確認済みの干支と矛盾しない場合に限って比較します。','marker-lens');
 
+const pairedDateLayerCopy={
+ en:{stem:'Stem',branch:'Branch',unknown:'Not available',birthMissing:'The birth sign at this position is unconfirmed.',
+  first:'First date',second:'Second date',outside:'outside the supported solar-term range.',
+  unchecked:'period not available.',anchor:'birth sign unconfirmed.',empty:'no matching rule in the checked signs.',
+  checked:(n,o)=>'checked '+n+' against '+o+'.',
+  noMatch:'No matching rule on either of the two checked dates.',
+  changed:(f,s)=>'Same rule, with a different sign at each date ('+f+' / '+s+').'},
+ ko:{stem:'천간',branch:'지지',unknown:'확인할 수 없음',birthMissing:'원국에서 이 자리의 글자를 확인하지 못했습니다.',
+  first:'첫 날짜',second:'둘째 날짜',outside:'지원하는 절기 계산 범위를 벗어납니다.',
+  unchecked:'이 운을 확인할 수 없습니다.',anchor:'원국의 글자를 확인하지 못했습니다.',empty:'확인한 글자에서 성립하는 관계가 없습니다.',
+  checked:(n,o)=>'대조한 글자: 원국 '+n+' / 해당 날짜 '+o+'.',
+  noMatch:'확인한 두 날짜 모두 성립하는 관계가 없습니다.',
+  changed:(f,s)=>'규칙은 같지만 날짜별로 성립하는 글자가 다릅니다 ('+f+' / '+s+').'},
+ ja:{stem:'天干',branch:'地支',unknown:'確認できません',birthMissing:'命式のこの位置の文字は未確認です。',
+  first:'一つ目の日付',second:'二つ目の日付',outside:'節気を計算できる範囲外です。',
+  unchecked:'この運を確認できません。',anchor:'命式の文字は未確認です。',empty:'確認した文字に該当する関係はありません。',
+  checked:(n,o)=>'命式の'+n+'と日付の'+o+'を照合しました。',
+  noMatch:'確認した両日とも該当する関係はありません。',
+  changed:(f,s)=>'規則は同じですが、日付ごとに該当する文字が異なります（'+f+'／'+s+'）。'},
+};
+const pairedDateRuleName=(rule,l)=>l==='en'?rule.label:contextualPairNames[rule.id]?.[l==='ko'?0:1]??rule.label;
+function pairedDateRuleLink(rule){
+ const link=dateWindowText('a',l=>pairedDateRuleName(rule,l),'theory-link');
+ link.href='natal-interactions.html#'+rule.id;return link;
+}
+
 function showDateBranchTransitions(rows,position){
  if(!rows?.length)return null;
  const day=position==='day';
@@ -10384,29 +10410,33 @@ function showPairedDateRules(review){
    }
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
-    card.append(node('h4',timingLabels[level]+': '+(view.firstPillar??'Not available')+' / '+(view.secondPillar??'Not available')));
+    card.append(dateWindowText('h4',l=>{
+     const p=value=>value?dateResultPillar(value,l):pairedDateLayerCopy[l].unknown;
+     return nativeTimingLevel[l][level]+(l==='ja'?'：':': ')+p(view.firstPillar)+' / '+p(view.secondPillar);
+    }));
     for(const axis of ['stem','branch']){
      const trace=view[axis],group=node('div');group.dataset.pairedDateAxis=axis;group.dataset.coverage=trace.status;
-     group.append(node('h5',positionName(axis)));
+     group.append(dateWindowText('h5',l=>pairedDateLayerCopy[l][axis]));
      if(trace.status==='period-not-available'){
-      for(const [key,caption] of [['first','First date'],['second','Second date']]){
+      for(const key of ['first','second']){
        const evidence=trace[key],date=pair[key];
-       const reason=!evidence?(date.reason==='solar-cycle-range'?'outside the supported solar-term range.':'period not available.'):
-        !evidence.natal?'birth sign not confirmed.':evidence.matches.length?
-         'checked '+evidence.natal+' with '+evidence.observed+'.':'no supported match in the checked signs.';
-       const line=node('p',caption+': '+reason,'marker-lens');line.dataset.datePairObservation=key;
+       const line=dateWindowText('p',l=>{
+        const copy=pairedDateLayerCopy[l],sign=x=>branchOverlapGlyph(x,l,axis==='branch');
+        const reason=!evidence?(date.reason==='solar-cycle-range'?copy.outside:copy.unchecked):
+         !evidence.natal?copy.anchor:evidence.matches.length?copy.checked(sign(evidence.natal),sign(evidence.observed)):copy.empty;
+        return copy[key]+(l==='ja'?'：':': ')+reason;
+       },'marker-lens');line.dataset.datePairObservation=key;
        group.append(line);
        if(evidence?.matches.length){
         const list=node('ul');
         for(const row of evidence.matches){
-         const item=node('li'),cite=node('a',row.label,'theory-link');
-         cite.href='natal-interactions.html#'+row.id;item.append(cite);list.append(item);
+         const item=node('li');item.append(pairedDateRuleLink(row));list.append(item);
         }
         group.append(list);
        }
       }
      }else if(trace.status==='unconfirmed-birth-sign'){
-      group.append(node('p','Birth sign not confirmed for this position.','marker-lens'));
+      group.append(dateWindowText('p',l=>pairedDateLayerCopy[l].birthMissing,'marker-lens'));
      }else{
       const buckets=[['shared','Same sign pair on both dates'],['firstOnly','Evidence on the first date'],['secondOnly','Evidence on the second date']];
       const list=node('ul');
@@ -10419,14 +10449,19 @@ function showPairedDateRules(review){
         const sign=s=>branchOverlapGlyph(s,l,axis==='branch');
         return label+': '+sign(row.natal)+' / '+sign(row.observed)+' · ';
        }));
-       const cite=node('a',row.label,'theory-link');cite.href='natal-interactions.html#'+row.id;item.append(cite);list.append(item);
+       item.append(pairedDateRuleLink(row));list.append(item);
       }
       for(const row of trace.sameRuleDifferentSign){
-       const item=node('li',row.label+': same rule, different period sign ('+row.first+' / '+row.second+').');
+       const item=node('li');
+       const change=dateWindowText('span',l=>{
+        const sign=s=>branchOverlapGlyph(s,l,axis==='branch');
+        return pairedDateLayerCopy[l].changed(sign(row.first),sign(row.second));
+       });
+       item.append(pairedDateRuleLink(row),' · ',change);
        item.dataset.datePairRelation='same-rule-different-sign';list.append(item);
       }
       if(list.childElementCount)group.append(list);
-      else group.append(node('p','No supported match at either checked observation.','marker-lens'));
+      else group.append(dateWindowText('p',l=>pairedDateLayerCopy[l].noMatch,'marker-lens'));
      }
      card.append(group);
     }

@@ -2181,6 +2181,9 @@ try{
    await pair.locator('[name=pairDateFirst]').selectOption('2024-07-05');
    await pair.locator('[name=pairDateSecond]').selectOption('2024-07-09');
    await pair.locator('button[type=submit]').click();
+   const hour=pair.locator('[data-paired-date-period=ilun] [data-paired-date-axis=branch]');
+   const missing={en:/birth sign at this position is unconfirmed/u,ko:/원국에서 이 자리의 글자/u,ja:/命式のこの位置の文字は未確認/u}[lang];
+   await hour.filter({hasText:missing}).waitFor();
    const proof=pair.locator('[data-possible-date-hour-branches]');
    await proof.locator(':scope > summary').click();
    const fixed=proof.locator('[data-date-branch-transitions=hour]');
@@ -2192,6 +2195,31 @@ try{
   }finally{await c.close();}
  }
  console.log('The date lesson link populates an unknown birth hour and reproduces differing rules and no match, in all three languages.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();
+   await p.goto(base+'/date-selection.html?example=date-selection-rule-across-signs');await settled(p,lang);
+   const f=p.locator('#date-review-form'), pair=p.locator('#paired-date-rules');
+   await p.locator('#chart-form button[type=submit]').click();
+   await f.locator('[name=start]').fill('2024-03-09');await f.locator('[name=end]').fill('2024-03-17');
+   await f.locator('button[type=submit]').click();
+   if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
+   await pair.locator('[name=pairDateFirst]').selectOption('2024-03-09');
+   await pair.locator('[name=pairDateSecond]').selectOption('2024-03-17');
+   await pair.locator('button[type=submit]').click();
+   const ilun=pair.locator('[data-paired-date-period=ilun]');
+   await ilun.waitFor();
+   assert.match(await ilun.locator('h4').innerText(),{en:/^Ilun:/u,ko:/^일운: [가-힣]/u,ja:/^日運：壬申 \/ 庚辰$/u}[lang]);
+   const diff=ilun.locator('[data-date-pair-relation=same-rule-different-sign]').filter({has:p.locator('a[href$="#half-combination"]')});
+   const reading={en:/Half combination.*different sign at each date.*Sin \/ Jin/u,ko:/반합.*날짜별.*신 \/ 진/u,ja:/半合.*日付ごと.*申／辰/u}[lang];
+   await diff.filter({hasText:reading}).waitFor();
+  }finally{await c.close();}
+ }
+ console.log('Date layer headings and same-rule/different-sign comparisons use the selected language and a matching reference link.');
+
 
  console.log('Timing uses one feasible birth clock on both dates and shows the discrete possibilities −6, −3, −2, −1 without inventing a score.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
