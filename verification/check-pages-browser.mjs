@@ -2098,6 +2098,8 @@ try{
    assert.equal(await possibilities.count(),0,'Do not mix uncorrected positions into the longitude-corrected evidence');
    assert.match(await basis.textContent(),{en:/separately from the uncorrected checks/u,ko:/위의 보정 전 확인 결과/u,ja:/補正前の結果とは別に/u}[lang]);
    await p.goto(base+'/ilun.html#withheld-location-outcomes');await settled(p,lang);
+   const lesson=p.locator('#ilun-fixed-branch-example');
+   assert.match(await lesson.innerText(),{en:/Keep Chuk fixed.*Six Clash.*without Six Clash/u,ko:/원국 글자 후보를 축.*미와는 충.*술과는 삼형/u,ja:/丑に固定.*未とは六冲.*戌とは三刑/u}[lang]);
    await p.locator('#withheld-location-outcomes a[href*="timing-withheld-positions"]').click();
    await settled(p,lang);
    await p.locator('#worked-timing-example').waitFor({state:'attached'});
