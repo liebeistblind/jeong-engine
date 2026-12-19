@@ -51,6 +51,18 @@ const assertLanguage=async(p,lang,route)=>{
  assert.deepEqual(result.reads,[],route+' duplicate or mixed worked example');
  assert.ok(result.overflow<=1,route+' layout overflow '+result.overflow+' at '+(await p.evaluate(()=>innerWidth))+'px in '+lang);
 };
+
+async function revealKoreanAuditDetails(root){
+ for(let depth=0;depth<3;depth++){
+  await root.locator('details').evaluateAll(nodes=>nodes.filter(e=>e.checkVisibility({visibilityProperty:true})).forEach(e=>{e.open=true;}));
+  await root.page().evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ }
+}
+async function assertKoreanResultWords(root,rejected,expected){
+ const text=await root.innerText();
+ assert.doesNotMatch(text,rejected);
+ assert.match(text,expected);
+}
 const settled=async(p,l)=>{
  await p.locator('#site-locale').waitFor({state:'visible'});
  await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
@@ -475,6 +487,39 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing: verified observation settings, draft restore, skipped time and repeated time in three languages.');
+ // Generated strings often have no lang attribute. Inspect the actual content
+ // of disclosures, not just the locale picker and marked static sections.
+ for(const width of [320,1280]){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(()=>localStorage.setItem('jeong.site.locale','ko'));
+   const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,'ko');
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#layered-timing-form'),results=p.locator('#layered-timing-results');
+   await f.locator('[name=date]').fill('2027-02-07');await f.locator('[name=time]').fill('21:00');await f.locator('button[type=submit]').click();
+   const compare=results.locator('#personal-timing-comparison');
+   await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2027-02-08');await compare.locator('button[type=submit]').click();
+   await revealKoreanAuditDetails(results);
+   await assertKoreanResultWords(results,/Year branch|Month branch|No supported match|Rule evidence shown|No matching Ten God|Enter a time for both observations|Seun and Ilun|No such group with the checked period signs/u,/두 관측 시각을 모두 입력/u);
+   const rel=await ctx.newPage();await rel.goto(base+'/relationship.html?example=relationship-short-question');await settled(rel,'ko');
+   await rel.locator('#relationship-form button[type=submit]').click();
+   const relationship=rel.locator('#relationship-results');
+   await revealKoreanAuditDetails(relationship);
+   const panel=rel.locator('#relationship-timing-context');
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   await panel.locator('form button[type=submit]').first().click();
+   const later=panel.locator('[data-relationship-observation-delta]');
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('form button[type=submit]').click();
+   await revealKoreanAuditDetails(panel);
+   await assertKoreanResultWords(panel,/Exact sign and rule in|When did the exact pair recur|Both charts|No exact repeat in the checked periods|First observation: Different Five-Phase/u,/같은 글자와 같은 규칙/u);
+   await assertKoreanResultWords(relationship,/Stems Gap|Branches O|Year Sul and Day O|Year Sul and Hour Sa/u,/갑 \/ 경: 천간충/u);
+  }finally{await ctx.close();}
+ }
+ console.log('Korean result disclosures: verify Timing cutoffs and relationship repeats in the displayed language.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
@@ -1017,6 +1062,9 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Date-pair simulator: active results stay in place during edits and distinguish the same rule on different signs.');
+
+
+
  for (const width of [320,1280]) for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:880}});
   try{

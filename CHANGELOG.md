@@ -7,6 +7,8 @@
 
 ## 0.262.0
 
+- Localize worked examples and expanded calendar, timing, relationship, and naming controls and evidence. Add a rendered Korean audit for the full route inventory and linked examples, including untagged text and accessible names.
+
 - Start ordinary date selection and the sample chart from today in the candidate time zone. Keep the initial range within the current month and preserve manually chosen dates and fixed teaching cases.
 - Localize expanded candidate signs, unavailable-clock warnings, and repeated start/end alternatives.
 
