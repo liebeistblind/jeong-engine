@@ -6879,15 +6879,9 @@ function showJointRelationshipRoleChange(view){
   const comparison=view[side],group=node('section');group.dataset.jointRoleDate=side;
   group.append(node('h5',label+': '+pairLabels[comparison.status]));
   const list=node('ul');
-  for(const [person,title] of [['a','Chart A'],['b','Chart B']]){
-   const source=comparison[person],line=node('li',title+': ');line.dataset.jointRolePerson=person;
-   if(!source.role)line.append('Role withheld.');
-   else{
-    const text=source.role.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
-    const theory=node('a',text,'theory-link');theory.href='ten-gods.html#'+source.role;
-    line.append(source.anchor+' reads '+source.stem+' as ',theory,'.');
-   }
-   list.append(line);
+  for(const person of ['a','b']){
+   const line=node('li');line.dataset.jointRolePerson=person;
+   appendRelationshipObservationRole(line,person,comparison[person]);list.append(line);
   }
   group.append(list);panel.append(group);
  }
@@ -7827,11 +7821,14 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
      line.dataset.relationshipObservationPerson=key;line.dataset.match=trace.status;card.append(line);
     const role=result.cueRoleTiming?.[level]?.[key];
     if(role?.status==='same-ten-god'&&trace.status!=='same-sign-and-rule'){
-     const name=role.observedRole.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
-     const link=node('a',name,'theory-link');link.href='ten-gods.html#'+role.observedRole;
-     const note=node('p',person+': same Ten God (','marker-lens');note.dataset.relationshipRoleComparison=key;
-     note.append(link,', '+(role.slot==='visible'?'visible stem':'principal hidden stem')+
-      '), even though this period does not repeat the other chart’s sign and selected rule.');
+     const note=node('p',null,'marker-lens');note.dataset.relationshipRoleComparison=key;
+     note.append(dateWindowText('span',l=>({en:person+': same Ten God (',ko:key.toUpperCase()+' 명식: 십성은 같습니다 (',ja:'命式'+key.toUpperCase()+'：通変星は同じです（'})[l]),
+      relationshipObservationRoleLink(role.observedRole),
+      dateWindowText('span',l=>({
+       en:', '+(role.slot==='visible'?'visible stem':'principal hidden stem')+'), even though this period does not repeat the other chart’s sign and selected rule.',
+       ko:' · '+(role.slot==='visible'?'천간':'지장간의 본기')+'). 다만 이 운에서는 상대 명식의 글자와 선택한 규칙이 함께 되풀이되지는 않습니다.',
+       ja:'・'+(role.slot==='visible'?'天干':'蔵干の本気')+'）。ただし、この運では相手の命式の字と選んだ規則の両方が再現されるわけではありません。'
+      })[l]));
      card.append(note);
     }
     }
@@ -7847,6 +7844,22 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  return scope;
 }
 
+function relationshipObservationRoleLink(id){
+ const label=id.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+ const cite=dateWindowText('a',l=>longSolarRoleName({id,label},l),'theory-link');cite.href='ten-gods.html#'+id;return cite;
+}
+function appendRelationshipObservationRole(line,key,role){
+ const chart=key.toUpperCase();
+ const label=dateWindowText('span',l=>({en:'Chart '+chart+': ',ko:chart+' 명식: ',ja:'命式'+chart+'：'})[l]);
+ line.append(label);
+ if(!role.role){
+  line.append(dateWindowText('span',l=>({en:'Role withheld.',ko:'십성을 확인하지 못했습니다.',ja:'通変星は確定できません。'})[l]));return;
+ }
+ line.append(dateWindowText('span',l=>{
+  const from=longSolarStemLabel(role.anchor,l),to=longSolarStemLabel(role.stem,l);
+  return l==='en'?from+' reads '+to+' as ':l==='ko'?from+' 일간에서 '+to+'의 십성은 ':from+'の日干から見た'+to+'の通変星は';
+ }),relationshipObservationRoleLink(role.role),dateWindowText('span',l=>({en:'.',ko:'입니다.',ja:'です。'})[l]));
+}
 function showRelationshipObservedRolesBetweenPeople(levels){
  if(!levels||!Object.keys(levels).length)return null;
  const details=node('details',null,'tg-trace');details.dataset.rolesBetweenPeople='';
@@ -7864,14 +7877,9 @@ function showRelationshipObservedRolesBetweenPeople(levels){
   section.append(node('h5',timingLabels[level]+': '+states[view.status]),
    node('p',view.slot==='visible'?'Visible stem check':'Principal hidden stem check','marker-lens'));
   const lines=node('ul');
-  for(const [key,label] of [['a','Chart A'],['b','Chart B']]){
-   const role=view[key],line=node('li',label+': ');line.dataset.observedRoleBetweenSide=key;
-   if(role.role){
-    const title=role.role.split('-').map(part=>part[0].toUpperCase()+part.slice(1)).join(' ');
-    const cite=node('a',title,'theory-link');cite.href='ten-gods.html#'+role.role;
-    line.append(role.anchor+' reads '+role.stem+' as ',cite,'.');
-   }else line.append('Role withheld.');
-   lines.append(line);
+  for(const key of ['a','b']){
+   const line=node('li');line.dataset.observedRoleBetweenSide=key;
+   appendRelationshipObservationRole(line,key,view[key]);lines.append(line);
   }
   section.append(lines);details.append(section);
  }

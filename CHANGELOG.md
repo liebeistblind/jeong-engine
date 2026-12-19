@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.249.0
+
+- Keep Ten God explanations and both charts’ stem readings in the selected language in the relationship timing checks, including when the role stays the same but the sign match does not. Give the expanded role evidence the full result width and stack the period cards on small screens.
+
 ## 0.248.0
 
 - Keep Date Selection settings in one column on narrow tablets and phones, and constrain long time-zone names to their field so the dialog does not clip controls or help.

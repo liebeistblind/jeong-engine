@@ -1020,6 +1020,20 @@ try{
    assert.ok(await section.evaluate(e=>e.getBoundingClientRect().width>=e.parentElement.getBoundingClientRect().width-1));
    assert.deepEqual(await brief(a),[['alternate','In','ilun',lang]]);
    assert.deepEqual(await brief(b),[['exact','O','daeun wolun',lang]]);
+   const sameRole=panel.locator('[data-relationship-role-comparison=a]').filter({has:p.locator('a[href$="#indirect-wealth"]')}).first();
+   assert.match(await sameRole.innerText(),lang==='ko'?/십성은 같습니다/u:lang==='ja'?/通変星は同じです/u:/same Ten God/u);
+   assert.equal(await sameRole.locator('a').getAttribute('lang'),lang);
+   const roles=panel.locator('[data-roles-between-people]');await roles.locator(':scope > summary').click();
+   assert.ok(await roles.evaluate(e=>e.getBoundingClientRect().width>=e.parentElement.getBoundingClientRect().width-1));
+   assert.ok(await roles.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   if(width<=520){
+    const firstLayer=panel.locator('[data-relationship-observation-layer]').first();
+    assert.ok(await firstLayer.evaluate(e=>e.getBoundingClientRect().width>=e.parentElement.getBoundingClientRect().width-1));
+   }
+   const aRole=roles.locator('[data-observed-role-between-side=a]').first();
+   assert.match(await aRole.innerText(),lang==='ko'?/갑 일간에서 무의 십성은 편재/u:lang==='ja'?/甲の日干から見た戊の通変星は偏財/u:/Gap reads Mu as Indirect Wealth/u);
+   assert.match(await aRole.locator('a').getAttribute('href'),/#indirect-wealth$/u);
+   if(process.env.JEONG_OBSERVED_ROLES_PROOF&&lang==='ja'){await aRole.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_OBSERVED_ROLES_PROOF+'-'+width+'.png'});}
    await da.selectOption('');await submit.click();
    assert.deepEqual(await brief(a),[['alternate','In','ilun',lang]]);
    const omission=a.locator('[data-relationship-observation-coverage=notRequested i]');

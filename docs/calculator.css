@@ -518,3 +518,11 @@ html[lang=ja] .calendar-current-hanja{display:none}
 #relationship-reading :lang(ko):is(h2,h3,h4,h5,p,summary,li,a,span){
  word-break:keep-all;overflow-wrap:anywhere
 }
+
+#relationship-timing-context :is([data-roles-between-people],[data-joint-relationship-role-change]){
+ grid-column:1/-1;min-inline-size:0;align-self:start;overflow-wrap:break-word
+}
+
+@media(max-width:520px){
+ #relationship-timing-context [data-relationship-observation-utc]{grid-template-columns:minmax(0,1fr)}
+}
