@@ -3102,7 +3102,9 @@ function renderQuestionFactorCoexistence(report){
  };
  const focus=picker('Focus factor',Object.values(lens.leads)),check=picker('Point to check',Object.values(lens.checks));
  const results=node('div');results.setAttribute('aria-live','polite');
- panel.append(controls,results);
+ const practice=resultNative('a',{en:'Try this with a worked example',ko:'예제로 두 요인 비교하기',ja:'例で二つの要素を比べる'},'theory-link');
+ practice.href='wolun.html#focus-check-change-spans';
+ panel.append(controls,results,practice);
  const duration=(ms)=>{
   const total=Math.floor(ms/60000),hours=Math.floor(total/60),minutes=total%60;
   return total?((hours?hours+'h ':'')+(minutes?minutes+'m':'')).trim():'less than 1 minute';
