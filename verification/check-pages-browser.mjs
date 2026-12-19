@@ -1977,6 +1977,14 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
        assert.ok(order.every((row,i)=>!i||row.x>order[i-1].x),route+' natal positions must be read from the right');
       }
       if(route==='index.html'){
+       const rationale=p.locator('a[href*="github.com/liebeistblind/jeong-engine#why-"]');
+       const rationaleURL=new URL(await rationale.getAttribute('href'));
+       assert.equal(rationaleURL.origin+rationaleURL.pathname,'https://github.com/liebeistblind/jeong-engine');
+       const readme=await readFile(join(docs,'..','README.md'),'utf8');
+       const purposeHeading=readme.split(/\r?\n/u).find(line=>/^### Why I started /u.test(line));
+       assert.ok(purposeHeading);
+       assert.equal(rationaleURL.hash,'#'+purposeHeading.slice(4).toLowerCase().replace(/ /gu,'-'),'The rationale link must lead to the current README heading');
+       assert.match(readme,/<a name="why-this-project-must-continue"><\/a>/u,'Previously published rationale links must remain valid');
        const palette=await p.locator('.plate ol [data-position]').evaluateAll(cells=>cells.map(e=>{
         const style=getComputedStyle(e);return {pillar:e.dataset.position,background:style.backgroundColor,color:style.color};
        }));

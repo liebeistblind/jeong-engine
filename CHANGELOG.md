@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.267.0
+
+- Link the home page directly to the project’s origin story and retain the old README anchor for existing links.
+
 ## 0.266.0
 
 - Highlight the Day Pillar in the home chart without changing the right-to-left pillar order.

@@ -37,6 +37,8 @@ K-pop and K-dramas have made parts of Korean culture familiar internationally. S
 
 The site writes its own English explanations and uses the original terminology where it helps readers connect to Korean material. The [history](https://liebeistblind.github.io/jeong-engine/history.html) explains what these East Asian calendar methods have in common and how they differ from familiar Western astrological methods. The [reading room](https://liebeistblind.github.io/jeong-engine/library.html) offers longer explanations and sources for readers who want to go further.
 
+<a name="why-this-project-must-continue"></a>
+
 ### Why I started Jeong Engine
 
 I started Jeong Engine after losing my job to AI. The same technology made it possible for me to take on work I could not have done alone: comparing sources, building the software, and writing explanations that a reader can follow without already knowing Korean. That experience left me with a question: as AI changes what we make and how we find things out, what knowledge will still be there for the next person to find?
