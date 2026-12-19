@@ -793,6 +793,9 @@ try{
   try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birthOptions=p.locator('#date-birth-options');assert.equal(await birthOptions.evaluate(e=>e.open),false);
+   const formOrder=await p.locator('#date-review-form').evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('#date-birth-options'))&Node.DOCUMENT_POSITION_FOLLOWING));
+   assert.ok(formOrder);await birthOptions.locator(':scope > summary').click();
    await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
    await p.locator('#chart-form button[type=submit]').click();
    const form=p.locator('#date-review-form');

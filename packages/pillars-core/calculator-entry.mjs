@@ -11094,6 +11094,8 @@ if(toolView==='date-selection'){
   if(dailyCalendarContext?.chartInput)clearDateReview();
   describeDateChartMode();
  });
+ const dateBirthOptions=get('date-birth-options');
+ if(dateBirthOptions&&get('birth-date').value)dateBirthOptions.open=true;
  const clear=get('clear-date-birth');
  clear.disabled=false;
  clear.addEventListener('click',()=>{

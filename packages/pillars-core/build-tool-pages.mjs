@@ -98,6 +98,15 @@ export async function buildToolPages(docs,{write=true}={}){
    html=html.replace(panel,'<p id="date-chart-mode" class="marker-lens" role="status">Schedule only. Add a birth chart to use Saju.</p>\n'+panel);
    const practice='<a href="date-selection.html?example=date-selection-natal-cues#date-review-panel" target="_blank" rel="noopener">Try a sample date review</a> (opens in a new tab).';
    html=html.replace('</button><p class="privacy">','</button><button type="button" id="clear-date-birth" disabled>Clear birth chart</button><p class="privacy">').replace(help,'<p>'+practice+' <a href="date-review-guide.html#natal-comparison">Read the worked example</a>.</p>');
+   // Date review works on its own; put the optional birth input after its controls.
+   const aside=/<aside class="calc-panel">(<form id="chart-form"[^]*?<\/form>)<\/aside>/;
+   const status=/<p id="calc-status"[^>]*>[^<]*<\/p>/;
+   const optional=html.match(aside)?.[1],message=html.match(status)?.[0],anchor='<div id="date-review-results">';
+   if(!optional||!message||!html.includes(anchor))throw Error('Date review layout markers changed');
+   const birth=optional.replace('<h2 class="tool-setup-heading">Birth chart (optional)</h2>','').replace('</form>',message+'</form>');
+   html=html.replace(aside,'').replace(status,'').replace(anchor,
+    '<details id="date-birth-options" class="date-form-options"><summary>Birth chart (optional)</summary><div class="calc-panel">'+birth+'</div></details>'+anchor);
+
   }
   pages[tool.name]=html;
   if(write)await writeFile(new URL(tool.name+'.html',docs),html);

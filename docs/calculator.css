@@ -608,3 +608,11 @@ html[lang=ja] .calendar-current-hanja{display:none}
 @media(min-width:680px){.relationship-compare-controls{grid-template-columns:minmax(12rem,29rem) auto;justify-content:start}}
 .relationship-inputs .calc-panel .birth-core-fields .birth-time-input{row-gap:.25rem}
 [data-tool-view="relationship"] .calc-intro p:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+
+[data-tool-view="date-selection"] .result-head:empty,[data-tool-view="date-selection"] .result-head:not(:has(#calc-status)){display:none}
+#date-birth-options{margin:.75rem 0;max-inline-size:52rem}
+#date-birth-options>summary{padding:.25rem 0;min-block-size:2.2rem}
+#date-birth-options>summary:focus-visible{outline:2px solid var(--moss);outline-offset:3px}
+#date-birth-options>.calc-panel{margin-block-start:.55rem}
+#date-birth-options #calc-status{font-size:.84rem;color:inherit}
+#date-birth-options #calc-status:empty{display:none}

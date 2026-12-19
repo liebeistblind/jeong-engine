@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.253.0
+
+- Start date selection with the actual dates, time and schedule constraints. Optional birth details are available separately below the date controls and are never required for a schedule-only review.
+
 ## 0.252.0
 
 - Put the two relationship birth inputs in matching cards before the results, with separate birth settings and one compare action for both charts. Use side-by-side cards on wide screens and stack complete cards on small screens.
