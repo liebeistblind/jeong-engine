@@ -5462,17 +5462,17 @@ function personalTimingDailySummary(change){
  const box=node('section',null,'hidden-card');
  box.dataset.personalTimingDaily='';
  const text=(tag,copy)=>dateWindowText(tag,l=>typeof copy[l]==='function'?copy[l]():copy[l]);
- box.append(text('h4',{en:'Daily matches on the two dates',ko:'두 날짜의 일운 비교',ja:'二つの日運を比較'}));
+ box.append(text('h4',{en:'Daily matches at the two observations',ko:'두 시점의 일운 비교',ja:'二つの時点の日運を比較'}));
  const {a,b,delta,shared,changedAtBoth}=change;
  if(delta===null){
   box.dataset.dailyComparison='partial';
   box.append(text('p',shared?{
-   en:'Of the same '+shared.checked+' confirmed checks: first date '+shared.matchedA+', later date '+shared.matchedB+'. A full comparison score is not available.',
-   ko:'두 날짜에서 공통으로 확인한 '+shared.checked+'곳 중 첫날 '+shared.matchedA+'곳, 나중 날짜 '+shared.matchedB+'곳이 일치합니다. 전체 점수는 확정할 수 없습니다.',
-   ja:'両日で確認できた'+shared.checked+'か所のうち、最初の日は'+shared.matchedA+'か所、後の日は'+shared.matchedB+'か所が該当します。全体の点数は出せません。',
+   en:'Of the same '+shared.checked+' confirmed checks: first observation '+shared.matchedA+', second observation '+shared.matchedB+'. The total number of matches is unknown without a birth time.',
+   ko:'두 시점에서 공통으로 확인한 '+shared.checked+'곳 중 첫 번째는 '+shared.matchedA+'곳, 두 번째는 '+shared.matchedB+'곳이 일치합니다. 출생 시각을 몰라 전체 일치 개수는 확정할 수 없습니다.',
+   ja:'二つの時点で確認できた'+shared.checked+'か所のうち、最初は'+shared.matchedA+'か所、二番目は'+shared.matchedB+'か所が該当します。出生時刻が不明なため、全体の該当数は確定できません。',
   }:{
    en:'There are no confirmed birth positions in common to compare.',
-   ko:'두 날짜에서 공통으로 확인할 수 있는 원국 자리가 없습니다.',
+   ko:'두 시점에서 공통으로 확인할 수 있는 원국 자리가 없습니다.',
    ja:'両日で共通に確認できる命式の箇所がありません。',
   }));
  }else{
@@ -5481,9 +5481,9 @@ function personalTimingDailySummary(change){
   const state=delta!==0?'different-counts':a.score===0?'no-checked-matches':differentPositions?'same-count-different-positions':changedAtBoth.length?'same-positions-different-evidence':'same-checked-evidence';
   box.dataset.dailyComparison=state;
   box.append(text('p',{
-   en:'First date: '+left+'. Later date: '+right+'. '+({
+   en:'First observation: '+left+'. Second observation: '+right+'. '+({
     'different-counts':'The number of matches changed, not a rating of either day.',
-    'no-checked-matches':'No checked positions matched on either date.',
+    'no-checked-matches':'No checked positions matched on either observation.',
     'same-count-different-positions':'The total stayed the same, but different positions matched.',
     'same-positions-different-evidence':'The same positions matched, but their signs or rules changed.',
     'same-checked-evidence':'The same positions matched under the same rules and signs.',
@@ -5516,12 +5516,12 @@ function personalTimingDailySummary(change){
    ja:'以下の値は、出生地の経度で時刻の候補を一つずつ補正して求めたものです。上の補正前の結果とは別に計算しています。',
   }));
   note.append(text('p',{
-   en:'Possible changes in matched positions (later minus first): '+values+'.',
-   ko:'일치 개수의 가능한 변화(나중 날짜 − 첫 날짜): '+values+'개.',
+   en:'Possible changes in matched positions (second minus first): '+values+'.',
+   ko:'일치 개수의 가능한 변화(두 번째 시점 − 첫 시점): '+values+'개.',
    ja:'一致数の変化としてあり得る値（後の観測 − 最初の観測）：'+values+'件。',
   }),text('p',{
-   en:'Each calculation uses the same possible birth time for both dates. No birth time was chosen, and these values are not probabilities or ratings.',
-   ko:'가능한 출생 시각 하나를 두 날짜에 똑같이 적용해 비교했습니다. 출생 시각을 추정한 것이 아니며, 이 값은 확률이나 좋고 나쁨을 뜻하지 않습니다.',
+   en:'Each calculation uses the same possible birth time for both observations. No birth time was chosen, and these values are not probabilities or ratings.',
+   ko:'가능한 출생 시각 하나를 두 시점에 똑같이 적용해 비교했습니다. 출생 시각을 추정한 것이 아니며, 이 값은 확률이나 좋고 나쁨을 뜻하지 않습니다.',
    ja:'出生時刻の候補ごとに、両日を同じ出生時刻で比べています。出生時刻を推定した結果ではなく、値は確率や良し悪しを表しません。',
   }));
   const guide=text('a',{en:'See a worked example',ko:'계산 예시 보기',ja:'計算例を見る'});
@@ -5542,10 +5542,10 @@ function personalTimingDailySummary(change){
   }));
   const axis={stem:{en:' stem',ko:' 천간',ja:'の天干'},branch:{en:' branch',ko:' 지지',ja:'の地支'}};
   const outcomes={
-   neither:{en:'neither date',ko:'두 날짜 모두 해당 없음',ja:'どちらも該当なし'},
-   'only-a':{en:'first date only',ko:'첫 날짜만 해당',ja:'最初の日だけ該当'},
-   'only-b':{en:'later date only',ko:'나중 날짜만 해당',ja:'後の日だけ該当'},
-   'at-both':{en:'both dates',ko:'두 날짜 모두 해당',ja:'両日とも該当'},
+   neither:{en:'neither observation',ko:'두 시점 모두 해당 없음',ja:'どちらも該当なし'},
+   'only-a':{en:'first observation only',ko:'첫 시점만 해당',ja:'最初の時点だけ該当'},
+   'only-b':{en:'second observation only',ko:'두 번째 시점만 해당',ja:'二番目の時点だけ該当'},
+   'at-both':{en:'both observations',ko:'두 시점 모두 해당',ja:'両時点で該当'},
   };
   const list=node('ul');
   for(const {position,axis:key,possible} of conditional){
@@ -5571,8 +5571,8 @@ function personalTimingDailySummary(change){
    const line=node('p',null,'marker-lens');
    const axis={stem:{en:' stem',ko:' 천간',ja:'の天干'},branch:{en:' branch',ko:' 지지',ja:'の地支'}}[sample.axis];
    line.append(dateWindowText('span',l=>({
-    en:side==='first'?'First date: ':'Later date: ',
-    ko:side==='first'?'첫날: ':'나중 날짜: ',
+    en:side==='first'?'First observation: ':'Second observation: ',
+    ko:side==='first'?'첫날: ':'두 번째: ',
     ja:side==='first'?'最初の日：':'後の日：',
    })[l]+chartPositionName(sample.position,l)+axis[l]+' · '+contextDecadeSign(ruleSet.natal,sample.axis,l)+' / '+contextDecadeSign(ruleSet.observed,sample.axis,l)+' · '));
    ruleSet.rules.forEach((rule,i)=>{
@@ -11718,6 +11718,7 @@ if(toolView==='timing'){
    fields.direction.value=example.direction;
    fields.order.disabled=example.direction==='skip';fields.order.value=example.order==null?'':String(example.order);
   }
+  const positionPractice=example.lesson==='withheld-location-outcomes';
   const unknownHour=example.lesson==='ilun-possible-totals';
   const unknownDaeun=example.lesson==='daeun-unknown-clock';
   const pairCutoff=example.lesson==='ilun-pair-cutoff';
@@ -11761,7 +11762,7 @@ if(toolView==='timing'){
   const lesson=resultNative('a',{en:paired?'Return to the two-date example':trio?'Return to the solar group example':clock?'Return to the clock-change example':
    unknownHour?'Return to the possible-count example':unknownDaeun?'Return to the possible-period example':
    dailyContext?'Return to the context comparison':pairCutoff?'Return to the Midnight pairing example':ipchun?'Return to the Ipchun outlook example':dailyEcho?'Return to the daily rule comparison':example.direction?'Return to the annual example':'Return to the daily example',ko:'운세 예시로 돌아가기',ja:'運の例に戻る'},'theory-link');
-  lesson.href=decadeEdge?'daeun.html#modeled-decade-edges':conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':conditionalDayBranch?'ilun.html#conditional-day-branch':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
+  lesson.href=positionPractice?'ilun.html#withheld-location-outcomes':decadeEdge?'daeun.html#modeled-decade-edges':conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':conditionalDayBranch?'ilun.html#conditional-day-branch':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
    unknownHour?'ilun.html#same-total-unknown-hour':unknownDaeun?'daeun.html#unknown-clock-observation':
    dailyContext?'ilun.html#structural-context-contrast':pairCutoff?'ilun.html#midnight-pair-cutoff':ipchun?'seun.html#ipchun-outlook':dailyEcho?'ilun.html#daily-exact-or-similar':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);

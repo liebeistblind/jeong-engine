@@ -2004,7 +2004,7 @@ try{
    assert.equal(await daily.getAttribute('data-daily-comparison'),'partial');
    const basis=daily.locator('[data-personal-timing-clock-differences]');
    assert.equal(await basis.getAttribute('data-personal-timing-clock-differences'),'-6,-3,-2,-1');
-   assert.match(await basis.textContent(),{en:/same possible birth time/u,ko:/두 날짜에 똑같이/u,ja:/同じ出生時刻/u}[lang]);
+   assert.match(await basis.textContent(),{en:/same possible birth time/u,ko:/두 시점에 똑같이/u,ja:/同じ出生時刻/u}[lang]);
    const possibilities=daily.locator('[data-personal-timing-conditional-positions]');
    await possibilities.locator(':scope > summary').click();
    assert.ok(await possibilities.locator('[data-conditional-daily-position=day-stem]').isVisible());
@@ -2031,6 +2031,27 @@ try{
    assert.equal(await basis.getAttribute('data-personal-timing-clock-differences'),'-3,-2,-1,0');
    assert.equal(await possibilities.count(),0,'Do not mix uncorrected positions into the longitude-corrected evidence');
    assert.match(await basis.textContent(),{en:/separately from the uncorrected checks/u,ko:/위의 보정 전 확인 결과/u,ja:/補正前の結果とは別に/u}[lang]);
+   await p.goto(base+'/ilun.html#withheld-location-outcomes');await settled(p,lang);
+   await p.locator('#withheld-location-outcomes a[href*="timing-withheld-positions"]').click();
+   await settled(p,lang);
+   assert.equal(await p.locator('#birth-date').inputValue(),'1996-03-20');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   assert.ok(await p.locator('#birth-time-unknown').isChecked());
+   assert.equal(await p.locator('#worked-timing-example a').getAttribute('href'),'ilun.html#withheld-location-outcomes');
+   await p.locator('#chart-form button[type=submit]').click();
+   assert.equal(await f.locator('[name=date]').inputValue(),'2024-02-01');
+   assert.equal(await f.locator('[name=time]').inputValue(),'12:00');
+   await f.locator('button[type=submit]').click();
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   assert.equal(await panel.locator('[name=comparisonDate]').inputValue(),'2024-02-04');
+   assert.equal(await panel.locator('[name=comparisonTime]').inputValue(),'12:00');
+   await panel.locator('form button[type=submit]').click();
+   await daily.waitFor();
+   await possibilities.locator(':scope > summary').click();
+   assert.equal(await daily.getAttribute('data-daily-comparison'),'partial');
+   assert.match(await daily.textContent(),{en:/total number of matches is unknown/u,ko:/전체 일치 개수는 확정할 수 없습니다/u,ja:/全体の該当数は確定できません/u}[lang]);
+   assert.deepEqual(await possibilities.locator('[data-conditional-daily-position]').evaluateAll(rows=>rows.map(row=>[row.dataset.conditionalDailyPosition,row.dataset.conditionalDailyOutcomes])),
+    [['day-stem','neither'],['day-branch','neither,only-b'],['hour-stem','neither,only-a,only-b'],['hour-branch','neither,only-a,only-b,at-both']]);
   }finally{await c.close();}
  }
  console.log('Timing uses one feasible birth clock on both dates and shows the discrete possibilities −6, −3, −2, −1 without inventing a score.');
