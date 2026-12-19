@@ -844,8 +844,8 @@ function showNamingPhaseClockCoverage(view,alternateRows){
  panel.append(lesson);
  return panel;
 }
-function namingWholeChartWitness(copy,fill,example,locations,locale){
- const witness=details(copy.witness);witness.dataset.namingJointWitness='';
+function namingWholeChartWitness(copy,fill,example,locations,locale,title=copy.witness){
+ const witness=details(title);witness.dataset.namingJointWitness='';
  const signs=el('p',null,'marker-lens');
  for(const [i,position] of ['year','month','day','hour'].entries()){
   if(i)signs.append('; ');
@@ -871,7 +871,7 @@ function buildJointNamingPhaseCoverage(view,alternateRows){
  const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
  const groups=[['sound',copy.sound,view.sounds],['meaning',copy.meaning,view.meanings]];
  if(alternateRows)groups.splice(1,0,['alternate',copy.alternate,alternateRows]);
- const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows)})).filter(row=>row.view);
+ const covered=groups.map(([kind,label,rows])=>({kind,label,view:namingJointPhasePresence(view,rows,{includePlacementAlternates:true})})).filter(row=>row.view);
  if(!covered.length)return null;
  const panel=details(copy.heading);panel.dataset.namingJointPhases='';panel.lang=locale;
  panel.append(el('p',copy.scope,'marker-lens'));
@@ -890,10 +890,20 @@ function buildJointNamingPhaseCoverage(view,alternateRows){
    note.dataset.noJointVisibility='';section.append(note);
   }
   const records=el('ul');
-  for(const {states,example,locations} of row.records){
+  for(const {states,example,locations,alternatePlacement} of row.records){
    const item=el('li',Object.entries(states).map(([phase,status])=>fill(copy.pattern,{phase:copy[phase],status:labels[status]})).join('; '));
    item.dataset.namingJointPattern=Object.entries(states).map(([phase,state])=>phase+':'+state).join(',');
-   item.append(namingWholeChartWitness(copy,fill,example,locations,locale));records.append(item);
+   item.append(namingWholeChartWitness(copy,fill,example,locations,locale));
+   if(alternatePlacement){
+    const heading={en:'Same phase evidence, different chart positions',ko:'오행은 같지만 나타나는 자리가 다른 후보',ja:'五行は同じで、現れる位置が異なる候補'}[locale];
+    const note={en:'Both examples have the same visible or hidden phase pattern. The supporting positions differ; neither example establishes a birth time.',
+     ko:'두 후보에서 오행이 드러나거나 지장간에만 있는 양상은 같습니다. 근거가 되는 자리는 다르지만 어느 쪽도 실제 출생 시각을 뜻하지 않습니다.',
+     ja:'五行が表面に現れるか蔵干にだけ含まれるかは同じです。根拠となる位置は異なりますが、どちらも実際の出生時刻を示しません。'}[locale];
+    const other=namingWholeChartWitness(copy,fill,alternatePlacement.example,alternatePlacement.locations,locale,heading);
+    other.dataset.namingAlternatePlacement='';
+    other.append(el('p',note,'marker-lens'));item.append(other);
+   }
+   records.append(item);
   }
   section.append(records);panel.append(section);
  }

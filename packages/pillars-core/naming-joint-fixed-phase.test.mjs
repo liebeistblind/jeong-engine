@@ -28,3 +28,29 @@ test('a constant visible Fire phase stays separate from variable Wood within the
  const selected=view(['m','t']);
  assert.equal(namingJointPhasePresence(selected,selected.sounds),null);
 });
+
+test('Equal visible phase patterns can place Wood on the Hour Stem or Hour Branch',()=>{
+ const v=view(['k','t']);
+ const prior=namingJointPhasePresence(v,v.sounds);
+ const updated=namingJointPhasePresence(v,v.sounds,{includePlacementAlternates:true});
+ assert.deepEqual({...updated,records:updated.records.map(({alternatePlacement,...primary})=>primary)},prior);
+ const visible=updated.records.find(row=>row.states.Wood==='visible');
+ assert.equal(visible.example.hour,'Gap Ja');
+ assert.equal(visible.alternatePlacement.example.hour,'Byeong In');
+ assert.deepEqual(visible.locations.Wood,[{position:'hour',axis:'stem',sign:'Gap'}]);
+ assert.deepEqual(visible.alternatePlacement.locations.Wood,[{position:'hour',axis:'branch',sign:'In'}]);
+ assert.equal(v.confirmedSigns,6);
+ assert.equal(v.sounds[0].visibleInChart.length,0);
+ const feasible=natalClockCoverageFor(input).charts.map(pillars=>natalBasicsFor({pillars}));
+ for(const row of updated.records){
+  if(!row.alternatePlacement)continue;
+  const {example,locations}=row.alternatePlacement;
+  const complete=feasible.find(chart=>chart.every(x=>example[x.position]===x.pillar.pillar));
+  assert.ok(complete);
+  for(const [phase,slots] of Object.entries(locations))for(const {position,axis,sign,branch} of slots){
+   const part=complete.find(item=>item.position===position);
+   if(axis==='hidden')assert.ok(part.branch.branch===branch&&hiddenStemsFor(branch).some(x=>x.stem===sign&&x.element===phase));
+   else assert.equal(part[axis].element,phase);
+  }
+ }
+});

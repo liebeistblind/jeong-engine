@@ -25,23 +25,23 @@ function namingPhaseClockCoverage(input,known){
  });
  const stateAt=(row,phase)=>row.visible.has(phase)?'visible':row.hidden.has(phase)?'hidden-only':'not-found';
  const vectors=new Map();
+ const placements=[];
  for(const row of checked){
   const states=Object.fromEntries(phases.map(phase=>[phase,stateAt(row,phase)]));
   const key=JSON.stringify(states);
-  if(!vectors.has(key)){
-   // Keep locations from the representative chart itself. A different
-   // feasible chart with the same state vector does not supply its signs.
-   const locations=Object.fromEntries(phases.map(phase=>{
-    const state=states[phase];
-    const slots=state==='visible'?row.basics.flatMap(({position,stem,branch})=>[
-     ...(stem.element===phase?[{position,axis:'stem',sign:stem.stem}]:[]),
-     ...(branch.element===phase?[{position,axis:'branch',sign:branch.branch}]:[]),
-    ]):state==='hidden-only'?row.rosters.flatMap(({position,branch,stems})=>stems.filter(stem=>stem.element===phase)
-     .map(({stem,role})=>({position,axis:'hidden',sign:stem,branch,role}))):[];
-    return [phase,slots];
-   }));
-   vectors.set(key,{states,example:row.chart,locations});
-  }
+  const locations=Object.fromEntries(phases.map(phase=>{
+   const state=states[phase];
+   const slots=state==='visible'?row.basics.flatMap(({position,stem,branch})=>[
+    ...(stem.element===phase?[{position,axis:'stem',sign:stem.stem}]:[]),
+    ...(branch.element===phase?[{position,axis:'branch',sign:branch.branch}]:[]),
+   ]):state==='hidden-only'?row.rosters.flatMap(({position,branch,stems})=>stems.filter(stem=>stem.element===phase)
+    .map(({stem,role})=>({position,axis:'hidden',sign:stem,branch,role}))):[];
+   return [phase,slots];
+  }));
+  // Each named sign is taken from the whole possible chart that supplied it.
+  const example={states,example:row.chart,locations};
+  if(!vectors.has(key))vectors.set(key,example);
+  placements.push(example);
  }
  const byPhase=Object.fromEntries(phases.map(phase=>{
   const groups=new Map();
@@ -51,7 +51,7 @@ function namingPhaseClockCoverage(input,known){
   }
   return [phase,[...groups.values()]];
  }));
- return {...base,status:'checked',byPhase,vectors:[...vectors.values()]};
+ return {...base,status:'checked',byPhase,vectors:[...vectors.values()],placements};
 }
 
 /** Keep the signs the birth calculation actually confirmed. No missing sign is guessed. */
@@ -192,7 +192,7 @@ export function summarizeNamingPhasePresence(view,rows){
 
 /** Project simultaneous phase evidence from whole candidate charts, never
  * combining phases from separate clock examples or weighting a witness. */
-export function namingJointPhasePresence(view,rows){
+export function namingJointPhasePresence(view,rows,{includePlacementAlternates=false}={}){
  const coverage=view.phaseClockCoverage;
  const requested=new Set(rows.map(row=>row.phase).filter(phase=>phases.includes(phase)));
  if(coverage?.status!=='checked'||requested.size<2||!coverage.vectors?.length)return null;
@@ -206,6 +206,17 @@ export function namingJointPhasePresence(view,rows){
   const key=JSON.stringify(states);
   if(!examples.has(key))examples.set(key,{states,example:vector.example,
    locations:Object.fromEntries(selected.map(phase=>[phase,vector.locations[phase]??[]]))});
+ }
+ if(includePlacementAlternates){
+  const signature=locations=>selected.map(phase=>[...new Set((locations[phase]??[])
+   .map(({position,axis})=>position+'/'+axis))].sort().join(',')).join('|');
+  for(const row of coverage.placements??coverage.vectors){
+   const key=JSON.stringify(Object.fromEntries(selected.map(phase=>[phase,row.states[phase]])));
+   const primary=examples.get(key);
+   if(!primary||primary.alternatePlacement||signature(primary.locations)===signature(row.locations))continue;
+   primary.alternatePlacement={example:row.example,
+    locations:Object.fromEntries(selected.map(phase=>[phase,row.locations[phase]??[]]))};
+  }
  }
  const records=[...examples.values()];
  const separatelyVisible=variable.filter(phase=>records.some(row=>row.states[phase]==='visible'));

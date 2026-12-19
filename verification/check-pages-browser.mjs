@@ -1873,6 +1873,34 @@ try{
  console.log('Manse and Naming: Daeun direction and age comparison, directory descriptions, phonetic controls and fictional comparison charts stay in the selected language.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1990-01-04');await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;});
+   await form.locator('[name=given-name]').fill('Kate');
+   await form.locator('[name=given-sounds]').fill('k t');
+   await form.locator('button[type=submit]').click();
+   const joint=p.locator('#naming-result [data-naming-joint-phases]');
+   await joint.locator(':scope > summary').click();
+   const row=joint.locator('[data-naming-joint-channel=sound] [data-naming-joint-pattern="Wood:visible,Fire:visible"]');
+   const first=row.locator('details[data-naming-joint-witness]:not([data-naming-alternate-placement])');
+   const other=row.locator('details[data-naming-alternate-placement]');
+   const heading={en:'Same phase evidence, different chart positions',ko:'오행은 같지만 나타나는 자리가 다른 후보',ja:'五行は同じで、現れる位置が異なる候補'}[lang];
+   assert.equal(await other.locator(':scope > summary').innerText(),heading);
+   await first.locator(':scope > summary').click();
+   await other.locator(':scope > summary').click();
+   await first.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=stem][data-position=hour][data-sign=Gap]').waitFor();
+   await other.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=branch][data-position=hour][data-sign=In]').waitFor();
+   assert.equal(await other.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot=stem]').count(),0);
+  }finally{await c.close();}
+ }
+ console.log('Naming distinguishes the Hour Stem and Hour Branch as different evidence for an unchanged possible phase pattern.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{
    await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);

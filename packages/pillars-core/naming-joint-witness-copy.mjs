@@ -1,7 +1,7 @@
 export const namingJointWitnessCopy=Object.freeze({
   "en": {
     "heading": "Which phases can appear together?",
-    "scope": "Each pattern comes from one whole possible birth chart. These are examples, not estimated birth times or probabilities.",
+    "scope": "Each example comes from one whole possible birth chart. A pattern can occur in more than one chart; the examples do not estimate a birth time or a probability.",
     "sound": "Sound",
     "alternate": "Other pronunciation",
     "meaning": "Chosen meaning",
@@ -32,7 +32,7 @@ export const namingJointWitnessCopy=Object.freeze({
   },
   "ko": {
     "heading": "같은 명식에 함께 나타나는 오행은?",
-    "scope": "각 결과에는 가능한 명식 하나를 예시로 표시합니다. 출생 시각이나 어느 명식이 더 가능성 있는지는 추정하지 않습니다.",
+    "scope": "예시 하나에는 가능한 명식 하나만 사용합니다. 같은 양상이 여러 명식에서 나타날 수 있으며, 출생 시각이나 각 후보의 가능성을 추정하지 않습니다.",
     "sound": "발음",
     "alternate": "다른 발음",
     "meaning": "선택한 뜻",
@@ -63,7 +63,7 @@ export const namingJointWitnessCopy=Object.freeze({
   },
   "ja": {
     "heading": "同じ命式に現れる五行はどれか",
-    "scope": "各パターンは一つの可能な命式に基づきます。出生時刻や確率を推定するものではありません。",
+    "scope": "各例は一つの命式候補に基づきます。同じパターンが複数の命式に現れる場合がありますが、出生時刻や確率を推定するものではありません。",
     "sound": "発音",
     "alternate": "別の発音",
     "meaning": "選択した意味",
