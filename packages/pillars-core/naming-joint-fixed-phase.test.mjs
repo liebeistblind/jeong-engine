@@ -67,3 +67,22 @@ test('The Naming lesson uses a named fictional preset, not URL-supplied birth da
  const row=namingJointPhasePresence(v,v.sounds,{includePlacementAlternates:true}).records.find(x=>x.states.Wood==='visible');
  assert.equal(row.alternatePlacement.example.hour,'Byeong In');
 });
+
+
+test('Same Naming phases and same positions can use different recorded signs',()=>{
+ const natal=namingNatalContext({birthDate:'1990-01-04',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat'});
+ const review=reviewNamingParts([{kind:'given',onsets:['k','t']}]);
+ const view=namingComparisonToNatal(natal,review);
+ const before=namingJointPhasePresence(view,view.sounds,{includePlacementAlternates:true});
+ const result=namingJointPhasePresence(view,view.sounds,{includePlacementAlternates:true,includeSignAlternates:true});
+ assert.deepEqual({...result,records:result.records.map(({alternateSigns,...row})=>row)},before);
+ const chosen=result.records.find(r=>r.states.Wood==='visible'&&r.states.Fire==='visible');
+ const primary=chosen.locations.Wood[0],samePlace=chosen.alternateSigns.locations.Wood[0],differentPlace=chosen.alternatePlacement.locations.Wood[0];
+ assert.deepEqual(primary,{position:'hour',axis:'stem',sign:'Gap'});
+ assert.deepEqual(samePlace,{position:'hour',axis:'stem',sign:'Eul'});
+ assert.deepEqual(differentPlace,{position:'hour',axis:'branch',sign:'In'});
+ assert.equal(chosen.example.hour,'Gap Ja');
+ assert.equal(chosen.alternateSigns.example.hour,'Eul Chuk');
+ assert.deepEqual(chosen.alternateSigns.locations.Fire,chosen.locations.Fire);
+ assert.equal(namingJointPhasePresence(view,view.sounds).records.some(row=>row.alternateSigns),false);
+});

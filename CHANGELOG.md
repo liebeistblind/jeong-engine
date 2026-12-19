@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.320.0
+
+- Let Naming consumers distinguish two complete possible charts with the same phases in the same positions but with different supporting signs.
+
 ## 0.319.0
 
 - Link the possible Hour-branch date comparison to its own six- and seven-hour example, with the actual percentages and the separate no-match cases.

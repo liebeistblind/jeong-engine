@@ -192,7 +192,7 @@ export function summarizeNamingPhasePresence(view,rows){
 
 /** Project simultaneous phase evidence from whole candidate charts, never
  * combining phases from separate clock examples or weighting a witness. */
-export function namingJointPhasePresence(view,rows,{includePlacementAlternates=false}={}){
+export function namingJointPhasePresence(view,rows,{includePlacementAlternates=false,includeSignAlternates=false}={}){
  const coverage=view.phaseClockCoverage;
  const requested=new Set(rows.map(row=>row.phase).filter(phase=>phases.includes(phase)));
  if(coverage?.status!=='checked'||requested.size<2||!coverage.vectors?.length)return null;
@@ -207,15 +207,21 @@ export function namingJointPhasePresence(view,rows,{includePlacementAlternates=f
   if(!examples.has(key))examples.set(key,{states,example:vector.example,
    locations:Object.fromEntries(selected.map(phase=>[phase,vector.locations[phase]??[]]))});
  }
- if(includePlacementAlternates){
-  const signature=locations=>selected.map(phase=>[...new Set((locations[phase]??[])
-   .map(({position,axis})=>position+'/'+axis))].sort().join(',')).join('|');
+ if(includePlacementAlternates||includeSignAlternates){
+  const signature=(locations,encode)=>JSON.stringify(selected.map(phase=>[...new Set((locations[phase]??[])
+   .map(encode))].sort()));
+  const footprint=locations=>signature(locations,({position,axis})=>position+'/'+axis);
+  const signs=locations=>signature(locations,({position,axis,sign,branch,role})=>
+   [position,axis,sign,branch??'',role??''].join('/'));
   for(const row of coverage.placements??coverage.vectors){
    const key=JSON.stringify(Object.fromEntries(selected.map(phase=>[phase,row.states[phase]])));
    const primary=examples.get(key);
-   if(!primary||primary.alternatePlacement||signature(primary.locations)===signature(row.locations))continue;
-   primary.alternatePlacement={example:row.example,
-    locations:Object.fromEntries(selected.map(phase=>[phase,row.locations[phase]??[]]))};
+   if(!primary)continue;
+   const sameSlots=footprint(primary.locations)===footprint(row.locations);
+   const exemplar=()=>({example:row.example,locations:Object.fromEntries(selected.map(phase=>[phase,row.locations[phase]??[]]))});
+   if(includePlacementAlternates&&!sameSlots&&!primary.alternatePlacement)primary.alternatePlacement=exemplar();
+   if(includeSignAlternates&&sameSlots&&!primary.alternateSigns&&signs(primary.locations)!==signs(row.locations))
+    primary.alternateSigns=exemplar();
   }
  }
  const records=[...examples.values()];
