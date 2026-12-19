@@ -2085,6 +2085,29 @@ try{
    await proof.locator(':scope > summary').click();
    assert.match(await proof.innerText(),{en:/use the entered longitude/u,ko:/출생지 경도를 반영한 지지 후보/u,ja:/出生地の経度を反映した地支の候補/u}[lang]);
    assert.equal(await proof.locator('[data-possible-date-hour-rule=six-clash]').getAttribute('data-possible-date-hour-status'),'different-hour-branches');
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('');
+   await p.locator('.chart-settings-open').click();
+   if(!await longitude.evaluate(e=>e.open))await longitude.locator(':scope > summary').click();
+   await longitude.locator('[name=birthLongitude]').fill('127.5');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   await f.locator('[name=start]').fill('2024-07-05');await f.locator('[name=end]').fill('2024-07-09');
+   await f.locator('[name=time]').fill('12:00');
+   const opts=f.locator('.date-review-settings-open');
+   await opts.click();
+   if(!await positionOptions.evaluate(e=>e.open))await positionOptions.locator(':scope > summary').click();
+   await positionOptions.locator('[name=position]').selectOption('hour');
+   await f.locator('#date-review-settings .chart-settings-apply').click();
+   await f.locator('button[type=submit]').click();
+   if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
+   await pair.locator('[name=pairDateFirst]').selectOption('2024-07-05');
+   await pair.locator('[name=pairDateSecond]').selectOption('2024-07-09');
+   await pair.locator('button[type=submit]').click();
+   const withheld=pair.locator('[data-possible-date-withheld-reason=longitude-correction-unresolved]');
+   await withheld.locator(':scope > summary').click();
+   assert.match(await withheld.innerText(),{en:/can change birth signs that were confirmed/u,ko:/보정 전에 확인한 원국의 간지가 달라질 수/u,ja:/補正前に確認できた干支が変わる/u}[lang]);
+   assert.equal(await withheld.locator('[data-possible-date-hour-rule]').count(),0);
   }finally{await c.close();}
  }
  console.log('Date Selection distinguishes conditional longitude-corrected natal branches without changing the confirmed evidence.');

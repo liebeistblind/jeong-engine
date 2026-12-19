@@ -9679,12 +9679,23 @@ const dateBranchCorrectionNote=()=>dateResultText('p','Possible birth branches u
 
 function showPossibleDateBirthBranches(view,position){
  const day=position==='day',label=day?'Day':'Hour';
- if(!view||(!day&&(view.status!=='conditional'||!view.rules.length)))return null;
+ if(!view)return null;
+ const correctedConflict=view.reason==='longitude-correction-unresolved';
+ if(!day&&!correctedConflict&&(view.status!=='conditional'||!view.rules.length))return null;
  const panel=node('details',null,'tg-trace');panel.dataset['possibleDate'+label+'Branches']='';
  panel.append(dateResultText('summary',day?'Would the same birth Day branch support both dates?':'Would the same birth hour support both dates?',
   day?'같은 일지 후보에서 두 날짜 모두 해당할까요?':'같은 시지 후보에서 두 날짜 모두 해당할까요?',
   day?'同じ日支の候補で両日とも該当しますか？':'同じ時支の候補で両日とも該当しますか？'));
  if(view.status!=='conditional'){
+  if(correctedConflict){
+   panel.dataset.possibleDateWithheldReason=view.reason;
+   panel.append(dateResultText('p',
+    'Longitude correction can change birth signs that were confirmed without it. These results are kept separate, so no birth branch is assigned to either date. If you know the birth time, enter it and compare again.',
+    '출생지 경도를 반영하면 보정 전에 확인한 원국의 간지가 달라질 수 있습니다. 서로 다른 기준을 섞지 않기 위해 두 날짜 모두에 지지 후보를 표시하지 않습니다. 출생 시각을 안다면 입력한 뒤 다시 비교하세요.',
+    '出生地の経度を反映すると、補正前に確認できた干支が変わる場合があります。異なる基準を混ぜないよう、どちらの日にも地支の候補は表示しません。出生時刻が分かる場合は、入力して比べ直してください。',
+    'marker-lens'));
+   return panel;
+  }
   panel.append(dateResultText('p','The natal Day branch is unresolved and the possible branches could not be checked for these dates.',
    '일지가 확정되지 않아 두 날짜의 관계를 대조하지 못했습니다.',
    '日支が確定していないため、両日の関係を照合できませんでした。','marker-lens'));
