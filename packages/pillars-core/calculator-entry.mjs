@@ -10127,9 +10127,9 @@ function showPossibleDateBirthBranches(view,position){
 }
 
 function showPairedDateWindowShares(view,position){
- if(view.firstElapsedMs===view.secondElapsedMs)return null;
- const items=view.pairedComparisons.filter(row=>row.windowShares);
+ const items=view.pairedComparisons.filter(row=>row.windowShares?.cases.some(item=>item.firstMs||item.secondMs));
  if(!items.length)return null;
+ const sameLength=view.firstElapsedMs===view.secondElapsedMs;
  const panel=node('details',null,'tg-trace');panel.dataset.pairedDateShares='';panel.translate=false;
  const title=node('summary'),scope=node('p',null,'marker-lens'),controls=node('div',null,'analysis-controls');
  const practice=node('a',null,'theory-link');practice.href='date-selection.html?example=date-selection-'+position+'-window-shares#date-review-panel';
@@ -10156,7 +10156,9 @@ function showPairedDateWindowShares(view,position){
  const render=()=>{
   const matchedRule=selected(),share=matchedRule.windowShares,item=share.cases.find(x=>x.natalBranch===branch.input.value);
   const copy=pairedDateWindowShareCopy[locale];
-  panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;practice.textContent=position==='day'?copy.dayPractice:copy.practice;
+  panel.lang=locale;panel.dataset.pairedDateWindows=sameLength?'equal-length':'different-length';
+  title.textContent=copy.title;scope.textContent=copy.scope+(sameLength?' '+copy.sameWindowLength:'');
+  practice.textContent=position==='day'?copy.dayPractice:copy.practice;
   rule.caption.textContent=copy.rule;branch.caption.textContent=copy.branch;language.caption.textContent=copy.language;
   // Update labels without rebuilding the controls or replacing their selected values.
   for(const entry of rule.input.options)entry.textContent=dateRuleName(rulesById.get(entry.value),locale);

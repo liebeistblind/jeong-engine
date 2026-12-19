@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.331.0
+
+- Compare the share matched for a fixed possible birth branch even when the two checked bookings have the same length. Keep matched ties separate from cases with no match.
+
 ## 0.330.0
 
 - Display timing-factor boundaries in the selected observation time zone with its offset. Keep the exact UTC endpoints and preserve the open comparison when switching languages.

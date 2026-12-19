@@ -54,3 +54,11 @@ test('The Hour-window lesson opens the fixed 30-minute contrast and links back t
  });
  assert.deepEqual(r.windowShares.branchCounts,{first:1,equalMatched:0,second:1,neither:10});
 });
+
+test('equal booking lengths can distinguish a matched tie from all other no-match cases',()=>{
+ const a=example({time:'09:00',windowEnd:'13:00',endDayOffset:0});
+ assert.deepEqual([a.shares.firstWindowMs,a.shares.secondWindowMs],[14400000,14400000]);
+ assert.deepEqual(a.shares.branchCounts,{first:0,equalMatched:1,second:0,neither:11});
+ assert.equal(a.shares.cases.filter(row=>row.firstMs>0&&row.firstMs===row.secondMs).length,1);
+ assert.equal(a.shares.cases.filter(row=>row.firstMs===0&&row.secondMs===0).length,11);
+});

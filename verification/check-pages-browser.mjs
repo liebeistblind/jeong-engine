@@ -1501,6 +1501,51 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/date-selection.html?example=date-selection-hour-window-shares');await settled(p,lang);
+   await p.locator('#chart-form button[type=submit]').click();
+   const form=p.locator('#date-review-form');
+   await form.locator('[name=time]').fill('09:00');
+   await form.locator('.date-review-settings-open').click();
+   const dialog=form.locator('#date-review-settings');
+   const fields=dialog.locator('[name=windowEnd]');
+   await fields.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await fields.fill('13:00');await dialog.locator('[name=endDayOffset]').selectOption('0');
+   await dialog.locator('.chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const pair=p.locator('#paired-date-rules');
+   if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
+   await pair.locator('[name=pairDateFirst]').selectOption('2024-03-09');
+   await pair.locator('[name=pairDateSecond]').selectOption('2024-03-21');
+   await pair.locator('button[type=submit]').click();
+   const share=pair.locator('[data-paired-date-shares][data-paired-date-windows=equal-length]');
+   await share.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await share.locator(':scope > summary').click();
+   assert.match(await share.innerText(),{en:/Equal-length windows can still/u,ko:/두 일정의 길이가 같아도/u,ja:/時間枠の長さが同じでも/u}[lang]);
+   await share.locator('[data-paired-date-share-rule]').selectOption('six-clash');
+   await share.locator('[data-paired-date-share-branch]').selectOption('In');
+   const counts=share.locator('[data-paired-date-branch-summary]');
+   await counts.locator(':scope > summary').click();
+   for(const [key,count] of Object.entries({first:0,equalMatched:1,second:0,neither:11})){
+    assert.equal(await counts.locator('[data-paired-date-branch-count='+key+']').getAttribute('data-count'),String(count));
+   }
+   for(const side of ['first','second']){
+    const detail=share.locator('[data-paired-date-share-side='+side+']');
+    assert.equal(await detail.getAttribute('data-window-ms'),'14400000');
+    assert.equal(await detail.getAttribute('data-matched-ms'),'14400000');
+   }
+   await share.locator('[data-paired-date-share-branch]').selectOption('Ja');
+   assert.match(await share.locator('[data-paired-date-share-order=equal]').innerText(),
+    {en:/matches neither window/u,ko:/두 일정 모두 이 규칙이 성립하지 않/u,ja:/どちらの時間枠も規則に一致しません/u}[lang]);
+   assert.ok(await share.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Date Selection keeps a genuine matched tie separate from no match even in equal-length bookings.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();
    await p.goto(base+'/date-review-guide.html#possible-hour-window-shares');await settled(p,lang);
    const guide=p.locator('#possible-hour-window-shares');
