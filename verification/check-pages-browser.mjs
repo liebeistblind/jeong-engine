@@ -476,6 +476,46 @@ try{
  }
  console.log('Timing: verified observation settings, draft restore, skipped time and repeated time in three languages.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   const form=p.locator('#chart-form'),birth=form.locator('#birth-date'),clock=form.locator('#birth-time');
+   const formSubmit=form.locator('button[type=submit]');
+   const timing=p.locator('#layered-timing-form'),observe=timing.locator('[name=date]'),submit=timing.locator('button[type=submit]');
+   const results=p.locator('#layered-timing-results'),draft=p.locator('#timing-birth-draft');
+   await birth.fill('1994-03-18');await clock.fill('10:10');await formSubmit.click();
+   await observe.fill('2024-07-01');await submit.click();
+   const before=await results.innerText();
+   assert.ok(before.length>100);
+   await birth.fill('1994-04-');assert.equal(await submit.isEnabled(),false);
+   assert.equal(await results.innerText(),before);
+   assert.match(await draft.innerText(),{en:/previous chart/u,ko:/이전 사주/u,ja:/前回の命式/u}[lang]);
+   await formSubmit.click();
+   assert.equal(await p.locator('#calc-status [role=alert]').getAttribute('lang'),lang);
+   assert.equal(await birth.evaluate(e=>e===document.activeElement),true);
+   assert.equal(await results.innerText(),before);
+   const compare=results.locator('#personal-timing-comparison');
+   await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2024-07-03');
+   await compare.locator('button[type=submit]').click();
+   assert.equal(await compare.locator('[data-timing-comparison-clock=applied]').count(),0);
+   assert.match(await compare.getByRole('status').innerText(),{en:/Apply the new chart/u,ko:/변경한 사주/u,ja:/変更後の命式/u}[lang]);
+   await draft.locator('button').click();
+   assert.equal(await birth.inputValue(),'1994-03-18');assert.equal(await clock.inputValue(),'10:10');
+   assert.equal(await observe.inputValue(),'2024-07-01');assert.equal(await submit.isEnabled(),true);
+   assert.equal(await compare.locator('[name=comparisonDate]').inputValue(),'2024-07-03');
+   assert.equal(await compare.locator('[data-timing-birth-draft-warning]').count(),0);
+   await compare.locator('button[type=submit]').click();assert.equal(await compare.locator('[data-timing-comparison-clock=applied]').count(),1);
+   await birth.fill('1994-03-19');await formSubmit.click();
+   assert.equal(await observe.inputValue(),'2024-07-01');assert.equal(await results.innerText(),'');
+   assert.equal(await draft.isVisible(),false);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing birth drafts: invalid edits retain the reading; discard preserves both dates; a valid chart replaces the previous basis.');
+
+
  // The same computed instant must be the old period's exclusive end and
  // the new period's inclusive start; never flatten it to the whole minute.
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

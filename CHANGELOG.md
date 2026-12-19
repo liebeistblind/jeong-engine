@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.259.0
+
+- Keep Timing results visible while birth details are being edited. Ask for a valid applied chart before another comparison, and offer a way back to the last applied birth details without clearing either observation date.
+
 ## 0.258.0
 
 - Preserve the last personal date comparison while birth details are being edited. Invalid edits no longer erase it; restore the applied birth details in one action or apply a valid new chart before comparing again.

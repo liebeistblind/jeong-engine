@@ -2370,6 +2370,20 @@ if(observationZoneSelect){
 
 const analysisStatus=get('layered-timing-status');
 const analysisResults=get('layered-timing-results');
+let timingAppliedBirthFields=null,timingBirthDraft=false,timingBirthDraftPanel=null;
+const timingBirthDraftCopy={
+ en:{edit:'Birth details changed. Apply the new chart before comparing again.',previous:'The previous chart’s timing is still shown below.',discard:'Discard birth edits'},
+ ko:{edit:'출생 정보를 수정했습니다. 먼저 변경한 사주를 적용하세요.',previous:'아래에는 이전 사주의 운세가 그대로 남아 있습니다.',discard:'출생 정보 수정 취소'},
+ ja:{edit:'出生情報を変更しました。先に変更後の命式を適用してください。',previous:'下には前回の命式での運勢が表示されています。',discard:'出生情報の編集を取り消す'},
+};
+function paintTimingBirthDraft(){
+ if(!timingBirthDraftPanel)return;
+ timingBirthDraftPanel.hidden=!timingBirthDraft;
+ analysisForm.querySelector('button[type=submit]').disabled=timingBirthDraft;
+ const previous=timingBirthDraftPanel.querySelector('.timing-previous-note');
+ previous.hidden=!analysisResults.childElementCount;
+ if(!timingBirthDraft)for(const warning of analysisResults.querySelectorAll('[data-timing-birth-draft-warning]'))warning.remove();
+}
 const timingLabels={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
 const timingFrames={daeun:'Ten-year flow',seun:'Yearly theme',wolun:'Monthly pattern',ilun:'Daily reading'};
 
@@ -5429,6 +5443,11 @@ function renderPersonalTimingComparison(birth,baseline,direction){
  });
  controls.addEventListener('submit',event=>{
   event.preventDefault();
+  if(timingBirthDraft){
+   const warning=dateWindowText('span',l=>timingBirthDraftCopy[l].edit);
+   warning.dataset.timingBirthDraftWarning='';status.replaceChildren(warning);
+   return;
+  }
   const options=laterOptions();
   if(!options){statusWith(timingSettingsText('span','date'));date.focus();return;}
   if(!options.length){statusWith(timingSettingsText('span','gap'));time.focus();return;}
@@ -5533,6 +5552,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
 
 analysisForm.addEventListener('submit',event=>{
  event.preventDefault();
+ if(timingBirthDraft){paintTimingBirthDraft();return;}
  if(!dailyCalendarContext?.chartInput){analysisStatus.textContent='Calculate a birth chart before interpreting timing.';get('birth-date').focus();return;}
  try{
   const {date,time,fold,direction:directionChoice,order,observationZone}=Object.fromEntries(new FormData(analysisForm));
@@ -8409,19 +8429,23 @@ relationshipForm.addEventListener('submit',event=>{
 const dateReviewPanel=get('date-review-panel');
 const dateChartMode=get('date-chart-mode');
 let dateChartNeedsUpdate=false,dateScheduleOnlyMode=false,dateBirthStepApplied=false,dateAppliedBirthFields=null;
-const dateBirthControls=()=>[
+const dedicatedBirthControls=()=>[
  get('birth-date'),get('birth-time'),get('birth-time-unknown'),get('birth-calendar'),get('birth-lunar-leap'),
- form.elements.zone,form.elements.dayRule,form.elements.fold,form.elements.birthLongitude,primaryBirthClock.pick
+ form.elements.zone,form.elements.dayRule,form.elements.fold,form.elements.birthLongitude,primaryBirthClock.pick,
+ ...(form.elements.daeunSex?[form.elements.daeunSex]:[])
 ];
-const dateBirthValues=()=>dateBirthControls().map(e=>e.type==='checkbox'?e.checked:e.value);
-function restoreAppliedDateBirth(){
- if(!dateAppliedBirthFields)return;
- const fields=dateBirthControls();
- fields.forEach((e,i)=>{e[e.type==='checkbox'?'checked':'value']=dateAppliedBirthFields[i];});
+const dedicatedBirthValues=()=>dedicatedBirthControls().map(e=>e.type==='checkbox'?e.checked:e.value);
+function restoreDedicatedBirthFields(snapshot){
+ const fields=dedicatedBirthControls();
+ fields.forEach((e,i)=>{e[e.type==='checkbox'?'checked':'value']=snapshot[i];});
  syncBirthTimeUnknown();syncCalendarInput();
  form.elements.zone.dispatchEvent(new Event('change'));
- form.elements.fold.value=dateAppliedBirthFields[7];
+ form.elements.fold.value=snapshot[fields.indexOf(form.elements.fold)];
  clearRecordedClockAlert();get('calc-status').textContent='';
+}
+function restoreAppliedDateBirth(){
+ if(!dateAppliedBirthFields)return;
+ restoreDedicatedBirthFields(dateAppliedBirthFields);
  dateChartNeedsUpdate=false;describeDateChartMode();
  get('date-birth-options')?.querySelector('summary')?.focus({preventScroll:true});
 }
@@ -10507,7 +10531,7 @@ function prepareBirthCalculation(){
  const result=chart(chartInput,{currentInstant});
  return {input,conversion,chartInput,compareDaeunOnly,currentInstant,result};
 }
-function validateDateBirthDraft(){
+function validateDedicatedBirthDraft(){
  const date=get('birth-date'),time=get('birth-time'),lunar=get('birth-calendar').value==='korean-lunar';
  const reject=(field,kind)=>{
   const copy={
@@ -10616,7 +10640,10 @@ function update({skipBirth=false,prepared=null}={}){
   get('birth-date').value=input.birthDate;
   get('birth-time').value=input.birthTime;
   if(toolView==='calendar')calendarExample?.applied();
-  if(toolView==='date-selection')dateAppliedBirthFields=dateBirthValues();
+  if(toolView==='date-selection')dateAppliedBirthFields=dedicatedBirthValues();
+  if(toolView==='timing'){
+   timingAppliedBirthFields=dedicatedBirthValues();timingBirthDraft=false;paintTimingBirthDraft();
+  }
   status.textContent=calendarLayout&&result.birthClock.status==='resolved'||toolView==='relationship'?'':result.note;
   if(!result.pillars){
    const day=result.candidateAgreement?.signs.day;
@@ -11143,8 +11170,12 @@ form.addEventListener('submit',event=>{
   focus.focus();return;
  }
  if(chartSettings&&!chartSettings.guardDailyClock())return;
- const prepared=toolView==='date-selection'?validateDateBirthDraft():null;
- if(toolView==='date-selection'&&!prepared){describeDateChartMode();return;}
+ const dedicatedBirth=toolView==='date-selection'||toolView==='timing';
+ const prepared=dedicatedBirth?validateDedicatedBirthDraft():null;
+ if(dedicatedBirth&&!prepared){
+  if(toolView==='date-selection')describeDateChartMode();else paintTimingBirthDraft();
+  return;
+ }
  update({prepared});
  if(toolView==='date-selection'){
   dateChartNeedsUpdate=!dailyCalendarContext?.chartInput&&!!get('birth-date').value.trim();
@@ -11196,26 +11227,33 @@ if(toolView==='relationship'){
   });
  }
 }
-if(toolView==='relationship'||toolView==='timing'){
- form.addEventListener('input',()=>{
-  if(toolView==='relationship'){
-   get('calc-status').textContent='';
-   paintRelationshipDraft();return;
-  }
-  if(!dailyCalendarContext?.chartInput)return;
-  dailyCalendarContext=null;
-  {
-   resetTimingAnalysis();
-   analysisStatus.textContent='Birth details changed. Calculate the birth chart again before comparing timing.';
-  }
+if(toolView==='relationship'){
+ form.addEventListener('input',()=>{get('calc-status').textContent='';paintRelationshipDraft();});
+}
+if(toolView==='timing'){
+ timingBirthDraftPanel=node('div',null,'timing-birth-draft');
+ timingBirthDraftPanel.id='timing-birth-draft';timingBirthDraftPanel.hidden=true;
+ const note=dateWindowText('p',l=>timingBirthDraftCopy[l].edit);note.setAttribute('role','status');
+ const previous=dateWindowText('p',l=>timingBirthDraftCopy[l].previous,'timing-previous-note');
+ const discard=dateWindowText('button',l=>timingBirthDraftCopy[l].discard);discard.type='button';
+ timingBirthDraftPanel.append(note,previous,discard);analysisStatus.before(timingBirthDraftPanel);
+ discard.addEventListener('click',()=>{
+  if(!timingAppliedBirthFields)return;
+  restoreDedicatedBirthFields(timingAppliedBirthFields);
+  timingBirthDraft=false;paintTimingBirthDraft();get('birth-date').focus({preventScroll:true});
  });
+ const onTimingBirthEdit=()=>{
+  timingBirthDraft=!!timingAppliedBirthFields&&dedicatedBirthValues().some((v,i)=>v!==timingAppliedBirthFields[i]);
+  get('calc-status').textContent='';paintTimingBirthDraft();
+ };
+ for(const type of ['input','change'])form.addEventListener(type,onTimingBirthEdit);
 }
 if(toolView==='date-selection'){
  dateBirthDiscard=dateWindowText('button',l=>({en:'Discard birth edits',ko:'출생 정보 수정 취소',ja:'出生情報の編集を取り消す'})[l],'date-birth-discard');
  dateBirthDiscard.type='button';dateBirthDiscard.hidden=true;dateBirthDiscard.id='date-birth-discard';
  dateBirthDiscard.addEventListener('click',restoreAppliedDateBirth);dateChartMode.after(dateBirthDiscard);
  const onDateBirthEdit=()=>{
-  const snapshot=dateBirthValues();
+  const snapshot=dedicatedBirthValues();
   dateChartNeedsUpdate=dateAppliedBirthFields?
    snapshot.some((v,i)=>v!==dateAppliedBirthFields[i]):!!get('birth-date').value.trim();
   get('calc-status').textContent='';describeDateChartMode();

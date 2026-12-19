@@ -662,3 +662,10 @@ html[lang=ja] .calendar-current-hanja{display:none}
 .date-birth-discard{inline-size:auto;min-block-size:40px;margin-block:0 .45rem;padding:.34rem .65rem;background:transparent;border:1px solid var(--rule);border-radius:5px;color:var(--moss);font:inherit;font-size:.82rem;font-weight:650;cursor:pointer}
 .date-birth-discard[hidden]{display:none}
 .date-birth-discard:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+
+.timing-birth-draft:not([hidden]){margin:.55rem 0;padding:.55rem .65rem;border:1px solid var(--rule);border-radius:.4rem;background:var(--paper)}
+.timing-birth-draft p{margin:.1rem 0 .35rem}
+.timing-birth-draft button{min-block-size:40px;padding:.3rem .6rem;border:1px solid var(--rule);border-radius:4px;background:transparent;color:var(--moss);font:inherit;font-size:.84rem;font-weight:650;cursor:pointer}
+.timing-birth-draft button:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+#layered-timing-form button[type=submit]:disabled{cursor:not-allowed;opacity:.55}
+.timing-birth-draft :lang(ko){word-break:keep-all;overflow-wrap:break-word}
