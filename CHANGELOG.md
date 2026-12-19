@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.311.0
+
+- Describe a strictly longer Date Selection match directly when both windows are fully checked. Mention unchecked time only when it exists.
+
 ## 0.310.0
 
 - Add a three-language Date Selection lesson showing why a five-hour match and a four-hour match can both cover 100% of a New York booking.

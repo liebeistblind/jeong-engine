@@ -1417,6 +1417,10 @@ try{
    const combo=panel.locator('[data-occupied-date-rule-picker] select');
    const id=await combo.locator('option[data-rule=stem-clash][data-natal=Gye][data-observed=Jeong]').getAttribute('value');
    await combo.selectOption(id);
+   const duration=panel.locator('[data-occupied-date-rule-timing-comparison=first-longer]');
+   assert.equal(await duration.getAttribute('data-occupied-date-duration-coverage'),'checked');
+   assert.match(await duration.innerText(),{en:/matches for longer on 2024-03-09/u,ko:/2024-03-09 일정.*시간이 더 깁니다/u,ja:/2024-03-09の予定.*時間は長くなります/u}[lang]);
+   assert.doesNotMatch(await duration.innerText(),/unchecked|확인하지 못한|未確認/u);
    const note=panel.locator('[data-date-duration-share-contrast=equal-share-different-time]');
    assert.equal(await note.getAttribute('data-date-elapsed-order'),'first');
    assert.equal(await note.getAttribute('data-date-share-order'),'equal');
