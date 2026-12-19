@@ -645,6 +645,46 @@ try{
  }
  console.log('Timing birth drafts: invalid edits retain the reading; discard preserves both dates; a valid chart replaces the previous basis.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),observation=p.locator('#layered-timing-form');
+   const compare=p.locator('#personal-timing-comparison'),progress=compare.locator('[data-life-question-progression]');
+   const question=progress.locator(':scope > select');
+   const compareBoth=async()=>{
+    await observation.locator('[name=date]').fill('2024-07-01');await observation.locator('[name=time]').fill('12:00');
+    await observation.locator('button[type=submit]').click();
+    await compare.locator(':scope > summary').click();
+    await compare.locator('[name=comparisonDate]').fill('2024-07-03');await compare.locator('[name=comparisonTime]').fill('12:00');
+    await compare.locator('button[type=submit]').click();
+   };
+   await birth.locator('#birth-date').fill('1994-03-18');await birth.locator('#birth-time-unknown').check();
+   await birth.locator('button[type=submit]').click();await compareBoth();
+   const choices=[['creative-project',/Hour branch/iu,/시지/u,/時支/u],['career-transition',/Month branch/iu,/월지/u,/月支/u],
+    ['shared-commitments',/Day branch/iu,/일지/u,/日支/u],['moving-home',/Year branch/iu,/연지/u,/年支/u]];
+   for(const [id,en,ko,ja] of choices){
+    await question.selectOption(id);
+    const note=progress.locator('[data-life-question-progression-branch=unresolved]').first();
+    assert.equal(await note.getAttribute('lang'),lang);
+    assert.match(await note.innerText(),{en,ko,ja}[lang]);
+    if(lang!=='en')assert.doesNotMatch(await progress.innerText(),/The selected birth branch|Visible stem|Principal hidden stem|not verified at both|no matching role|not verified \/|verified in every case|verified only in some cases|unresolved within these|Making and sharing the work/iu);
+   }
+   await question.selectOption('creative-project');
+   assert.ok(await progress.locator('[data-life-question-progression-slot]').count());
+   assert.ok(await progress.locator('[data-conditional-agreement-factor]').count());
+   await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('button[type=submit]').click();await compareBoth();await question.selectOption('creative-project');
+   const daily=progress.locator('[data-life-question-progression-level=ilun]');
+   assert.ok(await daily.locator('[data-life-question-progression-branch]').count());
+   assert.equal(await daily.locator('[data-life-question-progression-branch=unresolved]').count(),0);
+   if(lang!=='en')assert.doesNotMatch(await daily.innerText(),/Hour branch|no checked structural match|a shared rule uses/iu);
+  }finally{await c.close();}
+ }
+ console.log('Active question choices compare known branches and localize withheld branches and role evidence.');
+
+
 
 
  // Confirming an unchanged birth-settings dialog must not resubmit the chart.

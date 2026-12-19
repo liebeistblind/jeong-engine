@@ -3442,17 +3442,21 @@ function renderConditionalQuestionEvidence(view,id){
   const section=node('section');section.dataset.conditionalQuestionAgreement=id;
   section.append(node('h6','What the possible birth charts agree on'),
    node('p','This compares checked annual, monthly and daily evidence only. A shared factor can have different sources; it does not settle the birth time.','marker-lens'));
-  const duration=ms=>ms%60000===0?(ms/60000)+' min':new Intl.NumberFormat('en',{maximumFractionDigits:3}).format(ms/1000)+' sec';
   const list=node('ul');
   for(const factor of agreement.factors.filter(x=>x.allMs||x.someMs)){
-   const item=node('li',lifeQuestionFactorNames[factor.id]+': ');
+   const item=dateWindowText('li',l=>{
+    const f=longConditionalSolarCopy[l].names[factor.id]??lifeQuestionFactorNames[factor.id];
+    const labels={
+     en:['verified in every case','verified only in some cases','unresolved within these three periods'],
+     ko:['모든 후보에서 확인','일부 후보에서 확인','세 운에서 미확정'],
+     ja:['すべての候補で確認','一部の候補で確認','三つの運で未確認'],
+    }[l];
+    const values=[factor.allMs,factor.someMs,factor.unresolvedMs].flatMap((ms,i)=>ms?[dateElapsedCaption(ms,l)+' '+labels[i]]:[]);
+    return f+': '+values.join('; ')+(l==='ja'?'。':'.');
+   });
    item.dataset.conditionalAgreementFactor=factor.id;
    item.dataset.allMs=String(factor.allMs);item.dataset.someMs=String(factor.someMs);item.dataset.unresolvedMs=String(factor.unresolvedMs);
-   const pieces=[];
-   if(factor.allMs)pieces.push(duration(factor.allMs)+' verified in every case');
-   if(factor.someMs)pieces.push(duration(factor.someMs)+' verified only in some cases');
-   if(factor.unresolvedMs)pieces.push(duration(factor.unresolvedMs)+' unresolved within these three periods');
-   item.append(pieces.join('; ')+'.');list.append(item);
+   list.append(item);
   }
   if(list.childElementCount){
    const guide=node('a','Work through a daily change with two birth cases','theory-link');guide.href='ilun.html#conditional-ilun-agreement';
@@ -3477,12 +3481,30 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null)
  const empty=node('option','Choose a question to compare');empty.value='';select.append(empty);
  for(const view of views){const option=node('option',view.label);option.value=view.id;select.append(option);}
  const output=node('div');output.setAttribute('aria-live','polite');section.append(select,output);
- const summary={appeared:'Evidence appears',ended:'Evidence no longer matches',unresolved:'Not verified at both observations',
-  'changed-factor':'Relevant factor changes','changed-role-basis':'Same factor, different role or stem',
-  'retained-exact':'Same checked evidence','no-focused-role':'No matching role for this question at either observation'};
- function describe(data){
-  if(!data)return 'no focused role';
-  return lifeQuestionFactorNames[data.factor]+' ('+data.role+' '+data.stem+', '+(data.lane==='checks'?'check':'support')+')';
+ const copy={
+  en:{periodMissing:'not verified',none:'no focused role',levels:['Daeun','Seun','Wolun','Ilun'],slot:['Visible stem','Principal hidden stem'],
+   status:{appeared:'Evidence appears',ended:'Evidence no longer matches',unresolved:'Not verified at both observations','changed-factor':'Relevant factor changes','changed-role-basis':'Same factor, different role or stem','retained-exact':'Same checked evidence'},
+   sides:['First','Later'],lane:['check','support'],noRoles:'No matching role at either observation in the checked slots.',
+   missing:anchor=>'The selected birth branch cannot be compared at both observations.'+(anchor?' This question looks at the '+anchor.toLowerCase()+' branch.':''),
+   branch:['Year','Month','Day','Hour'],noMatch:'no checked structural match at either observation.',matches:(before,after)=>'matched '+before+' first and '+after+' later.',noneRules:'none',other:'A shared rule uses a different observed sign.'},
+  ko:{periodMissing:'미확정',none:'해당 십성 없음',levels:['대운','세운','월운','일운'],slot:['천간','지장간 본기'],
+   status:{appeared:'해당 근거가 새로 확인됨',ended:'해당 근거가 더는 나타나지 않음',unresolved:'두 시점 모두에서 확인할 수 없음','changed-factor':'관련 근거가 달라짐','changed-role-basis':'같은 근거지만 십성이나 천간이 다름','retained-exact':'확인한 근거가 같음'},
+   sides:['첫 시점','둘째 시점'],lane:['확인할 점','참고할 점'],noRoles:'확인한 자리에서는 두 시점 모두 해당 십성이 없습니다.',
+   missing:anchor=>anchor?'이 질문은 '+anchor+'를 봅니다. 두 시점의 '+anchor+' 관계를 모두 확인할 수 없어 비교를 보류합니다.':'선택한 원국 지지의 관계를 두 시점에서 모두 확인할 수 없어 비교를 보류합니다.',
+   branch:['연지','월지','일지','시지'],noMatch:'확인한 두 시점에서 해당 지지 관계가 없습니다.',matches:(before,after)=>'첫 시점 '+before+' / 둘째 시점 '+after+'.',noneRules:'없음',other:'같은 규칙이 두 시점에 성립해도 그에 해당하는 운의 글자가 다릅니다.'},
+  ja:{periodMissing:'未確認',none:'該当する通変星なし',levels:['大運','年運','月運','日運'],slot:['天干','蔵干の本気'],
+   status:{appeared:'該当する根拠が新たに確認できる',ended:'該当する根拠が見られなくなる',unresolved:'両時点で確認できない','changed-factor':'該当する要素が変わる','changed-role-basis':'同じ要素でも通変星や天干が異なる','retained-exact':'確認した根拠は同じ'},
+   sides:['一つ目の時点','二つ目の時点'],lane:['確認点','参考点'],noRoles:'調べた位置では、どちらの時点にも該当する通変星がありません。',
+   missing:anchor=>anchor?'この質問では'+anchor+'を見ます。両時点で'+anchor+'の関係を確認できないため、比較を保留します。':'指定した地支の関係を両時点で確認できないため、比較を保留します。',
+   branch:['年支','月支','日支','時支'],noMatch:'確認した両時点では該当する地支の関係がありません。',matches:(before,after)=>'一つ目の時点：'+before+'／二つ目の時点：'+after+'。',noneRules:'なし',other:'同じ規則が成り立っていても、該当する運の地支が異なります。'},
+ };
+ const levels=['daeun','seun','wolun','ilun'],positions=['year','month','day','hour'];
+ const roleText=(role,l)=>l==='en'?role:(branchOverlapRoles[role]?.[l==='ko'?0:1]??role);
+ function describe(data,l){
+  const c=copy[l];
+  if(!data)return c.none;
+  const factor=longConditionalSolarCopy[l].names[data.factor]??lifeQuestionFactorNames[data.factor];
+  return factor+' ('+roleText(data.role,l)+' '+longSolarStemLabel(data.stem,l)+', '+c.lane[data.lane==='checks'?0:1]+')';
  }
  select.addEventListener('change',()=>{
   output.replaceChildren();
@@ -3491,34 +3513,44 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null)
   output.append(node('h5',view.label));
   for(const row of view.byLevel){
    const block=node('section');block.dataset.lifeQuestionProgressionLevel=row.level;
-   block.append(node('h6',timingLabels[row.level]+': '+(row.pillars.before??'not verified')+' / '+(row.pillars.after??'not verified')));
+   block.append(dateWindowText('h6',l=>{
+    const c=copy[l],name=c.levels[levels.indexOf(row.level)];
+    const pillar=x=>x?dateResultPillar(x,l):c.periodMissing;
+    return name+': '+pillar(row.pillars.before)+' / '+pillar(row.pillars.after);
+   }));
    const list=node('ul');
    for(const item of row.factors){
     if(item.status==='no-focused-role')continue;
-    const label=item.slot==='visible'?'Visible stem':'Principal hidden stem';
-    const line=node('li',label+': '+summary[item.status]+(item.status==='unresolved'?'.':'. First: '+describe(item.before)+'; later: '+describe(item.after)+'.'));
+    const line=dateWindowText('li',l=>{
+     const c=copy[l],name=c.slot[item.slot==='visible'?0:1];
+     const full=item.status==='unresolved'?'':'. '+c.sides[0]+': '+describe(item.before,l)+'; '+c.sides[1]+': '+describe(item.after,l);
+     return name+': '+c.status[item.status]+full+(l==='ja'?'。':'.');
+    });
     line.dataset.lifeQuestionProgressionSlot=item.slot;line.dataset.change=item.status;list.append(line);
    }
    if(list.childElementCount)block.append(list);
-   else block.append(node('p','No matching role at either observation in the checked slots.','marker-lens'));
+   else block.append(dateWindowText('p',l=>copy[l].noRoles,'marker-lens'));
    if(row.branch.status==='unresolved'){
-    const anchor=LIFE_QUESTIONS[view.id]?.anchor;
-    const note=node('p','The selected birth branch cannot be compared at both observations.'+
-     (anchor?' This question uses the '+positionName(anchor)+' branch.':''),'marker-lens');
+    const index=positions.indexOf(LIFE_QUESTIONS[view.id]?.anchor);
+    const note=dateWindowText('p',l=>copy[l].missing(copy[l].branch[index]),'marker-lens');
     note.dataset.lifeQuestionProgressionBranch='unresolved';
     block.append(note);
    }else if(row.branch.status==='no-structural-match'){
-    const note=node('p',positionName(row.branch.before.position)+' branch '+row.branch.before.natal+
-     ': no checked structural match at either observation.','marker-lens');
+    const note=dateWindowText('p',l=>{
+     const c=copy[l],anchor=c.branch[positions.indexOf(row.branch.before.position)],stem=branchOverlapGlyph(row.branch.before.natal,l,true);
+     return anchor+(l==='en'?' branch':'')+' '+stem+': '+c.noMatch;
+    },'marker-lens');
     note.dataset.lifeQuestionProgressionBranch=row.branch.status;
     block.append(note);
    }else if(row.branch.onlyBefore.length||row.branch.onlyAfter.length||row.branch.continued.length){
-    const labels=list=>list.length?list.map(rule=>rule.label).join(', '):'none';
-    const line=node('p',positionName(row.branch.before.position)+' branch '+row.branch.before.natal+': matched '
-     +labels(row.branch.before.rules)+' first, '+labels(row.branch.after.rules)+' later.','marker-lens');
+    const line=dateWindowText('p',l=>{
+     const c=copy[l],anchor=c.branch[positions.indexOf(row.branch.before.position)],stem=branchOverlapGlyph(row.branch.before.natal,l,true);
+     const rules=list=>list.map(rule=>l==='en'?rule.label:(branchOverlapRules[rule.label]?.[l==='ko'?0:1]??rule.label)).join(', ')||c.noneRules;
+     return anchor+(l==='en'?' branch':'')+' '+stem+': '+c.matches(rules(row.branch.before.rules),rules(row.branch.after.rules));
+    },'marker-lens');
     line.dataset.lifeQuestionProgressionBranch=row.branch.status;block.append(line);
     if(row.branch.continued.some(rule=>rule.match==='same-rule-different-sign'))
-     block.append(node('p','A shared rule uses a different observed sign.','marker-lens'));
+     block.append(dateWindowText('p',l=>copy[l].other,'marker-lens'));
    }
    output.append(block);
   }
