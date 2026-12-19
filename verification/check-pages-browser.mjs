@@ -460,6 +460,27 @@ try{
       (position?{en:'Eul Chuk',ko:'을축',ja:'乙丑'}:{en:'Byeong In',ko:'병인',ja:'丙寅'}))[lang];
      assert.ok((await heading.innerText()).endsWith(label));
     }
+    const timeline=p.locator('#timing-boundary-timeline time[datetime="'+edge+'"]').first();
+    assert.equal(await timeline.getAttribute('lang'),lang);
+    if(position===1){
+     const next=p.locator('#next-solar-transitions time[datetime="'+edge+'"]').first();
+     assert.equal(await next.getAttribute('lang'),lang);
+     const panel=p.locator('#personal-timing-comparison');await panel.locator(':scope > summary').click();
+     await panel.locator('[name=comparisonDate]').fill('2024-02-04');await panel.locator('[name=comparisonTime]').fill('17:27');
+     await panel.locator('button[type=submit]').click();
+     for(const kind of ['[data-personal-timing-cutovers]','[data-personal-solar-path]']){
+      const trace=panel.locator(kind);await trace.locator(':scope > summary').click();
+      const local=trace.locator('time[datetime="'+edge+'"]').first();
+      assert.equal(await local.getAttribute('lang'),lang);
+      assert.equal(await local.textContent(),await timeline.textContent());
+      assert.ok(await trace.evaluate(e=>e.scrollWidth<=e.clientWidth+1),width+' '+lang+' '+kind+' overflow');
+      if(lang!=='en'){
+       const row=trace.locator('[data-personal-cutover-level=seun],[data-solar-path-level=seun]').first();
+       assert.doesNotMatch(await row.innerText(),/Gye Myo|Gap Jin|Visible stem|Principal hidden|solar year|observation/iu);
+       assert.match(await row.innerText(),{ko:/세운.*계묘/u,ja:/年運.*癸卯/u}[lang]);
+      }
+     }
+    }
    }
   }finally{await ctx.close();}
  }

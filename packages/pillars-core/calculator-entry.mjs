@@ -2389,6 +2389,11 @@ function modeledDecadeCalendar(window,zone){
  return region;
 }
 
+const nativeTimingLevel={en:timingLabels,ko:{daeun:'대운',seun:'세운',wolun:'월운',ilun:'일운'},
+ ja:{daeun:'大運',seun:'年運',wolun:'月運',ilun:'日運'}};
+function timingBoundaryPillars(before,after,lang){
+ return untimedPillarText(before,lang)+' → '+untimedPillarText(after,lang);
+}
 function timingSolarBoundaryTime(iso,zone){
  const instant=new Date(iso);
  const stamp=dateWindowText('time',lang=>new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[lang],{
@@ -2756,8 +2761,6 @@ function renderObservedDaeunGroups(view){
 
 function renderTimingBoundaryTimeline(view,zone){
  const section=node('details',null,'tg-trace');section.id='timing-boundary-timeline';
- const time=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZone:zone,timeZoneName:'shortOffset'});
  section.append(node('summary','See the timing changes on one clock'),
   node('p','These are calendar and model boundaries in '+zone+', not dates when particular events will happen. Two periods share a row only if their computed instants match.','marker-lens'));
  for(const [side,label] of [['next','Upcoming boundaries'],['entered','Boundaries already crossed']]){
@@ -2769,11 +2772,10 @@ function renderTimingBoundaryTimeline(view,zone){
   for(const group of entries){
    const detail=node('details',null,'tg-trace');
    detail.dataset.timelineLevels=group.events.map(({level})=>level).join(' ');
-   const summary=node('summary'),stamp=node('time',time.format(new Date(group.utc)));
-   stamp.dateTime=group.utc;
-   summary.append(group.events.map(({level})=>timingLabels[level]).join(' and ')+' on ',stamp);
+   const summary=node('summary'),stamp=timingSolarBoundaryTime(group.utc,zone);
+   summary.append(dateWindowText('span',l=>group.events.map(({level})=>nativeTimingLevel[l][level]).join(' · ')+' · '),stamp);
    const list=node('ul');
-   for(const row of group.events)list.append(node('li',timingLabels[row.level]+': '+row.before.pillar+' to '+row.after.pillar+'.'));
+   for(const row of group.events)list.append(dateWindowText('li',l=>nativeTimingLevel[l][row.level]+': '+timingBoundaryPillars(row.before.pillar,row.after.pillar,l)));
    detail.append(summary,list,node('p','Computed instant: '+group.utc,'marker-lens'));block.append(detail);
   }
   section.append(block);
@@ -4379,12 +4381,10 @@ function renderSolarTransitions(transitions,zone,{entered=false}={}){
  const example=node('a',entered?'Compare the same boundary before and after':'See a month that changes without a new year','theory-link');
  example.href=entered?'wolun.html#entered-boundary':'wolun.html#next-boundary';
  const exampleLine=node('p');exampleLine.append(example);group.append(exampleLine);
- const date=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
  for(const [level,result] of Object.entries(transitions)){
   const details=node('details',null,'tg-trace');details.dataset[entered?'enteredSolarTransition':'solarTransition']=level;
   details.append(node('summary',timingLabels[level]+(entered?' at its start':' at its next boundary')));
-  const stamp=node('time',date.format(new Date(result.atUtc)));stamp.dateTime=result.atUtc;
+  const stamp=timingSolarBoundaryTime(result.atUtc,zone);
   const time=node('p');time.append('Boundary in '+zone+': ',stamp);details.append(time);
   if(result.status!=='compared'){
    details.append(node('p',entered?'The preceding period lies outside the supported solar-calendar range.':'The following period lies outside the supported solar-calendar range.'));group.append(details);continue;
@@ -4792,23 +4792,29 @@ function renderPersonalTimingCutovers(view,zone){
  const details=node('details',null,'tg-trace');details.dataset.personalTimingCutovers='';
  details.append(node('summary','Verified boundaries near the two observations'),
   node('p','This checks the next boundary from the first observation and the last entered boundary at the later observation. It does not list every boundary between the dates.','marker-lens'));
- const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
  const label={firstNext:'next from the first observation',secondEntered:'last entered by the later observation'};
  for(const event of view.groups){
   const section=node('div');section.dataset.personalTimingCutover=event.utc;
-  const date=node('time',format.format(new Date(event.utc)));date.dateTime=event.utc;const title=node('h5');title.append(date);section.append(title);
+  const date=timingSolarBoundaryTime(event.utc,zone);const title=node('h5');title.append(date);section.append(title);
   const changes=node('ul');
   for(const source of event.events){
-   const row=node('li',timingLabels[source.level]+': '+source.before.pillar+' to '+source.after.pillar+' ('+
-    source.witnessedBy.map(key=>label[key]).join('; ')+').');row.dataset.personalCutoverLevel=source.level;changes.append(row);
+   const row=node('li');row.dataset.personalCutoverLevel=source.level;
+   row.append(dateWindowText('span',l=>nativeTimingLevel[l][source.level]+': '+timingBoundaryPillars(source.before.pillar,source.after.pillar,l)),
+    dateWindowText('small',l=>{
+     const witnesses={
+      en:{firstNext:'First change after the first observation',secondEntered:'Last change by the second observation',both:'Only change in this interval'},
+      ko:{firstNext:'첫 시각 이후 첫 전환',secondEntered:'둘째 시각까지 마지막 전환',both:'이 구간의 유일한 전환'},
+      ja:{firstNext:'最初の観測後、最初の切り替え',secondEntered:'二度目の観測までで最後の切り替え',both:'この区間で唯一の切り替え'},
+     };
+     return witnesses[l][source.witnessedBy.length>1?'both':source.witnessedBy[0]];
+    },'timing-cutover-witness'));changes.append(row);
   }
   section.append(changes);details.append(section);
  }
  for(const edge of view.daeunCoverageEdges){
   const row=node('p','Daeun: '+(edge.kind==='first-start'?'first modeled decade begins':'modeled decade coverage ends')+' at ','marker-lens');
   row.dataset.personalDecadeCoverageEdge=edge.kind;
-  const date=node('time',format.format(new Date(edge.utc)));date.dateTime=edge.utc;
+  const date=timingSolarBoundaryTime(edge.utc,zone);
   row.append(date,'. This is a limit of the model, not a comparison with an adjacent decade.');details.append(row);
  }
  if(!view.groups.length&&!view.daeunCoverageEdges.length)details.append(node('p','No endpoint-adjacent boundary was verified inside this interval.','marker-lens'));
@@ -4830,9 +4836,7 @@ function renderJointLongTimingPath(view,zone,{includeDay=false}={}){
  box.append(node('summary',includeDay?'How do the four periods fit together?':'Which longer periods were active at the same time?'),
   node('p',includeDay?'These rows align the actual decade, solar year, solar month and civil day. A cutover changes only the levels marked at that time.':
    'These rows align three independently checked calendars. A changed month does not mean the decade or year changed.','marker-lens'));
- const utc=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
- const stamp=v=>{const t=node('time',utc.format(new Date(v)));t.dateTime=v;return t;};
+ const stamp=v=>timingSolarBoundaryTime(v,zone);
  const names={daeun:'Daeun',seun:'Seun',wolun:'Wolun',ilun:'Ilun'};
  const byInstant=new Map(view.events.map(e=>[e.utc,e]));
  const label=e=>e.levels.map(level=>names[level]).join(' and ');
@@ -4890,22 +4894,21 @@ function renderPersonalSolarPath(view,zone){
  const details=node('details',null,'tg-trace');details.dataset.personalSolarPath='';
  details.append(node('summary','Which solar months were active between these dates?'),
   node('p','These are the occupied intervals between the two entered clocks in '+zone+'. At Ipchun the solar year and month can change together. This is not a forecast.','marker-lens'));
- const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
- const stamp=utc=>{const t=node('time',format.format(new Date(utc)));t.dateTime=utc;return t;};
- const titles={seun:'Seun (solar year)',wolun:'Wolun (solar month)'};
+ const stamp=utc=>timingSolarBoundaryTime(utc,zone);
  const list=node('ol');
  for(const span of view.spans){
   const row=node('li');row.dataset.personalSolarPathSpan='';row.dataset.elapsedMs=String(span.elapsedMs);
   row.append(stamp(span.startUtc),' to ',stamp(span.endExclusiveUtc));
   for(const level of ['seun','wolun']){
-   const label=node('p',titles[level]+': '+span.pillars[level]+'.','marker-lens');
+   const label=node('p',null,'marker-lens');
+   label.append(dateWindowText('strong',l=>nativeTimingLevel[l][level]+': '+untimedPillarText(span.pillars[level],l)));
    label.dataset.solarPathLevel=level;
    const {visible,principal}=span.roles[level];
    if(visible&&principal){
-    const role=r=>{const a=node('a',r.label,'theory-link');a.href='ten-gods.html#'+r.id;return a;};
-    label.append(' Visible stem: ',role(visible),'; principal hidden stem: ',role(principal),'.');
-   }else label.append(' Ten God roles are not confirmed.');
+    const role=r=>{const a=dateWindowText('a',l=>longSolarRoleLabel(r,l),'theory-link');a.href='ten-gods.html#'+r.id;return a;};
+    label.append(dateWindowText('span',l=>({en:' · Visible stem: ',ko:' · 천간 ',ja:' · 天干 '})[l]),role(visible),
+     dateWindowText('span',l=>({en:' · Principal hidden stem: ',ko:' · 지장간 본기 ',ja:' · 蔵干の本気 '})[l]),role(principal));
+   }else label.append(dateWindowText('span',l=>({en:' · Ten God roles are not confirmed.',ko:' · 십성 미확정',ja:' · 通変星は未確定'})[l]));
    row.append(label);
   }
   list.append(row);
@@ -4917,7 +4920,7 @@ function renderPersonalSolarPath(view,zone){
   heading.append(stamp(event.utc));edge.append(heading);
   if(event.utc===view.endUtc)edge.append(node('p','The incoming period starts at the later clock and does not occupy any time in this comparison.','marker-lens'));
   for(const level of event.changed){
-   const caption=node('p',titles[level]+': '+event.before[level]+' to '+event.after[level],'marker-lens');
+   const caption=dateWindowText('p',l=>nativeTimingLevel[l][level]+': '+timingBoundaryPillars(event.before[level],event.after[level],l),'marker-lens');
    caption.dataset.solarPathTransition=level;
    edge.append(caption,
     renderOutlookTransition(event.transitions[level].outlook));
@@ -4934,9 +4937,7 @@ function renderPersonalDaeunPath(view,zone){
  const details=node('details',null,'tg-trace');details.dataset.personalDaeunPath='';
  details.append(node('summary','Which modeled decades were active between these dates?'),
   node('p','This follows the active decades in one checked sequence. A study reference can change without changing these periods. The dates are model boundaries, not times when life events are expected.','marker-lens'));
- const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
- const stamp=value=>{const time=node('time',format.format(new Date(value)));time.dateTime=value;return time;};
+ const stamp=value=>timingSolarBoundaryTime(value,zone);
  const list=node('ol');
  for(const span of view.spans){
   const row=node('li');row.dataset.personalDaeunPathOrder=String(span.order);row.dataset.elapsedMs=String(span.elapsedMs);
@@ -5189,9 +5190,7 @@ function renderConditionalSolarDailyRoles(view,zone){
  box.append(node('summary',view.held?'Which roles stay in view under each possible Day Stem?':'How do the roles change under each possible Day Stem?'),
   node('p','Both readings use the same checked annual, monthly and daily clocks. Each keeps one possible birth Day Stem fixed. No birth time is chosen and the decade is not included.','marker-lens'));
  if(view.held)box.append(node('p','The annual, monthly and daily pillars did not change during this checked interval. The two birth cases can still have different roles.','marker-lens'));
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
- const stamp=utc=>{const value=node('time',fmt.format(new Date(utc)));value.dateTime=utc;return value;};
+ const stamp=utc=>timingSolarBoundaryTime(utc,zone);
  for(const choice of view.alternatives){
   const details=node('details',null,'tg-trace');details.dataset.conditionalElapsedStem=choice.dayStem;
   details.append(node('summary','If the birth Day Stem is '+choice.dayStem));
