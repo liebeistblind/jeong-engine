@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.265.0
+
+- Keep the regional birth-clock explanation in the selected language after changing languages in Naming, and translate the full set of Observation B inputs in Timing. Localize the interval note for any Relationship observation time zone.
+
 ## 0.264.0
 
 - Localize the results produced after selecting a question in the two-date Timing comparison. Explain which birth branch could not be compared without discarding separately checked Ten God evidence.

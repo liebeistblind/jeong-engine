@@ -7344,9 +7344,9 @@ function showRelationshipJointPeriods(view,zone,includeDaily=false){
   row.dataset.relationshipJointBucket=key;row.dataset.elapsedMs=String(ms);totals.append(row);
  }
  panel.append(totals);
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'});
- const stamp=utc=>{const value=node('time',fmt.format(new Date(utc)));value.dateTime=utc;return value;};
+ const clocks=Object.fromEntries(Object.entries({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}).map(([key,locale])=>[key,new Intl.DateTimeFormat(locale,{timeZone:zone,day:'numeric',month:'short',year:'numeric',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3,hourCycle:'h23',timeZoneName:'shortOffset'})]));
+ const stamp=utc=>{const value=dateWindowText('time',l=>clocks[l].format(new Date(utc)));value.dateTime=utc;return value;};
  const windows=node('ol');
  for(const {startUtc,endExclusiveUtc,kind,origins} of view.spans){
   const row=node('li');row.dataset.relationshipJointSpan=kind;
@@ -7357,7 +7357,12 @@ function showRelationshipJointPeriods(view,zone,includeDaily=false){
   }
   windows.append(row);
  }
- const local=node('p','Times are shown in '+zone+'. End times are not included.','marker-lens');
+ const local=dateWindowText('p',l=>({
+  en:'Times are shown in '+zone+'. End times are not included.',
+  ko:'표시된 시각의 시간대는 '+zone+'입니다. 각 구간의 끝 시각은 포함하지 않습니다.',
+  ja:'時刻は '+zone+' で表示します。各区間の終了時刻は含みません。',
+ })[l],'marker-lens');
+ local.dataset.relationshipJointTimeZone=zone;
  panel.append(local,windows);
  return panel;
 }

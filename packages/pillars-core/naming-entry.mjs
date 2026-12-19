@@ -85,8 +85,8 @@ for(const {label,locations} of CHART_ZONE_GROUPS){
  birthForm.elements.zone.append(group);
 }
 birthForm.elements.zone.value=DEFAULT_CHART_ZONE;
-const namingManseLocale=savedNamingLocale();
-mountRegionalBirthClock(birthForm,{id:'naming-recorded-birth-clock',advanced:document.getElementById('naming-birth-clock-options'),locale:namingManseLocale});
+const namingBirthClock=mountRegionalBirthClock(birthForm,{id:'naming-recorded-birth-clock',advanced:document.getElementById('naming-birth-clock-options'),locale:savedNamingLocale()});
+document.addEventListener('jeong:site-language',event=>namingBirthClock.localize(event.detail?.language));
 function selectNamingMode(practice){
  if(practice===practiceMode){
   if(practice||natal)entryTitle.focus();

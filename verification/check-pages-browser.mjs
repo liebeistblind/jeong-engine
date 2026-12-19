@@ -141,6 +141,17 @@ const variants=[
   const reading=p.locator('#relationship-reading');
   assert.ok(await reading.locator(':scope > [data-relationship-first-look]:first-child').isVisible());
   assert.ok(await reading.locator(':scope > [data-relationship-overview-temperature]:nth-child(2)').isVisible());
+  const first=t.locator(':scope > form');
+  await first.locator('[name=zone]').selectOption('Asia/Tokyo');
+  await first.locator('[name=date]').fill('2021-09-02');await first.locator('[name=time]').fill('12:00');
+  await first.locator('button[type=submit]').click();
+  if(!await d.evaluate(x=>x.open))await d.locator(':scope > summary').click();
+  await d.locator('[name=laterRelationshipDate]').fill('2021-09-05');
+  await d.locator('[name=laterRelationshipTime]').fill('12:00');
+  await d.locator('form button[type=submit]').click();
+  const joint=d.locator('[data-relationship-joint-periods]');
+  await joint.waitFor({state:'attached'});
+  if(!await joint.evaluate(x=>x.open))await joint.locator(':scope > summary').click();
 
  }],
  ['date-selection','date-selection.html?example=date-selection-day-window-shares',async p=>{
@@ -1993,6 +2004,24 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
     const before=new Set(await renderedEnglish(p));
     await exercise(p);
     await p.locator('main details:not([hidden])').evaluateAll(rows=>rows.forEach(el=>{if(el.checkVisibility())el.open=true;}));
+    const verifyInputCopy=async lang=>{
+     if(key==='naming'){
+      const hint=p.locator('#naming-recorded-birth-clock-help');
+      assert.equal(await hint.getAttribute('lang'),lang,'Naming birth-clock hint used the previous language');
+      assert.match(await hint.textContent(),{en:/^For births in Korea,/u,ko:/^한국 출생은/u,ja:/^韓国での出生には/u}[lang]);
+     }
+     if(key==='relationship'){
+      const note=p.locator('[data-relationship-joint-time-zone="Asia/Tokyo"]');
+      assert.ok(await note.isVisible());
+      assert.match(await note.textContent(),{en:/End times are not included/u,ko:/끝 시각은 포함하지 않습니다/u,ja:/終了時刻は含みません/u}[lang]);
+     }
+     if(key==='timing'){
+      const label=p.locator('#ilun-endpoint-study .endpoint-controls label:has(select[name=comparisonFold])');
+      const text=await label.evaluate(e=>e.firstChild.textContent.trim());
+      assert.equal(text,{en:'Observation B clock occurrence',ko:'관측 B의 중복 시각 선택',ja:'観測Bの重複時刻の選択'}[lang]);
+     }
+    };
+    await verifyInputCopy('en');
     const english=(await renderedEnglish(p)).filter(x=>!before.has(x));
     const states=()=>p.locator('main input, main select').evaluateAll(els=>els
      .filter(e=>!['button','submit'].includes(e.type)&&e.id!=='timing-locale'&&
@@ -2005,6 +2034,7 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
      const shown=new Set(await renderedEnglish(p));
      const leaked=english.filter(x=>shown.has(x)&&!intentionalToolNotation(key,x));
      assert.deepEqual(leaked,[],width+' '+lang+' '+key+' untranslated results');
+     await verifyInputCopy(lang);
      assert.deepEqual(await states(),saved,key+' locale switch overwrote input');
     }
     console.log(width+' '+key+': expanded results verified in all 3 languages');
