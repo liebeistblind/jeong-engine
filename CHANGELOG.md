@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.234.0
+
+- Keep the first timing clock visible in the two-date comparison and label the applied second clock with its local time and UTC offset. An earlier instant leaves the existing comparison in place.
+
 ## 0.233.0
 
 - Keep a two-date relationship comparison visible while editing the later date. Reset the repeated clock choice on edits and show when the new time is repeated or did not occur.

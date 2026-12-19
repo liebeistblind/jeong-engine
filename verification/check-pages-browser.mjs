@@ -525,13 +525,22 @@ try{
    const d=panel.locator('[name=comparisonDate]'),t=panel.locator('[name=comparisonTime]'),
     fold=panel.locator('[name=comparisonFold]'),submit=panel.locator('button[type=submit]');
    assert.equal(await fold.isVisible(),false);
+   const anchor=panel.locator('[data-timing-comparison-clock=first]');
+   assert.equal(await anchor.getAttribute('lang'),lang);
+   assert.match(await anchor.innerText(),/2024-11-01 12:00 \(UTC-04:00\) · America\/New_York/u);
    await d.fill('2024-11-03');await t.fill('01:30');
    assert.ok(await fold.isVisible());
    await fold.selectOption('later');await submit.click();
    const result=panel.locator('[data-later-observation-utc]');
    assert.equal(await result.getAttribute('data-later-observation-utc'),'2024-11-03T06:30:00.000Z');
+   const receipt=result.locator('[data-timing-comparison-clock=applied]');
+   assert.equal(await receipt.getAttribute('lang'),lang);
+   assert.match(await receipt.innerText(),/2024-11-03 01:30 \(UTC-05:00\)/u);
    const first=await result.innerText();
-   await d.fill('2025-11-02');assert.equal(await fold.inputValue(),'');
+   await d.fill('2024-11-01');await t.fill('11:59');await submit.click();
+   assert.equal(await p.evaluate(()=>document.activeElement.name),'comparisonTime');
+   assert.equal(await result.innerText(),first);
+   await d.fill('2025-11-02');await t.fill('01:30');assert.equal(await fold.inputValue(),'');
    assert.equal(await result.innerText(),first);
    await submit.click();assert.equal(await p.evaluate(()=>document.activeElement.name),'comparisonFold');
    const offsets=panel.locator('.repeated-clock-offsets');
@@ -541,6 +550,7 @@ try{
    assert.equal(await result.getAttribute('data-later-observation-utc'),'2024-11-03T06:30:00.000Z');
    await fold.selectOption('earlier');await submit.click();
    assert.equal(await result.getAttribute('data-later-observation-utc'),'2025-11-02T05:30:00.000Z');
+   assert.match(await receipt.innerText(),/2025-11-02 01:30 \(UTC-04:00\)/u);
    await t.fill('02:35');assert.equal(await fold.inputValue(),'');assert.equal(await fold.isVisible(),false);
   }finally{await ctx.close();}
  }

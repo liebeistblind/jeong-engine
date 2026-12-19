@@ -5298,6 +5298,19 @@ function renderPersonalTimingComparison(birth,baseline,direction){
  const box=node('details',null,'calendar-trace');box.id='personal-timing-comparison';
  box.append(node('summary','Compare this reading with a later date'),
   node('p','Keep the birth chart and the time zone. Compare the active periods at each clock, not a selected reference decade.','marker-lens'));
+ const labels={
+  en:{first:'First observation',applied:'Compared with',noon:'default noon'},
+  ko:{first:'첫 기준 시각',applied:'비교 시각',noon:'기본값: 정오'},
+  ja:{first:'最初の観測時刻',applied:'比較した時刻',noon:'時刻未指定のため正午'},
+ };
+ function observationReadout(key,instant,defaultNoon=false){
+  const clock=dateClockLabel(civilClockAt(Date.parse(instant),baseline.zone));
+  const line=dateWindowText('p',l=>labels[l][key]+': '+clock+(key==='first'?' · '+baseline.zone:'')+
+   (defaultNoon?' · '+labels[l].noon:''),'marker-lens');
+  line.dataset.timingComparisonClock=key;
+  return line;
+ }
+ box.append(observationReadout('first',baseline.utc,!baseline.time));
  const lesson=node('a','Try a worked comparison with two birth charts','theory-link');
  lesson.href='wolun.html#compare-two-observations';const guide=node('p');guide.append(lesson);box.append(guide);
  const controls=node('form',null,'endpoint-controls analysis-controls');
@@ -5357,6 +5370,12 @@ function renderPersonalTimingComparison(birth,baseline,direction){
   if(!options){statusWith(timingSettingsText('span','date'));date.focus();return;}
   if(!options.length){statusWith(timingSettingsText('span','gap'));time.focus();return;}
   if(options.length>1&&!fold.value){statusWith(timingSettingsText('span','repeat'));fold.focus();return;}
+  const chosen=fold.value==='later'?options.at(-1):options[0];
+  if(chosen<Date.parse(baseline.utc)){
+   statusWith(local('span','before'));
+   (options.length>1&&options.at(-1)>=Date.parse(baseline.utc)?fold:time).focus();
+   return;
+  }
   try{
    const view=comparePersonalTimingObservations(birth,baseline,{date:date.value,time:time.value,fold:fold.value,zone:baseline.zone},{direction});
    const pending=document.createDocumentFragment();
@@ -5429,10 +5448,11 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(sharedBirthRoutes)structural.append(sharedBirthRoutes);
    const retainedRoutes=birth.birthTime?renderRetainedTimingRoutes(view.branchRoutesAcrossObservations):null;
    if(retainedRoutes)structural.append(retainedRoutes);
+   pending.prepend(observationReadout('applied',view.after.utc,!time.value));
    pending.append(themes,structural);
    results.replaceChildren(pending);
    results.dataset.laterObservationUtc=view.after.utc;
-   status.textContent='Compared '+view.before.date+' with '+view.after.date+' in '+baseline.zone+'.';
+   status.replaceChildren(dateWindowText('span',l=>({en:'Comparison updated.',ko:'비교 결과를 갱신했습니다.',ja:'比較結果を更新しました。'})[l],'timing-comparison-announcement'));
   }catch(error){
    statusWith(error.message.includes('cannot precede')?local('span','before'):timingSettingsText('span','date'));
   }
@@ -5515,7 +5535,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone},requestedDirection),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderLongFlow(reading.longFlow));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);
