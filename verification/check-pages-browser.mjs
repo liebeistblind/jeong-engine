@@ -789,6 +789,30 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Date-pair simulator: active results stay in place during edits and distinguish the same rule on different signs.');
+ for(const width of [501,560,561,768])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:640}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();await p.goto(base+'/date-selection.html?example=date-selection-day-window-shares');await settled(p,lang);
+   await p.locator('.date-review-settings-open').click();
+   const body=p.locator('#date-review-settings .chart-settings-body');
+   const zone=body.locator('select[name=viewerZone]');
+   await zone.selectOption('Asia/Tokyo');
+   const sizes=await body.evaluate(e=>{
+    const grid=e.querySelector('select[name=viewerZone]').closest('.date-field-grid');
+    const right=e.getBoundingClientRect().left+e.clientWidth;
+    return {columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length, bodyOverflow:e.scrollWidth-e.clientWidth,
+     rightOverflow:Math.max(...[...grid.querySelectorAll('input,select,small')].filter(x=>x.checkVisibility()).map(x=>x.getBoundingClientRect().right-right))};
+   });
+   assert.equal(sizes.columns,width<=560?1:2,lang+' '+width);
+   assert.ok(sizes.bodyOverflow<=1&&sizes.rightOverflow<=1,lang+' '+width+' clipped settings: '+JSON.stringify(sizes));
+   if(process.env.JEONG_DATE_SETTINGS_PROOF&&lang==='ja'&&width===501)await p.screenshot({path:process.env.JEONG_DATE_SETTINGS_PROOF});
+   await p.keyboard.press('Escape');
+   await p.locator('#date-review-settings').waitFor({state:'hidden'});
+  }finally{await ctx.close();}
+ }
+ console.log('Date settings: no horizontal clipping at 501, 560, 561 and 768 px in three languages.');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

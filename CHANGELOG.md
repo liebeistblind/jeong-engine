@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.248.0
+
+- Keep Date Selection settings in one column on narrow tablets and phones, and constrain long time-zone names to their field so the dialog does not clip controls or help.
+
 ## 0.247.0
 
 - Show the highlighted position, signs and rule names in the selected language when expanding each person’s own chart evidence in Relationship. Keep the original rule links and label whether the signs also match.
