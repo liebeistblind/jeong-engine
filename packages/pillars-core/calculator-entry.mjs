@@ -10094,7 +10094,7 @@ function showPairedDateWindowShares(view,position){
  if(view.firstElapsedMs===view.secondElapsedMs)return null;
  const items=view.pairedComparisons.filter(row=>row.windowShares);
  if(!items.length)return null;
- const panel=node('details',null,'tg-trace');panel.dataset.pairedDateShares='';
+ const panel=node('details',null,'tg-trace');panel.dataset.pairedDateShares='';panel.translate=false;
  const title=node('summary'),scope=node('p',null,'marker-lens'),controls=node('div',null,'analysis-controls');
  const practice=node('a',null,'theory-link');practice.href='date-selection.html?example=date-selection-'+position+'-window-shares#date-review-panel';
  practice.target='_blank';practice.rel='noopener';
@@ -10105,10 +10105,11 @@ function showPairedDateWindowShares(view,position){
  const rule=menu('pairedDateShareRule'),branch=menu('pairedDateShareBranch'),language=menu('pairedDateShareLanguage');
  const result=node('div');result.setAttribute('aria-live','polite');
  const option=(select,id,text)=>{const x=node('option',text);x.value=id;select.append(x);};
+ const rulesById=new Map(items.map(item=>[item.id,item]));
  for(const item of items)option(rule.input,item.id,item.label);
  for(const [i,locale] of RELATIONSHIP_SCALE_LOCALES.entries())option(language.input,locale,['English','한국어','日本語'][i]);
  let locale=relationshipScaleLocale(document.documentElement.lang);
- const selected=()=>items.find(item=>item.id===rule.input.value);
+ const selected=()=>rulesById.get(rule.input.value);
  const populateBranches=()=>{
   const prior=branch.input.value,cases=selected().windowShares.cases;
   branch.input.replaceChildren();
@@ -10121,6 +10122,9 @@ function showPairedDateWindowShares(view,position){
   const copy=pairedDateWindowShareCopy[locale];
   panel.lang=locale;title.textContent=copy.title;scope.textContent=copy.scope;practice.textContent=position==='day'?copy.dayPractice:copy.practice;
   rule.caption.textContent=copy.rule;branch.caption.textContent=copy.branch;language.caption.textContent=copy.language;
+  // Update labels without rebuilding the controls or replacing their selected values.
+  for(const entry of rule.input.options)entry.textContent=dateRuleName(rulesById.get(entry.value),locale);
+  for(const entry of branch.input.options)entry.textContent=contextDecadeSign(entry.value,'branch',locale);
   language.input.value=locale;
   const summaryOpen=result.querySelector('[data-paired-date-branch-summary]')?.open??false;
   result.replaceChildren();

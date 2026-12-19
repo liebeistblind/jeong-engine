@@ -1455,6 +1455,19 @@ try{
     assert.equal(await panel.getAttribute('lang'),lang);
     await panel.locator('[data-paired-date-share-rule]').selectOption('six-clash');
     const branch=panel.locator('[data-paired-date-share-branch]');await branch.selectOption('In');
+    const ruleMenu=panel.locator('[data-paired-date-share-rule]');
+    assert.equal(await ruleMenu.locator('option[value=six-clash]').innerText(),{en:'Six clash',ko:'충',ja:'六冲'}[lang]);
+    assert.equal(await branch.locator('option[value=In]').innerText(),{en:'In',ko:'인',ja:'寅'}[lang]);
+    if(lang==='en'&&larger==='first'){
+     const override=panel.locator('[data-paired-date-share-language]');
+     await override.selectOption('ko');
+     assert.equal(await panel.getAttribute('lang'),'ko');
+     assert.equal(await ruleMenu.locator('option[value=six-clash]').innerText(),'충');
+     assert.equal(await branch.locator('option[value=In]').innerText(),'인');
+     assert.equal(await ruleMenu.inputValue(),'six-clash');
+     assert.equal(await branch.inputValue(),'In');
+     await override.selectOption('en');
+    }
     const counts=panel.locator('[data-paired-date-branch-summary]');
     await counts.locator(':scope > summary').click();
     assert.match(await counts.innerText(),{en:/do not say how likely.*birth branch/u,ko:/실제 원국에 해당할 확률은 아닙니다/u,ja:/実際に該当する確率ではありません/u}[lang]);

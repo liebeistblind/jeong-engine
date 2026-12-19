@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.318.0
+
+- Localize Date Selection’s possible-branch and rule menus without changing the checked branch when the panel language changes.
+
 ## 0.317.0
 
 - When comparing booked windows across possible birth branches, distinguish an equal matched share from no match in either window. Show checked branch counts, not likelihoods.
