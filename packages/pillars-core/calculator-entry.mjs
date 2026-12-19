@@ -7430,6 +7430,43 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
  return details;
 }
 
+function showRelationshipObservationSummary(coverage,axis){
+ const box=node('section',null,'hidden-card');
+ box.dataset.relationshipObservationSummary='';
+ const copy={
+  en:{title:'Where the selected rule appears',exact:'Same sign and rule',alternate:'Same rule, different sign',none:'No match for this rule in the periods checked.',unavailable:'No period could be checked.',withheld:'Unavailable',notRequested:'Not selected',scales:['Daeun','Year','Month','Day']},
+  ko:{title:'이 날짜에 확인된 관계',exact:'같은 글자·같은 규칙',alternate:'다른 글자·같은 규칙',none:'확인한 운에서는 선택한 규칙이 나오지 않았습니다.',unavailable:'확인할 수 있는 운이 없습니다.',withheld:'미확정',notRequested:'미선택',scales:['대운','세운','월운','일운']},
+  ja:{title:'この日に確認できた関係',exact:'同じ干支・同じ規則',alternate:'異なる干支・同じ規則',none:'確認した運では選んだ規則に該当しませんでした。',unavailable:'確認できる運がありません。',withheld:'未確定',notRequested:'未選択',scales:['大運','年運','月運','日運']},
+ };
+ const labels=['daeun','seun','wolun','ilun'];
+ const periods=(levels,l)=>levels.map(level=>copy[l].scales[labels.indexOf(level)]).join(l==='ja'?'・':', ');
+ box.append(dateWindowText('h4',l=>copy[l].title));
+ for(const person of ['a','b']){
+  const row=coverage[person],line=node('p',null,'marker-lens');
+  line.dataset.relationshipObservationPerson=person;
+  line.append(node('strong',person.toUpperCase()+': '));
+  const groups=[...row.exact,...row.alternateSign];
+  for(const [i,group] of groups.entries()){
+   const exact=group.match==='same-sign-and-rule';
+   if(i)line.append(' / ');
+   const match=dateWindowText('span',l=>copy[l][exact?'exact':'alternate']+' ('+
+    contextDecadeSign(group.observed,axis,l)+') · '+periods(group.levels,l));
+   match.dataset.relationshipObservationMatch=exact?'exact':'alternate';
+   match.dataset.periods=group.levels.join(' ');match.dataset.observed=group.observed;
+   line.append(match);
+  }
+  if(!groups.length)line.append(dateWindowText('span',l=>copy[l][row.checked.length?'none':'unavailable']));
+  for(const key of ['withheld','notRequested']){
+   if(!row[key].length)continue;
+   const gap=dateWindowText('span',l=>' · '+copy[l][key]+': '+periods(row[key],l));
+   gap.dataset.relationshipObservationCoverage=key;
+   line.append(gap);
+  }
+  box.append(line);
+ }
+ return box;
+}
+
 function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  const cues=pairs.flatMap(pair=>['stem','branch'].flatMap(axis=>pair[axis].structural.map(rule=>({
   aPosition:pair.aPosition,bPosition:pair.bPosition,axis,ruleId:rule.id,label:rule.label,
@@ -7549,6 +7586,7 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
     return;
    }
    const pending=document.createDocumentFragment();
+   pending.append(showRelationshipObservationSummary(result.cueCoverage,picked.axis));
    const descriptions={'same-sign-and-rule':'The period repeats the other person’s sign and the selected rule.',
     'same-rule-different-sign':'The selected rule recurs with a different sign.',
     'different-rule':'A different traditional rule matches here.',

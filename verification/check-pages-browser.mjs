@@ -711,6 +711,36 @@ try{
  }
  console.log('Relationship observation: repeated-time edits keep prior results and require a new clock choice.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/relationship.html?example=relationship-short-question');await settled(p,lang);
+   await p.locator('#chart-form button[type=submit]').click();await p.locator('#relationship-form button[type=submit]').click();
+   const panel=p.locator('#relationship-timing-context');
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   const f=panel.locator(':scope > form'),submit=f.locator('button[type=submit]');
+   const da=f.locator('[name=observationDaeunA]'),db=f.locator('[name=observationDaeunB]');
+   if(!await da.isVisible())await da.locator('xpath=ancestor::details[1]/summary').click();
+   await f.locator('[name=date]').fill('2024-07-01');await da.selectOption('reverse');await db.selectOption('forward');await submit.click();
+   const section=panel.locator('[data-relationship-observation-summary]'),a=section.locator('[data-relationship-observation-person=a]'),b=section.locator('[data-relationship-observation-person=b]');
+   const brief=row=>row.locator('[data-relationship-observation-match]').evaluateAll(matches=>matches.map(x=>[x.dataset.relationshipObservationMatch,x.dataset.observed,x.dataset.periods,x.lang]));
+   assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.equal(await section.locator('h4').getAttribute('lang'),lang);
+   assert.ok(await section.evaluate(e=>e.getBoundingClientRect().width>=e.parentElement.getBoundingClientRect().width-1));
+   assert.deepEqual(await brief(a),[['alternate','In','ilun',lang]]);
+   assert.deepEqual(await brief(b),[['exact','O','daeun wolun',lang]]);
+   await da.selectOption('');await submit.click();
+   assert.deepEqual(await brief(a),[['alternate','In','ilun',lang]]);
+   assert.equal(await a.locator('[data-relationship-observation-coverage=withheld]').count(),1);
+   assert.deepEqual(await brief(b),[['exact','O','daeun wolun',lang]]);
+   await f.locator('[name=date]').fill('2024-07-09');await submit.click();
+   assert.deepEqual(await brief(a),[['exact','Sul','ilun',lang]]);
+   assert.deepEqual(await brief(b),[['exact','O','daeun',lang]]);
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship observation summary: distinguishes an exact sign, a different sign under the same rule, and an unavailable period.');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
