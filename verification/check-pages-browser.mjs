@@ -1882,6 +1882,33 @@ try{
    if(lang!=='en')assert.doesNotMatch(await result.innerText(),/different syllable counts|At least one phase is unresolved|Sound unrecorded|outside profile|One checked sound phase|No hidden stem in the Month roster/u);
   }finally{await ctx.close();}
  }
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   await p.locator('#naming-practice-mode').click();
+   const form=p.locator('#naming-form'),submit=form.locator('button[type=submit]'),status=p.locator('#naming-status');
+   const first=form.locator('[data-naming-syllable="1"] select').first();
+   await submit.click();
+   assert.equal(await first.evaluate(e=>document.activeElement===e),true,'Empty comparison should focus its first missing input');
+   assert.equal(await first.getAttribute('aria-errormessage'),'naming-status');
+   assert.match(await status.textContent(),{en:/^Choose a first sound/u,ko:/^첫소리를 선택하거나/u,ja:/^最初の子音を選ぶか/u}[lang]);
+   const family=form.locator('#naming-family-part');await family.locator(':scope > summary').click();
+   await family.locator('[name=family-name]').fill('Holt');
+   await family.locator(':scope > summary').click();
+   await submit.click();
+   const familySound=family.locator('[data-naming-syllable="1"] select');
+   assert.ok(await familySound.isVisible());
+   assert.equal(await familySound.evaluate(e=>document.activeElement===e),true,'Spelling-only input should reopen and focus the named part');
+   await familySound.selectOption('h');
+   assert.equal(await familySound.getAttribute('aria-invalid'),null);
+   await submit.click();
+   await p.locator('[data-naming-first-look]').waitFor({state:'visible'});
+  }finally{await c.close();}
+ }
+ console.log('Naming starts at the first missing sound, reopens a filled name part, and clears the error after correction.');
  console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
 
 const fixtures=[

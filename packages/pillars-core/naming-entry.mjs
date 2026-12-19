@@ -1448,13 +1448,15 @@ function holdNamingComparison(card,view,otherRows,parts,flows){
   heldStatus.textContent=name+' kept with this chart.';
  });
 }
+function focusNamingField(field){
+ for(let parent=field.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+ field.setAttribute('aria-invalid','true');field.setAttribute('aria-errormessage',status.id);
+ field.focus();
+}
 function focusNamingProblem(kind,name,message){
  const field=form.elements[kind+'-'+name];
- for(let parent=field.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
- const title=namingPartLabels[kind];
- field.setAttribute('aria-invalid','true');field.setAttribute('aria-errormessage',status.id);
- status.textContent=title+': '+message;
- field.focus();
+ status.textContent=namingPartLabels[kind]+': '+message;
+ focusNamingField(field);
 }
 form.addEventListener('submit',event=>{
  event.preventDefault();if(birthDraft&&!practiceMode)return;result.replaceChildren();status.textContent='';
@@ -1483,11 +1485,14 @@ form.addEventListener('submit',event=>{
    const first=sound.length?sound:[null];
    parts.push(part);hasPrimary||=sound.length>0;primary.push(first);alternate.push(other.length?other:first);hasAlternative||=other.length>0;
   }
-  if(!parts.length)throw Error('Enter at least one name part and its sounds or meaning.');
   if(!parts.some((part,i)=>part.meaning||[...primary[i],...alternate[i]].some(onset=>onset!==null))){
-   status.textContent='There is nothing to compare yet. Pick a first sound or add a meaning. Spelling alone is not interpreted.';
+   status.replaceChildren(localizedNamingNote('span',lang=>({
+    en:'Choose a first sound or add a meaning to start. A written name alone isn’t enough to compare.',
+    ko:'첫소리를 선택하거나 이름의 뜻을 추가하세요. 이름만 적으면 비교할 수 없습니다.',
+    ja:'最初の子音を選ぶか、名前の意味を追加してください。名前のつづりだけでは比較できません。',
+   })[lang]));
    const firstNamed=keys.find(key=>get(key+'-name'))??'given';
-   pickers.get(firstNamed).first.focus();
+   focusNamingField(pickers.get(firstNamed).first);
    return;
   }
   const review=reviewNamingParts(parts.map((part,i)=>({...part,onsets:primary[i]})));
