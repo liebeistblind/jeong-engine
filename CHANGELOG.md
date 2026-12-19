@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.309.0
+
+- In Date Selection, explain when exact match duration and the share of a booked window disagree or tie differently. Do not draw that distinction from partially checked windows.
+
 ## 0.308.0
 
 - Add a three-language worked relationship lesson comparing two non-default chart pairs with matching counts and positions, and open it with both birth times blank.

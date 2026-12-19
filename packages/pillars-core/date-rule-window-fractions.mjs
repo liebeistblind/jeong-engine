@@ -16,3 +16,13 @@ export function dateRuleWindowFractions(first,second){
   a.observedMs!==a.upperMs||b.observedMs!==b.upperMs?'ordering-unresolved':'equal-checked-share';
  return {comparison,first:a,second:b};
 }
+
+/** Explain differing answers only when both measured shares are exact. */
+export function exactDateDurationShareContrast(first,second){
+ const {first:a,second:b,comparison}=dateRuleWindowFractions(first,second);
+ if(!a||!b||a.windowMs===b.windowMs||a.observedMs!==a.upperMs||b.observedMs!==b.upperMs)return null;
+ const elapsed=a.observedMs===b.observedMs?'equal':a.observedMs>b.observedMs?'first':'second';
+ const share=comparison==='first-larger-share'?'first':comparison==='second-larger-share'?'second':'equal';
+ if(elapsed===share)return null;
+ return {kind:elapsed==='equal'?'equal-time-different-share':share==='equal'?'equal-share-different-time':'opposite-order',elapsed,share};
+}

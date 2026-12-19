@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dateRuleWindowFractions as fractions} from './date-rule-window-fractions.mjs';
+import {dateRuleWindowFractions as fractions,exactDateDurationShareContrast as contrast} from './date-rule-window-fractions.mjs';
 import {reviewCandidateDates as review,compareReviewedDateEvidence as compare} from './date-review.mjs';
 
 test('an extra elapsed hour at a DST boundary can have the same share of the window',()=>{
@@ -13,6 +13,7 @@ test('an extra elapsed hour at a DST boundary can have the same share of the win
   const run=review(birth,{start:sample.start,end:sample.end,zone,time,windowEnd});
   const row=compare(run,sample.start,sample.end).occupiedDateRuleDurations.rules.find(r=>r.id===sample.id&&r.natal===sample.natal&&r.observed===sample.observed);
   assert.equal(row.durationBounds.comparison,sample.absolute);
+  assert.deepEqual(row.durationShareContrast,{kind:'equal-share-different-time',elapsed:sample.first>sample.second?'first':'second',share:'equal'});
   assert.deepEqual(row.windowFractions,{comparison:'equal-checked-share',
    first:{observedMs:sample.first,upperMs:sample.first,windowMs:sample.first},
    second:{observedMs:sample.second,upperMs:sample.second,windowMs:sample.second}});
@@ -35,4 +36,16 @@ test('touching partial fractions remain unresolved and missing windows do not be
  assert.equal(fractions({...first,upperMs:4},second).first,null);
  assert.equal(fractions(first,{observedMs:0,upperMs:0,windowMs:0}).second,null);
  assert.equal(fractions({observedMs:1,upperMs:1,windowMs:3},{observedMs:2,upperMs:2,windowMs:6}).comparison,'equal-checked-share');
+});
+
+test('Duration and window share distinguish exact differences without ranking either date',()=>{
+ const checked=(observedMs,windowMs)=>({observedMs,upperMs:observedMs,windowMs});
+ const a=checked(30,120),b=checked(20,40),equalTime=checked(30,60);
+ assert.deepEqual(contrast(a,b),{kind:'opposite-order',elapsed:'first',share:'second'});
+ assert.deepEqual(contrast(b,a),{kind:'opposite-order',elapsed:'second',share:'first'});
+ assert.deepEqual(contrast(a,equalTime),{kind:'equal-time-different-share',elapsed:'equal',share:'second'});
+ assert.equal(contrast(a,{...b,upperMs:25}),null);
+ assert.equal(contrast(a,checked(20,120)),null);
+ assert.equal(contrast(checked(0,60),checked(0,30)),null);
+ assert.equal(contrast(a,null),null);
 });

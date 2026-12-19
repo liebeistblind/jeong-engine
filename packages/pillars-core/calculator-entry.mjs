@@ -7,7 +7,7 @@ import {dateConcurrentClock,dateElapsedDuration} from './date-concurrent-clock.m
 import {longConditionalSolarCopy,longSolarRoleLabel,longSolarRoleName,longSolarStemLabel} from './long-conditional-solar-copy.mjs';
 import {KOREAN_MANSE_REFERENCE_LONGITUDE,koreanUntimedWindowCopy,resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
-import {dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
+import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
@@ -10378,6 +10378,14 @@ function showDateWindowRuleDurations(pair,zone){
   const note=write('p',t=>t.compare[outcome]?.(outcome==='first-longer'?pair.first.date:pair.second.date)??'','marker-lens');
   note.dataset.occupiedDateRuleTimingComparison=outcome;
   results.append(list,note);
+  const contrast=item.durationShareContrast;
+  if(contrast){
+   const distinction=dateWindowText('p',l=>dateDurationShareContrastCopy[l][contrast.kind],'marker-lens');
+   distinction.dataset.dateDurationShareContrast=contrast.kind;
+   distinction.dataset.dateElapsedOrder=contrast.elapsed;
+   distinction.dataset.dateShareOrder=contrast.share;
+   results.append(distinction);
+  }
   const shares=renderDateWindowShares(item.windowFractions,pair);
   if(shares)results.append(shares);
  });

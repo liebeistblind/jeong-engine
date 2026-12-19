@@ -1,4 +1,4 @@
-import {dateRuleWindowFractions} from './date-rule-window-fractions.mjs';
+import {dateRuleWindowFractions,exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
 
 export const DATE_WINDOW_LEVELS=Object.freeze(['seun','wolun','ilun']);
 
@@ -68,8 +68,11 @@ export function compareOccupiedDateRuleDurations(windows){
    left.observedMs>right.upperMs?'first-longer':
    right.observedMs>left.upperMs?'second-longer':
    first.unresolvedMs||second.unresolvedMs?'ordering-unresolved':'equal-checked';
-  const fractions=dateRuleWindowFractions(left&&{...left,windowMs:a.elapsedMs},right&&{...right,windowMs:b.elapsedMs});
-  return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions};
+  const baselines=[left&&{...left,windowMs:a.elapsedMs},right&&{...right,windowMs:b.elapsedMs}];
+  const fractions=dateRuleWindowFractions(...baselines);
+  const contrast=exactDateDurationShareContrast(...baselines);
+  return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
+   ...(contrast?{durationShareContrast:contrast}:{})};
  };
  const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{
   const {axis,natal,observed,id,label}=a.rows.get(key)??b.rows.get(key);

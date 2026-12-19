@@ -1386,6 +1386,49 @@ try{
  }
  console.log('All ten Date Selection presets: Korean expanded results and available two-date comparisons rechecked.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/date-selection.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   await p.locator('#chart-form button[type=submit]').click();
+   const form=p.locator('#date-review-form');
+   await form.locator('[name=zone]').selectOption('America/New_York');
+   await form.locator('[name=start]').fill('2024-03-09');await form.locator('[name=end]').fill('2024-03-10');
+   await form.locator('[name=time]').fill('00:30');
+   await form.locator('.date-review-settings-open').click();
+   const timeOptions=form.locator('#date-time-options');
+   if(!await timeOptions.evaluate(e=>e.open))await timeOptions.locator(':scope > summary').click();
+   await form.locator('[name=windowEnd]').fill('05:30');await form.locator('[name=endDayOffset]').selectOption('0');
+   await form.locator('#date-review-settings .chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const comparison=p.locator('#paired-date-rules');
+   await comparison.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await comparison.locator('[name=pairDateFirst]').selectOption('2024-03-09');
+   await comparison.locator('[name=pairDateSecond]').selectOption('2024-03-10');
+   await comparison.locator('button[type=submit]').click();
+   const panel=comparison.locator('[data-occupied-date-rule-durations]');
+   if(!await panel.evaluate(x=>x.open))await panel.locator(':scope > summary').click();
+   const combo=panel.locator('[data-occupied-date-rule-picker] select');
+   const id=await combo.locator('option[data-rule=stem-clash][data-natal=Gye][data-observed=Jeong]').getAttribute('value');
+   await combo.selectOption(id);
+   const note=panel.locator('[data-date-duration-share-contrast=equal-share-different-time]');
+   assert.equal(await note.getAttribute('data-date-elapsed-order'),'first');
+   assert.equal(await note.getAttribute('data-date-share-order'),'equal');
+   assert.match(await note.innerText(),{en:/matched time differs.*same share/u,ko:/시간은 서로 다르지만.*비율은 같습니다/u,ja:/時間の長さは異なりますが.*割合は同じ/u}[lang]);
+   for(const [side,hours] of [['first',5],['second',4]]){
+    const entry=panel.locator('[data-date-window-share-side='+side+']');
+    assert.equal(await entry.getAttribute('data-window-ms'),String(hours*3600000));
+    assert.equal(await entry.getAttribute('data-observed-ms'),String(hours*3600000));
+   }
+  }finally{await c.close();}
+ }
+ console.log('Date Selection distinguishes 5 and 4 hours of exact matching with the same full window share in three languages.');
+
+
 
 
  for(const width of [501,560,561,768])for(const lang of ['en','ko','ja']){

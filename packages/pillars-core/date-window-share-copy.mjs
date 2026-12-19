@@ -36,3 +36,21 @@ export function dateWindowSharePercent(ms,windowMs,locale){
  if(share<1&&share>0.9999)return '>'+format.format(0.9999);
  return format.format(share);
 }
+
+export const dateDurationShareContrastCopy=Object.freeze({
+ en:{
+  'equal-time-different-share':'The matched time is the same, but it takes up a larger share of the shorter window.',
+  'equal-share-different-time':'The matched time differs, but it takes up the same share of each window.',
+  'opposite-order':'The rule matches for longer in one window but covers a larger share of the other.',
+ },
+ ko:{
+  'equal-time-different-share':'규칙이 성립한 시간은 같지만, 전체 일정이 더 짧은 쪽에서 차지하는 비율이 더 높습니다.',
+  'equal-share-different-time':'규칙이 성립한 시간은 서로 다르지만, 각 일정에서 차지하는 비율은 같습니다.',
+  'opposite-order':'한쪽은 규칙이 성립한 시간이 더 길고, 다른 쪽은 전체 일정에서 차지하는 비율이 더 높습니다.',
+ },
+ ja:{
+  'equal-time-different-share':'成立した時間の長さは同じですが、予定時間が短いほうで割合が大きくなります。',
+  'equal-share-different-time':'成立した時間の長さは異なりますが、それぞれの予定時間に占める割合は同じです。',
+  'opposite-order':'一方では成立した時間が長く、もう一方では予定時間に占める割合が大きくなります。',
+ },
+});
