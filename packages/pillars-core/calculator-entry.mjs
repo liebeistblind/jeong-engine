@@ -7838,7 +7838,7 @@ function showRelationshipDailyClockChanges(changes,zone,axis){
  box.append(link);return box;
 }
 
-function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections,practice=null,contextLens=null){
+function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections,practice=null,contextLens=null,draft=null){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
   node('p','Keep both birth charts, the chosen rule and the shared time zone. Compare one person’s evidence only against that same person’s evidence at the first observation.','marker-lens'));
@@ -7849,7 +7849,9 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
  // Validate the resolved UTC order in compareRelationshipTimingObservations instead.
  const date=node('input');date.type='date';date.name='laterRelationshipDate';date.required=true;date.min='1901-01-01';date.max='2099-12-31';
  const time=node('input');time.type='time';time.name='laterRelationshipTime';
- if(practice){date.value=practice.second;time.value=practice.secondTime??practice.time;}
+ if(draft){
+  date.value=draft.date;time.value=draft.time;details.open=draft.open;
+ }else if(practice){date.value=practice.second;time.value=practice.secondTime??practice.time;}
  const fold=node('select');fold.name='laterRelationshipFold';
  const copy={
   en:{date:'Later date',time:'Later time (noon if blank)',fold:'Repeated later time',ask:'Choose an occurrence',earlier:'Earlier occurrence',later:'Later occurrence'},
@@ -7871,10 +7873,16 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
   foldLabel.hidden=!repeated;fold.disabled=!repeated;repeatOffsetNote(fold,options,first.zone);
   return options;
  }
- laterOptions();
+ const initialOptions=laterOptions();
+ if(initialOptions?.length>1&&(draft?.fold==='earlier'||draft?.fold==='later'))fold.value=draft.fold;
  const button=node('button','Compare relationship dates');button.type='submit';controls.append(button);
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');details.append(controls,status,results);
+ if(draft?.date)status.append(dateWindowText('span',l=>({
+  en:'Later date and time kept. Compare again to apply the new observation settings.',
+  ko:'비교할 날짜와 시각은 그대로입니다. 새 기준으로 비교하려면 다시 비교를 누르세요.',
+  ja:'比較先の日付と時刻は保持しています。新しい条件で比較するには、もう一度比較してください。',
+ })[l]));
  function statusWith(message){
   status.replaceChildren(message);
   if(results.childElementCount)status.append(' ',timingSettingsText('span','stale'));
@@ -8125,6 +8133,7 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');
  scope.append(form,status,results);clockOptions();
+ let appliedCueAndZone=null;
  function statusWith(message){
   status.replaceChildren(message);
   if(results.childElementCount)status.append(' ',timingSettingsText('span','stale'));
@@ -8211,8 +8220,16 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
     pending.append(card);
    }
    const pairedRoles=showRelationshipObservedRolesBetweenPeople(result.roleBetweenPeople);if(pairedRoles)pending.append(pairedRoles);
-   pending.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice,contextLens));
+   const nextCueAndZone=JSON.stringify([picked.axis,picked.aPosition,picked.bPosition,picked.ruleId,result.observation.zone]);
+   const previous=appliedCueAndZone===nextCueAndZone?results.querySelector(':scope > [data-relationship-observation-delta]'):null;
+   const fields=previous?.querySelector(':scope > form')?.elements;
+   const draft=fields?{
+    date:fields.laterRelationshipDate.value,time:fields.laterRelationshipTime.value,
+    fold:fields.laterRelationshipFold.disabled?'':fields.laterRelationshipFold.value,open:previous.open,
+   }:null;
+   pending.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice,contextLens,draft));
    results.replaceChildren(pending);
+   appliedCueAndZone=nextCueAndZone;
    results.dataset.relationshipObservationUtc=result.observation.utc;
    status.replaceChildren(dateWindowText('span',l=>({
     en:'Checked this observation in '+result.observation.zone+'.',

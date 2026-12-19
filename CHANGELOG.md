@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.271.0
+
+- Keep the later Relationship date and time when applying a new day boundary to the same chart pair, rule and time zone. Recheck repeated clocks and never reuse a result from the previous settings.
+
 ## 0.270.0
 
 - Keep independently verified daily Relationship evidence when the observation interval is too early for annual and monthly coverage. Missing periods remain unverified.

@@ -1930,9 +1930,17 @@ try{
    const compare=async(rule,expected)=>{
     await boundary.selectOption(rule);await f.locator('button[type=submit]').click();
     const later=context.locator('[data-relationship-observation-delta]');
-    if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
-    await later.locator('[name=laterRelationshipDate]').fill('2026-12-01');
-    await later.locator('[name=laterRelationshipTime]').fill('23:00');
+    if(rule==='midnight'){
+     if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+     await later.locator('[name=laterRelationshipDate]').fill('2026-12-01');
+     await later.locator('[name=laterRelationshipTime]').fill('23:00');
+    }else{
+     assert.ok(await later.evaluate(e=>e.open),'Checking a new boundary should keep the comparison open');
+     assert.equal(await later.locator('[name=laterRelationshipDate]').inputValue(),'2026-12-01');
+     assert.equal(await later.locator('[name=laterRelationshipTime]').inputValue(),'23:00');
+     assert.equal(await later.locator('[data-relationship-delta-period=ilun]').count(),0,'A new boundary must not retain an old result');
+     assert.match(await later.locator(':scope > [role=status]').textContent(),{en:/Compare again/u,ko:/다시 비교/u,ja:/もう一度比較/u}[lang]);
+    }
     await later.locator('form button[type=submit]').click();
     const end=later.locator('[data-relationship-delta-period=ilun] [data-relationship-delta-side=a]');
     assert.equal(await end.getAttribute('data-change'),expected,'The applied day boundary changes exactly what was observed');
@@ -1955,6 +1963,24 @@ try{
    assert.equal(await daily.locator('[data-relationship-joint-bucket=aOnly]').getAttribute('data-elapsed-ms'),'1800000');
    assert.equal(await daily.locator('[data-relationship-joint-bucket=neither]').getAttribute('data-elapsed-ms'),'1800000');
    assert.match(await daily.textContent(),{en:/Only the daily period/u,ko:/일운만 확인/u,ja:/日運だけ/u}[lang]);
+   await f.locator('[name=zone]').selectOption('America/New_York');
+   await f.locator('[name=date]').fill('2024-11-02');await f.locator('[name=time]').fill('12:00');
+   await f.locator('button[type=submit]').click();
+   const draft=context.locator('[data-relationship-observation-delta]');
+   assert.equal(await draft.locator('[name=laterRelationshipDate]').inputValue(),'','A new zone must not inherit the previous clock');
+   await draft.locator(':scope > summary').click();
+   await draft.locator('[name=laterRelationshipDate]').fill('2024-11-03');
+   await draft.locator('[name=laterRelationshipTime]').fill('01:30');
+   const fold=draft.locator('[name=laterRelationshipFold]');
+   assert.ok(await fold.isVisible());await fold.selectOption('earlier');
+   await draft.locator('form button[type=submit]').click();
+   assert.equal(await draft.locator('[data-relationship-delta-period=ilun]').count(),1);
+   await boundary.selectOption('late-rat');await f.locator('button[type=submit]').click();
+   assert.ok(await draft.evaluate(e=>e.open));
+   assert.equal(await fold.inputValue(),'earlier','A previously chosen occurrence still belongs to the same date, time and zone');
+   assert.equal(await draft.locator('[data-relationship-delta-period=ilun]').count(),0);
+   await draft.locator('form button[type=submit]').click();
+   assert.equal(await draft.locator('[data-relationship-delta-period=ilun]').count(),1);
   }finally{await c.close();}
  }
  console.log('Relationship both-clock rule: midnight retains Yu; 23:00 changes to Sul and ends the same exact cue in all three languages.');
