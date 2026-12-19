@@ -523,6 +523,21 @@ try{
     await panel.locator('[name=comparisonDate]').fill('2024-02-10');await panel.locator('button[type=submit]').click();
     const card=panel.locator('[data-personal-timing-daily]');assert.equal(await card.getAttribute('data-daily-comparison'),mode);
     assert.equal(await card.locator('h4').getAttribute('lang'),lang);assert.ok(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    assert.ok(await panel.evaluate(e=>e.getBoundingClientRect().width>=e.parentElement.getBoundingClientRect().width-1));
+    const structure=panel.locator('[data-personal-structural-delta]');
+    await structure.locator(':scope > summary').click();
+    const omitted=structure.locator('[data-structural-coverage=omitted]');
+    assert.match(await omitted.innerText(),{en:/Not included: Daeun/u,ko:/비교에서 제외한 운: 대운/u,ja:/比較に含めなかった運: 大運/u}[lang]);
+    assert.equal(await structure.locator('[data-structural-coverage=withheld]').count(),0);
+    if(mode!=='partial'){
+     const evidence=structure.locator('[data-personal-structural-rule=six-harmony][data-natal-position=year]');
+     await evidence.locator(':scope > summary').click();
+     const annual=evidence.locator('[data-structural-timing-level=seun]');assert.equal(await annual.getAttribute('lang'),lang);
+     assert.match(await annual.innerText(),{en:/Match only at the first observation.*Sul–Myo/u,ko:/첫 시각에만 해당.*술–묘/u,ja:/最初の時刻のみ該当.*戌–卯/u}[lang]);
+     assert.equal(await evidence.locator('[data-structural-timing-level=daeun]').count(),0);
+     assert.equal(await evidence.locator('a').getAttribute('href'),'natal-interactions.html#six-harmony');
+     if(process.env.JEONG_TIMING_STRUCTURE_PROOF&&lang==='ko'){await annual.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_TIMING_STRUCTURE_PROOF+'-'+width+'.png'});}
+    }
     if(mode==='partial'){assert.doesNotMatch(await card.innerText(),/[0-8]\/8/u);continue;}
     assert.match(await card.innerText(),/3\/8.*3\/8/u);
     const example=card.locator('[data-daily-changed-example=month-branch]');await example.locator('summary').click();

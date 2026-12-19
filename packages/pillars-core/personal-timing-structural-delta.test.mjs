@@ -29,14 +29,19 @@ test('The same named rule with a new sign is not the same natal/period pair',()=
 });
 
 test('Unavailable horizons and unclear birth positions are explicit instead of negative evidence',()=>{
- const partial=compare(birth,july(5),july(7));
- const earlier=find(partial,'half-combination','year');
- assert.equal(earlier.state,'checked-before-other-side-partial');
- assert.deepEqual(earlier.byLevel.daeun,{status:'unchecked',before:null,after:null});
+ const omitted=compare(birth,july(5),july(7));
+ const earlier=find(omitted,'half-combination','year');
+ assert.deepEqual(omitted.structural.omitted,['daeun']);
+ assert.deepEqual(omitted.structural.coverage.after.withheld,[]);
+ assert.equal(earlier.state,'only-before');
+ assert.deepEqual(earlier.byLevel.daeun,{status:'not-selected',before:null,after:null});
  assert.equal(earlier.byLevel.wolun.status,'only-before');
  const unknown=compare({...birth,birthTime:'',dayRule:'late-rat'},july(5),july(7),forward);
  assert.deepEqual(unknown.structural.uncheckedBirth.filter(x=>x.position==='hour'),[
   {position:'hour',axis:'stem',status:'unknown'},{position:'hour',axis:'branch',status:'unknown'},
  ]);
  assert.equal(unknown.structural.groups.some(x=>x.position==='hour'),false);
+ assert.deepEqual(unknown.structural.omitted,[]);
+ assert.ok(unknown.structural.coverage.after.withheld.includes('daeun'));
+ assert.equal(find(unknown,'half-combination','year').byLevel.daeun.status,'unchecked');
 });

@@ -674,7 +674,7 @@ function analyzePreparedTimingLayers(prepared,observation){
  nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
 
-export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@4';
+export const PERSONAL_TIMING_COMPARISON_PROFILE='jeong-personal-timing-observation-comparison@5';
 
 /** An edge of the modeled coverage is not a transition between two
  * observed pillars. Keep it separate and deduplicate matching endpoint reports. */
@@ -1046,11 +1046,11 @@ function alignDailyTimingPath(longer,ilun){
  return {startUtc:longer.startUtc,endUtc:longer.endUtc,spans,events};
 }
 
-function personalStructuralChanges(first,second){
+function personalStructuralChanges(first,second,omitted){
  const horizons=['daeun','seun','wolun','ilun'];
  const seens={before:first.outlook.at,after:second.outlook.at};
  const coverage=Object.fromEntries(Object.entries(seens).map(([side,view])=>[
-  side,{checked:horizons.filter(level=>view[level].structure),withheld:horizons.filter(level=>!view[level].structure)},
+  side,{checked:horizons.filter(level=>view[level].structure&&!omitted.includes(level)),withheld:horizons.filter(level=>!view[level].structure&&!omitted.includes(level))},
  ]));
  const groups=new Map();
  for(const [side,view] of Object.entries(seens))for(const level of horizons){
@@ -1069,7 +1069,7 @@ function personalStructuralChanges(first,second){
   const byLevel=Object.fromEntries(horizons.map(level=>{
    const a=atSide(before,level),b=atSide(after,level);
    const checked=coverage.before.checked.includes(level)&&coverage.after.checked.includes(level);
-   const status=!checked?'unchecked':
+   const status=omitted.includes(level)?'not-selected':!checked?'unchecked':
     a&&b?(a.observed===b.observed?'same-sign-pair':'same-rule-different-sign'):
     a?'only-before':b?'only-after':'no-match-in-checked-periods';
    return [level,{status,before:a?.observed??null,after:b?.observed??null}];
@@ -1099,7 +1099,7 @@ function personalStructuralChanges(first,second){
  for(const [position,parts] of Object.entries(first.layers.ilun.positions))for(const [axis,row] of Object.entries(parts)){
   if(['unknown','ambiguous'].includes(row.status))uncheckedBirth.push({position,axis,status:row.status});
  }
- return {coverage,uncheckedBirth,groups:results};
+ return {coverage,omitted,uncheckedBirth,groups:results};
 }
 
 
@@ -1221,7 +1221,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   ...longQuestionPath?.coverageMetadata,
  })):[];
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
-  dailyActivationChange:compareDailySignals(a.dailyActivation,b.dailyActivation),lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b),cutovers:knownPersonalCutoversBetween(a,b),
+  dailyActivationChange:compareDailySignals(a.dailyActivation,b.dailyActivation),lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({

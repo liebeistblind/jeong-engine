@@ -526,3 +526,12 @@ html[lang=ja] .calendar-current-hanja{display:none}
 @media(max-width:520px){
  #relationship-timing-context [data-relationship-observation-utc]{grid-template-columns:minmax(0,1fr)}
 }
+
+#personal-timing-comparison .timing-structural-card{grid-column:1/-1;min-inline-size:0;overflow-wrap:break-word}
+#personal-timing-comparison [data-personal-structural-delta] :lang(ko){word-break:keep-all;overflow-wrap:anywhere}
+
+#layered-timing-results>#personal-timing-comparison{grid-column:1/-1;min-inline-size:0}
+#personal-timing-comparison [data-personal-structural-delta]>p{max-inline-size:74ch}
+
+#personal-timing-comparison>.hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+#personal-timing-comparison [data-timing-comparison-clock=applied]{grid-column:1/-1;margin-block:.2rem .45rem}

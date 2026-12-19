@@ -4631,35 +4631,61 @@ get('timing-use-today')?.addEventListener('click',()=>{
  analysisStatus.replaceChildren(dateWindowText('span',l=>dateCopy[l]));
  if(analysisResults.childElementCount)analysisStatus.append(' ',timingSettingsText('span','stale'));
 });
+const personalStructuralCopy={
+ en:{title:n=>'What changed against the birth chart? ('+n+')',intro:'Compare the same birth position and sign at both times. A match in a different period does not replace missing evidence.',omitted:'Not included',withheld:'Periods not checked',unresolved:'Unresolved birth signs',before:'First',after:'Later',empty:'No checked rule changed. Missing evidence is not a no-match result.',rule:'Read the rule',
+  states:['Same checked sign pair','Same rule, new observed sign','Match only at the first observation','Match only at the later observation','No match at either observation','Not checked on both dates'],
+  lost:x=>'no longer in '+x,gained:x=>'now also in '+x,retained:(sign,x)=>'The pairing with '+sign+' still appears: '+x+'.'},
+ ko:{title:n=>'원국과의 관계가 달라진 자리 ('+n+')',intro:'두 시각에서 원국의 같은 자리와 글자를 기준으로 비교합니다. 다른 운에서 같은 관계가 보여도 확인하지 못한 근거를 대신하지는 않습니다.',omitted:'비교에서 제외한 운',withheld:'확인하지 못한 운',unresolved:'확정되지 않은 원국의 글자',before:'첫 시각',after:'둘째 시각',empty:'확인한 규칙에는 변화가 없습니다. 정보가 없어 확인하지 못한 경우는 해당 없음과 다릅니다.',rule:'규칙 읽기',
+  states:['같은 글자 쌍','같은 규칙, 다른 운의 글자','첫 시각에만 해당','둘째 시각에만 해당','두 시각 모두 해당 없음','두 시각을 모두 확인하지 못함'],
+  lost:x=>x+'에서 더 이상 해당하지 않음',gained:x=>x+'에서도 새로 해당',retained:(sign,x)=>'‘'+sign+'’이 포함된 관계는 아직 다른 운에서 확인됩니다. '+x+'.'},
+ ja:{title:n=>'出生命式との関係が変わった位置（'+n+'）',intro:'命式の同じ位置と字を基準に、二つの時刻を比較します。別の運で同じ関係が見えても、確認できない根拠の代わりにはしません。',omitted:'比較に含めなかった運',withheld:'確認できなかった運',unresolved:'確定していない命式の字',before:'最初',after:'二度目',empty:'確認した規則に変化はありません。未確認は該当なしとは異なります。',rule:'規則を読む',
+  states:['同じ字の組','同じ規則・運の字が異なる','最初の時刻のみ該当','二度目の時刻のみ該当','両方の時刻で該当なし','両方の時刻を確認できない'],
+  lost:x=>x+'では該当しなくなりました',gained:x=>x+'にも新たに該当します',retained:(sign,x)=>sign+'との関係は別の運で続きます。'+x+'。'},
+};
 function personalTimingStructuralPanel(view){
  const panel=node('details',null,'tg-trace');panel.dataset.personalStructuralDelta='';
- const changes=view.groups.filter(group=>Object.values(group.byLevel).some(row=>['only-before','only-after','same-rule-different-sign'].includes(row.status)));
- panel.append(node('summary','What changed against the birth chart? ('+changes.length+')'),
-  node('p','A rule is compared at the same birth position and sign. Seeing that exact pattern in another period does not replace the missing evidence or count as an extra result.','marker-lens'));
- const withheld=Object.entries(view.coverage).flatMap(([side,value])=>value.withheld.length?
-  [(side==='before'?'First':'Later')+': '+value.withheld.map(level=>timingLabels[level]).join(', ')]:[]);
- if(withheld.length)panel.append(node('p','Periods not checked: '+withheld.join('; ')+'.','marker-lens'));
- if(view.uncheckedBirth.length)panel.append(node('p','Unresolved birth signs: '+view.uncheckedBirth.map(row=>positionName(row.position)+' '+row.axis).join(', ')+'.','marker-lens'));
- if(!changes.length){panel.append(node('p','No change to a checked rule was found. Missing evidence is not a no-match result.','marker-lens'));return panel;}
- const states={'same-sign-pair':'Same checked sign pair','same-rule-different-sign':'Same rule, new observed sign',
-  'only-before':'Match only at the first observation','only-after':'Match only at the later observation',
-  'no-match-in-checked-periods':'No match at either observation','unchecked':'Not checked on both dates'};
+ const changed=new Set(['only-before','only-after','same-rule-different-sign']);
+ const changes=view.groups.filter(group=>Object.values(group.byLevel).some(row=>changed.has(row.status)));
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(personalStructuralCopy[l],l),cls);
+ const periods=(l,list)=>list.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', ');
+ const position=(item,l)=>{
+  if(l==='en')return positionName(item.position)+' '+item.axis;
+  const prefix=({ko:{year:'연',month:'월',day:'일',hour:'시'},ja:{year:'年',month:'月',day:'日',hour:'時'}})[l][item.position];
+  return prefix+(l==='ko'?(item.axis==='branch'?'지':'간'):(item.axis==='branch'?'支':'干'));
+ };
+ panel.append(text('summary',c=>c.title(changes.length)),text('p',c=>c.intro,'marker-lens'));
+ if(view.omitted.length){
+  const line=text('p',(c,l)=>c.omitted+': '+periods(l,view.omitted),'marker-lens');
+  line.dataset.structuralCoverage='omitted';panel.append(line);
+ }
+ const withheld=Object.entries(view.coverage).filter(([,value])=>value.withheld.length);
+ if(withheld.length){
+  const line=text('p',(c,l)=>c.withheld+': '+withheld.map(([side,value])=>c[side]+': '+periods(l,value.withheld)).join(' · '),'marker-lens');
+  line.dataset.structuralCoverage='withheld';panel.append(line);
+ }
+ if(view.uncheckedBirth.length)panel.append(text('p',(c,l)=>c.unresolved+': '+view.uncheckedBirth.map(row=>position(row,l)).join(l==='ja'?'、':', '),'marker-lens'));
+ if(!changes.length){panel.append(text('p',c=>c.empty,'marker-lens'));return panel;}
+ const codes=['same-sign-pair','same-rule-different-sign','only-before','only-after','no-match-in-checked-periods','unchecked'];
  for(const group of changes){
   const detail=node('details',null,'tg-trace');detail.dataset.personalStructuralRule=group.id;detail.dataset.natalPosition=group.position;detail.dataset.natalAxis=group.axis;
-  detail.append(node('summary',positionName(group.position)+' '+group.axis+' '+group.natal+': '+group.label));
-  const link=node('a','Read the rule','theory-link');link.href='natal-interactions.html#'+group.id;
+  const sign=(s,l)=>branchOverlapGlyph(s,l,group.axis==='branch');
+  detail.append(text('summary',(_c,l)=>position(group,l)+' '+sign(group.natal,l)+': '+relationshipOverviewRule(group,l)));
+  const link=text('a',c=>c.rule,'theory-link');link.href='natal-interactions.html#'+group.id;
   const guide=node('p');guide.append(link);detail.append(guide);
   const rows=node('ul');
   for(const [level,source] of Object.entries(group.byLevel)){
-   const line=node('li',timingLabels[level]+': '+states[source.status]+'.');line.dataset.structuralTimingLevel=level;line.dataset.change=source.status;
-   if(source.before)line.append(' First: '+group.natal+' with '+source.before+'.');
-   if(source.after)line.append(' Later: '+group.natal+' with '+source.after+'.');
-   rows.append(line);
+   if(source.status==='not-selected')continue;
+   const line=text('li',(c,l)=>{
+    const prefix=nativeTimingLevel[l][level]+': '+c.states[codes.indexOf(source.status)];
+    const pair=(side)=>c[side]+': '+sign(group.natal,l)+'–'+sign(source[side],l);
+    const evidence=['before','after'].filter(side=>source[side]).map(pair);
+    return evidence.length?prefix+' · '+evidence.join(' → '):prefix;
+   });line.dataset.structuralTimingLevel=level;line.dataset.change=source.status;rows.append(line);
   }
-  for(const row of group.sameSignsDifferentLevels){
-   const change=[row.lost.length?'no longer in '+row.lost.map(level=>timingLabels[level]).join(' and '):'',
-    row.gained.length?'now also in '+row.gained.map(level=>timingLabels[level]).join(' and '):''].filter(Boolean);
-   if(change.length)detail.append(node('p','The pair with '+row.observed+' still appears, but is '+change.join('; ')+'.','marker-lens'));
+  for(const row of group.sameSignsDifferentLevels)if(row.lost.length||row.gained.length){
+   detail.append(text('p',(c,l)=>c.retained(sign(row.observed,l),[
+    row.lost.length?c.lost(periods(l,row.lost)):'',row.gained.length?c.gained(periods(l,row.gained)):'',
+   ].filter(Boolean).join(l==='en'?'; ':' · ')),'marker-lens'));
   }
   detail.append(rows);panel.append(detail);
  }
@@ -5482,6 +5508,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const roleChanges=renderNatalRoleChanges(view.natalRoleChanges);
    if(roleChanges)themes.append(roleChanges);
    const structural=node('section',null,'hidden-card');
+   structural.classList.add('timing-structural-card');
    structural.append(personalTimingStructuralPanel(view.structural));
    const paired=renderContextualRoleChanges(view.contextualRoleChanges);
    if(paired)structural.append(paired);
