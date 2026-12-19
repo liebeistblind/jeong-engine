@@ -534,6 +534,16 @@ try{
    const solar=panel.locator('[data-relationship-solar-intervals]');
    assert.equal(await solar.count(),1);
    await assertKoreanResultWords(solar,/Chart A|Both charts|Different checked rule|Neither chart|elapsed evidence|Seun Jeong/u,/경과 시간/u);
+   await rel.goto(base+'/relationship.html?example=relationship-decade-sequence');await settled(rel,'ko');
+   await rel.locator('#relationship-form button[type=submit]').click();
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   await panel.locator('form button[type=submit]').first().click();
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('form button[type=submit]').click();await revealKoreanAuditDetails(panel);
+   const decades=panel.locator('[data-relationship-daeun-boundaries]');
+   assert.equal(await decades.count(),1);
+   await assertKoreanResultWords(decades,/transitions verified|A different rule appears|checked structural rule matches|See how to read an unchanged interval/u,/대운이 바뀐 시점/u);
+
 
   }finally{await ctx.close();}
  }
