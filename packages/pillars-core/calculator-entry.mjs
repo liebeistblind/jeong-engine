@@ -1135,11 +1135,23 @@ function renderCheonmun(view){
  get('cheonmun-layer').hidden=false;
 }
 
+function calendarUnconfirmedCell(tag,status,hour=false){
+ return dateWindowText(tag,l=>{
+  if(status==='ambiguous')return ({
+   en:'Candidates disagree. Comparison withheld.',
+   ko:'명식 후보에 따라 달라 비교를 보류했습니다.',
+   ja:'命式の候補によって異なるため比較を保留しました。',
+  })[l];
+  if(hour)return ({en:'Birth hour unknown.',ko:'출생 시각을 알 수 없습니다.',ja:'出生時刻は不明です。'})[l];
+  return ({en:'Unknown',ko:'미확정',ja:'未確定'})[l];
+ });
+}
+
 function renderDayStemMarkers(markers,positionStatus=null){
  const result=get('day-stem-marker-results'), coverage=get('day-stem-marker-coverage');
  coverage.hidden=!positionStatus;
- const targetText=(position,target)=>target?target.branch+(target.match?' · Match':' · No match'):
-  positionStatus?.[position]==='ambiguous'?'Candidates disagree. Comparison withheld.':'Unknown';
+ const targetCell=(position,target)=>target?node('dd',target.branch+(target.match?' · Match':' · No match')):
+  calendarUnconfirmedCell('dd',positionStatus?.[position]);
  for(const marker of markers){
   const card=node('article',null,'hidden-card');
   const [label,href,characters]={
@@ -1184,7 +1196,7 @@ function renderDayStemMarkers(markers,positionStatus=null){
   if(marker.scope==='yin-comparison')card.append(node('p','Supplementary Yin comparison, not a five-Yang Yangin match.','marker-lens'));
   const rows=node('dl',null,'hidden-roles');
   for(const [position,target] of Object.entries(marker.byPillar)){
-   rows.append(node('dt',position),node('dd',targetText(position,target)));
+   rows.append(node('dt',position),targetCell(position,target));
   }
   card.append(rows);
   if(marker.comparisons){
@@ -1196,7 +1208,7 @@ function renderDayStemMarkers(markers,positionStatus=null){
     box.append(node('p','Target: '+view.branches[0],'marker-lens'));
     const list=node('dl',null,'hidden-roles');
     for(const [position,target] of Object.entries(view.byPillar)){
-     list.append(node('dt',position),node('dd',targetText(position,target)));
+     list.append(node('dt',position),targetCell(position,target));
     }
     box.append(list);comparison.append(box);
    }
@@ -1284,7 +1296,8 @@ function renderMonthBranchMarkers(markers,positionStatus=null){
   card.append(title,node('p','Month branch: '+marker.anchor.branch+' · Target: '+kind+' '+marker.target.sign,'marker-lens'));
   const rows=node('dl',null,'hidden-roles');
   for(const [position,target] of Object.entries(marker.byPillar)){
-   rows.append(node('dt',position),node('dd',target?target.sign+(target.match?' · Match':' · No match'):positionStatus?.[position][marker.target.kind]==='ambiguous'?'Candidates disagree. Comparison withheld.':'Unknown'));
+   rows.append(node('dt',position),target?node('dd',target.sign+(target.match?' · Match':' · No match')):
+    calendarUnconfirmedCell('dd',positionStatus?.[position]?.[marker.target.kind]));
   }
   card.append(rows);result.append(card);
  }
@@ -1751,8 +1764,7 @@ function renderPeriodRows(info,slot,periodLabel,signKey='periodSign',rowTag='art
   const card=node(rowTag,null,'hidden-card '+position);
   card.append(node('h3',position));
   if(!row){
-   card.append(node('p',info.positionStatus?.[position]==='ambiguous'
-    ?'Candidates disagree. Comparison withheld.':'Birth hour unknown.'));
+   card.append(calendarUnconfirmedCell('p',info.positionStatus?.[position],true));
   }else if(!row.relations.length){
    card.append(node('p','No supported pair match.'));
   }else{
