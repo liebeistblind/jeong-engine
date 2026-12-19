@@ -490,3 +490,11 @@ html[lang=ja] .calendar-current-hanja{display:none}
 #relationship-form .comparison-edit-notice[hidden]{display:none}
 #relationship-form .comparison-edit-notice p{margin:0;font-size:.86rem}
 #relationship-form .comparison-edit-notice button{font-size:.82rem;width:auto;margin:0}
+
+#relationship-form .comparison-calendar-hint{font-size:.76rem;font-weight:600;color:var(--muted)}
+#relationship-form .comparison-calendar-hint[hidden],#relationship-form .comparison-birth-settings [hidden]{display:none}
+#relationship-form .comparison-edit-notice button{background:transparent;color:var(--moss);border-color:var(--rule)}
+@media(min-width:781px){
+ [data-tool-view="relationship"] #relationship-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);max-width:none}
+ [data-tool-view="relationship"] #relationship-form>.analysis-context{grid-column:1/-1;max-width:27rem}
+}

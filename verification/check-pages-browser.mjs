@@ -814,6 +814,27 @@ try{
    assert.equal(await result.innerText(),prior);assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
    await trigger.click();await longitude.fill('126.98');await longitude.press('Enter');await dialog.waitFor({state:'hidden'});
    assert.equal(await longitude.inputValue(),'126.98');assert.ok(await result.innerText());
+   const calendar=dialog.locator('[name=calendar]'),leap=dialog.locator('[name=leap]');
+   const date=b.locator('[name=date]'),calendarHint=b.locator('.comparison-calendar-hint');
+   assert.equal(await calendar.isVisible(),false);
+   await date.fill('2024-05-20');await submit.click();
+   const gregorian=await result.innerText(),birthReceipt=p.locator('#relationship-status');
+   assert.match(await birthReceipt.innerText(),/2024-05-20/u);
+   await trigger.click();
+   assert.equal(await leap.isVisible(),false);
+   await calendar.selectOption('korean-lunar');await leap.check();
+   await apply.click();assert.equal(await leap.getAttribute('aria-invalid'),'true');
+   assert.equal(await result.innerText(),gregorian);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   assert.equal(await calendar.inputValue(),'gregorian');assert.equal(await leap.isChecked(),false);
+   assert.equal(await calendarHint.isVisible(),false);
+   await trigger.click();await calendar.selectOption('korean-lunar');await apply.click();
+   await dialog.waitFor({state:'hidden'});await calendarHint.waitFor();
+   assert.equal(await calendarHint.getAttribute('lang'),lang);
+   assert.match(await birthReceipt.innerText(),/2024-06-25/u);
+   if(process.env.JEONG_RELATIONSHIP_PROOF&&lang==='ko'){await calendarHint.scrollIntoViewIfNeeded();await p.screenshot({path:process.env.JEONG_RELATIONSHIP_PROOF+'-lunar-'+width+'.png'});}
+   await trigger.click();await calendar.selectOption('gregorian');await apply.click();
+   await dialog.waitFor({state:'hidden'});assert.equal(await calendarHint.isVisible(),false);
    const afterSettings=await result.innerText();
    const initialDate=await b.locator('[name=date]').inputValue(),initialLens=await b.locator('[name=lens]').inputValue();
    const otherLens=initialLens==='friends'?'family':'friends';

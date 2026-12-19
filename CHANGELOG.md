@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.244.0
+
+- Put the second chart’s calendar and leap month alongside its other optional settings. Show an explicit lunar date label in the main form and leave the birth fields and relationship context easy to scan.
+
 ## 0.243.0
 
 - Keep the applied relationship comparison visible when editing the second chart or the relationship context. Discard the edits or calculate again before swapping charts.
