@@ -2426,15 +2426,17 @@ const timingFrames={daeun:'Ten-year flow',seun:'Yearly theme',wolun:'Monthly pat
 function modeledDecadeCalendar(window,zone){
  const region=node('section');region.dataset.daeunCalendarWindow=String(window.order);
  region.append(node('h4','Estimated calendar span for observation decade '+window.order));
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  const values=node('dl',null,'birth-date-pair');
- for(const [label,key] of [['Starts at an estimated instant','startUtc'],['Next boundary, not included','endExclusiveUtc']]){
-  const dd=node('dd'),stamp=node('time',fmt.format(new Date(window[key])));
-  stamp.dateTime=window[key];dd.append(stamp);values.append(node('dt',label),dd);
+ const bounds={en:{startUtc:'Starts at an estimated instant',endExclusiveUtc:'Next boundary, not included'},ko:{startUtc:'예상 시작 시각',endExclusiveUtc:'다음 대운 시작 시각 (구간에 포함하지 않음)'},ja:{startUtc:'推定開始時刻',endExclusiveUtc:'次の大運の開始時刻（区間には含まない）'}};
+ for(const key of ['startUtc','endExclusiveUtc']){
+  const dd=node('dd'),stamp=dateWindowText('time',l=>new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{timeZone:zone,day:'numeric',month:l==='en'?'short':'numeric',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(new Date(window[key])));
+  stamp.dateTime=window[key];dd.append(stamp);values.append(dateWindowText('dt',l=>bounds[l][key]),dd);
  }
- region.append(values,node('p','Shown in '+zone+' to the minute. These dates use the '+window.yearDays+
-  '-day model year, not counted-age year labels or a forecast. The interval belongs to the observation, not the chosen comparison decade.','marker-lens'));
+ region.append(values,resultNative('p',{
+  en:'Shown in '+zone+' to the minute. These dates use the '+window.yearDays+'-day model year, not counted-age year labels or a forecast. The interval belongs to the observation, not the chosen comparison decade.',
+  ko:zone+' 현지 시각으로 분 단위까지 표시합니다. 1년을 '+window.yearDays+'일로 환산한 값이며, 세는나이로 표시한 연도나 예측값이 아닙니다. 비교용으로 고른 대운이 아니라 조회 시각에 해당하는 대운의 기간입니다.',
+  ja:zone+' の現地時刻で分まで表示します。1年を'+window.yearDays+'日とした換算値で、数え年の年表示や予測ではありません。この期間は比較用に選んだ大運ではなく、観測時点の大運に対応します。',
+ },'marker-lens'));
  const lesson=node('a','See how modeled ages become calendar dates','theory-link');lesson.href='daeun.html#modeled-calendar-span';
  const line=node('p');line.append(lesson);region.append(line);
  return region;
@@ -2525,21 +2527,27 @@ function appendTimingBounds(value,bounds,zone,fit,observationPeriod,observationW
    'after-reference':'The observation follows this modeled age band.',
    'before-birth':'The observation predates the recorded birth.',
   })[fit.status];
-  if(status)details.append(node('p',status+' The selected decade remains the comparison reference.','marker-lens'));
+  if(status)details.append(dateWindowText('p',l=>{
+   const statuses={ko:{withheld:'대운의 시작 나이와 출생 시각이 있어야 조회 시각의 나이와 비교할 수 있습니다.','within-reference':'조회 시각의 나이가 계산한 대운 구간에 포함됩니다.','before-reference':'조회 시각의 나이가 계산한 대운 구간보다 앞섭니다.','after-reference':'조회 시각의 나이가 계산한 대운 구간보다 뒤입니다.','before-birth':'조회 시각이 기록된 출생 시각보다 앞섭니다.'},ja:{withheld:'開始年齢と出生時刻がなければ、観測時点の年齢とは比較できません。','within-reference':'観測時点の年齢は算出した大運の区間内です。','before-reference':'観測時点の年齢は算出した大運の区間より前です。','after-reference':'観測時点の年齢は算出した大運の区間より後です。','before-birth':'観測時刻は記録された出生時刻より前です。'}};
+   return l==='en'?status+' The selected decade remains the comparison reference.':statuses[l][fit.status]+(l==='ko'?' 비교 기준은 선택한 대운 그대로입니다.':' 比較には引き続き選択した大運を使います。');
+  },'marker-lens'));
   const periodText=observationPeriod?.status==='active'?
    'At the observation age, this direction places the chart in decade '+observationPeriod.order+' ('+observationPeriod.pillar.pillar+').':
    observationPeriod?.status==='before-first'?'The observation is before the first modeled decade.':
    observationPeriod?.status==='after-coverage'?'The observation is beyond the ten decades shown.':null;
   if(periodText){
-   const note=node('p',periodText,'marker-lens');note.dataset.daeunObservationPeriod=observationPeriod.status;
+   const note=dateWindowText('p',l=>l==='en'?periodText:observationPeriodCopy(observationPeriod,l),'marker-lens');note.dataset.daeunObservationPeriod=observationPeriod.status;
    details.append(note);
   }
   if(observationWindow)details.append(modeledDecadeCalendar(observationWindow,zone));
   const link=node('a','See a worked comparison of two decades','theory-link');
   link.href='daeun.html#observation-reference';
   const note=node('p',null,'marker-lens');note.append(link);details.append(note);
-  if(fit.modeledAgeYears!==null&&fit.modeledAgeYears>=0)details.append(node('p',
-   'Elapsed age at observation: about '+age(fit.modeledAgeYears)+' years on a '+fit.yearDays+'-day scale.','marker-lens'));
+  if(fit.modeledAgeYears!==null&&fit.modeledAgeYears>=0)details.append(resultNative('p',{
+   en:'Elapsed age at observation: about '+age(fit.modeledAgeYears)+' years on a '+fit.yearDays+'-day scale.',
+   ko:'출생부터 조회 시각까지 약 '+age(fit.modeledAgeYears)+'년이 지났습니다. (1년을 '+fit.yearDays+'일로 환산)',
+   ja:'出生から観測時刻までは約'+age(fit.modeledAgeYears)+'年です。（1年を'+fit.yearDays+'日として換算）',
+  },'marker-lens'));
  }
  value.append(details);
 }
@@ -2641,9 +2649,11 @@ function renderNamedPeriodNeeds(named){
  trace.append(node('p','Which periods could still be needed across compatible birth clocks:'));
  const list=node('ul');
  for(const choice of named){
-  const labels=choice.map(level=>timingLabels[level]);
-  const text=!labels.length?'None (already in the birth chart)':labels.length===1?labels[0]+' only':labels.join(' and ');
-  list.append(node('li',text));
+  list.append(dateWindowText('li',l=>{
+   const labels=choice.map(level=>nativeTimingLevel[l][level]);
+   if(!labels.length)return {en:'None (already in the birth chart)',ko:'추가로 필요한 운 없음 (원국에서 이미 성립)',ja:'追加で必要な運はなし（命式ですでに成立）'}[l];
+   return labels.length===1?labels[0]+{en:' only',ko:'만 필요',ja:'のみ必要'}[l]:labels.join(toolResultCopy[l].levelJoin);
+  }));
  }
  const example=node('a','See why the required period can change','theory-link');
  example.href='natal-interactions.html#named-timing-needs';
@@ -2675,17 +2685,17 @@ function renderConcurrentSolarGroups(view){
   item.append(dateWindowText('p',l=>({en:'Confirmed ',ko:'확인한 원국: ',ja:'確認した命式：'})[l]+group.anchors.map(x=>resultPositionSign(x,l)).join('; ')+'; '+resultSolarBranch(view,'seun',l)+'; '+resultSolarBranch(view,'wolun',l)+(l==='ja'?'。':'.'),'marker-lens'));
   if(group.status==='natal-completeness-unknown'){
    const {minimum,maximum}=group.neededPeriodSigns;
-   item.append(node('p',minimum>0?'At least '+minimum+' solar '+(minimum===1?'sign is':'signs are')+
-    ' needed, even if every unsettled birth position contributes.':
-    group.namedPeriodNeeds&&!group.namedPeriodNeeds.some(choice=>choice.length===0)?
-     'The count bound allows zero, but none of the compatible birth clocks has all three branches.':
-     'The group could already be present at birth.','marker-lens'));
-   item.append(node('p','Up to '+maximum+' solar '+(maximum===1?'sign may':'signs may')+
-    ' be needed. These are bounds, not reconstructed birth charts.','marker-lens'));
+   const noneFits=group.namedPeriodNeeds&&!group.namedPeriodNeeds.some(choice=>choice.length===0);
+   item.append(resultNative('p',{
+    en:minimum>0?'At least '+minimum+' solar '+(minimum===1?'sign is':'signs are')+' needed, even if every unsettled birth position contributes.':noneFits?'The count bound allows zero, but none of the compatible birth clocks has all three branches.':'The group could already be present at birth.',
+    ko:minimum>0?'미확인 원국 자리에서 지지를 모두 채워도 세운·월운에서 최소 '+minimum+'개가 필요합니다.':noneFits?'개수만 보면 운이 필요 없을 수 있으나, 확인한 출생 시각 후보 중 세 지지가 모두 있는 원국은 없습니다.':'원국에서 이미 세 지지가 성립했을 수 있습니다.',
+    ja:minimum>0?'未確認の命式の位置をすべて使っても、年運・月運から最低'+minimum+'個の地支が必要です。':noneFits?'個数の下限はゼロですが、確認した出生時刻の候補に三つの地支がそろう命式はありません。':'命式ですでに三つの地支がそろっていた可能性があります。',
+   },'marker-lens'));
+   item.append(resultNative('p',{en:'Up to '+maximum+' solar '+(maximum===1?'sign may':'signs may')+' be needed. These are bounds, not reconstructed birth charts.',ko:'세운·월운에서 최대 '+maximum+'개가 필요할 수 있습니다. 가능한 범위이며 출생 명식을 추정한 값이 아닙니다.',ja:'年運・月運から最大'+maximum+'個の地支が必要になる場合があります。可能性の範囲を示すもので、命式の推定ではありません。'},'marker-lens'));
    const named=renderNamedPeriodNeeds(group.namedPeriodNeeds);if(named)item.append(named);
   }
   if(group.addedBy.length&&group.status!=='natal-completeness-unknown'){
-   item.append(node('p','Additional: '+group.addedBy.map(level=>timingLabels[level]+' '+view.observed[level]).join(' and ')+'.','marker-lens'));
+   item.append(dateWindowText('p',l=>({en:'Additional: ',ko:'보태진 지지: ',ja:'加わった地支：'})[l]+group.addedBy.map(level=>resultSolarBranch(view,level,l)).join(toolResultCopy[l].levelJoin)+(l==='ja'?'。':'.'),'marker-lens'));
   }
   list.append(item);
  }
@@ -2715,7 +2725,7 @@ function renderDailySolarGroups(views){
    const list=node('ul');
    for(const group of view.groups){
     const li=node('li');li.dataset.dailySolarStatus=group.status;
-    const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
+    const link=dateWindowText('a',l=>resultRule(group.label,l),'theory-link');link.href='natal-interactions.html#'+group.id;
     li.append(link,dateWindowText('span',l=>{
      const words={en:states,ko:{'already-natal':'세 지지가 모두 원국에 있습니다.','one-daily-context-layer-suffices':'한 운에서만 지지가 보태집니다.','both-daily-context-layers-needed':'두 운에서 서로 다른 지지가 보태집니다.','natal-completeness-unknown':'미확인 원국 자리에 따라 운에서 보태지는 글자가 달라질 수 있습니다.'},ja:{'already-natal':'三つの地支はすべて命式にあります。','one-daily-context-layer-suffices':'一方の運からだけ地支が加わります。','both-daily-context-layers-needed':'二つの運が異なる地支を補います。','natal-completeness-unknown':'未確認の命式の位置により、運が補う地支が変わる場合があります。'}};
      return ': '+group.signs.map(sign=>resultSign(sign,'branch',l)).join(' / ')+'. '+words[l][group.status];
@@ -2723,8 +2733,11 @@ function renderDailySolarGroups(views){
     li.append(dateWindowText('p',l=>({en:'Birth: ',ko:'원국: ',ja:'命式：'})[l]+group.anchors.map(x=>resultPositionSign(x,l)).join('; ')+(l==='ja'?'。':'.'),'marker-lens'));
     if(group.status==='natal-completeness-unknown'){
      const {minimum,maximum}=group.neededPeriodSigns;
-     li.append(node('p','Additional signs needed from these periods: '+minimum+' to '+maximum+
-      '. No missing birth branch is assumed.','marker-lens'));
+     li.append(resultNative('p',{
+      en:'Additional signs needed from these periods: '+minimum+' to '+maximum+'. No missing birth branch is assumed.',
+      ko:'이들 운에서 '+minimum+'~'+maximum+'개의 지지가 더 필요할 수 있습니다. 확인하지 못한 원국의 지지는 임의로 채우지 않습니다.',
+      ja:'これらの運から'+minimum+'～'+maximum+'個の地支がさらに必要となる場合があります。未確認の命式の地支は補いません。',
+     },'marker-lens'));
      const named=renderNamedPeriodNeeds(group.namedPeriodNeeds);if(named)li.append(named);
     }else if(group.addedBy.length){
      li.append(dateWindowText('p',l=>({en:'Additional: ',ko:'보태진 지지: ',ja:'加わった地支：'})[l]+group.addedBy.map(source=>resultSolarBranch(view,source,l)).join(toolResultCopy[l].levelJoin)+(l==='ja'?'。':'.'),'marker-lens'));
@@ -2975,16 +2988,17 @@ function renderContextualRolePairs(view,caption='Read Ten Gods alongside structu
   block.append(node('h5',timingLabels[level]));
   const list=node('ul');
   for(const item of items){
-   const row=node('li',positionName(item.position)+' '+item.axis+': ');row.dataset.contextualRolePosition=item.position;row.dataset.roleBasis=item.basis;
+   const row=node('li');row.dataset.contextualRolePosition=item.position;row.dataset.roleBasis=item.basis;
+   row.append(dateWindowText('span',l=>resultPlace(item.position,item.axis,l)+': '));
    const roleLink=id=>{
     const label=id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
-    const link=node('a',label,'theory-link');link.href='ten-gods.html#'+id;return link;
+    const link=dateWindowText('a',l=>resultRole(label,l),'theory-link');link.href='ten-gods.html#'+id;return link;
    };
-   if(item.basis==='exact')row.append('Same Ten God, ',roleLink(item.role.observed));
-   else row.append('Same Five-Phase direction, different roles: birth ',roleLink(item.role.natal),' / period ',roleLink(item.role.observed));
-   row.append('. '+item.signs.natal+' and '+item.signs.observed+': ');
+   if(item.basis==='exact')row.append(resultNative('span',{en:'Same Ten God, ',ko:'같은 십성: ',ja:'同じ通変星：'}),roleLink(item.role.observed));
+   else row.append(resultNative('span',{en:'Same Five-Phase direction, different roles: birth ',ko:'오행 관계는 같지만 십성은 다름: 원국 ',ja:'五行の関係は同じですが、通変星が異なります：命式 '}),roleLink(item.role.natal),resultNative('span',{en:' / period ',ko:' / 운 ',ja:' / 運 '}),roleLink(item.role.observed));
+   row.append(dateWindowText('span',l=>(l==='en'?'. ':l==='ja'?'。 ':' · ')+resultSign(item.signs.natal,item.axis,l)+(l==='en'?' and ':' / ')+resultSign(item.signs.observed,item.axis,l)+': '));
    for(const [index,cue] of item.structural.entries()){
-    const rule=node('a',cue.label,'theory-link');rule.href='natal-interactions.html#'+cue.id;
+    const rule=dateWindowText('a',l=>resultRule(cue.label,l),'theory-link');rule.href='natal-interactions.html#'+cue.id;
     if(index)row.append(', ');
     row.append(rule);
    }
@@ -3682,11 +3696,11 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
   }
   if(level==='daeun'&&daeunCoverageEdge){
    const {kind,utc}=daeunCoverageEdge;
-   const date=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'long',timeZone:zone});
-   const stamp=node('time',date.format(new Date(utc)));stamp.dateTime=utc;
-   const note=node('p',kind==='first-start'?'The first modeled decade starts at ':'The modeled sequence stops at ','marker-lens');
+   const stamp=timingSolarBoundaryTime(utc,zone),start=kind==='first-start';
+   const note=node('p',null,'marker-lens');
    note.dataset.daeunCoverageEdge=kind;
-   note.append(stamp,kind==='first-start'?'. No decade is assigned before that instant.':'. No later decade is calculated here.');
+   note.append(resultNative('span',{en:start?'The first modeled decade starts at ':'The modeled sequence stops at ',ko:start?'첫 대운 시작: ':'계산한 대운 범위 종료: ',ja:start?'最初の大運の開始：':'算出した大運の範囲の終了：'}),
+    stamp,resultNative('span',{en:start?'. No decade is assigned before that instant.':'. No later decade is calculated here.',ko:start?'. 이 시각 전에는 대운을 표시하지 않습니다.':'. 이 시각 이후의 대운은 계산하지 않습니다.',ja:start?'。この時刻より前は大運を表示しません。':'。この時刻以降の大運は算出しません。'}));
    details.append(note);
   }
   if(level==='daeun'&&daeunTransitions.status==='compared')details.append(renderDaeunOutlookTransitions(daeunTransitions,zone));
@@ -3829,7 +3843,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
     for(const row of longer){
      const other=node('li');
      other.append(dateWindowText('span',l=>resultLevels(row.levels,l)+' '+resultSign(row.observed,place.axis,l)+' ('+toolResultCopy[l].lanes[row.lane]+'): '),ruleLink(row),'.');
-     if(row.levels.length>1)other.append(' Same checked pair, shown across these layers once.');
+     if(row.levels.length>1)other.append(resultNative('span',{en:' Same checked pair, shown across these layers once.',ko:' 같은 조합이 여러 운에서 확인되어 한 번만 표시합니다.',ja:' 複数の運で確認した同じ組み合わせを一度だけ表示しています。'}));
      otherChecks.append(other);
     }
     item.append(otherChecks);checks.append(item);
@@ -3848,7 +3862,7 @@ function renderTimingOutlook(view,zone,daeunTransitions,ilunTransitions,boundary
     const natalList=node('ul');
     for(const row of precedent){
      const li=node('li');li.append(dateWindowText('span',l=>row.participants.map(p=>resultPosition(p.position,l)+' '+resultSign(p.sign,place.axis,l)).join(' / ')+': '));
-     const link=node('a',row.label,'theory-link');link.href='natal-interactions.html#'+row.id;li.append(link);natalList.append(li);
+     const link=dateWindowText('a',l=>resultRule(row.label,l),'theory-link');link.href='natal-interactions.html#'+row.id;li.append(link);natalList.append(li);
     }
     natal.append(natalList);
     if(uncheckedPositions.length)natal.append(node('p','Not all natal positions were confirmed: '+uncheckedPositions.map(positionName).join(', ')+'.','marker-lens'));
@@ -3968,7 +3982,7 @@ function renderLongFlow(view){
  block.append(node('p',at.recurring.length?'Some of the same birth-sign patterns repeat across the observed longer periods.':'No exact repeating structural pair among the available observed longer periods.'));
  function patternDetails(flow,label,mode){
   const details=node('details',null,'tg-trace');details.dataset.longFlowBasis=mode;
-  details.append(node('summary',label));
+  details.append(dateWindowText('summary',l=>l==='en'?label:mode==='reference'?({ko:'선택한 대운을 기준으로 흐름 비교',ja:'選んだ大運を基準に流れを比較'})[l]:({ko:'장기 흐름 보기',ja:'長期の流れを見る'})[l]));
   for(const [key,heading] of [['recurring','Same pair, more than one horizon'],['differentPairs','Same rule, different signs'],['singleHorizon','One horizon only']]){
    details.append(node('h4',heading));
    if(!flow[key].length){details.append(node('p','None among the confirmed checks.'));continue;}
@@ -4030,6 +4044,10 @@ const resultTimingDirection=(direction,l)=>({en:direction==='forward'?'Forward':
 const resultDecadeCandidate=(row,l)=>row.status==='active'?
  ({en:'Period '+row.order+' ('+row.pillar+')',ko:row.order+'번째 대운 ('+untimedPillarText(row.pillar,l)+')',ja:row.order+'番目の大運（'+untimedPillarText(row.pillar,l)+'）'})[l]:
  (resultDecadeFallback[l][row.status]??resultDecadeFallback[l].unknown);
+const observationPeriodCopy=(period,l)=>{
+ if(period?.status==='active')return (l==='ko'?'조회 시각에 해당하는 대운: ':'観測時点に該当する大運：')+resultDecadeCandidate({...period,pillar:period.pillar.pillar},l)+(l==='ja'?'。':'.');
+ return (resultDecadeFallback[l][period?.status]??resultDecadeFallback[l]['birth-time-required'])+(l==='ja'?'。':'.');
+};
 const resultPositionSign=(row,l,axis='branch')=>resultPosition(row.position,l)+' '+resultSign(row.sign,axis,l);
 const resultSolarBranch=(view,level,l)=>nativeTimingLevel[l][level]+' '+resultSign(view.observed[level],'branch',l);
 const resultPhaseTheme=(item,l)=>({
@@ -4095,15 +4113,14 @@ function renderStructuralPeriodChanges(positions,level){
   }
   details.append(section);
  }
- if(lanes.withheld.length)details.append(node('p','Not checked: '+lanes.withheld.map(row=>positionName(row.position)+' '+row.axis).join(', ')+'.','marker-lens'));
+ if(lanes.withheld.length)details.append(dateWindowText('p',l=>({en:'Not checked: ',ko:'확인하지 못한 원국 자리: ',ja:'確認できなかった命式の位置：'})[l]+lanes.withheld.map(row=>resultPlace(row.position,row.axis,l)).join(', ')+(l==='ja'?'。':'.'),'marker-lens'));
  return details;
 }
 
 function renderDaeunOutlookTransitions(view,zone){
  const box=node('details',null,'tg-trace');box.dataset.daeunOutlook='compared';
- const when=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:zone});
  box.append(node('summary','How this decade changes'),
-  node('p','Based on the decade containing the observation, not the selected reference. Dates are shown in '+zone+' on the elapsed-time model.','marker-lens'));
+  resultNative('p',{en:'Based on the decade containing the observation, not the selected reference. Dates are shown in '+zone+' on the elapsed-time model.',ko:'비교용으로 선택한 대운이 아니라 조회 시각에 해당하는 대운을 살펴봅니다. 경과 시간을 기준으로 환산해 '+zone+' 현지 시각으로 표시합니다.',ja:'比較用に選んだ大運ではなく、観測時点に該当する大運を見ます。経過時間を換算し、'+zone+' の現地時刻で示します。'},'marker-lens'));
  const lesson=node('a','Work through a modeled decade change','theory-link');
  lesson.href='daeun.html#modeled-outlook-transition';
  box.append(lesson);
@@ -4111,9 +4128,13 @@ function renderDaeunOutlookTransitions(view,zone){
   const boundary=view[key],panel=node('section');panel.dataset.daeunTransition=key;
   panel.append(node('h4',title));
   if(!boundary){
-   panel.append(node('p',key==='next'?'No later decade in this modeled sequence.':'No earlier decade in this modeled sequence.','marker-lens'));
+   panel.append(resultNative('p',{
+    en:key==='next'?'No later decade in this modeled sequence.':'No earlier decade in this modeled sequence.',
+    ko:key==='next'?'계산한 범위에 다음 대운이 없습니다.':'계산한 범위에 이전 대운이 없습니다.',
+    ja:key==='next'?'算出した範囲に次の大運はありません。':'算出した範囲に前の大運はありません。',
+   },'marker-lens'));
   }else{
-   const stamp=node('time',when.format(new Date(boundary.atUtc)));stamp.dateTime=boundary.atUtc;
+   const stamp=timingSolarBoundaryTime(boundary.atUtc,zone);
    const b=boundary.before,c=boundary.after;
    const details=node('details',null,'tg-trace'),summary=node('summary');
    summary.append(dateWindowText('span',l=>({en:'Period '+b.order+' ('+b.pillar.pillar+') to '+c.order+' ('+c.pillar.pillar+') on ',ko:'대운 '+b.order+' ('+untimedPillarText(b.pillar.pillar,l)+') → '+c.order+' ('+untimedPillarText(c.pillar.pillar,l)+') · ',ja:'大運 '+b.order+'（'+untimedPillarText(b.pillar.pillar,l)+'）→ '+c.order+'（'+untimedPillarText(c.pillar.pillar,l)+'）・'})[l]),stamp);
@@ -4137,19 +4158,18 @@ function renderIlunContextAtCutoff(view){
  const changedReads=view.changes.filter(row=>row.status!=='unchanged');
  if(changedReads.length){
   const changes=node('ul');changes.dataset.ilunContextChanges='';
-  const read={
-   'mixed-day':'mixed daily cues',
-   'daily-friction-longer-coordination':'daily friction with longer coordination',
-   'daily-coordination-longer-friction':'daily coordination with longer friction',
+  const patterns={
+   en:{'mixed-day':'mixed daily cues','daily-friction-longer-coordination':'daily friction with longer coordination','daily-coordination-longer-friction':'daily coordination with longer friction'},
+   ko:{'mixed-day':'일운에서 맞물리는 단서와 조정할 단서가 함께 나타남','daily-friction-longer-coordination':'일운에서는 조정이 필요하지만 장기 흐름에서는 맞물림','daily-coordination-longer-friction':'일운에서는 맞물리지만 장기 흐름에서는 조정이 필요함'},
+   ja:{'mixed-day':'日運にかみ合う手がかりと調整を要する手がかりが併存','daily-friction-longer-coordination':'日運は調整を要するが、長期の流れはかみ合う','daily-coordination-longer-friction':'日運はかみ合うが、長期の流れは調整を要する'},
   };
   const descriptions={
-   'added':x=>'A contrast appears: '+read[x.after]+'.',
-   'removed':x=>'The contrast no longer appears among the checked layers.',
-   'changes-reading':x=>'Changes from '+read[x.before]+' to '+read[x.after]+'.',
-   'same-reading-new-evidence':x=>'The broad reading stays the same, but the matching signs, rules or periods change.',
+   en:{added:(a,b)=>'A contrast appears: '+b+'.',removed:()=> 'The contrast no longer appears among the checked layers.','changes-reading':(a,b)=>'Changes from '+a+' to '+b+'.','same-reading-new-evidence':()=> 'The broad reading stays the same, but the matching signs, rules or periods change.'},
+   ko:{added:(a,b)=>'단기와 장기 흐름에 차이가 생깁니다: '+b+'.',removed:()=> '확인한 운에서 단기와 장기 흐름의 차이가 더는 나타나지 않습니다.','changes-reading':(a,b)=>'전환 전: '+a+' · 전환 후: '+b+'.','same-reading-new-evidence':()=> '큰 흐름은 같지만 근거가 되는 글자, 규칙 또는 운이 달라집니다.'},
+   ja:{added:(a,b)=>'短期と長期の流れに違いが現れます：'+b+'。',removed:()=> '確認した運に短期と長期の違いは見られなくなります。','changes-reading':(a,b)=>'切り替え前：'+a+'・切り替え後：'+b+'。','same-reading-new-evidence':()=> '大筋は同じですが、根拠となる干支・規則・運が変わります。'},
   };
   for(const row of changedReads){
-   const item=node('li',positionName(row.position)+' '+row.axis+' '+row.natal+': '+descriptions[row.status](row));
+   const item=dateWindowText('li',l=>resultPlace(row.position,row.axis,l)+' '+resultSign(row.natal,row.axis,l)+': '+descriptions[l][row.status](patterns[l][row.before],patterns[l][row.after]));
    item.dataset.ilunContextChange=row.status;changes.append(item);
   }
   block.append(changes);
@@ -4163,9 +4183,9 @@ function renderIlunContextAtCutoff(view){
   else{
    const list=node('ul');
    for(const place of state.contrasts)for(const {daily,longer} of place.contrasts){
-    const item=node('li',positionName(place.position)+' '+place.axis+' '+place.natal+': Ilun '+daily.observed+' (');
-    const link=node('a',daily.label,'theory-link');link.href='natal-interactions.html#'+daily.id;
-    item.append(link,') compared with '+longer.map(row=>names(row.levels)+' '+row.observed+' ('+row.label+')').join('; ')+'.');
+    const item=node('li');item.append(dateWindowText('span',l=>resultPlace(place.position,place.axis,l)+' '+resultSign(place.natal,place.axis,l)+': '+nativeTimingLevel[l].ilun+' '+resultSign(daily.observed,place.axis,l)+' ('));
+    const link=dateWindowText('a',l=>resultRule(daily.label,l),'theory-link');link.href='natal-interactions.html#'+daily.id;
+    item.append(link,dateWindowText('span',l=>({en:') compared with ',ko:') · 장기 흐름: ',ja:'）・長期の流れ：'})[l]+longer.map(row=>resultLevels(row.levels,l)+' '+resultSign(row.observed,place.axis,l)+' ('+resultRule(row.label,l)+')').join('; ')+(l==='ja'?'。':'.')));
     list.append(item);
    }
    part.append(list);
@@ -4487,12 +4507,11 @@ function renderConcurrentSolarTransition(view){
      const origin={en:' Confirmed birth anchor'+(evidence.anchors.length===1?'':'s')+': ',ko:' 확인한 원국: ',ja:' 確認した命式：'}[l];
      const contribution={en:' Period signs not confirmed at birth: ',ko:' 운에서 보태진 지지: ',ja:' 運から補われる地支：'}[l];
      const end=l==='ja'?'。':'.';
-     return date+resultGroupState(statusNote,evidence.status,l)+origin+anchors+end+(from?contribution+from+end:'');
+     const count=evidence.status==='natal-completeness-unknown'?evidence.neededPeriodSigns.minimum:0;
+     const remainder=count>0?({en:' At least '+count+' solar '+(count===1?'sign is':'signs are')+' still needed.',ko:' 세운·월운에서 지지가 최소 '+count+'개 더 필요합니다.',ja:' 年運・月運からさらに最低'+count+'個の地支が必要です。'})[l]:'';
+     return date+resultGroupState(statusNote,evidence.status,l)+origin+anchors+end+(from?contribution+from+end:'')+remainder;
     },'marker-lens');
     basis.dataset.solarTrioBasis=side;
-    if(evidence.status==='natal-completeness-unknown'&&evidence.neededPeriodSigns.minimum>0){
-     basis.append(' At least '+evidence.neededPeriodSigns.minimum+' solar '+(evidence.neededPeriodSigns.minimum===1?'sign is':'signs are')+' still needed.');
-    }
     line.append(basis);
    }
    list.append(line);
@@ -4979,7 +4998,7 @@ function renderPersonalTimingCutovers(view,zone){
   row.append(resultNative('span',{en:'Daeun: '+(edge.kind==='first-start'?'first modeled decade begins':'modeled decade coverage ends')+' at ',ko:edge.kind==='first-start'?'첫 대운 시작: ':'계산한 대운 범위 종료: ',ja:edge.kind==='first-start'?'最初の大運の開始：':'算出した大運の範囲の終了：'}));
   row.dataset.personalDecadeCoverageEdge=edge.kind;
   const date=timingSolarBoundaryTime(edge.utc,zone);
-  row.append(date,'. This is a limit of the model, not a comparison with an adjacent decade.');details.append(row);
+  row.append(date,resultNative('span',{en:'. This is a limit of the model, not a comparison with an adjacent decade.',ko:'. 계산 범위의 경계이며, 앞뒤 대운을 비교한 결과가 아닙니다.',ja:'。算出範囲の境界であり、前後の大運を比較した結果ではありません。'}));details.append(row);
  }
  if(!view.groups.length&&!view.daeunCoverageEdges.length)details.append(node('p','No endpoint-adjacent boundary was verified inside this interval.','marker-lens'));
  const descriptions={'clock-gap':'recorded local boundary time was skipped','clock-repeated':'recorded local boundary time was repeated',
@@ -5150,9 +5169,9 @@ function renderNatalRoleChanges(view){
  const items=[];
  const hiddenPositions=new Set(),unavailable=new Set();
  for(const [level,layer] of Object.entries(view?.at??{}))for(const [slot,row] of Object.entries(layer.slots)){
-  if(row.status==='withheld'){unavailable.add(timingLabels[level]);continue;}
+  if(row.status==='withheld'){unavailable.add(level);continue;}
   const changed=row.locations.filter(location=>{
-   if(location.status==='withheld')hiddenPositions.add(positionName(location.position));
+   if(location.status==='withheld')hiddenPositions.add(location.position);
    return ['added','removed','changed-kind'].includes(location.status);
   });
   if(changed.length)items.push({level,slot,row,changed});
@@ -5177,8 +5196,8 @@ function renderNatalRoleChanges(view){
   }
   card.append(title,list);panel.append(card);
  }
- if(hiddenPositions.size)panel.append(node('p','Unconfirmed birth positions not included: '+[...hiddenPositions].join(', ')+'.','marker-lens'));
- if(unavailable.size)panel.append(node('p','Timing roles not checked on both dates: '+[...unavailable].join(', ')+'.','marker-lens'));
+ if(hiddenPositions.size)panel.append(dateWindowText('p',l=>({en:'Unconfirmed birth positions not included: ',ko:'이 비교에서 제외한 미확인 원국 자리: ',ja:'この比較に含めていない未確認の命式の位置：'})[l]+[...hiddenPositions].map(p=>resultPosition(p,l)).join(', ')+(l==='ja'?'。':'.'),'marker-lens'));
+ if(unavailable.size)panel.append(dateWindowText('p',l=>({en:'Timing roles not checked on both dates: ',ko:'두 시점 모두 확인하지 못한 운의 십성: ',ja:'両時点で確認できなかった運の通変星：'})[l]+[...unavailable].map(level=>nativeTimingLevel[l][level]).join(', ')+(l==='ja'?'。':'.'),'marker-lens'));
  return panel;
 }
 
@@ -5261,14 +5280,16 @@ function renderSharedBirthRouteChecks(view){
  const list=node('ul');
  for(const group of groups){
   const item=node('li');item.dataset.separateChartRoute=group.signs.join('/');
-  const link=node('a',group.label,'theory-link');
+  const link=dateWindowText('a',l=>resultRule(group.label,l),'theory-link');
   link.href='natal-interactions.html#'+group.id;
-  item.append(link,' ('+group.signs.join(' / ')+')');
+  item.append(link,dateWindowText('span',l=>' ('+resultGroupSigns(group.signs,l)+')'));
   const labels=node('ul');
-  for(const [side,label] of [['before','First observation'],['after','Later observation']]){
-   const routeText=[...new Set((group[side]??[]).flatMap(pattern=>pattern.routes.filter(route=>route.length)
-    .map(route=>route.map(({level,sign})=>timingLabels[level]+' '+sign).join(' + '))))];
-   if(routeText.length)labels.append(node('li',label+': '+routeText.join(' or ')));
+  for(const side of ['before','after']){
+   const routes=(group[side]??[]).flatMap(pattern=>pattern.routes.filter(route=>route.length));
+   if(routes.length)labels.append(dateWindowText('li',l=>{
+    const label={en:{before:'First observation',after:'Later observation'},ko:{before:'첫 조회 시각',after:'둘째 조회 시각'},ja:{before:'最初の観測時刻',after:'二度目の観測時刻'}}[l][side];
+    return label+': '+[...new Set(routes.map(route=>route.map(({level,sign})=>nativeTimingLevel[l][level]+' '+resultSign(sign,'branch',l)).join(' + ')))].join({en:' or ',ko:' 또는 ',ja:' または '}[l]);
+   }));
   }
   item.append(labels);list.append(item);
  }
@@ -5343,8 +5364,13 @@ function renderPairedConditionalDecades(birth,view,direction){
   describeComparisonPeriod({reason:outcome.status},null);
  const entries=node('ul');
  for(const row of joint.options){
-  const basis=row.yearStem?'Birth-year stem '+row.yearStem+' uses '+row.direction+'; ':'';
-  const item=node('li',basis+row.month+' birth month: first '+label(row.first)+'; later '+label(row.later)+'.');
+  const item=node('li');
+  item.append(dateWindowText('span',l=>{
+   if(l==='en')return (row.yearStem?'Birth-year stem '+row.yearStem+' uses '+row.direction+'; ':'')+row.month+' birth month: first '+label(row.first)+'; later '+label(row.later)+'.';
+   const direction=row.yearStem?({ko:'년간 ',ja:'年干 '})[l]+resultSign(row.yearStem,'stem',l)+' · '+resultTimingDirection(row.direction,l)+'; ':'';
+   const month=untimedPillarText(row.month,l),first=resultDecadeCandidate(row.first,l),later=resultDecadeCandidate(row.later,l);
+   return direction+({ko:'월주 '+month+' · 첫 시각: '+first+' · 둘째 시각: '+later+'.',ja:'月柱 '+month+'・最初の観測：'+first+'・二度目の観測：'+later+'。'})[l];
+  }));
   if(row.yearStem){
    item.dataset.pairedDecadeYearStem=row.yearStem;
    item.dataset.pairedDecadeDirection=row.direction;
@@ -5636,9 +5662,10 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    }
    for(const theme of view.themes){
     const detail=node('details',null,'tg-trace');detail.dataset.personalTimingTheme=theme.id;detail.dataset.change=theme.status;
+    const summaryCopy={en:descriptions,ko:{retained:'확인한 근거가 두 시점에서 같습니다.','retained-basis-changed':'두 시점 모두 나타나지만 근거가 되는 십성이 달라졌습니다.','retained-partial':'두 시점 모두 나타나지만 일부 십성은 비교하지 못했습니다.','only-before':'첫 조회 시각에만 나타납니다.','only-after':'둘째 조회 시각에만 나타납니다.','seen-before-other-side-partial':'첫 시각에서 확인했으나 둘째 시각의 근거는 아직 불완전합니다.','seen-after-other-side-partial':'둘째 시각에서 확인했으나 첫 시각의 근거는 아직 불완전합니다.'},ja:{retained:'確認した根拠は両時点で同じです。','retained-basis-changed':'両時点に現れますが、根拠となる通変星が変わりました。','retained-partial':'両時点に現れますが、一部の通変星は比較できませんでした。','only-before':'最初の観測時刻にだけ現れます。','only-after':'二度目の観測時刻にだけ現れます。','seen-before-other-side-partial':'最初の時点で確認しましたが、二度目の根拠は不完全です。','seen-after-other-side-partial':'二度目の時点で確認しましたが、最初の根拠は不完全です。'}};
     const scopedSide=theme.status==='only-before-in-scope'?'before':theme.status==='only-after-in-scope'?'after':null;
     detail.append(dateWindowText('summary',l=>l==='en'?theme.label:themeLabels[theme.id]?.[l==='ko'?0:1]??theme.label),
-     scopedSide?dateWindowText('p',l=>scopedCopy[l][scopedSide],'marker-lens'):node('p',descriptions[theme.status],'marker-lens'));
+     dateWindowText('p',l=>scopedSide?scopedCopy[l][scopedSide]:summaryCopy[l][theme.status],'marker-lens'));
     for(const [side,label] of [['before','First observation'],['after','Later observation']]){
      if(!theme[side].length)continue;
      const line=dateWindowText('p',l=>({en:label,ko:side==='before'?'첫 시각':'둘째 시각',ja:side==='before'?'最初の観測':'二度目の観測'})[l]+':','marker-lens');
@@ -5707,7 +5734,12 @@ analysisForm.addEventListener('submit',event=>{
    const reference=level==='daeun'&&layer.status==='selected-reference'?
     ' (reference '+layer.order+', '+layer.direction+')':'';
    const timeUnknownBirthRule=level==='daeun'&&birthRuleSelected&&!birth.birthTime&&layer.status==='birth-rule-unresolved';
-   const value=node('dd',timeUnknownBirthRule||!layer.pillar?null:name+reference);
+   const value=node('dd');
+   if(layer.pillar&&!timeUnknownBirthRule)value.append(dateWindowText('span',l=>{
+    if(l==='en')return name+reference;
+    const pillar=untimedPillarText(name,l);
+    return !reference?pillar:pillar+({ko:' (비교 기준 '+layer.order+'번째 대운 · '+resultTimingDirection(layer.direction,l)+')',ja:'（比較基準 '+layer.order+'番目の大運・'+resultTimingDirection(layer.direction,l)+'）'})[l];
+   }));
    if(!timeUnknownBirthRule&&!layer.pillar)value.append(resultNative('span',{en:name+reference,ko:layer.status==='not-selected'?'선택하지 않음':layer.status==='observation-only'?'기준 대운 미선택':layer.status==='outside-supported-range'?'지원하는 절기 범위 밖':'월주 미확정으로 보류',ja:layer.status==='not-selected'?'未選択':layer.status==='observation-only'?'基準の大運が未選択':layer.status==='outside-supported-range'?'対応する節気の範囲外':'月柱が未確定のため保留'}));
    if(timeUnknownBirthRule)value.append(dateWindowText('span',l=>currentDaeunOptionsCopy[l].directionWithheld));
    if(level==='daeun'&&!directionChoice){
@@ -5742,7 +5774,7 @@ analysisForm.addEventListener('submit',event=>{
      'after-coverage':'The observation is beyond the ten decades shown.'};
     const text=active?.status==='active'?'Modeled decade at the observation: '+active.order+' ('+active.pillar.pillar+').':
      inactive[active?.status]??'The active decade is withheld without a resolved birth clock and sequence.';
-    const note=node('p',text,'marker-lens');note.dataset.daeunObservationPeriod=active?.status??'withheld';value.append(note);
+    const note=dateWindowText('p',l=>l==='en'?text:observationPeriodCopy(active,l),'marker-lens');note.dataset.daeunObservationPeriod=active?.status??'withheld';value.append(note);
     if(layer.observationWindow)value.append(modeledDecadeCalendar(layer.observationWindow,zone));
    }
    if(level==='daeun'&&direction&&!birth.birthTime)value.append(renderDaeunClockOptions(birth,utc,direction));
@@ -5923,9 +5955,11 @@ function displayRelationshipRoles(roles){
    card.append(visible,node('p',row.role.day.polarity+' '+row.role.day.element+' '+row.anchor+
     ' is the reference for '+row.role.target.polarity+' '+row.role.target.element+' '+row.target+'.','marker-lens'));
   }else{
-   const reason=(sign,state)=>sign??(state==='ambiguous'?'ambiguous':'unknown');
-   card.append(node('p','Withheld: reference '+reason(row.anchor,row.anchorStatus)+
-    '; target '+reason(row.target,row.targetStatus)+'.','marker-lens'));
+   card.append(dateWindowText('p',l=>{
+    const reason=(sign,state)=>sign?resultSign(sign,'stem',l):state==='ambiguous'?{en:'ambiguous',ko:'확정할 수 없음',ja:'確定できない'}[l]:{en:'unknown',ko:'미상',ja:'不明'}[l];
+    const anchor=reason(row.anchor,row.anchorStatus),target=reason(row.target,row.targetStatus);
+    return {en:'Withheld: reference '+anchor+'; target '+target+'.',ko:'판단 보류: 기준 일간 '+anchor+' · 상대 일간 '+target+'.',ja:'判定保留：基準の日干 '+anchor+'・相手の日干 '+target+'。'}[l];
+   },'marker-lens'));
   }
   const principal=row.principal;
   const line=node('p','Principal hidden stem: ','marker-lens');line.dataset.relationshipRoleSlot='principal';line.dataset.roleState=principal.status;
@@ -6195,7 +6229,7 @@ function showMixedRelationshipLocations(mixed,crossPairAnchors){
  const addGroups=(heading,mode,items)=>{
   if(!items.length)return;
   const group=node('div');group.dataset.mixedLocation=mode;
-  group.append(node('h4',heading));
+  group.append(dateWindowText('h4',l=>l==='en'?heading:mode==='same-axis'?({ko:'같은 천간 또는 지지 비교에서 함께 나타남',ja:'同じ天干または地支の比較で両方に該当'})[l]:({ko:'같은 자리의 천간과 지지에서 각각 나타남',ja:'同じ位置の天干と地支で別々に該当'})[l]));
   const list=node('ul');
   for(const item of items){
    const row=node('li');row.append(relationshipPairLink(item.aPosition,item.bPosition));
@@ -6221,7 +6255,7 @@ function showRelationshipCueCoverage(value){
   row.dataset.cueCoverage=key;
   rows.append(node('dt',label),row);
  }
- const both=node('p',value.bothConfirmed+(value.bothConfirmed===1?' check contributes':' checks contribute')+' to both tracks. No single compatibility grade is calculated.','marker-lens');
+ const both=dateWindowText('p',l=>({en:value.bothConfirmed+(value.bothConfirmed===1?' check contributes':' checks contribute')+' to both tracks. No single compatibility grade is calculated.',ko:'한 비교에서 두 가지 단서를 모두 확인한 경우는 '+value.bothConfirmed+'건입니다. 두 결과를 하나의 궁합 등급으로 합치지 않습니다.',ja:'一つの比較で両方の手がかりが見られたのは'+value.bothConfirmed+'件です。二つの結果を一つの相性評価にはまとめません。'})[l],'marker-lens');
  both.dataset.cueCoverageBoth='true';
  card.append(rows,both);
  if(value.withheld)card.append(node('p',value.known+' of '+value.total+' checks resolved. Each range treats unknown checks separately; the two upper bounds need not occur together.','marker-lens'));
@@ -6437,7 +6471,14 @@ function renderBranchGroupOrigins(origins){
  lesson.href='relationship-temperature.html#natal-presence';
  const lessonLine=node('p');lessonLine.append(lesson);section.append(lessonLine);
  section.append(node('p','Each group appears once here. The two directions below show which positions provided the evidence.','marker-lens'));
- const phrase=(entry)=>{
+ const phrase=(entry,l)=>{
+  if(l!=='en'){
+   const signs=resultGroupSigns(entry.missingSigns,l),positions=entry.unsettledPositions.map(p=>resultPosition(p,l)).join(' / '),count=entry.unsettledPositions.length;
+   if(entry.status==='already-present')return l==='ko'?'세 지지가 모두 이 원국에 있습니다.':'三つの地支がすべてこの命式にあります。';
+   if(entry.status==='not-in-chart')return l==='ko'?'확정된 이 원국에는 '+signs+' 지지가 없습니다.':'確定したこの命式には '+signs+' の地支がありません。';
+   if(entry.status==='too-few-open-positions')return l==='ko'?'필요한 지지는 '+signs+'이지만 미확인 자리는 '+count+'개뿐입니다.':'必要な地支は '+signs+' ですが、未確認の位置は'+count+'か所のみです。';
+   return l==='ko'?'필요한 지지: '+signs+' · 미확인 자리: '+positions:'必要な地支：'+signs+'・未確認の位置：'+positions;
+  }
   if(entry.status==='already-present')return 'All three branches are already in this chart.';
   if(entry.status==='not-in-chart')return 'This complete chart is missing '+entry.missingSigns.join(' / ')+'.';
   if(entry.status==='too-few-open-positions')return 'Needs '+entry.missingSigns.join(' / ')+', but has only '+
@@ -6448,17 +6489,21 @@ function renderBranchGroupOrigins(origins){
   const piece=node('div');
   piece.dataset.groupOrigin=group.id;
   const title=node('p');
-  const rule=node('a',group.label,'theory-link');rule.href='natal-interactions.html#'+group.id;
-  title.append(rule,': '+group.signs.join(' / '));
+  const rule=dateWindowText('a',l=>resultRule(group.label,l),'theory-link');rule.href='natal-interactions.html#'+group.id;
+  title.append(rule,dateWindowText('span',l=>': '+resultGroupSigns(group.signs,l)));
   const rows=node('dl',null,'birth-date-pair');
   for(const [chartName,key] of [['A','a'],['B','b']]){
-   const entry=group[key],desc=node('dd',phrase(entry));
+   const entry=group[key],desc=dateWindowText('dd',l=>phrase(entry,l));
    desc.dataset.originChart=key;desc.dataset.natalOrigin=entry.status;
    rows.append(node('dt','Chart '+chartName),desc);
   }
   const {aWithB,bWithA}=group.directions;
   const display=state=>({'found':'match found','not-found':'checked, no match','unresolved':'not fully checked'})[state];
-  piece.append(title,rows,node('p','A as base: '+display(aWithB)+'. B as base: '+display(bWithA)+'.','marker-lens'));
+  piece.append(title,rows,dateWindowText('p',l=>{
+   if(l==='en')return 'A as base: '+display(aWithB)+'. B as base: '+display(bWithA)+'.';
+   const status={ko:{found:'성립','not-found':'확인 결과 성립하지 않음',unresolved:'일부 확인하지 못함'},ja:{found:'成立','not-found':'確認の結果、該当なし',unresolved:'一部未確認'}}[l];
+   return (l==='ko'?'A를 기준으로: ':'Aを基準に：')+status[aWithB]+(l==='ko'?' · B를 기준으로: ':'・Bを基準に：')+status[bWithA];
+  },'marker-lens'));
   section.append(piece);
  }
  return section;
@@ -6492,11 +6537,13 @@ function showCrossChartBranchGroups(groups){
    const list=node('ul');
    for(const group of source.groups){
     const item=node('li');item.dataset.crossChartGroupStatus=group.status;
-    const link=node('a',group.label,'theory-link');link.href='natal-interactions.html#'+group.id;
-    item.append(link,': '+group.signs.join(' / ')+'. '+state[group.status]);
+    const link=dateWindowText('a',l=>resultRule(group.label,l),'theory-link');link.href='natal-interactions.html#'+group.id;
+    item.append(link,dateWindowText('span',l=>{
+     const states={en:state,ko:{'already-in-base':'세 지지가 모두 기준 명식에 있습니다.','base-completeness-unknown':'미확인 지지에 따라 기준 명식에서 이미 성립했을 수 있습니다.','other-chart-provides-branch':'기준 명식에 없는 지지가 상대 명식에 있습니다.'},ja:{'already-in-base':'三つの地支がすべて基準の命式にあります。','base-completeness-unknown':'未確認の地支によっては基準の命式ですでに成立している可能性があります。','other-chart-provides-branch':'基準の命式にない地支が相手の命式にあります。'}};
+     return ': '+resultGroupSigns(group.signs,l)+(l==='ja'?'。':'. ')+states[l][group.status];
+    }));
     for(const {base:pair,other:one} of group.evidence){
-     const path=pair.map(x=>positionName(x.position)+' '+x.sign).join(' + ');
-     item.append(node('p','Chart '+base+' '+path+'; Chart '+other+' '+positionName(one.position)+' '+one.sign+'.','marker-lens'));
+     item.append(dateWindowText('p',l=>resultPerson(base,l)+' '+pair.map(x=>resultPositionSign(x,l)).join(' + ')+'; '+resultPerson(other,l)+' '+resultPositionSign(one,l)+(l==='ja'?'。':'.'),'marker-lens'));
     }
     list.append(item);
    }
@@ -6678,11 +6725,11 @@ function showPossibleNatalLocations(input,spec){
     'There is no unconfirmed position to compare for this exact pair.','marker-lens'));return;
   }
   const list=node('ul');
-  result.append(node('p',view.verified.length?'Already checked: '+view.verified.map(positionName).join(', ')+'.':
-   'No exact counterpart was found at a confirmed natal position.','marker-lens'));
+  result.append(dateWindowText('p',l=>view.verified.length?({en:'Already checked: ',ko:'이미 확인한 자리: ',ja:'確認済みの位置：'})[l]+view.verified.map(pos=>resultPosition(pos,l)).join(', ')+(l==='ja'?'。':'.'):
+   ({en:'No exact counterpart was found at a confirmed natal position.',ko:'원국에서 확인한 자리에는 같은 조합이 없습니다.',ja:'確認した命式の位置には同じ組み合わせがありません。'})[l],'marker-lens'));
   for(const positions of view.additional){
-   const row=node('li',positions.length?'Additional in this possibility: '+positions.map(positionName).join(', ')+'.':
-    'No extra location in this possibility.');
+   const row=dateWindowText('li',l=>positions.length?({en:'Additional in this possibility: ',ko:'이 후보에서 더 확인되는 자리: ',ja:'この候補で追加される位置：'})[l]+positions.map(pos=>resultPosition(pos,l)).join(', ')+(l==='ja'?'。':'.'):
+    ({en:'No extra location in this possibility.',ko:'이 후보에서 더 확인되는 자리 없음.',ja:'この候補で追加される位置はありません。'})[l]);
    row.dataset.relationshipPossibleNatalPositions=positions.join(' ');list.append(row);
   }
   result.append(list,node('p','These are whole-chart possibilities for the same sign pair, not a probability or an inferred hour.','marker-lens'));
@@ -7434,8 +7481,8 @@ function showContextualRelationshipElapsed(view,zone){
   const scaleRows=[];
   for(const [id,key] of [['shared','sharedMs'],['disjoint','disjointMs']]){
    const elapsedMs=row.simultaneousScales?.[key];if(!elapsedMs)continue;
-   const item=node('li');item.dataset.relationshipScaleEvidence=id;item.dataset.elapsedMs=String(elapsedMs);
-   if(joint)item.textContent=relationshipScaleCopy.en[id]+': '+relationshipScaleDuration(elapsedMs,'en');
+   const item=joint?dateWindowText('li',l=>relationshipScaleCopy[l][id]+': '+resultElapsed(elapsedMs,l)):node('li');
+   item.dataset.relationshipScaleEvidence=id;item.dataset.elapsedMs=String(elapsedMs);
    scaleRows.push({id,item,elapsedMs});localizedBreakdowns.push({id,item,elapsedMs});
   }
   if(scaleRows.length){
@@ -7444,8 +7491,8 @@ function showContextualRelationshipElapsed(view,zone){
   }
   if(row.sourceSpans?.length>1&&row.sourceSpans.some(span=>span.status!=='neither')){
    const sources=node('details');sources.dataset.relationshipContextSourceSpans=String(row.sourceSpans.length);
-   sources.append(node('summary',shortCopy?.sources??'When the annual or monthly source changes'),
-    node('p','Times in '+zone+'.','marker-lens'));
+   sources.append(dateWindowText('summary',l=>({en:shortCopy?.sources??'When the annual or monthly source changes',ko:'성립하는 세운·월운이 바뀌는 시점',ja:'成立する年運・月運が切り替わる時点'})[l]),
+    dateWindowText('p',l=>({en:'Times in '+zone+'.',ko:zone+' 현지 시각입니다.',ja:zone+' の現地時刻です。'})[l],'marker-lens'));
    if(joint)sources.append(node('p','Intervals include the first instant but not the last one.','marker-lens'));
    const trace=node('ul');
    for(const span of row.sourceSpans){
@@ -7467,15 +7514,15 @@ function showContextualRelationshipElapsed(view,zone){
   }
   if(row.alternate?.a.spans.length||row.alternate?.b.spans.length){
    const alternates=node('details');alternates.dataset.relationshipContextAlternateSigns='';
-   alternates.append(node('summary','Same rule with a different sign'),
-    node('p','A different sign can match the rule without repeating the birth pair. These intervals are not extra time in the exact repeat totals. Times in '+zone+'.','marker-lens'));
+   alternates.append(dateWindowText('summary',l=>({en:'Same rule with a different sign',ko:'다른 글자로 같은 규칙이 성립한 경우',ja:'別の干支で同じ規則に該当した場合'})[l]),
+    dateWindowText('p',l=>({en:'A different sign can match the rule without repeating the birth pair. These intervals are not extra time in the exact repeat totals. Times in '+zone+'.',ko:'원국과 같은 조합이 아니어도 다른 글자로 같은 규칙이 성립할 수 있습니다. 이 구간은 원국과 같은 조합이 반복된 시간에 더하지 않습니다. '+zone+' 현지 시각입니다.',ja:'命式と同じ組み合わせでなくても、別の干支で同じ規則に該当する場合があります。この区間は元の組み合わせが再現した時間には加えません。'+zone+' の現地時刻です。'})[l],'marker-lens'));
    const entries=node('ul');
    for(const side of ['a','b'])for(const span of row.alternate[side].spans){
-    const label=node('li','Chart '+side.toUpperCase()+': '+span.evidence.map(e=>e.sign+' / '+labelForLevel(e.level)).join('; '));
+    const label=node('li');label.append(dateWindowText('span',l=>resultPerson(side,l)+': '+span.evidence.map(e=>resultSign(e.sign,row.axis,l)+' / '+nativeTimingLevel[l][e.level]).join('; ')));
     label.dataset.relationshipAlternateSide=side;label.dataset.exactOverlap=String(span.withExact);
     if(joint){label.dataset.jointAlternateEvidence=JSON.stringify(span.evidence);label.dataset.natalAxis=row.axis;}
     label.dataset.elapsedMs=String(span.elapsedMs);
-    if(span.withExact)label.append(' (an exact match also appears in another checked layer)');
+    if(span.withExact)label.append(dateWindowText('span',l=>({en:' (an exact match also appears in another checked layer)',ko:' (다른 주기에서는 원국과 같은 조합이 성립함)',ja:'（別の周期では命式と同じ組み合わせが成立）'})[l]));
     for(const [idx,utc] of [span.startUtc,span.endExclusiveUtc].entries()){
      label.append(idx===0?' · ':' to before ');
      label.append(stamp(utc));
@@ -7648,7 +7695,11 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
       (side.status==='withheld'?'.':' ('+side.first.observed+' to '+side.second.observed+').'));
      detail.dataset.relationshipQuestionTimingSide=person;detail.dataset.change=side.status;detail.dataset.natalAxis=row.axis;
      if(side.alternateTransition){
-      const trace=node('span',' '+alternateStates[side.alternateTransition].replace(/^./,c=>c.toUpperCase())+'.');
+      const trace=dateWindowText('span',l=>{
+       const state=side.alternateTransition;
+       const copy={ko:{appeared:'이후에는 다른 글자로 같은 규칙이 성립합니다.',ended:'이후에는 그 글자로 같은 규칙이 성립하지 않습니다.',retained:'두 시점 모두 같은 다른 글자로 규칙이 성립합니다.'},ja:{appeared:'後の時点では別の干支で同じ規則に該当します。',ended:'後の時点ではその干支で同じ規則に該当しません。',retained:'両時点とも同じ別の干支で規則に該当します。'}};
+       return ' '+(l==='en'?alternateStates[state].replace(/^./,c=>c.toUpperCase())+'.':copy[l][state]);
+      });
       trace.dataset.alternateTransition=side.alternateTransition;detail.append(trace);
      }
      item.append(detail,person==='a'?' ':'');
@@ -7847,7 +7898,11 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
     const data=node('ul');
     for(const person of ['a','b']){
      const item=layer[person];
-     const row=node('li',ref(person)+': '+readings[item.status]+'.');row.dataset.relationshipDeltaSide=person;row.dataset.change=item.status;row.dataset.natalAxis=cue.axis;
+     const row=node('li');row.dataset.relationshipDeltaSide=person;row.dataset.change=item.status;row.dataset.natalAxis=cue.axis;
+     row.append(dateWindowText('span',l=>{
+      const copy={en:readings,ko:{unchanged:'확인한 근거가 같습니다',withheld:'한 시점 이상에서 해당 운을 확인할 수 없습니다','exact-match-ended':'상대 명식과 같던 조합이 이후에는 성립하지 않습니다','exact-match-appeared':'이후에는 상대 명식과 같은 조합이 성립합니다','same-rule-other-sign-appeared':'이후에는 다른 글자로 같은 규칙이 성립합니다','same-rule-other-sign-ended':'이후에는 그 글자로 같은 규칙이 성립하지 않습니다','observed-evidence-changed':'두 시점에서 확인한 근거가 다릅니다'},ja:{unchanged:'確認した根拠は同じです',withheld:'片方または両方の時点で対象の運を確認できません','exact-match-ended':'後の時点では相手の命式と同じ組み合わせが成立しません','exact-match-appeared':'後の時点では相手の命式と同じ組み合わせが成立します','same-rule-other-sign-appeared':'後の時点では別の干支で同じ規則に該当します','same-rule-other-sign-ended':'後の時点ではその干支で同じ規則に該当しません','observed-evidence-changed':'二つの時点で確認した根拠が異なります'}};
+      return resultPerson(person,l)+': '+copy[l][item.status]+(l==='ja'?'。':'.');
+     }));
      if(layer.periods){
       const summaries=Object.entries(layer.periods).map(([when,models])=>{
        const model=models[person],label=when==='before'?'First':'Later';
@@ -8047,8 +8102,11 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
        'birth-rule-unresolved':'The possible birth years give no single selected direction.',
        'before-birth':'Observation is before birth.','before-first':'Observation is before the first modeled decade.',
        'after-coverage':'Observation is beyond the modeled decades.'};
-      const detail=node('p',person+': '+(model.status==='active'?
-       'decade '+model.order+' ('+model.direction+'), '+model.pillar+'.':states[model.status]),'marker-lens');
+      const detail=dateWindowText('p',l=>{
+       if(l==='en')return person+': '+(model.status==='active'?'decade '+model.order+' ('+model.direction+'), '+model.pillar+'.':states[model.status]);
+       const state=model.status==='direction-not-selected'?'not-selected':model.status;
+       return resultPerson(key,l)+': '+(state==='active'?resultDecadeCandidate(model,l)+' ('+resultTimingDirection(model.direction,l)+')':(resultDecadeFallback[l][state]??resultDecadeFallback[l].unknown))+(l==='ja'?'。':'.');
+      },'marker-lens');
       detail.dataset.observationDaeunStatus=model.status;card.append(detail);
       const basis=model.directionBasis;
       if(basis?.yearStem&&basis.yearStemPolarity)card.append(node('p',person+' birth-year rule: confirmed '+basis.yearStem+' ('+basis.yearStemPolarity+').','marker-lens'));
@@ -8228,7 +8286,7 @@ const evidence=current.natal[person];
   }
   const seen=node('ul');
   for(const {a,b} of current.cross){
-   seen.append(node('li','Chart A '+positionName(a.position)+' '+a.sign+' / Chart B '+positionName(b.position)+' '+b.sign));
+   seen.append(dateWindowText('li',l=>resultPerson('a',l)+' '+resultPositionSign(a,l,current.axis??'branch')+' / '+resultPerson('b',l)+' '+resultPositionSign(b,l,current.axis??'branch')));
   }
   body.append(node('p','Checked cross-chart positions:','marker-lens'),seen);
   if(!symbolic){const joint=conditionalPairWindow(order,current);if(joint)body.append(joint);}

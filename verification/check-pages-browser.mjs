@@ -543,6 +543,39 @@ try{
    const decades=panel.locator('[data-relationship-daeun-boundaries]');
    assert.equal(await decades.count(),1);
    await assertKoreanResultWords(decades,/transitions verified|A different rule appears|checked structural rule matches|See how to read an unchanged interval/u,/대운이 바뀐 시점/u);
+   await p.goto(base+'/timing.html?example=timing-annual-roles');await settled(p,'ko');
+   await p.locator('#layered-timing-form button[type=submit]').click();await revealKoreanAuditDetails(results);
+   const range=results.locator('[data-daeun-calendar-window]');
+   assert.equal(await range.count(),1);
+   assert.match(await range.innerText(),/다음 대운 시작 시각/u);
+   assert.doesNotMatch(await range.innerText(),/Next boundary|calendar span|Shown in/u);
+   const activePeriod=results.locator('[data-daeun-observation-period=active]').first();
+   assert.match(await activePeriod.innerText(),/조회 시각에 해당하는 대운.*경오/u);
+   await p.goto(base+'/timing.html?example=timing-personal-unknown-late-rat');await settled(p,'ko');
+   await p.locator('#layered-timing-form button[type=submit]').click();
+   if(!await two.evaluate(e=>e.open))await two.locator(':scope > summary').click();
+   await two.locator('button[type=submit]').click();await revealKoreanAuditDetails(results);
+   const cutover=results.locator('[data-ilun-context-change=changes-reading]');
+   assert.ok(await cutover.count());
+   assert.match((await cutover.allTextContents()).join(' '),/전환 전: .*전환 후: /u);
+   assert.doesNotMatch((await cutover.allTextContents()).join(' '),/Changes from|Year branch|longer coordination/u);
+   await rel.goto(base+'/relationship.html?example=relationship-natal-precedent-different-signs');await settled(rel,'ko');
+   await rel.locator('#relationship-form button[type=submit]').click();await revealKoreanAuditDetails(relationship);
+   const origins=relationship.locator('[data-group-origin=three-harmony]');
+   assert.ok(await origins.count());
+   assert.match((await origins.allTextContents()).join(' '),/세 지지가 모두 이 원국에 있습니다/u);
+   assert.doesNotMatch((await origins.allTextContents()).join(' '),/All three branches|This complete chart|A as base/u);
+   await rel.goto(base+'/relationship.html?example=relationship-short-question-with-decades');await settled(rel,'ko');
+   await rel.locator('#relationship-form button[type=submit]').click();
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   await panel.locator('form button[type=submit]').first().click();
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('form button[type=submit]').click();await revealKoreanAuditDetails(panel);
+   const scale=panel.locator('[data-relationship-scale-evidence=disjoint]');
+   assert.ok(await scale.count());
+   assert.match((await scale.allTextContents()).join(' '),/두 명식에서 서로 다른 종류의 운에 규칙이 성립한 시간/u);
+   assert.doesNotMatch((await scale.allTextContents()).join(' '),/Both charts|[0-9]+ day/u);
+
 
 
   }finally{await ctx.close();}
