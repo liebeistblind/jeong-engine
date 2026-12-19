@@ -223,3 +223,31 @@ test('Agreement on a factor separates common evidence slots from disjoint and un
  for(const item of [one,same,held,stillDifferent,bothMissing])
   assert.equal(Object.values(item.originAgreement).reduce((a,b)=>a+b,0),item.allMs);
 });
+
+test('Timing candidates can agree on a period without using the same stem position',()=>{
+ const from={date:'2027-02-07',time:'21:00',zone},to={date:'2027-02-08',time:'02:00',zone};
+ const cases=birthDate=>compare({...birth,birthDate},from,to).conditionalShortTiming.alternatives;
+ const pick=(alternatives,options)=>conditionalLifeQuestionAgreement(alternatives,'creative-project',options)
+  .factors.find(row=>row.id==='making-and-sharing');
+ const overlap=pick(cases('1994-03-10'));
+ assert.equal(overlap.allMs,18000000);
+ assert.deepEqual(overlap.originAgreement,{sharedSlotMs:0,differentSlotMs:18000000,unresolvedSlotMs:0});
+ assert.deepEqual(overlap.periodAgreement,{sharedPeriodMs:18000000,differentPeriodMs:0,unresolvedPeriodMs:0});
+ assert.deepEqual(overlap.intervals.map(({elapsedMs,origins})=>[elapsedMs,origins.periods.shared]),
+  [[7200000,['seun']],[10800000,['seun','ilun']]]);
+ for(const span of overlap.intervals)assert.deepEqual(span.byStem.map(({dayStem,evidence})=>[
+  dayStem,evidence.flatMap(x=>x.origins).filter(x=>x.level==='seun').map(x=>x.slot),
+ ]),[['Eul',['visible']],['Byeong',['principal']]]);
+ const solarOnly=pick(cases('1994-03-10'),{scope:'year-month'});
+ assert.ok(solarOnly.intervals.every(row=>JSON.stringify(row.origins.periods.shared)==='["seun"]'));
+ const different=cases('1994-03-18');
+ const disjoint=pick(different);
+ assert.deepEqual(disjoint.periodAgreement,{sharedPeriodMs:0,differentPeriodMs:18000000,unresolvedPeriodMs:0});
+ const row=different.find(item=>item.dayStem==='Gye').questions.find(q=>q.id==='creative-project').spans[0];
+ row.unknown.push({level:'seun',slot:'principal'});
+ const unverifiedLevel=pick(different);
+ assert.deepEqual(unverifiedLevel.originAgreement,disjoint.originAgreement);
+ assert.deepEqual(unverifiedLevel.periodAgreement,{sharedPeriodMs:0,differentPeriodMs:10800000,unresolvedPeriodMs:7200000});
+ for(const factor of [overlap,solarOnly,disjoint,unverifiedLevel])
+  assert.equal(Object.values(factor.periodAgreement).reduce((a,b)=>a+b,0),factor.allMs);
+});

@@ -112,7 +112,8 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
  const factors=[...new Set(Object.values(lens.leads))].map(id=>({id,lane:'relevant'}))
   .concat([...new Set(Object.values(lens.checks))].map(id=>({id,lane:'check'})));
  const result=factors.map(item=>({...item,allMs:0,someMs:0,noneMs:0,unresolvedMs:0,intervals:[],
-  originAgreement:{sharedSlotMs:0,differentSlotMs:0,unresolvedSlotMs:0}}));
+  originAgreement:{sharedSlotMs:0,differentSlotMs:0,unresolvedSlotMs:0},
+  periodAgreement:{sharedPeriodMs:0,differentPeriodMs:0,unresolvedPeriodMs:0}}));
  let elapsedMs=0;
  for(const [i,span] of frame.entries()){
   const aligned=cases.map(({dayStem,report})=>({dayStem,row:report.spans[i]}));
@@ -136,13 +137,22 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
     const key=({level,slot})=>level+':'+slot;
     const availability=byStem.map(item=>new Set(item.evidence.flatMap(({origins})=>origins.map(key))));
     const unknown=aligned.map(({row})=>new Set(row.unknown.map(key)));
-    const shared=positions.filter(slot=>availability.every(known=>known.has(key(slot))));
+    const match=(known,index,slot,allowUnknown)=>known.has(key(slot))||allowUnknown&&unknown[index].has(key(slot));
+    const shared=positions.filter(slot=>availability.every((known,index)=>match(known,index,slot,false)));
     // Only a slot that can supply the factor for every candidate can leave
     // common support unresolved. Uncertainty at unrelated slots does not.
-    const possiblyShared=positions.some(slot=>availability.every((known,index)=>known.has(key(slot))||unknown[index].has(key(slot))));
+    const possiblyShared=positions.some(slot=>availability.every((known,index)=>match(known,index,slot,true)));
     const state=shared.length?'sharedSlot':possiblyShared?'unresolvedSlot':'differentSlot';
     factor.originAgreement[state+'Ms']+=span.elapsedMs;
-    origins={state,shared};
+    // Period agreement allows each candidate to draw from a different position
+    // in the same period. Do not require the visible or hidden stem to agree.
+    const supplies=(level,allowUnknown)=>availability.every((known,index)=>
+     slots.some(slot=>match(known,index,{level,slot},allowUnknown)));
+    const commonPeriods=levels.filter(level=>supplies(level,false));
+    const maybePeriod=levels.some(level=>supplies(level,true));
+    const periodState=commonPeriods.length?'sharedPeriod':maybePeriod?'unresolvedPeriod':'differentPeriod';
+    factor.periodAgreement[periodState+'Ms']+=span.elapsedMs;
+    origins={state,shared,periods:{state:periodState,shared:commonPeriods}};
    }
    factor.intervals.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,status,byStem,origins});
   }

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.312.0
+
+- Distinguish Timing cues that share a period but not a supporting stem position from cues that do not share any period. Keep unverified periods separate.
+
 ## 0.311.0
 
 - Describe a strictly longer Date Selection match directly when both windows are fully checked. Mention unchecked time only when it exists.
