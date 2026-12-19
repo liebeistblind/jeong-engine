@@ -679,6 +679,17 @@ try{
    await f.locator('[name=zone]').selectOption('America/Toronto');
    assert.equal(await fold.inputValue(),'');assert.equal(await endFold.inputValue(),'');
    await submit.click();assert.ok(await resolve.isVisible());
+   // On rollback day the first 01:50 to the second 01:10 is a real interval.
+   await t.fill('01:50');await settings.click();
+   await dialog.locator('[name=windowEnd]').fill('01:10');
+   await fold.selectOption('earlier');await endFold.selectOption('later');await apply.click();
+   await dialog.waitFor({state:'hidden'});
+   const fallbackReading=await r.innerText();assert.ok(fallbackReading);
+   await f.locator('[name=start]').fill('2024-11-04');await f.locator('[name=end]').fill('2024-11-04');
+   await submit.click();
+   const invalid=p.locator('[data-date-finish-order]');assert.equal(await invalid.getAttribute('lang'),lang);
+   assert.match(await invalid.innerText(),{en:/previous comparison/u,ko:/이전에 조회한 결과/u,ja:/前回の比較結果/u}[lang]);
+   assert.equal(await r.innerText(),fallbackReading);
   }finally{await ctx.close();}
  }
  console.log('Date selection repeated clocks: fresh choices after edits, direct focus and Cancel restore verified in three locales.');

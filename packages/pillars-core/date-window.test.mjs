@@ -80,9 +80,11 @@ test('An earlier end label only works when the resolved instant really comes lat
  const repeated=when('2024-11-03',options);
  assert.equal(repeated.window.elapsedMinutes,10);
  assert.equal(repeated.window.wallMinutes,-50);
- const ordinary=when('2024-11-04',options);
- assert.equal(ordinary.window.clockIssue,'clock-order');
- assert.equal(ordinary.fit.status,'confirm-clock');
+ assert.throws(()=>when('2024-11-04',options),/after the start time/);
+ const mixed=reviewCandidateDates(null,{...options,start:'2024-11-03',end:'2024-11-04'});
+ assert.equal(mixed.rows[0].window.elapsedMinutes,10);
+ assert.equal(mixed.rows[1].window.clockIssue,'clock-order');
+ assert.equal(mixed.rows[1].fit.status,'confirm-clock');
 });
 
 test('Identical repeated clock labels can bracket a solar month cutover',()=>{

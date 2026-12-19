@@ -9433,10 +9433,21 @@ function paintDateReviewResult(r){
    dateReviewResults.append(practical);
   }
 }
+const dateFinishOrderCopy={
+ en:{message:'On these dates, the finish does not occur after the start. Change the time or choose the following date as the finish.',previous:'The previous comparison is still shown below.'},
+ ko:{message:'선택한 날짜에는 종료 시각이 시작 시각보다 늦지 않습니다. 시각을 바꾸거나 종료 날짜를 다음 날로 설정하세요.',previous:'아래에는 이전에 조회한 결과가 남아 있습니다.'},
+ ja:{message:'選んだ日付では終了時刻が開始時刻より後になりません。時刻を変更するか、終了日を翌日に設定してください。',previous:'下には前回の比較結果を表示しています。'},
+};
+const dateFinishOrderError=message=>message.includes('after the start time');
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
  try{paintDateReviewResult(readDateReviewResult());}
- catch(error){dateReviewStatus.textContent=error.message;}
+ catch(error){
+  if(!dateFinishOrderError(error.message)){dateReviewStatus.textContent=error.message;return;}
+  const previous=dateReviewResults.childElementCount>0;
+  const warning=dateWindowText('span',l=>dateFinishOrderCopy[l].message+(previous?' '+dateFinishOrderCopy[l].previous:''));
+  warning.dataset.dateFinishOrder='';dateReviewStatus.replaceChildren(warning);
+ }
 });
 function mountDateReviewSettings(){
  const dialog=node('dialog',null,'chart-settings date-review-settings');
@@ -9502,7 +9513,7 @@ function mountDateReviewSettings(){
    const key=message.includes('minimum duration')?'minimum':message.includes('second time zone')?'second':
     message.includes('window that ends the next day')?'overnight':message.includes('last date cannot be before')?'order':
     /end time|end window/u.test(message)?'end':'check';
-   clear();inlineError=text('p',key,'chart-settings-error');inlineError.setAttribute('role','alert');
+   clear();inlineError=dateFinishOrderError(message)?dateWindowText('p',l=>dateFinishOrderCopy[l].message,'chart-settings-error'):text('p',key,'chart-settings-error');inlineError.setAttribute('role','alert');
    body.prepend(inlineError);inlineError.tabIndex=-1;inlineError.focus();return;
   }
   close(true);paintDateReviewResult(review);

@@ -14,7 +14,7 @@ import {resolvePlannerReadyClock,dateFitForClockReadiness,dateReadyThreshold} fr
 import {dateWindowEnd,compareDateWindow} from './date-window.mjs';
 import {viewerEndFits,viewerEndWindowFor,viewerStartFits,viewerStartWindowFor} from './viewer-start-window.mjs';
 
-export const DATE_REVIEW_PROFILE='jeong-candidate-dates@3';
+export const DATE_REVIEW_PROFILE='jeong-candidate-dates@4';
 const DAY=86400000;
 const MAX_DAYS=14;
 const purposes=Object.freeze({
@@ -181,7 +181,7 @@ export function reviewCandidateDates(birth,options={}){
  if(!['midnight','late-rat'].includes(dayRule)||!['','earlier','later'].includes(fold)||!['','earlier','later'].includes(endFold))throw RangeError('Choose a supported date-review clock setting.');
  const dates=candidateDates(start,end,reference);
  utcOptions('2000-01-01','12:00',zone);
- if(windowEnd&&endDayOffset===0&&windowEnd<=reference&&!(fold==='earlier'&&endFold==='later')){
+ if(windowEnd&&endDayOffset===0&&windowEnd<=reference){
   // The displayed finish may be earlier during a rollback, while its instant is later.
   // Admit the range only if at least one actual permitted pairing works; do not select it.
   const anyFeasibleRepeat=dates.some(civil=>{

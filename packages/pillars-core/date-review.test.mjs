@@ -110,6 +110,14 @@ test('A nominally earlier finish can wait for a real rollback occurrence',()=>{
  const selected=reviewCandidateDates(null,one(date,{...options,endFold:'later'})).rows[0];
  assert.equal(selected.window.elapsedMinutes,20);
  assert.equal(selected.window.wallMinutes,-40);
+ // Explicit occurrence selections are meaningful only on a day with a real repeat.
+ const explicit={...options,endFold:'later'};
+ assert.throws(()=>reviewCandidateDates(null,one('2024-11-04',explicit)),/after the start time/);
+ assert.throws(()=>reviewCandidateDates(birth,one('2024-11-04',explicit)),/after the start time/);
+ const range=reviewCandidateDates(null,{...one(date,explicit),end:'2024-11-04'});
+ assert.equal(range.rows[0].window.elapsedMinutes,20);
+ assert.equal(range.rows[1].window.clockIssue,'clock-order');
+ assert.equal(range.rows[1].window.elapsedMinutes,null);
 });
 
 test('Repeated start choices compare elapsed time with an independently resolved finish',()=>{
