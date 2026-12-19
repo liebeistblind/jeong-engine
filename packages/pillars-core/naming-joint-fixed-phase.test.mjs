@@ -54,3 +54,16 @@ test('Equal visible phase patterns can place Wood on the Hour Stem or Hour Branc
   }
  }
 });
+
+test('The Naming lesson uses a named fictional preset, not URL-supplied birth data',async()=>{
+ const {workedNamingExample}=await import('./worked-calendar-examples.mjs');
+ const key='naming-phase-positions';
+ const {birthDate,birthTime,zone,dayRule,onsets,name,lesson}=workedNamingExample('?example='+key+'&birthTime=10%3A10');
+ assert.deepEqual([birthDate,birthTime,zone,dayRule,onsets,name,lesson],
+  ['1990-01-04','','Asia/Seoul','midnight',['k','t'],'Cato',key]);
+ assert.equal(workedNamingExample('?example='+key+'&example='+key),null);
+ assert.equal(workedNamingExample('?birthDate=1990-01-04'),null);
+ const v=namingComparisonToNatal(namingNatalContext({birthDate,birthTime,zone,dayRule}),reviewNamingParts([{kind:'given',onsets}]));
+ const row=namingJointPhasePresence(v,v.sounds,{includePlacementAlternates:true}).records.find(x=>x.states.Wood==='visible');
+ assert.equal(row.alternatePlacement.example.hour,'Byeong In');
+});

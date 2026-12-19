@@ -1876,12 +1876,18 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
-   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const p=await c.newPage();
+   await p.goto(base+'/hidden-stems.html#naming-phase-positions');await settled(p,lang);
+   const lesson=p.locator('#naming-phase-positions');
+   assert.match(await lesson.innerText(),{en:/Hour Stem Gap.*Hour Branch In/u,ko:/시주 천간인 갑.*시주 지지인 인/u,ja:/時干の甲.*時支の寅/u}[lang]);
+   await lesson.locator('a').click();await settled(p,lang);
    const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
-   await birth.locator('[name=date]').fill('1990-01-04');await birth.locator('button[type=submit]').click();
-   for(let i=0;i<4;i++)await form.evaluate(e=>{for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;});
-   await form.locator('[name=given-name]').fill('Kate');
-   await form.locator('[name=given-sounds]').fill('k t');
+   assert.equal(await birth.locator('[name=date]').inputValue(),'1990-01-04');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   assert.equal(await p.locator('#worked-naming-example a').getAttribute('href'),'hidden-stems.html#naming-phase-positions');
+   assert.equal(await p.locator('#naming-chart-result').isVisible(),false);
+   await birth.locator('button[type=submit]').click();
+   assert.equal(await form.locator('[name=given-name]').inputValue(),'Cato');
    await form.locator('button[type=submit]').click();
    const joint=p.locator('#naming-result [data-naming-joint-phases]');
    await joint.locator(':scope > summary').click();

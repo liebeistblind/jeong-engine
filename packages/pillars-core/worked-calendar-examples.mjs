@@ -267,3 +267,12 @@ export function workedDateExample(search=''){
  const ids=new URLSearchParams(search).getAll('example');
  return ids.length===1?dateExamples.get(ids[0])??null:null;
 }
+
+
+/** A whitelisted Naming lesson supplies fictional inputs, never a browser-supplied birth time. */
+export function workedNamingExample(search=''){
+ const ids=new URLSearchParams(search).getAll('example');
+ if(ids.length!==1||ids[0]!=='naming-phase-positions')return null;
+ return {birthDate:'1990-01-04',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',
+  name:'Cato',onsets:['k','t'],lesson:'naming-phase-positions'};
+}

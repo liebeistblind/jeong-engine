@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.296.0
+
+- Add a three-language Naming lesson and prefilled fictional Cato example showing the same phase pattern at the Hour Stem or Hour Branch. The link does not calculate or replace personal input.
+
 ## 0.295.0
 
 - Show when possible birth charts place the same Naming phase pattern at different positions. Keep the confirmed evidence and all phase classifications unchanged.

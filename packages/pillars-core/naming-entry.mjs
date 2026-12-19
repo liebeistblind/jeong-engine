@@ -10,6 +10,7 @@ import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
 import {keptNamePhaseContrast,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
+import {workedNamingExample} from './worked-calendar-examples.mjs';
 
 const form=document.getElementById('naming-form');
 const result=document.getElementById('naming-result'),status=document.getElementById('naming-status');
@@ -1613,3 +1614,22 @@ form.addEventListener('submit',event=>{
  }catch(error){status.textContent=error.message;}
 });
 form.querySelector('button[type=submit]').disabled=false;
+
+
+// Fill the teaching inputs only on entry, never edit an active personal form or submit it.
+const workedNaming=workedNamingExample(location.search);
+if(workedNaming&&!birthForm.elements.date.value&&!hasNamingInputs()){
+ const {birthDate,birthTime,zone,dayRule,name,onsets,lesson}=workedNaming;
+ for(const [key,value] of Object.entries({date:birthDate,time:birthTime,zone,dayRule}))birthForm.elements[key].value=value;
+ form.elements['given-name'].value=name;
+ const picker=pickers.get('given');picker.first.value=onsets[0];picker.addRow().value=onsets[1];
+ birthStep.open=true;
+ const note=el('p');note.id='worked-naming-example';note.className='marker-lens';
+ note.append(localizedNamingNote('span',l=>nameWords(l,
+  'Fictional example loaded. Use the untimed chart, then compare the two declared sounds. ',
+  '가상의 예시를 불러왔습니다. 생시를 비워 둔 채 명식을 조회하고, 입력된 두 소리를 비교해 보세요. ',
+  '架空の例を読み込みました。出生時刻は空欄のまま命式を確認し、入力済みの二つの音を比べてください。 ')));
+ const back=localizedNamingNote('a',l=>nameWords(l,'Return to the example','예제 해설로 돌아가기','例の解説に戻る'));
+ back.href='hidden-stems.html#'+lesson;back.className='theory-link';note.append(back);birthForm.prepend(note);
+ for(const field of [birthForm,form])field.addEventListener('input',()=>{note.hidden=true;},{once:true});
+}
