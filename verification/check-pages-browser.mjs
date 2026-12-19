@@ -1909,6 +1909,41 @@ try{
   }finally{await c.close();}
  }
  console.log('Naming starts at the first missing sound, reopens a filled name part, and clears the error after correction.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-03-24');await b.locator('[name=time]').fill('10:10');
+   await b.locator('button[type=submit]').click();
+   const context=p.locator('#relationship-timing-context');
+   if(!await context.evaluate(e=>e.open))await context.locator(':scope > summary').click();
+   const f=context.locator(':scope > form');
+   const cue=f.locator('[name=cue]'),chosen=cue.locator('[data-relationship-cue="branch:day:day:six-clash"]');
+   await cue.selectOption(await chosen.getAttribute('value'));
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=date]').fill('2026-12-01');await f.locator('[name=time]').fill('22:59');
+   const boundary=f.locator('[name=observationDayRule]');
+   assert.equal(await boundary.inputValue(),'midnight');
+   const compare=async(rule,expected)=>{
+    await boundary.selectOption(rule);await f.locator('button[type=submit]').click();
+    const later=context.locator('[data-relationship-observation-delta]');
+    if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+    await later.locator('[name=laterRelationshipDate]').fill('2026-12-01');
+    await later.locator('[name=laterRelationshipTime]').fill('23:00');
+    await later.locator('form button[type=submit]').click();
+    const end=later.locator('[data-relationship-delta-period=ilun] [data-relationship-delta-side=a]');
+    assert.equal(await end.getAttribute('data-change'),expected,'The applied day boundary changes exactly what was observed');
+    const note=later.locator('[data-relationship-applied-day-rule="'+rule+'"]');
+    assert.match(await note.textContent(),rule==='midnight'?/00:00/u:/23:00/u);
+    assert.match(await note.textContent(),{en:/Both observations/u,ko:/두 관측/u,ja:/両方の観測/u}[lang]);
+   };
+   await compare('midnight','unchanged');await compare('late-rat','exact-match-ended');
+  }finally{await c.close();}
+ }
+ console.log('Relationship both-clock rule: midnight retains Yu; 23:00 changes to Sul and ends the same exact cue in all three languages.');
  console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
 
 const fixtures=[

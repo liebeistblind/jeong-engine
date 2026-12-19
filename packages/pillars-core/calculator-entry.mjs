@@ -7886,8 +7886,9 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
   if(options.length>1&&!fold.value){statusWith(timingSettingsText('span','repeat'));fold.focus();return;}
   try{
    const pending=document.createDocumentFragment();
-   const next={date:date.value,time:time.value,fold:fold.value,zone:first.zone};
+   const next={date:date.value,time:time.value,fold:fold.value,zone:first.zone,dayRule:first.dayRule};
    const view=compareRelationshipTimingObservations(birthA,birthB,{...cue,first,second:next,daeunDirections,contextLens});
+   pending.append(relationshipCutoffNote(view.before.dayRule,true));
    const noonDates=[...new Set([[view.before,first.date],[view.after,next.date]]
     .filter(([observation])=>observation.timeMode==='local-noon').map(([,date])=>date))];
 
@@ -8005,6 +8006,19 @@ function showRelationshipObservationSummary(coverage,axis){
  return box;
 }
 
+const relationshipDayCutoffCopy={
+ en:{label:'When does the observation day change?',midnight:'00:00 (midnight)',late:'23:00 (Late Rat)',applied:'Both observations use',single:'Observation day changes at'},
+ ko:{label:'관측일을 바꾸는 시각',midnight:'00:00 (자정)',late:'23:00 (야자시)',applied:'두 관측의 날짜 전환 기준',single:'관측일 전환 기준'},
+ ja:{label:'観測日の切り替え時刻',midnight:'00:00（午前0時）',late:'23:00（夜子時）',applied:'両方の観測日の切り替え',single:'観測日の切り替え'},
+};
+function relationshipCutoffNote(dayRule,paired){
+ const tag=dateWindowText('p',l=>{
+  const copy=relationshipDayCutoffCopy[l];
+  return copy[paired?'applied':'single']+': '+copy[dayRule==='late-rat'?'late':'midnight'];
+ },'marker-lens');
+ tag.dataset.relationshipAppliedDayRule=dayRule;
+ return tag;
+}
 function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  const cues=pairs.flatMap(pair=>['stem','branch'].flatMap(axis=>pair[axis].structural.map(rule=>({
   aPosition:pair.aPosition,bPosition:pair.bPosition,axis,ruleId:rule.id,label:rule.label,
@@ -8021,7 +8035,7 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  const cue=node('select');cue.name='cue';cue.required=true;
  for(const [i,item] of cues.entries()){
   const option=node('option',item.label+' | A '+positionName(item.aPosition)+' '+item.left+' / B '+positionName(item.bPosition)+' '+item.right);
-  option.value=String(i);cue.append(option);
+  option.value=String(i);option.dataset.relationshipCue=[item.axis,item.aPosition,item.bPosition,item.ruleId].join(':');cue.append(option);
  }
  const date=node('input');date.type='date';date.name='date';date.required=true;
  const time=node('input');time.type='time';time.name='time';
@@ -8045,6 +8059,13 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
   const label=node('label');label.append(dateWindowText('span',l=>title[l]),field);form.append(label);
  }
  const foldLabel=node('label');foldLabel.append(localFold('span','label'),fold);form.append(foldLabel);
+ const boundary=node('select');boundary.name='observationDayRule';
+ for(const [value,key] of [['midnight','midnight'],['late-rat','late']]){
+  const option=dateWindowText('option',l=>relationshipDayCutoffCopy[l][key]);option.value=value;boundary.append(option);
+ }
+ const boundaryLabel=node('label');
+ boundaryLabel.append(dateWindowText('span',l=>relationshipDayCutoffCopy[l].label),boundary);
+ form.append(boundaryLabel);
  function clockOptions(){
   let options=null;
   if(date.value)try{options=utcOptions(date.value,time.value||'12:00',zone.value);}catch{}
@@ -8115,7 +8136,7 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
   if(options.length>1&&!fold.value){statusWith(timingSettingsText('span','repeat'));fold.focus();return;}
   try{
    const daeunDirections=directions.a.value||directions.b.value?{a:directions.a.value,b:directions.b.value}:undefined;
-   const observation={date:date.value,time:time.value,zone:zone.value,fold:fold.value};
+   const observation={date:date.value,time:time.value,zone:zone.value,fold:fold.value,dayRule:boundary.value};
    const sourceA=directions.a.value==='birth-rule'?{...birthA,daeunSex:sexRules.a.value}:birthA;
    const sourceB=directions.b.value==='birth-rule'?{...birthB,daeunSex:sexRules.b.value}:birthB;
    const result=relationshipTimingContext(sourceA,sourceB,{...picked,daeunDirections,observation});
@@ -8124,7 +8145,7 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
     return;
    }
    const pending=document.createDocumentFragment();
-   pending.append(showRelationshipObservationSummary(result.cueCoverage,picked.axis));
+   pending.append(relationshipCutoffNote(result.observation.dayRule,false),showRelationshipObservationSummary(result.cueCoverage,picked.axis));
    const descriptions={'same-sign-and-rule':'The period repeats the other person’s sign and the selected rule.',
     'same-rule-different-sign':'The selected rule recurs with a different sign.',
     'different-rule':'A different traditional rule matches here.',
@@ -8186,7 +8207,11 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
    pending.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice,contextLens));
    results.replaceChildren(pending);
    results.dataset.relationshipObservationUtc=result.observation.utc;
-   status.textContent='One observation in '+result.observation.zone+' using the midnight day boundary.';
+   status.replaceChildren(dateWindowText('span',l=>({
+    en:'Checked this observation in '+result.observation.zone+'.',
+    ko:result.observation.zone+' 시간대에서 이 관측을 확인했습니다.',
+    ja:result.observation.zone+' の時刻でこの観測を確認しました。',
+   })[l]));
   }catch(error){statusWith(node('span',error.message));}
  });
  return scope;
