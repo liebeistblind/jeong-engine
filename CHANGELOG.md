@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.327.0
+
+- Add a linked Relationship lesson with two possible Hour-branch pairs that share the same Half Combination rule and totals.
+
 ## 0.326.0
 
 - Show Relationship examples where the checked rules stay the same but the contributing signs differ, without treating either whole chart as the real birth time.

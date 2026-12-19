@@ -173,3 +173,15 @@ test('Same relationship rules and locations can come from different contributing
  assert.deepEqual(relationshipCuePossibilities({birthDate:'1998-03-18',zone},{birthDate:'1998-01-08',zone},{includeSameRuleSignPairs:true}),
   relationshipCuePossibilities({birthDate:'1998-03-18',zone},{birthDate:'1998-01-08',zone}));
 });
+
+test('The same-rule sign lesson opens two unknown-hour births and preserves the half combination',async()=>{
+ const {workedRelationshipExample}=await import('./worked-calendar-examples.mjs');
+ const key='relationship-same-rule-signs';
+ const {aDate,bDate,aTime,bTime,zone,dayRule,bDayRule,lesson}=workedRelationshipExample('?example='+key+'&aTime=04%3A00');
+ assert.deepEqual([aDate,aTime,bDate,bTime,lesson],['1998-03-18','','1998-01-08','','joint-cue-same-rule-signs']);
+ assert.equal(workedRelationshipExample('?example='+key+'&example='+key),null);
+ const r=relationshipCuePossibilities({birthDate:aDate,birthTime:aTime,zone,dayRule},
+  {birthDate:bDate,birthTime:bTime,zone,dayRule:bDayRule},{includeExamples:true,includeSameRuleSignPairs:true});
+ const i=r.outcomes.findIndex(({warmth,adjustment,both})=>warmth===4&&adjustment===3&&both===0);
+ assert.ok(r.sameRuleSignPairs[i]?.usesPrimary);
+});

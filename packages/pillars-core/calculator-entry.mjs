@@ -12095,7 +12095,8 @@ if(toolView==='relationship'){
   fillSyntheticBirth(example.aDate,example.aTime??example.time,example);
   const samePositionRules=example.lesson==='joint-cue-same-positions';
   const otherRulePairs=example.lesson==='joint-cue-other-rule-pairs';
-  if(samePositionRules||otherRulePairs){birthTimeUnknown.checked=true;syncBirthTimeUnknown();}
+  const sameRuleSigns=example.lesson==='joint-cue-same-rule-signs';
+  if(samePositionRules||otherRulePairs||sameRuleSigns){birthTimeUnknown.checked=true;syncBirthTimeUnknown();}
 
   relationFields.date.value=example.bDate;
   relationFields.time.value=example.bTime??example.time;
@@ -12113,6 +12114,7 @@ if(toolView==='relationship'){
     example.lesson==='occupied-solar-cues'?
     'Two fictional births loaded. Choose Compare relationship to try the year and month comparison. ':
     'Two practice births loaded. Choose Compare relationship to open the long Daeun comparison. '):
+   sameRuleSigns?'Both birth times are blank. Compare the charts, then open the row with four warmth checks and three adjustment checks. ':
    otherRulePairs?'Both birth times are blank. Compare the charts and open the row with five warmth checks and four adjustment checks. ' :
    samePositionRules?'Chart A has no recorded birth time. Compare the charts, then open the possible cue counts to compare the rules at the same positions. ':
    example.lesson==='joint-clock-cues'?
@@ -12128,11 +12130,13 @@ if(toolView==='relationship'){
   if(!hasLongCopy)cue.append(dateWindowText('span',l=>({
    en:englishCue,
    ko:example.lesson==='short-relationship-question'?'두 명식과 날짜 두 개를 불러왔습니다. 궁합을 계산한 뒤 두 관측 시점을 대조하면 일운과 월운의 근거를 볼 수 있습니다. ':
+    sameRuleSigns?'두 명식 모두 생시를 비워 뒀습니다. 궁합을 계산한 뒤 협력 4건, 조율 3건인 줄을 보세요. ':
     otherRulePairs?'두 명식 모두 생시를 비워 뒀습니다. 궁합을 계산한 뒤 협력 5건, 조율 4건인 줄을 보세요. ':
     samePositionRules?'사주 A는 출생 시각을 비워 둔 예시입니다. 궁합을 계산한 뒤 같은 자리에서 성립하는 규칙을 비교하세요. ':
     example.lesson==='joint-clock-cues'?'두 명식 모두 출생 시각을 비워 둔 예시입니다. 궁합을 계산한 뒤 가능한 관계의 개수를 확인해 보세요. ':
     '연습용 명식을 불러왔습니다. 궁합을 계산한 다음 아래 결과에서 자세한 근거를 확인하세요. ',
    ja:example.lesson==='short-relationship-question'?'二つの命式と日付を読み込みました。相性を計算してから二つの観測時点を照合すると、日運と月運の根拠を確認できます。 ':
+    sameRuleSigns?'二つの命式の出生時刻は空欄です。相性を計算し、協力4件・調整3件の行を開いてください。 ':
     otherRulePairs?'二つの命式の出生時刻は空欄です。相性を計算し、協力5件・調整4件の行を開いてください。 ':
     samePositionRules?'命式 A は出生時刻を空欄にした例です。相性を計算してから、同じ位置で成立する規則を比べてください。 ':
     example.lesson==='joint-clock-cues'?'両方の出生時刻が不明の例です。相性を計算してから、考えられる関係の数を確認してください。 ':

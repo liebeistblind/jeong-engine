@@ -2685,12 +2685,18 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
-   const p=await c.newPage();await p.goto(base+'/relationship.html?example=relationship-other-rule-pairs');await settled(p,lang);
-   await p.locator('#worked-relationship-example').waitFor({state:'attached'});
+   const p=await c.newPage();
+   await p.goto(base+'/relationship-temperature.html#joint-cue-same-rule-signs');await settled(p,lang);
+   const guide=p.locator('#joint-cue-same-rule-signs');
+   assert.match(await guide.innerText(),{en:/Chuk.*Yu.*Half Combination.*Sa.*Yu/u,ko:/시지 축.*시지 유.*반합.*시지가 사.*유/u,ja:/時支の丑.*時支の酉.*半合.*時支が巳.*酉/u}[lang]);
+   await guide.locator('a').click();await settled(p,lang);
+   const banner=p.locator('#worked-relationship-example');
+   await banner.filter({hasText:{en:/four warmth checks and three adjustment checks/u,ko:/협력 4건, 조율 3건/u,ja:/協力4件・調整3件/u}[lang]}).waitFor();
+   assert.equal(await banner.locator('a').getAttribute('href'),'relationship-temperature.html#joint-cue-same-rule-signs');
    assert.equal(await p.locator('#birth-date').inputValue(),'1998-03-18');
    assert.equal(await p.locator('#birth-time').inputValue(),'');
    const form=p.locator('#relationship-form');
-   await form.locator('[name=date]').fill('1998-01-08');
+   assert.equal(await form.locator('[name=date]').inputValue(),'1998-01-08');
    assert.equal(await form.locator('[name=time]').inputValue(),'');
    await form.locator('button[type=submit]').click();
    const joint=p.locator('#relationship-joint-cues');
