@@ -286,7 +286,10 @@ export function workedDateExample(search=''){
 /** A whitelisted Naming lesson supplies fictional inputs, never a browser-supplied birth time. */
 export function workedNamingExample(search=''){
  const ids=new URLSearchParams(search).getAll('example');
- if(ids.length!==1||ids[0]!=='naming-phase-positions')return null;
- return {birthDate:'1990-01-04',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',
-  name:'Cato',onsets:['k','t'],lesson:'naming-phase-positions'};
+ if(ids.length!==1)return null;
+ const preset=new Map([
+  ['naming-phase-positions',{name:'Cato',onsets:['k','t']}],
+  ['naming-constant-phase-positions',{name:'Mina',onsets:['m','n']}],
+ ]).get(ids[0]);
+ return preset?{birthDate:'1990-01-04',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',...preset,lesson:ids[0]}:null;
 }

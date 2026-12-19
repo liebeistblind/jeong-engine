@@ -117,3 +117,14 @@ test('Fixed visible phases retain an optional contrast when a possible Hour bran
   reviewNamingParts([{kind:'given',onsets:['m','n']}]));
  assert.equal(namingJointPhasePresence(known,known.sounds,optional),null);
 });
+
+test('The Mina lesson supplies a fixed name and sounds but no selected hour',async()=>{
+ const {workedNamingExample}=await import('./worked-calendar-examples.mjs');
+ const key='naming-constant-phase-positions',sample=workedNamingExample('?example='+key+'&birthTime=11%3A00&name=Other');
+ assert.deepEqual([sample.name,sample.onsets,sample.birthTime,sample.lesson],['Mina',['m','n'],'',key]);
+ assert.equal(workedNamingExample('?example='+key+'&example=naming-phase-positions'),null);
+ const view=namingComparisonToNatal(namingNatalContext(sample),reviewNamingParts([{kind:'given',onsets:sample.onsets}]));
+ const r=namingJointPhasePresence(view,view.sounds,{includePlacementAlternates:true,includeSignAlternates:true,includeConstantPlacements:true});
+ assert.deepEqual(r.constant,{Fire:'visible',Earth:'visible'});
+ assert.equal(r.records[0].alternatePlacement.example.hour,'Eul Chuk');
+});
