@@ -1673,6 +1673,9 @@ try{
    const confirmed=p.locator('#pillars > p.pillar-refs > span');
    assert.equal(await confirmed.textContent(),{en:'Confirmed Day Pillar: Mu Jin.',ko:'확정된 일주: 무진',ja:'確定した日柱：戊辰'}[lang]);
    assert.ok(await confirmed.locator('..').locator('.day-cycle-link').count());
+   const withheld=p.locator('#seun-periods article.month > p[data-native-date-window-text]').first();
+   assert.equal(await withheld.getAttribute('lang'),lang);
+   assert.equal(await withheld.textContent(),{en:'Candidates disagree. Comparison withheld.',ko:'명식 후보에 따라 달라 비교를 보류했습니다.',ja:'命式の候補によって異なるため比較を保留しました。'}[lang]);
 
    await p.goto(base+'/naming.html');await settled(p,lang);
    await p.locator('#naming-practice-mode').click();await p.locator('#naming-try-example').click();
