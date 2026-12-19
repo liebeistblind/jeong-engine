@@ -251,3 +251,17 @@ test('Timing candidates can agree on a period without using the same stem positi
  for(const factor of [overlap,solarOnly,disjoint,unverifiedLevel])
   assert.equal(Object.values(factor.periodAgreement).reduce((a,b)=>a+b,0),factor.allMs);
 });
+
+test('Shared-period Timing lesson fixes both observation clocks and keeps the birth hour unknown',async()=>{
+ const {workedTimingExample}=await import('./worked-calendar-examples.mjs');
+ const key='timing-common-period-different-slots',cfg=workedTimingExample('?example='+key+'&birthTime=08%3A00');
+ assert.equal(workedTimingExample('?example='+key+'&example='+key),null);
+ assert.deepEqual([cfg.birthDate,cfg.birthTime,cfg.zone,cfg.dayRule,cfg.direction,cfg.lesson],
+  ['1994-03-10','','Asia/Seoul','late-rat','skip','conditional-ilun-common-period']);
+ const alts=compare({...birth,birthDate:cfg.birthDate},
+  {date:cfg.observationDate,time:cfg.observationTime,zone:cfg.observationZone},
+  {date:cfg.comparisonDate,time:cfg.comparisonTime,zone:cfg.observationZone}).conditionalShortTiming.alternatives;
+ const factor=conditionalLifeQuestionAgreement(alts,'creative-project').factors.find(x=>x.id==='making-and-sharing');
+ assert.equal(factor.periodAgreement.sharedPeriodMs,18000000);
+ assert.equal(factor.originAgreement.sharedSlotMs,0);
+});

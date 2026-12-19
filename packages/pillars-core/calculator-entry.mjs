@@ -12100,6 +12100,7 @@ if(toolView==='timing'){
   const dailyContext=example.lesson==='ilun-context-cutoff';
   const conditionalIlun=example.lesson==='conditional-ilun-spans',conditionalLong=example.lesson==='conditional-long-solar';
   const conditionalDayBranch=example.lesson==='conditional-day-branch';
+  const conditionalCommonPeriod=example.lesson==='conditional-ilun-common-period';
   const decadePath=example.lesson==='between-observed-decades';
   const fourPeriods=example.lesson==='four-periods-together';
   const decadeEdge=example.lesson==='modeled-decade-edges';
@@ -12110,6 +12111,7 @@ if(toolView==='timing'){
    ipchun?'Practice chart and UTC observation loaded. Compare timing layers, then open the next boundary or the one just entered. ':
    dailyContext?'Practice chart loaded with Forward direction and no reference period. Compare timing layers, then open the next cutoff under How the day changes. ':
    conditionalLong?'Practice birth time is unknown. Calculate the chart, compare both observations, then select the creative-project question. ':
+   conditionalCommonPeriod?'The fictional birth and both Seoul clocks are loaded. Compare the observations, then choose the creative-project question. ':
    conditionalDayBranch?'Practice clocks are loaded. Calculate the chart, compare both clocks, then choose the shared-commitment question. ':
    conditionalIlun?'Practice observations cross the Late Rat boundary. Calculate the timing chart, compare both clocks, then open Day-pillar changes inside the comparison. ':
    decadeEdge?'Practice birth and two clocks are ready. Calculate the timing chart and compare the clocks, then choose the creative-project question. ':
@@ -12122,10 +12124,12 @@ if(toolView==='timing'){
   const cue=node('p',null,'marker-lens');
   cue.append(dateWindowText('span',l=>({
    en:englishCue,
-   ko:unknownDaeun?'출생 시각을 비워 두고 순행 두 번째 대운을 비교 기준으로 삼은 예시입니다. 조회한 뒤 가능한 대운을 확인하세요. ':
+   ko:conditionalCommonPeriod?'가상 명식과 서울의 두 관측 시각을 불러왔습니다. 두 시각을 비교한 뒤 창작 활동 항목을 고르세요. ':
+    unknownDaeun?'출생 시각을 비워 두고 순행 두 번째 대운을 비교 기준으로 삼은 예시입니다. 조회한 뒤 가능한 대운을 확인하세요. ':
     paired?'연습용 명식과 첫 관측을 불러왔습니다. 조회한 뒤 두 번째 날짜와 비교할 수 있습니다. ':
     '연습용 명식과 관측 시각을 불러왔습니다. 운세를 조회한 뒤 각 운의 근거를 확인하세요. ',
-   ja:unknownDaeun?'出生時刻を空欄とし、順行二番目の大運を比較の基準にした例です。照合した後、該当し得る大運を確認してください。 ':
+   ja:conditionalCommonPeriod?'架空の命式とソウルの二つの観測時刻を読み込みました。二つの時刻を比べ、制作に関する項目を選んでください。 ':
+    unknownDaeun?'出生時刻を空欄とし、順行二番目の大運を比較の基準にした例です。照合した後、該当し得る大運を確認してください。 ':
     paired?'練習用の命式と最初の観測を読み込みました。照合した後、後の日付と比較できます。 ':
     '練習用の命式と観測時刻を読み込みました。運を照合した後、それぞれの運の根拠を確認してください。 ',
   })[l]));
@@ -12135,7 +12139,7 @@ if(toolView==='timing'){
   const lesson=resultNative('a',{en:paired?'Return to the two-date example':trio?'Return to the solar group example':clock?'Return to the clock-change example':
    unknownHour?'Return to the possible-count example':unknownDaeun?'Return to the possible-period example':
    dailyContext?'Return to the context comparison':pairCutoff?'Return to the Midnight pairing example':ipchun?'Return to the Ipchun outlook example':dailyEcho?'Return to the daily rule comparison':example.direction?'Return to the annual example':'Return to the daily example',ko:'운세 예시로 돌아가기',ja:'運の例に戻る'},'theory-link');
-  lesson.href=positionPractice?'ilun.html#withheld-location-outcomes':decadeEdge?'daeun.html#modeled-decade-edges':conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':conditionalDayBranch?'ilun.html#conditional-day-branch':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
+  lesson.href=conditionalCommonPeriod?'ilun.html#conditional-ilun-agreement':positionPractice?'ilun.html#withheld-location-outcomes':decadeEdge?'daeun.html#modeled-decade-edges':conditionalLong?'ilun.html#conditional-long-solar':conditionalIlun?'ilun.html#conditional-ilun-spans':conditionalDayBranch?'ilun.html#conditional-day-branch':decadePath?'daeun.html#between-observed-decades':fourPeriods?'ilun.html#four-periods-together':paired?'wolun.html#'+example.lesson:trio?'wolun.html#retained-solar-trio':clock?'ilun.html#civil-clock-duration':
    unknownHour?'ilun.html#same-total-unknown-hour':unknownDaeun?'daeun.html#unknown-clock-observation':
    dailyContext?'ilun.html#structural-context-contrast':pairCutoff?'ilun.html#midnight-pair-cutoff':ipchun?'seun.html#ipchun-outlook':dailyEcho?'ilun.html#daily-exact-or-similar':example.direction?'seun.html#role-patterns':'ilun.html#same-pair-cues';
   cue.append(lesson);analysisForm.prepend(cue);

@@ -2363,21 +2363,34 @@ try{
    const p=await c.newPage();
    for(const [birthday,state] of [['1994-03-18','differentSlotMs'],['1994-03-19','sharedSlotMs'],['1994-03-10','differentSlotMs']]){
     await p.goto(base+'/ilun.html#conditional-ilun-agreement');await settled(p,lang);
-    const lesson=p.locator('#conditional-ilun-agreement [data-source-agreement-case]');
-    const example={en:/five hours.*no common period.*March 19.*at least one shared slot/u,
+    const directPeriod=birthday==='1994-03-10';
+    const lesson=p.locator('#conditional-ilun-agreement '+(directPeriod?'[data-source-period-example]':'[data-source-agreement-case]'));
+    const example=(directPeriod?{en:/Seun for five hours.*final three hours/u,ko:/세운에서 5시간.*마지막 3시간/u,ja:/年運に.*5時間.*最後の3時間/u}:
+     {en:/five hours.*no common period.*March 19.*at least one shared slot/u,
      ko:/다섯 시간.*같은 운의 같은 자리.*3월 19일.*적어도 한 자리/u,
-     ja:/5時間.*位置は重なりません.*3月19日.*少なくとも一つ/u}[lang];
+     ja:/5時間.*位置は重なりません.*3月19日.*少なくとも一つ/u})[lang];
     await lesson.filter({hasText:example}).waitFor();
     await lesson.locator('a').click();
     await settled(p,lang);
-    await p.locator('#worked-timing-example').waitFor({state:'attached'});
-    if(birthday!=='1994-03-18')await p.locator('#birth-date').fill(birthday);
+    const banner=p.locator('#worked-timing-example');
+    await banner.waitFor({state:'attached'});
+    if(directPeriod){
+     assert.equal(await banner.locator('a').getAttribute('href'),'ilun.html#conditional-ilun-agreement');
+     assert.equal(await p.locator('#birth-date').inputValue(),birthday);
+     assert.equal(await p.locator('#birth-time').inputValue(),'');
+     assert.equal(await p.locator('#layered-timing-form [name=time]').inputValue(),'21:00');
+    }else if(birthday!=='1994-03-18')await p.locator('#birth-date').fill(birthday);
     await p.locator('#chart-form button[type=submit]').click();
     await p.locator('#layered-timing-form button[type=submit]').click();
     const compare=p.locator('#personal-timing-comparison');
     if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
-    await compare.locator('[name=comparisonDate]').fill('2027-02-08');
-    await compare.locator('[name=comparisonTime]').fill('02:00');
+    if(directPeriod){
+     assert.equal(await compare.locator('[name=comparisonDate]').inputValue(),'2027-02-08');
+     assert.equal(await compare.locator('[name=comparisonTime]').inputValue(),'02:00');
+    }else{
+     await compare.locator('[name=comparisonDate]').fill('2027-02-08');
+     await compare.locator('[name=comparisonTime]').fill('02:00');
+    }
     await compare.locator('form button[type=submit]').click();
     const progress=compare.locator('[data-life-question-progression]');
     await progress.locator('select').first().selectOption('creative-project');
