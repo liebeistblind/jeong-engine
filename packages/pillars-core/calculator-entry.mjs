@@ -8532,7 +8532,7 @@ function datePlanSummary(r){
    'viewer-both':'Check both endpoints in the second time zone.',
   })[issue]??'Open the day to see the scheduling check that did not pass.';
   const line=node('p','No workable date under the current settings. ','marker-lens');
-  line.dataset.datePlanFirstBlockingCheck=next.date;
+  line.dataset.datePlanFirstBlockingCheck=next.date;line.dataset.datePlanBlockingReason=issue;
   const repeat=issue==='clock-ambiguous'||issue==='end-clock-ambiguous';
   const link=repeat?dateWindowText('a',l=>({en:'Check '+next.date,ko:next.date+' 확인',ja:next.date+'を確認'})[l],'theory-link'):node('a','Check '+next.date,'theory-link');
   link.href='#date-plan-'+next.date;
@@ -9505,10 +9505,23 @@ const dateFinishOrderCopy={
  ja:{message:'選んだ日付では終了時刻が開始時刻より後になりません。時刻を変更するか、終了日を翌日に設定してください。',previous:'下には前回の比較結果を表示しています。'},
 };
 const dateFinishOrderError=message=>message.includes('after the start time');
+const dateReadyClocks={
+ missing:{field:'readyFrom',en:'Enter the date on which you will be ready.',ko:'준비가 끝나는 날짜를 입력하세요.',ja:'準備が整う日付を入力してください。'},
+ repeat:{field:'readyFold',en:'This readiness time occurred twice. Choose the earlier or later occurrence.',ko:'준비가 끝나는 시각이 두 번 있었습니다. 앞선 시각과 나중 시각 중 하나를 선택하세요.',ja:'準備が整う時刻が二度ありました。早い方か遅い方を選んでください。'},
+ gap:{field:'readyTime',en:'This readiness time did not occur in the selected zone. Enter a different time.',ko:'선택한 시간대에는 이 시각이 없었습니다. 준비가 끝나는 시각을 다시 입력하세요.',ja:'選んだ時間帯にこの時刻はありませんでした。準備が整う時刻を入力し直してください。'},
+};
+const dateReadyClockIssue=message=>message.includes('earliest ready date with the ready time')?'missing':
+ message.includes('ready time occurred twice')?'repeat':message.includes('ready time did not occur')?'gap':null;
 dateReviewForm.addEventListener('submit',event=>{
  event.preventDefault();
  try{paintDateReviewResult(readDateReviewResult());}
  catch(error){
+  const issue=dateReadyClockIssue(error.message);
+  if(issue){
+   const feedback=dateReadyClocks[issue];
+   if(dateReviewSettings){dateReviewSettings.open(feedback.field,issue);return;}
+   dateReviewStatus.replaceChildren(dateWindowText('span',l=>feedback[l]));return;
+  }
   if(!dateFinishOrderError(error.message)){dateReviewStatus.textContent=error.message;return;}
   const previous=dateReviewResults.childElementCount>0;
   const warning=dateWindowText('span',l=>dateFinishOrderCopy[l].message+(previous?' '+dateFinishOrderCopy[l].previous:''));
@@ -9537,11 +9550,38 @@ function mountDateReviewSettings(){
  sections[0].before(entry);entry.append(trigger,primary);
  const firstDisclosure=sections[0].querySelector('summary');
  for(const section of sections)body.append(section);
+ const readyFold=body.querySelector('[name=readyFold]');
+ const askReady=dateWindowText('option',l=>({en:'Ask when repeated',ko:'겹치면 선택',ja:'重なる場合は選択'})[l]);
+ askReady.value='';const previousReadyChoice=readyFold.value;readyFold.querySelector('option[value=""]').replaceWith(askReady);readyFold.value=previousReadyChoice;
  footer.append(cancel,apply);dialog.append(header,body,footer);dateReviewForm.append(dialog);
  bindSettingsSubmit(dialog,dateReviewForm,apply);
  const fields=[...body.querySelectorAll('input,select')],value=f=>f.type==='checkbox'?f.checked:f.value;
- let saved=null,inlineError=null;
- function clear(){inlineError?.remove();inlineError=null;}
+ let saved=null,inlineError=null,invalidReadyField=null;
+ function clear(){
+  inlineError?.remove();inlineError=null;
+  if(invalidReadyField){
+   invalidReadyField.removeAttribute('aria-invalid');
+   const ids=(invalidReadyField.getAttribute('aria-describedby')??'').split(/\s+/u).filter(id=>id&&id!=='date-ready-clock-error');
+   if(ids.length)invalidReadyField.setAttribute('aria-describedby',ids.join(' '));else invalidReadyField.removeAttribute('aria-describedby');
+   invalidReadyField=null;
+  }
+ }
+ function revealField(field){
+  for(let p=field.parentElement;p&&p!==body;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+ }
+ function showReadyError(issue){
+  clear();const feedback=dateReadyClocks[issue],field=dateReviewForm.elements[feedback.field];
+  revealField(field);
+  inlineError=dateWindowText('p',l=>feedback[l],'chart-settings-error');
+  inlineError.id='date-ready-clock-error';inlineError.dataset.readyClockError=issue;inlineError.setAttribute('role','alert');
+  field.closest('label').before(inlineError);invalidReadyField=field;
+  field.setAttribute('aria-invalid','true');
+  field.setAttribute('aria-describedby',[field.getAttribute('aria-describedby'),inlineError.id].filter(Boolean).join(' '));
+  field.focus();
+  const bottom=field.closest('label').getBoundingClientRect().bottom;
+  const visibleBottom=body.getBoundingClientRect().bottom;
+  if(bottom>visibleBottom-8)body.scrollTop+=bottom-visibleBottom+8;
+ }
  function close(accept){
   if(!saved)return;
   if(!accept){
@@ -9559,21 +9599,25 @@ function mountDateReviewSettings(){
    const instants=scope&&!scope.includes(';')?scope.split(',').map(Number):null;
    repeatOffsetNote(field,instants,f.zone.value);
   }
+  let readyInstants=null;
+  if(f.readyFrom.value&&f.readyTime.value)try{readyInstants=utcOptions(f.readyFrom.value,f.readyTime.value,f.zone.value);}catch{}
+  repeatOffsetNote(f.readyFold,readyInstants,f.zone.value);
  }
- function open(focusName=null){
+ function open(focusName=null,readyIssue=null){
   if(dialog.open)return;
   saved=fields.map(value);
   refreshOccurrenceOffsets();
-  if(focusName)sections[0].open=true;
+  const focused=focusName?dateReviewForm.elements[focusName]:null;
+  if(focused)revealField(focused);
   dialog.showModal();
-  (focusName?dateReviewForm.elements[focusName]:firstDisclosure).focus();
+  if(readyIssue)showReadyError(readyIssue);else (focused??firstDisclosure).focus();
  }
  trigger.addEventListener('click',()=>open());
  cancel.addEventListener('click',()=>close(false));
  dialog.addEventListener('cancel',event=>{event.preventDefault();close(false);});
  dialog.addEventListener('close',()=>{if(!dialog.open)close(false);});
  for(const type of ['input','change'])dialog.addEventListener(type,event=>{
-  clear();if(['windowEnd','endDayOffset'].includes(event.target.name))refreshOccurrenceOffsets();event.stopPropagation();
+  clear();if(['windowEnd','endDayOffset','readyFrom','readyTime'].includes(event.target.name))refreshOccurrenceOffsets();event.stopPropagation();
  });
  apply.addEventListener('click',()=>{
   const invalid=fields.find(field=>!field.validity.valid);
@@ -9587,7 +9631,8 @@ function mountDateReviewSettings(){
   let review;
   try{review=readDateReviewResult();}
   catch(error){
-   const message=error.message;
+   const message=error.message,issue=dateReadyClockIssue(error.message);
+   if(issue){showReadyError(issue);return;}
    const key=message.includes('minimum duration')?'minimum':message.includes('second time zone')?'second':
     message.includes('window that ends the next day')?'overnight':message.includes('last date cannot be before')?'order':
     /end time|end window/u.test(message)?'end':'check';

@@ -716,6 +716,48 @@ try{
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();await p.goto(base+'/date-selection.html?example=date-selection-repeated-both');await settled(p,lang);
+   const f=p.locator('#date-review-form'),submit=f.locator('button[type=submit]'),r=p.locator('#date-review-results');
+   await f.locator('[name=time]').fill('01:45');await submit.click();
+   await r.locator('[data-date-resolve-repeated-clock]').click();
+   const trigger=f.locator('.date-review-settings-open'),dialog=f.locator('#date-review-settings');
+   const apply=dialog.locator('.chart-settings-apply');
+   await dialog.locator('[name=fold]').selectOption('earlier');await dialog.locator('[name=windowEnd]').fill('');await apply.click();
+   const before=await r.innerText();assert.ok(before);
+   await trigger.click();const planning=dialog.locator('#date-planning-options');
+   if(!await planning.evaluate(e=>e.open))await planning.locator(':scope > summary').click();
+   const readyDate=planning.locator('[name=readyFrom]'),readyTime=planning.locator('[name=readyTime]'),ready=planning.locator('[name=readyFold]');
+   const nested=planning.locator('details.date-ready-clock');
+   if(!await nested.evaluate(e=>e.open))await nested.locator(':scope > summary').click();
+   await readyDate.fill('2024-11-03');await readyTime.fill('01:30');await apply.click();
+   const issue=dialog.locator('[data-ready-clock-error=repeat]');
+   assert.equal(await issue.getAttribute('lang'),lang);assert.equal(await ready.getAttribute('aria-invalid'),'true');
+   assert.equal(await ready.evaluate(e=>e===document.activeElement),true);
+   const offsets=ready.locator('..').locator('.repeated-clock-offsets');
+   assert.match(await offsets.innerText(),/UTC[-\u2212]04:00.*UTC[-\u2212]05:00/u);
+   assert.ok((await ready.getAttribute('aria-describedby')).includes(await issue.getAttribute('id')));
+   assert.equal(await r.innerText(),before);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await readyTime.inputValue(),'');
+   assert.equal(await r.innerText(),before);
+   await trigger.click();await readyDate.fill('2024-11-03');await readyTime.fill('01:30');
+   await ready.selectOption('earlier');await apply.click();
+   assert.equal(await r.locator('[data-date-plan-blocking-reason=readiness-before-time]').count(),0);
+   await trigger.click();await ready.selectOption('later');await apply.click();
+   assert.equal(await r.locator('[data-date-plan-blocking-reason=readiness-before-time]').count(),1);
+   const later=await r.innerText();
+   await trigger.click();await readyDate.fill('2024-03-10');await readyTime.fill('02:15');await apply.click();
+   assert.equal(await dialog.locator('[data-ready-clock-error=gap]').getAttribute('lang'),lang);
+   assert.equal(await readyTime.evaluate(e=>e===document.activeElement),true);
+   assert.equal(await offsets.count(),0);assert.equal(await r.innerText(),later);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await ready.inputValue(),'later');
+  }finally{await ctx.close();}
+ }
+ console.log('Date readiness: separate repeated and skipped clocks guide the right field without replacing the applied plan.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/date-selection.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
    await p.locator('#chart-form button[type=submit]').click();
