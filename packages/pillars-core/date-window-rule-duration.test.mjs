@@ -103,3 +103,16 @@ test('guide can replay the overlap without trusting query-string chart inputs',a
  const view=compare(example,{...example,zone:example.observationZone}).occupiedDateRuleDurations;
  assert.deepEqual(view.ruleFamilies.find(r=>r.id==='half-combination'&&r.natal==='Ja').signs,{first:['Jin'],second:['Jin','Sin']});
 });
+
+test('same exact pair can match near opposite ends of two bookings',()=>{
+ const settings={...base,start:'2024-01-31',end:'2024-02-01',time:'21:00',windowEnd:'20:00',dayRule:'late-rat'};
+ const select=pair=>pair.occupiedDateRuleDurations.rules.find(x=>x.id==='half-combination'&&x.natal==='Myo'&&x.observed==='Mi');
+ const item=select(compare(birth,settings));
+ assert.deepEqual([item.first.elapsedMs,item.second.elapsedMs],[21*hour,2*hour]);
+ assert.deepEqual(item.placement,{
+  first:{status:'finish',begins:false,finishes:true,runs:[{startUtc:'2024-01-31T14:00:00.000Z',endExclusiveUtc:'2024-02-01T11:00:00.000Z',elapsedMs:21*hour}]},
+  second:{status:'start',begins:true,finishes:false,runs:[{startUtc:'2024-02-01T12:00:00.000Z',endExclusiveUtc:'2024-02-01T14:00:00.000Z',elapsedMs:2*hour}]},
+ });
+ assert.deepEqual(select(compare(birth,settings,true)).placement,{first:item.placement.second,second:item.placement.first});
+ assert.equal(select(compare(birth,{...settings,unavailableDates:[settings.end]})).placement.second,null);
+});

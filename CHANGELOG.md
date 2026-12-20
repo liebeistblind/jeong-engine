@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.397.0
+
+- Date Selection: distinguish a rule that matches near the start, near the finish, inside or throughout an occupied booking. Touching checked spans remain continuous even when their sources differ. A partly checked booking cannot establish an edge-only match.
+
 ## 0.396.0
 
 - Naming: compare two saved first pronunciations on the same possible natal charts. Separate phases found in visible signs from phases requiring hidden stems; do not combine evidence across birth-time candidates.

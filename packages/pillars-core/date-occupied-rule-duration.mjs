@@ -2,6 +2,25 @@ import {dateRuleWindowFractions,exactDateDurationShareContrast} from './date-rul
 
 export const DATE_WINDOW_LEVELS=Object.freeze(['seun','wolun','ilun']);
 
+/** Classify when the confirmed matches fall inside the occupied booking.
+ * Two touching slices are one run even if their supporting horizons differ.
+ * A partly checked booking cannot establish "only at an edge". */
+function placement(side,window){
+ if(side.elapsedMs===null)return null;
+ const start=window.startUtc,end=window.endExclusiveUtc;
+ const runs=[];
+ for(const {startUtc,endExclusiveUtc,elapsedMs} of side.spans){
+  const last=runs.at(-1);
+  if(last?.endExclusiveUtc===startUtc){last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=elapsedMs;}
+  else runs.push({startUtc,endExclusiveUtc,elapsedMs});
+ }
+ const begins=Boolean(runs.length&&runs[0].startUtc===start);
+ const finishes=Boolean(runs.length&&runs.at(-1).endExclusiveUtc===end);
+ const status=side.unresolvedMs?'partial':!runs.length?'none':runs.length>1?'split':
+  begins&&finishes?'throughout':begins?'start':finishes?'finish':'inside';
+ return {status,runs,begins,finishes};
+}
+
 /** Compare observed exact natal-rule duration, not the number of levels
  * showing that rule. A date with missing clock or anchor has no negative. */
 export function compareOccupiedDateRuleDurations(windows){
@@ -54,7 +73,8 @@ export function compareOccupiedDateRuleDurations(windows){
     families.set(key,family);
    }
   }
-  return {status:window.status,elapsedMs:elapsedMs||null,unresolved,rows,families};
+  return {status:window.status,elapsedMs:elapsedMs||null,unresolved,rows,families,
+   startUtc:window.slices[0]?.startUtc,endExclusiveUtc:window.slices.at(-1)?.endExclusiveUtc};
  };
  const a=read(windows.first),b=read(windows.second);
  const info=({status,elapsedMs,unresolved})=>({status,elapsedMs,unresolved});
@@ -80,6 +100,7 @@ export function compareOccupiedDateRuleDurations(windows){
   const fractions=dateRuleWindowFractions(...baselines);
   const contrast=exactDateDurationShareContrast(...baselines);
   return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
+   placement:{first:placement(first,a),second:placement(second,b)},
    ...(contrast?{durationShareContrast:contrast}:{})};
  };
  const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{

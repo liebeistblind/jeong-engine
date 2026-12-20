@@ -12020,6 +12020,11 @@ const exactDateRuleCopy={
  ko:{title:'같은 명리 관계가 성립한 시간 비교',note:'세운·월운·일운 가운데 여러 곳에서 같은 관계가 성립해도 시간이 겹치면 한 번만 셉니다. 날짜의 좋고 나쁨을 가리는 비교는 아닙니다.',label:'비교할 글자 쌍과 명리 관계',choose:'비교할 관계를 선택하세요',pair:(a,b,n)=>a+'·'+b+' · '+n,guide:'서로 다른 일정에서 일치 시간이 같은 예시 보기',excluded:'일정 조건에 맞지 않아 비교하지 않았습니다.',unknown:'이 일정의 시간을 확인하지 못했습니다.',matched:d=>d+' 동안 관계가 성립합니다.',noMatch:'확인한 시간에는 이 관계가 성립하지 않았습니다.',partial:d=>'성립 여부를 확인하지 못한 시간: '+d+'.',bounds:(a,b)=>'확인된 시간: '+a+'. 가능한 최대 시간: '+b+'.',trace:'관계가 성립한 시각과 운의 종류',zone:z=>'표시 시간대: '+z,until:'부터 ',levels:['세운','월운','일운'],join:'·',longerChecked:d=>d+' 일정에서 이 관계가 성립하는 시간이 더 깁니다.',compare:{'not-comparable':()=> '시간을 확인하지 못한 일정이 있어 비교할 수 없습니다.','equal-checked':()=> '두 일정 모두 이 관계가 성립하는 시간이 같습니다.','first-longer':d=>'확인하지 못한 시간이 다른 일정에서 모두 성립하더라도 '+d+'의 일치 시간이 더 깁니다.','second-longer':d=>'확인하지 못한 시간이 다른 일정에서 모두 성립하더라도 '+d+'의 일치 시간이 더 깁니다.','ordering-unresolved':()=> '아직 확인하지 못한 시간에 따라 어느 쪽이 더 긴지 달라질 수 있습니다.'}},
  ja:{title:'同じ命式上の関係が成立する時間を比較',note:'年運・月運・日運の複数で同じ関係が成立しても、重なる時間は一度だけ数えます。日取りの吉凶を判定するものではありません。',label:'比較する干支の組み合わせと関係',choose:'比較する関係を選ぶ',pair:(a,b,n)=>a+'と'+b+'・'+n,guide:'異なる予定で一致時間が同じになる例を見る',excluded:'日程の条件に合わないため、比較の対象外です。',unknown:'この予定の時間は確認できていません。',matched:d=>d+'にわたり関係が成立します。',noMatch:'確認できた時間内には、この関係は成立しませんでした。',partial:d=>d+'は、関係が成立するかどうか確認できませんでした。',bounds:(a,b)=>'確認できた時間：'+a+'。成立し得る最大時間：'+b+'。',trace:'関係が成立した時刻と運の種類',zone:z=>'表示時間帯：'+z,until:'から',levels:['年運','月運','日運'],join:'・',longerChecked:d=>d+'の予定のほうが、この関係が成立する時間は長くなります。',compare:{'not-comparable':()=> '時間を確認できていない予定があるため、比較できません。','equal-checked':()=> '二つの予定で、この関係が成立する時間は同じです。','first-longer':d=>'もう一方の未確認の時間がすべて一致しても、'+d+'の一致時間の方が長くなります。','second-longer':d=>'もう一方の未確認の時間がすべて一致しても、'+d+'の一致時間の方が長くなります。','ordering-unresolved':()=> '未確認の時間によって、どちらが長いか変わる可能性があります。'}},
 };
+const dateRulePlacementCopy={
+ en:{title:'Where does the match fall in each booking?',start:'At the start only',finish:'At the end only',inside:'Between the start and end',split:'In separate intervals',throughout:'Throughout the booking',none:'No checked match',partial:'Some of the booking was not checked',unknown:'Booking not checked'},
+ ko:{title:'일정 중 어느 때에 이 관계가 성립하나요?',start:'시작 쪽에서만 성립',finish:'종료 쪽에서만 성립',inside:'시작과 종료 사이에 성립',split:'서로 떨어진 구간에서 성립',throughout:'일정 전체에서 성립',none:'확인된 관계 없음',partial:'일정 일부는 확인하지 못함',unknown:'일정 미확인'},
+ ja:{title:'予定のどの時間帯にこの関係が成立しますか？',start:'予定の初めだけ',finish:'予定の終わりだけ',inside:'開始と終了の間',split:'離れた複数の時間帯',throughout:'予定の全時間帯',none:'確認できた該当なし',partial:'予定の一部は未確認',unknown:'予定は未確認'},
+};
 function showDateWindowRuleDurations(pair,zone){
  const view=pair.occupiedDateRuleDurations;
  if(!view?.rules.length)return null;
@@ -12092,6 +12097,19 @@ function showDateWindowRuleDurations(pair,zone){
   note.dataset.occupiedDateRuleTimingComparison=outcome;
   note.dataset.occupiedDateDurationCoverage=bothChecked?'checked':outcome==='not-comparable'?'unavailable':'partial';
   results.append(list,note);
+  const {first,second}=item.placement??{};
+  const interesting=[first,second].some(x=>x&&['start','finish','inside','split'].includes(x.status));
+  if(interesting&&(first?.status!==second?.status||first?.status==='split')){
+   const placement=node('section');placement.dataset.dateRuleWindowPlacement='';
+   placement.append(dateWindowText('h5',l=>dateRulePlacementCopy[l].title));
+   const rows=node('ul');
+   for(const [side,data] of [['first',first],['second',second]]){
+    const state=data?.status??'unknown';
+    const row=dateWindowText('li',l=>pair[side].date+(l==='ja'?'：':': ')+dateRulePlacementCopy[l][state]);
+    row.dataset.dateRulePlacementSide=side;row.dataset.placement=state;rows.append(row);
+   }
+   placement.append(rows);results.append(placement);
+  }
   const contrast=item.durationShareContrast;
   if(contrast){
    const distinction=dateWindowText('p',l=>dateDurationShareContrastCopy[l][contrast.kind],'marker-lens');

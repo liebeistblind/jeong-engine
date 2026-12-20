@@ -48,3 +48,13 @@ test('rule-family spans preserve changes in coverage and never bridge an unverif
  assert.equal(Date.parse(row.first.spans[2].startUtc)-Date.parse(row.first.spans[1].endExclusiveUtc),3);
  assert.deepEqual(row.durationBounds.first,{observedMs:45,upperMs:48});
 });
+
+test('touching support from changed periods stays one run; uncertain gaps never become checked matches',()=>{
+ const a=booking([['Jin','-','-'],['-','Jin','-'],['?','-','-'],['-','-','Jin']],[7,11,13,17]);
+ const b=booking([['Jin','-','-'],['-','Jin','-'],['-','-','-'],['-','-','Jin']],[7,11,13,17]);
+ const row=reduce({first:a,second:b}).rules.find(x=>x.natal==='Ja'&&x.observed==='Jin');
+ assert.deepEqual([row.placement.first.status,row.placement.second.status],['partial','split']);
+ assert.deepEqual(row.placement.first.runs.map(x=>x.elapsedMs),[18,17]);
+ assert.deepEqual(row.placement.second.runs.map(x=>x.elapsedMs),[18,17]);
+ assert.ok(row.placement.second.begins&&row.placement.second.finishes);
+});
