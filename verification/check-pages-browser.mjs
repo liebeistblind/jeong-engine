@@ -2578,14 +2578,38 @@ try{
    assert.ok(await dialog.isVisible());
    assert.equal(await fold.getAttribute('aria-invalid'),'true');
    assert.equal(await fold.evaluate(e=>document.activeElement===e),true);
+   assert.match(await fold.locator('[value=earlier]').textContent(),/UTC-04:00/u);
+   assert.match(await fold.locator('[value=later]').textContent(),/UTC-05:00/u);
+   await fold.selectOption('earlier');
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   assert.equal(await fold.inputValue(),'');
+   await birth.locator('button[type=submit]').click();await dialog.waitFor();
    await fold.selectOption('later');
    await dialog.locator('.chart-settings-apply').click();
    await dialog.waitFor({state:'hidden'});await chart.waitFor();
    assert.equal(await fold.inputValue(),'later');
+   const confirmedClock=p.locator('#naming-birth-record p').nth(1);
+   assert.match(await confirmedClock.textContent(),/01:30 UTC-05:00/u);
+   await edit.click();
+   await dateField.fill('2024-03-10');await birth.locator('[name=time]').fill('02:30');
+   assert.equal(await fold.inputValue(),'');
+   await birth.locator('button[type=submit]').click();
+   const clockError=p.locator('#naming-birth-status');
+   assert.match(await clockError.innerText(),{en:/did not occur/u,ko:/존재하지 않았습니다/u,ja:/存在しませんでした/u}[lang]);
+   assert.equal(await birth.locator('[name=time]').evaluate(e=>document.activeElement===e),true);
+   assert.match(await confirmedClock.textContent(),/01:30 UTC-05:00/u);
+   await birth.locator('.naming-discard-draft').click();
+   assert.equal(await dateField.inputValue(),'2024-11-03');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'01:30');
+   assert.equal(await fold.inputValue(),'later');
+   assert.match(await fold.locator('[value=later]').textContent(),/UTC-05:00/u);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await confirmedClock.textContent(),{en:/Birth clock: 01:30 UTC-05:00/u,ko:/기록한 출생 시각: 01:30 UTC-05:00/u,ja:/記録上の出生時刻：01:30 UTC-05:00/u}[next]);
 
   }finally{await ctx.close();}
  }
- console.log('Naming: verified birth edits, discarded settings, invalid leap month and valid apply in three languages on mobile and desktop.');
+ console.log('Naming: verified birth edits, invalid leap month, repeated and missing local times, and draft restoration across three locales and two widths.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
