@@ -90,7 +90,7 @@ test('Kept name contrast compares only recorded phases and never mixes meanings 
   candidate([null],['Water','Wood'],[]),
  ]);
  assert.deepEqual(sounds,{channel:'sounds',comparable:[0,1],skipped:[2],shared:['Earth'],
-  only:[{index:0,phases:['Metal']},{index:1,phases:['Fire']}]});
+  only:[{index:0,phases:['Metal']},{index:1,phases:['Fire'],unresolvedOptions:[0]}]});
  assert.deepEqual(meanings,{channel:'meanings',comparable:[0,2],skipped:[1],shared:['Water'],only:[{index:2,phases:['Wood']}]});
  assert.deepEqual(keptNamePhaseContrast([candidate([],['Water'],[])])[1].only,[]);
 });

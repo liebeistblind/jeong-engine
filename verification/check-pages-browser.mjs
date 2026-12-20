@@ -2878,6 +2878,10 @@ try{
    assert.match(await held.locator('[data-naming-contrast-channel=sounds] h4').innerText(),{
     en:/Mapped sound phases/u,ko:/소리에서 확인한 오행/u,ja:/音から確認した五行/u,
    }[lang]);
+   const channel=held.locator('[data-naming-contrast-channel=sounds]');
+   const uncertain=channel.locator('[data-naming-only-recorded-option="2"][data-naming-unresolved-alternatives="1"]');
+   assert.match(await uncertain.innerText(),{en:/Sora.*confirmed.*Mina/su,ko:/Sora.*확인.*Mina.*알 수 없습니다/su,ja:/Sora.*確認.*Mina.*分かりません/su}[lang]);
+   assert.equal(await channel.locator('[data-naming-only-recorded-option="1"]').getAttribute('data-naming-unresolved-alternatives'),null);
    assert.match(await held.locator('[data-naming-kept-inputs]').first().innerText(),{
     en:/Mina, syllable 1/u,ko:/Mina의 1번째 음절/u,ja:/Minaの第1音節/u,
    }[lang]);

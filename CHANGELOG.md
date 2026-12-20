@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.388.0
+
+- In Naming's saved comparisons, distinguish a sound phase recorded for only one option from a phase that cannot be checked in another option because some sounds remain unknown. Do not borrow an alternate pronunciation or infer a ranking.
+
 ## 0.387.0
 
 - Timing now shows whether two confirmed factors came from a common timing period, only different periods, or could not be assigned to the same period. This splits the already confirmed overlap without adding time or combining the factors into a score.

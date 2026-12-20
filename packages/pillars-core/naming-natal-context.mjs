@@ -120,6 +120,8 @@ export function keptNamePhaseContrast(entries){
   const skipped=sets.flatMap((set,i)=>set.size?[]:[i]);
   if(comparable.length<2)return {channel,comparable,skipped,shared:[],only:[]};
   const support=phases.map(phase=>({phase,options:comparable.filter(i=>sets[i].has(phase))}));
+  const incompleteSounds=channel==='sounds'?comparable.filter(i=>entries[i].view.sounds.some(row=>
+   !phases.includes(row.phase)&&row.sourceStatus!=='no-consonant-onset')):[];
   const groups=new Map();
   for(const {phase,options} of support){
    if(options.length<2||options.length===comparable.length)continue;
@@ -128,8 +130,11 @@ export function keptNamePhaseContrast(entries){
    groups.get(key).phases.push(phase);
   }
   return {channel,comparable,skipped,shared:support.filter(row=>row.options.length===comparable.length).map(row=>row.phase),
-   only:comparable.map(index=>({index,phases:support.filter(row=>row.options.length===1&&row.options[0]===index).map(row=>row.phase)}))
-    .filter(row=>row.phases.length),...(groups.size?{partlyShared:[...groups.values()]}:{})};
+   only:comparable.map(index=>{
+    const unresolvedOptions=incompleteSounds.filter(i=>i!==index);
+    return {index,phases:support.filter(row=>row.options.length===1&&row.options[0]===index).map(row=>row.phase),
+     ...(unresolvedOptions.length?{unresolvedOptions}:{})};
+   }).filter(row=>row.phases.length),...(groups.size?{partlyShared:[...groups.values()]}:{})};
  });
 }
 

@@ -1424,10 +1424,21 @@ function showHeldPhaseContrast(){
      row.dataset.namingPartlyShared=entry.options.map(i=>i+1).join(',');
      list.append(row);
     }
-    for(const entry of only)list.append(localizedNamingNote('li',lang=>{
-     const picked=option(entry.index,lang),phases=localPhaseList(entry.phases,lang);
-     return nameWords(lang,'Recorded only for '+picked+': '+phases+'.',picked+'에서만 확인한 오행: '+phases+'.',picked+'にだけある五行：'+phases+'。');
-    }));
+    for(const entry of only){
+     const row=localizedNamingNote('li',lang=>{
+      const picked=option(entry.index,lang),phases=localPhaseList(entry.phases,lang);
+      if(entry.unresolvedOptions?.length){
+       const other=optionList(entry.unresolvedOptions,lang);
+       return nameWords(lang,picked+': '+phases+' confirmed. Not enough sound information to say whether '+other+' also has these phases.',
+        picked+': '+phases+' 확인. '+other+'에는 확인하지 못한 소리가 있어 같은 오행이 있는지 알 수 없습니다.',
+        picked+'：'+phases+'を確認。'+other+'には不明な音があるため、同じ五行があるかは分かりません。');
+      }
+      return nameWords(lang,'Recorded only for '+picked+': '+phases+'.',picked+'에서만 확인한 오행: '+phases+'.',picked+'だけで確認できた五行：'+phases+'。');
+     });
+     row.dataset.namingOnlyRecordedOption=String(entry.index+1);
+     if(entry.unresolvedOptions?.length)row.dataset.namingUnresolvedAlternatives=entry.unresolvedOptions.map(i=>i+1).join(',');
+     list.append(row);
+    }
     box.append(list);
    }
   }else box.append(el('p','At least two options need recorded phases for this comparison.'));
