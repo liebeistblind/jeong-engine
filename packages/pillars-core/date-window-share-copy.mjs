@@ -28,13 +28,30 @@ export const dateWindowShareCopy=Object.freeze({
  },
 });
 
-export function dateWindowSharePercent(ms,windowMs,locale){
- if(!(windowMs>0)||ms<0||ms>windowMs)return null;
- const format=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:2});
- const share=ms/windowMs;
- if(share>0&&share<0.0001)return '<'+format.format(0.0001);
- if(share<1&&share>0.9999)return '>'+format.format(0.9999);
+export function dateWindowSharePercent(ms,windowMs,locale,precision=2){
+ if(!Number.isFinite(ms)||!Number.isFinite(windowMs)||!(windowMs>0)||ms<0||ms>windowMs)return null;
+ const format=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:precision});
+ const share=ms/windowMs,step=10**-(precision+2);
+ if(share>0&&share<step)return '<'+format.format(step);
+ if(share<1&&share>1-step)return '>'+format.format(1-step);
  return format.format(share);
+}
+
+/** Preserve the exact engine order; only increase visible precision when
+ * ordinary formatting would hide a known difference. */
+export function pairedDateWindowShareLabels(item,windows,locale){
+ const labels=precision=>[
+  dateWindowSharePercent(item.firstMs,windows.firstWindowMs,locale,precision),
+  dateWindowSharePercent(item.secondMs,windows.secondWindowMs,locale,precision),
+ ];
+ let precision=2,[first,second]=labels(precision);
+ const distinct=item.order==='first'||item.order==='second';
+ if(first!==null&&second!==null&&distinct){
+  while(first===second&&precision<5){
+   [first,second]=labels(++precision);
+  }
+ }
+ return {first,second,precision,sameDisplay:distinct&&first!==null&&first===second};
 }
 
 export const dateDurationShareContrastCopy=Object.freeze({

@@ -7,7 +7,7 @@ import {dateConcurrentClock,dateElapsedDuration} from './date-concurrent-clock.m
 import {longConditionalSolarCopy,longSolarRoleLabel,longSolarRoleName,longSolarStemLabel} from './long-conditional-solar-copy.mjs';
 import {KOREAN_MANSE_REFERENCE_LONGITUDE,koreanUntimedWindowCopy,resolveBirthClockConvention,mountRegionalBirthClock} from './korean-manse-reference.mjs';
 import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
-import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent} from './date-window-share-copy.mjs';
+import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
@@ -10217,7 +10217,9 @@ function showPairedDateWindowShares(view,position,pair){
   if(!item)return;
   const decision=node('p',copy[item.firstMs||item.secondMs?item.order:'neither'],'marker-lens');
   decision.dataset.pairedDateShareOrder=item.order;
+  const percent=pairedDateWindowShareLabels(item,share,locale);
   const list=node('ul');
+  list.dataset.pairedDateSharePrecision=String(percent.precision);
   for(const id of ['first','second']){
    const ms=item[id+'Ms'],windowMs=share[id+'WindowMs'];
    const date=pair[id].date, dateLabel=new Intl.DateTimeFormat(locale,{
@@ -10229,11 +10231,14 @@ function showPairedDateWindowShares(view,position,pair){
    row.append(stamp,locale==='ja'?'：':': ',
     (ms>0?copy.matchedOf:copy.noMatchIn)
      .replace('{matched}',()=>dateElapsedDuration(ms,locale)).replace('{total}',()=>dateElapsedDuration(windowMs,locale)),
-    ' · '+dateWindowSharePercent(ms,windowMs,locale));
+    ' · '+percent[id]);
    row.dataset.pairedDateShareSide=id;row.dataset.matchedMs=String(ms);row.dataset.windowMs=String(windowMs);
    list.append(row);
   }
   result.append(decision,list);
+  if(percent.sameDisplay){
+   const note=node('p',copy.sameDisplay,'marker-lens');note.dataset.pairedDateSameDisplay='';result.append(note);
+  }
   const contrast=matchedRule.windowShareContrasts?.find(row=>row.natalBranch===item.natalBranch);
   if(contrast){
    const detail=node('p',dateDurationShareContrastCopy[locale][contrast.kind],'marker-lens');

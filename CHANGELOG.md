@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.338.0
+
+- Show more percentage digits only when rounding hides a real difference between two checked bookings. Keep exact times, genuine ties and unresolved comparisons separate.
+
 ## 0.337.0
 
 - Localize the detailed Timing evidence beside the factor comparison: period names, stems, role slots and elapsed units. Keep the UTC interval boundaries and checked durations unchanged.

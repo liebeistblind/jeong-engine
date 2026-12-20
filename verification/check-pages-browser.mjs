@@ -1669,6 +1669,54 @@ try{
   }finally{await c.close();}
  }
  console.log('Date Selection fixed-hour candidate shows equal match duration and unequal share, without mixing branches.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-hour-window-shares');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-date').fill('1990-01-04');
+   await birth.locator('.chart-settings-open').click();
+   const birthSettings=birth.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const form=p.locator('#date-review-form');
+   for(const [name,value] of [['start','2024-10-22'],['end','2024-11-03'],['time','00:00']])
+    await form.locator('[name='+name+']').fill(value);
+   await form.locator('.date-review-settings-open').click();
+   const dialog=form.locator('#date-review-settings'),time=dialog.locator('#date-time-options');
+   if(!await time.evaluate(e=>e.open))await time.locator(':scope > summary').click();
+   await dialog.locator('[name=windowEnd]').fill('00:01');
+   await dialog.locator('[name=endDayOffset]').selectOption('1');
+   await dialog.locator('.chart-settings-apply').click();
+   assert.equal(await form.locator('[name=zone]').inputValue(),'America/New_York');
+   await form.locator('button[type=submit]').click();
+   const pair=p.locator('#paired-date-rules');
+   await pair.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const first=pair.locator('[name=pairDateFirst]'),second=pair.locator('[name=pairDateSecond]');
+   await first.selectOption('2024-10-22');await second.selectOption('2024-11-03');
+   await pair.locator('button[type=submit]').click();
+   const share=pair.locator('[data-paired-date-shares]');
+   await share.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await share.locator('[data-paired-date-share-rule]').selectOption('six-clash');
+   await share.locator('[data-paired-date-share-branch]').selectOption('Chuk');
+   const higher=share.locator('[data-paired-date-share-order=second]');
+   assert.ok(await higher.isVisible());
+   const lines=await share.locator('[data-paired-date-share-side]').evaluateAll(rows=>rows.map(e=>({
+    date:e.querySelector('time').dateTime,matched:e.dataset.matchedMs,window:e.dataset.windowMs,text:e.innerText,
+   })));
+   assert.deepEqual(lines.map(({matched,window})=>[matched,window]),[['86400000','86460000'],['90000000','90060000']]);
+   assert.match(lines[0].text,/99\.931%/u);
+   assert.match(lines[1].text,/99\.933%/u);
+   assert.equal(await share.locator('[data-paired-date-share-precision]').getAttribute('data-paired-date-share-precision'),'3');
+   assert.equal(await share.locator('[data-paired-date-same-display]').count(),0);
+   assert.ok(await share.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+
+ console.log('Date Selection only extends displayed precision when the exact booking ratios would otherwise look equal.');
 
 
 
