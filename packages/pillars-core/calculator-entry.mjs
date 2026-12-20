@@ -3105,12 +3105,15 @@ function renderQuestionFactorCoexistence(report,zone){
  const practice=resultNative('a',{en:'Try this with a worked example',ko:'예제로 두 요인 비교하기',ja:'例で二つの要素を比べる'},'theory-link');
  practice.href='wolun.html#focus-check-change-spans';
  panel.append(controls,results,practice);
- const duration=(ms)=>{
-  const total=Math.floor(ms/60000),hours=Math.floor(total/60),minutes=total%60;
-  return total?((hours?hours+'h ':'')+(minutes?minutes+'m':'')).trim():'less than 1 minute';
+ const duration=(ms,l)=>ms<60000?({en:'less than 1 minute',ko:'1분 미만',ja:'1分未満'})[l]:
+  dateElapsedDuration(Math.floor(ms/60000)*60000,l,{includeDays:false});
+ const statusLabels={
+  together:{en:'Both factors observed',ko:'두 요인 모두 확인',ja:'両方の要素を確認'},
+  'focus-only':{en:'Focus factor only',ko:'중점 요인만 확인',ja:'着目点のみ確認'},
+  'check-only':{en:'Point to check only',ko:'점검 요인만 확인',ja:'確認すべき点のみ該当'},
+  'not-observed':{en:'Neither factor observed',ko:'두 요인 모두 해당 없음',ja:'両方とも該当なし'},
+  unresolved:{en:'Not enough verified information',ko:'확인할 정보가 부족함',ja:'確認できた情報が不足'},
  };
- const statusLabels={together:'Both factors observed','focus-only':'Focus factor only','check-only':'Point to check only',
-  'not-observed':'Neither factor observed',unresolved:'Not enough verified information'};
  const render=()=>{
   results.replaceChildren();
   if(!focus.value||!check.value)return;
@@ -3118,7 +3121,8 @@ function renderQuestionFactorCoexistence(report,zone){
   const list=node('ul');
   for(const [status,elapsedMs] of Object.entries(evidence.totals)){
    if(!elapsedMs)continue;
-   const line=node('li',statusLabels[status]+': '+duration(elapsedMs));line.dataset.coexistingQuestionState=status;
+   const line=dateWindowText('li',l=>statusLabels[status][l]+(l==='ja'?'：':': ')+duration(elapsedMs,l));
+   line.dataset.coexistingQuestionState=status;
    line.dataset.elapsedMs=String(elapsedMs);list.append(line);
   }
   results.append(list);
@@ -3129,42 +3133,48 @@ function renderQuestionFactorCoexistence(report,zone){
    periods.append(dateWindowText('p',l=>({en:'Observation time zone: ',ko:'관측 기준 시간대: ',ja:'観測のタイムゾーン：'})[l]+zone,'marker-lens'));
    const rows=node('ul');
    const time=utc=>timingSolarBoundaryTime(utc,zone);
-   const labels={
-    together:{en:'Both factors observed',ko:'두 요인 모두 확인',ja:'両方の要素を確認'},
-    'focus-only':{en:'Focus factor only',ko:'중점 요인만 확인',ja:'着目点のみ確認'},
-    'check-only':{en:'Point to check only',ko:'점검 요인만 확인',ja:'確認すべき点のみ該当'},
-    'not-observed':{en:'Neither factor observed',ko:'두 요인 모두 해당 없음',ja:'両方とも該当なし'},
-    unresolved:{en:'Not enough verified information',ko:'확인할 정보가 부족함',ja:'確認できた情報が不足'},
-   };
+
    for(const interval of evidence.intervals){
     const row=node('li');row.dataset.questionFactorInterval=interval.status;row.dataset.elapsedMs=String(interval.elapsedMs);
-    row.append(resultNative('strong',labels[interval.status]),' · ',time(interval.startUtc),' ',
+    row.append(resultNative('strong',statusLabels[interval.status]),' · ',time(interval.startUtc),' ',
      resultNative('span',{en:'to before',ko:'부터 다음 시각 직전까지:',ja:'から次の時刻の直前まで：'}),' ',time(interval.endExclusiveUtc));rows.append(row);
    }
    periods.append(rows);results.append(periods);
   }
   if(evidence.status==='partial'&&evidence.coverage){
    const coverage=node('div',null,'marker-lens');coverage.dataset.questionFactorCoverage='';
-   coverage.append(node('p','What can still be confirmed separately?'));
+   coverage.append(resultNative('p',{en:'What can still be confirmed separately?',
+    ko:'요인별로 확인된 범위',ja:'要素ごとに確認できた範囲'}));
    const rows=node('ul');
-   for(const [key,label] of [
-    ['focus',lifeQuestionFactorNames[focus.value]],
-    ['check',lifeQuestionFactorNames[check.value]],
-    ['together','Both in the same interval'],
-   ]){
+   const names={focus:focus.value,check:check.value};
+   const copy={
+    en:{together:'Both in the same interval',none:'No confirmed match',observed:t=>t+' confirmed',
+     unresolved:t=>t+' still unresolved',absent:t=>t+' without a match in the model'},
+    ko:{together:'같은 구간에서 두 요인 모두',none:'확인된 일치 없음',observed:t=>t+' 동안 해당',
+     unresolved:t=>t+' 동안 확인하지 못함',absent:t=>t+' 동안 확인했으나 해당 없음'},
+    ja:{together:'同じ区間に両方の要素が該当',none:'該当を確認できた時間なし',observed:t=>t+'で該当',
+     unresolved:t=>t+'は未確認',absent:t=>t+'は確認済み（該当なし）'},
+   };
+   for(const key of ['focus','check','together']){
     const row=evidence.coverage[key],li=node('li');
     li.dataset.questionCoverageLane=key;
     li.dataset.observedMs=String(row.observedMs);
     li.dataset.ruledOutMs=String(row.ruledOutMs);
     li.dataset.unresolvedMs=String(row.unresolvedMs);
-    li.append(node('strong',label+': '));
-    const parts=[row.observedMs?duration(row.observedMs)+' confirmed':'no confirmed match'];
-    if(row.unresolvedMs)parts.push(duration(row.unresolvedMs)+' still unresolved');
-    if(row.ruledOutMs)parts.push(duration(row.ruledOutMs)+' without a match in the model');
-    li.append(parts.join('; ')+'.');
+    li.append(dateWindowText('strong',l=>(key==='together'?copy[l].together:longConditionalSolarCopy[l].names[names[key]])+
+     (l==='ja'?'：':': ')));
+    li.append(dateWindowText('span',l=>{
+     const words=copy[l],parts=[row.observedMs?words.observed(duration(row.observedMs,l)):words.none];
+     if(row.unresolvedMs)parts.push(words.unresolved(duration(row.unresolvedMs,l)));
+     if(row.ruledOutMs)parts.push(words.absent(duration(row.ruledOutMs,l)));
+     return parts.join(l==='ja'?'、':'; ')+(l==='ja'?'。':'.');
+    }));
     rows.append(li);
    }
-   coverage.append(rows,node('p','These are separate views of the same time. Do not add the rows. A role that was not checked is not a negative result.'));
+   coverage.append(rows,resultNative('p',{
+    en:'These are separate views of the same time. Do not add the rows. An unchecked role is not a negative result.',
+    ko:'같은 구간을 요인별로 나눠 본 결과이므로 각 줄의 시간을 더하지 않습니다. 확인하지 못한 경우를 해당 없음으로 보지 않습니다.',
+    ja:'同じ区間を要素ごとに見た結果なので、各行の時間は合計しません。未確認の時間は「該当なし」には含めません。'}));
    results.append(coverage);
   }
  };

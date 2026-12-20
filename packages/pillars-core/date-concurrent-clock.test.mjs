@@ -29,3 +29,12 @@ test('elapsed solar duration keeps millisecond precision and does not label miss
  assert.equal(dateElapsedDuration(null,'ko'),null);
  assert.equal(dateElapsedDuration(-1,'en'),null);
 });
+
+
+test('Elapsed timing comparison can express total localized hours across calendar days',()=>{
+ const ms=159060000;
+ assert.equal(dateElapsedDuration(ms,'en'),'1 day 20 hr 11 min');
+ assert.equal(dateElapsedDuration(ms,'en',{includeDays:false}),'44 hr 11 min');
+ assert.equal(dateElapsedDuration(ms,'ko',{includeDays:false}),'44시간 11분');
+ assert.equal(dateElapsedDuration(ms,'ja',{includeDays:false}),'44時間11分');
+});

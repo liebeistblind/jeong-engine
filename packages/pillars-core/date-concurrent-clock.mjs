@@ -15,10 +15,10 @@ export function dateConcurrentClock(utc,zone,locale='en',{includeYear=false}={})
 
 
 /** Render actual checked duration. Do not use this formatter for unknown time. */
-export function dateElapsedDuration(ms,locale='en'){
+export function dateElapsedDuration(ms,locale='en',{includeDays=true}={}){
  if(!Number.isSafeInteger(ms)||ms<0)return null;
  const lang=['en','ko','ja'].includes(locale)?locale:'en';
- const units=[['day',86400000],['hour',3600000],['minute',60000],['second',1000]], parts=[];
+ const units=[...(includeDays?[['day',86400000]]:[]),['hour',3600000],['minute',60000],['second',1000]], parts=[];
  let remaining=ms;
  for(const [unit,size] of units){
   const value=unit==='second'?remaining/size:Math.floor(remaining/size);

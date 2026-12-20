@@ -869,6 +869,14 @@ try{
    const edge='2025-04-04T12:48:34.186Z';
    const recheck=async(locale)=>{
     assert.equal(await summary.innerText(),titles[locale]);
+    for(const [status,ms,expectation] of [
+     ['focus-only','74914186',{en:/Focus factor only: 20 hr 48 min/u,ko:/중점 요인만 확인: 20시간 48분/u,ja:/着目点のみ確認：20時間48分/u}],
+     ['together','159085814',{en:/Both factors observed: 44 hr 11 min/u,ko:/두 요인 모두 확인: 44시간 11분/u,ja:/両方の要素を確認：44時間11分/u}],
+    ]){
+     const row=pair.locator('[data-coexisting-question-state='+status+']');
+     assert.equal(await row.getAttribute('data-elapsed-ms'),ms);
+     assert.match(await row.innerText(),expectation[locale]);
+    }
     assert.equal(await intervals.getAttribute('data-question-factor-zone'),'Asia/Seoul');
     const boundary=intervals.locator('time[datetime="'+edge+'"]').first();
     assert.equal(await boundary.getAttribute('lang'),locale);
@@ -892,6 +900,29 @@ try{
    }
    await options.nth(1).selectOption('project-resources');
    assert.equal(await intervals.count(),0);
+   await form.locator('.timing-settings-open').click();
+   const timingSettings=form.locator('#timing-observation-settings');
+   await timingSettings.locator('[name=direction]').selectOption('skip');
+   await timingSettings.locator('.chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   await panel.locator('[name=comparisonDate]').fill('2025-04-06');
+   await panel.locator('[name=comparisonTime]').fill('18:00');
+   await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('creative-project');
+   if(!await role.evaluate(e=>e.open))await role.locator(':scope > summary').click();
+   if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
+   await options.nth(0).selectOption('tools-and-learning');await options.nth(1).selectOption('schedule-obligations');
+   const lanes=pair.locator('[data-question-coverage-lane]');
+   assert.deepEqual(await lanes.evaluateAll(rows=>rows.map(e=>[
+    e.dataset.questionCoverageLane,e.dataset.observedMs,e.dataset.unresolvedMs,e.dataset.ruledOutMs,
+   ])),[['focus','82800000','151200000','0'],['check','159085814','74914186','0'],['together','7885814','226114186','0']]);
+   const ground=lanes.filter({hasText:{
+    en:/Obligations that compete for time: 44 hr 11 min confirmed; 20 hr 48 min still unresolved/u,
+    ko:/같은 시간을 써야 하는 다른 일: 44시간 11분 동안 해당; 20시간 48분 동안 확인하지 못함/u,
+    ja:/時間が重なる義務：44時間11分で該当、20時間48分は未確認/u,
+   }[lang]});
+   assert.equal(await ground.count(),1);
   }finally{await ctx.close();}
  }
  console.log('Timing factor comparison shows only real continuous state changes with exact bounds in all three locales.');
