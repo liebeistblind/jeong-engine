@@ -2734,6 +2734,41 @@ try{
   }finally{await c.close();}
  }
  console.log('Relationship equal time and reduced exact pairs: all six locale/width checks');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/relationship.html?example=relationship-short-question-one-decade');await settled(p,lang);
+   await p.locator('#relationship-form button[type=submit]').click();
+   const panel=p.locator('#relationship-timing-context');
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   const f=panel.locator(':scope > form');
+   assert.equal(await f.locator('[name=observationDaeunA]').inputValue(),'');
+   assert.equal(await f.locator('[name=observationDaeunB]').inputValue(),'forward');
+   await f.locator('button[type=submit]').click();
+   const delta=panel.locator('[data-relationship-observation-delta]');
+   if(!await delta.evaluate(e=>e.open))await delta.locator(':scope > summary').click();
+   await delta.locator(':scope > form button[type=submit]').click();
+   const source=delta.locator('[data-relationship-context-one-decade=b] [data-context-one-decade-rule=half-combination][data-a-position=day][data-b-position=day]');
+   await source.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const split=source.locator('[data-context-one-decade-source-split]');
+   assert.deepEqual(await split.locator('[data-context-one-decade-confirmed-basis]').evaluateAll(es=>es.map(
+    e=>[e.dataset.contextOneDecadeConfirmedBasis,e.dataset.elapsedMs])),
+    [['calendar','0'],['a','0'],['b','86400000'],['a-b','0']]);
+   const actual=split.locator('[data-context-one-decade-confirmed-basis=b]');
+   assert.match(await actual.innerText(),{en:/B’s checked Daeun is needed/u,ko:/B의 확인된 대운이 필요/u,ja:/Bの確認済みの大運が必要/u}[lang]);
+   await source.locator(':scope > details > summary').click();
+   const spans=source.locator('[data-context-one-decade-span-basis=b]');
+   assert.equal(await spans.count(),2);
+   assert.deepEqual(await spans.locator('time').evaluateAll(times=>times.map(x=>x.dateTime)),[
+    '2027-11-03T03:00:00.000Z','2027-11-03T15:00:00.000Z','2027-11-03T15:00:00.000Z','2027-11-04T03:00:00.000Z',
+   ]);
+   assert.ok(await split.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship partial Daeun source dependence: all six locale/width checks');
+
 
 
 

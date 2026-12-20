@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.406.0
+
+- Relationships: in partially covered Daeun comparisons, distinguish overlap the calendar already confirms from overlap that needs one or both checked personal Daeun. Unchecked intervals remain separate.
+
 ## 0.405.0
 
 - Date Selection: show uninterrupted-match bounds when unchecked minutes may extend a single confirmed run. A fully checked ordinary comparison remains compact.

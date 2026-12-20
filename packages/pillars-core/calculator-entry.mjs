@@ -9071,6 +9071,11 @@ function contextDecadeSign(sign,axis,language){
   (language==='ko'?'자축인묘진사오미신유술해':'子丑寅卯辰巳午未申酉戌亥');
  return letters[list.split(' ').indexOf(sign)]??sign;
 }
+const partialContextSourceCopy={
+ en:{title:'What confirms the overlap?',calendar:'Calendar periods suffice',a:'A’s checked Daeun is needed',b:'B’s checked Daeun is needed','a-b':'Both checked Daeun are needed'},
+ ko:{title:'무엇으로 두 명식의 일치를 확인했나요?',calendar:'세운·월운·일운만으로 확인',a:'A의 확인된 대운이 필요',b:'B의 확인된 대운이 필요','a-b':'두 사람의 확인된 대운이 모두 필요'},
+ ja:{title:'一致を確認できた根拠は？',calendar:'年運・月運・日運だけで確認',a:'Aの確認済みの大運が必要',b:'Bの確認済みの大運が必要','a-b':'二人の確認済みの大運が必要'},
+};
 function renderPartialContextDecade(view,zone){
  const staggered=view?.scope==='question-with-staggered-personal-decades';
  if(!view?.blocks?.length||(!staggered&&view.scope!=='question-with-one-personal-decade'))return null;
@@ -9120,12 +9125,28 @@ function renderPartialContextDecade(view,zone){
    const li=write('li',(t,l)=>t[id]+(l==='ja'?'：':': ')+(relationshipScaleDuration(elapsed,l)||t.zero));
    li.dataset.contextOneDecadeState=id;li.dataset.elapsedMs=String(elapsed);list.append(li);
   }
+  const contributions=row.confirmedSources;
+  if(contributions&&(contributions.a||contributions.b||contributions['a-b'])){
+   const basis=node('section');basis.dataset.contextOneDecadeSourceSplit='';
+   basis.append(write('h5',(_,l)=>partialContextSourceCopy[l].title));
+   const breakdown=node('ul');
+   for(const [kind,elapsed] of Object.entries(contributions)){
+    const item=write('li',(t,l)=>partialContextSourceCopy[l][kind]+(l==='ja'?'：':': ')+(relationshipScaleDuration(elapsed,l)||t.zero));
+    item.dataset.contextOneDecadeConfirmedBasis=kind;item.dataset.elapsedMs=String(elapsed);
+    breakdown.append(item);
+   }
+   basis.append(breakdown);section.append(p,list,basis);
+  }else section.append(p,list);
   const interval=node('details');
   interval.append(write('summary',t=>t.show),write('p',t=>t.zone.replace('{zone}',zone),'marker-lens'));
   const spans=node('ol');
   for(const span of row.spans){
    const li=node('li');li.dataset.contextOneDecadeSpan=span.status;
    li.append(write('strong',t=>t[span.status]),' · ',stamp(span.startUtc),' – ',stamp(span.endExclusiveUtc));
+   if(contributions&&(contributions.a||contributions.b||contributions['a-b'])&&span.confirmedBasis){
+    li.dataset.contextOneDecadeSpanBasis=span.confirmedBasis;
+    li.append(write('p',(_,l)=>partialContextSourceCopy[l][span.confirmedBasis],'marker-lens'));
+   }
    for(const [side,entry] of Object.entries(span.byPerson)){
     li.append(write('p',(t,l)=>{
      const names=entry.sources.map(level=>t.levels[['daeun','seun','wolun','ilun'].indexOf(level)]);
@@ -9134,7 +9155,7 @@ function renderPartialContextDecade(view,zone){
    }
    spans.append(li);
   }
-  interval.append(spans);section.append(p,list,interval);root.append(section);
+  interval.append(spans);section.append(interval);root.append(section);
  }
  oneContextDecadeEditors.set(root,setLanguage);setLanguage(language);return root;
 }

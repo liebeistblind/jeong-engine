@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {partialRelationshipOverlap} from './relationship-one-decade.mjs';
 import {workedRelationshipExample} from './worked-calendar-examples.mjs';
 import {compareRelationshipTimingObservations as compare} from './relationship-analysis.mjs';
 
@@ -157,4 +158,31 @@ test('staggered contextual coverage cannot synthesize missing clock or wholly un
  assert.equal(run({...opts,second:{...opts.second,time:''}},x,y).questionShortStaggeredDecades,null);
  assert.equal(run({...opts,daeunDirections:{a:'reverse'}},x,y).questionShortStaggeredDecades,null);
  assert.equal(run({...opts,daeunDirections:{}},x,y).questionShortStaggeredDecades,null);
+});
+
+test('one known Daeun is the necessary confirming source only when the calendar cannot suffice',()=>{
+ const out=row(run({daeunDirections:{b:'forward'}}).questionShortOneDecadeElapsed);
+ assert.deepEqual(out.confirmedSources,{calendar:0,a:0,b:day,'a-b':0});
+ assert.ok(out.spans.every(x=>x.confirmedBasis==='b'));
+ const swap=row(run({daeunDirections:{a:'forward'}},b,a).questionShortOneDecadeElapsed);
+ assert.deepEqual(swap.confirmedSources,{calendar:0,a:day,b:0,'a-b':0});
+ assert.ok(swap.spans.every(x=>x.confirmedBasis==='a'));
+ const gap=row(run({daeunDirections:{b:'forward'},first:{date:'2027-11-20',time:'12:00',zone},
+  second:{date:'2027-11-21',time:'12:00',zone}}).questionShortOneDecadeElapsed);
+ assert.equal(gap.totals.confirmed,0);assert.ok(gap.spans.every(x=>x.confirmedBasis===undefined));
+});
+test('calendar, one-decade and two-decade contributions partition confirmed time once',()=>{
+ const hour=3600000, ms=i=>Date.UTC(2028,0,1,i), at=i=>new Date(ms(i)).toISOString();
+ const e=hit=>({status:hit?'same-sign-and-rule':'no-supported-match'});
+ const frame=(i,a,b)=>({startUtc:at(i),endExclusiveUtc:at(i+1),evidence:{
+  seun:{a:e(a),b:e(b)},wolun:{a:e(false),b:e(false)},ilun:{a:e(a),b:e(b)},
+ }});
+ const clock=[frame(0,true,true),frame(1,true,false),frame(2,false,true),frame(3,false,false),frame(4,false,true),frame(5,true,false)];
+ const span=(i,j,match)=>({from:ms(i),to:ms(j),match});
+ const aWindows=[span(0,4,true),span(4,5,false)];
+ const bWindows=[span(1,4,true)];
+ const out=partialRelationshipOverlap(clock,{a:aWindows,b:bWindows},at(0),at(6));
+ assert.deepEqual(out.totals,{confirmed:4*hour,ruledOut:hour,unresolved:hour});
+ assert.deepEqual(out.confirmedSources,{calendar:hour,a:hour,b:hour,'a-b':hour});
+ assert.deepEqual(out.spans.map(x=>x.confirmedBasis),['calendar','b','a','a-b',undefined,undefined]);
 });
