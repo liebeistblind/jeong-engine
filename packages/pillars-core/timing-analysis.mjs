@@ -667,7 +667,7 @@ function analyzePreparedTimingLayers(prepared,observation){
   {next:unavailable,entered:unavailable};
  const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
  const lifeQuestions=Object.keys(LIFE_QUESTIONS).map(id=>lifeQuestionAtObservation(layers,activeDaeun,id));
- const careerReading=integratedQuestionReading(reading,lifeQuestions.find(q=>q.id==='career-transition'),activeDaeun);
+ const careerReading=integratedQuestionReading(reading,lifeQuestions.find(q=>q.id==='career-transition'),activeDaeun,layers);
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
  },layers,byPosition,lifeQuestions,careerReading,

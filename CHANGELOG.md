@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.356.0
+
+- Link an observed work-role stem to exact hidden roots in the natal chart, including nonprincipal roots. Keep missing positions unconfirmed, and compare changes in the related branch rules even when the timing role stays the same.
+
 ## 0.355.0
 
 - Compare longer-term career support and daily cautions (and the reverse) on each verified elapsed interval. Keep unmatched, unconfirmed and confirmed overlaps separate and trace the roles and periods.

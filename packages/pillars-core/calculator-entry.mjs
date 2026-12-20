@@ -3890,6 +3890,21 @@ function renderCareerTimeline(timeline,zone){
  return block;
 }
 
+const careerRootCopy={
+ en:{hidden:'same stem in the natal hidden roster',root:'Exact natal root',unchecked:'Other root positions are unconfirmed.',
+  states:{'root-unconfirmed':'The natal root cannot be confirmed.', 'no-exact-root-in-checked-chart':'No exact natal root in the checked chart.'},
+  slots:{principal:'main',intermediate:'middle',carryover:'carryover'},against:'with the period branch',unmatched:'no checked branch relation',
+  delta:'The same timing role meets a different relationship at its natal root.'},
+ ko:{hidden:'원국 지장간에 같은 천간이 있음',root:'원국에서 확인한 통근',unchecked:'다른 자리의 통근 여부는 확인하지 못했습니다.',
+  states:{'root-unconfirmed':'원국에서 통근 여부를 확정할 수 없습니다.', 'no-exact-root-in-checked-chart':'확인한 원국에는 같은 천간으로 통근한 자리가 없습니다.'},
+  slots:{principal:'본기',intermediate:'중기',carryover:'여기'},against:'운의 지지',unmatched:'확인한 지지 관계 없음',
+  delta:'같은 십성이 이어져도 원국에서 통근한 자리와의 관계는 달라졌습니다.'},
+ ja:{hidden:'命式の蔵干に同じ天干がある',root:'命式で確認した通根',unchecked:'ほかの位置で通根するかは未確認です。',
+  states:{'root-unconfirmed':'命式で通根するかは未確認です。','no-exact-root-in-checked-chart':'確認した命式には、同じ天干による通根がありません。'},
+  slots:{principal:'本気',intermediate:'中気',carryover:'余気'},against:'運の地支',unmatched:'該当する地支の関係なし',
+  delta:'同じ通変星が続いていても、命式で通根する位置との関係は変わっています。'},
+};
+
 function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='UTC'){
  const section=node('section',null,'hidden-card');
  section.dataset.integratedCareerReading=reading.profile;
@@ -3939,7 +3954,33 @@ function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='
     const slot=longConditionalSolarCopy[l][row.slot==='visible'?'visible':'principal'];
     return longSolarStemLabel(row.stem,l)+(l==='ja'?'（':' (')+slot+(l==='ja'?'）':')');
    }));
-   if(row.level)line.append(' · ',text('span',c=>c.connections[kinds.indexOf(row.natalConnection)]));
+   if(row.level)line.append(' · ',text('span',(c,l)=>row.natalConnection==='hidden-natal-root'?careerRootCopy[l].hidden:c.connections[kinds.indexOf(row.natalConnection)]));
+   if(row.rootContext){
+    const root=row.rootContext,rootProof=node('ul');
+    rootProof.dataset.integratedCareerRoots=root.status;rootProof.dataset.monthRoot=root.month;
+    if(!root.sources.length)rootProof.append(text('li',(_,l)=>careerRootCopy[l].states[root.status]));
+    for(const origin of root.sources){
+     const proof=text('li',(_,l)=>{
+      const c=careerRootCopy[l];
+      const branchPosition={
+       en:{year:'Year branch',month:'Month branch',day:'Day branch',hour:'Hour branch'},
+       ko:{year:'년지',month:'월지',day:'일지',hour:'시지'},
+       ja:{year:'年支',month:'月支',day:'日支',hour:'時支'},
+      }[l][origin.position];
+      const rootName=branchPosition+' '+branchOverlapGlyph(origin.branch,l,true)+' ('+origin.roles.map(x=>c.slots[x]).join(l==='ja'?'、':', ')+')';
+      return c.root+': '+rootName+(origin.observed?' · '+c.against+' '+branchOverlapGlyph(origin.observed,l,true):'');
+     });
+     proof.dataset.careerRootPosition=origin.position;proof.dataset.hiddenRole=origin.roles.join(',');
+     for(const rule of origin.rules??[]){
+      const link=text('a',(c,l)=>relationshipOverviewRule(rule,l),'theory-link');link.href='natal-interactions.html#'+rule.id;
+      proof.append(' · ',link);
+     }
+     if(origin.rules&&!origin.rules.length)proof.append(' · ',text('span',(_,l)=>careerRootCopy[l].unmatched));
+     rootProof.append(proof);
+    }
+    if(root.sources.length&&root.unresolved.length)rootProof.append(text('li',(_,l)=>careerRootCopy[l].unchecked));
+    line.append(rootProof);
+   }
    if(row.branchContext?.rules?.length){
     line.append(' · ',text('span',(c,l)=>({en:'Separate branch evidence: ',ko:'별도로 확인한 지지 관계: ',ja:'別に確認した地支の関係：'})[l]));
     for(const [i,rule] of row.branchContext.rules.entries()){
@@ -3964,7 +4005,9 @@ function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='
     const state=factor[scope];
     if(['not-seen','unresolved'].includes(state.status)&&!(state.before.length||state.after.length))continue;
     const row=text('li',(c,l)=>names(factor.id,l)+' · '+c.focus[i+1]+(l==='ja'?'：':': ')+c.change[state.status]);
-    row.dataset.integratedCareerChange=scope;row.dataset.factor=factor.id;row.dataset.change=state.status;different.append(row);
+    row.dataset.integratedCareerChange=scope;row.dataset.factor=factor.id;row.dataset.change=state.status;
+    if(state.rootChanges?.some(x=>x.state==='rules-changed'))row.append(' · ',text('span',(_,l)=>careerRootCopy[l].delta));
+    different.append(row);
    }
    if(different.childElementCount)comparison.append(different);else comparison.append(text('p',c=>c.prompt['not-established']));
   }

@@ -1,3 +1,4 @@
+import {natalRoleRootRoster,readingNatalRootContext} from './reading-natal-root-context.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 
 export const INTEGRATED_READING_PROFILE='jeong-integrated-reading@1';
@@ -14,7 +15,7 @@ const branchSignature=context=>[context.position,context.natal,context.observed,
 function natalQuestionBasis(reading,lens){
  const table=reading.tenGods??reading.confirmedTenGods;
  const shape=reading.pillars??reading.candidateAgreement?.pillars;
- const coverage=[],roles=[];
+ const coverage=[],roles=[],rootRoster=natalRoleRootRoster(reading);
  for(const position of positions)for(const slot of slots){
   if(position==='day'&&slot==='visible')continue;
   const role=slot==='visible'?table?.byPillar?.[position]?.visible:table?.byPillar?.[position]?.principal?.role;
@@ -24,7 +25,7 @@ function natalQuestionBasis(reading,lens){
   const bucket=laneFor(lens,role.relation);
   if(bucket)roles.push({...source,roleId:role.id,stem:role.target.stem,lane:bucket[0],factor:bucket[1]});
  }
- return {dayStem:table?.anchor?.stem??null,questionAnchor:{position:lens.anchor,branch:shape?.[lens.anchor]?.branch??reading.candidateAgreement?.signs?.[lens.anchor]?.branch?.value??null},coverage,roles};
+ return {dayStem:table?.anchor?.stem??null,questionAnchor:{position:lens.anchor,branch:shape?.[lens.anchor]?.branch??reading.candidateAgreement?.signs?.[lens.anchor]?.branch?.value??null},coverage,roles,rootRoster};
 }
 
 function factorDefinitions(lens){
@@ -38,8 +39,10 @@ function groupedEvidence(defs,precedents,sources,coverage){
   const natal=precedents.filter(row=>row.lane===def.lane&&row.factor===def.id);
   const at=sources.filter(row=>row.lane===def.lane&&row.factor===def.id).map(row=>{
    const same=natal.filter(x=>x.roleId===row.roleId&&x.stem===row.stem);
-   return {...row,natalConnection:same.length?'exact-role-in-natal':natal.length?'same-theme-other-role':
-    complete?'not-in-checked-natal':'unconfirmed-natal-precedent',natalSources:same.length?same:natal};
+   const rooted=row.rootContext?.status==='root-confirmed';
+   const rootingUnknown=row.rootContext?.status==='root-unconfirmed';
+   return {...row,natalConnection:same.length?'exact-role-in-natal':rooted?'hidden-natal-root':natal.length?'same-theme-other-role':
+    complete&&!rootingUnknown?'not-in-checked-natal':'unconfirmed-natal-precedent',natalSources:same.length?same:natal};
   });
   return {...def,natal,background:at.filter(row=>row.level!=='ilun'),nearTerm:at.filter(row=>row.level==='ilun')};
  });
@@ -47,7 +50,7 @@ function groupedEvidence(defs,precedents,sources,coverage){
 
 /** Separate what the birth chart supports from how actual observed periods
  * echo it. An optional reference Daeun is never used as a reading source. */
-export function integratedQuestionReading(reading,observedQuestion,observedDecade){
+export function integratedQuestionReading(reading,observedQuestion,observedDecade,observedLayers={}){
  if(!Object.hasOwn(LIFE_QUESTIONS,observedQuestion?.id))throw RangeError('Choose a supported reading question.');
  const lens=LIFE_QUESTIONS[observedQuestion.id],natal=natalQuestionBasis(reading,lens),defs=factorDefinitions(lens);
  const coverage=[],sources=[];
@@ -64,8 +67,10 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
    const rules=row.anchor?.position===natal.questionAnchor.position&&row.anchor?.natal===natal.questionAnchor.branch?
     row.anchor.rules.filter(rule=>rule.lane==='coordination'||rule.lane==='adjustment'):null;
    const branchContext=rules?{position:row.anchor.position,natal:row.anchor.natal,observed:row.anchor.observed,rules}:null;
+   const period=level==='daeun'?observedDecade:observedLayers[level];
+   const rootContext=natal.rootRoster.profile?readingNatalRootContext(natal.rootRoster,part.stem,period):null;
    sources.push({level,slot:part.slot,pillar:row.pillar,lane,factor:part.factor,roleId:part.roleId,stem:part.stem,
-    ...(branchContext?{branchContext}:{})});
+    ...(branchContext?{branchContext}:{}),...(rootContext?{rootContext}:{})});
   }
  }
  const factors=groupedEvidence(defs,natal.roles,sources,natal.coverage);
@@ -80,15 +85,18 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
   nearTerm:summarize('nearTerm',coverage[3].status==='checked')};
  const threads=factors.map(({id,lane,natal,background,nearTerm})=>{
   const exactNatalEcho=background.some(source=>source.natalConnection==='exact-role-in-natal');
+  const hiddenNatalEcho=background.some(source=>source.natalConnection==='hidden-natal-root');
+  const confirmedMonthRoot=background.some(source=>['month-principal','month-nonprincipal'].includes(source.rootContext?.month));
   const longer=background.length>0,immediate=nearTerm.length>0;
   const reach=longer&&immediate?'background-and-day':longer?'background':
    immediate?(interpretation.background.complete?'observed-only-today':'day-with-background-unconfirmed'):
    natal.length?(interpretation.background.complete&&interpretation.nearTerm.complete?'natal-with-no-timed-support':'natal-with-timing-unconfirmed'):
    interpretation.background.complete&&interpretation.nearTerm.complete?'not-seen':'timing-unresolved';
-  return {id,lane,reach,natalBasis:exactNatalEcho?'exact-role-echo':longer&&natal.length?'natal-theme':
+  return {id,lane,reach,natalBasis:exactNatalEcho?'exact-role-echo':hiddenNatalEcho?'hidden-root-echo':longer&&natal.length?'natal-theme':
    longer?(interpretation.natal.complete?'no-checked-natal-basis':'natal-basis-unconfirmed'):
    natal.length?'natal-only-in-checked-evidence':null,
-   longerLevels:levels.slice(0,3).filter(level=>background.some(source=>source.level===level))};
+   longerLevels:levels.slice(0,3).filter(level=>background.some(source=>source.level===level)),
+   ...(confirmedMonthRoot?{confirmedMonthRoot:true}:{})};
  });
  const concurrentCaution=level=>{
   const reported=sources.filter(source=>source.level===level);
@@ -106,7 +114,8 @@ export function compareIntegratedQuestionReadings(first,second){
  const sameBaseline=first.natal.dayStem===second.natal.dayStem&&first.natal.questionAnchor.position===second.natal.questionAnchor.position&&
   first.natal.questionAnchor.branch===second.natal.questionAnchor.branch&&
   JSON.stringify(first.natal.coverage.map(c=>[cellKey(c),c.status]))===JSON.stringify(second.natal.coverage.map(c=>[cellKey(c),c.status]))&&
-  JSON.stringify(first.natal.roles)===JSON.stringify(second.natal.roles);
+  JSON.stringify(first.natal.roles)===JSON.stringify(second.natal.roles)&&
+  JSON.stringify(first.natal.rootRoster)===JSON.stringify(second.natal.rootRoster);
  if(!sameBaseline)return {status:'natal-basis-changed',factors:[]};
  const delta=(before,after,scope)=>{
   const firstComplete=first.interpretation[scope].complete,secondComplete=second.interpretation[scope].complete;
@@ -117,10 +126,23 @@ export function compareIntegratedQuestionReadings(first,second){
    return {level:row.level,slot:row.slot,status:!from||!to?'withheld':
     branchSignature(from)===branchSignature(to)?'retained':'changed'};
   }):[];
+  const rootChanges=[...a].flatMap(([key,earlier])=>{
+   const later=b.get(key);
+   if(!later?.rootContext||!earlier.rootContext)return [];
+   return earlier.rootContext.sources.flatMap(root=>{
+    const next=later.rootContext.sources.find(x=>x.position===root.position&&x.branch===root.branch);
+    if(!next)return [];
+    const ruleIds=side=>(side.rules??[]).map(x=>x.id).sort().join('/');
+    const state=!root.rules||!next.rules?'withheld':
+     ruleIds(root)!==ruleIds(next)?'rules-changed':root.observed!==next.observed?'sign-changed':'retained';
+    return [{level:earlier.level,slot:earlier.slot,stem:earlier.stem,position:root.position,branch:root.branch,state,
+     before:{observed:root.observed??null,rules:root.rules??null},after:{observed:next.observed??null,rules:next.rules??null}}];
+   });
+  });
   return {status:a.size&&b.size?(same?'retained-source':'changed-sources'):
    a.size?(secondComplete?'no-longer-seen':'after-unconfirmed'):
    b.size?(firstComplete?'newly-seen':'before-unconfirmed'):(firstComplete&&secondComplete?'not-seen':'unresolved'),
-   before,after,anchorChanges};
+   before,after,anchorChanges,rootChanges};
  };
  return {status:'comparable',id:first.id,factors:first.factors.map(a=>{
   const b=second.factors.find(row=>row.id===a.id&&row.lane===a.lane);

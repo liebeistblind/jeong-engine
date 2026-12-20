@@ -1210,6 +1210,10 @@ try{
    const caution=details.locator('[data-integrated-career-factor=new-requirements] [data-integrated-career-source=wolun]');
    await caution.waitFor();
    assert.match(await caution.locator('a').first().getAttribute('href'),/^ten-gods\.html#/u);
+   const root=caution.locator('[data-career-root-position=hour][data-hidden-role=intermediate]');
+   assert.equal(await root.count(),1);
+   const rootWords={en:/Hour branch Sa.*middle/u,ko:/시지 사.*중기/u,ja:/時支 巳.*中気/u};
+   assert.match(await root.innerText(),rootWords[lang]);
    const movement=r.locator('[data-integrated-career-comparison]');await movement.locator(':scope > summary').click();
    const changed=movement.locator('[data-integrated-career-change=background][data-factor=new-requirements]');
    assert.match(await changed.getAttribute('data-change'),/^(?:changed-sources|newly-seen)$/u);
@@ -1231,6 +1235,7 @@ try{
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await changed.textContent(),{en:/period or role|later checked/u,ko:/운이나 십성이 달라짐|새로 확인됨/u,ja:/運や通変星が変化|新たに確認/u}[next]);
    assert.match(await timeline.locator('h6').first().innerText(),lab[next]);
+   assert.match(await root.innerText(),rootWords[next]);
    assert.equal(await time.getAttribute('lang'),next);
    assert.ok(await r.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await ctx.close();}
