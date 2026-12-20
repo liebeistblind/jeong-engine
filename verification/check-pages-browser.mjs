@@ -1867,6 +1867,45 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/date-review-guide.html#exact-time-and-window-share');await settled(p,lang);
+   await p.locator('#exact-time-and-window-share a').click();await settled(p,lang);
+   await p.locator('#worked-date-example').waitFor();
+   await p.locator('#chart-form button[type=submit]').click();
+   const form=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   const cases=[
+    {time:'02:15',end:'03:15',issue:'clock-gap',text:{en:/start time did not occur/u,ko:/시작 시각이 없었습니다/u,ja:/開始時刻が存在しません/u}},
+    {time:'01:30',end:'02:15',issue:'end-clock-gap',text:{en:/finish time did not occur/u,ko:/종료 시각이 없었습니다/u,ja:/終了時刻が存在しません/u}},
+   ];
+   for(const entry of cases){
+    await form.locator('[name=time]').fill(entry.time);
+    await form.locator('.date-review-settings-open').click();
+    const dialog=form.locator('#date-review-settings'),times=dialog.locator('#date-time-options');
+    if(!await times.evaluate(e=>e.open))await times.locator(':scope > summary').click();
+    await dialog.locator('[name=windowEnd]').fill(entry.end);
+    await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});
+    await form.locator('button[type=submit]').click();
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption('2024-03-09');
+    await pair.locator('[name=pairDateSecond]').selectOption('2024-03-10');
+    await pair.locator('button[type=submit]').click();
+    const panel=pair.locator('[data-paired-occupied-days]');
+    await panel.locator(':scope > summary').click();
+    const missing=panel.locator('[data-paired-occupied-unchecked-side=second]');
+    assert.equal(await missing.getAttribute('data-reason'),entry.issue);
+    assert.match(await missing.innerText(),entry.text[lang]);
+    assert.ok(await panel.locator('[data-paired-occupied-sequence=first]').isVisible());
+    assert.equal(await panel.locator('[data-paired-occupied-elapsed=second][data-elapsed-ms]').count(),0);
+    assert.ok(await panel.locator('[data-paired-occupied-status=second-window-unchecked]').count());
+   }
+  }finally{await c.close();}
+ }
+ console.log('Date Selection differentiates missing start and finish without inventing elapsed time across all locales.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();await p.goto(base+'/date-review-guide.html#equal-length-hour-window-shares');await settled(p,lang);
    const guide=p.locator('#equal-length-hour-window-shares');
    assert.match(await guide.innerText(),{en:/one matched tie and eleven/u,ko:/후보 11개에서는 두 날짜 모두 성립하지 않습니다/u,ja:/ほかの11候補では、どちらの時間枠でも成立しません/u}[lang]);

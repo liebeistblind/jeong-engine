@@ -33,3 +33,40 @@ test('An unresolved window does not become absence and absence of a window leave
  assert.equal(noBirth.status,'schedule-only');
  assert.equal(noBirth.occupiedDays,undefined);
 });
+
+test('window comparison keeps a skipped start separate from a skipped finish and never records zero time for either',()=>{
+ const common={start:'2024-03-09',end:'2024-03-10',zone:'America/New_York'};
+ for(const {time,windowEnd,status,clockIssue} of [
+  {time:'02:15',windowEnd:'03:15',status:'start-clock-unresolved',clockIssue:'clock-gap'},
+  {time:'01:30',windowEnd:'02:15',status:'clock-unresolved',clockIssue:'end-clock-gap'},
+ ]){
+  const review=reviewCandidateDates(birth,{...common,time,windowEnd});
+  const compare=(a,b)=>compareReviewedDateEvidence(review,a,b).occupiedDays;
+  const view=compare(common.start,common.end);
+  assert.deepEqual(view.second,{status,clockIssue,sequence:[]});
+  assert.ok(view.elapsed.first.elapsedMs>0);
+  assert.equal(view.elapsed.second,null);
+  assert.ok(view.observed.every(row=>row.status==='second-window-unchecked'));
+  const reverse=compare(common.end,common.start);
+  assert.deepEqual(reverse.first,view.second);
+  assert.ok(reverse.observed.every(row=>row.status==='first-window-unchecked'));
+ }
+});
+
+test('a repeated start or finish requires selecting the occurrence for that boundary only',()=>{
+ const common={start:'2024-11-02',end:'2024-11-03',zone:'America/New_York'};
+ for(const [time,windowEnd,clockIssue,choice] of [
+  ['01:15','02:15','clock-ambiguous','fold'],
+  ['00:15','01:15','end-clock-ambiguous','endFold'],
+ ]){
+  const options={...common,time,windowEnd};
+  assert.equal(pair(options).occupiedDays.second.clockIssue,clockIssue);
+  assert.equal(pair(options).occupiedDays.elapsed.second,null);
+  const early=pair({...options,[choice]:'earlier'}).occupiedDays;
+  const late=pair({...options,[choice]:'later'}).occupiedDays;
+  assert.equal(early.second.status,'checked');
+  assert.equal(late.second.status,'checked');
+  assert.equal(Math.abs(early.elapsed.second.elapsedMs-late.elapsed.second.elapsedMs),3600000);
+  assert.equal(early.elapsed.first.elapsedMs,late.elapsed.first.elapsedMs);
+ }
+});

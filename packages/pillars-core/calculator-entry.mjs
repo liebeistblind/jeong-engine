@@ -11404,12 +11404,23 @@ function showPairedOccupiedDays(view,zone){
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',
   hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
  for(const [side,label] of [['first','First window'],['second','Second window']]){
-  const {status,sequence}=view[side];
+  const {status,sequence,clockIssue}=view[side];
   details.append(dateResultText('h5',label,side==='first'?'첫 번째 시간대':'두 번째 시간대',side==='first'?'一つ目の時間帯':'二つ目の時間帯'));
   if(status!=='checked'){
-   const reason={'not-checked':'No completed start and finish were checked.',
-    'clock-unresolved':'The finish clock is unresolved.','outside-plan':'No evidence for the excluded date.'}[status];
-   details.append(node('p',reason,'marker-lens'));continue;
+   const reasons={
+    'clock-gap':['The entered start time did not occur in this time zone. Choose another start time.','이 시간대에는 입력한 시작 시각이 없었습니다. 다른 시작 시각을 선택하세요.','このタイムゾーンでは入力した開始時刻が存在しません。別の開始時刻を選んでください。'],
+    'clock-ambiguous':['The start time occurred twice. Choose the first or second occurrence.','시작 시각이 두 번 있었습니다. 앞선 시각과 나중 시각 중 하나를 선택하세요.','開始時刻が二度ありました。早い方か遅い方を選んでください。'],
+    'end-clock-gap':['The entered finish time did not occur in this time zone. Choose another finish time.','이 시간대에는 입력한 종료 시각이 없었습니다. 다른 종료 시각을 선택하세요.','このタイムゾーンでは入力した終了時刻が存在しません。別の終了時刻を選んでください。'],
+    'end-clock-ambiguous':['The finish time occurred twice. Choose the first or second occurrence.','종료 시각이 두 번 있었습니다. 앞선 시각과 나중 시각 중 하나를 선택하세요.','終了時刻が二度ありました。早い方か遅い方を選んでください。'],
+    'clock-order':['The finish is not after the start. Check the times and dates for this window.','종료가 시작보다 늦지 않습니다. 이 구간의 날짜와 시각을 확인하세요.','終了が開始より後になっていません。この区間の日付と時刻を確認してください。'],
+    'end-date-range':['The finish date is outside the range this calendar can check.','종료 날짜가 이 달력의 계산 범위를 벗어납니다.','終了日がこの暦で確認できる範囲外です。'],
+    'outside-plan':['This date was excluded from the schedule.','선택한 일정에서 제외된 날짜입니다.','選んだ日程から除外された日です。'],
+    'not-checked':['No complete window was checked.','시작과 종료를 모두 확인한 구간이 없습니다.','開始と終了の両方を確認できた区間がありません。'],
+   };
+   const reason=reasons[clockIssue]??reasons[status]??reasons['not-checked'];
+   const note=dateResultText('p',...reason,'marker-lens');
+   note.dataset.pairedOccupiedUncheckedSide=side;note.dataset.reason=clockIssue??status;
+   details.append(note);continue;
   }
   const visits=node('ol');visits.dataset.pairedOccupiedSequence=side;
   for(const row of sequence){

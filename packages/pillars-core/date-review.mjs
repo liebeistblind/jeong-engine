@@ -365,8 +365,14 @@ function compareOccupiedDays(first,second){
  if(!first.window&&!second.window)return null;
  function collect(row){
   const snapshot=row.window?.occupiedContext;
-  if(!snapshot)return {status:row.status==='excluded'?'outside-plan':
-   row.window?.clockIssue?'clock-unresolved':'not-checked',sequence:[]};
+  if(!snapshot){
+   if(row.status==='excluded')return {status:'outside-plan',sequence:[]};
+   if(['clock-gap','clock-ambiguous'].includes(row.reason))
+    return {status:'start-clock-unresolved',clockIssue:row.reason,sequence:[]};
+   const issue=row.window?.clockIssue;
+   if(issue)return {status:'clock-unresolved',clockIssue:issue,sequence:[]};
+   return {status:'not-checked',sequence:[]};
+  }
   const observations=[{where:'start',sample:snapshot.start},...snapshot.cutovers
    .filter(cut=>cut.levels.includes('ilun')).map(cut=>({where:'boundary',sample:cut.after})),
    {where:'last-occupied',sample:snapshot.lastOccupied}];

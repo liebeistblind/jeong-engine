@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.385.0
+
+- Date Selection now says whether an unverified booking window needs a corrected start, a corrected finish, or a choice between repeated clock times. The other window stays visible, and an unverified duration is never shown as zero.
+
 ## 0.384.0
 
 - In Naming, distinguish a pronunciation with all its declared phases found in a possible natal chart, including hidden stems, from one with a phase not found there. Show this even when neither pronunciation has all its phases visible; keep both on the same chart and do not rank them.
