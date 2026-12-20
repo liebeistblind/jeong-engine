@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.367.0
+
+- Show when an exact Ten God recurs in both the longer periods and the day, and distinguish it from the same question theme carried by different roles. Preserve incomplete period coverage and any confirmed natal root.
+
 ## 0.366.0
 
 - Compare exactly when each feasible relationship chart pair contributes. Keep adjacent intervals separate if equal counts come from different chart pairs; distinguish a unanimous category from unanimous positions and signs.

@@ -3865,6 +3865,56 @@ const integratedTimelineCoverage={
  ja:{title:'確認しきれなかった運の時間帯',time:(scope,duration)=>scope+'：'+duration,
   note:'ほかの運で二つの根拠が確認できれば両方を表示します。未確認の運を「該当なし」には数えません。'},
 };
+function renderReadingRoleRecurrence(value,zone){
+ const rows=value?.factors.filter(r=>r.totals.exact||r.totals['different-roles']||r.totals['different-with-unchecked']);
+ if(!rows?.length)return null;
+ const copy={
+  en:{title:'Does the same Ten God recur in the daily reading?',note:'A theme can recur without the Ten God being the same. The longer periods and daily period are checked separately.',
+   labels:{exact:'Same Ten God in the longer period and the day','different-roles':'Same theme, different Ten Gods','different-with-unchecked':'Different Ten Gods are visible; some periods are unchecked'},
+   to:' until ',end:' (end time excluded)',root:'Exact hidden-stem root in the birth chart',both:'Longer periods',day:'Daily period'},
+  ko:{title:'긴 흐름과 일운에서 같은 십성이 나타나는 때',note:'같은 주제가 이어져도 근거가 되는 십성은 다를 수 있습니다. 긴 흐름과 일운의 근거를 따로 비교합니다.',
+   labels:{exact:'긴 흐름과 일운에 같은 십성','different-roles':'같은 주제, 다른 십성','different-with-unchecked':'다른 십성이 보이지만 일부 운은 미확인'},
+   to:'부터 ',end:' 직전까지',root:'원국 지장간에 같은 천간으로 통근',both:'긴 흐름',day:'일운'},
+  ja:{title:'長い流れと日運に同じ通変星が現れるとき',note:'同じテーマが続いても、根拠となる通変星は異なることがあります。長い流れと日運を分けて比べます。',
+   labels:{exact:'長い流れと日運に同じ通変星','different-roles':'テーマは同じでも通変星は異なる','different-with-unchecked':'異なる通変星が見えるものの、一部の運は未確認'},
+   to:'から',end:'の直前まで',root:'命式の蔵干に同じ天干で通根',both:'長い流れ',day:'日運'},
+ };
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy[l],l),cls);
+ const details=node('details',null,'tg-trace');details.dataset.readingRoleRecurrence='';
+ details.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ for(const info of rows){
+  const group=node('section');group.dataset.roleRecurrenceFactor=info.factor;
+  group.append(t('h6',(_,l)=>longConditionalSolarCopy[l].names[info.factor]??lifeQuestionFactorNames[info.factor]??info.factor));
+  const matches=node('ul');
+  for(const {status,startUtc,endExclusiveUtc,elapsedMs,shared,alternate} of info.intervals){
+   if(!(shared.length||alternate.length))continue;
+   const row=node('li');row.dataset.roleRecurrenceInterval=status;row.dataset.elapsedMs=String(elapsedMs);
+   const text=node('p');
+   text.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),
+    t('span',c=>c.end),t('span',c=>' · '+c.labels[status]));
+   row.append(text);
+   const traces=node('ul');
+   const scales=(origins,l)=>[...new Set(origins.map(o=>nativeTimingLevel[l][o.level]))].join(l==='ja'?'、':', ');
+   for(const item of shared){
+    const line=node('li');line.dataset.roleRecurrenceExact=item.roleId;
+    line.append(relationshipObservationRoleLink(item.roleId),t('span',(c,l)=>' · '+scales(item.background,l)+' / '+scales(item.daily,l)));
+    if(item.roots.length)line.append(t('span',c=>' · '+c.root));
+    traces.append(line);
+   }
+   for(const item of alternate){
+    const line=node('li');line.dataset.roleRecurrenceAlternate=item.background.roleId+'/'+item.daily.roleId;
+    line.append(t('span',c=>c.both+': '),relationshipObservationRoleLink(item.background.roleId),
+     t('span',(_,l)=>' ('+scales(item.background.origins,l)+') · '),t('span',c=>c.day+': '),
+     relationshipObservationRoleLink(item.daily.roleId));
+    traces.append(line);
+   }
+   row.append(traces);matches.append(row);
+  }
+  group.append(matches);details.append(group);
+ }
+ return details;
+}
+
 function renderCareerTimeline(timeline,zone){
  if(!timeline)return null;
  const block=node('section',null,'hidden-card');block.dataset.careerTimeline=timeline.status;block.dataset.questionTimeline=timeline.id;
@@ -3887,6 +3937,7 @@ function renderCareerTimeline(timeline,zone){
   }
   coverage.append(summary);block.append(coverage);
  }
+ const recurrence=renderReadingRoleRecurrence(timeline.roleRecurrence,zone);if(recurrence)block.append(recurrence);
  for(const [i,direction] of timeline.directions.entries()){
   const frame=node('section');frame.dataset.careerTimelineDirection=direction.id;
   frame.append(text('h6',c=>c.leads[i]));

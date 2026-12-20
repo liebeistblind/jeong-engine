@@ -1,3 +1,4 @@
+import {readingRoleRecurrence} from './reading-role-recurrence.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 
 export const CAREER_READING_TIMELINE_PROFILE='jeong-career-timeline@1';
@@ -68,5 +69,6 @@ export function integratedQuestionTimeline(report,reading){
  }
  const natal=reading.natal.roles;
  return {...base,status:'checked-evidence',startUtc:report.spans[0].startUtc,endExclusiveUtc:previous,elapsedMs,
-  uncheckedDurationMs,directions:moments.map(spec=>decisionFor(report.spans,natal,spec))};
+  uncheckedDurationMs,directions:moments.map(spec=>decisionFor(report.spans,natal,spec)),
+  roleRecurrence:readingRoleRecurrence(report.spans,LIFE_QUESTIONS[report.id],reading.natal.rootRoster)};
 }
