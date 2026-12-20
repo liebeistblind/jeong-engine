@@ -25,6 +25,28 @@ function questionRoleHandoffs(spans){
  return changes;
 }
 
+// A role continues only when the same natal stem and the same supplying
+// stem were verified on both sides. An overlapping slot is not a handoff.
+function questionSourceHandoffs(spans){
+ const identity=e=>JSON.stringify([e.lane,e.id,e.role.id,e.role.dayStem,e.role.stem]);
+ const position=o=>o.level+':'+o.slot;
+ const changes=[];
+ for(let i=1;i<spans.length;i++){
+  const left=spans[i-1],right=spans[i];
+  if(left.endExclusiveUtc!==right.startUtc)continue;
+  const later=new Map(right.evidence.map(e=>[identity(e),e]));
+  for(const evidence of left.evidence){
+   const after=later.get(identity(evidence));
+   if(!after?.origins.length||!evidence.origins.length)continue;
+   const retained=new Set(after.origins.map(position));
+   if(evidence.origins.some(o=>retained.has(position(o))))continue;
+   changes.push({utc:right.startUtc,factorId:evidence.id,lane:evidence.lane,role:evidence.role,
+    before:evidence.origins,after:after.origins,partial:Boolean(left.unknown.length||right.unknown.length)});
+  }
+ }
+ return changes;
+}
+
 /** Only inspect already verified, elapsed segments. Evidence has a union
  * of elapsed milliseconds, not one duration for every matching horizon. */
 export function occupiedLifeQuestionEvidence(path,id){
@@ -76,7 +98,7 @@ export function occupiedLifeQuestionEvidence(path,id){
  });
  if(previous!==path.endUtc)throw RangeError('Verified elapsed timing spans must end at the observation.');
  const status=spans.some(row=>row.unknown.length)?'partial':'checked';
- return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,roleHandoffs:questionRoleHandoffs(spans),
+ return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,roleHandoffs:questionRoleHandoffs(spans),sourceHandoffs:questionSourceHandoffs(spans),
   factors:[...factors.values()].map(row=>({...row,origins:[...row.origins]}))};
 }
 

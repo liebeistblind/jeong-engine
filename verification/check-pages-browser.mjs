@@ -3948,6 +3948,41 @@ try{
   }finally{await c.close();}
  }
  console.log('Timing continuing factor with a Ten God handoff: all six locale/width checks');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   const apply=p.locator('#chart-form button[type=submit]');if(await apply.isVisible())await apply.click();
+   const f=p.locator('#layered-timing-form');
+   await f.locator('[name=date]').fill('2027-02-03');await f.locator('[name=time]').fill('21:00');
+   await f.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2027-02-05');await compare.locator('[name=comparisonTime]').fill('02:00');
+   await compare.locator('form button[type=submit]').click();
+   const progress=compare.locator('[data-life-question-progression]');
+   await progress.locator('select').first().selectOption('career-transition');
+   const occupied=progress.locator('[data-occupied-question-evidence="career-transition"]');
+   await occupied.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const h=occupied.locator('[data-question-source-handoffs]');
+   await h.locator(':scope > summary').click();
+   const moved=h.locator('[data-question-source-handoff=resources-for-transition][data-origin-before="wolun:principal"][data-origin-after="seun:principal"]');
+   assert.equal(await moved.count(),1);
+   assert.equal(await moved.locator('time').getAttribute('datetime'),'2027-02-04T01:46:24.431Z');
+   assert.equal(await moved.locator('a').getAttribute('href'),'ten-gods.html#direct-wealth');
+   assert.match(await h.locator(':scope > summary').innerText(),{en:/Same stem and Ten God, new source/u,ko:/십성은 그대로.*자리는 바뀜/u,ja:/通変星は同じまま.*位置が変わる/u}[lang]);
+   assert.match(await moved.innerText(),{en:/Wolun.*Seun.*could not be checked/iu,ko:/월운.*세운.*확인하지 못한 자리/u,ja:/月運.*年運.*確認できなかった位置/u}[lang]);
+   assert.equal(await moved.getAttribute('data-partial'),'true');
+   assert.ok(await h.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Timing source handoff with an unchanged stem and Ten God: all six locale/width checks');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

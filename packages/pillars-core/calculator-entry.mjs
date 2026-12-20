@@ -3574,6 +3574,7 @@ function renderOccupiedQuestionEvidence(report,zone){
  }
  details.append(list);
  const handoffs=renderQuestionRoleHandoffs(report,zone);if(handoffs)details.append(handoffs);
+ const sources=renderQuestionSourceHandoffs(report,zone);if(sources)details.append(sources);
  const paired=renderQuestionFactorCoexistence(report,zone);
  if(paired)details.append(paired);
  const branchOverlap=renderQuestionBranchOverlap(report);
@@ -3604,6 +3605,32 @@ function renderQuestionRoleHandoffs(report,zone){
   item.append(role(before),' → ',role(after));rows.append(item);
  }
  detail.append(rows);return detail;
+}
+
+function renderQuestionSourceHandoffs(report,zone){
+ if(!zone||!report.sourceHandoffs?.length)return null;
+ const words={
+  en:{title:'Same stem and Ten God, new source',note:'The evidence continues, but none of the verified positions carries it on both sides of the change.',partial:'Some positions could not be checked.'},
+  ko:{title:'천간과 십성은 그대로, 근거가 된 자리는 바뀜',note:'같은 천간과 십성이 이어지지만, 전후에 공통으로 확인된 자리는 없습니다.',partial:'확인하지 못한 자리도 있습니다.'},
+  ja:{title:'干と通変星は同じまま、根拠の位置が変わるとき',note:'同じ干と通変星が続きますが、前後で共通して確認できた位置はありません。',partial:'確認できなかった位置もあります。'},
+ };
+ const detail=node('details',null,'tg-trace');detail.dataset.questionSourceHandoffs='';
+ detail.append(dateWindowText('summary',l=>words[l].title),dateWindowText('p',l=>words[l].note,'marker-lens'));
+ const list=node('ul');
+ const originKey=({level,slot})=>level+':'+slot;
+ const originText=(items,l)=>items.map(({level,slot})=>nativeTimingLevel[l][level]+(l==='ja'?'の':' ')+resultRoleSlot(slot,l)).join(l==='ja'?'、':'; ');
+ for(const {utc,factorId,role,before,after,partial} of report.sourceHandoffs){
+  const item=node('li');item.dataset.questionSourceHandoff=factorId;
+  item.dataset.originBefore=before.map(originKey).join(',');item.dataset.originAfter=after.map(originKey).join(',');
+  item.dataset.partial=String(partial);
+  const link=dateWindowText('a',l=>resultRole(role.label,l)+' ('+resultSign(role.stem,'stem',l)+')','theory-link');
+  link.href='ten-gods.html#'+role.id;
+  item.append(timingSolarBoundaryTime(utc,zone),dateWindowText('span',l=>' · '+longConditionalSolarCopy[l].names[factorId]+' · '),link,
+   dateWindowText('span',l=>' · '+originText(before,l)+' → '+originText(after,l)));
+  if(partial)item.append(dateWindowText('span',l=>' · '+words[l].partial));
+  list.append(item);
+ }
+ detail.append(list);return detail;
 }
 
 const conditionalOriginAgreementCopy={
@@ -3846,6 +3873,7 @@ function renderLongConditionalQuestionEvidence(view,id,zone){
    }
    group.append(values.childElementCount?values:node('p',copy.none,'marker-lens'));
    const handoffs=renderQuestionRoleHandoffs(report,zone);if(handoffs)group.append(handoffs);
+   const sources=renderQuestionSourceHandoffs(report,zone);if(sources)group.append(sources);
    const branchOverlap=renderQuestionBranchOverlap({...report,scope:'solar-only'});
    if(branchOverlap){group.append(branchOverlap);restoreBranchOverlap(branchOverlap,oldBranches.get(option.dayStem));}
    details.append(group);

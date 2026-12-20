@@ -66,3 +66,29 @@ test('the same continuity logic treats an annual solar cutover as a boundary, no
   ['2027-02-04T01:46:24.431Z','visible','direct-wealth','indirect-wealth']);
  assert.ok(out.roleHandoffs.some(x=>x.level==='ilun'&&x.utc==='2027-02-04T15:00:00.000Z'));
 });
+
+test('a verified stem-and-role pair continues as its occupied source moves across Ipchun',()=>{
+ const a={date:'2027-02-03',time:'21:00',zone},b={date:'2027-02-05',time:'02:00',zone};
+ const v=compare(birth,a,b,{direction:'reverse'});
+ const boundary='2027-02-04T01:46:24.431Z';
+ const select=r=>r.sourceHandoffs.filter(x=>x.factorId==='resources-for-transition');
+ const find=v=>v.occupiedLifeQuestions.find(x=>x.id==='career-transition');
+ const [moved]=select(find(v));
+ assert.equal(select(find(v)).length,1,'Losing Ilun support at midnight leaves Wolun in place');
+ assert.deepEqual([moved.utc,moved.role.dayStem,moved.role.stem,moved.role.id,moved.before,moved.after,moved.partial],
+  [boundary,'Gap','Gi','direct-wealth',[{level:'wolun',slot:'principal'}],[{level:'seun',slot:'principal'}],false]);
+ assert.deepEqual(select(find(compare(birth,a,b,{}))),[{...moved,partial:true}]);
+ const unavailable=structuredClone(v.jointPersonalPath);
+ unavailable.spans.find(x=>x.startUtc===boundary).roles.seun.principal=null;
+ assert.deepEqual(select(recheck(unavailable,'career-transition')),[],'An unchecked recipient slot cannot supply the role');
+});
+
+test('different natal Day Stems cannot be joined by the same stem across a change',()=>{
+ const a={date:'2027-02-03',time:'21:00',zone},b={date:'2027-02-05',time:'02:00',zone};
+ const path=structuredClone(compare(birth,a,b,{direction:'reverse'}).jointPersonalPath);
+ const boundary='2027-02-04T01:46:24.431Z';
+ const next=path.spans.find(x=>x.startUtc===boundary);
+ next.roles.seun={dayStem:'Eul',principal:{stem:'Gi',id:'indirect-wealth',label:'Indirect Wealth'}};
+ const report=recheck(path,'career-transition');
+ assert.ok(!report.sourceHandoffs.some(x=>x.utc===boundary&&x.factorId==='resources-for-transition'));
+});
