@@ -61,6 +61,11 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
  ['timing-personal-march-18',pairedPersonalTiming('1994-03-18','10:10','midnight')],
  ['timing-personal-march-19',pairedPersonalTiming('1994-03-19','10:10','midnight')],
  ['timing-personal-unknown-late-rat',pairedPersonalTiming('1994-03-18','','late-rat','timing-observations-unknown-clock')],
+ ['timing-swapped-branch-route',Object.freeze({
+  birthDate:'1996-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',direction:'skip',
+  observationDate:'2012-08-12',observationTime:'12:00',observationZone:'Asia/Seoul',
+  comparisonDate:'2016-04-10',comparisonTime:'12:00',lesson:'swapped-branch-route',
+ })],
  ['timing-shared-uncertain-branch-route',Object.freeze({
   birthDate:'1996-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',direction:'',
   observationDate:'2025-03-12',observationTime:'12:00',observationZone:'Asia/Seoul',

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.350.0
+
+- Connect the annual/monthly branch source swap to a reproducible two-date Timing lesson in English, Korean and Japanese.
+
 ## Deployment verification
 
 - Reuse a successful browser check for the identical main commit. If GitHub cannot verify the exact run and browser step, run the full check before publishing. The published site files and checks are unchanged.

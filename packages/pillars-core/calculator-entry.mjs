@@ -5567,7 +5567,15 @@ function renderRetainedTimingRoutes(view){
   section.append(list);details.append(section);
  }
  const guide=dateWindowText('a',l=>copy[l].guide,'theory-link');
- guide.href='wolun.html#retained-branch-route';details.append(guide);
+ const changed=groups.some(group=>!group.routesInSameCandidate[0].retained.length);
+ if(changed){
+  const sample=resultNative('a',{en:'Try the example with different period assignments',ko:'세운과 월운의 근거가 바뀌는 예제 보기',ja:'年運と月運の根拠が入れ替わる例を見る'},'theory-link');
+  sample.href='wolun.html#swapped-branch-route';
+  const line=node('p');line.append(sample);details.append(line);
+ }
+ if(groups.some(group=>group.routesInSameCandidate[0].retained.length)){
+  guide.href='wolun.html#retained-branch-route';details.append(guide);
+ }
  return details;
 }
 

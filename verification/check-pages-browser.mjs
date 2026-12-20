@@ -961,20 +961,26 @@ try{
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await ctx.newPage();p.setDefaultTimeout(12000);
-   await p.goto(base+'/timing.html?example=timing-four-periods');await settled(p,lang);
-   const birth=p.locator('#chart-form');await birth.locator('#birth-date').fill('1996-03-18');
-   await birth.locator('#birth-time').fill('10:10');await birth.locator('button[type=submit]').click();
+   await p.goto(base+'/wolun.html#swapped-branch-route');await settled(p,lang);
+   const lesson=p.locator('#swapped-branch-route'),link=lesson.locator('a');
+   assert.match(await lesson.locator('h2').innerText(),{
+    en:/The sources swap/u,ko:/성립 근거는 달라집니다/u,ja:/根拠は入れ替わる/u,
+   }[lang]);
+   assert.equal(await link.getAttribute('href'),'timing.html?example=timing-swapped-branch-route#layered-timing-panel');
+   await link.click();await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   assert.equal(await birth.locator('#birth-date').inputValue(),'1996-03-18');
+   assert.equal(await birth.locator('#birth-time').inputValue(),'10:10');
+   await birth.locator('button[type=submit]').click();
    const form=p.locator('#layered-timing-form');
-   await form.locator('[name=date]').fill('2012-08-12');await form.locator('[name=time]').fill('12:00');
-   await form.locator('.timing-settings-open').click();
-   const settings=form.locator('#timing-observation-settings');
-   await settings.locator('[name=direction]').selectOption('skip');
-   await settings.locator('.chart-settings-apply').click();
+   assert.equal(await form.locator('[name=date]').inputValue(),'2012-08-12');
+   assert.equal(await form.locator('[name=time]').inputValue(),'12:00');
+   assert.equal(await form.locator('[name=direction]').inputValue(),'skip');
    await form.locator('button[type=submit]').click();
    const compare=p.locator('#personal-timing-comparison');
    if(!await compare.evaluate(el=>el.open))await compare.locator(':scope > summary').click();
-   await compare.locator('[name=comparisonDate]').fill('2016-04-10');
-   await compare.locator('[name=comparisonTime]').fill('12:00');
+   assert.equal(await compare.locator('[name=comparisonDate]').inputValue(),'2016-04-10');
+   assert.equal(await compare.locator('[name=comparisonTime]').inputValue(),'12:00');
    await compare.locator('button[type=submit]').click();
    await p.locator('[data-later-observation-utc="2016-04-10T03:00:00.000Z"]').waitFor({state:'attached'});
    const panel=compare.locator('[data-retained-timing-routes]');
@@ -991,6 +997,7 @@ try{
    assert.match(await group.locator('[data-retained-timing-route=afterOnly]').innerText(),expected[2]);
    assert.equal(await group.locator('[data-retained-timing-route=retained]').count(),0);
    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   assert.equal(await panel.locator('a[href="wolun.html#swapped-branch-route"]').count(),1);
   }finally{await ctx.close();}
  }
  console.log('Timing compares the same supported branch group when the year and month swap sources.');
