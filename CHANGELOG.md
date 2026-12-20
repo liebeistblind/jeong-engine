@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.351.0
+
+- Keep the last manual daily comparison until a new one succeeds. Recheck repeated clock times for the new date and label the displayed observations in each language.
+
 ## 0.350.0
 
 - Connect the annual/monthly branch source swap to a reproducible two-date Timing lesson in English, Korean and Japanese.

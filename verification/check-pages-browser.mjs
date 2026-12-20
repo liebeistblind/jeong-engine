@@ -2892,9 +2892,51 @@ try{
    await witness.locator(':scope > summary').click();
    const both=witness.locator('[data-ilun-conditional-example=at-both]');
    assert.deepEqual(await both.locator('[data-ilun-conditional-observation=second] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['punishment-pair']);
+   const initial=compare.locator('[data-ilun-comparison-clock=b] time');
+   const utc=await initial.getAttribute('datetime');
+   await compare.locator('[name=comparisonDate]').fill('2024-02-05');
+   assert.equal(await initial.getAttribute('datetime'),utc,'Changing B cannot erase the last completed comparison');
+   assert.ok(await compare.locator('[data-ilun-comparison-previous]').isVisible());
+   assert.match(await compare.getByRole('status').textContent(),{en:/previous comparison/u,ko:/이전 비교 결과/u,ja:/前回の比較結果/u}[lang]);
+   await compare.locator('[name=comparisonDate]').fill('2024-02-04');
+   assert.equal(await compare.locator('[data-ilun-comparison-previous]').count(),0);
+
+   await p.locator('#birth-time').fill('12:00');
+   await p.locator('#birth-time-zone').selectOption('America/New_York');
+   await p.locator('#chart-form button[type=submit]').click();
+   await compare.waitFor({state:'attached'});
+   await compare.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const d=compare.locator('[name=comparisonDate]'),t=compare.locator('[name=comparisonTime]'),
+    fold=compare.locator('[name=comparisonFold]'),submit=compare.locator('button[type=submit]');
+   const status=compare.getByRole('status'), exact=initial;
+   await d.fill('2024-11-03');await t.fill('01:30');
+   await submit.click();assert.equal(await fold.getAttribute('aria-invalid'),'true');
+   assert.equal(await exact.count(),0,'No prior result may be invented');
+   await fold.selectOption('later');await submit.click();
+   assert.equal(await exact.getAttribute('datetime'),'2024-11-03T06:30:00.000Z');
+   assert.equal(await exact.getAttribute('lang'),lang);
+   await d.fill('2025-11-02');
+   assert.equal(await fold.inputValue(),'','A different wall clock cannot inherit the earlier occurrence choice');
+   await submit.click();
+   assert.equal(await fold.getAttribute('aria-invalid'),'true');
+   assert.equal(await p.evaluate(()=>document.activeElement.name),'comparisonFold');
+   assert.equal(await exact.getAttribute('datetime'),'2024-11-03T06:30:00.000Z');
+   assert.match(await status.textContent(),{en:/occurred twice.*previous comparison/u,ko:/두 번.*이전 비교 결과/u,ja:/二度.*前回の比較結果/u}[lang]);
+   await d.fill('2025-03-09');await t.fill('02:30');await submit.click();
+   assert.equal(await t.getAttribute('aria-invalid'),'true');
+   assert.equal(await exact.getAttribute('datetime'),'2024-11-03T06:30:00.000Z');
+   assert.match(await status.textContent(),{en:/did not occur.*previous comparison/u,ko:/없었습니다.*이전 비교 결과/u,ja:/ありません.*前回の比較結果/u}[lang]);
+   const nextLang={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(nextLang);await settled(p,nextLang);
+   assert.equal(await exact.getAttribute('lang'),nextLang);
+   assert.match(await status.textContent(),{en:/did not occur.*previous comparison/u,ko:/없었습니다.*이전 비교 결과/u,ja:/ありません.*前回の比較結果/u}[nextLang]);
+   await d.fill('2025-11-02');await t.fill('01:30');
+   await fold.selectOption('earlier');await submit.click();
+   assert.equal(await exact.getAttribute('datetime'),'2025-11-02T05:30:00.000Z');
+   assert.equal(await compare.locator('[data-ilun-comparison-previous]').count(),0);
+
   }finally{await c.close();}
  }
- console.log('The manual Timing overlay renders conditional Ilun results and links in all three languages.');
+ console.log('The manual Timing overlay retains verified Ilun results through invalid or newly ambiguous clocks in all three languages.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

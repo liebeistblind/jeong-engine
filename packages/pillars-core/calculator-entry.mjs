@@ -10,7 +10,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -2139,12 +2139,22 @@ function renderEndpointStarts(view,zone){
 }
 function renderTimingEndpointRows(result,zone,output,changedOnly=false){
  output.replaceChildren();
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',
-  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
- const clock=x=>fmt.format(new Date(x.utc))+(x.timeMode==='local-noon'?' (local noon reference)':'');
  const when=node('dl',null,'aligned-time-rows');
  for(const [key,endpoint] of [['A',result.a],['B',result.b]]){
-  const row=node('div');row.append(node('dt','Observation '+key),node('dd',clock(endpoint)+' · '+zone));when.append(row);
+  const row=node('div');
+  const stamp=dateWindowText('time',l=>{
+   const fmt=new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],{
+    timeZone:zone,year:'numeric',month:l==='en'?'short':'numeric',day:'numeric',
+    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset',
+   });
+   const noon={en:' (local noon)',ko:' (현지 정오)',ja:'（現地の正午）'}[l];
+   return fmt.format(new Date(endpoint.utc))+(endpoint.timeMode==='local-noon'?noon:'');
+  });
+  stamp.dateTime=endpoint.utc;
+  const label=node('dd');label.append(stamp,' · '+zone);
+  row.dataset.ilunComparisonClock=key.toLowerCase();
+  const title=dateWindowText('dt',l=>({en:'Observation '+key,ko:key+' 시점',ja:'観測'+key})[l]);
+  row.append(title,label);when.append(row);
  }
  output.append(when);
  const periodStarts=renderEndpointStarts(result.periodStarts,zone);if(periodStarts)output.append(periodStarts);
@@ -2206,12 +2216,21 @@ function timingEndpointComparison(input){
   shortcuts.append(shortcut);
  }
  const status=node('p');status.setAttribute('role','status');status.id='ilun-comparison-status';
+ const notices={
+  en:{stale:'Showing the previous comparison. Select Compare observations to apply the new date or time.',previous:'The previous comparison is still shown.',gap:'This time did not occur in the selected time zone. Choose a different time.',repeat:'This time occurred twice. Choose the earlier or later occurrence.',invalid:'Check the observation date and time.',done:'Observations compared. Manual overlays are unchanged.'},
+  ko:{stale:'이전 비교 결과입니다. 바꾼 날짜나 시각으로 보려면 ‘두 시각 비교’를 누르세요.',previous:'이전 비교 결과는 그대로 표시됩니다.',gap:'선택한 시간대에 이 시각은 없었습니다. 다른 시각을 입력하세요.',repeat:'같은 시각이 두 번 있었습니다. 앞선 시각이나 나중 시각을 선택하세요.',invalid:'비교할 날짜와 시각을 확인하세요.',done:'두 시점을 비교했습니다. 직접 설정한 운은 바뀌지 않았습니다.'},
+  ja:{stale:'前回の比較結果を表示しています。変更を反映するには「観測時刻を比較」を押してください。',previous:'前回の比較結果をそのまま表示しています。',gap:'選んだタイムゾーンにこの時刻はありません。別の時刻を入力してください。',repeat:'同じ時刻が二度ありました。早い方か遅い方を選んでください。',invalid:'比較する日付と時刻を確認してください。',done:'二つの日時を比較しました。手動で設定した運は変わりません。'},
+ };
+ const notice=key=>dateWindowText('span',l=>notices[l][key]);
  for(const control of [time,fold])control.setAttribute('aria-describedby',status.id);
  const resetClockWarning=()=>{for(const control of [time,fold])control.removeAttribute('aria-invalid');};
  const results=node('div',null,'endpoint-results');
  const filter=node('label','Show changed rule evidence only','endpoint-filter');
  const changes=node('input');changes.type='checkbox';filter.prepend(changes);filter.hidden=true;
- let compared=null;
+ let compared=null,applied=null;
+ const wallClock=()=>date.value+'T'+time.value;
+ let editedClock=wallClock();
+ const fingerprint=()=>wallClock()+'|'+fold.value;
  changes.addEventListener('change',()=>{
   if(compared)renderTimingEndpointRows(compared,input.zone,results,changes.checked);
  });
@@ -2220,26 +2239,33 @@ function timingEndpointComparison(input){
   node('p','Day shortcuts keep the same local time as A. If that time occurs twice on B, choose its occurrence separately.','marker-lens'),shortcuts);
  detail.append(status,filter,results);
  const invalidate=()=>{
+  if(editedClock!==wallClock()){editedClock=wallClock();fold.value='';}
   resetClockWarning();
-  if(!status.textContent)return;
-  compared=null;filter.hidden=true;results.replaceChildren();
-  status.textContent='Observation B changed. Compare observations to refresh.';
+  const stale=!!compared&&applied!==fingerprint();
+  results.toggleAttribute('data-ilun-comparison-previous',stale);
+  status.replaceChildren(...(stale?[notice('stale')]:[]));
  };
  controls.addEventListener('input',invalidate);
  controls.addEventListener('change',invalidate);
  controls.addEventListener('submit',event=>{
-  event.preventDefault();compared=null;filter.hidden=true;results.replaceChildren();status.textContent='';resetClockWarning();
+  event.preventDefault();resetClockWarning();
   try{
    const a={date:input.ilunDate,time:input.ilunTime,fold:input.ilunFold};
    const b={date:date.value,time:time.value,fold:fold.value};
-   compared=compareTimingEndpoints(input,a,b);
-   renderTimingEndpointRows(compared,input.zone,results,changes.checked);
-   filter.hidden=false;
-   status.textContent='Observations compared. Manual overlays are unchanged.';
-   }catch(error){
-   status.textContent=error.message;
-   const field=error.code==='clock-gap'?time:
-    error.code==='clock-ambiguous'?fold:null;
+   const next=compareTimingEndpoints(input,a,b);
+   const draft=document.createDocumentFragment();
+   renderTimingEndpointRows(next,input.zone,draft,changes.checked);
+   results.replaceChildren(draft);
+   compared=next;applied=fingerprint();editedClock=wallClock();
+   filter.hidden=false;results.removeAttribute('data-ilun-comparison-previous');
+   status.replaceChildren(notice('done'));
+  }catch(error){
+   if(!(error instanceof ChartInputError))throw error;
+   const key=error.code==='clock-gap'?'gap':error.code==='clock-ambiguous'?'repeat':'invalid';
+   status.replaceChildren(notice(key));
+   results.toggleAttribute('data-ilun-comparison-previous',!!compared);
+   if(compared)status.append(' ',notice('previous'));
+   const field=key==='gap'?time:key==='repeat'?fold:null;
    if(field){field.setAttribute('aria-invalid','true');field.focus();}
   }
  });
