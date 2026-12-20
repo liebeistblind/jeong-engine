@@ -3124,6 +3124,43 @@ try{
   }finally{await c.close();}
  }
  console.log('Naming distinguishes the Hour Stem and Hour Branch as different evidence for an unchanged possible phase pattern.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/hidden-stems.html#naming-phase-positions');await settled(p,lang);
+   await p.locator('#naming-phase-positions a').click();await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   await form.locator('[name=given-name]').fill('Kasa');
+   await form.locator('[name=given-sounds]').fill('k s');
+   await form.locator('[name=given-meaning]').fill('hearth');
+   await form.locator('[name=given-phase]').selectOption('Fire');
+   await form.locator('button[type=submit]').click();
+   const parent=p.locator('#naming-result [data-naming-part-sound-meaning]');
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const part=parent.locator('[data-naming-whole-part-clock]');
+   await part.locator(':scope > summary').click();
+   assert.match(await part.locator(':scope > summary').innerText(),
+    {en:/full pronunciation and meaning/u,ko:/발음 전체와 뜻/u,ja:/発音全体と意味/u}[lang]);
+   const expected=[['visible','0'],['hidden-included','8'],['missing','4']];
+   const tally=()=>part.locator('[data-naming-whole-part-state]').evaluateAll(es=>es.map(e=>[e.dataset.namingWholePartState,e.dataset.caseCount]));
+   assert.deepEqual(await tally(),expected);
+   const disclosure=part.locator('[data-naming-whole-part-state=hidden-included] details');
+   await disclosure.locator(':scope > summary').click();
+   assert.ok(await disclosure.locator('p').isVisible());
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.deepEqual(await tally(),expected);
+   assert.equal(await disclosure.count(),1);
+   assert.ok(await part.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Naming whole-part sound and meaning: all six locale/width checks');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

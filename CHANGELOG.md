@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.404.0
+
+- Naming: check all declared sound phases and the meaning for one name part on the same possible birth chart. Separate pairwise visible examples do not establish that the full set is visible together.
+
 ## 0.403.0
 
 - Timing: identify where a factor continues in the same checked period and stem position but a different Ten God supplies it. The change is dated to the observed boundary, not treated as a new or ended factor, and never bridged across an unchecked slot.

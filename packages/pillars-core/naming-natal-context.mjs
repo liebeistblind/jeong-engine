@@ -322,6 +322,41 @@ export function namingPartClockContrast(view,alternateRows=null){
   })));
 }
 
+/** Pairwise sound–meaning witnesses need not agree on one chart. Verify the
+ * entire declared pronunciation and meaning for the same name part at once.
+ * Counts are distinct whole charts; they are not clock likelihood. */
+export function namingWholePartClockEvidence(view,alternateRows=null){
+ const coverage=view.phaseClockCoverage;
+ if(coverage?.status!=='checked'||!coverage.placements?.length)return [];
+ const positions=['year','month','day','hour'],status=new Set(['visible','hidden-only','not-found']);
+ const charts=new Map();
+ for(const row of coverage.placements){
+  const exact=positions.map(position=>row.example?.[position]);
+  const values=phases.map(phase=>row.states?.[phase]);
+  if(exact.some(p=>typeof p!=='string'||!p)||values.some(s=>!status.has(s)))return [];
+  const key=JSON.stringify(exact),signature=values.join('/');
+  if(charts.has(key)&&charts.get(key).signature!==signature)return [];
+  if(!charts.has(key))charts.set(key,{...row,signature});
+ }
+ return namingPartSoundMeaning(view,alternateRows).flatMap(({part,phase:meaning,channels})=>
+  channels.flatMap(({kind,checked,unclassified})=>{
+   if(checked.length<2||unclassified.some(x=>x.status!=='no-consonant-onset'))return [];
+   const sounds=phases.filter(phase=>checked.some(row=>row.phase===phase));
+   const roster=phases.filter(phase=>phase===meaning||sounds.includes(phase));
+   const pairwiseVisible=Object.fromEntries(sounds.map(phase=>[phase,false]));
+   const counts={visible:0,'hidden-included':0,missing:0},examples={};
+   for(const {states,example} of charts.values()){
+    for(const phase of sounds)if(states[phase]==='visible'&&states[meaning]==='visible')pairwiseVisible[phase]=true;
+    const group=roster.every(phase=>states[phase]==='visible')?'visible':
+     roster.every(phase=>states[phase]!=='not-found')?'hidden-included':'missing';
+    counts[group]++;
+    examples[group]??={example,states:Object.fromEntries(roster.map(phase=>[phase,states[phase]]))};
+   }
+   return [{part,kind,sounds,meaning,pairwiseVisible,counts,examples,totalCases:charts.size,
+    separatelySupported:Object.values(pairwiseVisible).every(Boolean)&&counts.visible===0}];
+  }));
+}
+
 /** Compare two complete declared sound paths on the same possible natal
  * chart. This is about visible phase evidence, not a pronunciation grade. */
 export function namingPronunciationClockContrast(view,alternateRows){

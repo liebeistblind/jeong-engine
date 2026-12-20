@@ -8,7 +8,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -1163,6 +1163,48 @@ function showPartSoundMeaning(view,parts,alternateRows){
   const lesson=el('a','Work through an example of sound and meaning');
   lesson.href='hidden-stems.html#naming-sound-meaning-clock';lesson.className='theory-link';
   contrast.append(lesson);panel.append(contrast);
+ }
+ const joint=namingWholePartClockEvidence(view,alternateRows).filter(x=>x.separatelySupported);
+ if(joint.length){
+  const together=el('details');together.dataset.namingWholePartClock='';together.className='tg-trace';
+  const words={
+   en:{title:'Check the full pronunciation and meaning on one chart',
+    note:'Each sound phase is visible with the meaning phase in at least one chart. No single checked chart shows the complete set in visible signs.',
+    visible:'All visible','hidden-included':'All found, some only in hidden stems',missing:'At least one phase not found',
+    count:(n,total)=>n+' of '+total+' possible charts',example:'Example chart: '},
+   ko:{title:'발음 전체와 뜻을 한 명식에서 확인',
+    note:'발음의 오행을 하나씩 보면 각각 뜻의 오행과 함께 드러나는 명식이 있습니다. 하지만 발음 전체와 뜻의 오행이 한 명식의 천간·지지에 모두 드러나는 경우는 없습니다.',
+    visible:'천간·지지에서 모두 확인','hidden-included':'모두 확인되나 일부는 지장간에만 있음',missing:'확인되지 않은 오행이 있음',
+    count:(n,total)=>total+'가지 명식 후보 중 '+n+'가지',example:'명식 예시: '},
+   ja:{title:'発音全体と意味を一つの命式で確認',
+    note:'発音の五行は一つずつなら意味の五行とともに表に現れる候補があります。ただし、発音全体と意味の五行が一つの命式ですべて表に現れる候補はありません。',
+    visible:'すべて天干・地支に現れる','hidden-included':'すべて確認できるが一部は蔵干のみ',missing:'見つからない五行がある',
+    count:(n,total)=>total+'件中'+n+'件',example:'命式例：'},
+  };
+  together.append(localizedNamingNote('summary',l=>words[l].title),localizedNamingNote('p',l=>words[l].note,'marker-lens'));
+  for(const row of joint){
+   const section=el('section');section.dataset.namingWholePartTrack=row.kind;
+   section.append(localizedNamingNote('h4',l=>parts[row.part].label+' · '+nameReadType(row.kind==='primary'?0:1,l)),
+    localizedNamingNote('p',l=>nameWords(l,'Sound','발음','発音')+': '+
+     row.sounds.map(phase=>namingPhaseLabel(phase,l)).join(l==='ja'?'・':', ')+' / '+nameWords(l,'Meaning','뜻','意味')+': '+namingPhaseLabel(row.meaning,l),'marker-lens'));
+   const list=el('ul');
+   for(const [key,cases] of Object.entries(row.counts)){
+    const li=el('li');
+    li.append(localizedNamingNote('span',l=>words[l][key]+' · '+words[l].count(cases,row.totalCases)));
+    li.dataset.namingWholePartState=key;li.dataset.caseCount=String(cases);
+    const witness=row.examples[key]?.example;
+    if(witness){
+     const detail=el('details');
+     detail.append(localizedNamingNote('summary',l=>nameWords(l,'See one of these charts','이 유형의 명식 예시','この型の命式例を見る')),
+      localizedNamingNote('p',l=>words[l].example+['year','month','day','hour'].map(
+       pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(witness[pos],l)).join(l==='ja'?'、':'; ')));
+     li.append(detail);
+    }
+    list.append(li);
+   }
+   section.append(list);together.append(section);
+  }
+  panel.append(together);
  }
  const guide=el('a','See the Sunny example');guide.href='naming.html#meaning-and-sound-within-part';guide.className='theory-link';
  panel.append(guide);return panel;
