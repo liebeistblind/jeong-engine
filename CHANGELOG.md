@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.399.0
+
+- Timing: distinguish two factors found in the same period only under different birth cases from factors verified together on one possible chart. An unchecked factor cannot establish that the cases are disjoint.
+
 ## 0.398.0
 
 - Relationships: hold the charts and observation dates fixed and compare calendar-only evidence against including A’s Daeun, B’s Daeun or both. Each interval counts once, and unchecked evidence does not establish absence.

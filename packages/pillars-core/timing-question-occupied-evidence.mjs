@@ -198,5 +198,29 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
    factor.intervals.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,status,byStem,origins});
   }
  }
- return {id,scope:levels,elapsedMs,factors:result};
+ const scoped=cases.map(({dayStem,report})=>({dayStem,report:{...report,spans:report.spans.map(row=>({...row,
+  evidence:row.evidence.flatMap(item=>{
+   const origins=item.origins.filter(o=>horizon.has(o.level));
+   return origins.length?[{...item,origins}]:[];
+  }),unknown:row.unknown.filter(o=>horizon.has(o.level)),
+ }))}}));
+ const pairs=[];
+ for(const focus of result.filter(row=>row.lane==='relevant')){
+  for(const check of result.filter(row=>row.lane==='check')){
+   const views=scoped.map(({dayStem,report})=>({dayStem,spans:coexistingQuestionFactors(report,focus.id,check.id).spans}));
+   const totals={all:0,some:0,split:0,absent:0,unresolved:0};
+   const intervals=frame.map(({startUtc,endExclusiveUtc,elapsedMs},i)=>{
+    const present=views.filter(x=>x.spans[i].together==='present').map(x=>x.dayStem);
+    const unresolved=views.filter(x=>x.spans[i].together==='unresolved').map(x=>x.dayStem);
+    const focusCases=views.filter(x=>x.spans[i].focus.status==='present').map(x=>x.dayStem);
+    const checkCases=views.filter(x=>x.spans[i].check.status==='present').map(x=>x.dayStem);
+    const status=present.length===views.length?'all':present.length?'some':unresolved.length?'unresolved':
+     focusCases.length&&checkCases.length?'split':'absent';
+    totals[status]+=elapsedMs;
+    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases};
+   });
+   pairs.push({focusId:focus.id,checkId:check.id,totals,intervals});
+  }
+ }
+ return {id,scope:levels,elapsedMs,factors:result,pairs};
 }

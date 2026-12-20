@@ -3611,6 +3611,18 @@ try{
     const progress=compare.locator('[data-life-question-progression]');
     await progress.locator('select').first().selectOption('creative-project');
     const section=progress.locator('[data-conditional-question-agreement=creative-project]');
+    if(birthday==='1994-03-18'){
+     const split=section.locator('[data-conditional-split-factors]');
+     assert.match(await split.locator(':scope > summary').innerText(),{en:/separate birth cases/u,ko:/서로 다른 명식 후보/u,ja:/別々の命式候補/u}[lang]);
+     await split.locator(':scope > summary').click();
+     const pair=split.locator('[data-conditional-split-pair="tools-and-learning:schedule-obligations"]');
+     assert.equal(await pair.getAttribute('data-elapsed-ms'),'18000000');
+     assert.deepEqual(await pair.locator('time').evaluateAll(t=>t.map(x=>x.dateTime)),[
+      '2027-02-07T12:00:00.000Z','2027-02-07T17:00:00.000Z',
+     ]);
+     assert.match(await pair.innerText(),{en:/Gap.*Gye/su,ko:/갑.*계/su,ja:/甲.*癸/su}[lang]);
+     assert.ok(await split.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    }
     const factor=section.locator('[data-conditional-agreement-factor=making-and-sharing]');
     const details=factor.locator('[data-conditional-origin-agreement=making-and-sharing]');
     const title={en:'Did the evidence come from the same places?',ko:'근거가 같은 자리에서 나왔나요?',ja:'根拠は同じ位置から出ていますか？'}[lang];

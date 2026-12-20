@@ -291,3 +291,27 @@ test('unknown birth agreement does not join matching source ranges across a gap'
   [gapEnd,'2027-02-07T17:00:00.000Z',15300000],
  ]);
 });
+
+test('coexisting creative factors must share one Day Stem case, not just a clock',()=>{
+ const input={...birth,birthDate:'1994-03-18'};
+ const from={date:'2027-02-07',time:'21:00',zone},to={date:'2027-02-08',time:'02:00',zone};
+ const alts=compare(input,from,to).conditionalShortTiming.alternatives;
+ const summary=(a=alts,scope)=>conditionalLifeQuestionAgreement(a,'creative-project',scope?{scope}:undefined);
+ const select=(report,lead='tools-and-learning')=>report.pairs.find(p=>p.focusId===lead&&p.checkId==='schedule-obligations');
+ const result=summary(),split=select(result);
+ assert.deepEqual(split.totals,{all:0,some:0,split:18000000,absent:0,unresolved:0});
+ assert.deepEqual(split.intervals.map(x=>[x.status,x.focusCases,x.checkCases,x.present,x.unresolved]),[
+  ['split',['Gap'],['Gye'],[],[]],['split',['Gap'],['Gye'],[],[]],
+ ]);
+ const joint=select(result,'making-and-sharing');
+ assert.equal(joint.totals.some,18000000);
+ assert.ok(joint.intervals.every(x=>x.present.includes('Gye')));
+ for(const pair of result.pairs)assert.equal(Object.values(pair.totals).reduce((a,b)=>a+b,0),result.elapsedMs);
+ const uncertain=structuredClone(alts);
+ const slot=uncertain.find(x=>x.dayStem==='Gye').questions.find(q=>q.id==='creative-project').spans[0];
+ slot.unknown.push({level:'wolun',slot:'principal'});
+ assert.equal(select(summary(uncertain)).totals.unresolved,7200000);
+ assert.equal(select(summary(uncertain)).totals.split,10800000);
+ assert.equal(select(summary(alts,'year-month')).totals.split,18000000);
+ assert.equal(select(summary([...alts].reverse())).totals.split,18000000);
+});

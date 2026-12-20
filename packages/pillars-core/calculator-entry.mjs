@@ -3717,6 +3717,51 @@ function renderConditionalOriginAgreement(factor,zone){
  return detail;
 }
 
+function renderConditionalFactorPairs(agreement,zone){
+ const pairs=agreement.pairs.filter(pair=>pair.totals.split);
+ if(!pairs.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.conditionalSplitFactors='';
+ details.append(dateWindowText('summary',l=>({
+  en:'Factors found in separate birth cases',
+  ko:'서로 다른 명식 후보에서 나타난 단서',
+  ja:'別々の命式候補で見つかった手がかり',
+ })[l]));
+ details.append(dateWindowText('p',l=>({
+  en:'In the intervals below, both factors appear at the same time, but no single birth case supports both.',
+  ko:'아래 시간대에는 두 단서가 같은 시간에 나타나지만, 두 가지가 함께 확인되는 명식 후보는 없습니다.',
+  ja:'以下の時間帯では二つの手がかりが同時に現れますが、両方を満たす命式候補はありません。',
+ })[l]));
+ const list=node('ul');
+ for(const pair of pairs){
+  const item=node('li');item.dataset.conditionalSplitPair=pair.focusId+':'+pair.checkId;
+  item.dataset.elapsedMs=String(pair.totals.split);
+  item.append(dateWindowText('strong',l=>{
+   const label=id=>longConditionalSolarCopy[l].names[id]??lifeQuestionFactorNames[id];
+   return label(pair.focusId)+' / '+label(pair.checkId);
+  }));
+  const times=node('ul');
+  const runs=[];
+  for(const row of pair.intervals.filter(x=>x.status==='split')){
+   const previous=runs.at(-1);
+   if(previous?.endExclusiveUtc===row.startUtc&&
+      ['focusCases','checkCases'].every(key=>previous[key].join(',')===row[key].join(','))){
+    previous.endExclusiveUtc=row.endExclusiveUtc;
+   }else runs.push({...row});
+  }
+  for(const row of runs){
+   const span=node('li');
+   span.append(timingSolarBoundaryTime(row.startUtc,zone),' → ',timingSolarBoundaryTime(row.endExclusiveUtc,zone));
+   span.append(dateWindowText('span',l=>{
+    const labels=[row.focusCases,row.checkCases].map(cases=>cases.map(stem=>longSolarStemLabel(stem,l)).join(l==='ja'?'・':', '));
+    return ' · '+labels.join(' / ');
+   }));
+   times.append(span);
+  }
+  item.append(times);list.append(item);
+ }
+ details.append(list);return details;
+}
+
 const localizedLongSolarPanels=new WeakMap();
 function renderLongConditionalQuestionEvidence(view,id,zone){
  const agreement=conditionalLifeQuestionAgreement(view.alternatives,id,{scope:'year-month'});
@@ -3743,6 +3788,7 @@ function renderLongConditionalQuestionEvidence(view,id,zone){
    list.append(line);
   }
   details.append(list.childElementCount?list:node('p',copy.none,'marker-lens'));
+  const split=renderConditionalFactorPairs(agreement,zone);if(split)details.append(split);
   for(const option of view.alternatives){
    const report=option.questions.find(row=>row.id===id);
    if(!report)continue;
@@ -3815,6 +3861,7 @@ function renderConditionalQuestionEvidence(view,id,zone){
    list.append(item);
   }
   if(list.childElementCount){
+   const split=renderConditionalFactorPairs(agreement,zone);if(split)section.append(split);
    const guide=node('a','Work through a daily change with two birth cases','theory-link');guide.href='ilun.html#conditional-ilun-agreement';
    const note=node('p');note.append(guide);section.append(list,note);panel.append(section);
   }
