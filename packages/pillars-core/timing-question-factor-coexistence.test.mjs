@@ -88,6 +88,15 @@ test('coexisting factors distinguish shared timing periods from independent timi
  assert.deepEqual(v.periodSources,{'same-period':161314186,'different-periods-only':72685814,'period-unresolved':0});
  assert.equal(Object.values(v.periodSources).reduce((sum,x)=>sum+x,0),v.totals.together);
  assert.ok(v.spans.some(({origins})=>origins?.commonPeriods.includes('ilun')));
+ assert.deepEqual(v.sourceIntervals.map(({status,commonPeriods,startUtc,endExclusiveUtc})=>
+  [status,commonPeriods.join(','),startUtc,endExclusiveUtc]),[
+   ['same-period','wolun','2025-04-03T16:00:00.000Z','2025-04-04T12:48:34.186Z'],
+   ['different-periods-only','','2025-04-04T12:48:34.186Z','2025-04-04T15:00:00.000Z'],
+   ['same-period','ilun','2025-04-04T15:00:00.000Z','2025-04-05T15:00:00.000Z'],
+   ['different-periods-only','','2025-04-05T15:00:00.000Z','2025-04-06T09:00:00.000Z'],
+  ]);
+ assert.equal(v.sourceIntervals.reduce((sum,x)=>sum+x.elapsedMs,0),v.totals.together);
+
  const s=r.spans.at(-1),p=v.spans.at(-1);
  assert.equal(p.origins.status,'different-periods-only');
  const withUnknown=(...more)=>testReport({...r,spans:[{...s,unknown:[...s.unknown,...more]}]});

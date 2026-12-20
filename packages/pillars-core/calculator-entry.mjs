@@ -3180,7 +3180,18 @@ function renderQuestionFactorCoexistence(report,zone){
     const line=dateWindowText('li',l=>copy[l][state]+(l==='ja'?'：':': ')+duration(ms,l));
     line.dataset.questionFactorPeriodSource=state;line.dataset.elapsedMs=String(ms);items.append(line);
    }
-   source.append(items);results.append(source);
+   source.append(items);
+   const ranges=node('ul');ranges.dataset.questionFactorSourceRanges='';
+   for(const interval of evidence.sourceIntervals){
+    const row=node('li');row.dataset.questionFactorSourceRange=interval.status;row.dataset.elapsedMs=String(interval.elapsedMs);
+    row.append(dateWindowText('strong',l=>copy[l][interval.status]+
+     (interval.commonPeriods.length?' ('+interval.commonPeriods.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', ')+')':'')),
+     ' · ',timingSolarBoundaryTime(interval.startUtc,zone),
+     dateWindowText('span',l=>({en:' to ',ko:'부터 ',ja:'から'})[l]),timingSolarBoundaryTime(interval.endExclusiveUtc,zone),
+     dateWindowText('span',l=>({en:' (end excluded)',ko:' 직전까지',ja:'の直前まで'})[l]));
+    ranges.append(row);
+   }
+   source.append(ranges);results.append(source);
   }
   if(evidence.intervals.length>1){
    const periods=node('details',null,'tg-trace');periods.dataset.questionFactorIntervals='';

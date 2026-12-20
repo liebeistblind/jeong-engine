@@ -949,6 +949,18 @@ try{
    assert.equal(await same.getAttribute('data-elapsed-ms'),'161314186');
    assert.match(await same.innerText(),{en:/At least one period/u,ko:/같은 운에서 두 요인/u,ja:/少なくとも一つの運/u}[lang]);
    assert.equal(await resourceSource.locator('[data-question-factor-period-source=different-periods-only]').getAttribute('data-elapsed-ms'),'72685814');
+   const sourceRanges=resourceSource.locator('[data-question-factor-source-range]');
+   assert.deepEqual(await sourceRanges.evaluateAll(rows=>rows.map(row=>[row.dataset.questionFactorSourceRange,
+    ...[...row.querySelectorAll('time')].map(t=>t.dateTime)])),[
+     ['same-period','2025-04-03T16:00:00.000Z','2025-04-04T12:48:34.186Z'],
+     ['different-periods-only','2025-04-04T12:48:34.186Z','2025-04-04T15:00:00.000Z'],
+     ['same-period','2025-04-04T15:00:00.000Z','2025-04-05T15:00:00.000Z'],
+     ['different-periods-only','2025-04-05T15:00:00.000Z','2025-04-06T09:00:00.000Z'],
+    ]);
+   assert.match(await sourceRanges.nth(0).innerText(),{en:/Wolun/u,ko:/월운/u,ja:/月運/u}[lang]);
+   assert.match(await sourceRanges.nth(2).innerText(),{en:/Ilun/u,ko:/일운/u,ja:/日運/u}[lang]);
+   assert.ok(await resourceSource.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
    await form.locator('.timing-settings-open').click();
    const timingSettings=form.locator('#timing-observation-settings');
    await timingSettings.locator('[name=direction]').selectOption('skip');

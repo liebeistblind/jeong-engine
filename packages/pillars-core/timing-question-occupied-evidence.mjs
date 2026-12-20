@@ -82,7 +82,8 @@ export function coexistingQuestionFactors(report,supportId,checkId){
  const keys=['together','focus-only','check-only','not-observed','unresolved'];
  const totals=Object.fromEntries(keys.map(key=>[key,0]));
  const periodSources={'same-period':0,'different-periods-only':0,'period-unresolved':0};
- const base={question:report.id,supportId,checkId,totals,periodSources};
+ const sourceIntervals=[];
+ const base={question:report.id,supportId,checkId,totals,periodSources,sourceIntervals};
  if(report.status==='path-unavailable'||!report.spans.length)return {...base,status:'path-unavailable',spans:[],intervals:[],coverage:null};
  const coverage={elapsedMs:0,focus:{observedMs:0,ruledOutMs:0,unresolvedMs:0},
   check:{observedMs:0,ruledOutMs:0,unresolvedMs:0},together:{observedMs:0,ruledOutMs:0,unresolvedMs:0}};
@@ -105,7 +106,15 @@ export function coexistingQuestionFactors(report,supportId,checkId){
    focusState==='present'&&checkState==='present'?'present':'unresolved';
   count('together',together,row.elapsedMs);
   const origins=together==='present'?coexistingPeriodSources(focus,check,row.unknown):null;
-  if(origins)periodSources[origins.status]+=row.elapsedMs;
+  if(origins){
+   periodSources[origins.status]+=row.elapsedMs;
+   const {status,commonPeriods}=origins, last=sourceIntervals.at(-1);
+   if(last?.endExclusiveUtc===row.startUtc&&last.status===status&&
+      last.commonPeriods.length===commonPeriods.length&&last.commonPeriods.every((level,i)=>level===commonPeriods[i])){
+    last.endExclusiveUtc=row.endExclusiveUtc;
+    last.elapsedMs+=row.elapsedMs;
+   }else sourceIntervals.push({startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,status,commonPeriods});
+  }
   return {startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,status,
    focus:{status:focusState,evidence:focus},check:{status:checkState,evidence:check},together,...(origins?{origins}:{})};
  });

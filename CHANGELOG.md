@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.391.0
+
+- Timing: show when two confirmed factors draw from a common fortune period, when they draw from separate periods, and when a common source remains unresolved. These ranges explain the same overlap without adding time.
+
 ## 0.390.0
 
 - Relationship timing now shows which counts of possible chart pairings retain, gain, or lose shared evidence across adjacent intervals. Equal counts may describe different pairings; these counts do not identify a birth time or estimate a probability.
