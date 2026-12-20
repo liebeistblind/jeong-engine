@@ -146,7 +146,7 @@ export function dailyDetailsAcrossClocks(coverage,a,b,checksA,checksB,{includeWi
  for(const row of checksA){
   const key=dailyLocationKey(row),other=right.get(key);
   if(!anchors.has(key)&&row.status==='withheld'&&other?.status==='withheld'){
-   pending.push({key,position:row.position,axis:row.axis,values:new Set(),witnesses:includeWitnesses?new Map():null});
+   pending.push({key,position:row.position,axis:row.axis,values:new Set(),witnesses:includeWitnesses?new Map():null,bothDayContrast:null});
   }
  }
  if(!anchors.size||!pending.length)return aggregate();
@@ -158,14 +158,22 @@ export function dailyDetailsAcrossClocks(coverage,a,b,checksA,checksB,{includeWi
   for(const [key,sign] of anchors){
    if(leftRows.get(key)?.natal!==sign||rightRows.get(key)?.natal!==sign){compatible=false;return;}
   }
-  for(const {key,values,witnesses} of pending){
+  for(const item of pending){
+   const {key,values,witnesses}=item;
    const one=leftRows.get(key),two=rightRows.get(key);
    if(!one||!two||one.natal!==two.natal||one.status==='withheld'||two.status==='withheld'){compatible=false;return;}
    const outcome=outcomeNames[(one.status==='active'?1:0)+(two.status==='active'?2:0)];
    values.add(outcome);
-   if(witnesses&&!witnesses.has(outcome)){
+   if(witnesses){
     const evidence=row=>({observed:row.observed,rules:row.matches});
-    witnesses.set(outcome,{outcome,natal:one.natal,first:evidence(one),second:evidence(two)});
+    const witness={outcome,natal:one.natal,first:evidence(one),second:evidence(two)};
+    if(!witnesses.has(outcome))witnesses.set(outcome,witness);
+    else if(outcome==='at-both'&&!item.bothDayContrast){
+     // Two clock candidates can match on both days via different rules.
+     // Retain one such contrast, not another instance of the same rule pair.
+     const basis=example=>['first','second'].map(side=>example[side].rules.map(rule=>rule.id).sort().join(',')).join('/');
+     if(basis(witness)!==basis(witnesses.get(outcome)))item.bothDayContrast=witness;
+    }
    }
   }
  });
@@ -173,6 +181,9 @@ export function dailyDetailsAcrossClocks(coverage,a,b,checksA,checksB,{includeWi
   position,axis,possible:outcomeNames.filter(state=>values.has(state)),
  })):null;
  const withheldLocationWitnesses=includeWitnesses&&withheldLocationOutcomes?
-  pending.map(({position,axis,witnesses})=>({position,axis,examples:outcomeNames.flatMap(state=>witnesses.has(state)?[witnesses.get(state)]:[])})):null;
+  pending.map(({position,axis,witnesses,bothDayContrast})=>({
+   position,axis,examples:outcomeNames.flatMap(state=>witnesses.has(state)?[witnesses.get(state)]:[]),
+   ...(bothDayContrast?{bothDayContrast}:{}),
+  })):null;
  return {clockSensitivity,withheldLocationOutcomes,...(withheldLocationWitnesses?{withheldLocationWitnesses}:{})};
 }

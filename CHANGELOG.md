@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.383.0
+
+- In a two-date Ilun comparison with unknown birth time, show when both dates can match at the same birth-chart position through different rules. Each example applies one possible natal sign to both dates; neither the confirmed total nor the possible differences change.
+
 ## 0.382.0
 
 - In relationship timing, distinguish an exact repeat ending from a different checked structural rule taking its place. Link the applicable rule without changing the relationship temperature.

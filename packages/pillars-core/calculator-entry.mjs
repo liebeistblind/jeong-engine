@@ -1959,25 +1959,29 @@ function alignedNatalComparison(input){
 
 const conditionalIlunWitnessCopy={
  en:{title:'See examples from the same birth sign',scope:'Each example uses one possible natal sign for both observations. It is not an assigned birth time.',
-  natal:'Possible natal sign',first:'First observation',second:'Second observation',none:'No checked rule matches',
+  contrast:'Both dates still match, but under different rules',natal:'Possible natal sign',first:'First observation',second:'Second observation',none:'No checked rule matches',
   neither:'Neither observation','only-a':'First observation only','only-b':'Second observation only','at-both':'Both observations'},
  ko:{title:'같은 원국 글자로 두 시점 비교',scope:'각 예시는 가능한 원국 글자 하나를 두 시점에 똑같이 적용한 경우입니다. 실제 출생 시각을 뜻하지 않습니다.',
-  natal:'원국 글자 후보',first:'첫 시점',second:'두 번째 시점',none:'해당 관계 없음',
+  contrast:'두 시점 모두 성립하지만 적용된 규칙은 다릅니다',natal:'원국 글자 후보',first:'첫 시점',second:'두 번째 시점',none:'해당 관계 없음',
   neither:'두 시점 모두 해당 없음','only-a':'첫 시점만 해당','only-b':'두 번째 시점만 해당','at-both':'두 시점 모두 해당'},
  ja:{title:'命式の同じ文字で二つの時点を比較',scope:'各例では、命式に入り得る一つの文字を両方の時点に用いています。実際の出生時刻を示すものではありません。',
-  natal:'命式に入り得る文字',first:'最初の時点',second:'二番目の時点',none:'該当する関係なし',
+  contrast:'両時点で成立しますが、適用される規則は異なります',natal:'命式に入り得る文字',first:'最初の時点',second:'二番目の時点',none:'該当する関係なし',
   neither:'どちらも該当なし','only-a':'最初の時点だけ該当','only-b':'二番目の時点だけ該当','at-both':'両時点で該当'},
 };
 function conditionalIlunWitness(rows,position,axis){
- const examples=rows?.find(item=>item.position===position&&item.axis===axis)?.examples;
+ const {examples,bothDayContrast}=rows?.find(item=>item.position===position&&item.axis===axis)??{};
  if(!examples?.length)return null;
  const detail=node('details',null,'tg-trace');
  detail.dataset.ilunConditionalWitness=position+'-'+axis;
  const copy=(tag,key,cls)=>dateWindowText(tag,l=>conditionalIlunWitnessCopy[l][key],cls);
  detail.append(copy('summary','title'),copy('p','scope','marker-lens'));
  const list=node('ul');
- for(const entry of examples){
-  const row=node('li');row.dataset.ilunConditionalExample=entry.outcome;
+ for(const entry of [...examples,...(bothDayContrast?[bothDayContrast]:[])]){
+  const row=node('li');
+  if(entry===bothDayContrast){
+   row.dataset.ilunConditionalContrast='at-both';
+   row.append(copy('p','contrast','marker-lens'));
+  }else row.dataset.ilunConditionalExample=entry.outcome;
   row.append(dateWindowText('strong',l=>{
    const c=conditionalIlunWitnessCopy[l];
    return c[entry.outcome]+' · '+c.natal+' '+contextDecadeSign(entry.natal,axis,l);

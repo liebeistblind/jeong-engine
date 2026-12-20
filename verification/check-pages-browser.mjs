@@ -2958,6 +2958,10 @@ try{
    assert.match(await both.locator('strong').innerText(),{en:/Possible natal sign Chuk/u,ko:/원국 글자 후보 축/u,ja:/命式に入り得る文字 丑/u}[lang]);
    assert.deepEqual(await both.locator('[data-ilun-conditional-observation=first] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['six-clash','punishment-pair']);
    assert.deepEqual(await both.locator('[data-ilun-conditional-observation=second] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['punishment-pair']);
+   const contrast=both.locator('..').locator('[data-ilun-conditional-contrast=at-both]');
+   assert.match(await contrast.innerText(),{en:/under different rules.*Myo/su,ko:/적용된 규칙은 다릅니다.*묘/su,ja:/規則は異なります.*卯/su}[lang]);
+   assert.deepEqual(await contrast.locator('[data-ilun-conditional-observation=first] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['half-combination']);
+   assert.deepEqual(await contrast.locator('[data-ilun-conditional-observation=second] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['six-harmony']);
    assert.match(await both.locator('[data-ilun-conditional-observation=first]').innerText(),{en:/Six clash.*punishment/u,ko:/충.*삼형/u,ja:/六冲.*三刑/u}[lang]);
 
   }finally{await c.close();}
@@ -3149,6 +3153,10 @@ try{
    await witness.locator(':scope > summary').click();
    const both=witness.locator('[data-ilun-conditional-example=at-both]');
    assert.deepEqual(await both.locator('[data-ilun-conditional-observation=second] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['punishment-pair']);
+   const contrast=both.locator('..').locator('[data-ilun-conditional-contrast=at-both]');
+   assert.match(await contrast.innerText(),{en:/under different rules.*Myo/su,ko:/적용된 규칙은 다릅니다.*묘/su,ja:/規則は異なります.*卯/su}[lang]);
+   assert.deepEqual(await contrast.locator('[data-ilun-conditional-observation=first] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['half-combination']);
+   assert.deepEqual(await contrast.locator('[data-ilun-conditional-observation=second] a').evaluateAll(xs=>xs.map(a=>a.dataset.ilunConditionalRule)),['six-harmony']);
    const initial=compare.locator('[data-ilun-comparison-clock=b] time');
    const utc=await initial.getAttribute('datetime');
    await compare.locator('[name=comparisonDate]').fill('2024-02-05');

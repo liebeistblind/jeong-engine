@@ -148,3 +148,30 @@ test('Both-day examples retain their actual rules under one compatible natal sig
  assert.equal(report.dailySignal.delta,null);
  assert.equal(dailyDetailsAcrossClocks({...coverage,clockBasis:'mean-solar'},a,b,checks(a),checks(b),{includeWitnesses:true}).withheldLocationWitnesses,undefined);
 });
+
+test('A both-day match can rest on different rules without changing the count or picking a birth time',()=>{
+ const coverage=natalClockCoverageFor(birth);
+ const run=(start,end)=>dailyDetailsAcrossClocks(coverage,start,end,checks(start),checks(end),{includeWitnesses:true});
+ const {withheldLocationWitnesses,clockSensitivity,withheldLocationOutcomes}=run(a,b);
+ const hour=withheldLocationWitnesses.find(row=>row.position==='hour'&&row.axis==='branch');
+ const primary=hour.examples.find(row=>row.outcome==='at-both');
+ const ids=(row,side)=>row[side].rules.map(rule=>rule.id);
+ assert.equal(primary.natal,'Chuk');
+ const alternate=hour.bothDayContrast;
+ assert.equal(alternate.natal,'Myo');
+ assert.deepEqual([ids(alternate,'first'),ids(alternate,'second')],[['half-combination'],['six-harmony']]);
+ assert.notDeepEqual([ids(primary,'first'),ids(primary,'second')],[ids(alternate,'first'),ids(alternate,'second')]);
+ for(const example of [primary,alternate]){
+  assert.ok(coverage.charts.some(candidate=>candidate.hour.branch===example.natal&&
+   [a,b].every((day,i)=>JSON.stringify(dailySignalFor(candidate,day).checks.find(row=>row.position==='hour'&&row.axis==='branch').matches)===
+    JSON.stringify(example[i===0?'first':'second'].rules))));
+ }
+ const reverse=run(b,a).withheldLocationWitnesses.find(row=>row.position==='hour'&&row.axis==='branch').bothDayContrast;
+ assert.deepEqual(reverse,{...alternate,first:alternate.second,second:alternate.first});
+ assert.deepEqual(clockSensitivity,dailyDifferenceAcrossClocks(coverage,a,b));
+ assert.deepEqual(withheldLocationOutcomes.find(row=>row.position==='hour'&&row.axis==='branch').possible,['neither','only-a','only-b','at-both']);
+ assert.ok(withheldLocationWitnesses.filter(row=>row!==hour).every(row=>!row.bothDayContrast));
+ const onlyChuk={...coverage,charts:coverage.charts.filter(candidate=>candidate.hour.branch==='Chuk')};
+ const noAlternative=dailyDetailsAcrossClocks(onlyChuk,a,b,checks(a),checks(b),{includeWitnesses:true});
+ assert.equal(noAlternative.withheldLocationWitnesses.find(row=>row.position==='hour'&&row.axis==='branch').bothDayContrast,undefined);
+});
