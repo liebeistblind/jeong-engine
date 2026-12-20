@@ -11919,6 +11919,66 @@ function showOccupiedSolarPeriods(view){
  details.append(guide);return details;
 }
 
+function showOccupiedDateDualContacts(pair,zone){
+ const view=pair.occupiedDualContacts;
+ const sides=['first','second'],axes=['stem','branch'];
+ const dual=['same-contact','different-contacts','both-contact-unresolved'];
+ const interesting=axes.filter(axis=>sides.some(side=>dual.some(key=>view?.[side]?.axes?.[axis]?.totals?.[key])));
+ if(!interesting.length)return null;
+ const copy={
+  en:{title:'When both kinds of chart evidence appear',note:'Equal time can have different evidence. These intervals do not rank dates or change whether an event fits your schedule.',
+   unavailable:'This window was not verified.',to:' until ',end:' (end time excluded)',
+   states:{'same-contact':'Same sign pair supports both','different-contacts':'Different sign pairs support each','both-contact-unresolved':'Both are present; common sign pair is unconfirmed',
+    'coordination-only':'Coordination only','adjustment-only':'Adjustment only',neither:'Neither in the checked periods',unresolved:'Part of the picture is unverified'}},
+  ko:{title:'두 종류의 관계가 겹치는 구간',note:'겹치는 시간이 같아도 근거는 다를 수 있습니다. 이 비교는 날짜의 순위를 매기거나 일정 조건을 바꾸지 않습니다.',
+   unavailable:'이 시간대의 근거를 확인하지 못했습니다.',to:'부터 ',end:' 직전까지',
+   states:{'same-contact':'같은 글자 쌍에 두 관계가 성립','different-contacts':'서로 다른 글자 쌍에서 각각 성립','both-contact-unresolved':'두 관계는 성립하지만 같은 글자 쌍인지는 미확인',
+    'coordination-only':'서로 맞물리는 관계만 확인','adjustment-only':'조정이 필요한 관계만 확인',neither:'확인한 운에서 두 종류 모두 해당 없음',unresolved:'일부 관계는 미확인'}},
+  ja:{title:'二つの種類の関係が重なる時間帯',note:'重なる時間が同じでも、根拠は異なることがあります。日取りに順位をつけたり、予定の条件を変えたりする比較ではありません。',
+   unavailable:'この時間帯の根拠は確認できていません。',to:'から',end:'の直前まで',
+   states:{'same-contact':'同じ干支の組み合わせに二つの関係が成立','different-contacts':'異なる干支の組み合わせでそれぞれ成立','both-contact-unresolved':'両方とも成立するが、同じ組み合わせかは未確認',
+    'coordination-only':'かみ合う関係のみ','adjustment-only':'すり合わせが必要な関係のみ',neither:'確認した運ではどちらも該当しない',unresolved:'一部の関係は未確認'}},
+ };
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy[l],l),cls);
+ const details=node('details',null,'tg-trace');details.dataset.dateDualContacts='';
+ details.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ for(const axis of interesting){
+  const panel=node('section');panel.dataset.dateDualAxis=axis;
+  panel.append(t('h5',(_,l)=>pairedDateLayerCopy[l][axis]));
+  for(const side of sides){
+   const checked=view[side].axes?.[axis];
+   const sideBox=node('div');sideBox.dataset.dateDualSide=side;
+   sideBox.append(t('h6',(_,l)=>pairedDateLayerCopy[l][side]+': '+pair[side].date));
+   if(checked?.status!=='checked-intersections'){
+    sideBox.append(t('p',c=>c.unavailable,'marker-lens'));panel.append(sideBox);continue;
+   }
+   const list=node('ul');
+   for(const span of checked.intervals){
+    const row=node('li');row.dataset.dateDualState=span.state;row.dataset.elapsedMs=String(span.elapsedMs);
+    row.append(timingSolarBoundaryTime(span.startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(span.endExclusiveUtc,zone),
+     t('span',c=>c.end+' · '+c.states[span.state]));
+    if(span.contacts.length){
+     const causes=node('ul');
+     for(const contact of span.contacts){
+      const witness=node('li');witness.dataset.dateDualSigns=contact.natal+':'+contact.observed;
+      witness.append(t('span',(_,l)=>contextDecadeSign(contact.natal,axis,l)+' × '+contextDecadeSign(contact.observed,axis,l)+' · '));
+      for(const [i,item] of [...contact.coordination,...contact.adjustment].entries()){
+       if(i)witness.append(' / ');
+       witness.append(t('span',(_,l)=>nativeTimingLevel[l][item.level]+' '),pairedDateRuleLink(item));
+      }
+      causes.append(witness);
+     }
+     row.append(causes);
+    }
+    list.append(row);
+   }
+   sideBox.append(list);panel.append(sideBox);
+  }
+  details.append(panel);
+ }
+ return details;
+}
+
 function showPairedDateRules(review){
  const hasStartIssue=row=>review.clock.windowEnd&&row.status==='unavailable'&&['clock-gap','clock-ambiguous'].includes(row.reason);
  const options=review.rows.filter(row=>row.layers||hasStartIssue(row));
@@ -11982,6 +12042,7 @@ function showPairedDateRules(review){
    if(scaleEvidence)pending.append(scaleEvidence);
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)pending.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)pending.append(solarDuration);
+   const occupiedDual=showOccupiedDateDualContacts(pair,review.clock.zone);if(occupiedDual)pending.append(occupiedDual);
    const durations=showDateWindowRuleDurations(pair,review.clock.zone);if(durations)pending.append(durations);
    const ruleFamilies=showDateRuleFamilyWindows(pair);if(ruleFamilies)pending.append(ruleFamilies);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)pending.append(concurrent);
