@@ -1210,11 +1210,28 @@ try{
    const caution=details.locator('[data-integrated-career-factor=new-requirements] [data-integrated-career-source=wolun]');
    await caution.waitFor();
    assert.match(await caution.locator('a').first().getAttribute('href'),/^ten-gods\.html#/u);
-   const movement=r.locator('details').last();await movement.locator(':scope > summary').click();
+   const movement=r.locator('[data-integrated-career-comparison]');await movement.locator(':scope > summary').click();
    const changed=movement.locator('[data-integrated-career-change=background][data-factor=new-requirements]');
    assert.match(await changed.getAttribute('data-change'),/^(?:changed-sources|newly-seen)$/u);
+   const timeline=r.locator('[data-career-timeline=checked-evidence]');
+   assert.equal(await timeline.count(),1);
+   const lab={en:/signals pull in different directions/u,ko:/일운이 엇갈리는 때/u,ja:/日運が異なる方向/u};
+   assert.match(await timeline.locator('h6').first().innerText(),lab[lang]);
+   const observed=timeline.locator('[data-timeline-decision=observed]');
+   assert.ok(await observed.count());
+   for(const group of await timeline.locator('[data-career-timeline-direction]').all()){
+    const times=await group.locator('[data-timeline-decision]').evaluateAll(items=>items.map(e=>Number(e.dataset.elapsedMs)));
+    assert.equal(times.reduce((a,b)=>a+b,0),172800000);
+   }
+   const trace=timeline.locator('details').first();
+   await trace.locator(':scope > summary').click();
+   const time=trace.locator('time').first();
+   assert.match(await time.getAttribute('datetime'),/^2025-04-03T03:00:00/u);
+   assert.equal(await time.getAttribute('lang'),lang);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await changed.textContent(),{en:/period or role|later checked/u,ko:/운이나 십성이 달라짐|새로 확인됨/u,ja:/運や通変星が変化|新たに確認/u}[next]);
+   assert.match(await timeline.locator('h6').first().innerText(),lab[next]);
+   assert.equal(await time.getAttribute('lang'),next);
    assert.ok(await r.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await ctx.close();}
  }

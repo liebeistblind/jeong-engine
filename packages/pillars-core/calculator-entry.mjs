@@ -3817,7 +3817,80 @@ const careerThreadCopy={
   uncertain:name=>name+'：日運には現れています。長い流れにも現れるかは未確認です。',
   mixed:(level,support,caution)=>'同じ時点の'+level+'では、'+support+'と合わせて'+caution+'も確認します。片方がもう片方を打ち消すわけではありません。'},
 };
-function renderIntegratedCareerReading(reading,changes=null){
+const careerTimelineCopy={
+ en:{title:'When the longer and daily signals pull in different directions',
+  note:'Each row describes an interval checked between your two observations. Daily evidence does not cancel what the longer periods show.',
+  missing:'There is no verified continuous daily timeline between these observations. The two observations can still be read separately.',
+  leads:['Longer-term support with a daily caution','Daily support with a longer-term caution'],
+  states:{observed:'Both confirmed',ruledOut:'Did not coincide',unresolved:'Could not verify the overlap'},
+  reason:'Check the intervals and sources',source:['Support','Caution'],none:'No matching source was confirmed.',
+  withheld:'Some sources are unconfirmed.',until:' to before ',natal:'Same role also checked in the birth chart'},
+ ko:{title:'긴 흐름과 일운이 엇갈리는 때',
+  note:'두 조회 시점 사이에서 실제로 확인한 구간만 표시합니다. 일운에서 다른 근거가 보여도 긴 흐름의 근거가 사라지는 것은 아닙니다.',
+  missing:'두 시점 사이의 일운을 끊김 없이 확인하지 못했습니다. 각 시점의 해석은 따로 볼 수 있습니다.',
+  leads:['긴 흐름은 뒷받침하지만 일운에서 주의할 점이 있는 때','일운은 뒷받침하지만 긴 흐름에서 확인할 조건이 있는 때'],
+  states:{observed:'두 근거가 함께 확인됨',ruledOut:'두 근거가 겹치지 않음',unresolved:'두 근거가 겹쳤는지 미확인'},
+  reason:'시간대와 근거 확인',source:['뒷받침하는 근거','살펴볼 조건'],none:'확인된 근거가 없습니다.',
+  withheld:'확인하지 못한 근거가 있습니다.',until:'부터 다음 시각 직전까지: ',natal:'원국에서도 같은 십성 확인'},
+ ja:{title:'長い流れと日運が異なる方向を示すとき',
+  note:'二つの時点の間で、連続して確認できた区間だけを表示します。日運の根拠が長い流れを打ち消すわけではありません。',
+  missing:'二つの時点の間の日運を連続して確認できません。各時点の読み方は個別に確認できます。',
+  leads:['長い流れの後押しと日運の確認点','日運の後押しと長い流れの確認点'],
+  states:{observed:'両方を確認',ruledOut:'同時には成立しない',unresolved:'重なるかは未確認'},
+  reason:'時間帯と根拠を確認',source:['後押しする根拠','確認したい条件'],none:'該当を確認できた根拠はありません。',
+  withheld:'未確認の根拠があります。',until:'から次の時刻の直前まで：',natal:'命式にも同じ通変星を確認'},
+};
+
+function renderCareerTimeline(timeline,zone){
+ if(!timeline)return null;
+ const block=node('section',null,'hidden-card');block.dataset.careerTimeline=timeline.status;
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(careerTimelineCopy[l],l),cls);
+ const duration=(ms,l)=>{
+  const d=relationshipScaleDuration(ms,l);
+  return l==='ja'?d.replace(/(\d)\s+(?=[日時間分秒])/gu,'$1'):d;
+ };
+ block.append(text('h6',c=>c.title));
+ if(timeline.status!=='checked-evidence'){block.append(text('p',c=>c.missing,'marker-lens'));return block;}
+ block.append(text('p',c=>c.note,'marker-lens'));
+ for(const [i,direction] of timeline.directions.entries()){
+  const frame=node('section');frame.dataset.careerTimelineDirection=direction.id;
+  frame.append(text('h6',c=>c.leads[i]));
+  const totals=node('ul');
+  for(const [state,ms] of Object.entries(direction.totals)){
+   if(!ms)continue;
+   const key=state.replace('Ms','');
+   const line=text('li',(c,l)=>c.states[key]+(l==='ja'?'：':': ')+duration(ms,l));
+   line.dataset.timelineDecision=key;line.dataset.elapsedMs=String(ms);totals.append(line);
+  }
+  frame.append(totals);
+  const detail=node('details',null,'tg-trace');detail.append(text('summary',c=>c.reason));
+  const runs=node('ul');
+  for(const span of direction.intervals){
+   const row=node('li');row.dataset.careerTimelineSpan=span.state;
+   row.append(timingSolarBoundaryTime(span.startUtc,zone),text('span',c=>c.until),timingSolarBoundaryTime(span.endExclusiveUtc,zone),
+    text('span',(c,l)=>' · '+c.states[span.state==='ruled-out'?'ruledOut':span.state]));
+   for(const [side,part] of [span.support,span.caution].entries()){
+    const sources=node('ul');
+    const desc=text('p',c=>c.source[side]+(part.sources.length?'':': '+(part.state==='unresolved'?c.withheld:c.none)),'marker-lens');
+    row.append(desc);
+    for(const entry of part.sources){
+     const line=text('li',(c,l)=>{
+      const factor=longConditionalSolarCopy[l].names[entry.factor]??lifeQuestionFactorNames[entry.factor]??entry.factor;
+      const name=longSolarRoleName(entry.roleId,l);
+      const words=[...new Set(entry.origins.map(origin=>nativeTimingLevel[l][origin.level]))];
+      return factor+' · '+name+' · '+words.join(l==='ja'?'、':', ')+(entry.natalMatches.length?' · '+c.natal:'');
+     });sources.append(line);
+    }
+    if(sources.childElementCount)row.append(sources);
+   }
+   runs.append(row);
+  }
+  detail.append(runs);frame.append(detail);block.append(frame);
+ }
+ return block;
+}
+
+function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='UTC'){
  const section=node('section',null,'hidden-card');
  section.dataset.integratedCareerReading=reading.profile;
  const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(careerReadingCopy[l],l),cls);
@@ -3882,6 +3955,7 @@ function renderIntegratedCareerReading(reading,changes=null){
  if(list.childElementCount){source.append(list);section.append(source);}
  if(changes){
   const comparison=node('details',null,'tg-trace');
+  comparison.dataset.integratedCareerComparison='';
   comparison.append(text('summary',c=>c.when));
   if(changes.status!=='comparable')comparison.append(text('p',c=>c.comparisonLimit,'marker-lens'));
   else{
@@ -3896,6 +3970,8 @@ function renderIntegratedCareerReading(reading,changes=null){
   }
   section.append(comparison);
  }
+ const trajectory=renderCareerTimeline(timeline,zone);
+ if(trajectory)section.append(trajectory);
  return section;
 }
 
@@ -3937,7 +4013,7 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
   const view=views.find(row=>row.id===select.value);
   if(!view)return;
   output.append(node('h5',view.label));
-  if(career&&view.id==='career-transition')output.append(renderIntegratedCareerReading(career.after,career.changes));
+  if(career&&view.id==='career-transition')output.append(renderIntegratedCareerReading(career.after,career.changes,career.timeline,zone));
   for(const row of view.byLevel){
    const block=node('section');block.dataset.lifeQuestionProgressionLevel=row.level;
    block.append(dateWindowText('h6',l=>{

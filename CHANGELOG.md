@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.355.0
+
+- Compare longer-term career support and daily cautions (and the reverse) on each verified elapsed interval. Keep unmatched, unconfirmed and confirmed overlaps separate and trace the roles and periods.
+
 ## 0.354.0
 
 - Add a work-transition reading that distinguishes natal foundations, longer periods and daily changes. Preserve supporting evidence, separate conditions to check, and disclose missing coverage. A two-date compare now shows how observed sources change against the same natal basis.

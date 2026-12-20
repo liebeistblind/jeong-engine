@@ -1,3 +1,4 @@
+import {integratedCareerTimeline} from './integrated-reading-timeline.mjs';
 import {integratedQuestionReading,compareIntegratedQuestionReadings} from './integrated-reading.mjs';
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
 import {LIFE_QUESTIONS,compareLifeQuestions,lifeQuestionAtObservation} from './timing-life-questions.mjs';
@@ -1236,18 +1237,20 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
    if(paired.clockSensitivity)Object.assign(dailyActivationChange,paired);
   }
  }
- return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
-  careerReading:{before:a.careerReading,after:b.careerReading,changes:compareIntegratedQuestionReadings(a.careerReading,b.careerReading)},
-  dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
-  branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
-  daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
-  ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions:Object.keys(LIFE_QUESTIONS).map(id=>({
+ const occupiedLifeQuestions=Object.keys(LIFE_QUESTIONS).map(id=>({
    ...occupiedLifeQuestionEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,id),
    branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
    ...(daeunCoverageEdgeDaily?daeunCoverageEdgePath.coverageMetadata:
     withoutDaeun||(heldQuestions&&!daeunPathBetween)?{scope:'without-daeun'}:{}),
    ...(heldQuestions&&!daeunCoverageEdgeDaily?{held:true}:{}),
-  })),
+  }));
+ const careerTimeline=integratedCareerTimeline(occupiedLifeQuestions.find(row=>row.id==='career-transition'),a.careerReading);
+ return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
+  careerReading:{before:a.careerReading,after:b.careerReading,changes:compareIntegratedQuestionReadings(a.careerReading,b.careerReading),timeline:careerTimeline},
+  dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
+  branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
+  daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
+  ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions,
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }
