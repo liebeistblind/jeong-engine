@@ -8965,13 +8965,11 @@ function renderRelationshipQuestionEvidence(view,reflection,conditionalPair){
     item.append(detail);
    }
    if(entry.status==='unconfirmed'&&conditionalPair){
-    const action=resultNative('a',{en:'Check possible rules for this pair',ko:'이 두 기둥에서 가능한 관계 보기',ja:'この二つの柱で考えられる関係を見る'},'theory-link');
-    action.href='#'+conditionalPair.details.id;
+    const action=resultNative('button',{en:'Check possible rules for this pair',ko:'이 두 기둥에서 가능한 관계 보기',ja:'この二つの柱で考えられる関係を見る'},'relationship-pair-action');
+    action.type='button';
+    action.setAttribute('aria-controls',conditionalPair.details.id);
     action.dataset.openRelationshipConditionalPair=entry.aPosition+'-'+entry.bPosition;
-    action.addEventListener('click',event=>{
-     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
-     if(conditionalPair.inspect(entry.aPosition,entry.bPosition))event.preventDefault();
-    });
+    action.addEventListener('click',()=>conditionalPair.inspect(entry.aPosition,entry.bPosition));
     const line=node('p',null,'marker-lens');line.append(action);item.append(line);
    }
    rows.append(item);
@@ -12326,7 +12324,7 @@ if(toolView==='relationship'){
    example.lesson==='conditional-day-anchor'?
    'Chart A uses Late Rat and has no birth time. Compare the charts, then choose Chart B Day viewed from Chart A in the possible-role trace. ':
    example.lesson==='conditional-pairs'?
-   'Practice charts loaded with only Chart A’s birth time blank. Compare the charts, open the calculation details, and check A Hour with B Day. ':
+   'Practice charts loaded with Chart A’s birth time blank. Compare the charts, then use the shortcut beside A’s Hour Branch and B’s Day Branch. ':
    'Practice charts loaded. Choose Compare relationship to see both cues. ';
   const cue=node('p',null,'marker-lens');
   if(!hasLongCopy)cue.append(dateWindowText('span',l=>({
@@ -12336,12 +12334,14 @@ if(toolView==='relationship'){
     otherRulePairs?'두 명식 모두 생시를 비워 뒀습니다. 궁합을 계산한 뒤 협력 5건, 조율 4건인 줄을 보세요. ':
     samePositionRules?'사주 A는 출생 시각을 비워 둔 예시입니다. 궁합을 계산한 뒤 같은 자리에서 성립하는 규칙을 비교하세요. ':
     example.lesson==='joint-clock-cues'?'두 명식 모두 출생 시각을 비워 둔 예시입니다. 궁합을 계산한 뒤 가능한 관계의 개수를 확인해 보세요. ':
+    example.lesson==='conditional-pairs'?'사주 A의 생시를 비운 예제입니다. 궁합을 계산한 뒤 A의 시지와 B의 일지 옆에서 가능한 관계를 확인하세요. ':
     '연습용 명식을 불러왔습니다. 궁합을 계산한 다음 아래 결과에서 자세한 근거를 확인하세요. ',
    ja:example.lesson==='short-relationship-question'?'二つの命式と日付を読み込みました。相性を計算してから二つの観測時点を照合すると、日運と月運の根拠を確認できます。 ':
     sameRuleSigns?'二つの命式の出生時刻は空欄です。相性を計算し、協力4件・調整3件の行を開いてください。 ':
     otherRulePairs?'二つの命式の出生時刻は空欄です。相性を計算し、協力5件・調整4件の行を開いてください。 ':
     samePositionRules?'命式 A は出生時刻を空欄にした例です。相性を計算してから、同じ位置で成立する規則を比べてください。 ':
     example.lesson==='joint-clock-cues'?'両方の出生時刻が不明の例です。相性を計算してから、考えられる関係の数を確認してください。 ':
+    example.lesson==='conditional-pairs'?'命式 A の出生時刻が不明な例です。相性を計算し、Aの時支とBの日支の行から考えられる関係を確認してください。 ':
     '練習用の命式を読み込みました。相性を計算してから、結果の詳しい根拠を確認してください。 ',
   })[l]));
 

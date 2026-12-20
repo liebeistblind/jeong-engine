@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.348.0
+
+- Make the conditional relationship shortcut a keyboard-operable action and teach the shorter path in the fictional example in all three languages. The example link does not include entered birth information.
+
 ## 0.347.0
 
 - Check readiness, actual duration and optional second-zone hours separately for each possible booking interval when only one clock repeats. Leave the repeated time unresolved until it is selected.

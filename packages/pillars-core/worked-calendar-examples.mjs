@@ -211,7 +211,7 @@ const relationshipExamples=new Map([
   dayRule:'late-rat',bDayRule:'midnight',lesson:'conditional-day-anchor',
  })],
  ['relationship-conditional-pair',Object.freeze({
-  aDate:'1998-03-18',bDate:'1994-03-18',aTime:'',bTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',lesson:'conditional-pairs',
+  aDate:'1998-03-18',bDate:'1994-03-18',aTime:'',bTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',lens:'partners',lesson:'conditional-pairs',
  })],
  ['relationship-natal-precedent-different-signs',Object.freeze({
   aDate:'1994-03-18',bDate:'1994-01-07',time:'10:10',zone:'Asia/Seoul',

@@ -65,7 +65,7 @@ test('Relationship practice uses two fixed synthetic inputs and rejects ambiguou
 
 test('Conditional pair practice leaves only A time unknown and cannot read personal fields from its link',()=>{
  const sample=workedRelationshipExample('?example=relationship-conditional-pair&aTime=07:10&bTime=13:10&zone=UTC');
- assert.deepEqual(sample,{aDate:'1998-03-18',bDate:'1994-03-18',aTime:'',bTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',lesson:'conditional-pairs'});
+ assert.deepEqual(sample,{aDate:'1998-03-18',bDate:'1994-03-18',aTime:'',bTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',lens:'partners',lesson:'conditional-pairs'});
  const {aDate,bDate,aTime,bTime,zone,dayRule}=sample;
  const result=relationshipPairPossibilities({birthDate:aDate,birthTime:aTime,zone,dayRule},
   {birthDate:bDate,birthTime:bTime,zone,dayRule},{aPosition:'hour',bPosition:'day'});
