@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.403.0
+
+- Timing: identify where a factor continues in the same checked period and stem position but a different Ten God supplies it. The change is dated to the observed boundary, not treated as a new or ended factor, and never bridged across an unchecked slot.
+
 ## 0.402.0
 
 - Relationships: show which exact position-and-sign pairs are omitted when one or both Daeun are excluded, even if other matching pairs keep the same interval covered. Unverified routes are not listed as lost evidence.

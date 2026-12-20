@@ -3785,6 +3785,40 @@ try{
   }finally{await c.close();}
  }
  console.log('Conditional Timing distinguishes five hours of shared focus with either common or different evidence slots in all three languages.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   const apply=p.locator('#chart-form button[type=submit]');if(await apply.isVisible())await apply.click();
+   const f=p.locator('#layered-timing-form');
+   await f.locator('[name=date]').fill('2025-03-03');await f.locator('[name=time]').fill('01:00');
+   await f.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2025-03-05');await compare.locator('[name=comparisonTime]').fill('23:00');
+   await compare.locator('form button[type=submit]').click();
+   const progress=compare.locator('[data-life-question-progression]');
+   await progress.locator('select').first().selectOption('career-transition');
+   const occupied=progress.locator('[data-occupied-question-evidence="career-transition"]');
+   await occupied.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const h=occupied.locator('[data-question-role-handoffs]');
+   await h.locator(':scope > summary').click();
+   const changed=h.locator('[data-question-role-handoff=preparation][data-handoff-source="ilun:visible"][data-role-before=indirect-resource][data-role-after=direct-resource]');
+   const check=h.locator('[data-question-role-handoff=new-requirements][data-handoff-source="ilun:principal"][data-role-before=seven-killings][data-role-after=direct-officer]');
+   for(const target of [changed,check])assert.equal(await target.locator('time').getAttribute('datetime'),'2025-03-04T15:00:00.000Z');
+   assert.match(await h.locator(':scope > summary').innerText(),{en:/same factor, a different Ten God/u,ko:/같은 단서.*십성이 바뀌는/u,ja:/同じ手がかり.*通変星が変わる/u}[lang]);
+   assert.deepEqual(await changed.locator('a').evaluateAll(es=>es.map(e=>e.getAttribute('href'))),['ten-gods.html#indirect-resource','ten-gods.html#direct-resource']);
+   assert.ok(await h.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Timing continuing factor with a Ten God handoff: all six locale/width checks');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

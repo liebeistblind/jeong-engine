@@ -37,3 +37,32 @@ test('an unverified daily slot never fills in a gap between matching intervals',
  assert.ok(report.spans[1].unknown.some(s=>s.level==='ilun'));
  assert.deepEqual(target(report).runs,target(question(v)).runs);
 });
+
+test('a continuing work factor records a different Ten God at the same occupied slot',()=>{
+ const report=view().occupiedLifeQuestions.find(x=>x.id==='career-transition');
+ const utc='2025-03-04T15:00:00.000Z';
+ assert.deepEqual(report.roleHandoffs.filter(x=>x.utc===utc).map(x=>
+  [x.factorId,x.lane,x.level,x.slot,x.before.id,x.after.id]),[
+  ['preparation','relevant','ilun','visible','indirect-resource','direct-resource'],
+  ['new-requirements','check','ilun','principal','seven-killings','direct-officer'],
+ ]);
+ const clip=compare(birth,first,{date:'2025-03-05',time:'00:00',zone},{direction:'reverse'});
+ assert.ok(!clip.occupiedLifeQuestions.find(x=>x.id==='career-transition').roleHandoffs.some(x=>x.utc===utc));
+ const missing=structuredClone(view().jointPersonalPath);
+ const after=missing.spans.find(x=>x.startUtc===utc);
+ after.roles.ilun.visible=null;
+ const partial=recheck(missing,'career-transition');
+ assert.ok(!partial.roleHandoffs.some(x=>x.utc===utc&&x.slot==='visible'));
+ assert.ok(partial.roleHandoffs.some(x=>x.utc===utc&&x.slot==='principal'));
+});
+
+test('the same continuity logic treats an annual solar cutover as a boundary, not a clock guess',()=>{
+ const input={...birth,birthDate:'1994-03-18'};
+ const a={date:'2027-02-03',time:'21:00',zone},b={date:'2027-02-05',time:'02:00',zone};
+ const out=compare(input,a,b,{direction:'reverse'}).occupiedLifeQuestions.find(x=>x.id==='career-transition');
+ const annual=out.roleHandoffs.find(x=>x.level==='seun'&&x.factorId==='resources-for-transition');
+ assert.ok(annual);
+ assert.deepEqual([annual.utc,annual.slot,annual.before.id,annual.after.id],
+  ['2027-02-04T01:46:24.431Z','visible','direct-wealth','indirect-wealth']);
+ assert.ok(out.roleHandoffs.some(x=>x.level==='ilun'&&x.utc==='2027-02-04T15:00:00.000Z'));
+});

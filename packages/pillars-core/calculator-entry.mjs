@@ -3573,11 +3573,37 @@ function renderOccupiedQuestionEvidence(report,zone){
   list.append(item);
  }
  details.append(list);
+ const handoffs=renderQuestionRoleHandoffs(report,zone);if(handoffs)details.append(handoffs);
  const paired=renderQuestionFactorCoexistence(report,zone);
  if(paired)details.append(paired);
  const branchOverlap=renderQuestionBranchOverlap(report);
  if(branchOverlap)details.append(branchOverlap);
  return details;
+}
+
+function renderQuestionRoleHandoffs(report,zone){
+ if(!zone||!report.roleHandoffs?.length)return null;
+ const words={
+  en:{title:'The same factor, a different Ten God',note:'The factor stays present in the same period and stem position at these boundaries. Its Ten God changes.'},
+  ko:{title:'같은 단서라도 십성이 바뀌는 시점',note:'같은 운의 같은 자리에서 단서는 이어지지만, 그 근거가 되는 십성이 바뀝니다.'},
+  ja:{title:'同じ手がかりを支える通変星が変わるとき',note:'同じ運の同じ位置で手がかりは続きますが、根拠となる通変星が切り替わります。'},
+ };
+ const detail=node('details',null,'tg-trace');detail.dataset.questionRoleHandoffs='';
+ detail.append(dateWindowText('summary',l=>words[l].title),dateWindowText('p',l=>words[l].note,'marker-lens'));
+ const rows=node('ul');
+ for(const {utc,level,slot,factorId,before,after} of report.roleHandoffs){
+  const item=node('li');item.dataset.questionRoleHandoff=factorId;
+  item.dataset.handoffSource=level+':'+slot;item.dataset.roleBefore=before.id;item.dataset.roleAfter=after.id;
+  const caption=dateWindowText('span',l=>' · '+longConditionalSolarCopy[l].names[factorId]+' · '+nativeTimingLevel[l][level]+
+   (l==='ja'?'の':' ')+resultRoleSlot(slot,l));
+  item.append(timingSolarBoundaryTime(utc,zone),caption,' · ');
+  const role=value=>{
+   const link=dateWindowText('a',l=>resultRole(value.label,l)+' ('+resultSign(value.stem,'stem',l)+')','theory-link');
+   link.href='ten-gods.html#'+value.id;return link;
+  };
+  item.append(role(before),' → ',role(after));rows.append(item);
+ }
+ detail.append(rows);return detail;
 }
 
 const conditionalOriginAgreementCopy={
@@ -3819,6 +3845,7 @@ function renderLongConditionalQuestionEvidence(view,id,zone){
     values.append(item);
    }
    group.append(values.childElementCount?values:node('p',copy.none,'marker-lens'));
+   const handoffs=renderQuestionRoleHandoffs(report,zone);if(handoffs)group.append(handoffs);
    const branchOverlap=renderQuestionBranchOverlap({...report,scope:'solar-only'});
    if(branchOverlap){group.append(branchOverlap);restoreBranchOverlap(branchOverlap,oldBranches.get(option.dayStem));}
    details.append(group);

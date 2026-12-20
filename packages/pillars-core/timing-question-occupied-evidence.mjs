@@ -5,6 +5,26 @@ export const OCCUPIED_LIFE_QUESTION_PROFILE='jeong-occupied-question-roles@1';
 const horizons=['daeun','seun','wolun','ilun'];
 const slots=['visible','principal'];
 
+// A same-slot handoff requires positive evidence on both sides and the
+// same natal Day Stem. Missing time or a different chart cannot bridge it.
+function questionRoleHandoffs(spans){
+ const index=span=>new Map(span.evidence.flatMap(item=>item.origins.map(
+  origin=>[[origin.level,origin.slot].join(':'),{...origin,item}])));
+ const changes=[];
+ for(let i=1;i<spans.length;i++){
+  const before=spans[i-1],after=spans[i];
+  if(before.endExclusiveUtc!==after.startUtc)continue;
+  const next=index(after);
+  for(const [position,{level,slot,item:left}] of index(before)){
+   const right=next.get(position)?.item;
+   if(!right||left.lane!==right.lane||left.id!==right.id||
+    left.role.dayStem!==right.role.dayStem||left.role.id===right.role.id)continue;
+   changes.push({utc:after.startUtc,level,slot,factorId:left.id,lane:left.lane,before:left.role,after:right.role});
+  }
+ }
+ return changes;
+}
+
 /** Only inspect already verified, elapsed segments. Evidence has a union
  * of elapsed milliseconds, not one duration for every matching horizon. */
 export function occupiedLifeQuestionEvidence(path,id){
@@ -56,7 +76,7 @@ export function occupiedLifeQuestionEvidence(path,id){
  });
  if(previous!==path.endUtc)throw RangeError('Verified elapsed timing spans must end at the observation.');
  const status=spans.some(row=>row.unknown.length)?'partial':'checked';
- return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,
+ return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,roleHandoffs:questionRoleHandoffs(spans),
   factors:[...factors.values()].map(row=>({...row,origins:[...row.origins]}))};
 }
 
