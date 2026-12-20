@@ -12094,12 +12094,21 @@ function showConditionalDateDualContacts(pair,zone){
  };
  const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy[l],l),cls);
  const panel=node('details',null,'tg-trace');panel.dataset.conditionalDateDualContacts=pair.position;
- panel.append(t('summary',c=>c.title),t('p',c=>c.basis,'marker-lens'));
+ const partialCopy={
+  en:{title:'Check the verified window by possible birth branch',basis:(a,b)=>a+' is checked. '+b+' has an unresolved clock, so it is not treated as a non-match. These counts do not identify a birth time.',seen:'Both types of evidence found in the checked window',notSeen:'Both types not found together in the checked window'},
+  ko:{title:'확인한 시간대만 출생 지지 후보별로 보기',basis:(a,b)=>a+' 일정은 확인했습니다. '+b+' 일정은 시각을 확정하지 못해 해당 없음으로 세지 않습니다. 지지 후보의 개수로 출생 시각을 정하지 않습니다.',seen:'확인한 시간대에 두 관계 모두 성립',notSeen:'확인한 시간대에 두 관계가 함께 성립하지 않음'},
+  ja:{title:'確認済みの時間帯を出生時の地支候補ごとに見る',basis:(a,b)=>a+'の時間帯は確認済みです。'+b+'は時刻が未確定なので、該当なしとは数えません。候補の数から出生時刻を決めるものではありません。',seen:'確認済みの時間帯で二つの関係が成立',notSeen:'確認済みの時間帯では二つの関係が同時に成立しない'},
+ };
+ if(view.checkedSide){
+  panel.dataset.conditionalDualCheckedSide=view.checkedSide;
+  panel.append(t('summary',(_,l)=>partialCopy[l].title),
+   t('p',(_,l)=>partialCopy[l].basis(pair[view.checkedSide].date,pair[view.unresolvedSide].date),'marker-lens'));
+ }else panel.append(t('summary',c=>c.title),t('p',c=>c.basis,'marker-lens'));
  const counts=node('dl',null,'birth-date-pair');
  for(const [key,count] of Object.entries(view.groups)){
   const value=t('dd',(_,l)=>new Intl.NumberFormat(l).format(count));
   value.dataset.conditionalDualGroup=key;value.dataset.count=String(count);
-  counts.append(t('dt',c=>c[key]),value);
+  counts.append(t('dt',(c,l)=>view.checkedSide?partialCopy[l][key]:c[key]),value);
  }
  const label=node('label');label.append(t('span',c=>c.choose));
  const input=node('select');input.dataset.conditionalDualBranch='';

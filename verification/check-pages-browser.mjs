@@ -1918,9 +1918,36 @@ try{
     assert.equal(await panel.locator('[data-paired-occupied-elapsed=second][data-elapsed-ms]').count(),0);
     assert.ok(await panel.locator('[data-paired-occupied-status=second-window-unchecked]').count());
    }
+   const birthOptions=p.locator('#date-birth-options');
+   if(!await birthOptions.evaluate(e=>e.open))await birthOptions.locator(':scope > summary').click();
+   if(!await p.locator('#birth-time-unknown').isChecked())await p.locator('#birth-time-unknown').check();
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   await p.locator('#chart-form button[type=submit]').click();
+   await form.locator('[name=time]').fill('00:30');
+   await form.locator('.date-review-settings-open').click();
+   const dialog=form.locator('#date-review-settings');
+   const opts=dialog.locator('#date-position-options');
+   if(!await opts.evaluate(e=>e.open))await opts.locator(':scope > summary').click();
+   await dialog.locator('[name=position]').selectOption('hour');
+   await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});
+   await form.locator('button[type=submit]').click();
+   await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await pair.locator('[name=pairDateFirst]').selectOption('2024-03-09');
+   await pair.locator('[name=pairDateSecond]').selectOption('2024-03-10');
+   await pair.locator('button[type=submit]').click();
+   const branches=pair.locator('[data-conditional-date-dual-contacts=hour]');
+   await branches.locator(':scope > summary').click();
+   assert.equal(await branches.getAttribute('data-conditional-dual-checked-side'),'first');
+   assert.deepEqual(await branches.locator('[data-conditional-dual-group]').evaluateAll(rows=>rows.map(e=>[
+    e.dataset.conditionalDualGroup,e.dataset.count,
+   ])),[['seen','5'],['notSeen','7']]);
+   assert.match(await branches.innerText(),{en:/not treated as a non-match/u,ko:/해당 없음으로 세지 않습니다/u,ja:/該当なしとは数えません/u}[lang]);
+   await branches.locator('[data-conditional-dual-branch]').selectOption('Sa');
+   assert.ok(await branches.locator('[data-date-dual-side=first] [data-elapsed-ms]').count());
+   assert.equal(await branches.locator('[data-date-dual-side=second] [data-elapsed-ms]').count(),0);
   }finally{await c.close();}
  }
- console.log('Date Selection differentiates missing start and finish without inventing elapsed time across all locales.');
+ console.log('Date Selection distinguishes both clock failures and preserves conditional evidence on the checked window in all locales.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

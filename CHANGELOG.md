@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.389.0
+
+- Date Selection keeps conditional birth-branch evidence available for one fully checked window when the other window has an unresolved start or finish. Count branch candidates only for the checked window and do not label either date a winner or the other a non-match.
+
 ## 0.388.0
 
 - In Naming's saved comparisons, distinguish a sound phase recorded for only one option from a phase that cannot be checked in another option because some sounds remain unknown. Do not borrow an alternate pronunciation or infer a ranking.

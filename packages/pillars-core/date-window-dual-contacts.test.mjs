@@ -69,3 +69,26 @@ test('conditional contrasts leave an excluded or unchecked window unresolved',()
  const invalid={...windows,second:{...windows.second,slices:windows.second.slices.map((x,i)=>i?{...x,elapsedMs:x.elapsedMs-1}:x)}};
  assert.equal(compareConditionalDateDualContacts(invalid,review.hourBranches),null);
 });
+
+test('a checked window can show conditional branch evidence without classifying an unresolved other clock',()=>{
+ const unknown={...birth,birthDate:'1994-03-18',birthTime:''};
+ const base={start:'2024-03-09',end:'2024-03-10',windowEnd:'02:30',zone:'America/New_York',dayRule,position:'hour'};
+ for(const [time,issue] of [['00:30','finish-clock-unresolved'],['02:00','start-clock-unresolved']]){
+  const r=reviewCandidateDates(unknown,{...base,time});
+  const v=compareReviewedDateEvidence(r,base.start,base.end).conditionalDualContacts;
+  const reverse=compareReviewedDateEvidence(r,base.end,base.start).conditionalDualContacts;
+  assert.deepEqual(v.groups,{seen:5,notSeen:7});
+  assert.equal(v.checkedSide,'first');assert.equal(v.unresolvedSide,'second');
+  assert.deepEqual(reverse.groups,v.groups);assert.equal(reverse.checkedSide,'second');
+  assert.deepEqual(v.alternatives.filter(x=>x.group==='seen').map(x=>x.branch),['Ja','Sa','Yu','Sul','Hae']);
+  for(const option of v.alternatives){
+   assert.equal(option.comparison.second.status,issue);
+   assert.equal(option.comparison.second.elapsedMs,null);
+   assert.equal(option.comparison.second.axes,null);
+   const direct=compareReviewedDateEvidence(reviewCandidateDates({...unknown,birthTime:'10:10'},{...base,time}),base.start,base.end);
+   if(option.branch==='Sa')assert.deepEqual(option.comparison.first.axes.branch,direct.occupiedDualContacts.first.axes.branch);
+  }
+ }
+ const excluded=reviewCandidateDates(unknown,{...base,time:'00:30',unavailableDates:[base.end]});
+ assert.equal(compareReviewedDateEvidence(excluded,base.start,base.end).conditionalDualContacts,undefined);
+});

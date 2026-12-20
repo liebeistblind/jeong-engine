@@ -66,31 +66,42 @@ export function compareOccupiedDateDualContacts(windows){
 export function compareConditionalDateDualContacts(windows,coverage){
  if(coverage?.status!=='conditional'||!coverage.branches?.length)return null;
  const both=['first','second'];
- if(!both.every(key=>windows?.[key]?.status==='checked'&&windows[key].slices?.length&&
+ const checked=both.filter(key=>windows?.[key]?.status==='checked'&&windows[key].slices?.length&&
   windows[key].slices.every(slice=>DATE_WINDOW_LEVELS.every(level=>{
    const basis=slice.natalEvidence?.[level]?.branch;
    return basis?.natal===null&&basis.observed&&Array.isArray(basis.matches)&&!basis.matches.length;
-  }))))return null;
- const groups={both:0,firstOnly:0,secondOnly:0,neither:0},alternatives=[];
+  })));
+ const unresolved=both.find(key=>!checked.includes(key));
+ const partial=checked.length===1;
+ // An otherwise checked window remains useful when only the other clock
+ // needs input. Do not turn a partially calculated interval or an invalid
+ // trace into a negative, and do not infer a both-window classification.
+ if(checked.length!==2&&(!partial||!['start-clock-unresolved','finish-clock-unresolved'].includes(windows?.[unresolved]?.status)||
+   !Array.isArray(windows[unresolved].slices)||windows[unresolved].slices.length))return null;
+ const groups=partial?{seen:0,notSeen:0}:{both:0,firstOnly:0,secondOnly:0,neither:0},alternatives=[];
  const seen=new Set();
  const hasBoth=side=>Boolean(side.axes.branch.totals['same-contact']||side.axes.branch.totals['different-contacts']);
  for(const branch of coverage.branches){
   if(seen.has(branch))continue;
   seen.add(branch);
-  const hypothesis=Object.fromEntries(both.map(key=>[key,{...windows[key],slices:windows[key].slices.map(slice=>{
+  const hypothesis={...windows,...Object.fromEntries(checked.map(key=>[key,{...windows[key],slices:windows[key].slices.map(slice=>{
    const natalEvidence=Object.fromEntries(DATE_WINDOW_LEVELS.map(level=>{
     const observed=slice.natalEvidence[level].branch.observed;
     return [level,{branch:{natal:branch,observed,matches:natalInteractionRulesFor('branch',branch,observed)
      .filter(rule=>rule.id!=='hidden-combination')}}];
    }));
    return {...slice,natalEvidence};
-  })}]));
+  })}]))};
   const comparison=compareOccupiedDateDualContacts(hypothesis);
-  if(!both.every(key=>comparison[key].status==='checked'&&comparison[key].axes?.branch?.status==='checked-intersections'))return null;
-  const firstMatches=hasBoth(comparison.first),secondMatches=hasBoth(comparison.second);
-  const group=firstMatches?(secondMatches?'both':'firstOnly'):(secondMatches?'secondOnly':'neither');
+  if(!checked.every(key=>comparison[key].status==='checked'&&comparison[key].axes?.branch?.status==='checked-intersections'))return null;
+  let group;
+  if(partial)group=hasBoth(comparison[checked[0]])?'seen':'notSeen';
+  else{
+   const firstMatches=hasBoth(comparison.first),secondMatches=hasBoth(comparison.second);
+   group=firstMatches?(secondMatches?'both':'firstOnly'):(secondMatches?'secondOnly':'neither');
+  }
   groups[group]++;
   alternatives.push({branch,group,comparison});
  }
- return {groups,alternatives};
+ return {groups,alternatives,...(partial?{checkedSide:checked[0],unresolvedSide:unresolved}:{})};
 }
