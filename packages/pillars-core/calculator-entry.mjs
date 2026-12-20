@@ -6277,6 +6277,8 @@ function paintRelationshipDraft(){
     }
     syncBirthTimeUnknown();syncCalendarInput();
     form.elements.zone.dispatchEvent(new Event('change'));
+    // Refresh the zone controls first, then restore the chosen occurrence for this applied clock.
+    form.elements.fold.value=comparedPrimaryRelationshipFields.fold;
     get('calc-status').textContent='';clearRecordedClockAlert();
    }
    for(const name of ['calendar','zone','date','time','dayRule','birthLongitude','lens']){

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.352.0
+
+- Discarding relationship edits restores the selected occurrence of a repeated birth time for both charts, so the same comparison can be run again.
+
 ## 0.351.0
 
 - Keep the last manual daily comparison until a new one succeeds. Recheck repeated clock times for the new date and label the displayed observations in each language.

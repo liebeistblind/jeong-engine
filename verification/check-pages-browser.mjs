@@ -2071,6 +2071,29 @@ try{
    await fold.selectOption('later');await apply.click();await dialog.waitFor({state:'hidden'});
    assert.notEqual(await result.innerText(),afterSettings);assert.equal(await fold.inputValue(),'later');
    assert.equal(await draft.isVisible(),false);
+   const primary=p.locator('#chart-form'),aDialog=primary.locator('#chart-settings');
+   await primary.locator('#birth-time-zone').selectOption('America/New_York');
+   await primary.locator('#birth-date').fill('2024-11-03');
+   await primary.locator('#birth-time').fill('01:30');
+   await submit.click();await aDialog.waitFor();
+   const aFold=aDialog.locator('[name=fold]');
+   await aFold.selectOption('earlier');
+   await aDialog.locator('.chart-settings-apply').click();await aDialog.waitFor({state:'hidden'});
+   assert.equal(await aFold.inputValue(),'earlier');assert.equal(await fold.inputValue(),'later');
+   await draft.waitFor({state:'hidden'});
+   const applied=await result.innerText();
+   await primary.locator('#birth-time').fill('02:30');await b.locator('[name=time]').fill('02:30');
+   assert.equal(await aFold.inputValue(),'');assert.equal(await fold.inputValue(),'');
+   await draft.locator('button').click();
+   assert.equal(await primary.locator('#birth-time').inputValue(),'01:30');
+   assert.equal(await b.locator('[name=time]').inputValue(),'01:30');
+   assert.equal(await aFold.inputValue(),'earlier','Discard must restore Chart A’s verified earlier occurrence');
+   assert.equal(await fold.inputValue(),'later','Each chart keeps its own verified occurrence');
+   await draft.waitFor({state:'hidden'});assert.equal(await result.innerText(),applied);
+   await submit.click();
+   assert.equal(await aDialog.isVisible(),false);assert.equal(await dialog.isVisible(),false);
+   assert.equal(await result.innerText(),applied);
+
   }finally{await ctx.close();}
  }
  console.log('Relationship: verified Chart B Enter-to-Apply, longitude error and repeated birth time in three languages.');
