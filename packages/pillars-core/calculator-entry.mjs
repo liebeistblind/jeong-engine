@@ -3906,6 +3906,47 @@ function renderRecurringRootContacts(roots){
  return card;
 }
 
+function renderRecurringRootGroupRoutes(frame){
+ if(!frame?.groups.length)return null;
+ const copy={
+  en:{title:'How the three branches come together',natal:'Birth chart',root:'exact root',checked:'Among the periods checked',missing:'The day’s role in the pattern is not confirmed',
+   required:'the daily branch is needed',alternative:'the daily branch and a longer period can supply the same sign',notSource:'the longer periods form the pattern without the daily branch'},
+  ko:{title:'세 지지가 모이는 경로',natal:'원국',root:'통근',checked:'확인한 운에서는',missing:'일운이 어떤 역할을 하는지는 확정할 수 없습니다',
+   required:'일운 지지가 있어야 성립합니다',alternative:'일운과 더 긴 운이 같은 지지를 채울 수 있습니다',notSource:'일운 지지 없이도 더 긴 운에서 성립합니다'},
+  ja:{title:'三つの地支がそろう根拠',natal:'命式',root:'通根',checked:'確認できた運の範囲では',missing:'日運がどう関わるかは未確定です',
+   required:'日運の地支が必要です',alternative:'日運と長い流れのどちらからでも同じ地支を補えます',notSource:'日運の地支を使わず、長い流れだけで成立します'},
+ };
+ const t=(tag,fn)=>dateWindowText(tag,l=>fn(copy[l],l));
+ const section=node('div',null,'marker-lens');section.dataset.recurringRootGroupRoutes='';
+ section.append(t('p',c=>c.title));
+ const list=node('ul');
+ for(const entry of frame.groups){
+  const row=node('li');
+  row.dataset.recurringRootGroup=entry.rule.id;
+  row.dataset.dailySupply=entry.dailySupply;
+  row.dataset.rootPositions=entry.anchors.map(a=>a.position).join(' ');
+  const link=dateWindowText('a',l=>l==='en'?entry.rule.label:chartRelationNames[entry.rule.id][l==='ko'?0:1],'theory-link');
+  link.href='natal-interactions.html#'+entry.rule.id;
+  row.append(link,t('span',(_,l)=>' · '+entry.rule.signs.map(sign=>resultSign(sign,'branch',l)).join('·')));
+  const members=t('p',(c,l)=>c.natal+(l==='ja'?'：':': ')+entry.natalMembers.map(x=>
+   resultPosition(x.position,l)+' '+resultSign(x.branch,'branch',l)+(x.exactRoot?' ('+c.root+')':'')).join(l==='ja'?'、':', '));
+  members.dataset.groupNatalMembers=entry.natalMembers.map(x=>x.position+':'+x.branch).join(' ');
+  row.append(members);
+  row.append(t('p',(c,l)=>{
+   if(entry.dailySupply==='unconfirmed')return c.missing;
+   const state=entry.dailySupply==='not-a-source'?'notSource':entry.dailySupply;
+   return c.checked+({en:', ',ko:' ',ja:'、'}[l])+c[state]+(l==='en'?'.':l==='ja'?'。':'');
+  }));
+  const routes=node('ul');
+  for(const route of entry.routes){
+   const line=t('li',(_,l)=>route.map(x=>nativeTimingLevel[l][x.level]+' '+resultSign(x.sign,'branch',l)).join(' + '));
+   line.dataset.groupRouteLevels=route.map(x=>x.level).join(' ');routes.append(line);
+  }
+  row.append(routes);list.append(row);
+ }
+ section.append(list);return section;
+}
+
 function renderReadingRoleRecurrence(value,zone){
  const rows=value?.factors.filter(r=>r.totals.exact||r.totals['different-roles']||r.totals['different-with-unchecked']);
  if(!rows?.length)return null;
@@ -3941,6 +3982,7 @@ function renderReadingRoleRecurrence(value,zone){
     line.append(relationshipObservationRoleLink(item.roleId),t('span',(c,l)=>' · '+scales(item.background,l)+' / '+scales(item.daily,l)));
     if(item.roots.length)line.append(t('span',c=>' · '+c.root));
     const contacts=renderRecurringRootContacts(item.rootContacts??[]);if(contacts)line.append(contacts);
+    const routes=renderRecurringRootGroupRoutes(item.rootGroups);if(routes)line.append(routes);
     traces.append(line);
    }
    for(const item of alternate){

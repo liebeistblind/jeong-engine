@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.372.0
+
+- For a repeated Ten God at a confirmed natal root, trace complete three-branch patterns over the same occupied interval. Distinguish a necessary daily branch, a substitutable source, and a longer-period route without it. Keep complete punishment trios separate from their pairwise contacts.
+
 ## 0.371.0
 
 - Separate shared calendar evidence, different calendar sources, and each person's Daeun when the same relationship pair recurs. Show whose personal decade is needed for the exact timed contacts and whose adds evidence already present in the calendar.

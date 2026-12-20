@@ -1,4 +1,5 @@
 import {compareRecurrenceRootContacts} from './reading-root-contacts.mjs';
+import {recurringRootGroupRoutes} from './reading-root-group-recurrence.mjs';
 
 const background=['daeun','seun','wolun'],daily=['ilun'];
 export const READING_ROLE_RECURRENCE_PROFILE='jeong-question-role-recurrence@1';
@@ -44,7 +45,8 @@ export function readingRoleRecurrence(spans,lens,roster,periodSpans=null){
       return matches?.length?[{position,branch,roles:matches}]:[];
      });
      const rootContacts=compareRecurrenceRootContacts(roots,from.origins,to.origins,checked);
-     shared.push({roleId:from.roleId,stem:from.stem,background:from.origins,daily:to.origins,roots,rootContacts});
+     const rootGroups=recurringRootGroupRoutes(roster,roots,checked);
+     shared.push({roleId:from.roleId,stem:from.stem,background:from.origins,daily:to.origins,roots,rootContacts,rootGroups});
     }
     const alternate=[...longer.found].flatMap(([a,from])=>[...day.found]
      .filter(([b])=>a!==b).map(([,to])=>({background:from,daily:to})));
