@@ -1,5 +1,6 @@
 import {natalRoleRootRoster,readingNatalRootContext} from './reading-natal-root-context.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
+import {compareReadingRootBranchGroups,readingRootBranchGroups} from './reading-root-branch-groups.mjs';
 
 export const INTEGRATED_READING_PROFILE='jeong-integrated-reading@1';
 const positions=['year','month','day','hour'];
@@ -53,6 +54,9 @@ function groupedEvidence(defs,precedents,sources,coverage){
 export function integratedQuestionReading(reading,observedQuestion,observedDecade,observedLayers={}){
  if(!Object.hasOwn(LIFE_QUESTIONS,observedQuestion?.id))throw RangeError('Choose a supported reading question.');
  const lens=LIFE_QUESTIONS[observedQuestion.id],natal=natalQuestionBasis(reading,lens),defs=factorDefinitions(lens);
+ const availableBranches=Object.fromEntries(levels.map(level=>[
+  level,(level==='daeun'?(observedDecade?.status==='at-observation'?observedDecade:null):observedLayers[level])?.pillar?.branch??null,
+ ]));
  const coverage=[],sources=[];
  for(const level of levels){
   const row=observedQuestion.byLevel.find(x=>x.level===level);
@@ -69,6 +73,8 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
    const branchContext=rules?{position:row.anchor.position,natal:row.anchor.natal,observed:row.anchor.observed,rules}:null;
    const period=level==='daeun'?observedDecade:observedLayers[level];
    const rootContext=natal.rootRoster.profile?readingNatalRootContext(natal.rootRoster,part.stem,period):null;
+   if(rootContext?.status==='root-confirmed')
+    rootContext.branchGroups=readingRootBranchGroups(natal.rootRoster,rootContext,level,availableBranches);
    sources.push({level,slot:part.slot,pillar:row.pillar,lane,factor:part.factor,roleId:part.roleId,stem:part.stem,
     ...(branchContext?{branchContext}:{}),...(rootContext?{rootContext}:{})});
   }
@@ -148,10 +154,15 @@ export function compareIntegratedQuestionReadings(first,second){
      before:{observed:root.observed??null,rules:root.rules??null},after:{observed:next.observed??null,rules:next.rules??null}}];
    });
   });
+  const rootGroupChanges=[...a].flatMap(([key,prior])=>{
+   const later=b.get(key);
+   return compareReadingRootBranchGroups(prior.rootContext?.branchGroups,later?.rootContext?.branchGroups)
+    .map(change=>({level:prior.level,slot:prior.slot,...change}));
+  });
   return {status:a.size&&b.size?(same?'retained-source':'changed-sources'):
    a.size?(secondComplete?'no-longer-seen':'after-unconfirmed'):
    b.size?(firstComplete?'newly-seen':'before-unconfirmed'):(firstComplete&&secondComplete?'not-seen':'unresolved'),
-   before,after,slotChanges,anchorChanges,rootChanges};
+   before,after,slotChanges,anchorChanges,rootChanges,rootGroupChanges};
  };
  return {status:'comparable',id:first.id,factors:first.factors.map(a=>{
   const b=second.factors.find(row=>row.id===a.id&&row.lane===a.lane);

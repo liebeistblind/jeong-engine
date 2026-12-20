@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.362.0
+
+- Trace a checked three-branch combination back to the timed role’s exact natal root. Distinguish a group already in the birth chart from one supplied by observed periods, and retain competing timing routes.
+
 ## 0.361.0
 
 - Keep resource and family interpretations tied to the same feasible chart when birth time is unknown. Compare the exact role and the natal branch evidence together for each checked slot.

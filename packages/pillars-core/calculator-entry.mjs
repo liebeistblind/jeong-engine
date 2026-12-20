@@ -4042,6 +4042,69 @@ function renderCareerBirthCases(career){
  return block;
 }
 
+const rootBranchGroupCopy={
+ en:{title:'Branch groups involving this natal root',routes:'Checked ways to supply the missing branch signs',
+  statuses:{'not-needed-natal':'All three signs already occur in the birth chart.',
+   'natal-membership-unresolved':'The checked signs form this group; it may already be natal in an unchecked birth position.',
+   'needed-in-checked-routes':'The period supplying this role is needed in every checked route.',
+   'alternative-in-checked-routes':'The period supplying this role is one of several checked routes.',
+   'via-other-checked-periods':'Other observed periods, not the period supplying this role, complete this group.'},
+  checked:(scope)=>'Only these periods were checked: '+scope+'.',
+  changes:{'scope-unconfirmed':'The checked groups could not be compared on the same scope.',
+   'route-basis-changed':'The same role reaches this group through different evidence.',
+   'ended-in-checked-scope':'The checked periods no longer complete this group at the later observation.',
+   'appeared-in-checked-scope':'The checked periods complete this group at the later observation, not the earlier one.'}},
+ ko:{title:'통근한 자리가 포함된 지지의 결합',routes:'원국에 없는 지지를 채우는 운',
+  statuses:{'not-needed-natal':'세 지지가 모두 원국에 있습니다.',
+   'natal-membership-unresolved':'확인한 지지로는 이 구성이 보이지만, 원국에 이미 있었는지는 알 수 없습니다.',
+   'needed-in-checked-routes':'확인한 경우에는 모두 이 십성이 나온 운이 있어야 성립합니다.',
+   'alternative-in-checked-routes':'이 십성이 나온 운도 부족한 지지를 채우지만, 다른 운으로도 성립합니다.',
+   'via-other-checked-periods':'이 십성이 나온 운이 아니라, 다른 운이 부족한 지지를 채웁니다.'},
+  checked:(scope)=>'확인한 운: '+scope+'.',
+  changes:{'scope-unconfirmed':'두 시점에 확인한 범위가 달라 구성이 달라졌는지 판단하기 어렵습니다.',
+   'route-basis-changed':'십성은 그대로지만, 이 결합에 필요한 지지를 채우는 근거가 달라졌습니다.',
+   'ended-in-checked-scope':'둘째 시점에는 확인한 운으로 이 결합이 성립하지 않습니다.',
+   'appeared-in-checked-scope':'확인한 운에서 이 결합은 둘째 시점에만 성립합니다.'}},
+ ja:{title:'通根した位置を含む地支の組み合わせ',routes:'不足する地支を補う運',
+  statuses:{'not-needed-natal':'三つの地支はすべて命式にあります。',
+   'natal-membership-unresolved':'確認した地支ではこの組み合わせが成り立ちます。未確認の位置を含む命式にもあるかは分かりません。',
+   'needed-in-checked-routes':'確認した範囲では、どの組み合わせにも、この通変星が出た運が必要です。',
+   'alternative-in-checked-routes':'この通変星が出た運でも、別の運でも、不足する地支を補えます。',
+   'via-other-checked-periods':'この通変星が出た運ではなく、別の運が不足する地支を補います。'},
+  checked:(scope)=>'確認した運：'+scope+'。',
+  changes:{'scope-unconfirmed':'二つの時点で確認した範囲が異なり、組み合わせの変化は判断できません。',
+   'route-basis-changed':'通変星は同じですが、不足する地支を補う根拠が変わりました。',
+   'ended-in-checked-scope':'二つ目の時点では、確認した運でこの組み合わせは成り立ちません。',
+   'appeared-in-checked-scope':'確認した運では、この組み合わせは二つ目の時点にのみ成り立ちます。'}},
+};
+
+function renderReadingRootGroups(context){
+ if(!context?.groups.length)return null;
+ const detail=node('details',null,'tg-trace');
+ const text=(tag,fn)=>dateWindowText(tag,l=>fn(rootBranchGroupCopy[l],l));
+ detail.append(text('summary',c=>c.title));
+ if(context.uncheckedLevels.length)detail.append(text('p',(c,l)=>c.checked(context.checkedLevels.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', '))));
+ const list=node('ul');
+ for(const group of context.groups){
+  const row=node('li');row.dataset.readingRootGroup=group.rule.id;row.dataset.rootGroupKey=group.rule.signs.join(' ');
+  row.dataset.rootGroupParticipation=group.participation;
+  const title=text('a',(_,l)=>relationshipOverviewRule(group.rule,l)+' · '+group.rule.signs.map(sign=>branchOverlapGlyph(sign,l,true)).join(' · '));
+  title.href='natal-interactions.html#'+group.rule.id;row.append(title);
+  row.append(text('p',c=>c.statuses[group.participation]));
+  if(group.routes.some(route=>route.length)){
+   const routes=node('ul');
+   for(const route of group.routes){
+    const path=text('li',(_,l)=>route.map(({level,sign})=>nativeTimingLevel[l][level]+' '+branchOverlapGlyph(sign,l,true)).join(' + '));
+    path.dataset.readingRootGroupRoute=route.map(({level})=>level).join(':');
+    routes.append(path);
+   }
+   row.append(text('p',c=>c.routes),routes);
+  }
+  list.append(row);
+ }
+ detail.append(list);return detail;
+}
+
 const additionalIntegratedReadingCopy={
  'resource-commitment':{
   en:{heading:'Taking on a new commitment: capacity and existing obligations',anchor:'This question checks the natal Day Branch.',
@@ -4128,7 +4191,7 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
   item.append(text('strong',(c,l)=>names(factor.id,l)));
   const lines=node('ul');
   for(const row of [...factor.natal,...factor.background,...factor.nearTerm]){
-   const line=node('li');line.dataset.integratedCareerSource=row.level??row.position;
+   const line=node('li');line.dataset.integratedCareerSource=row.level??row.position;line.dataset.readingEvidenceSlot=row.slot;
    const name=text('span',(c,l)=>row.level?nativeTimingLevel[l][row.level]+' '+dateResultPillar(row.pillar,l):chartPositionName(row.position,l));
    const role=text('a',(c,l)=>longSolarRoleName(row.roleId,l),'theory-link');role.href='ten-gods.html#'+row.roleId;
    line.append(name,' · ',role,' ',text('span',(c,l)=>{
@@ -4161,6 +4224,8 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
     }
     if(root.sources.length&&root.unresolved.length)rootProof.append(text('li',(_,l)=>careerRootCopy[l].unchecked));
     line.append(rootProof);
+    const rootsAndGroups=renderReadingRootGroups(root.branchGroups);
+    if(rootsAndGroups)line.append(rootsAndGroups);
    }
    if(variant&&row.branchContext&&!row.branchContext.rules.length){
     const checked=text('span',(_,l)=>({en:'No qualifying relation to the checked natal branch.',
@@ -4195,6 +4260,15 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
     row.append(text('span',(c,l)=>names(factor.id,l)+' · '+c.focus[i+1]+(l==='ja'?'：':': ')+c.change[state.status]));
     row.dataset.integratedCareerChange=scope;row.dataset.factor=factor.id;row.dataset.change=state.status;
     if(state.rootChanges?.some(x=>x.state==='rules-changed'))row.append(' · ',text('span',(_,l)=>careerRootCopy[l].delta));
+    if(state.rootGroupChanges?.length){
+     const list=node('ul');
+     for(const group of state.rootGroupChanges){
+      const item=text('li',(_,l)=>nativeTimingLevel[l][group.level]+' · '+relationshipOverviewRule(group.rule,l)+
+       (l==='ja'?'：':': ')+rootBranchGroupCopy[l].changes[group.status]);
+      item.dataset.rootGroupObservationChange=group.status;list.append(item);
+     }
+     row.append(list);
+    }
     if(state.slotChanges?.length){
      const slots=node('ul');
      for(const change of state.slotChanges){
