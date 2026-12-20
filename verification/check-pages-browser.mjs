@@ -1217,6 +1217,9 @@ try{
    const movement=r.locator('[data-integrated-career-comparison]');await movement.locator(':scope > summary').click();
    const changed=movement.locator('[data-integrated-career-change=background][data-factor=new-requirements]');
    assert.match(await changed.getAttribute('data-change'),/^(?:changed-sources|newly-seen)$/u);
+   const monthlySlot=changed.locator('[data-career-slot-change="wolun:visible:appeared"]');
+   const slotWords={en:/Wolun visible stem.*not earlier/u,ko:/월운 천간.*첫 시점에는 없었고/u,ja:/月運の天干.*一つ目の時点にはなく/u};
+   assert.match(await monthlySlot.innerText(),slotWords[lang]);
    const timeline=r.locator('[data-career-timeline=checked-evidence]');
    assert.equal(await timeline.count(),1);
    const lab={en:/signals pull in different directions/u,ko:/일운이 엇갈리는 때/u,ja:/日運が異なる方向/u};
@@ -1236,6 +1239,7 @@ try{
    assert.match(await changed.textContent(),{en:/period or role|later checked/u,ko:/운이나 십성이 달라짐|새로 확인됨/u,ja:/運や通変星が変化|新たに確認/u}[next]);
    assert.match(await timeline.locator('h6').first().innerText(),lab[next]);
    assert.match(await root.innerText(),rootWords[next]);
+   assert.match(await monthlySlot.innerText(),slotWords[next]);
    assert.equal(await time.getAttribute('lang'),next);
    assert.ok(await r.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
 

@@ -126,6 +126,15 @@ export function compareIntegratedQuestionReadings(first,second){
    return {level:row.level,slot:row.slot,status:!from||!to?'withheld':
     branchSignature(from)===branchSignature(to)?'retained':'changed'};
   }):[];
+  // A missing period limits the aggregate finding, not a separate, checked slot.
+  // Factor changes are evaluated at the same level AND slot on both dates.
+  const slotChanges=levels.filter(level=>(level==='ilun')===(scope==='nearTerm')).flatMap(level=>slots.flatMap(slot=>{
+   const from=before.find(row=>row.level===level&&row.slot===slot);
+   const to=after.find(row=>row.level===level&&row.slot===slot);
+   if(Boolean(from)===Boolean(to))return [];
+   const checked=reading=>reading.coverage.some(row=>row.level===level&&row.slotsChecked.includes(slot));
+   return [{level,slot,status:checked(first)&&checked(second)?(to?'appeared':'ended'):(to?'earlier-unchecked':'later-unchecked')}];
+  }));
   const rootChanges=[...a].flatMap(([key,earlier])=>{
    const later=b.get(key);
    if(!later?.rootContext||!earlier.rootContext)return [];
@@ -142,7 +151,7 @@ export function compareIntegratedQuestionReadings(first,second){
   return {status:a.size&&b.size?(same?'retained-source':'changed-sources'):
    a.size?(secondComplete?'no-longer-seen':'after-unconfirmed'):
    b.size?(firstComplete?'newly-seen':'before-unconfirmed'):(firstComplete&&secondComplete?'not-seen':'unresolved'),
-   before,after,anchorChanges,rootChanges};
+   before,after,slotChanges,anchorChanges,rootChanges};
  };
  return {status:'comparable',id:first.id,factors:first.factors.map(a=>{
   const b=second.factors.find(row=>row.id===a.id&&row.lane===a.lane);

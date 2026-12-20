@@ -58,7 +58,17 @@ test('an unavailable longer period cannot make a new timing source an establishe
  const factor=pick(later,'preparation');
  assert.deepEqual(factor.background[0].natalSources.map(x=>x.position),['month']);
  assert.equal(factor.background[0].natalConnection,'exact-role-in-natal');
- assert.equal(pick(compareIntegratedQuestionReadings(first,later),'preparation').background.status,'before-unconfirmed');
+ const partial=pick(compareIntegratedQuestionReadings(first,later),'preparation').background;
+ assert.equal(partial.status,'before-unconfirmed');
+ assert.deepEqual(partial.slotChanges,[{level:'wolun',slot:'visible',status:'appeared'}]);
+ const earlierUnchecked=integratedQuestionReading(record,{id:'career-transition',byLevel:[row('seun'),
+  {...row('wolun'),checkedSlots:['principal']},row('ilun')]},{status:'not-selected'});
+ assert.deepEqual(pick(compareIntegratedQuestionReadings(earlierUnchecked,later),'preparation').background.slotChanges,
+  [{level:'wolun',slot:'visible',status:'earlier-unchecked'}]);
+ assert.deepEqual(pick(compareIntegratedQuestionReadings(later,earlierUnchecked),'preparation').background.slotChanges,
+  [{level:'wolun',slot:'visible',status:'later-unchecked'}]);
+ assert.deepEqual(pick(compareIntegratedQuestionReadings(later,first),'preparation').background.slotChanges,
+  [{level:'wolun',slot:'visible',status:'ended'}]);
  assert.deepEqual(pick({factors:later.threads},'preparation'),{id:'preparation',lane:'lead',reach:'background',
   natalBasis:'exact-role-echo',longerLevels:['wolun']});
  const instant=integratedQuestionReading(record,{id:'career-transition',byLevel:[row('seun'),row('wolun'),row('ilun',[role])]},{status:'not-selected'});
@@ -82,4 +92,13 @@ test('the same calendar birthday with a different birth hour changes natal witne
  assert.notDeepEqual(only(earlier,true),only(later,true));
  assert.deepEqual(earlier.coverage.slice(1).map(x=>x.pillar),later.coverage.slice(1).map(x=>x.pillar));
  assert.equal(compareIntegratedQuestionReadings(earlier,later).status,'natal-basis-changed');
+});
+
+test('monthly work requirements can newly appear at the checked stem even with no Daeun selected',()=>{
+ const {careerReading:c}=comparePersonalTimingObservations(birth,at('2025-04-03'),at('2025-04-05'));
+ const relevant=pick(c.changes,'new-requirements').background;
+ assert.equal(c.before.coverage[0].reason,'not-selected');
+ assert.equal(relevant.status,'before-unconfirmed');
+ assert.deepEqual(relevant.slotChanges,[{level:'wolun',slot:'visible',status:'appeared'}]);
+ assert.equal(relevant.after.find(x=>x.level==='wolun'&&x.slot==='visible').rootContext.status,'root-confirmed');
 });

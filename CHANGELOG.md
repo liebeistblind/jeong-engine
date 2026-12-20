@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.359.0
+
+- Keep an observed work-role change at the same period and stem slot separate from broader timing uncertainty. An unchecked Daeun does not erase a verified Wolun change, and an unchecked Wolun slot does not count as an earlier absence.
+
 ## 0.358.0
 
 - In relationship readings, distinguish cooperation and adjustment at the same natal pair from evidence at different positions or on different sides. Track each person on verified intervals without treating overlap as a compatibility grade.

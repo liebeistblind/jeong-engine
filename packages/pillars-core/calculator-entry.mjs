@@ -3841,6 +3841,21 @@ const careerTimelineCopy={
   withheld:'未確認の根拠があります。',until:'から次の時刻の直前まで：',natal:'命式にも同じ通変星を確認'},
 };
 
+const careerSlotChangeCopy={
+ en:{visible:'visible stem',principal:'main hidden stem',label:(level,slot)=>level+' '+slot,
+  appeared:'this factor is present here at the later observation, but not earlier.',ended:'this factor is no longer present here at the later observation.',
+  'earlier-unchecked':'it is present here later, but this slot could not be checked earlier.',
+  'later-unchecked':'it is present here earlier, but this slot could not be checked later.'},
+ ko:{visible:'천간',principal:'지장간 본기',label:(level,slot)=>level+' '+slot,
+  appeared:'첫 시점에는 없었고 둘째 시점에는 확인됩니다.',ended:'둘째 시점에 이 근거가 더는 나타나지 않습니다.',
+  'earlier-unchecked':'둘째 시점에 이 근거가 보이지만 첫 시점의 같은 자리는 확인하지 못했습니다.',
+  'later-unchecked':'첫 시점에 이 근거가 보이지만 둘째 시점의 같은 자리는 확인하지 못했습니다.'},
+ ja:{visible:'天干',principal:'蔵干の本気',label:(level,slot)=>level+'の'+slot,
+  appeared:'一つ目の時点にはなく、二つ目の時点でこの位置に確認できます。',ended:'二つ目の時点では、この位置に根拠が見られなくなりました。',
+  'earlier-unchecked':'二つ目の時点に根拠はありますが、一つ目の時点の同じ位置は未確認です。',
+  'later-unchecked':'一つ目の時点に根拠はありますが、二つ目の時点の同じ位置は未確認です。'},
+};
+
 function renderCareerTimeline(timeline,zone){
  if(!timeline)return null;
  const block=node('section',null,'hidden-card');block.dataset.careerTimeline=timeline.status;
@@ -4066,9 +4081,21 @@ function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='
    for(const factor of changes.factors)for(const [i,scope] of ['background','nearTerm'].entries()){
     const state=factor[scope];
     if(['not-seen','unresolved'].includes(state.status)&&!(state.before.length||state.after.length))continue;
-    const row=text('li',(c,l)=>names(factor.id,l)+' · '+c.focus[i+1]+(l==='ja'?'：':': ')+c.change[state.status]);
+    const row=node('li');
+    row.append(text('span',(c,l)=>names(factor.id,l)+' · '+c.focus[i+1]+(l==='ja'?'：':': ')+c.change[state.status]));
     row.dataset.integratedCareerChange=scope;row.dataset.factor=factor.id;row.dataset.change=state.status;
     if(state.rootChanges?.some(x=>x.state==='rules-changed'))row.append(' · ',text('span',(_,l)=>careerRootCopy[l].delta));
+    if(state.slotChanges?.length){
+     const slots=node('ul');
+     for(const change of state.slotChanges){
+      const line=text('li',(_,l)=>{
+       const copy=careerSlotChangeCopy[l];
+       return copy.label(nativeTimingLevel[l][change.level],copy[change.slot])+(l==='ja'?'：':': ')+copy[change.status];
+      });
+      line.dataset.careerSlotChange=[change.level,change.slot,change.status].join(':');slots.append(line);
+     }
+     row.append(slots);
+    }
     different.append(row);
    }
    if(different.childElementCount)comparison.append(different);else comparison.append(text('p',c=>c.prompt['not-established']));
