@@ -12183,7 +12183,9 @@ function showDateRuleFamilyWindows(pair,zone){
    }
    list.append(row);
   }
-  section.append(list);panel.append(section);
+  section.append(list);
+  const continuous=renderDateRuleContinuity(item,pair);if(continuous)section.append(continuous);
+  panel.append(section);
  }
  const lesson=write('a',t=>t.lesson,'theory-link');lesson.href='date-review-guide.html#occupied-rule-across-signs';panel.append(lesson);
  return panel;
@@ -12202,13 +12204,13 @@ const dateRulePlacementCopy={
 };
 const dateContinuityCopy={
  en:{title:'Longest uninterrupted match',exact:d=>d+' without a break',range:(a,b)=>a+' confirmed; at most '+b+' if the unchecked time also matches',
-  equalTotal:'The totals are equal, but they do not provide the same uninterrupted time.',
+  equalTotal:'The totals are equal, but they do not provide the same uninterrupted time.',limit:(a,b)=>'Even if every unchecked part matches, '+a+' cannot have a longer uninterrupted match than '+b+'.',
   orderingUnresolved:'The unchecked time could change which booking has the longer uninterrupted match.',none:'No uninterrupted match',unknown:'Window not checked'},
  ko:{title:'가장 길게 이어진 성립 시간',exact:d=>d+' 연속 성립',range:(a,b)=>'확인된 연속 시간 '+a+' · 미확인 구간까지 성립할 경우 최대 '+b,
-  equalTotal:'성립한 시간을 모두 더하면 같지만, 한 번에 이어지는 시간은 다릅니다.',
+  equalTotal:'성립한 시간을 모두 더하면 같지만, 한 번에 이어지는 시간은 다릅니다.',limit:(a,b)=>'미확인 구간이 전부 성립해도 '+a+' 일정이 '+b+' 일정보다 더 길게 이어지지는 않습니다.',
   orderingUnresolved:'미확인 구간까지 확인해야 어느 일정에서 더 오래 이어지는지 알 수 있습니다.',none:'확인된 연속 구간 없음',unknown:'일정 미확인'},
  ja:{title:'途切れずに成立する最長時間',exact:d=>d+'連続で成立',range:(a,b)=>'確認できた連続時間は'+a+'。未確認の時間も成立する場合は最大'+b,
-  equalTotal:'成立時間の合計は同じですが、途切れずに続く長さは異なります。',
+  equalTotal:'成立時間の合計は同じですが、途切れずに続く長さは異なります。',limit:(a,b)=>'未確認の時間がすべて成立しても、'+a+'の連続時間は'+b+'より長くなりません。',
   orderingUnresolved:'未確認の時間帯によって、どちらの予定で長く続くかが変わる可能性があります。',none:'確認できた連続区間なし',unknown:'予定は未確認'},
 };
 function renderDateRuleContinuity(item,pair){
@@ -12236,6 +12238,11 @@ function renderDateRuleContinuity(item,pair){
  if(view.comparison==='ordering-unresolved'){
   const note=dateWindowText('p',l=>dateContinuityCopy[l].orderingUnresolved,'marker-lens');
   note.dataset.dateContinuityUnresolved='';box.append(note);
+  if(view.cannotBeLonger){
+   const side=view.cannotBeLonger,other=side==='first'?'second':'first';
+   const limit=dateWindowText('p',l=>dateContinuityCopy[l].limit(pair[side].date,pair[other].date),'marker-lens');
+   limit.dataset.dateContinuityCannotExceed=side;box.append(limit);
+  }
  }
  return box;
 }

@@ -128,8 +128,14 @@ export function compareOccupiedDateRuleDurations(windows){
   const uninterruptedOrder=!u||!v?'not-comparable':u.observedMs>v.upperMs?'first-longer':
    v.observedMs>u.upperMs?'second-longer':
    u.observedMs===u.upperMs&&v.observedMs===v.upperMs?'equal-checked':'ordering-unresolved';
+  // Overlap need not mean either side can finish ahead. If one upper
+  // limit is already no greater than the other side's verified minimum,
+  // only that side's strictly longer result is ruled out.
+  const cannotBeLonger=uninterruptedOrder!=='ordering-unresolved'?null:
+   u.upperMs<=v.observedMs?'first':v.upperMs<=u.observedMs?'second':null;
+  const continuity={first:u,second:v,comparison:uninterruptedOrder,...(cannotBeLonger?{cannotBeLonger}:{})};
   return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
-   placement:placements,continuity:{first:u,second:v,comparison:uninterruptedOrder},
+   placement:placements,continuity,
    ...(contrast?{durationShareContrast:contrast}:{})};
  };
  const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{

@@ -169,5 +169,24 @@ test('a single confirmed run can retain an open upper limit at the solar-table e
  assert.deepEqual(second,{observedMs:900000,upperMs:900000,runCount:1});
  assert.equal(comparison,'ordering-unresolved');
  const reverse=rule(compare(birth,opts,true)).continuity;
- assert.deepEqual(reverse,{first:second,second:first,comparison});
+ assert.deepEqual(reverse,{first:second,second:first,comparison,cannotBeLonger:'first'});
+});
+
+test('across different signs, a partial run can at most tie a checked continuous booking',()=>{
+ const natal={...birth,birthDate:'1990-01-18',dayRule:'midnight'};
+ const opts={start:'1901-02-03',end:'1901-02-12',zone:'UTC',time:'23:45',windowEnd:'00:30',
+  endDayOffset:1,position:'day',dayRule:'midnight'};
+ const get=reverse=>compare(natal,opts,reverse).occupiedDateRuleDurations.ruleFamilies.find(
+  x=>x.axis==='branch'&&x.natal==='Mi'&&x.id==='punishment-pair');
+ const rule=get(false);
+ assert.deepEqual(rule.signs,{first:['Chuk'],second:['Chuk','Sul']});
+ assert.deepEqual(rule.continuity,{
+  first:{observedMs:1800000,upperMs:2700000,runCount:1},
+  second:{observedMs:2700000,upperMs:2700000,runCount:1},
+  comparison:'ordering-unresolved',cannotBeLonger:'first',
+ });
+ // The second signature changes at midnight but the same rule never stops.
+ assert.equal(rule.second.spans.length,2);
+ assert.deepEqual(rule.placement.second.runs.map(r=>r.elapsedMs),[2700000]);
+ assert.equal(get(true).continuity.cannotBeLonger,'second');
 });

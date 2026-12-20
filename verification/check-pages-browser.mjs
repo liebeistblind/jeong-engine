@@ -2336,6 +2336,55 @@ try{
   }finally{await c.close();}
  }
  console.log('Date Selection partial continuity bounds: all six locale/width checks');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-rule-across-signs');await settled(p,lang);
+   await p.locator('#birth-date').fill('1990-01-18');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await f.locator('[name=zone]').selectOption('UTC');
+   for(const [key,value] of [['start','1901-02-03'],['end','1901-02-12'],['time','23:45']])
+    await f.locator('[name='+key+']').fill(value);
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
+   if(!await time.evaluate(e=>e.open))await time.locator(':scope > summary').click();
+   const anchor=settings.locator('#date-position-options');
+   if(!await anchor.evaluate(e=>e.open))await anchor.locator(':scope > summary').click();
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('00:30');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('[name=fold]').selectOption('earlier');
+   await settings.locator('[name=endFold]').selectOption('later');
+   await settings.locator('.chart-settings-apply').click();
+   await f.locator('button[type=submit]').click();
+   await pair.evaluate(e=>e.open=true);
+   for(const flip of [false,true]){
+    await pair.locator('[name=pairDateFirst]').selectOption(flip?'1901-02-12':'1901-02-03');
+    await pair.locator('[name=pairDateSecond]').selectOption(flip?'1901-02-03':'1901-02-12');
+    await pair.locator('button[type=submit]').click();
+    const families=pair.locator('[data-date-window-rule-families]');
+    await families.evaluate(e=>e.open=true);
+    const family=families.locator('[data-date-window-rule-family=punishment-pair][data-natal-sign=Mi]');
+    const uninterrupted=family.locator('[data-date-rule-continuity=ordering-unresolved]');
+    const bounds=await uninterrupted.locator('[data-date-rule-continuity-side]').evaluateAll(es=>es.map(e=>[e.dataset.observedMs,e.dataset.upperMs]));
+    assert.deepEqual(bounds,flip?[['2700000','2700000'],['1800000','2700000']]:[['1800000','2700000'],['2700000','2700000']]);
+    assert.equal(await uninterrupted.locator('[data-date-continuity-cannot-exceed]').getAttribute('data-date-continuity-cannot-exceed'),flip?'second':'first');
+    assert.match(await uninterrupted.locator('[data-date-continuity-cannot-exceed]').innerText(),{en:/1901-02-03.*cannot have a longer.*1901-02-12/u,ko:/1901-02-03.*1901-02-12.*더 길게 이어지지는 않습니다/u,ja:/1901-02-03.*1901-02-12.*長くなりません/u}[lang]);
+    const sources=family.locator('[data-date-rule-family-trace='+ (flip?'first':'second')+']');
+    assert.deepEqual(await sources.locator('[data-date-rule-family-span]').evaluateAll(es=>es.map(e=>e.dataset.dateRuleFamilySpan)),['Chuk','Chuk,Sul']);
+    assert.ok(await uninterrupted.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   }
+  }finally{await c.close();}
+ }
+ console.log('Date Selection continuous family limit across changing signs: all six locale/width checks');
 
 
 
