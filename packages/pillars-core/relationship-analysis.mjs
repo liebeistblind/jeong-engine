@@ -1,3 +1,4 @@
+import {conditionalRolePaths} from './relationship-conditional-source-roles.mjs';
 import {conditionalRelationshipTimeline} from './relationship-conditional-timeline.mjs';
 import {relationshipReadingBalance} from './relationship-reading-balance.mjs';
 import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
@@ -1103,7 +1104,7 @@ function checkedSharedCalendar(first,second){
 /** Enumerate complete natal chart pairs only once and preserve each pair
  * across the whole calendar. A count describes feasible distinct charts,
  * not clock likelihood, a score, or a selected birth time. */
-export function compareConditionalRelationshipTiming(birthA,birthB,{first,second,lens='communication'}={}){
+export function compareConditionalRelationshipTiming(birthA,birthB,{first,second,lens='communication',rolePair=null}={}){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
  const profile=RELATIONSHIP_CONDITIONAL_TIMING_PROFILE;
  const base={profile,lens,scales:['seun','wolun','ilun'],daeun:'not-evaluated'};
@@ -1119,11 +1120,16 @@ export function compareConditionalRelationshipTiming(birthA,birthB,{first,second
  if(cases>1024)return {...base,status:'candidate-coverage-limit'};
  const {frame,reason}=checkedSharedCalendar(first,second);
  if(!frame)return {...base,status:'calendar-unavailable',reason};
+ const known=['year','month','day','hour'];
+ const selected=rolePair?.axis==='branch'&&known.includes(rolePair.aPosition)&&known.includes(rolePair.bPosition)?
+  {axis:'branch',aPosition:rolePair.aPosition,bPosition:rolePair.bPosition}:null;
  const grouped=new Map(),agreement=conditionalRelationshipTimeline(frame);
+ const roles=selected?conditionalRolePaths(frame,selected):null;
  if(!agreement)return {...base,status:'calendar-unavailable',reason:'interval-evidence-disagrees'};
  for(const x of firstCharts)for(const y of secondCharts){
   const focus=relationshipQuestionEvidence(relationshipVisiblePairs(x,y),lens);
-  const view=relationshipReadingBalance(contextualRelationshipFrameResult(frame,focus,'calendar-only'));
+  const view=relationshipReadingBalance(contextualRelationshipFrameResult(frame,focus,'calendar-only',!!roles),
+   roles?{a:x.find(p=>p.position==='day')?.stem?.stem,b:y.find(p=>p.position==='day')?.stem?.stem}:null,selected);
   if(view?.status!=='checked-evidence'||view.someNatalRoutesUnconfirmed||view.exactPairAlignment.totals.unresolved)
    return {...base,status:'candidate-evidence-unavailable'};
   const totals=view.exactPairAlignment.totals,key=JSON.stringify(totals);
@@ -1131,6 +1137,7 @@ export function compareConditionalRelationshipTiming(birthA,birthB,{first,second
    startUtc,endExclusiveUtc,elapsedMs,...pairAlignment,
   }));
   if(!agreement.add(intervals))return {...base,status:'candidate-evidence-unavailable'};
+  if(roles&&!roles.add(view))return {...base,status:'candidate-evidence-unavailable'};
   const trace=JSON.stringify(intervals);
   const record=grouped.get(key)??{totals,cases:0,traceKeys:new Set(),witnesses:[]};
   if(record.witnesses.length<2&&!record.traceKeys.has(trace))
@@ -1143,7 +1150,8 @@ export function compareConditionalRelationshipTiming(birthA,birthB,{first,second
  const timeline=agreement.finish(cases);
  if(!timeline)return {...base,status:'candidate-evidence-unavailable'};
  return {...base,status:patterns.length===1?'shared-pattern':'conditional-patterns',cases,
-  counts:{a:firstCharts.length,b:secondCharts.length},elapsedMs:frame.checkedMs,startUtc:frame.startUtc,endUtc:frame.endUtc,patterns,timeline};
+  counts:{a:firstCharts.length,b:secondCharts.length},elapsedMs:frame.checkedMs,startUtc:frame.startUtc,endUtc:frame.endUtc,patterns,timeline,
+  ...(roles?{roleEvidence:roles.finish(cases)}:{})};
 }
 
 /** Two verified personal decades supplement the calendar only if both are

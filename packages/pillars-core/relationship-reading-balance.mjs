@@ -15,7 +15,7 @@ const stateFor=(support,adjustment,samePair,samePerson,unknown)=>
 
 /** Join aligned exact-repeat traces for a stated relationship lens.
  * A checked simultaneous pair never becomes a unit of compatibility. */
-export function relationshipReadingBalance(frame,dayStems=null){
+export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null){
  if(!frame)return null;
  const base={profile:RELATIONSHIP_READING_BALANCE_PROFILE,lens:frame.lens,scales:frame.scales};
  const start=frame.startUtc,end=frame.endUtc,ms=frame.checkedMs;
@@ -44,7 +44,7 @@ export function relationshipReadingBalance(frame,dayStems=null){
  const sourceElapsed={sharedCalendar:0,bothPersonalDecades:0,differentCalendarOrigins:0,unconfirmed:0};
  const decadeDependencyElapsed=frame.scales.includes('daeun')?{a:0,b:0,'a-b':0,neither:0}:null;
  let cursor=start,elapsedMs=0;
- const intervals=[];
+ const intervals=[],roleIntervals=rolePosition?[]:null;
  for(const [i,item] of frameRows.entries()){
   const {startUtc,endExclusiveUtc,elapsedMs:duration}=item;
   if(startUtc!==cursor||Date.parse(endExclusiveUtc)-Date.parse(startUtc)!==duration||!(duration>0))
@@ -78,6 +78,7 @@ export function relationshipReadingBalance(frame,dayStems=null){
   const occupiedRoles=frame.rolePeriods?.[i];
   if(dayStems&&occupiedRoles?.startUtc===startUtc&&occupiedRoles?.endExclusiveUtc===endExclusiveUtc)
    for(const pair of sourceTrace.details){
+    if(rolePosition&&(pair.axis!==rolePosition.axis||pair.aPosition!==rolePosition.aPosition||pair.bPosition!==rolePosition.bPosition))continue;
     const roleSources=relationshipTimedSourceRoles(pair,dayStems,occupiedRoles.periods);
     if(roleSources)pair.roleSources=roleSources;
    }
@@ -100,15 +101,17 @@ export function relationshipReadingBalance(frame,dayStems=null){
   const adjustments=new Set(people.filter(side=>witnesses[side].adjustment.length));
   const state=stateFor(supports.size>0,adjustments.size>0,people.some(samePair),people.some(side=>supports.has(side)&&adjustments.has(side)),unconfirmed);
   totals[state]+=duration;
+  const current={startUtc,endExclusiveUtc,elapsedMs:duration,state,states,witnesses,pairAlignment,sourceTrace};
+  if(roleIntervals)roleIntervals.push({...current});
   const last=intervals.at(-1);
   if(last?.endExclusiveUtc===startUtc&&last.state===state&&JSON.stringify(last.witnesses)===JSON.stringify(witnesses)&&
-   (!dayStems||JSON.stringify(last.sourceTrace.details.map(x=>x.roleSources??null))===
+   (!dayStems||rolePosition||JSON.stringify(last.sourceTrace.details.map(x=>x.roleSources??null))===
     JSON.stringify(sourceTrace.details.map(x=>x.roleSources??null)))){
    last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=duration;
-  }else intervals.push({startUtc,endExclusiveUtc,elapsedMs:duration,state,states,witnesses,pairAlignment,sourceTrace});
+  }else intervals.push(current);
  }
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
- return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,
+ return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    personalDecadeScope:frame.scales.includes('daeun')?'both-personal-decades-checked':'not-in-checked-frame'},someNatalRoutesUnconfirmed:unconfirmed};
 }

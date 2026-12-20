@@ -9230,7 +9230,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const balance=showRelationshipReadingBalance(view.questionReadingBalance,view.before.zone);
    if(balance)pending.append(balance);
    if(contextLens&&(!birthA.birthTime||!birthB.birthTime))
-    pending.append(showConditionalRelationshipTiming(birthA,birthB,first,next,contextLens));
+    pending.append(showConditionalRelationshipTiming(birthA,birthB,first,next,contextLens,cue));
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone,view.questionShortElapsed,view.questionShortJointElapsed,view.questionShortOneDecadeElapsed,view.questionShortStaggeredDecades);
    if(contextual)pending.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
@@ -9305,11 +9305,12 @@ const reciprocalPairCopy={
    neither:'どちらも一組の位置には両方の根拠なし',unresolved:'同じ組み合わせの位置か未確認'}},
 };
 
-function conditionalPairPositionText(x,l){
+function conditionalPairPositionText(x,l,positionOnly=false){
  const label=pos=>{
   const p={en:{year:'Year',month:'Month',day:'Day',hour:'Hour'},ko:{year:'연',month:'월',day:'일',hour:'시'},ja:{year:'年',month:'月',day:'日',hour:'時'}}[l][pos];
   return p+(x.axis==='branch'?{en:' Branch',ko:'지',ja:'支'}:{en:' Stem',ko:'간',ja:'干'})[l];
  };
+ if(positionOnly)return 'A '+label(x.aPosition)+' × B '+label(x.bPosition);
  return 'A '+label(x.aPosition)+' '+branchOverlapGlyph(x.left,l,x.axis==='branch')+' × B '+
   label(x.bPosition)+' '+branchOverlapGlyph(x.right,l,x.axis==='branch');
 }
@@ -9362,7 +9363,7 @@ function showConditionalPairTimeline(timeline,zone){
  return details;
 }
 
-function showConditionalRelationshipTiming(a,b,first,second,lens){
+function showConditionalRelationshipTiming(a,b,first,second,lens,rolePair){
  const copy={
   en:{title:'When a birth time is missing',action:'Compare the possible charts',
    note:'This comparison uses the annual, monthly and daily periods only. Each possible chart pair is kept the same through both dates. Case counts are not probabilities.',
@@ -9394,7 +9395,7 @@ function showConditionalRelationshipTiming(a,b,first,second,lens){
  const duration=(ms,l)=>relationshipScaleDuration(ms,l);
  button.addEventListener('click',()=>{
   let result;
-  try{result=compareConditionalRelationshipTiming(a,b,{first,second,lens});}catch{}
+  try{result=compareConditionalRelationshipTiming(a,b,{first,second,lens,rolePair});}catch{}
   if(!result?.patterns){
    const kind=result?.reason==='observation-time-not-entered'?'time':result?.reason==='span-too-long'?'span':'unavailable';
    panel.replaceChildren(t('p',c=>c[kind],'marker-lens'));
@@ -9403,6 +9404,7 @@ function showConditionalRelationshipTiming(a,b,first,second,lens){
   panel.dataset.relationshipConditionalPairings=String(result.cases);
   panel.append(t('p',c=>c.summary(result.counts.a,result.counts.b,result.cases),'marker-lens'));
   const agreement=showConditionalPairTimeline(result.timeline,first.zone);if(agreement)panel.append(agreement);
+  const roles=showConditionalRolePaths(result.roleEvidence,first.zone);if(roles)panel.append(roles);
   for(const pattern of result.patterns){
    const group=node('section');group.dataset.relationshipConditionalPattern=String(pattern.cases);
    group.append(t('h5',c=>c.pattern(pattern.cases)));
@@ -9428,6 +9430,60 @@ function showConditionalRelationshipTiming(a,b,first,second,lens){
   }
   button.remove();
  });
+ return root;
+}
+
+function showConditionalRolePaths(view,zone){
+ if(!view)return null;
+ const labels={
+  en:{title:'Do the possible charts give the same Ten Gods?',intro:'The same branch pair can repeat even when the Day Stem, or the period that supplies the branch, changes.',
+   count:n=>n+' possible chart pairings',other:n=>n+' more pairings have other role sequences.',
+   none:'This branch pair was not established in this window.',unchecked:'The pair repeats, but the source roles could not be verified.',
+   clock:'Day Stem',visible:'Visible stem',principal:'Main hidden stem',to:' to ',end:''},
+  ko:{title:'가능한 명식에서 십성도 같을까?',intro:'같은 지지 쌍이 다시 나타나도 일간이나 그 지지를 가져온 운이 달라지면 십성은 다를 수 있습니다.',
+   count:n=>'가능한 명식 조합 '+n+'가지',other:n=>'그 밖의 '+n+'가지 조합에서는 다른 십성 흐름이 나타납니다.',
+   none:'이 구간에서는 이 지지 쌍이 다시 나타나는 근거를 찾지 못했습니다.',unchecked:'지지 쌍은 다시 나타나지만 운의 십성은 확인하지 못했습니다.',
+   clock:'일간',visible:'천간',principal:'지장간 본기',to:'부터 ',end:'까지'},
+  ja:{title:'考えられる命式で通変星も同じか',intro:'同じ地支の組み合わせが現れても、日干やその地支が現れた運によって通変星は異なります。',
+   count:n=>'考えられる命式の組み合わせ：'+n+' 組',other:n=>'残りの '+n+' 組では通変星の推移が異なります。',
+   none:'この時間帯では、この地支の組み合わせの再現は確認できませんでした。',unchecked:'地支の組み合わせは再現しますが、運に対応する通変星は確認できません。',
+   clock:'日干',visible:'天干',principal:'蔵干の本気',to:'〜',end:''},
+ };
+ const t=(tag,f)=>dateWindowText(tag,l=>f(labels[l],l));
+ const root=node('details',null,'tg-trace');root.dataset.conditionalRolePaths=String(view.pathCount);
+ root.append(t('summary',c=>c.title),t('p',c=>c.intro),t('p',(_,l)=>conditionalPairPositionText(view.position,l,true)));
+ for(const path of view.paths){
+  const group=node('section');group.dataset.conditionalRolePath=String(path.cases);
+  group.append(t('h6',c=>c.count(path.cases)));
+  const list=node('ul');
+  for(const row of path.intervals){
+   const li=node('li');li.dataset.conditionalRoleStatus=row.status;li.dataset.elapsedMs=String(row.elapsedMs);
+   const date=node('p');date.append(timingSolarBoundaryTime(row.startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(row.endExclusiveUtc,zone),t('span',c=>c.end));
+   li.append(date);
+   if(row.status!=='checked')li.append(t('p',c=>row.status==='not-established'?c.none:c.unchecked));
+   else{
+    li.append(t('p',(_,l)=>conditionalPairPositionText({...view.position,left:row.signs[0],right:row.signs[1]},l)));
+    for(const [person,roles] of Object.entries(row.roles)){
+    const basis=t('p',(c,l)=>person.toUpperCase()+' · '+c.clock+' '+resultSign(roles.anchor,'stem',l));
+    basis.dataset.conditionalRoleAnchor=person+':'+roles.anchor;li.append(basis);
+    const sources=node('ul');
+    for(const source of roles.sources){
+     const sub=node('li');sub.dataset.conditionalRoleSource=person+':'+source.level;
+     sub.append(t('span',(_,l)=>nativeTimingLevel[l][source.level]+' '+dateResultPillar(source.pillar,l)));
+     for(const slot of ['visible','principal']){
+      const link=relationshipObservationRoleLink(source[slot].id);link.dataset.roleId=source[slot].id;
+      sub.append(t('span',(c,l)=>' · '+c[slot]+(l==='ja'?'：':': ')),link);
+     }
+     sources.append(sub);
+    }
+    li.append(sources);
+    }
+   }
+   list.append(li);
+  }
+  group.append(list);root.append(group);
+ }
+ if(view.remainingCases)root.append(t('p',c=>c.other(view.remainingCases)));
  return root;
 }
 
