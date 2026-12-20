@@ -385,13 +385,18 @@ export function keptNamingClockComparison(entries){
    const b=profiles[j];
    if(!b||a.roster.join()===b.roster.join()||a.charts.size!==b.charts.size||
     [...a.charts].some(([key,v])=>b.charts.get(key)?.signature!==v.signature))continue;
+   const selected=phases.filter(phase=>a.roster.includes(phase)||b.roster.includes(phase));
    const groups=new Map();
    for(const {example,states:observed} of a.charts.values()){
     const evidence=[classify(a.roster,observed),classify(b.roster,observed)],key=evidence.join('/');
-    const group=groups.get(key)??{evidence,cases:0,example};
+    const group=groups.get(key)??{evidence,cases:0,example,patterns:new Map()};
+    const states=Object.fromEntries(selected.map(phase=>[phase,observed[phase]]));
+    const signature=Object.values(states).join('/');
+    const pattern=group.patterns.get(signature)??{states,cases:0,example};
+    pattern.cases++;group.patterns.set(signature,pattern);
     group.cases++;groups.set(key,group);
    }
-   const candidates=[...groups.values()];
+   const candidates=[...groups.values()].map(({patterns,...group})=>({...group,phasePatterns:[...patterns.values()]}));
    if(!candidates.some(row=>row.evidence[0]!==row.evidence[1]))continue;
    out.push({options:[i,j],rosters:[a.roster,b.roster],totalCases:a.charts.size,candidates});
   }

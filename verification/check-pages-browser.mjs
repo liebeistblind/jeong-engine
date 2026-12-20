@@ -3124,7 +3124,28 @@ try{
     ['missing/visible','4'],['hidden-included/visible','1'],
    ]);
    assert.ok(await chart.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
-
+   await p.locator('#naming-birth-step > summary').click();
+   await birth.locator('[name=date]').fill('1990-01-05');
+   await birth.locator('button[type=submit]').click();
+   await p.locator('#naming-birth-step > summary').click();
+   await birth.locator('[name=date]').fill('1990-01-04');
+   await birth.locator('button[type=submit]').click();
+   for(const [name,sound] of [['Kena','k n'],['Kasa','k s']]){
+    await expandDetails(form);
+    await form.locator('[name=given-name]').fill(name);
+    await form.locator('[name=given-sounds]').fill(sound);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   await expandDetails(held);
+   const patterns=held.locator('[data-naming-kept-clock-options="1,2"] [data-naming-kept-clock-state="missing/missing"] [data-naming-kept-phase-patterns]');
+   assert.match(await patterns.locator(':scope > summary').innerText(),{en:/different phase evidence/u,ko:/오행별 근거가 다른/u,ja:/五行ごとの根拠が異なる/u}[lang]);
+   const items=patterns.locator('[data-naming-kept-phase-pattern]');
+   assert.deepEqual(await items.evaluateAll(rows=>rows.map(x=>[x.dataset.namingKeptPhasePattern,x.dataset.caseCount])),[
+    ['not-found/visible/hidden-only','1'],['not-found/visible/visible','4'],
+   ]);
+   assert.match(await items.first().innerText(),{en:/Kasa.*Metal.*hidden stems only/su,ko:/Kasa.*금.*지장간에서만 확인/su,ja:/Kasa.*金.*蔵干のみで確認/su}[lang]);
+   assert.ok(await patterns.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
 
   }finally{await ctx.close();}
  }

@@ -1498,7 +1498,7 @@ function showHeldPhaseContrast(){
     apart.dataset.namingKeptClockSeparate='';group.append(apart);
    }
    const rows=el('ul');
-   for(const {evidence,cases,example} of candidates){
+   for(const {evidence,cases,example,phasePatterns} of candidates){
     const li=localizedNamingNote('li',l=>{
      const count=nameWords(l,cases+' of '+totalCases+' possible charts',totalCases+'가지 명식 후보 중 '+cases+'가지',totalCases+'件中'+cases+'件');
      const pairing=evidence.map((key,i)=>option(options[i],l)+': '+status[l][key]).join(l==='ja'?'／':'; ');
@@ -1509,6 +1509,31 @@ function showHeldPhaseContrast(){
      const names=nameWords(l,'Example chart: ','명식 예시: ','命式例：');
      return names+['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; ');
     },'marker-lens'));
+    if(phasePatterns.length>1){
+     const detail=el('details');detail.dataset.namingKeptPhasePatterns='';
+     detail.append(localizedNamingNote('summary',l=>nameWords(l,'Same summary, different phase evidence',
+      '요약은 같지만 오행별 근거가 다른 경우','要約は同じでも五行ごとの根拠が異なる場合')));
+     const patterns=el('ul');
+     const captions={
+      en:{visible:'visible','hidden-only':'hidden stems only','not-found':'not found'},
+      ko:{visible:'천간·지지에서 확인','hidden-only':'지장간에서만 확인','not-found':'없음'},
+      ja:{visible:'天干・地支で確認','hidden-only':'蔵干のみで確認','not-found':'見つからない'},
+     };
+     for(const pattern of phasePatterns){
+      const item=el('li');item.dataset.namingKeptPhasePattern=Object.values(pattern.states).join('/');
+      item.dataset.caseCount=String(pattern.cases);
+      item.append(localizedNamingNote('p',l=>nameWords(l,pattern.cases+' of '+cases+' charts in this group',
+       '이 유형의 '+cases+'가지 명식 중 '+pattern.cases+'가지','このグループの'+cases+'件中'+pattern.cases+'件')));
+      for(const [i,phases] of rosters.entries()){
+       item.append(localizedNamingNote('p',l=>option(options[i],l)+': '+phases.map(
+        phase=>namingPhaseLabel(phase,l)+' · '+captions[l][pattern.states[phase]]).join(l==='ja'?'／':'; ')));
+      }
+      item.append(localizedNamingNote('p',l=>nameWords(l,'Example chart: ','명식 예시: ','命式例：')+
+       ['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(pattern.example[pos],l)).join(l==='ja'?'、':'; '),'marker-lens'));
+      patterns.append(item);
+     }
+     detail.append(patterns);li.append(detail);
+    }
     rows.append(li);
    }
    group.append(rows);clockDetail.append(group);

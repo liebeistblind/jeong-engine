@@ -79,3 +79,29 @@ test('saved names must use the same possible natal chart, not two separate visib
  assert.equal(keptNamingClockComparison([entry(['k'],midnight),entry(['s'],midnight)])[0].totalCases,12);
  assert.deepEqual(keptNamingClockComparison([wood,entry(['s'],midnight)]),[]);
 });
+
+test('saved names retain different phase patterns within the same coarse chart group',()=>{
+ const natal=namingNatalContext({birthDate:'1990-01-04',zone:'Asia/Seoul',dayRule:'late-rat'});
+ const option=onsets=>({view:namingComparisonToNatal(natal,reviewNamingParts([{kind:'given',onsets}]))});
+ const a=option(['k','n']),b=option(['k','s']);
+ const [out]=keptNamingClockComparison([a,b]);
+ const group=out.candidates.find(row=>row.evidence.join('/')==='missing/missing');
+ assert.equal(group.cases,5);
+ assert.deepEqual(group.phasePatterns.map(({states,cases,example})=>[states.Wood,states.Fire,states.Metal,cases,example.hour]),[
+  ['not-found','visible','hidden-only',1,'Gi Sa'],
+  ['not-found','visible','visible',4,'Gyeong O'],
+ ]);
+ let accounted=0;
+ for(const bucket of out.candidates){
+  assert.equal(bucket.cases,bucket.phasePatterns.reduce((sum,row)=>sum+row.cases,0));
+  for(const row of bucket.phasePatterns){
+   const exact=natal.phaseClockCoverage.placements.find(c=>
+    ['year','month','day','hour'].every(pos=>c.example[pos]===row.example[pos]));
+   for(const [phase,value] of Object.entries(row.states))assert.equal(exact.states[phase],value);
+  }
+  accounted+=bucket.cases;
+ }
+ assert.equal(accounted,13);
+ const [opposite]=keptNamingClockComparison([b,a]);
+ assert.deepEqual(opposite.candidates.map(x=>x.phasePatterns),out.candidates.map(x=>x.phasePatterns));
+});

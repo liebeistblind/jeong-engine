@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.400.0
+
+- Naming: explain when saved names share the same visible/hidden/missing summary but the actual phase evidence differs between feasible birth charts. Each detailed example is a complete chart, and its count is part of the original group.
+
 ## 0.399.0
 
 - Timing: distinguish two factors found in the same period only under different birth cases from factors verified together on one possible chart. An unchecked factor cannot establish that the cases are disjoint.
