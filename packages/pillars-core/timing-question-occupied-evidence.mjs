@@ -60,6 +60,19 @@ export function occupiedLifeQuestionEvidence(path,id){
   factors:[...factors.values()].map(row=>({...row,origins:[...row.origins]}))};
 }
 
+// Same-period support can come from a visible stem and a hidden stem.
+// An unverified slot cannot stand in for both disjoint factors.
+function coexistingPeriodSources(focus,check,unknown){
+ const levels=items=>new Set(items.flatMap(item=>(item.origins??[]).map(origin=>origin.level)));
+ const a=levels(focus),b=levels(check);
+ const commonPeriods=horizons.filter(level=>a.has(level)&&b.has(level));
+ if(commonPeriods.length)return {status:'same-period',commonPeriods};
+ const missing=new Map(horizons.map(level=>[level,new Set()]));
+ for(const {level,slot} of unknown)if(slots.includes(slot))missing.get(level)?.add(slot);
+ const unresolved=!a.size||!b.size||horizons.some(level=>missing.get(level).size>=Number(!a.has(level))+Number(!b.has(level)));
+ return {status:unresolved?'period-unresolved':'different-periods-only',commonPeriods};
+}
+
 /** Compare one focus factor and one point to check on the same verified
  * chart timeline. Missing role slots never supply a checked absence. */
 export function coexistingQuestionFactors(report,supportId,checkId){
@@ -68,7 +81,8 @@ export function coexistingQuestionFactors(report,supportId,checkId){
   throw RangeError('Choose one focus factor and one point to check for this question.');
  const keys=['together','focus-only','check-only','not-observed','unresolved'];
  const totals=Object.fromEntries(keys.map(key=>[key,0]));
- const base={question:report.id,supportId,checkId,totals};
+ const periodSources={'same-period':0,'different-periods-only':0,'period-unresolved':0};
+ const base={question:report.id,supportId,checkId,totals,periodSources};
  if(report.status==='path-unavailable'||!report.spans.length)return {...base,status:'path-unavailable',spans:[],intervals:[],coverage:null};
  const coverage={elapsedMs:0,focus:{observedMs:0,ruledOutMs:0,unresolvedMs:0},
   check:{observedMs:0,ruledOutMs:0,unresolvedMs:0},together:{observedMs:0,ruledOutMs:0,unresolvedMs:0}};
@@ -90,8 +104,10 @@ export function coexistingQuestionFactors(report,supportId,checkId){
    (focusState==='unresolved'&&checkState==='unresolved'&&row.unknown.length===1)?'not-observed':
    focusState==='present'&&checkState==='present'?'present':'unresolved';
   count('together',together,row.elapsedMs);
+  const origins=together==='present'?coexistingPeriodSources(focus,check,row.unknown):null;
+  if(origins)periodSources[origins.status]+=row.elapsedMs;
   return {startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,status,
-   focus:{status:focusState,evidence:focus},check:{status:checkState,evidence:check},together};
+   focus:{status:focusState,evidence:focus},check:{status:checkState,evidence:check},together,...(origins?{origins}:{})};
  });
  // Merge adjacent spans only while what is known about both factors stays
  // the same. A change in the contributing slot alone is not a new interval.

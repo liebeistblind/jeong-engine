@@ -3162,6 +3162,26 @@ function renderQuestionFactorCoexistence(report,zone){
    line.dataset.elapsedMs=String(elapsedMs);list.append(line);
   }
   results.append(list);
+  if(evidence.totals.together){
+   const source=node('details',null,'tg-trace');
+   source.dataset.questionFactorPeriodSources='';
+   const copy={
+    en:{title:'Check which periods supply both factors',scope:'These times break down the confirmed overlap above. They are not additional time.',
+     'same-period':'At least one period supplies both factors','different-periods-only':'Only different periods supply the two factors','period-unresolved':'Both factors are confirmed, but a common period could not be checked'},
+    ko:{title:'두 요인의 근거가 어느 운에서 나왔나요?',scope:'위에서 두 요인이 함께 확인된 시간만 나눠 봅니다. 위 시간에 더하지 않습니다.',
+     'same-period':'같은 운에서 두 요인 모두 확인','different-periods-only':'서로 다른 운에서만 두 요인이 각각 확인','period-unresolved':'두 요인은 확인됐지만 같은 운에서 나온 것인지는 미확정'},
+    ja:{title:'二つの要素の根拠はどの運にありますか？',scope:'上で両方の要素を確認した時間の内訳です。上の時間には加えません。',
+     'same-period':'少なくとも一つの運で両方を確認','different-periods-only':'異なる運でのみそれぞれを確認','period-unresolved':'両方を確認したが、同じ運かは未確認'},
+   };
+   source.append(dateWindowText('summary',l=>copy[l].title),dateWindowText('p',l=>copy[l].scope,'marker-lens'));
+   const items=node('ul');
+   for(const [state,ms] of Object.entries(evidence.periodSources)){
+    if(!ms)continue;
+    const line=dateWindowText('li',l=>copy[l][state]+(l==='ja'?'：':': ')+duration(ms,l));
+    line.dataset.questionFactorPeriodSource=state;line.dataset.elapsedMs=String(ms);items.append(line);
+   }
+   source.append(items);results.append(source);
+  }
   if(evidence.intervals.length>1){
    const periods=node('details',null,'tg-trace');periods.dataset.questionFactorIntervals='';
    periods.dataset.questionFactorZone=zone;

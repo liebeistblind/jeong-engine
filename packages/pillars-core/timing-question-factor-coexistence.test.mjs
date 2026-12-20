@@ -80,3 +80,25 @@ test('different kinds of unresolved evidence stay in adjacent separate windows',
  ]);
  assert.equal(p.totals.unresolved,2*h);
 });
+
+test('coexisting factors distinguish shared timing periods from independent timing periods',()=>{
+ const r=inspect().occupiedLifeQuestions.find(row=>row.id==='resource-commitment');
+ const testReport=report=>coexist(report,'resource-allocation','competing-demands');
+ const v=testReport(r);
+ assert.deepEqual(v.periodSources,{'same-period':161314186,'different-periods-only':72685814,'period-unresolved':0});
+ assert.equal(Object.values(v.periodSources).reduce((sum,x)=>sum+x,0),v.totals.together);
+ assert.ok(v.spans.some(({origins})=>origins?.commonPeriods.includes('ilun')));
+ const s=r.spans.at(-1),p=v.spans.at(-1);
+ assert.equal(p.origins.status,'different-periods-only');
+ const withUnknown=(...more)=>testReport({...r,spans:[{...s,unknown:[...s.unknown,...more]}]});
+ const a={level:'seun',slot:'visible'},b={level:'seun',slot:'principal'};
+ const span={...s,evidence:[
+  {id:'resource-allocation',lane:'relevant',origins:[{level:'daeun',slot:'visible'}]},
+  {id:'competing-demands',lane:'check',origins:[{level:'wolun',slot:'visible'}]},
+ ],unknown:[]};
+ const pair=(...unknown)=>testReport({...r,spans:[{...span,unknown}]});
+ assert.equal(pair(a).spans[0].origins.status,'different-periods-only');
+ assert.equal(pair(a,b).spans[0].origins.status,'period-unresolved');
+ assert.equal(pair({level:'daeun',slot:'principal'}).spans[0].origins.status,'period-unresolved');
+ assert.equal(withUnknown(a).totals.together,s.elapsedMs);
+});

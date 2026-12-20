@@ -907,6 +907,12 @@ try{
     }[locale]);
    };
    await recheck(lang);
+   const periodSource=pair.locator('[data-question-factor-period-sources]');
+   await periodSource.locator(':scope > summary').click();
+   const different=periodSource.locator('[data-question-factor-period-source=different-periods-only]');
+   assert.equal(await different.getAttribute('data-elapsed-ms'),'159085814');
+   assert.match(await different.innerText(),{en:/Only different periods/u,ko:/서로 다른 운에서만/u,ja:/異なる運でのみ/u}[lang]);
+   assert.equal(await periodSource.locator('[data-question-factor-period-source=same-period]').count(),0);
    assert.deepEqual(await intervals.locator('li').evaluateAll(rows=>rows.map(row=>[row.dataset.questionFactorInterval,
     ...[...row.querySelectorAll('time')].map(t=>t.dateTime)])),[
      ['focus-only','2025-04-03T16:00:00.000Z','2025-04-04T12:48:34.186Z'],
@@ -929,6 +935,20 @@ try{
    assert.equal(await intervals.count(),0);
    await options.nth(1).selectOption('schedule-obligations');
    assert.equal(await intervals.evaluate(el=>el.open),false);
+   const selector=panel.locator('[data-life-question-progression] > select');
+   await selector.selectOption('resource-commitment');
+   const resource=panel.locator('[data-occupied-question-evidence=resource-commitment]');
+   if(!await resource.evaluate(e=>e.open))await resource.locator(':scope > summary').click();
+   const resourcePair=resource.locator('[data-occupied-question-coexistence=resource-commitment]');
+   if(!await resourcePair.evaluate(e=>e.open))await resourcePair.locator(':scope > summary').click();
+   const props=resourcePair.locator('[data-occupied-coexistence-controls] select');
+   await props.nth(0).selectOption('resource-allocation');await props.nth(1).selectOption('competing-demands');
+   const resourceSource=resourcePair.locator('[data-question-factor-period-sources]');
+   await resourceSource.locator(':scope > summary').click();
+   const same=resourceSource.locator('[data-question-factor-period-source=same-period]');
+   assert.equal(await same.getAttribute('data-elapsed-ms'),'161314186');
+   assert.match(await same.innerText(),{en:/At least one period/u,ko:/같은 운에서 두 요인/u,ja:/少なくとも一つの運/u}[lang]);
+   assert.equal(await resourceSource.locator('[data-question-factor-period-source=different-periods-only]').getAttribute('data-elapsed-ms'),'72685814');
    await form.locator('.timing-settings-open').click();
    const timingSettings=form.locator('#timing-observation-settings');
    await timingSettings.locator('[name=direction]').selectOption('skip');
@@ -952,9 +972,10 @@ try{
     ja:/時間が重なる義務：44時間11分で該当、20時間48分は未確認/u,
    }[lang]});
    assert.equal(await ground.count(),1);
+   assert.equal(await periodSource.locator('[data-question-factor-period-source=period-unresolved]').getAttribute('data-elapsed-ms'),'7885814');
   }finally{await ctx.close();}
  }
- console.log('Timing factor comparison shows only real continuous state changes with exact bounds in all three locales.');
+ console.log('Timing factor comparison shows exact bounds and common, separate or unresolved period sources in all three locales.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
