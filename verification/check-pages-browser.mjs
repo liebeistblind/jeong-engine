@@ -1532,10 +1532,16 @@ try{
     const detail=share.locator('[data-paired-date-share-side='+side+']');
     assert.equal(await detail.getAttribute('data-window-ms'),'14400000');
     assert.equal(await detail.getAttribute('data-matched-ms'),'14400000');
+    assert.equal(await detail.locator('time').getAttribute('datetime'),side==='first'?'2024-03-09':'2024-03-21');
+    assert.match(await detail.innerText(),{en:/4 hr of 4 hr.*100%/u,ko:/총 4시간 중 4시간 동안 성립.*100%/u,ja:/計4時間のうち4時間が該当.*100%/u}[lang]);
    }
+   const durationSummary=pair.locator('[data-possible-hour-window-comparison] [data-paired-rule=six-clash] > span');
+   assert.match(await durationSummary.textContent(),{en:/Neither booking has more matched time/u,ko:/한쪽의 성립 시간이 더 길지 않습니다/u,ja:/片方だけ成立時間が長くなることはありません/u}[lang]);
    await share.locator('[data-paired-date-share-branch]').selectOption('Ja');
    assert.match(await share.locator('[data-paired-date-share-order=equal]').innerText(),
     {en:/matches neither window/u,ko:/두 일정 모두 이 규칙이 성립하지 않/u,ja:/どちらの時間枠も規則に一致しません/u}[lang]);
+   assert.match(await share.locator('[data-paired-date-share-side=first]').innerText(),
+    {en:/No match in 4 hr.*0%/u,ko:/총 4시간 동안 성립하지 않음.*0%/u,ja:/計4時間、該当なし.*0%/u}[lang]);
    assert.equal(await share.locator('a.theory-link').getAttribute('href'),'date-review-guide.html#equal-length-hour-window-shares');
    assert.ok(await share.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
@@ -1601,8 +1607,13 @@ try{
     assert.equal(await contrast.getAttribute('data-paired-date-share-contrast-order'),larger);
     assert.match(await contrast.innerText(),{en:/matched time is the same.*larger share/u,ko:/시간은 같지만.*비율이 더 높습니다/u,ja:/成立した時間の長さは同じ.*割合が大きく/u}[lang]);
     assert.equal(await panel.locator('[data-paired-date-share-side=first]').getAttribute('data-window-ms'),firstLength);
-    for(const side of ['first','second'])
-     assert.equal(await panel.locator('[data-paired-date-share-side='+side+']').getAttribute('data-matched-ms'),'1800000');
+    for(const side of ['first','second']){
+     const booking=panel.locator('[data-paired-date-share-side='+side+']');
+     const early=side===larger;
+     assert.equal(await booking.getAttribute('data-matched-ms'),'1800000');
+     assert.equal(await booking.locator('time').getAttribute('datetime'),early?'2024-03-09':'2024-03-21');
+     assert.match(await booking.innerText(),early?/8\.33%/u:/7\.14%/u);
+    }
     await branch.selectOption('Ja');
     assert.equal(await contrast.count(),0);
     assert.equal(await counts.evaluate(el=>el.open),true);

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.334.0
+
+- Label possible-birth-branch comparisons with the two actual booking dates, showing how much time matched out of each booking. Use matched-time wording rather than implying the scheduled booking is longer.
+
 ## 0.332.0
 
 - Add a separate equal-length date comparison exercise. It shows a genuine matched tie and cases that match neither window without changing the existing clock-change example.

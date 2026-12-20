@@ -10126,7 +10126,7 @@ function showPossibleDateBirthBranches(view,position){
  panel.append(guide);return panel;
 }
 
-function showPairedDateWindowShares(view,position){
+function showPairedDateWindowShares(view,position,pair){
  const items=view.pairedComparisons.filter(row=>row.windowShares?.cases.some(item=>item.firstMs||item.secondMs));
  if(!items.length)return null;
  const sameLength=view.firstElapsedMs===view.secondElapsedMs;
@@ -10174,10 +10174,26 @@ function showPairedDateWindowShares(view,position){
   const list=node('ul');
   for(const id of ['first','second']){
    const ms=item[id+'Ms'],windowMs=share[id+'WindowMs'];
-   const row=node('li',copy[id+'Window']+(locale==='ja'?'：':': ')+
-    dateElapsedDuration(ms,locale)+' · '+dateWindowSharePercent(ms,windowMs,locale));
+   const date=pair[id].date, dateLabel=new Intl.DateTimeFormat(locale,{
+    year:'numeric',month:'short',day:'numeric',timeZone:'UTC',
+   }).format(new Date(date+'T12:00:00Z'));
+   const stamp=node('time',dateLabel);
+   stamp.dateTime=date;
+   const row=node('li');
+   row.append(stamp,locale==='ja'?'：':': ',
+    (ms>0?copy.matchedOf:copy.noMatchIn)
+     .replace('{matched}',()=>dateElapsedDuration(ms,locale)).replace('{total}',()=>dateElapsedDuration(windowMs,locale)),
+    ' · '+dateWindowSharePercent(ms,windowMs,locale));
    row.dataset.pairedDateShareSide=id;row.dataset.matchedMs=String(ms);row.dataset.windowMs=String(windowMs);
    list.append(row);
+  }
+  result.append(decision,list);
+  const contrast=matchedRule.windowShareContrasts?.find(row=>row.natalBranch===item.natalBranch);
+  if(contrast){
+   const detail=node('p',dateDurationShareContrastCopy[locale][contrast.kind],'marker-lens');
+   detail.dataset.pairedDateDurationShareContrast=contrast.kind;
+   detail.dataset.pairedDateElapsedOrder=contrast.elapsed;detail.dataset.pairedDateShareContrastOrder=contrast.share;
+   result.append(detail);
   }
   if(share.branchCounts){
    const aggregate=node('details',null,'tg-trace');aggregate.dataset.pairedDateBranchSummary='';aggregate.open=summaryOpen;
@@ -10189,14 +10205,6 @@ function showPairedDateWindowShares(view,position){
     counts.append(node('dt',copy[label]),value);
    }
    aggregate.append(counts);result.append(aggregate);
-  }
-  result.append(decision,list);
-  const contrast=matchedRule.windowShareContrasts?.find(row=>row.natalBranch===item.natalBranch);
-  if(contrast){
-   const detail=node('p',dateDurationShareContrastCopy[locale][contrast.kind],'marker-lens');
-   detail.dataset.pairedDateDurationShareContrast=contrast.kind;
-   detail.dataset.pairedDateElapsedOrder=contrast.elapsed;detail.dataset.pairedDateShareContrastOrder=contrast.share;
-   result.append(detail);
   }
  };
  rule.input.addEventListener('change',()=>{populateBranches();render();});
@@ -10227,7 +10235,7 @@ function dateElapsedCaption(ms,locale){
  if(locale==='en')return new Intl.NumberFormat('en',{maximumFractionDigits:3}).format(ms%60000===0?ms/60000:ms/1000)+(ms%60000===0?' min':' sec');
  return ms===0?(locale==='ko'?'0분':'0分'):(locale==='ja'?relationshipScaleDuration(ms,locale).replace(/(\d)\s+(?=[日時間分秒])/gu,'$1'):relationshipScaleDuration(ms,locale));
 }
-function showPossibleBranchWindowEvidence(view, position){
+function showPossibleBranchWindowEvidence(view, position, pair){
  if(!view?.alternatives?.length)return null;
  const label=position==='hour'?'Hour':'Day';
  const field=suffix=>'possible'+label+'Window'+suffix;
@@ -10244,27 +10252,27 @@ function showPossibleBranchWindowEvidence(view, position){
   }
  }else panel.append(node('p','Each row uses the same possible birth branch on both dates, without choosing a birth time. Minutes can support more than one rule. They are not added or used to rank the dates.','marker-lens'));
  if(view.clockBasis==='mean-solar'){panel.dataset.possibleDateWindowClockBasis=view.clockBasis;panel.append(dateBranchCorrectionNote());}
- const shares=showPairedDateWindowShares(view,position);if(shares)panel.append(shares);
+ const shares=showPairedDateWindowShares(view,position,pair);if(shares)panel.append(shares);
  const number=new Intl.NumberFormat('en',{maximumFractionDigits:3});
  const elapsed=ms=>ms%60000===0?number.format(ms/60000)+' min':number.format(ms/1000)+' sec';
  if(view.pairedComparisons?.length){
   const list=node('ul');list.dataset[field('Comparison')]='';
   const descriptions={
-   'first-always-longer':'First window is longer in every possible birth case.',
-   'second-always-longer':'Second window is longer in every possible birth case.',
-   'always-equal':'The windows have equal checked time in every possible birth case.',
-   'first-longer-or-equal':'First window is never shorter; the windows can tie.',
-   'second-longer-or-equal':'Second window is never shorter; the windows can tie.',
-   'depends-on-possible-branch':'Which window is longer depends on the possible birth '+label+' branch.',
+   'first-always-longer':'The rule matches for longer in the first booking in every checked birth case.',
+   'second-always-longer':'The rule matches for longer in the second booking in every checked birth case.',
+   'always-equal':'Neither booking has more matched time in any checked birth case.',
+   'first-longer-or-equal':'The first booking has more matched time or ties with the second.',
+   'second-longer-or-equal':'The second booking has more matched time or ties with the first.',
+   'depends-on-possible-branch':'Which booking has more matched time depends on the possible birth '+label+' branch.',
   };
   for(const row of view.pairedComparisons){
    const statusCopy={
-    'first-always-longer':['모든 후보에서 첫 번째 시간대가 더 깁니다.','どの候補でも一つ目の時間帯の方が長くなります。'],
-    'second-always-longer':['모든 후보에서 두 번째 시간대가 더 깁니다.','どの候補でも二つ目の時間帯の方が長くなります。'],
-    'always-equal':['모든 후보에서 두 시간대의 확인 시간이 같습니다.','どの候補でも両方の該当時間は同じです。'],
-    'first-longer-or-equal':['첫 번째 시간대가 더 짧아지는 경우는 없습니다. 같을 수는 있습니다.','一つ目の時間帯の方が短くなることはありません。同じになる場合はあります。'],
-    'second-longer-or-equal':['두 번째 시간대가 더 짧아지는 경우는 없습니다. 같을 수는 있습니다.','二つ目の時間帯の方が短くなることはありません。同じになる場合はあります。'],
-    'depends-on-possible-branch':['어느 시간대가 더 긴지는 원국 지지 후보에 따라 달라집니다.','どちらの時間帯が長いかは命式の地支候補によります。'],
+    'first-always-longer':['확인한 모든 후보에서 첫 일정의 성립 시간이 더 깁니다.','確認したすべての候補で、一つ目の予定のほうが成立時間が長くなります。'],
+    'second-always-longer':['확인한 모든 후보에서 둘째 일정의 성립 시간이 더 깁니다.','確認したすべての候補で、二つ目の予定のほうが成立時間が長くなります。'],
+    'always-equal':['확인한 어느 후보에서도 한쪽의 성립 시간이 더 길지 않습니다.','確認したどの候補でも、片方だけ成立時間が長くなることはありません。'],
+    'first-longer-or-equal':['첫 일정의 성립 시간이 더 길거나 두 일정의 성립 시간이 같습니다.','一つ目の予定の成立時間が長いか、両方で同じです。'],
+    'second-longer-or-equal':['둘째 일정의 성립 시간이 더 길거나 두 일정의 성립 시간이 같습니다.','二つ目の予定の成立時間が長いか、両方で同じです。'],
+    'depends-on-possible-branch':['어느 일정에서 성립 시간이 더 긴지는 원국 지지 후보에 따라 달라집니다.','どちらの予定で成立時間が長いかは、命式の地支候補によって変わります。'],
    };
    const item=node('li');item.append(dateWindowText('span',l=>{
     if(l==='en')return row.label+': '+descriptions[row.status];
@@ -10667,7 +10675,7 @@ function showPairedDateRules(review){
     const panel=showPossibleDateBirthBranches(branches,position);if(panel)pending.append(panel);
    }
    for(const [position,windows] of [['day',pair.possibleDayBranchWindowEvidence],['hour',pair.possibleHourBranchWindowEvidence]]){
-    const possibleWindows=showPossibleBranchWindowEvidence(windows,position);if(possibleWindows)pending.append(possibleWindows);
+    const possibleWindows=showPossibleBranchWindowEvidence(windows,position,pair);if(possibleWindows)pending.append(possibleWindows);
    }
    for(const [level,view] of Object.entries(pair.layers)){
     const card=node('section',null,'hidden-card');card.dataset.pairedDatePeriod=level;
