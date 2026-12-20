@@ -3905,7 +3905,69 @@ const careerRootCopy={
   delta:'同じ通変星が続いていても、命式で通根する位置との関係は変わっています。'},
 };
 
-function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='UTC'){
+const careerCaseCopy={
+ en:{title:'What holds without a known birth time?',
+  intro:n=>n+' distinct possible birth charts were tested. Each used the same birth chart on both dates. These are cases, not probabilities.',
+  scope:'This comparison checks annual, monthly and daily periods only. No Daeun is assumed.',
+  corrected:'This comparison does not combine longitude-corrected birth-time possibilities with the uncorrected birth chart.',
+  labels:['Annual and monthly background','Daily evidence'],all:'Every possible chart:',some:'Depends on the possible birth chart:',partial:'Some cases could not be checked:',unknown:'Not established:',
+  moves:{continued:'continues',ended:'first observation only',appeared:'later observation only',neither:'neither observation',unconfirmed:'unconfirmed'},
+  roots:'When the timing role had an exact natal root',rootStages:{both:'both observations',firstOnly:'first only',secondOnly:'later only',neither:'neither',unconfirmed:'not established'}},
+ ko:{title:'출생 시각을 몰라도 공통으로 확인되는 것은?',
+  intro:n=>'가능한 명식 '+n+'가지를 비교했습니다. 각 명식은 두 날짜에 똑같이 적용했습니다. 사례 수는 확률이 아닙니다.',
+  scope:'세운·월운·일운만 비교합니다. 출생 시각을 가정해 대운을 넣지 않았습니다.',
+  corrected:'경도 보정으로 달라질 수 있는 명식은 보정하지 않은 원국과 섞어 비교하지 않습니다.',
+  labels:['세운·월운의 바탕','일운의 근거'],all:'모든 후보에서:',some:'명식 후보에 따라 다름:',partial:'일부 후보는 미확인:',unknown:'확인할 수 없음:',
+  moves:{continued:'두 시점 모두 해당',ended:'첫 시점에만 해당',appeared:'둘째 시점에만 해당',neither:'두 시점 모두 해당 없음',unconfirmed:'미확인'},
+  roots:'운의 십성이 원국에서 같은 천간으로 통근한 시점',rootStages:{both:'두 시점 모두',firstOnly:'첫 시점만',secondOnly:'둘째 시점만',neither:'두 시점 모두 해당 없음',unconfirmed:'미확인'}},
+ ja:{title:'出生時刻が不明でも共通して確認できること',
+  intro:n=>n+'通りの命式を比較し、各候補を二つの日付に同じように適用しました。候補の件数は確率ではありません。',
+  scope:'年運・月運・日運を比較しました。出生時刻を仮定して大運を加えてはいません。',
+  corrected:'経度補正で変わり得る命式の候補は、補正前の命式と混ぜて比較しません。',
+  labels:['年運・月運の流れ','日運の根拠'],all:'全候補で：',some:'命式の候補により異なる：',partial:'一部の候補は未確認：',unknown:'未確認：',
+  moves:{continued:'両時点で該当',ended:'最初の時点のみ該当',appeared:'後の時点のみ該当',neither:'どちらも該当なし',unconfirmed:'未確認'},
+  roots:'運の通変星が命式の同じ天干に通根した時点',rootStages:{both:'両時点',firstOnly:'最初のみ',secondOnly:'後の時点のみ',neither:'どちらも該当なし',unconfirmed:'未確認'}},
+};
+
+function renderCareerBirthCases(career){
+ const view=career.conditional,reason=career.conditionalUnavailable;
+ if(view?.status!=='conditional'&&reason!=='longitude-corrected-cases-not-checked')return null;
+ const block=node('details',null,'tg-trace');
+ block.dataset.careerBirthCases=view?.status??'corrected-withheld';
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(careerCaseCopy[l],l),cls);
+ block.append(text('summary',c=>c.title));
+ if(view?.status!=='conditional'){block.append(text('p',c=>c.corrected,'marker-lens'));return block;}
+ block.dataset.birthCaseCount=String(view.cases);
+ block.append(text('p',c=>c.intro(view.cases),'marker-lens'),text('p',c=>c.scope,'marker-lens'));
+ const list=node('ul');
+ for(const factor of view.factors)for(const [i,scope] of ['background','nearTerm'].entries()){
+  const check=factor[scope];
+  if(check.commonMovement==='neither')continue;
+  const li=node('li');li.dataset.careerCaseFactor=factor.id;li.dataset.careerCaseScope=scope;li.dataset.careerCaseAgreement=check.status;
+  const localizedName=l=>longConditionalSolarCopy[l].names[factor.id]??lifeQuestionFactorNames[factor.id];
+  li.append(text('strong',(c,l)=>localizedName(l)+' · '+c.labels[i]));
+  const summary=text('p',(c,l)=>{
+   const prefix={'all-agree':c.all,'depends-on-birth-case':c.some,'partly-unconfirmed':c.partial,unconfirmed:c.unknown}[check.status];
+   const counts=Object.entries(check.movements).filter(([,n])=>n).map(([key,n])=>c.moves[key]+(l==='ja'?'：':' ')+n+(l==='ko'?'건':l==='ja'?'件':''));
+   return prefix+' '+counts.join(l==='ja'?'、':', ');
+  },'marker-lens');li.append(summary);
+  if(check.rootMovement.both||check.rootMovement.firstOnly||check.rootMovement.secondOnly){
+   const roots=node('p',null,'marker-lens');
+   roots.append(text('strong',(c,l)=>c.roots+(l==='ja'?'：':': ')));
+   for(const [i,[id,count]] of Object.entries(check.rootMovement).filter(([,n])=>n).entries()){
+    if(i)roots.append(' · ');
+    const item=text('span',(c,l)=>c.rootStages[id]+(l==='ja'?'：':': ')+count+(l==='ko'?'건':l==='ja'?'件':''));
+    item.dataset.careerCaseRootStage=id;item.dataset.caseCount=String(count);roots.append(item);
+   }
+   li.append(roots);
+  }
+  list.append(li);
+ }
+ if(list.childElementCount)block.append(list);
+ return block;
+}
+
+function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='UTC',career=null){
  const section=node('section',null,'hidden-card');
  section.dataset.integratedCareerReading=reading.profile;
  const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(careerReadingCopy[l],l),cls);
@@ -4015,6 +4077,8 @@ function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='
  }
  const trajectory=renderCareerTimeline(timeline,zone);
  if(trajectory)section.append(trajectory);
+ const alternatives=career?renderCareerBirthCases(career):null;
+ if(alternatives)section.append(alternatives);
  return section;
 }
 
@@ -4056,7 +4120,7 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
   const view=views.find(row=>row.id===select.value);
   if(!view)return;
   output.append(node('h5',view.label));
-  if(career&&view.id==='career-transition')output.append(renderIntegratedCareerReading(career.after,career.changes,career.timeline,zone));
+  if(career&&view.id==='career-transition')output.append(renderIntegratedCareerReading(career.after,career.changes,career.timeline,zone,career));
   for(const row of view.byLevel){
    const block=node('section');block.dataset.lifeQuestionProgressionLevel=row.level;
    block.append(dateWindowText('h6',l=>{

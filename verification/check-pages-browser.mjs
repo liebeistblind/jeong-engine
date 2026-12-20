@@ -1238,6 +1238,39 @@ try{
    assert.match(await root.innerText(),rootWords[next]);
    assert.equal(await time.getAttribute('lang'),next);
    assert.ok(await r.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   const controls=p.locator('#chart-form');
+   await controls.locator('#birth-date').fill('1994-03-09');
+   await controls.locator('#birth-time').fill('');
+   await controls.locator('.chart-settings-open').click();
+   const bSettings=controls.locator('#chart-settings');
+   await bSettings.locator('[name=dayRule]').selectOption('late-rat');
+   await bSettings.locator('.chart-settings-apply').click();
+   await controls.locator('button[type=submit]').click();
+   const untimed=p.locator('#layered-timing-form');
+   await untimed.locator('[name=date]').fill('2025-04-03');
+   await untimed.locator('[name=time]').fill('12:00');
+   await untimed.locator('button[type=submit]').click();
+   const pair=p.locator('#personal-timing-comparison');
+   if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
+   await pair.locator('[name=comparisonDate]').fill('2025-04-05');
+   await pair.locator('[name=comparisonTime]').fill('12:00');
+   await pair.locator('button[type=submit]').click();
+   await pair.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const cases=pair.locator('[data-career-birth-cases=conditional]');
+   await cases.locator(':scope > summary').click();
+   const actualCases=Number(await cases.getAttribute('data-birth-case-count'));
+   assert.ok(actualCases>1);
+   const proofWords={en:/same birth chart on both dates.*not probabilities/u,
+    ko:/두 날짜에 똑같이.*확률이 아닙니다/u,ja:/二つの日付に同じように.*確率ではありません/u};
+   assert.match(await cases.innerText(),proofWords[next]);
+   const roots=cases.locator('[data-career-case-factor=new-requirements][data-career-case-scope=background] [data-career-case-root-stage=secondOnly]');
+   assert.equal(await roots.getAttribute('data-case-count'),'3');
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   assert.match(await cases.innerText(),proofWords[lang]);
+   assert.equal(await cases.getAttribute('data-birth-case-count'),String(actualCases));
   }finally{await ctx.close();}
  }
  console.log('Integrated work reading retains the natal basis, traces a monthly caution change and switches languages.');

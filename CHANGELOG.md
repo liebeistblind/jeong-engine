@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.357.0
+
+- When birth time is unavailable, compare work-role changes across the same feasible birth chart at both observations. Show what agrees across cases, what depends on the case, and which evidence is unavailable. Scenario counts are not probabilities.
+
 ## 0.356.0
 
 - Link an observed work-role stem to exact hidden roots in the natal chart, including nonprincipal roots. Keep missing positions unconfirmed, and compare changes in the related branch rules even when the timing role stays the same.

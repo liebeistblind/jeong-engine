@@ -1,3 +1,5 @@
+import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
+import {summarizeCareerBirthCases} from './reading-birth-case-agreement.mjs';
 import {integratedCareerTimeline} from './integrated-reading-timeline.mjs';
 import {integratedQuestionReading,compareIntegratedQuestionReadings} from './integrated-reading.mjs';
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
@@ -1237,6 +1239,9 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
    if(paired.clockSensitivity)Object.assign(dailyActivationChange,paired);
   }
  }
+ const conditionalCareer=prepared.input.birthTime?'recorded-birth-time':
+  prepared.input.birthLongitude!=null&&prepared.input.birthLongitude!==''?'longitude-corrected-cases-not-checked':null;
+ const careerCases=conditionalCareer?null:compareCareerBirthCases(prepared.getCandidates(),a.layers,b.layers);
  const occupiedLifeQuestions=Object.keys(LIFE_QUESTIONS).map(id=>({
    ...occupiedLifeQuestionEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,id),
    branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
@@ -1246,13 +1251,38 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   }));
  const careerTimeline=integratedCareerTimeline(occupiedLifeQuestions.find(row=>row.id==='career-transition'),a.careerReading);
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
-  careerReading:{before:a.careerReading,after:b.careerReading,changes:compareIntegratedQuestionReadings(a.careerReading,b.careerReading),timeline:careerTimeline},
+  careerReading:{before:a.careerReading,after:b.careerReading,changes:compareIntegratedQuestionReadings(a.careerReading,b.careerReading),timeline:careerTimeline,conditional:careerCases,conditionalUnavailable:conditionalCareer},
   dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions,
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
+}
+
+function compareCareerBirthCases(candidates,first,second){
+ const cases=(candidates??[]).map(pillars=>{
+  const dayStem=pillars.day.stem;
+  const hiddenByPillar=Object.fromEntries(positions.map(position=>[position,hiddenStemsFor(pillars[position].branch)]));
+  const reading={pillars,hiddenStems:{profile:HIDDEN_STEM_PROFILE,
+   branches:Object.fromEntries(positions.map(position=>[position,pillars[position].branch])),byPillar:hiddenByPillar},
+   tenGods:{anchor:{stem:dayStem},byPillar:Object.fromEntries(positions.map(position=>{
+    const p=pillars[position],principal=hiddenByPillar[position].find(row=>row.role==='principal');
+    return [position,{visible:position==='day'?null:tenGodFor(dayStem,p.stem),
+     principal:principal?{role:tenGodFor(dayStem,principal.stem)}:null}];
+   }))}};
+  const read=observations=>{
+   const layers=Object.fromEntries(['seun','wolun','ilun'].map(level=>{
+    const period=observations[level];
+    if(!period?.pillar)return [level,period];
+    return [level,{...period,positions:timingPeriodEvidenceFor(reading,period.pillar),
+     roleTrace:timingRoleTrace(reading,period.pillar)}];
+   }));
+   return integratedQuestionReading(reading,lifeQuestionAtObservation(layers,null,'career-transition'),null,layers);
+  };
+  return {before:read(first),after:read(second)};
+ });
+ return summarizeCareerBirthCases(cases);
 }
 
 export const FEASIBLE_TIMING_ROLE_COMPARISON_PROFILE='jeong-conditional-timing-role-observations@1';
