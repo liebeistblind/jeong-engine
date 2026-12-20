@@ -15,6 +15,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -33,11 +36,26 @@ jobs:
         run: node verification/check-timing-locales.mjs
       - name: Verify full-site localization coverage
         run: python3 verification/check-site-localization.py docs /tmp/site-localization-audit.json --strict
-      - name: Verify rendered pages and expanded results
+      - name: Verify the browser reuse policy
+        run: node --test verification/pages-render-proof.test.mjs
+      - name: Find trusted browser proof for this exact commit
+        id: browser-proof
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          npm ci --prefix verification
-          npx --prefix verification playwright install --with-deps chromium
-          node verification/check-pages-browser.mjs
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node verification/pages-render-proof.mjs
+      - name: Verify rendered pages and expanded results
+        env:
+          REUSE_PROVEN_RENDER: ${{ steps.browser-proof.outputs.reuse }}
+        run: |
+          if [ "$REUSE_PROVEN_RENDER" = true ]; then
+            echo "Reusing the confirmed browser check for $GITHUB_SHA. The checked content is identical."
+          else
+            npm ci --prefix verification
+            npx --prefix verification playwright install --with-deps chromium
+            node verification/check-pages-browser.mjs
+          fi
       - name: Stage tracked site files only
         run: |
           mkdir -p _site

@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/check-pages-candidate.yml'
+      - '.github/workflows/publish-pages.yml'
+      - 'verification/pages-render-proof*.mjs'
       - 'docs/*.html'
       - 'docs/*.css'
       - 'docs/*.bundle.js'

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## Deployment verification
+
+- Reuse a successful browser check for the identical main commit. If GitHub cannot verify the exact run and browser step, run the full check before publishing. The published site files and checks are unchanged.
+
 ## 0.348.0
 
 - Make the conditional relationship shortcut a keyboard-operable action and teach the shorter path in the fictional example in all three languages. The example link does not include entered birth information.
