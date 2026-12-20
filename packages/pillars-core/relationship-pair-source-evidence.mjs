@@ -1,6 +1,10 @@
 const levels=['daeun','seun','wolun','ilun'];
 const calendar=levels.slice(1);
 const sides=['a','b'];
+const masks={calendar:0,'a-only':1,'b-only':2,both:3};
+const dependency={neither:0,a:1,b:2,'a-b':3};
+const checkedDependency=row=>row.status==='checked'&&Object.hasOwn(dependency,row.decadeDependency);
+const within=(row,mask)=>(mask&dependency[row.decadeDependency])===dependency[row.decadeDependency];
 const same=(x,y)=>['axis','aPosition','bPosition','left','right'].every(k=>x[k]===y[k]);
 
 /** A shared calendar level supplies one sign to both people; separately
@@ -41,19 +45,47 @@ export function sharedRelationshipPairSources(pairs,witnesses,scopes){
  * only the already checked personal Daeun as evidence. A case is satisfied
  * by one exact shared pair, even when several qualify. */
 export function relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed=false}={}){
- const masks={calendar:0,'a-only':1,'b-only':2,both:3};
- const dependency={neither:0,a:1,b:2,'a-b':3};
  const groups=Object.fromEntries(Object.keys(masks).map(key=>[key,{confirmed:0,notObserved:0,unresolved:0}]));
  for(const {elapsedMs,pairAlignment,sourceTrace} of intervals){
   const details=sourceTrace.details;
   const unknown=someNatalRoutesUnconfirmed||pairAlignment.state==='unresolved'||details.some(row=>
    row.status!=='checked'||!Object.hasOwn(dependency,row.decadeDependency));
-  const available=details.filter(row=>row.status==='checked'&&Object.hasOwn(dependency,row.decadeDependency));
+  const available=details.filter(checkedDependency);
   for(const [scope,mask] of Object.entries(masks)){
-   const confirmed=available.some(row=>(mask&dependency[row.decadeDependency])===dependency[row.decadeDependency]);
+   const confirmed=available.some(row=>within(row,mask));
    const state=confirmed?'confirmed':unknown?'unresolved':'notObserved';
    groups[scope][state]+=elapsedMs;
   }
  }
  return groups;
+}
+
+/** Some checked witness pairs may be removed without reducing the elapsed
+ * time that still has another witness. Compare physical coordinates and signs,
+ * never promote an unconfirmed route to a removed or retained pair. */
+export function relationshipExactScopeNarrowing(intervals){
+ const variants=[];
+ for(const [scope,mask] of Object.entries(masks)){
+  if(scope==='both')continue;
+  const runs=[];
+  let total=0;
+  for(const {startUtc,endExclusiveUtc,elapsedMs,sourceTrace} of intervals){
+   const rows=sourceTrace.details.filter(checkedDependency);
+   const keys=row=>JSON.stringify([row.axis,row.aPosition,row.bPosition,row.left,row.right]);
+   const witnesses=group=>[...new Map(group.map(({axis,aPosition,bPosition,left,right})=>{
+    const value={axis,aPosition,bPosition,left,right};return [keys(value),value];
+   })).values()].sort((a,b)=>keys(a).localeCompare(keys(b)));
+   const kept=witnesses(rows.filter(row=>within(row,mask)));
+   const omitted=witnesses(rows.filter(row=>!within(row,mask)));
+   if(!kept.length||!omitted.length||kept.some(x=>omitted.some(y=>same(x,y))))continue;
+   total+=elapsedMs;
+   const last=runs.at(-1);
+   if(last?.endExclusiveUtc===startUtc&&JSON.stringify(last.kept)===JSON.stringify(kept)&&
+      JSON.stringify(last.omitted)===JSON.stringify(omitted)){
+    last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=elapsedMs;
+   }else runs.push({startUtc,endExclusiveUtc,elapsedMs,kept,omitted});
+  }
+  if(runs.length)variants.push({scope,elapsedMs:total,runs});
+ }
+ return variants;
 }

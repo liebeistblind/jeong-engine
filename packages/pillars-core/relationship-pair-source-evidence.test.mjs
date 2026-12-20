@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison} from './relationship-pair-source-evidence.mjs';
+import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipExactScopeNarrowing} from './relationship-pair-source-evidence.mjs';
 import {compareRelationshipTimingObservations} from './relationship-analysis.mjs';
 
 const zone='Asia/Seoul',h=3600000,cue={axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
@@ -103,4 +103,40 @@ test('separate exact pairs may give alternative evidence without requiring both 
  const partial=relationshipSharedPairScopeComparison([make([checked('a')])],{someNatalRoutesUnconfirmed:true});
  assert.equal(partial.calendar.unresolved,h);
  assert.equal(partial['a-only'].confirmed,h);
+});
+
+test('other exact pairs can keep the same elapsed time after one personal decade is excluded',()=>{
+ const obs=date=>({...time(date),time:'00:00'});
+ const options={...cue,first:obs('2028-02-14'),second:obs('2028-02-15'),daeunDirections:{a:'reverse',b:'reverse'}};
+ const a=birth('1994-02-24'),b=birth('1994-11-18');
+ const report=compareRelationshipTimingObservations(a,b,options).questionReadingBalance.exactPairSources;
+ for(const entry of Object.values(report.scopeComparison))assert.deepEqual(entry,{confirmed:24*h,notObserved:0,unresolved:0});
+ assert.deepEqual(report.scopeNarrowing.map(({scope,elapsedMs})=>[scope,elapsedMs]),[['calendar',24*h],['b-only',24*h]]);
+ const [calendar]=report.scopeNarrowing;
+ assert.deepEqual(calendar.runs,[{
+  startUtc:'2028-02-13T15:00:00.000Z',endExclusiveUtc:'2028-02-14T15:00:00.000Z',elapsedMs:24*h,
+  kept:[{axis:'branch',aPosition:'day',bPosition:'day',left:'Sa',right:'Sin'},
+   {axis:'branch',aPosition:'hour',bPosition:'day',left:'Sa',right:'Sin'}],
+  omitted:[{axis:'branch',aPosition:'month',bPosition:'month',left:'In',right:'Hae'}],
+ }]);
+ const swapped=compareRelationshipTimingObservations(b,a,options).questionReadingBalance.exactPairSources;
+ assert.deepEqual(swapped.scopeNarrowing.map(x=>x.scope),['calendar','a-only']);
+ assert.deepEqual(swapped.scopeNarrowing[0].runs[0].omitted.map(x=>[x.left,x.right]),[['Hae','In']]);
+ assert.equal(compareRelationshipTimingObservations(a,b,{...options,daeunDirections:null})
+  .questionReadingBalance.exactPairSources.scopeNarrowing,undefined);
+});
+
+test('scope narrowing deduplicates exact pairs and never bridges unavailable evidence',()=>{
+ const selected={axis:'branch',aPosition:'day',bPosition:'day',left:'Sa',right:'Sin',status:'checked',decadeDependency:'neither'};
+ const omitted={axis:'branch',aPosition:'month',bPosition:'month',left:'In',right:'Hae',status:'checked',decadeDependency:'a'};
+ const unknown={...omitted,status:'origins-unconfirmed'};
+ const at=i=>new Date(Date.UTC(2028,1,1,i)).toISOString();
+ const frame=(i,details)=>({startUtc:at(i),endExclusiveUtc:at(i+1),elapsedMs:h,sourceTrace:{details}});
+ const [out]=relationshipExactScopeNarrowing([
+  frame(0,[selected,omitted,omitted]),frame(1,[omitted,selected]),frame(2,[selected,unknown]),frame(3,[selected,omitted]),
+ ]);
+ assert.equal(out.scope,'calendar');assert.equal(out.elapsedMs,3*h);
+ assert.deepEqual(out.runs.map(x=>[x.startUtc,x.endExclusiveUtc,x.kept.length,x.omitted.length]),[[at(0),at(2),1,1],[at(3),at(4),1,1]]);
+ assert.deepEqual(relationshipExactScopeNarrowing([frame(0,[selected,unknown])]),[]);
+ assert.deepEqual(relationshipExactScopeNarrowing([frame(0,[selected,{...selected,decadeDependency:'a'}])]),[]);
 });

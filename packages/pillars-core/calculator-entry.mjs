@@ -9725,7 +9725,7 @@ function showSharedPairSources(view,zone){
  }
  detail.append(totals);
  const scopes=result.scopeComparison;
- if(scopes&&scopes.both.confirmed>scopes.calendar.confirmed){
+ if(scopes&&(scopes.both.confirmed>scopes.calendar.confirmed||result.scopeNarrowing?.length)){
   const comparison=node('section');comparison.dataset.relationshipDaeunScopeComparison='';
   const words={
    en:{title:'What changes if only one Daeun is counted?',note:'The charts and dates stay fixed. Each interval counts once if any exact pair is shared.',calendar:'Calendar periods only','a-only':'Calendar periods + A’s Daeun','b-only':'Calendar periods + B’s Daeun',both:'Calendar periods + both Daeun',confirmed:'confirmed',notObserved:'no shared pair in the checked scope',unresolved:'not fully checked'},
@@ -9744,7 +9744,37 @@ function showSharedPairSources(view,zone){
    row.dataset.notObservedMs=String(coverage.notObserved);row.dataset.unresolvedMs=String(coverage.unresolved);
    entries.append(row);
   }
-  comparison.append(entries);detail.append(comparison);
+  comparison.append(entries);
+  if(result.scopeNarrowing?.length){
+   const proof=node('details',null,'tg-trace');proof.dataset.relationshipScopeNarrowing='';
+   const labels={
+    en:{title:'Which pairs remain when fewer Daeun are included?',note:'These intervals stay covered by a different exact pair. Only verified pairs are listed.',kept:'Still supported',omitted:'Not supported in this scope'},
+    ko:{title:'대운을 일부 빼도 남는 자리 조합은?',note:'다른 자리 조합이 남아 있어 아래 시간에는 공통 근거가 유지됩니다. 확인된 조합만 표시합니다.',kept:'이 범위에서도 성립',omitted:'이 범위에서는 성립하지 않음'},
+    ja:{title:'大運を一部除くと、どの組み合わせが残る？',note:'別の位置の組み合わせが残るため、下の時間帯には共通の根拠が引き続きあります。確認できた組み合わせだけを示します。',kept:'この範囲でも成立',omitted:'この範囲では成立しない'},
+   };
+   proof.append(dateWindowText('summary',l=>labels[l].title),dateWindowText('p',l=>labels[l].note,'marker-lens'));
+   for(const {scope,elapsedMs,runs} of result.scopeNarrowing){
+    const group=node('section');group.dataset.relationshipScopeNarrowed=scope;group.dataset.elapsedMs=String(elapsedMs);
+    group.append(dateWindowText('h6',l=>words[l][scope]+' · '+relationshipScaleDuration(elapsedMs,l)));
+    const rows=node('ul');
+    for(const span of runs){
+     const row=node('li');row.dataset.relationshipScopeNarrowedRun='';
+     row.append(timingSolarBoundaryTime(span.startUtc,zone),t('span',c=>c.to),
+      timingSolarBoundaryTime(span.endExclusiveUtc,zone),t('span',c=>c.end));
+     for(const lane of ['kept','omitted']){
+      const line=dateWindowText('p',l=>labels[l][lane]+(l==='ja'?'：':': ')+
+       span[lane].map(x=>conditionalPairPositionText(x,l)).join(l==='ja'?'／':'; '));
+      line.dataset.relationshipScopeNarrowedLane=lane;
+      line.dataset.pairKeys=span[lane].map(x=>[x.axis,x.aPosition,x.bPosition,x.left,x.right].join(':')).join(',');
+      row.append(line);
+     }
+     rows.append(row);
+    }
+    group.append(rows);proof.append(group);
+   }
+   comparison.append(proof);
+  }
+  detail.append(comparison);
  }
  const intervals=node('ul');
  for(const interval of view.intervals){

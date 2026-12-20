@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.402.0
+
+- Relationships: show which exact position-and-sign pairs are omitted when one or both Daeun are excluded, even if other matching pairs keep the same interval covered. Unverified routes are not listed as lost evidence.
+
 ## 0.401.0
 
 - Date Selection: compare the longest uninterrupted exact-rule match as well as the total. An unchecked slice may extend the possible maximum, but a checked break cannot be bridged.

@@ -2637,6 +2637,46 @@ try{
   }finally{await c.close();}
  }
  console.log('Relationship scope comparison isolates A’s Daeun without removing the checked calendar evidence.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-02-24');await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-11-18');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   const a=first.locator('[name=observationDaeunA]'),bd=first.locator('[name=observationDaeunB]');
+   if(!await a.isVisible())await a.locator('xpath=ancestor::details[1]/summary').click();
+   await a.selectOption('reverse');await bd.selectOption('reverse');
+   await first.locator('[name=date]').fill('2028-02-14');await first.locator('[name=time]').fill('00:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2028-02-15');await later.locator('[name=laterRelationshipTime]').fill('00:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const sources=later.locator('[data-shared-pair-sources]');
+   await sources.locator(':scope > summary').click();
+   const scope=sources.locator('[data-relationship-daeun-scope-comparison]');
+   assert.deepEqual(await scope.locator('[data-relationship-daeun-scope]').evaluateAll(es=>es.map(e=>e.dataset.confirmedMs)),Array(4).fill('86400000'));
+   const proof=scope.locator('[data-relationship-scope-narrowing]');
+   await proof.locator(':scope > summary').click();
+   assert.deepEqual(await proof.locator('[data-relationship-scope-narrowed]').evaluateAll(es=>es.map(e=>e.dataset.relationshipScopeNarrowed)),['calendar','b-only']);
+   const row=proof.locator('[data-relationship-scope-narrowed=calendar] [data-relationship-scope-narrowed-run]');
+   assert.deepEqual(await row.locator('time').evaluateAll(es=>es.map(e=>e.dateTime)),['2028-02-13T15:00:00.000Z','2028-02-14T15:00:00.000Z']);
+   const omitted=row.locator('[data-relationship-scope-narrowed-lane=omitted]');
+   assert.equal(await omitted.getAttribute('data-pair-keys'),'branch:month:month:In:Hae');
+   assert.equal(await row.locator('[data-relationship-scope-narrowed-lane=kept]').getAttribute('data-pair-keys'),'branch:day:day:Sa:Sin,branch:hour:day:Sa:Sin');
+   assert.match(await omitted.innerText(),{en:/Not supported in this scope/u,ko:/이 범위에서는 성립하지 않음/u,ja:/この範囲では成立しない/u}[lang]);
+   assert.ok(await proof.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship equal time and reduced exact pairs: all six locale/width checks');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
