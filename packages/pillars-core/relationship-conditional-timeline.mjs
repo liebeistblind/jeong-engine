@@ -1,0 +1,73 @@
+const key=({axis,aPosition,bPosition,left,right})=>JSON.stringify([axis,aPosition,bPosition,left,right]);
+const shared='both-same-pair';
+const states=[shared,'both-different-pairs','a-only','b-only','neither'];
+
+/** Partition the checked clock once; compare exact coordinates, axis and signs,
+ * not just the category, or the overall durations from a chart pair. Counts
+ * only describe feasible whole chart pairs. */
+export function conditionalRelationshipTimeline(frame){
+ if(!Array.isArray(frame?.spans)||!frame.spans.length)return null;
+ const rows=frame.spans.map(({startUtc,endExclusiveUtc,elapsedMs})=>({
+  startUtc,endExclusiveUtc,elapsedMs,states:new Map(),pairs:new Map(),
+ }));
+ let cases=0;
+ return {
+  add(intervals){
+   if(!Array.isArray(intervals)||!intervals.length||intervals[0]?.startUtc!==rows[0].startUtc||
+     intervals.at(-1)?.endExclusiveUtc!==rows.at(-1).endExclusiveUtc||
+     intervals.some((row,i)=>!Number.isSafeInteger(row.elapsedMs)||row.elapsedMs<=0||
+      Date.parse(row.endExclusiveUtc)-Date.parse(row.startUtc)!==row.elapsedMs||
+      (i>0&&row.startUtc!==intervals[i-1].endExclusiveUtc)))return false;
+   // Validate the entire case before changing any tally.
+   let slot=0;
+   const found=[];
+   for(const span of rows){
+    while(intervals[slot]?.endExclusiveUtc<=span.startUtc)slot++;
+    const row=intervals[slot];
+    if(!row||row.startUtc>span.startUtc||row.endExclusiveUtc<span.endExclusiveUtc||!states.includes(row.state)||
+      !Array.isArray(row.sharedPairs)||(row.state===shared)!==Boolean(row.sharedPairs.length))return false;
+    if(row.sharedPairs.some(p=>![p.axis,p.aPosition,p.bPosition,p.left,p.right].every(x=>typeof x==='string'&&x)))return false;
+    found.push(row);
+   }
+   for(const [i,row] of found.entries()){
+    const tally=rows[i];
+    const stateCases=tally.states.get(row.state)??[];
+    stateCases.push(cases);
+    tally.states.set(row.state,stateCases);
+    for(const [id,pair] of new Map(row.sharedPairs.map(p=>[key(p),p]))){
+     const item=tally.pairs.get(id)??{pair,caseIndexes:[]};
+     item.caseIndexes.push(cases);
+     tally.pairs.set(id,item);
+    }
+   }
+   cases++;
+   return true;
+  },
+  finish(expectedCases){
+   if(cases!==expectedCases||!cases)return null;
+   const intervals=[];
+   let lastCohorts=null;
+   for(const {states:counts,pairs,...span} of rows){
+    const byState=states.filter(s=>counts.has(s)).map(state=>[state,counts.get(state)]);
+    const statesSeen=byState.map(([state,list])=>({state,cases:list.length}));
+    if(statesSeen.reduce((sum,row)=>sum+row.cases,0)!==cases)return null;
+    const byPair=[...pairs.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0);
+    const seen=byPair.map(([,item])=>({...item.pair,cases:item.caseIndexes.length}));
+    const every=seen.filter(pair=>pair.cases===cases);
+    const sharedInAny=counts.get(shared)?.length??0;
+    const sharedAgreement=every.length?'same-exact-pair-in-all':
+     sharedInAny===cases?'shared-in-all-pair-varies':sharedInAny?'shared-in-some':'not-shared-in-checked-scope';
+    const row={...span,states:statesSeen,sharedPairs:seen,sharedAgreement};
+    const prior=intervals.at(-1);
+    // Matching totals alone cannot join intervals: a different pair of
+    // feasible charts may produce the same count in the next interval.
+    const cohorts=JSON.stringify([byState,byPair.map(([id,item])=>[id,item.caseIndexes])]);
+    if(prior?.endExclusiveUtc===row.startUtc&&lastCohorts===cohorts){
+     prior.endExclusiveUtc=row.endExclusiveUtc;prior.elapsedMs+=row.elapsedMs;
+    }else intervals.push(row);
+    lastCohorts=cohorts;
+   }
+   return {cases,intervals};
+  },
+ };
+}

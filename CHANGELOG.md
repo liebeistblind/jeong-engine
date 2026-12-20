@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.366.0
+
+- Compare exactly when each feasible relationship chart pair contributes. Keep adjacent intervals separate if equal counts come from different chart pairs; distinguish a unanimous category from unanimous positions and signs.
+
 ## 0.365.0
 
 - With an unknown birth time, compare each feasible whole pair of charts over the same checked calendar interval. Keep shared and conditional relationship evidence separate without using case counts as probabilities.

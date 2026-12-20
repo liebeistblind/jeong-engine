@@ -9076,6 +9076,63 @@ const reciprocalPairCopy={
    neither:'どちらも一組の位置には両方の根拠なし',unresolved:'同じ組み合わせの位置か未確認'}},
 };
 
+function conditionalPairPositionText(x,l){
+ const label=pos=>{
+  const p={en:{year:'Year',month:'Month',day:'Day',hour:'Hour'},ko:{year:'연',month:'월',day:'일',hour:'시'},ja:{year:'年',month:'月',day:'日',hour:'時'}}[l][pos];
+  return p+(x.axis==='branch'?{en:' Branch',ko:'지',ja:'支'}:{en:' Stem',ko:'간',ja:'干'})[l];
+ };
+ return 'A '+label(x.aPosition)+' '+branchOverlapGlyph(x.left,l,x.axis==='branch')+' × B '+
+  label(x.bPosition)+' '+branchOverlapGlyph(x.right,l,x.axis==='branch');
+}
+
+function showConditionalPairTimeline(timeline,zone){
+ if(!timeline?.intervals.some(x=>x.sharedPairs.length))return null;
+ const copy={
+  en:{title:'See what the possible charts share at each time',to:' until ',end:' (end time excluded)',case:(count,total)=>`${count} of ${total} chart pairings`,
+   agreements:{'same-exact-pair-in-all':'All pairings share an exact pair of positions and signs.',
+    'shared-in-all-pair-varies':'Every pairing has shared evidence, but the exact pair can differ.',
+    'shared-in-some':'Only some pairings have shared evidence here.',
+    'not-shared-in-checked-scope':'No checked pairing has shared evidence here.'}},
+  ko:{title:'시간대별로 공통 근거 확인',to:'부터 ',end:' 직전까지',case:(count,total)=>`명식 조합 ${total}가지 중 ${count}가지`,
+   agreements:{'same-exact-pair-in-all':'모든 조합에서 두 사람의 같은 자리와 글자가 확인됩니다.',
+    'shared-in-all-pair-varies':'모든 조합에 두 사람의 공통 근거가 있지만, 그 자리나 글자는 달라질 수 있습니다.',
+    'shared-in-some':'이 시간대에는 일부 명식 조합에서만 두 사람의 공통 근거가 확인됩니다.',
+    'not-shared-in-checked-scope':'확인한 조합 중 이 시간대에 두 사람의 공통 근거가 나타난 경우는 없습니다.'}},
+  ja:{title:'時間帯ごとに、命式に共通する根拠を見る',to:'から',end:'の直前まで',case:(count,total)=>`${total} 組中 ${count} 組`,
+   agreements:{'same-exact-pair-in-all':'どの組み合わせでも、二人に共通する位置と干支が同じです。',
+    'shared-in-all-pair-varies':'どの組み合わせにも二人に共通する根拠がありますが、位置や干支は異なることがあります。',
+    'shared-in-some':'この時間帯に二人に共通する根拠があるのは、一部の組み合わせだけです。',
+    'not-shared-in-checked-scope':'確認した組み合わせの中に、この時間帯に二人に共通する根拠があるものはありません。'}},
+ };
+ const t=(tag,fn)=>dateWindowText(tag,l=>fn(copy[l],l));
+ const details=node('details',null,'tg-trace');details.dataset.conditionalPairTimeline='';
+ details.append(t('summary',c=>c.title));
+ const rows=node('ol');
+ for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs} of timeline.intervals){
+  const row=node('li');row.dataset.conditionalPairInterval=sharedAgreement;row.dataset.elapsedMs=String(elapsedMs);
+  const times=node('p');times.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),t('span',c=>c.end));
+  row.append(times,t('p',c=>c.agreements[sharedAgreement]));
+  const categories=node('ul');
+  for(const {state,cases} of states){
+   const item=t('li',(c,l)=>reciprocalPairCopy[l].states[state]+(l==='ja'?'：':': ')+c.case(cases,timeline.cases));
+   item.dataset.conditionalPairIntervalState=state;item.dataset.caseCount=String(cases);categories.append(item);
+  }
+  row.append(categories);
+  if(sharedPairs.length){
+   const positions=node('ul');
+   for(const pair of sharedPairs){
+    const item=t('li',(c,l)=>conditionalPairPositionText(pair,l)+(l==='ja'?'：':': ')+c.case(pair.cases,timeline.cases));
+    item.dataset.conditionalExactPair=[pair.axis,pair.aPosition,pair.bPosition].join(':');item.dataset.caseCount=String(pair.cases);
+    positions.append(item);
+   }
+   row.append(positions);
+  }
+  rows.append(row);
+ }
+ details.append(rows);
+ return details;
+}
+
 function showConditionalRelationshipTiming(a,b,first,second,lens){
  const copy={
   en:{title:'When a birth time is missing',action:'Compare the possible charts',
@@ -9116,6 +9173,7 @@ function showConditionalRelationshipTiming(a,b,first,second,lens){
   }
   panel.dataset.relationshipConditionalPairings=String(result.cases);
   panel.append(t('p',c=>c.summary(result.counts.a,result.counts.b,result.cases),'marker-lens'));
+  const agreement=showConditionalPairTimeline(result.timeline,first.zone);if(agreement)panel.append(agreement);
   for(const pattern of result.patterns){
    const group=node('section');group.dataset.relationshipConditionalPattern=String(pattern.cases);
    group.append(t('h5',c=>c.pattern(pattern.cases)));
@@ -9133,14 +9191,7 @@ function showConditionalRelationshipTiming(a,b,first,second,lens){
     details.append(t('summary',c=>c.track));
     const pairs=node('ul');
     for(const x of new Map(example.map(x=>[[x.axis,x.aPosition,x.bPosition].join('/'),x])).values()){
-     pairs.append(t('li',(_,l)=>{
-      const label=pos=>{
-       const p={en:{year:'Year',month:'Month',day:'Day',hour:'Hour'},ko:{year:'연',month:'월',day:'일',hour:'시'},ja:{year:'年',month:'月',day:'日',hour:'時'}}[l][pos];
-       return p+(x.axis==='branch'?{en:' Branch',ko:'지',ja:'支'}:{en:' Stem',ko:'간',ja:'干'})[l];
-      };
-      return 'A '+label(x.aPosition)+' '+branchOverlapGlyph(x.left,l,x.axis==='branch')+' × B '+
-       label(x.bPosition)+' '+branchOverlapGlyph(x.right,l,x.axis==='branch');
-     }));
+     pairs.append(t('li',(_,l)=>conditionalPairPositionText(x,l)));
     }
     details.append(pairs);group.append(details);
    }

@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {conditionalRelationshipTimeline} from './relationship-conditional-timeline.mjs';
+import {compareConditionalRelationshipTiming} from './relationship-analysis.mjs';
+
+const zone='Asia/Seoul',dayRule='late-rat',hour=3600000;
+const a={birthDate:'1994-02-12',birthTime:'',zone,dayRule};
+const b={...a,birthDate:'1994-11-18'};
+const later=(date)=>({date,time:'12:00',zone,dayRule});
+const args={first:later('2028-02-13'),second:later('2028-02-15'),lens:'partners-commitment'};
+const inventory=t=>t.intervals.map(x=>[x.elapsedMs/hour,x.sharedAgreement,x.states.map(r=>[r.state,r.cases])]);
+
+test('an independently checked 169-chart population finds possible sharing only within the middle 24 hours',()=>{
+ const {timeline}=compareConditionalRelationshipTiming(a,b,args);
+ assert.equal(timeline.cases,169);
+ assert.deepEqual(inventory(timeline),[
+  [11,'not-shared-in-checked-scope',[['both-different-pairs',144],['b-only',25]]],
+  [24,'shared-in-some',[['both-same-pair',144],['b-only',25]]],
+  [13,'not-shared-in-checked-scope',[['both-different-pairs',144],['b-only',25]]],
+ ]);
+ const [early,center,late]=timeline.intervals;
+ assert.deepEqual(early.sharedPairs,[]);assert.deepEqual(late.sharedPairs,[]);
+ assert.ok(center.sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch'&&p.left==='Sa'&&p.right==='Sin'&&p.cases===144));
+ assert.ok(center.sharedPairs.some(p=>p.aPosition==='hour'&&p.bPosition==='day'&&p.axis==='branch'&&p.cases<144));
+ assert.ok(center.sharedPairs.every(p=>p.cases<169));
+ const {timeline:reversed}=compareConditionalRelationshipTiming(b,a,args);
+ assert.equal(reversed.cases,169);
+ assert.deepEqual(inventory(reversed),inventory(timeline).map(([d,scope,rows])=>[d,scope,rows.map(([label,n])=>[label==='b-only'?'a-only':label,n])]));
+ assert.ok(reversed.intervals[1].sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='hour'));
+});
+
+const points=['2028-02-13T09:00:00.000Z','2028-02-13T10:00:00.000Z','2028-02-13T11:00:00.000Z'];
+const span=(i=0)=>({startUtc:points[i],endExclusiveUtc:points[i+1],elapsedMs:hour});
+const pair={axis:'branch',aPosition:'day',bPosition:'day',left:'Sa',right:'Sin'};
+const evidence=(sharedPairs,i=0)=>({...span(i),state:'both-same-pair',sharedPairs});
+test('a unanimous category does not make axis, signs or positions unanimous',()=>{
+ const build=()=>conditionalRelationshipTimeline({spans:[span()]});
+ for(const alternate of [{...pair,aPosition:'hour'},{...pair,axis:'stem',left:'Gap',right:'Gyeong'},
+  {...pair,left:'In',right:'Hae'}]){
+  const check=build();
+  assert.ok(check.add([evidence([pair,pair])]));
+  assert.ok(check.add([evidence([alternate])]));
+  const [row]=check.finish(2).intervals;
+  assert.equal(row.sharedAgreement,'shared-in-all-pair-varies');
+  assert.deepEqual(row.states,[{state:'both-same-pair',cases:2}]);
+  assert.deepEqual(row.sharedPairs.map(p=>p.cases),[1,1]);
+ }
+ const same=build();
+ assert.ok(same.add([evidence([pair])]));
+ assert.ok(same.add([evidence([pair,{...pair,aPosition:'hour'}])]));
+ assert.equal(same.finish(2).intervals[0].sharedAgreement,'same-exact-pair-in-all');
+});
+test('equal duration totals may occur in different calendar intervals',()=>{
+ const none=i=>({...span(i),state:'neither',sharedPairs:[]});
+ const check=conditionalRelationshipTimeline({spans:[span(),span(1)]});
+ assert.ok(check.add([evidence([pair]),none(1)]));
+ const malformed=[evidence([pair]),{...evidence([pair],1),startUtc:points[0],elapsedMs:2*hour}];
+ assert.equal(check.add(malformed),false);
+ assert.ok(check.add([none(0),evidence([pair],1)]));
+ // The same headcount describes a different feasible chart in each hour.
+ // Merging them would manufacture a two-hour witness that neither chart has.
+ const intervals=check.finish(2).intervals;
+ assert.equal(intervals.length,2);
+ for(const row of intervals){
+  assert.equal(row.elapsedMs,hour);
+  assert.equal(row.sharedAgreement,'shared-in-some');
+  assert.deepEqual(row.states,[{state:'both-same-pair',cases:1},{state:'neither',cases:1}]);
+ }
+ assert.equal(check.finish(3),null);
+});
