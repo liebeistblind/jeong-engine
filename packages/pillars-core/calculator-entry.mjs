@@ -12094,6 +12094,38 @@ const dateRulePlacementCopy={
  ko:{title:'일정 중 어느 때에 이 관계가 성립하나요?',start:'시작 쪽에서만 성립',finish:'종료 쪽에서만 성립',inside:'시작과 종료 사이에 성립',split:'서로 떨어진 구간에서 성립',throughout:'일정 전체에서 성립',none:'확인된 관계 없음',partial:'일정 일부는 확인하지 못함',unknown:'일정 미확인'},
  ja:{title:'予定のどの時間帯にこの関係が成立しますか？',start:'予定の初めだけ',finish:'予定の終わりだけ',inside:'開始と終了の間',split:'離れた複数の時間帯',throughout:'予定の全時間帯',none:'確認できた該当なし',partial:'予定の一部は未確認',unknown:'予定は未確認'},
 };
+const dateContinuityCopy={
+ en:{title:'Longest uninterrupted match',exact:d=>d+' without a break',range:(a,b)=>a+' confirmed; at most '+b+' if the unchecked time also matches',
+  equalTotal:'The totals are equal, but they do not provide the same uninterrupted time.',none:'No uninterrupted match',unknown:'Window not checked'},
+ ko:{title:'가장 길게 이어진 성립 시간',exact:d=>d+' 연속 성립',range:(a,b)=>'확인된 연속 시간 '+a+' · 미확인 구간까지 성립할 경우 최대 '+b,
+  equalTotal:'성립한 시간을 모두 더하면 같지만, 한 번에 이어지는 시간은 다릅니다.',none:'확인된 연속 구간 없음',unknown:'일정 미확인'},
+ ja:{title:'途切れずに成立する最長時間',exact:d=>d+'連続で成立',range:(a,b)=>'確認できた連続時間は'+a+'。未確認の時間も成立する場合は最大'+b,
+  equalTotal:'成立時間の合計は同じですが、途切れずに続く長さは異なります。',none:'確認できた連続区間なし',unknown:'予定は未確認'},
+};
+function renderDateRuleContinuity(item,pair){
+ const view=item.continuity;
+ if(!view||![view.first,view.second].some(side=>side?.runCount>1))return null;
+ const box=node('section');box.dataset.dateRuleContinuity=view.comparison;
+ box.append(dateWindowText('h5',l=>dateContinuityCopy[l].title));
+ const list=node('ul');
+ for(const side of ['first','second']){
+  const value=view[side];
+  const row=dateWindowText('li',l=>{
+   const t=dateContinuityCopy[l],d=ms=>dateElapsedDuration(ms,l);
+   const caption=!value?t.unknown:value.upperMs===0?t.none:value.observedMs===value.upperMs?t.exact(d(value.observedMs)):t.range(d(value.observedMs),d(value.upperMs));
+   return pair[side].date+(l==='ja'?'：':': ')+caption;
+  });
+  row.dataset.dateRuleContinuitySide=side;
+  if(value){row.dataset.observedMs=String(value.observedMs);row.dataset.upperMs=String(value.upperMs);}
+  list.append(row);
+ }
+ box.append(list);
+ if(item.durationBounds.comparison==='equal-checked'&&['first-longer','second-longer'].includes(view.comparison)){
+  const note=dateWindowText('p',l=>dateContinuityCopy[l].equalTotal,'marker-lens');
+  note.dataset.dateContinuityEqualTotal='';box.append(note);
+ }
+ return box;
+}
 function showDateWindowRuleDurations(pair,zone){
  const view=pair.occupiedDateRuleDurations;
  if(!view?.rules.length)return null;
@@ -12179,6 +12211,7 @@ function showDateWindowRuleDurations(pair,zone){
    }
    placement.append(rows);results.append(placement);
   }
+  const continuity=renderDateRuleContinuity(item,pair);if(continuity)results.append(continuity);
   const contrast=item.durationShareContrast;
   if(contrast){
    const distinction=dateWindowText('p',l=>dateDurationShareContrastCopy[l][contrast.kind],'marker-lens');

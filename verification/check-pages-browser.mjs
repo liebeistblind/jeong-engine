@@ -2226,6 +2226,59 @@ try{
   }finally{await c.close();}
  }
  console.log('Date Selection locates the same rule at opposite booking edges in all three languages.');
+ // A historical clock fold splits one match into 1 and 29 minutes; the
+ // other date has an unbroken 30 minutes. Both are synthetic bookings.
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-rule-across-signs');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await f.locator('[name=zone]').selectOption('America/St_Johns');
+   for(const [key,value] of [['start','2010-11-06'],['end','2010-11-07'],['time','23:30']])
+    await f.locator('[name='+key+']').fill(value);
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
+   if(!await time.evaluate(e=>e.open))await time.locator(':scope > summary').click();
+   const anchor=settings.locator('#date-position-options');
+   if(!await anchor.evaluate(e=>e.open))await anchor.locator(':scope > summary').click();
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('00:29');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('[name=fold]').selectOption('earlier');
+   await settings.locator('[name=endFold]').selectOption('later');
+   await settings.locator('.chart-settings-apply').click();
+   await f.locator('button[type=submit]').click();
+   await pair.evaluate(e=>e.open=true);
+   for(const flip of [false,true]){
+    await pair.locator('[name=pairDateFirst]').selectOption(flip?'2010-11-07':'2010-11-06');
+    await pair.locator('[name=pairDateSecond]').selectOption(flip?'2010-11-06':'2010-11-07');
+    await pair.locator('button[type=submit]').click();
+    const detail=pair.locator('[data-occupied-date-rule-durations]');
+    await detail.evaluate(e=>e.open=true);
+    const sel=detail.locator('[data-occupied-date-rule-picker] select');
+    await sel.selectOption(await sel.locator('option[data-rule=six-clash][data-natal=Myo][data-observed=Yu]').getAttribute('value'));
+    assert.equal(await detail.locator('[data-occupied-date-rule-timing-comparison=equal-checked]').count(),1);
+    const contiguous=detail.locator('[data-date-rule-continuity]');
+    assert.equal(await contiguous.getAttribute('data-date-rule-continuity'),flip?'first-longer':'second-longer');
+    assert.deepEqual(await contiguous.locator('[data-date-rule-continuity-side]').evaluateAll(es=>es.map(e=>[e.dataset.observedMs,e.dataset.upperMs])),
+     flip?[['1800000','1800000'],['1740000','1740000']]:[['1740000','1740000'],['1800000','1800000']]);
+    assert.match(await contiguous.locator('[data-date-continuity-equal-total]').innerText(),
+     {en:/totals are equal.*uninterrupted/u,ko:/더하면 같지만.*이어지는/u,ja:/合計は同じ.*途切れず/u}[lang]);
+    assert.ok(await contiguous.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   }
+  }finally{await c.close();}
+ }
+ console.log('Date Selection same total but different continuous runs: all six locale/width checks');
+
 
 
 

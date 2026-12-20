@@ -21,6 +21,24 @@ function placement(side,window){
  return {status,runs,begins,finishes};
 }
 
+/** The upper limit may join through adjacent unchecked time, never across a
+ * confirmed break. It is a limit, not an assertion that any gap matches. */
+function continuityBounds(placed,unknown){
+ if(!placed)return null;
+ const longest=runs=>runs.reduce((max,row)=>Math.max(max,row.elapsedMs),0);
+ const observedMs=longest(placed.runs);
+ const possible=[];
+ for(const {startUtc,endExclusiveUtc} of [...placed.runs,...unknown].sort((a,b)=>a.startUtc.localeCompare(b.startUtc))){
+  const tail=possible.at(-1);
+  if(tail&&startUtc<=tail.endExclusiveUtc){
+   if(endExclusiveUtc>tail.endExclusiveUtc){
+    tail.endExclusiveUtc=endExclusiveUtc;tail.elapsedMs=Date.parse(endExclusiveUtc)-Date.parse(tail.startUtc);
+   }
+  }else possible.push({startUtc,endExclusiveUtc,elapsedMs:Date.parse(endExclusiveUtc)-Date.parse(startUtc)});
+ }
+ return {observedMs,upperMs:longest(possible),runCount:placed.runs.length};
+}
+
 /** Compare observed exact natal-rule duration, not the number of levels
  * showing that rule. A date with missing clock or anchor has no negative. */
 export function compareOccupiedDateRuleDurations(windows){
@@ -29,11 +47,15 @@ export function compareOccupiedDateRuleDurations(windows){
  const read=window=>{
   const rows=new Map(),families=new Map();
   const unresolved=Object.fromEntries(axes.map(axis=>[axis,0]));
+  const unknown=Object.fromEntries(axes.map(axis=>[axis,[]]));
   const elapsedMs=window.slices.reduce((total,slice)=>total+slice.elapsedMs,0);
   for(const slice of window.slices)for(const axis of axes){
    const layers=DATE_WINDOW_LEVELS.map(level=>[level,slice.natalEvidence[level]?.[axis]]);
    const partial=layers.some(([,basis])=>!basis?.natal||!basis.observed);
-   if(partial)unresolved[axis]+=slice.elapsedMs;
+   if(partial){
+    unresolved[axis]+=slice.elapsedMs;
+    unknown[axis].push({startUtc:slice.startUtc,endExclusiveUtc:slice.endExclusiveUtc});
+   }
    const observed=new Map();
    for(const [level,basis] of layers){
     if(!basis?.natal||!basis.observed)continue;
@@ -73,7 +95,7 @@ export function compareOccupiedDateRuleDurations(windows){
     families.set(key,family);
    }
   }
-  return {status:window.status,elapsedMs:elapsedMs||null,unresolved,rows,families,
+  return {status:window.status,elapsedMs:elapsedMs||null,unresolved,unknown,rows,families,
    startUtc:window.slices[0]?.startUtc,endExclusiveUtc:window.slices.at(-1)?.endExclusiveUtc};
  };
  const a=read(windows.first),b=read(windows.second);
@@ -99,8 +121,15 @@ export function compareOccupiedDateRuleDurations(windows){
   const baselines=[left&&{...left,windowMs:a.elapsedMs},right&&{...right,windowMs:b.elapsedMs}];
   const fractions=dateRuleWindowFractions(...baselines);
   const contrast=exactDateDurationShareContrast(...baselines);
+  const placements={first:placement(first,a),second:placement(second,b)};
+  const uninterruptedFirst=continuityBounds(placements.first,a.unknown[axis]);
+  const uninterruptedSecond=continuityBounds(placements.second,b.unknown[axis]);
+  const u=uninterruptedFirst,v=uninterruptedSecond;
+  const uninterruptedOrder=!u||!v?'not-comparable':u.observedMs>v.upperMs?'first-longer':
+   v.observedMs>u.upperMs?'second-longer':
+   u.observedMs===u.upperMs&&v.observedMs===v.upperMs?'equal-checked':'ordering-unresolved';
   return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
-   placement:{first:placement(first,a),second:placement(second,b)},
+   placement:placements,continuity:{first:u,second:v,comparison:uninterruptedOrder},
    ...(contrast?{durationShareContrast:contrast}:{})};
  };
  const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{

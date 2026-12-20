@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.401.0
+
+- Date Selection: compare the longest uninterrupted exact-rule match as well as the total. An unchecked slice may extend the possible maximum, but a checked break cannot be bridged.
+
 ## 0.400.0
 
 - Naming: explain when saved names share the same visible/hidden/missing summary but the actual phase evidence differs between feasible birth charts. Each detailed example is a complete chart, and its count is part of the original group.

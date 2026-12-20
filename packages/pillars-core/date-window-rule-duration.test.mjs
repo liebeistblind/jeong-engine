@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewCandidateDates,compareReviewedDateEvidence} from './date-review.mjs';
+import {compareOccupiedDateRuleDurations as durations} from './date-occupied-rule-duration.mjs';
 const zone='Asia/Seoul',birth={birthDate:'1994-03-18',birthTime:'10:10',zone};
 const base={start:'2024-01-01',end:'2024-01-02',zone,time:'23:00',windowEnd:'18:00',endDayOffset:1};
 const compare=(chart=birth,settings=base,reverse=false)=>{
@@ -115,4 +116,44 @@ test('same exact pair can match near opposite ends of two bookings',()=>{
  });
  assert.deepEqual(select(compare(birth,settings,true)).placement,{first:item.placement.second,second:item.placement.first});
  assert.equal(select(compare(birth,{...settings,unavailableDates:[settings.end]})).placement.second,null);
+});
+
+test('equal total matching time does not make a 29-minute run a 30-minute run',()=>{
+ const options={start:'2010-11-06',end:'2010-11-07',zone:'America/St_Johns',time:'23:30',windowEnd:'00:29',
+  endDayOffset:1,position:'day',fold:'earlier',endFold:'later'};
+ const cue=p=>p.occupiedDateRuleDurations.rules.find(
+  x=>x.axis==='branch'&&x.natal==='Myo'&&x.observed==='Yu'&&x.id==='six-clash');
+ const r=cue(compare(birth,options));
+ assert.equal(r.durationBounds.comparison,'equal-checked');
+ assert.deepEqual(r.placement.first.runs.map(x=>x.elapsedMs),[60000,1740000]);
+ assert.deepEqual(r.continuity,{
+  first:{observedMs:1740000,upperMs:1740000,runCount:2},
+  second:{observedMs:1800000,upperMs:1800000,runCount:1},comparison:'second-longer',
+ });
+ const reversed=cue(compare(birth,options,true)).continuity;
+ assert.deepEqual(reversed,{first:r.continuity.second,second:r.continuity.first,comparison:'first-longer'});
+});
+
+test('an unchecked interior may join overlapping coverage, but a verified break stays a break',()=>{
+ const iso=i=>new Date(Date.UTC(2025,0,1,0,i)).toISOString();
+ const match={id:'six-clash',label:'Six Clash',category:'structural-relation'};
+ function make(states){
+  return {status:'checked',slices:states.map((state,i)=>{
+   const entry={natal:'Myo',observed:'Yu',matches:state==='yes'?[match]:[]};
+   const other={...entry,matches:[]};
+   return {startUtc:iso(i),endExclusiveUtc:iso(i+1),elapsedMs:60000,
+    natalEvidence:{seun:{branch:state==='unknown'?null:entry},wolun:{branch:other},ilun:{branch:state==='yes-partial'?{...entry,matches:[match]}:other}}};
+  })};
+ }
+ const first=make(['yes','unknown','yes','no','unknown','yes']);
+ const second=make(['no','yes','yes','no','yes-partial','no']);
+ // A known daily witness still covers a slice with an unverified annual source.
+ second.slices[4].natalEvidence.seun.branch=null;
+ const f=durations({first,second}).rules[0];
+ assert.deepEqual(f.continuity,{first:{observedMs:60000,upperMs:180000,runCount:3},
+  second:{observedMs:120000,upperMs:120000,runCount:2},comparison:'ordering-unresolved'});
+ assert.equal(f.first.elapsedMs,180000);
+ assert.equal(f.second.unresolvedMs,0);
+ const skipped=durations({first,second:{status:'outside-plan',slices:[]}}).rules[0].continuity;
+ assert.equal(skipped.second,null);assert.equal(skipped.comparison,'not-comparable');
 });
