@@ -3865,6 +3865,47 @@ const integratedTimelineCoverage={
  ja:{title:'確認しきれなかった運の時間帯',time:(scope,duration)=>scope+'：'+duration,
   note:'ほかの運で二つの根拠が確認できれば両方を表示します。未確認の運を「該当なし」には数えません。'},
 };
+function renderRecurringRootContacts(roots){
+ const changed=roots.flatMap(root=>root.pairs.filter(x=>
+   ['different-structural-rules','same-rule-different-branch'].includes(x.status)||
+   x.status==='unconfirmed'&&Boolean(x.background.rules?.length||x.short.rules?.length)).map(pair=>({root,pair})));
+ if(!changed.length)return null;
+ const copy={
+  en:{title:'How each period meets the same natal root',common:'In both periods',before:'Longer period only',after:'Daily period only',known:'Checked matches',missing:'The other period branch is unconfirmed.'},
+  ko:{title:'같은 통근 자리에 각 운이 맺는 관계',common:'두 운에 공통',before:'긴 흐름에만 해당',after:'일운에만 해당',known:'확인한 관계',missing:'다른 운의 지지는 확인하지 못했습니다.'},
+  ja:{title:'同じ通根の位置と、それぞれの運の関係',common:'両方の運に共通',before:'長い流れのみ',after:'日運のみ',known:'確認できた関係',missing:'もう一方の運の地支は未確認です。'},
+ };
+ const t=(tag,fn)=>dateWindowText(tag,l=>fn(copy[l],l));
+ const list=node('ul');list.dataset.recurringRootContacts='';
+ for(const {root,pair} of changed){
+  const item=node('li');
+  item.dataset.recurringRootContact=[root.position,pair.background.level,pair.short.level].join(':');
+  item.dataset.rootContactStatus=pair.status;
+  const sign=(x,l)=>nativeTimingLevel[l][x.level]+(x.branch?' '+resultSign(x.branch,'branch',l):'');
+  item.append(t('p',(_,l)=>resultPosition(root.position,l)+' '+resultSign(root.branch,'branch',l)+' · '+
+   sign(pair.background,l)+' / '+sign(pair.short,l)));
+  const rows=node('ul');
+  const groups=pair.status==='unconfirmed'
+   ?[['known',[...(pair.background.rules??[]),...(pair.short.rules??[])]]]
+   :[['common',pair.inBoth],['before',pair.backgroundOnly],['after',pair.dailyOnly]];
+  for(const [kind,rules] of groups){
+   if(!rules.length)continue;
+   const line=node('li');line.dataset.rootContactRuleScope=kind;
+   line.append(t('span',(c,l)=>c[kind]+(l==='ja'?'：':': ')));
+   for(const [i,rule] of rules.entries()){
+    if(i)line.append(t('span',(_,l)=>l==='ja'?'、':', '));
+    line.append(pairedDateRuleLink(rule));
+   }
+   rows.append(line);
+  }
+  if(pair.status==='unconfirmed')rows.append(t('li',c=>c.missing));
+  item.append(rows);list.append(item);
+ }
+ const card=node('details',null,'tg-trace');
+ card.append(t('summary',c=>c.title),list);
+ return card;
+}
+
 function renderReadingRoleRecurrence(value,zone){
  const rows=value?.factors.filter(r=>r.totals.exact||r.totals['different-roles']||r.totals['different-with-unchecked']);
  if(!rows?.length)return null;
@@ -3899,6 +3940,7 @@ function renderReadingRoleRecurrence(value,zone){
     const line=node('li');line.dataset.roleRecurrenceExact=item.roleId;
     line.append(relationshipObservationRoleLink(item.roleId),t('span',(c,l)=>' · '+scales(item.background,l)+' / '+scales(item.daily,l)));
     if(item.roots.length)line.append(t('span',c=>' · '+c.root));
+    const contacts=renderRecurringRootContacts(item.rootContacts??[]);if(contacts)line.append(contacts);
     traces.append(line);
    }
    for(const item of alternate){

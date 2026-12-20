@@ -1247,9 +1247,10 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const conditionalUnavailable=prepared.input.birthTime?'recorded-birth-time':
   prepared.input.birthLongitude!=null&&prepared.input.birthLongitude!==''?'longitude-corrected-cases-not-checked':null;
  const perQuestionCases=conditionalUnavailable?null:compareIntegratedBirthCases(prepared.getCandidates(),a.layers,b.layers);
+ const shortQuestionPath=jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions;
  const occupiedLifeQuestions=Object.keys(LIFE_QUESTIONS).map(id=>({
-   ...occupiedLifeQuestionEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,id),
-   branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
+   ...occupiedLifeQuestionEvidence(shortQuestionPath,id),
+   branchEvidence:occupiedQuestionBranchEvidence(shortQuestionPath,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
    ...(daeunCoverageEdgeDaily?daeunCoverageEdgePath.coverageMetadata:
     withoutDaeun||(heldQuestions&&!daeunPathBetween)?{scope:'without-daeun'}:{}),
    ...(heldQuestions&&!daeunCoverageEdgeDaily?{held:true}:{}),
@@ -1258,7 +1259,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   const before=a.questionReadings[id],after=b.questionReadings[id];
   return [id,{before,after,changes:compareIntegratedQuestionReadings(before,after),
    conditional:perQuestionCases?.[id]??null,conditionalUnavailable,
-   timeline:integratedQuestionTimeline(occupiedLifeQuestions.find(row=>row.id===id),before)}];
+   timeline:integratedQuestionTimeline(occupiedLifeQuestions.find(row=>row.id===id),before,shortQuestionPath?.spans)}];
  }));
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
   questionReadings,careerReading:questionReadings['career-transition'],

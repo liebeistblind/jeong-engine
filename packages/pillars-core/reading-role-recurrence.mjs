@@ -1,3 +1,5 @@
+import {compareRecurrenceRootContacts} from './reading-root-contacts.mjs';
+
 const background=['daeun','seun','wolun'],daily=['ilun'];
 export const READING_ROLE_RECURRENCE_PROFILE='jeong-question-role-recurrence@1';
 
@@ -17,13 +19,22 @@ function assessed(span,factor,lane,scales){
  return {found,unchecked:[...new Set(span.unknown.map(row=>row.level))].filter(level=>scales.includes(level))};
 }
 
-export function readingRoleRecurrence(spans,lens,roster){
+export function readingRoleRecurrence(spans,lens,roster,periodSpans=null){
  const factors=[];
  for(const [lane,table] of [['relevant',lens.leads],['check',lens.checks]]){
   for(const factor of new Set(Object.values(table))){
    const intervals=[];
    const totals={exact:0,'different-roles':0,'different-with-unchecked':0,unresolved:0,'not-both-seen':0};
-   for(const span of spans){
+   for(const [index,span] of spans.entries()){
+    const source=periodSpans?.[index];
+    const aligned=source?.startUtc===span.startUtc&&source?.endExclusiveUtc===span.endExclusiveUtc&&source?.elapsedMs===span.elapsedMs;
+    const checked=aligned?Object.fromEntries([...background,...daily].map(level=>{
+     // Joint paths retain the named period on the row. Calendar-only paths
+     // keep solar pillars inside the checked pillars object.
+     const named=level==='daeun'?source.daeun?.pillar:source[level];
+     const grouped=source.pillars?.[level];
+     return [level,named&&grouped&&named!==grouped?null:named??grouped??null];
+    })):null;
     const longer=assessed(span,factor,lane,background),day=assessed(span,factor,lane,daily);
     const shared=[];
     for(const [key,from] of longer.found){
@@ -32,7 +43,8 @@ export function readingRoleRecurrence(spans,lens,roster){
       const matches=stems?.filter(r=>r.stem===from.stem).map(r=>r.role);
       return matches?.length?[{position,branch,roles:matches}]:[];
      });
-     shared.push({roleId:from.roleId,stem:from.stem,background:from.origins,daily:to.origins,roots});
+     const rootContacts=compareRecurrenceRootContacts(roots,from.origins,to.origins,checked);
+     shared.push({roleId:from.roleId,stem:from.stem,background:from.origins,daily:to.origins,roots,rootContacts});
     }
     const alternate=[...longer.found].flatMap(([a,from])=>[...day.found]
      .filter(([b])=>a!==b).map(([,to])=>({background:from,daily:to})));

@@ -52,7 +52,7 @@ export function integratedCareerTimeline(report,reading){
  return report?.id==='career-transition'?integratedQuestionTimeline(report,reading):null;
 }
 
-export function integratedQuestionTimeline(report,reading){
+export function integratedQuestionTimeline(report,reading,periodSpans=null){
  if(!Object.hasOwn(LIFE_QUESTIONS,report?.id)||reading?.id!==report.id)return null;
  const base={profile:report.id==='career-transition'?CAREER_READING_TIMELINE_PROFILE:QUESTION_READING_TIMELINE_PROFILE,id:report.id};
  if(!Array.isArray(report.spans)||!report.spans.length)return {...base,status:'path-unavailable',reason:'continuous-timing-not-checked'};
@@ -70,5 +70,5 @@ export function integratedQuestionTimeline(report,reading){
  const natal=reading.natal.roles;
  return {...base,status:'checked-evidence',startUtc:report.spans[0].startUtc,endExclusiveUtc:previous,elapsedMs,
   uncheckedDurationMs,directions:moments.map(spec=>decisionFor(report.spans,natal,spec)),
-  roleRecurrence:readingRoleRecurrence(report.spans,LIFE_QUESTIONS[report.id],reading.natal.rootRoster)};
+  roleRecurrence:readingRoleRecurrence(report.spans,LIFE_QUESTIONS[report.id],reading.natal.rootRoster,periodSpans)};
 }
