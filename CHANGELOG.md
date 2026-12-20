@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.379.0
+
+- When grouping and punishment coexist in Timing, distinguish a verified period that is necessary for one or both patterns from interchangeable period combinations. Scope the comparison to the checked periods.
+
 ## 0.378.0
 
 - With an unknown birth time, separate agreement on an exact repeated branch pair from agreement on the Ten Gods that the verified periods supply. The same feasible chart pairing is used through both observations, with no inferred clock or likelihood.

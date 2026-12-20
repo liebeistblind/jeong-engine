@@ -34,15 +34,35 @@ export function recurringRootGroupRoutes(roster,roots,checkedPillars){
   }));
   groups.push({rule:{id,label,signs},anchors,natalMembers,routes,dailySupply});
  }
- return {natalComplete,uncheckedLevels,groups,pairings:pairRecurringRootPatterns(groups)};
+ return {natalComplete,uncheckedLevels,groups,pairings:pairRecurringRootPatterns(groups,natalComplete?Object.keys(observed):null)};
 }
 
 const coord=({position,branch})=>position+'/'+branch;
 const periodKey=({level,sign})=>level+'/'+sign;
 
+// A minimal set keeps both paths possible. Being a shared source on some
+// paths is not the same as being indispensable in the checked time frame.
+function jointPeriodRequirements(grouping,tension,checkedLevels){
+ const order=new Map(checkedLevels.map((level,index)=>[level,index]));
+ const union=new Map();
+ for(const a of grouping.routes)for(const b of tension.routes){
+  const periods=[...new Set([...a,...b].map(x=>x.level))].sort((a,b)=>order.get(a)-order.get(b));
+  if(periods.some(x=>!order.has(x)))return null;
+  union.set(periods.join('/'),periods);
+ }
+ const choices=[...union.values()];
+ const minimal=choices.filter(row=>!choices.some(other=>other.length<row.length&&other.every(level=>row.includes(level))));
+ const needs=(routes,level)=>routes.every(route=>route.some(s=>s.level===level));
+ const needed=checkedLevels.flatMap(level=>{
+  const a=needs(grouping.routes,level),b=needs(tension.routes,level);
+  return a||b?[{level,scope:a?(b?'both':'grouping'):'tension'}]:[];
+ });
+ return {checkedLevels,minimal,needed};
+}
+
 /** A complete grouping and a complete punishment may coexist without sharing
  * a natal position. Reused calendar signs are evidence for both, not two votes. */
-export function pairRecurringRootPatterns(groups){
+export function pairRecurringRootPatterns(groups,checkedLevels=null){
  const pairings=[];
  for(const grouping of groups.filter(x=>x.rule.id==='three-harmony'||x.rule.id==='seasonal-meeting')){
   for(const tension of groups.filter(x=>x.rule.id==='punishment-trio')){
@@ -65,6 +85,7 @@ export function pairRecurringRootPatterns(groups){
     jointBasis:sharedCount===routeCount?'shared-source-in-every-route':
      sharedCount?'shared-source-in-some-routes':'distinct-checked-sources',
     sharedSources:[...sourceOptions.values()],
+    ...(checkedLevels?{periodRequirements:jointPeriodRequirements(grouping,tension,checkedLevels)}:{}),
    });
   }
  }

@@ -3913,15 +3913,15 @@ function recurringRootGroupRule(rule){
 function renderPairedRootGroupEvidence(frame){
  if(!frame?.pairings?.length)return null;
  const copy={
-  en:{title:'When grouping and punishment coexist',same:'Confirmed root in common',different:'Different confirmed natal roots',
+  en:{title:'When grouping and punishment coexist',needed:'Needed within the periods checked',options:'Alternative sets that can form both',or:' or ',and:' + ',scope:{both:'both patterns',grouping:'the grouping only',tension:'the punishment only'},same:'Confirmed root in common',different:'Different confirmed natal roots',
    basis:{'shared-source-in-every-route':'Both patterns draw on the same period in every verified combination.',
     'shared-source-in-some-routes':'The two patterns can draw on the same period, but they do not have to.',
     'distinct-checked-sources':'Each pattern draws on a different set of verified periods.'}},
-  ko:{title:'삼합·방합과 삼형이 함께 성립할 때',same:'공통으로 확인된 통근 자리',different:'확인된 통근 자리가 서로 다릅니다',
+  ko:{title:'삼합·방합과 삼형이 함께 성립할 때',needed:'확인한 운 중 꼭 필요한 것',options:'두 관계가 함께 성립하는 데 필요한 운의 조합',or:' 또는 ',and:' + ',scope:{both:'두 관계 모두',grouping:'삼합·방합만',tension:'삼형만'},same:'공통으로 확인된 통근 자리',different:'확인된 통근 자리가 서로 다릅니다',
    basis:{'shared-source-in-every-route':'확인한 경로에서는 두 관계가 같은 운의 지지를 함께 씁니다.',
     'shared-source-in-some-routes':'같은 운의 지지를 함께 쓰는 경로와 따로 쓰는 경로가 모두 있습니다.',
     'distinct-checked-sources':'확인한 경로에서 두 관계를 이루는 운의 지지가 서로 다릅니다.'}},
-  ja:{title:'三合・方合と三刑が同時に成立するとき',same:'共通して確認できた通根の位置',different:'確認できた通根の位置はそれぞれ異なります',
+  ja:{title:'三合・方合と三刑が同時に成立するとき',needed:'確認した中で欠かせない運',options:'二つの関係が同時に成立する別の組み合わせ',or:' または ',and:' ＋ ',scope:{both:'両方の関係',grouping:'三合・方合のみ',tension:'三刑のみ'},same:'共通して確認できた通根の位置',different:'確認できた通根の位置はそれぞれ異なります',
    basis:{'shared-source-in-every-route':'確認できたどの経路の組み合わせでも、同じ運の地支を使います。',
     'shared-source-in-some-routes':'同じ運の地支を使う組み合わせも、使わない組み合わせもあります。',
     'distinct-checked-sources':'確認できた経路では、二つの関係を成り立たせる運の地支が異なります。'}},
@@ -3941,6 +3941,19 @@ function renderPairedRootGroupEvidence(frame){
    const sources=t('p',(_,l)=>pair.sharedSources.map(x=>nativeTimingLevel[l][x.level]+' '+resultSign(x.sign,'branch',l)).join(' · '));
    sources.dataset.sharedGroupSources=pair.sharedSources.map(x=>x.level+':'+x.sign).join(' ');
    line.append(sources);
+  }
+  const requirements=pair.periodRequirements;
+  if(requirements?.needed.length){
+   const necessary=t('p',(c,l)=>c.needed+(l==='ja'?'：':': ')+requirements.needed.map(({level,scope})=>
+    nativeTimingLevel[l][level]+' ('+c.scope[scope]+')').join(l==='ja'?'、':', '));
+   necessary.dataset.groupNecessaryPeriods=requirements.needed.map(x=>x.level+':'+x.scope).join(' ');
+   necessary.dataset.checkedPeriodScope=requirements.checkedLevels.join(' ');line.append(necessary);
+  }
+  if(requirements?.minimal.length>1){
+   const choices=t('p',(c,l)=>c.options+(l==='ja'?'：':': ')+requirements.minimal.map(set=>
+    set.map(level=>nativeTimingLevel[l][level]).join(c.and)).join(c.or));
+   choices.dataset.groupMinimumPeriodOptions=requirements.minimal.map(set=>set.join('+')).join(' ');
+   line.append(choices);
   }
   rows.append(line);
  }
