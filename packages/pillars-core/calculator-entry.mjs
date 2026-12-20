@@ -13,7 +13,7 @@ import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipSca
 import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
-import {analyzeRelationship,compareConditionalPairOrigins,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
+import {analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipPerspectiveRoles,relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {traditionalPartnerSymbolFor,possibleHourPartnerSymbolsFor} from './traditional-partner-symbol.mjs';
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
@@ -9000,6 +9000,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(staggered)pending.append(staggered);
    const balance=showRelationshipReadingBalance(view.questionReadingBalance,view.before.zone);
    if(balance)pending.append(balance);
+   if(contextLens&&(!birthA.birthTime||!birthB.birthTime))
+    pending.append(showConditionalRelationshipTiming(birthA,birthB,first,next,contextLens));
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone,view.questionShortElapsed,view.questionShortJointElapsed,view.questionShortOneDecadeElapsed,view.questionShortStaggeredDecades);
    if(contextual)pending.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
@@ -9073,6 +9075,81 @@ const reciprocalPairCopy={
    'a-only':'Aの一つ以上の組み合わせの位置だけで確認','b-only':'Bの一つ以上の組み合わせの位置だけで確認',
    neither:'どちらも一組の位置には両方の根拠なし',unresolved:'同じ組み合わせの位置か未確認'}},
 };
+
+function showConditionalRelationshipTiming(a,b,first,second,lens){
+ const copy={
+  en:{title:'When a birth time is missing',action:'Compare the possible charts',
+   note:'This comparison uses the annual, monthly and daily periods only. Each possible chart pair is kept the same through both dates. Case counts are not probabilities.',
+   summary:(a,b,n)=>`Chart A: ${a} possible charts · Chart B: ${b} · ${n} distinct pairings checked`,
+   pattern:n=>`${n} chart pairings with these durations`,traces:n=>`${n} distinct traces at the same duration totals`,
+   unavailable:'The whole interval or the full set of possible charts could not be checked.',
+   time:'Enter both observation times to compare the possible charts.',
+   span:'Use two observations less than or equal to 72 hours apart.',track:'Example chart positions for this pattern'},
+  ko:{title:'출생 시각을 모를 때',action:'가능한 명식으로 비교',
+   note:'세운·월운·일운만 살핍니다. 각 명식 조합을 두 날짜에 똑같이 적용합니다. 경우의 수는 확률이 아닙니다.',
+   summary:(a,b,n)=>`A 명식 ${a}가지 · B 명식 ${b}가지 · 총 ${n}가지 조합 확인`,
+   pattern:n=>`이 시간 집계가 나온 명식 조합 ${n}가지`,traces:n=>`시간 집계는 같지만 자리나 시간대별 근거가 다른 경우 ${n}가지`,
+   unavailable:'두 시점 사이의 운이나 가능한 명식 전체를 확인하지 못했습니다.',
+   time:'가능한 명식을 비교하려면 두 시점의 시각을 모두 입력하세요.',
+   span:'비교할 두 시점의 간격을 72시간 이내로 설정하세요.',track:'이 결과가 나온 자리 조합 예시'},
+  ja:{title:'出生時刻が分からないとき',action:'考えられる命式で比較',
+   note:'年運・月運・日運だけを見ます。二つの日時には同じ命式の組み合わせを当てはめます。組み合わせの数は確率ではありません。',
+   summary:(a,b,n)=>`命式 A は ${a} 通り、命式 B は ${b} 通り。計 ${n} 組を確認`,
+   pattern:n=>`この時間配分になる命式の組み合わせ：${n} 組`,traces:n=>`時間配分が同じでも、位置や時間帯ごとの根拠が異なるもの：${n} 通り`,
+   unavailable:'区間全体の運、または考えられる命式のすべてを確認できませんでした。',
+   time:'考えられる命式で比較するには、両方の日時の時刻を入力してください。',
+   span:'二つの日時の間隔を72時間以内にしてください。',track:'この結果になる位置の組み合わせ例'},
+ };
+ const root=node('section',null,'hidden-card');root.dataset.conditionalRelationshipTiming='';
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy[l],l),cls);
+ const button=t('button',c=>c.action);button.type='button';
+ const panel=node('div');
+ root.append(t('h4',c=>c.title),t('p',c=>c.note,'marker-lens'),button,panel);
+ const duration=(ms,l)=>relationshipScaleDuration(ms,l);
+ button.addEventListener('click',()=>{
+  let result;
+  try{result=compareConditionalRelationshipTiming(a,b,{first,second,lens});}catch{}
+  if(!result?.patterns){
+   const kind=result?.reason==='observation-time-not-entered'?'time':result?.reason==='span-too-long'?'span':'unavailable';
+   panel.replaceChildren(t('p',c=>c[kind],'marker-lens'));
+   return;
+  }
+  panel.dataset.relationshipConditionalPairings=String(result.cases);
+  panel.append(t('p',c=>c.summary(result.counts.a,result.counts.b,result.cases),'marker-lens'));
+  for(const pattern of result.patterns){
+   const group=node('section');group.dataset.relationshipConditionalPattern=String(pattern.cases);
+   group.append(t('h5',c=>c.pattern(pattern.cases)));
+   const list=node('ul');
+   for(const [state,ms] of Object.entries(pattern.totals)){
+    if(!ms)continue;
+    const line=t('li',(_,l)=>reciprocalPairCopy[l].states[state]+(l==='ja'?'：':': ')+duration(ms,l));
+    line.dataset.relationshipConditionalState=state;line.dataset.elapsedMs=String(ms);list.append(line);
+   }
+   group.append(list);
+   if(pattern.distinctTraces>1)group.append(t('p',c=>c.traces(pattern.distinctTraces),'marker-lens'));
+   const example=pattern.witnesses[0]?.intervals.flatMap(r=>r.sharedPairs);
+   if(example?.length){
+    const details=node('details',null,'tg-trace');
+    details.append(t('summary',c=>c.track));
+    const pairs=node('ul');
+    for(const x of new Map(example.map(x=>[[x.axis,x.aPosition,x.bPosition].join('/'),x])).values()){
+     pairs.append(t('li',(_,l)=>{
+      const label=pos=>{
+       const p={en:{year:'Year',month:'Month',day:'Day',hour:'Hour'},ko:{year:'연',month:'월',day:'일',hour:'시'},ja:{year:'年',month:'月',day:'日',hour:'時'}}[l][pos];
+       return p+(x.axis==='branch'?{en:' Branch',ko:'지',ja:'支'}:{en:' Stem',ko:'간',ja:'干'})[l];
+      };
+      return 'A '+label(x.aPosition)+' '+branchOverlapGlyph(x.left,l,x.axis==='branch')+' × B '+
+       label(x.bPosition)+' '+branchOverlapGlyph(x.right,l,x.axis==='branch');
+     }));
+    }
+    details.append(pairs);group.append(details);
+   }
+   panel.append(group);
+  }
+  button.remove();
+ });
+ return root;
+}
 
 function showRelationshipReadingBalance(view,zone){
  if(view?.status!=='checked-evidence')return null;

@@ -552,6 +552,13 @@ export function compareConditionalPairOrigins(groups,first,second){
  }));
 }
 
+function relationshipVisiblePairs(a,b){
+ return a.flatMap(first=>b.map(second=>({
+  aPosition:first.position,bPosition:second.position,
+  stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
+ })));
+}
+
 /** Compare confirmed visible signs from two charts; reflection prompts never alter the rules. */
 export function analyzeRelationship(birthA,birthB,lens='communication'){
  if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
@@ -559,10 +566,7 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
  const a=first.positions,b=second.positions;
  const dayA=a.find(p=>p.position==='day'),dayB=b.find(p=>p.position==='day');
  const rolePositions={aFromB:directionalRoles(dayA,b),bFromA:directionalRoles(dayB,a)};
- const pairs=a.flatMap(first=>b.map(second=>({
-  aPosition:first.position,bPosition:second.position,
-  stem:visiblePart(first,second,'stem'),branch:visiblePart(first,second,'branch'),
- })));
+ const pairs=relationshipVisiblePairs(a,b);
  const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a),clocks=new Map(),birthInputs={a:birthA,b:birthB};
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
   reflection:{id:lens,...lenses[lens]},questionEvidence:relationshipQuestionEvidence(pairs,lens),roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks),markerPairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks,'symbolic'),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(a,b,aWithB,bWithA)},pairs};
@@ -946,7 +950,7 @@ function contextualRelationshipCoverage(frame,focus,levels=['seun','wolun']){
 
 /** Verify every change of the observation's civil Day Pillar over a short
  * interval, including a clock rollback and a change exactly at the endpoint. */
-function relationshipDailyInterval(start,end,{cue,cross}){
+function relationshipDailyInterval(start,end,selection=null){
  if(start.observation.timeMode!=='entered'||end.observation.timeMode!=='entered')return null;
  const from=Date.parse(start.observation.utc),to=Date.parse(end.observation.utc);
  if(!(to>from)||to-from>72*3600000)return null;
@@ -956,8 +960,9 @@ function relationshipDailyInterval(start,end,{cue,cross}){
  if(at(from).pillar!==start.layers.ilun.pillar||at(to).pillar!==end.layers.ilun.pillar)return null;
  const events=observedIlunCutovers(clock,from,to);
  const boundaries=[from,...events.map(e=>Date.parse(e.utc)),to],spans=[];
- const {axis,aPosition,bPosition,ruleId}=cue;
  const forPillar=pillar=>{
+  if(!selection)return null;
+  const {cue:{axis,aPosition,bPosition,ruleId},cross}=selection;
   const period={pillar};
   return {
    a:relationshipPeriodContext(axis,aPosition,cross.left,cross.right,ruleId,period),
@@ -988,7 +993,7 @@ function relationshipDailyInterval(start,end,{cue,cross}){
   const a=forPillar(before),b=forPillar(after);
   return {utc:mark.utc,direction:civilClockAt(ms,zone).offsetSeconds<civilClockAt(ms-1,zone).offsetSeconds?'back':'ahead',
    beforePillar:before.pillar,afterPillar:after.pillar,endpoint:ms===to,
-   byPerson:Object.fromEntries(['a','b'].map(side=>[side,{before:a[side],after:b[side]}]))};
+   ...(selection?{byPerson:Object.fromEntries(['a','b'].map(side=>[side,{before:a[side],after:b[side]}]))}:{})};
  });
  return {startUtc:start.observation.utc,endUtc:end.observation.utc,spans,clockChanges};
 }
@@ -1055,6 +1060,84 @@ function contextualRelationshipShortFrame(solar,daily){
 function contextualRelationshipFrameResult({spans,startUtc,endUtc,checkedMs,levels},focus,scope){
  const out=contextualRelationshipCoverage({spans},focus,levels);
  return {...out,startUtc,endUtc,checkedMs,scales:levels,...(scope?{scope}:{})};
+}
+
+export const RELATIONSHIP_CONDITIONAL_TIMING_PROFILE='jeong-conditional-relationship-timing@1';
+
+function checkedSharedCalendar(first,second){
+ if(!first?.date||!second?.date||!first.zone||!second.zone)
+  throw RangeError('Choose both observation dates and their time zone.');
+ const points=[first,second].map(x=>({...x,dayRule:x.dayRule??'midnight'}));
+ if(points[0].zone!==points[1].zone||points[0].dayRule!==points[1].dayRule)
+  throw RangeError('Use the same observation time zone and day boundary for the two dates.');
+ const levels=['seun','wolun','ilun'];
+ const ends=points.map(o=>{
+  const timing=timingAt({...o,allowPartialSolarRange:true});
+  return {observation:{utc:timing.observationUtc,zone:timing.zone,dayRule:o.dayRule,timeMode:timing.timeMode},
+   layers:Object.fromEntries(levels.map(level=>[level,{pillar:timing[level]?.pillar?.pillar??null}]))};
+ });
+ const [a,b]=ends,from=Date.parse(a.observation.utc),to=Date.parse(b.observation.utc);
+ if(from>to)throw RangeError('Choose the earlier observation first.');
+ const entered=ends.every(e=>e.observation.timeMode==='entered');
+ if(!entered)return {reason:'observation-time-not-entered'};
+ if(!(to>from&&to-from<=72*3600000))return {reason:to===from?'no-elapsed-time':'span-too-long'};
+ const solarLevels=['seun','wolun'];
+ const endpoint=({layers})=>Object.fromEntries(solarLevels.map(k=>[k,layers[k].pillar]));
+ const solar=checkedSolarInterval(solarTimingAtInstant,{startUtc:a.observation.utc,endUtc:b.observation.utc,
+  entered,firstPillars:endpoint(a),lastPillars:endpoint(b)});
+ if(solar.status!=='checked')return {reason:solar.reason};
+ const daily=relationshipDailyInterval(a,b);
+ const union=solarAndDaily(solar,daily);
+ if(!union)return {reason:'daily-path-not-checked'};
+ const spans=union.map(({evidence,...row})=>{
+  const contains=x=>x.startUtc<=row.startUtc&&row.endExclusiveUtc<=x.endExclusiveUtc;
+  return {...row,periods:{...solar.spans.find(contains)?.periods,...daily.spans.find(contains)?.periods}};
+ });
+ if(spans.some(row=>levels.some(level=>!row.periods[level]?.pillar))||
+   spans.reduce((sum,row)=>sum+row.elapsedMs,0)!==to-from)return {reason:'interval-evidence-disagrees'};
+ return {frame:{startUtc:solar.startUtc,endUtc:solar.endUtc,checkedMs:to-from,levels,spans}};
+}
+
+/** Enumerate complete natal chart pairs only once and preserve each pair
+ * across the whole calendar. A count describes feasible distinct charts,
+ * not clock likelihood, a score, or a selected birth time. */
+export function compareConditionalRelationshipTiming(birthA,birthB,{first,second,lens='communication'}={}){
+ if(!Object.hasOwn(lenses,lens))throw RangeError('Choose a supported relationship context.');
+ const profile=RELATIONSHIP_CONDITIONAL_TIMING_PROFILE;
+ const base={profile,lens,scales:['seun','wolun','ilun'],daeun:'not-evaluated'};
+ const a=relationshipChart(birthA),b=relationshipChart(birthB);
+ if(a.clock.status==='resolved'&&b.clock.status==='resolved')return {...base,status:'already-checked'};
+ const blockers=[],chartKey=rows=>rows.map(({stem,branch})=>stem.stem+' '+branch.branch).join('/');
+ const distinct=rows=>rows&&[...new Map(rows.map(chart=>[chartKey(chart),chart])).values()];
+ const firstCharts=distinct(fullChartCandidates(birthA,a,'A',blockers));
+ const secondCharts=distinct(fullChartCandidates(birthB,b,'B',blockers));
+ if(!firstCharts?.length||!secondCharts?.length)
+  return {...base,status:'clock-coverage-unavailable',blockers};
+ const cases=firstCharts.length*secondCharts.length;
+ if(cases>1024)return {...base,status:'candidate-coverage-limit'};
+ const {frame,reason}=checkedSharedCalendar(first,second);
+ if(!frame)return {...base,status:'calendar-unavailable',reason};
+ const grouped=new Map();
+ for(const x of firstCharts)for(const y of secondCharts){
+  const focus=relationshipQuestionEvidence(relationshipVisiblePairs(x,y),lens);
+  const view=relationshipReadingBalance(contextualRelationshipFrameResult(frame,focus,'calendar-only'));
+  if(view?.status!=='checked-evidence'||view.someNatalRoutesUnconfirmed||view.exactPairAlignment.totals.unresolved)
+   return {...base,status:'candidate-evidence-unavailable'};
+  const totals=view.exactPairAlignment.totals,key=JSON.stringify(totals);
+  const intervals=view.intervals.map(({startUtc,endExclusiveUtc,elapsedMs,pairAlignment})=>({
+   startUtc,endExclusiveUtc,elapsedMs,...pairAlignment,
+  }));
+  const trace=JSON.stringify(intervals);
+  const record=grouped.get(key)??{totals,cases:0,traceKeys:new Set(),witnesses:[]};
+  if(record.witnesses.length<2&&!record.traceKeys.has(trace))
+   record.witnesses.push({a:chartKey(x),b:chartKey(y),intervals});
+  record.traceKeys.add(trace);
+  record.cases++;
+  grouped.set(key,record);
+ }
+ const patterns=[...grouped.values()].map(({traceKeys,...row})=>({...row,distinctTraces:traceKeys.size}));
+ return {...base,status:patterns.length===1?'shared-pattern':'conditional-patterns',cases,
+  counts:{a:firstCharts.length,b:secondCharts.length},elapsedMs:frame.checkedMs,startUtc:frame.startUtc,endUtc:frame.endUtc,patterns};
 }
 
 /** Two verified personal decades supplement the calendar only if both are
