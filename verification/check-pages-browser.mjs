@@ -3677,6 +3677,38 @@ try{
  }
  console.log('Naming keeps comparisons when an equivalent lunar birth notation is applied and clears them for a changed date.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form');
+   await birth.locator('[name=date]').fill('1988-03-05');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   await birth.locator('button[type=submit]').click();
+   const form=p.locator('#naming-form');
+   const primary=form.locator('[name=given-sounds]'),alternate=form.locator('[name=given-other]');
+   await alternate.evaluate(e=>{for(let part=e;part;part=part.parentElement)if(part.tagName==='DETAILS')part.open=true;});
+   await form.locator('[name=given-name]').fill('Nahala');
+   await primary.fill('n h h');await alternate.fill('n s h');
+   await form.locator('button[type=submit]').click();
+   const panel=p.locator('#naming-result [data-naming-pronunciation-clock-contrast]');
+   await panel.locator(':scope > summary').click();
+   const row=panel.locator('[data-naming-clock-pronunciation-pattern]').filter({
+    has:p.locator('[data-naming-hidden-stem-contrast=primary]'),
+   }).filter({has:p.locator('[data-phase=Metal][data-presence=not-found]')}).first();
+   assert.deepEqual(await row.locator('[data-all-visible]').evaluateAll(items=>items.map(e=>e.dataset.allVisible)),['false','false']);
+   assert.equal(await row.locator('[data-phase=Fire][data-presence=hidden-only]').count(),2);
+   const note=row.locator('[data-naming-hidden-stem-contrast]');
+   assert.match(await note.innerText(),{en:/hidden stems.*not found/u,ko:/지장간에만.*확인되지 않는/u,ja:/蔵干.*この命式にない/u}[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),{en:/hidden stems.*not found/u,ko:/지장간에만.*확인되지 않는/u,ja:/蔵干.*この命式にない/u}[next]);
+  }finally{await ctx.close();}
+ }
+ console.log('Naming: wraps separate hidden and absent phases into a single-chart pronunciation check in three locales.');
+
+
 const fixtures=[
  ['calendar','calculator.html','.chart-settings-open','#chart-settings'],
  ['timing','timing.html?example=timing-observed-decade-role-contrast','.timing-settings-open','#timing-observation-settings'],

@@ -306,10 +306,13 @@ export function namingPronunciationClockContrast(view,alternateRows){
   records.set(key,{states:summary,example,
    locations:Object.fromEntries(selected.map(phase=>[phase,locations[phase]??[]])),
    allVisible:{primary:primary.every(phase=>summary[phase]==='visible'),
-    alternate:alternate.every(phase=>summary[phase]==='visible')}});
+    alternate:alternate.every(phase=>summary[phase]==='visible')},
+   allFound:{primary:primary.every(phase=>['visible','hidden-only'].includes(summary[phase])),
+    alternate:alternate.every(phase=>['visible','hidden-only'].includes(summary[phase]))}});
  }
  const result=[...records.values()];
- return result.some(row=>row.allVisible.primary!==row.allVisible.alternate)?
+ const contrast=row=>row.allVisible.primary!==row.allVisible.alternate||row.allFound.primary!==row.allFound.alternate;
+ return result.some(contrast)?
   {primary,alternate,records:result}:null;
 }
 

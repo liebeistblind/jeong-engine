@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.384.0
+
+- In Naming, distinguish a pronunciation with all its declared phases found in a possible natal chart, including hidden stems, from one with a phase not found there. Show this even when neither pronunciation has all its phases visible; keep both on the same chart and do not rank them.
+
 ## 0.383.0
 
 - In a two-date Ilun comparison with unknown birth time, show when both dates can match at the same birth-chart position through different rules. Each example applies one possible natal sign to both dates; neither the confirmed total nor the possible differences change.

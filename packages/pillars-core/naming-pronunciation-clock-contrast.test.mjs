@@ -44,3 +44,22 @@ test('do not substitute a meaning, omitted part, unmapped sound or unrelated kno
  assert.equal(namingPronunciationClockContrast(a,b.sounds.map(row=>({...row,part:1}))),null);
  assert.equal(namingPronunciationClockContrast(a,null),null);
 });
+
+test('distinguishes hidden support from absence even when neither pronunciation is fully visible',()=>{
+ const natal=namingNatalContext({...birth,birthDate:'1988-03-05'});
+ const primary=view(natal,['n','h','h']),alternate=view(natal,['n','s','h']);
+ const result=namingPronunciationClockContrast(primary,alternate.sounds);
+ assert.deepEqual([result.primary,result.alternate],[['Fire','Water'],['Fire','Metal','Water']]);
+ assert.ok(result.records.every(row=>row.allVisible.primary===row.allVisible.alternate));
+ const witness=result.records.find(row=>row.states.Fire==='hidden-only'&&row.states.Metal==='not-found'&&row.states.Water==='visible');
+ assert.deepEqual(witness.allVisible,{primary:false,alternate:false});
+ assert.deepEqual(witness.allFound,{primary:true,alternate:false});
+ const source=natalClockCoverageFor({...birth,birthDate:'1988-03-05'}).charts.find(chart=>
+  ['year','month','day','hour'].every(pos=>chart[pos].pillar===witness.example[pos]));
+ assert.ok(source);
+ assert.ok(natalBasicsFor({pillars:source}).some(row=>hiddenStemsFor(row.branch.branch).some(stem=>stem.element==='Fire')));
+ const reversed=namingPronunciationClockContrast(alternate,primary.sounds).records.find(row=>
+  Object.entries(witness.states).every(([phase,status])=>row.states[phase]===status));
+ assert.deepEqual(reversed.allFound,{primary:false,alternate:true});
+ assert.equal(natal.positions.find(row=>row.position==='hour').stem,null);
+});

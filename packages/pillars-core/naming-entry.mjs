@@ -956,7 +956,12 @@ function buildNamingPronunciationClockContrast(view,alternateRows){
  const presence={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
  const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
  const list=el('ul');
- for(const {states,locations,example,allVisible} of contrasted.records){
+ const contrastCopy={
+  en:channel=>channel+' has all its phases in this chart, including phases found only in hidden stems. The other pronunciation has at least one phase not found here.',
+  ko:channel=>channel+'에 대응하는 오행은 모두 확인됩니다. 일부는 지장간에만 있습니다. 나머지 발음에 대응하는 오행 중에는 이 명식에서 확인되지 않는 것이 있습니다.',
+  ja:channel=>channel+'に対応する五行はすべて確認できます。一部は蔵干にのみ見られます。もう一方の発音に対応する五行には、この命式にないものがあります。',
+ }[locale];
+ for(const {states,locations,example,allVisible,allFound} of contrasted.records){
   const row=el('li');row.dataset.namingClockPronunciationPattern='';
   for(const [kind,channel] of [['primary',labels.primary],['alternate',copy.alternate]]){
    const side=el('p');side.dataset.namingClockPronunciationKind=kind;side.dataset.allVisible=String(allVisible[kind]);
@@ -967,6 +972,10 @@ function buildNamingPronunciationClockContrast(view,alternateRows){
     value.dataset.phase=phase;value.dataset.presence=states[phase];side.append(value);
    }
    row.append(side);
+  }
+  if(!allVisible.primary&&!allVisible.alternate&&allFound.primary!==allFound.alternate){
+   const note=el('p',contrastCopy(allFound.primary?labels.primary:copy.alternate),'marker-lens');
+   note.dataset.namingHiddenStemContrast=allFound.primary?'primary':'alternate';row.append(note);
   }
   row.append(namingWholeChartWitness(copy,fill,example,locations,locale));list.append(row);
  }
