@@ -1568,6 +1568,52 @@ try{
  }
  console.log('Expanded date results: birth and period signs, repeated clock choices and invalid combinations are localized.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-repeated-start');await settled(p,lang);
+   const f=p.locator('#date-review-form'),r=p.locator('#date-review-results');
+   await f.locator('[name=time]').fill('01:15');
+   await f.locator('.date-review-settings-open').click();
+   const dialog=f.locator('#date-review-settings'),planning=dialog.locator('#date-planning-options');
+   await dialog.locator('[name=windowEnd]').fill('02:00');
+   if(!await planning.evaluate(e=>e.open))await planning.locator(':scope > summary').click();
+   const nested=planning.locator('details.date-ready-clock');
+   if(!await nested.evaluate(e=>e.open))await nested.locator(':scope > summary').click();
+   await planning.locator('[name=readyFrom]').fill('2024-11-03');
+   await planning.locator('[name=readyTime]').fill('01:00');
+   await planning.locator('[name=readyFold]').selectOption('later');
+   await dialog.locator('[name=minimumMinutes]').fill('60');
+   await dialog.locator('.chart-settings-apply').click();
+   await dialog.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   assert.equal(await r.locator('[data-date-resolve-repeated-clock]').count(),1);
+   const panel=r.locator('[data-date-repeated-pair-preview]');
+   assert.equal(await panel.locator(':scope > summary').innerText(),
+    {en:'Compare the two possible starts',ko:'두 가지 시작 시각 비교',ja:'二つの開始時刻を比べる'}[lang]);
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   assert.equal(await panel.locator('[data-date-repeated-pair]').count(),2);
+   const text=await panel.locator('[data-date-repeated-pair-plan]').innerText();
+   assert.match(text,{
+    en:/Readiness and duration can each be met, but not by the same possible interval/u,
+    ko:/준비.*시간|같은 시간대/u,ja:/準備.*時間|同じ時間帯/u,
+   }[lang]);
+   if(lang!=='en')assert.doesNotMatch(text,/Readiness|possible interval/u);
+   for(const [id,minutes,ready,duration] of [
+    ['earlier-fixed',105,'before-ready','meets-minimum'],['later-fixed',45,'at-or-after-ready','below-minimum'],
+   ]){
+    const row=panel.locator('[data-date-repeated-pair='+id+']');
+    assert.match(await row.innerText(),new RegExp(minutes+' ?(?:minutes|분|分)','u'));
+    assert.equal(await row.locator('[data-date-pair-ready-check]').getAttribute('data-date-pair-ready-check'),ready);
+    assert.equal(await row.locator('[data-date-pair-duration-check]').getAttribute('data-date-pair-duration-check'),duration);
+   }
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection checks readiness and elapsed time on each of two start options without selecting a time.');
+
  {
   const ctx=await browser.newContext({viewport:{width:320,height:800}});
   try{

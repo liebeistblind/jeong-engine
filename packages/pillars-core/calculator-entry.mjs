@@ -9837,28 +9837,45 @@ function dateFitTrace(row){
  }
  if(row.repeatedWindowPairs){
   const options=node('details',null,'tg-trace');options.dataset.dateRepeatedPairPreview='';
-  options.append(node('summary','Compare both repeated times'));
+  const [startIsOpen,endIsOpen]=['start','end'].map(side=>new Set(row.repeatedWindowPairs.map(pair=>pair[side].occurrence)).size>1);
+  options.append(startIsOpen&&endIsOpen?node('summary','Compare both repeated times'):
+   dateWindowText('summary',l=>({
+    en:startIsOpen?'Compare the two possible starts':'Compare the two possible finishes',
+    ko:startIsOpen?'두 가지 시작 시각 비교':'두 가지 종료 시각 비교',
+    ja:startIsOpen?'二つの開始時刻を比べる':'二つの終了時刻を比べる',
+   })[l]));
   const plan=row.repeatedPairPlan;
   if(plan){
-   const text=plan.both?'Both conditions met in '+plan.both+' of '+plan.usable+' possible intervals.':
-    !plan.usable?'None of the possible clock pairs gives a positive interval.':
-    plan.ready&&plan.duration?'Readiness and duration can each be met, but not by the same possible interval.':
-    !plan.ready&&!plan.duration?'No possible interval meets the ready time or the minimum duration.':
-    !plan.ready?'No possible interval starts at or after your earliest ready time.':
-    'No possible interval meets the minimum duration.';
-   const summary=node('p',text,'marker-lens');summary.dataset.dateRepeatedPairPlan='';options.append(summary);
+   const which=plan.both?0:!plan.usable?1:plan.ready&&plan.duration?2:!plan.ready&&!plan.duration?3:!plan.ready?4:5;
+   const summary=dateWindowText('p',l=>({
+    en:['Both conditions met in '+plan.both+' of '+plan.usable+' possible intervals.',
+     'None of the possible clock pairs gives a positive interval.','Readiness and duration can each be met, but not by the same possible interval.',
+     'No possible interval meets the ready time or the minimum duration.','No possible interval starts at or after your earliest ready time.','No possible interval meets the minimum duration.'],
+    ko:['가능한 '+plan.usable+'개 시간대 중 '+plan.both+'개가 두 조건을 모두 충족합니다.',
+     '종료가 시작보다 늦은 조합이 없습니다.','준비 시각과 최소 소요 시간은 각각 충족할 수 있지만, 같은 시간대에서 두 조건을 모두 충족할 수는 없습니다.',
+     '준비 시각도 최소 소요 시간도 충족하는 시간대가 없습니다.','준비 가능 시각 이후에 시작하는 시간대가 없습니다.','최소 소요 시간을 충족하는 시간대가 없습니다.'],
+    ja:['候補'+plan.usable+'件のうち、'+plan.both+'件が両方の条件を満たします。',
+     '終了が開始より後になる組み合わせがありません。','準備が整う時刻と最短所要時間はそれぞれ満たせますが、同じ時間帯で両方は満たせません。',
+     '準備が整う時刻と最短所要時間のどちらも満たす候補がありません。','準備が整う時刻以降に開始する候補がありません。','最短所要時間を満たす候補がありません。'],
+   })[l][which],'marker-lens');
+   summary.dataset.dateRepeatedPairPlan='';options.append(summary);
   }
   if(row.repeatedViewerWindows){
    const {usable,both}=row.repeatedViewerWindows;
-   const summary=node('p',both?'Both second-zone windows are met in '+both+' of '+usable+' possible intervals.':
-    'No single possible interval meets both second-zone windows.','marker-lens');
+   const summary=dateWindowText('p',l=>({
+    en:both?'Both second-zone windows are met in '+both+' of '+usable+' possible intervals.':'No single possible interval meets both second-zone windows.',
+    ko:both?'가능한 '+usable+'개 중 '+both+'개가 상대 시간대의 시작·종료 조건을 모두 충족합니다.':'상대 시간대의 시작·종료 조건을 모두 충족하는 시간대가 없습니다.',
+    ja:both?'候補'+usable+'件のうち、'+both+'件が別のタイムゾーンの開始・終了条件を満たします。':'別のタイムゾーンの開始と終了の両方の条件を満たす候補がありません。',
+   })[l],'marker-lens');
    summary.dataset.dateRepeatedViewerWindows='';options.append(summary);
   }
   const list=node('ul');
-  const caption=(clock,l)=>({en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']})[l][clock.occurrence==='earlier'?0:1]+' '+dateClockLabel(clock);
+  const caption=(clock,l)=>clock.occurrence?
+   ({en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']})[l][clock.occurrence==='earlier'?0:1]+' '+dateClockLabel(clock):
+   dateClockLabel(clock);
   for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck} of row.repeatedWindowPairs){
    const item=node('li');
-   item.dataset.dateRepeatedPair=start.occurrence+'-'+end.occurrence;
+   item.dataset.dateRepeatedPair=(start.occurrence??'fixed')+'-'+(end.occurrence??'fixed');
    item.append(dateWindowText('span',l=>{
     const a=caption(start,l),b=caption(end,l);
     if(l==='ko')return '시작: '+a+' / 종료: '+b+'. '+(elapsedMinutes===null?'종료 시각이 시작보다 늦지 않아 이 조합은 성립하지 않습니다.':'실제 경과 시간: '+elapsedMinutes+'분.');
@@ -9874,23 +9891,43 @@ function dateFitTrace(row){
     item.append(threshold);
    }
    if(readyCheck){
-    const readiness=node('p',readyCheck.status==='before-ready'?'Starts before your earliest ready time.':'Starts at or after your earliest ready time.','marker-lens');
+    const early=readyCheck.status==='before-ready';
+    const readiness=dateWindowText('p',l=>({
+     en:early?'Starts before your earliest ready time.':'Starts at or after your earliest ready time.',
+     ko:early?'준비 가능 시각보다 먼저 시작합니다.':'준비 가능 시각 이후에 시작합니다.',
+     ja:early?'準備が整う前に始まります。':'準備が整う時刻以降に始まります。',
+    })[l],'marker-lens');
     readiness.dataset.datePairReadyCheck=readyCheck.status;
     item.append(readiness);
    }
    if(viewerClock){
-    const possible=node('p','Possible window in '+viewerClock.zone+': '+dateClockLabel(viewerClock.start)+' to '+dateClockLabel(viewerClock.end)+'.','marker-lens');
+    const possible=dateWindowText('p',l=>{
+     const {zone,start,end}=viewerClock;
+     const a=dateClockLabel(start),b=dateClockLabel(end);
+     return l==='ko'?zone+'에서 가능한 시간: '+a+'부터 '+b+'까지.':
+      l==='ja'?zone+' での候補時間：'+a+'から'+b+'まで。':'Possible window in '+zone+': '+a+' to '+b+'.';
+    },'marker-lens');
     possible.dataset.datePairViewerClock=viewerClock.zone;item.append(possible);
     for(const [endpoint,check] of [['start',viewerStartCheck],['end',viewerEndCheck]]){
      if(!check)continue;
      const inside=check.status==='inside-'+endpoint+'-window';
-     const line=node('p','Second-zone '+endpoint+': '+(inside?'inside':'outside')+' your requested window.','marker-lens');
+     const line=dateWindowText('p',l=>({
+      en:'Second-zone '+endpoint+': '+(inside?'inside':'outside')+' your requested window.',
+      ko:'상대 시간대의 '+(endpoint==='start'?'시작':'종료')+' 조건'+(inside?'을 충족합니다.':'을 충족하지 않습니다.'),
+      ja:'別のタイムゾーンの'+(endpoint==='start'?'開始':'終了')+'条件を'+(inside?'満たします。':'満たしません。'),
+     })[l],'marker-lens');
      line.dataset.datePairViewerCheck=endpoint;line.dataset.windowFit=check.status;item.append(line);
     }
    }
    list.append(item);
   }
-  options.append(list,node('p','These are clock possibilities only. No start or finish was selected and scheduling constraints still need to be checked.','marker-lens'));
+  options.append(list,startIsOpen&&endIsOpen?
+   node('p','These are clock possibilities only. No start or finish was selected and scheduling constraints still need to be checked.','marker-lens'):
+   resultNative('p',{
+    en:'Only the listed scheduling checks are shown. The repeated time has not been selected.',
+    ko:'여기에 표시된 일정 조건만 비교했습니다. 두 번 있었던 시각 중 어느 쪽도 선택하지 않았습니다.',
+    ja:'表示されている日程条件だけを比較しています。二度あった時刻のどちらかは選んでいません。',
+   },'marker-lens'));
   section.append(options);
  }
  return section;

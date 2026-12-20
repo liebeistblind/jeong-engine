@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.347.0
+
+- Check readiness, actual duration and optional second-zone hours separately for each possible booking interval when only one clock repeats. Leave the repeated time unresolved until it is selected.
+
 ## 0.346.0
 
 - Show when the same branch group is supported at both timing observations by different checked period assignments. Separate a known change from a route that could not be checked.

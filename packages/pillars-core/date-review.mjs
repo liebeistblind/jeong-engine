@@ -79,11 +79,12 @@ function resolvedFinishForStartOptions(date,options){
  return options.endFold==='later'?finishes.at(-1):finishes[0];
 }
 
-/** Keep the start and finish on the same hypothetical UTC interval; select neither. */
-function repeatedWindowPairs(starts,finishes,zone,{minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}){
- if(starts.length<2||finishes.length<2)return null;
- const choices=clocks=>[['earlier',clocks[0]],['later',clocks.at(-1)]];
- return choices(starts).flatMap(([startOccurrence,start])=>choices(finishes).map(([endOccurrence,end])=>{
+/** Keep checks attached to one actual UTC interval without selecting an unresolved clock. */
+function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}){
+ if(!starts.length||!finishes.length||!(starts.length>1&&!startFold||finishes.length>1&&!endFold))return null;
+ const choices=(clocks,fold)=>clocks.length===1?[[null,clocks[0]]]:fold?
+  [[fold,fold==='later'?clocks.at(-1):clocks[0]]]:[['earlier',clocks[0]],['later',clocks.at(-1)]];
+ return choices(starts,startFold).flatMap(([startOccurrence,start])=>choices(finishes,endFold).map(([endOccurrence,end])=>{
   const elapsedMinutes=end>start?(end-start)/60000:null;
   const durationCheck=dateDurationThreshold(minimumMinutes,elapsedMinutes);
   const readyCheck=elapsedMinutes!==null?dateReadyThreshold(ready,new Date(start).toISOString()):null;
@@ -222,7 +223,8 @@ export function reviewCandidateDates(birth,options={}){
   if(clockIssue){
    const finish={windowEnd,zone,endFold,endDayOffset};
    const ambiguous=clockIssue==='clock-ambiguous';
-   const alternatives=ambiguous&&!endFold?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,{minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}):null;
+   const alternatives=ambiguous?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,
+    {endFold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}):null;
    const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
    const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
    return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
@@ -241,9 +243,16 @@ export function reviewCandidateDates(birth,options={}){
    start:civilClockAt(Date.parse(utc),viewerZone),
    end:window?.utc?civilClockAt(Date.parse(window.utc),viewerZone):null,
   }:null;
-  const finishChoices=window?.clockIssue==='end-clock-ambiguous'?
-   repeatedLocalClocks('end',utcOptions(window.date,window.time,zone),zone,Date.parse(utc)):null;
+  const endChoices=window?.clockIssue==='end-clock-ambiguous'?utcOptions(window.date,window.time,zone):[];
+  const finishChoices=endChoices.length?
+   repeatedLocalClocks('end',endChoices,zone,Date.parse(utc)):null;
+  const alternatives=endChoices.length?repeatedWindowPairs(clocks,endChoices,zone,
+   {startFold:fold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}):null;
+  const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
+  const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
   const dated={...base,utc,viewerClock,...(finishChoices?{repeatedLocalClocks:finishChoices}:{}),
+   ...(alternatives?{repeatedWindowPairs:alternatives}:{}),...(repeatedPairPlan?{repeatedPairPlan}:{}),
+   ...(repeatedViewerWindows?{repeatedViewerWindows}:{}),
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   if(!reading)return {...dated,status:'reviewed'};

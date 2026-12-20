@@ -138,7 +138,9 @@ test('Repeated start choices compare elapsed time with an independently resolved
   ['earlier','earlier',-14400,-14400,15],['earlier','later',-14400,-18000,75],
   ['later','earlier',-18000,-14400,null],['later','later',-18000,-18000,15],
  ]);
- assert.equal(row.repeatedWindowPairs,undefined);
+ assert.deepEqual(row.repeatedWindowPairs.map(({start,end,elapsedMinutes})=>[start.occurrence,end.occurrence,elapsedMinutes]),[
+  ['earlier','earlier',15],['later','earlier',null],
+ ]);
  const selected=reviewCandidateDates(null,one(date,{...choices,fold:'earlier'})).rows[0];
  assert.equal(selected.window.elapsedMinutes,15);
  assert.equal(selected.repeatedWindowPairs,undefined);
@@ -151,7 +153,10 @@ test('Joint repeated window alternatives match explicit instants without using b
  assert.equal(options.saju,undefined);
  assert.deepEqual(options.repeatedWindowPairs.map(x=>x.elapsedMinutes),[null,60,null,null]);
  assert.equal(reviewCandidateDates(null,one(date,{...choices,fold:'earlier',endFold:'later'})).rows[0].window.elapsedMinutes,60);
- assert.equal(reviewCandidateDates(null,one(date,{...choices,windowEnd:'02:20'})).rows[0].repeatedWindowPairs,undefined);
+ const fixedFinish=reviewCandidateDates(null,one(date,{...choices,windowEnd:'02:20'})).rows[0];
+ assert.deepEqual(fixedFinish.repeatedWindowPairs.map(({start,end,elapsedMinutes})=>[start.occurrence,end.occurrence,elapsedMinutes]),[
+  ['earlier',null,120],['later',null,60],
+ ]);
 });
 
 test('A repeated Seoul window can meet a duration minimum without becoming a selected date',()=>{
@@ -242,4 +247,30 @@ test('Repeated-clock scopes use actual start or next-day finish instants',()=>{
  assert.equal(scope('2024-11-04','2024-11-04'),'');
  assert.notEqual(scope('2025-11-02','2025-11-02'),ny);
  assert.equal(scope('2025-11-02','2024-11-04'),null);
+});
+
+test('one repeated booking endpoint keeps readiness and duration tied to the same real interval',()=>{
+ const date='2024-11-03',zone='America/New_York';
+ const result=reviewCandidateDates(null,one(date,{zone,time:'01:15',windowEnd:'02:00',
+  minimumMinutes:60,readyFrom:date,readyTime:'01:00',readyFold:'later'}));
+ const [row]=result.rows;
+ assert.equal(row.utc,null);
+ assert.equal(row.window,null);
+ assert.equal(row.fit.status,'confirm-clock');
+ assert.deepEqual(result.shortlist['confirm-clock'],[date]);
+ assert.deepEqual(row.repeatedWindowPairs.map(({start,end,elapsedMinutes,readyCheck,durationCheck})=>[
+  start.occurrence,end.occurrence,elapsedMinutes,readyCheck.status,durationCheck.status,
+ ]),[['earlier',null,105,'before-ready','meets-minimum'],['later',null,45,'at-or-after-ready','below-minimum']]);
+ assert.deepEqual(row.repeatedPairPlan,{usable:2,ready:1,duration:1,both:0});
+});
+
+test('a single confirmed start retains independent finish candidates without selecting one',()=>{
+ const date='2024-11-03',zone='America/New_York';
+ const row=reviewCandidateDates(null,one(date,{zone,time:'00:55',windowEnd:'01:20',
+  minimumMinutes:60})).rows[0];
+ assert.equal(row.window.utc,null);
+ assert.equal(row.fit.status,'confirm-clock');
+ assert.deepEqual(row.repeatedWindowPairs.map(({start,end,elapsedMinutes,durationCheck})=>[
+  start.occurrence,end.occurrence,elapsedMinutes,durationCheck.status,
+ ]),[[null,'earlier',25,'below-minimum'],[null,'later',85,'meets-minimum']]);
 });
