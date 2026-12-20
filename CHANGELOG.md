@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.376.0
+
+- In the experimental naming comparison, keep each possible birth chart fixed when the same sound phases move between syllables. Show the difference between visible, hidden and absent chart evidence without treating a reorder as a new phase or ranking a pronunciation.
+
 ## 0.375.0
 
 - Compare how opposing structural cues coexist inside each occupied date window. Separate one exact stem or branch contact from different contacts, and keep incomplete evidence distinct from a checked absence.

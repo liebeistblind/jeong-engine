@@ -103,3 +103,6 @@
 .calc-panel .naming-mode-controls :is(button,#naming-practice-mode)[aria-pressed=true]{color:var(--ink);background:#f8f4eb;border-color:#f8f4eb}
 .calc-panel .naming-mode-controls :is(button,#naming-practice-mode):focus-visible{outline:2px solid #fff5cf;outline-offset:2px}
 @media(max-width:480px){.naming-mode-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+[data-naming-sound-position-contrast] { min-width: 0; overflow-wrap: anywhere; }
+[data-naming-sound-position-contrast] ul { padding-inline-start: clamp(.75rem, 2vw, 1.125rem); }

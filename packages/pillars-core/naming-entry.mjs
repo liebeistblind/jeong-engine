@@ -8,7 +8,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -981,6 +981,45 @@ function showNamingPronunciationClockContrast(view,alternateRows){
  const create=()=>buildNamingPronunciationClockContrast(view,alternateRows);
  const initial=create();return initial?refreshNamingPanelContents(initial,create):null;
 }
+function buildNamingSoundPositionContrast(view,alternate,parts){
+ const result=namingPronunciationPositionContrast(view,alternate);
+ if(!result)return null;
+ const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
+ const labels={
+  en:{title:'Same sound phases, different syllables',intro:'Both pronunciations keep the same phase set. This compares where the evidence falls, not which pronunciation is better.',cases:n=>n+(n===1?' possible chart':' possible charts'),
+   first:'First pronunciation',second:'Other pronunciation'},
+  ko:{title:'오행은 같지만 음절 순서가 다를 때',intro:'두 발음에 들어 있는 오행은 같습니다. 사주 근거가 어느 음절에 해당하는지만 비교합니다.',cases:n=>'가능한 명식 '+n+'가지',
+   first:'첫 발음',second:'다른 발음'},
+  ja:{title:'五行は同じで音節の順番が異なるとき',intro:'二つの発音に含まれる五行の種類は同じです。命式の根拠がどの音節に当たるかを比べます。',cases:n=>n+'通りの命式',
+   first:'最初の発音',second:'もう一つの発音'},
+ }[locale];
+ const panel=details(labels.title);panel.dataset.namingSoundPositionContrast='';panel.dataset.caseCount=String(result.caseCount);panel.lang=locale;
+ panel.append(el('p',labels.intro,'marker-lens'));
+ const presence={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
+ const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
+ const list=el('ul');
+ for(const cohort of result.cohorts){
+  const row=el('li');row.dataset.namingPositionCases=String(cohort.cases);
+  row.append(el('strong',labels.cases(cohort.cases)));
+  const patterns=el('ul');
+  for(const [i,slot] of result.changed.entries()){
+   const line=el('li');line.dataset.changedSoundSlot=[slot.part+1,slot.syllable+1].join(':');
+   const [a,b]=cohort.evidence[i];
+   const part=parts[slot.part];
+   line.append(el('p',namePartCaption(part.kind,slot.syllable,locale,part.label)));
+   for(const [label,phase,state,variant] of [[labels.first,slot.first,a,'first'],[labels.second,slot.alternate,b,'alternate']]){
+    const value=el('p',label+(locale==='ja'?'：':': ')+fill(copy.pattern,{phase:copy[phase],status:presence[state]}),'marker-lens');
+    value.dataset.soundPositionOption=variant;value.dataset.phase=phase;value.dataset.presence=state;
+    line.append(value);
+   }
+   patterns.append(line);
+  }
+  row.append(patterns,namingWholeChartWitness(copy,fill,cohort.example,cohort.locations,locale));
+  list.append(row);
+ }
+ panel.append(list);return panel;
+}
+
 const localizedNamingMeaningNotes=new WeakMap();
 const meaningNotePhases={Wood:['목','木'],Fire:['화','火'],Earth:['토','土'],Metal:['금','金'],Water:['수','水']};
 function localNamingPhase(phase,lang){
@@ -1134,6 +1173,9 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  if(jointCoverage)box.append(jointCoverage);
  const pronunciationContrast=showNamingPronunciationClockContrast(view,alternateRows);
  if(pronunciationContrast)box.append(pronunciationContrast);
+ const buildPositions=()=>buildNamingSoundPositionContrast(view,alternateRows,parts);
+ const positionContrast=buildPositions();
+ if(positionContrast)box.append(refreshNamingPanelContents(positionContrast,buildPositions));
  const soundMeaning=showPartSoundMeaning(view,parts,alternateRows);
  if(soundMeaning)box.append(soundMeaning);
  if(view.chartStatus==='partial')box.append(el('p','Unconfirmed birth signs are omitted. Comparison of a confirmed anchor is still possible.'));

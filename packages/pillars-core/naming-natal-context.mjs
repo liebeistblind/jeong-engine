@@ -312,3 +312,46 @@ export function namingPronunciationClockContrast(view,alternateRows){
  return result.some(row=>row.allVisible.primary!==row.allVisible.alternate)?
   {primary,alternate,records:result}:null;
 }
+
+/** Compare changed syllable positions on the same feasible chart when both
+ * spoken alternatives use the same complete set of symbolic phases. Moving a
+ * phase to another syllable is not introducing or removing that phase. */
+export function namingPronunciationPositionContrast(view,alternate){
+ const coverage=view.phaseClockCoverage,primary=view.sounds;
+ if(coverage?.status!=='checked'||!coverage.placements?.length||!Array.isArray(alternate)||
+  !primary.length||primary.length!==alternate.length)return null;
+ const slots=new Set();
+ const aligned=primary.every((row,i)=>{
+  const key=row.part+'/'+row.syllable;
+  if(slots.has(key)||!Number.isInteger(row.part)||row.part<0||!Number.isInteger(row.syllable)||row.syllable<0||
+   row.part!==alternate[i].part||row.syllable!==alternate[i].syllable||
+   !phases.includes(row.phase)||!phases.includes(alternate[i].phase))return false;
+  slots.add(key);return true;
+ });
+ if(!aligned)return null;
+ const roster=rows=>phases.filter(phase=>rows.some(row=>row.phase===phase));
+ const shared=roster(primary);
+ if(shared.length<2||shared.join('/')!==roster(alternate).join('/'))return null;
+ const changed=primary.flatMap((row,i)=>row.phase===alternate[i].phase?[]:[{
+  part:row.part,syllable:row.syllable,first:row.phase,alternate:alternate[i].phase,
+ }]);
+ if(!changed.length)return null;
+ const keys=new Set(),grouped=new Map();
+ let differing=false;
+ for(const placement of coverage.placements){
+  const whole=['year','month','day','hour'].map(pos=>placement.example?.[pos]);
+  if(whole.some(x=>!x))return null;
+  const chartKey=whole.join('/');
+  if(keys.has(chartKey))continue;
+  keys.add(chartKey);
+  const evidence=changed.map(slot=>[placement.states[slot.first],placement.states[slot.alternate]]);
+  if(evidence.flat().some(s=>!['visible','hidden-only','not-found'].includes(s)))return null;
+  differing||=evidence.some(([a,b])=>a!==b);
+  const key=JSON.stringify(evidence);
+  const row=grouped.get(key)??{cases:0,evidence,example:placement.example,
+   locations:Object.fromEntries(shared.map(phase=>[phase,placement.locations[phase]??[]]))};
+  row.cases++;
+  grouped.set(key,row);
+ }
+ return differing?{shared,changed,caseCount:keys.size,cohorts:[...grouped.values()]}:null;
+}

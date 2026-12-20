@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {namingNatalContext,namingComparisonToNatal,namingPronunciationClockContrast,namingPronunciationPositionContrast} from './naming-natal-context.mjs';
+import {reviewNamingParts} from './naming-review.mjs';
+
+const birth={birthDate:'1990-01-04',zone:'Asia/Seoul',dayRule:'midnight'};
+const chart=namingNatalContext(birth);
+const make=(onsets,natal=chart)=>namingComparisonToNatal(natal,reviewNamingParts([{kind:'given',onsets}]));
+const first=make(['k','s']),other=make(['s','k']);
+test('the same phase set can move missing and hidden evidence between exact syllables',()=>{
+ assert.equal(namingPronunciationClockContrast(first,other.sounds),null);
+ const actual=namingPronunciationPositionContrast(first,other.sounds);
+ assert.deepEqual(actual.shared,['Wood','Metal']);
+ assert.equal(actual.caseCount,12);
+ assert.equal(actual.cohorts.length,5);
+ assert.deepEqual(actual.changed,[
+  {part:0,syllable:0,first:'Wood',alternate:'Metal'},
+  {part:0,syllable:1,first:'Metal',alternate:'Wood'},
+ ]);
+ const hidden=actual.cohorts.find(x=>x.evidence[0].join('/')==='not-found/hidden-only');
+ assert.deepEqual(hidden.evidence,[['not-found','hidden-only'],['hidden-only','not-found']]);
+ assert.equal(hidden.cases,1);assert.equal(hidden.example.hour,'Gi Sa');
+ assert.deepEqual(hidden.locations.Wood,[]);assert.ok(hidden.locations.Metal.every(x=>x.axis==='hidden'));
+ const count=actual.cohorts.find(x=>x.evidence[0].join('/')==='not-found/visible');
+ assert.equal(count.cases,3);
+ const reversed=namingPronunciationPositionContrast(other,first.sounds);
+ assert.deepEqual(reversed.cohorts.map(c=>c.evidence),actual.cohorts.map(c=>c.evidence.map(pair=>[...pair].reverse())));
+});
+
+test('a different phase roster, unaligned or unsupported sounds, or no verified birth-clock population does not establish a move',()=>{
+ for(const alt of [first,make(['m','s']),make(['s',null]),make(['s','k','k'])])
+  assert.equal(namingPronunciationPositionContrast(first,alt.sounds),null);
+ const known=namingNatalContext({...birth,birthTime:'10:10'});
+ assert.equal(namingPronunciationPositionContrast(make(['k','s'],known),make(['s','k'],known).sounds),null);
+ const uncertain={...first,phaseClockCoverage:{...first.phaseClockCoverage,status:'withheld'}};
+ assert.equal(namingPronunciationPositionContrast(uncertain,other.sounds),null);
+});
