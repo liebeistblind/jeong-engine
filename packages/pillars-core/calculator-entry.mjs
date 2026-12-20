@@ -9329,17 +9329,17 @@ const reciprocalPairCopy={
   note:'Only the checked periods are shown. When both people have cues at different pairs of positions, their time is not counted as one shared pair.',
   states:{'both-same-pair':'Both people, at the same pair of positions','both-different-pairs':'Both people, at different pairs of positions',
    'a-only':'A only, at one or more pairs of positions','b-only':'B only, at one or more pairs of positions',
-   neither:'Neither at a single pair of positions',unresolved:'Shared pair could not be verified'}},
+   neither:'Neither at a single pair of positions',unresolved:'Shared pair could not be verified','both-confirmed-pair-unresolved':'Both people have their own confirmed evidence; a shared pair is unverified'}},
  ko:{heading:'두 사람에게 같은 자리 조합이 나타나는 때',
   note:'확인한 운만 비교합니다. 두 사람에게 모두 근거가 있어도, 서로 다른 자리에서 나온 근거는 같은 관계로 묶지 않습니다.',
   states:{'both-same-pair':'같은 자리 조합에서 두 사람 모두 확인','both-different-pairs':'두 사람에게 다른 자리 조합이 각각 확인',
    'a-only':'A에게만 한 자리 조합에서 두 근거 확인','b-only':'B에게만 한 자리 조합에서 두 근거 확인',
-   neither:'두 사람 모두 같은 자리에서 함께 확인된 근거 없음',unresolved:'같은 자리인지 확인하지 못함'}},
+   neither:'두 사람 모두 같은 자리에서 함께 확인된 근거 없음',unresolved:'같은 자리인지 확인하지 못함','both-confirmed-pair-unresolved':'두 사람 모두 근거가 확인됐지만 같은 자리 조합인지는 미확정'}},
  ja:{heading:'二人の根拠が同じ命式位置に重なるとき',
   note:'確認できた運だけを比べます。二人に根拠があっても、異なる組み合わせの位置から出たものは一つの関係にまとめません。',
   states:{'both-same-pair':'二人とも同じ組み合わせの位置で確認','both-different-pairs':'二人に異なる組み合わせの位置で確認',
    'a-only':'Aの一つ以上の組み合わせの位置だけで確認','b-only':'Bの一つ以上の組み合わせの位置だけで確認',
-   neither:'どちらも一組の位置には両方の根拠なし',unresolved:'同じ組み合わせの位置か未確認'}},
+   neither:'どちらも一組の位置には両方の根拠なし',unresolved:'同じ組み合わせの位置か未確認','both-confirmed-pair-unresolved':'二人それぞれに確認済みの根拠があるが、同じ位置の組み合わせかは未確認'}},
 };
 
 function conditionalPairPositionText(x,l,positionOnly=false){
@@ -9647,7 +9647,9 @@ function showRelationshipReadingBalance(view,zone){
   const native=(tag,fn,cls)=>dateWindowText(tag,l=>fn(reciprocalPairCopy[l],l),cls);
   shared.append(native('h5',c=>c.heading),native('p',c=>c.note,'marker-lens'));
   const rows=node('ul');
-  for(const [state,ms] of Object.entries(pairTotals)){
+  const unknownWithEvidence=view.exactPairAlignment.unresolvedWithBothSidesMs??0;
+  for(const [state,ms] of Object.entries({...pairTotals,unresolved:pairTotals.unresolved-unknownWithEvidence,
+   'both-confirmed-pair-unresolved':unknownWithEvidence})){
    if(!ms)continue;
    const line=native('li',(c,l)=>c.states[state]+(l==='ja'?'：':': ')+duration(ms,l));
    line.dataset.relationshipPairAlignmentState=state;line.dataset.elapsedMs=String(ms);rows.append(line);
@@ -9669,7 +9671,7 @@ function showRelationshipReadingBalance(view,zone){
   row.append(timingSolarBoundaryTime(span.startUtc,zone),text('span',c=>c.through),timingSolarBoundaryTime(span.endExclusiveUtc,zone),text('span',c=>' · '+c.labels[span.state]));
   if(showPairAlignment){
    const actual=span.pairAlignment;
-   const lead=dateWindowText('p',l=>reciprocalPairCopy[l].states[actual.state],'marker-lens');
+   const lead=dateWindowText('p',l=>reciprocalPairCopy[l].states[actual.bothSidesConfirmed?'both-confirmed-pair-unresolved':actual.state],'marker-lens');
    lead.dataset.relationshipPairAlignmentSpan=actual.state;row.append(lead);
    if(actual.sharedPairs.length){
     const names=node('ul');

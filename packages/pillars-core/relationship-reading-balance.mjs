@@ -41,6 +41,7 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  if(!frameRows.length||rows.some(row=>!aligned(row.events)))return {...base,status:'unavailable'};
  const totals=empty(),perPerson=Object.fromEntries(people.map(side=>[side,empty()]));
  const pairedTotals=emptyReciprocal();
+ let unresolvedWithBothSidesMs=0;
  const sourceElapsed={sharedCalendar:0,bothPersonalDecades:0,differentCalendarOrigins:0,unconfirmed:0};
  const decadeDependencyElapsed=frame.scales.includes('daeun')?{a:0,b:0,'a-b':0,neither:0}:null;
  let cursor=start,elapsedMs=0;
@@ -73,7 +74,9 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
   const alignmentState=sharedPairs.length?'both-same-pair':
    unconfirmed?'unresolved':samePair('a')&&samePair('b')?'both-different-pairs':
    samePair('a')?'a-only':samePair('b')?'b-only':'neither';
+  const bothSidesConfirmed=alignmentState==='unresolved'&&samePair('a')&&samePair('b');
   pairedTotals[alignmentState]+=duration;
+  if(bothSidesConfirmed)unresolvedWithBothSidesMs+=duration;
   const sourceTrace=sharedRelationshipPairSources(sharedPairs,witnesses,frame.scales);
   const occupiedRoles=frame.rolePeriods?.[i];
   if(dayStems&&occupiedRoles?.startUtc===startUtc&&occupiedRoles?.endExclusiveUtc===endExclusiveUtc)
@@ -90,7 +93,8 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
   if(available.some(p=>p.differentCalendarOrigins))sourceElapsed.differentCalendarOrigins+=duration;
   if(sourceTrace.details.some(p=>p.status!=='checked'))sourceElapsed.unconfirmed+=duration;
   const pairAlignment={state:alignmentState,sharedPairs,
-   aPairs:[...pairsBySide.a.values()],bPairs:[...pairsBySide.b.values()]};
+   aPairs:[...pairsBySide.a.values()],bPairs:[...pairsBySide.b.values()],
+   ...(bothSidesConfirmed?{bothSidesConfirmed}:{}),};
   const states=Object.fromEntries(people.map(side=>{
    const a=witnesses[side].coordination.length>0,b=witnesses[side].adjustment.length>0;
    const state=stateFor(a,b,samePair(side),true,unconfirmed);
@@ -112,6 +116,6 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  }
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
  return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
-  exactPairAlignment:{totals:pairedTotals},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
+  exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    personalDecadeScope:frame.scales.includes('daeun')?'both-personal-decades-checked':'not-in-checked-frame'},someNatalRoutesUnconfirmed:unconfirmed};
 }

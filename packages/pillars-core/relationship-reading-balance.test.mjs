@@ -90,6 +90,14 @@ test('both people can have two cues in their own pairs without sharing the same 
  assert.equal(withhourMissing.exactPairAlignment.totals['both-same-pair'],24*3600000);
  assert.equal(withhourMissing.exactPairAlignment.totals['both-different-pairs'],0);
  assert.equal(withhourMissing.exactPairAlignment.totals.unresolved,24*3600000);
+ assert.equal(withhourMissing.exactPairAlignment.unresolvedWithBothSidesMs,24*3600000);
+ assert.deepEqual(withhourMissing.intervals.map(row=>[
+  row.elapsedMs/3600000,row.pairAlignment.state,Boolean(row.pairAlignment.bothSidesConfirmed),
+ ]),[[12,'unresolved',true],[24,'both-same-pair',false],[12,'unresolved',true]]);
+ assert.equal(v.exactPairAlignment.unresolvedWithBothSidesMs,undefined);
+ const reverseMissing=compareRelationshipTimingObservations(b,{...a,birthTime:''},o).questionReadingBalance;
+ assert.deepEqual(reverseMissing.exactPairAlignment,withhourMissing.exactPairAlignment);
+
  assert.deepEqual(withhourMissing.intervals.find(r=>r.pairAlignment.state==='both-same-pair').pairAlignment.sharedPairs
   .map(r=>[r.aPosition,r.bPosition]),[['day','day']]);
 
@@ -100,6 +108,10 @@ test('unconfirmed natal routes cannot establish exclusivity or erase a verified 
  assert.equal(relationshipReadingBalance(frame([...ownA,...otherB])).exactPairAlignment.totals['both-different-pairs'],3600000);
  const uncertain=relationshipReadingBalance(frame([...ownA,...otherB],1));
  assert.equal(uncertain.exactPairAlignment.totals.unresolved,3600000);
+ assert.equal(uncertain.exactPairAlignment.unresolvedWithBothSidesMs,3600000);
+ const unilateral=relationshipReadingBalance(frame(ownA,1));
+ assert.equal(unilateral.exactPairAlignment.totals.unresolved,3600000);
+ assert.equal(unilateral.exactPairAlignment.unresolvedWithBothSidesMs,undefined);
  assert.equal(uncertain.intervals[0].pairAlignment.aPairs.length,1);
  assert.equal(uncertain.intervals[0].pairAlignment.bPairs.length,1);
  const aAndB=ownA.map(a=>({...a,events:a.events.map(e=>({...e,origins:{a:['ilun'],b:['seun']}}))}));

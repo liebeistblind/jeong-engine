@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.386.0
+
+- In Relationship, keep individually confirmed cooperation and adjustment evidence visible when a shared pair of chart positions cannot be established. Separate those intervals from other unresolved evidence without counting any interval twice or changing the relationship temperature.
+
 ## 0.385.0
 
 - Date Selection now says whether an unverified booking window needs a corrected start, a corrected finish, or a choice between repeated clock times. The other window stays visible, and an unverified duration is never shown as zero.
