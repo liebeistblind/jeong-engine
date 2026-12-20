@@ -5521,27 +5521,52 @@ function renderContextualRoleChanges(view){
 function renderRetainedTimingRoutes(view){
  if(view?.status!=='checked')return null;
  const groups=view.groups.filter(group=>group.routesInSameCandidate?.length===1&&
-  group.routesInSameCandidate[0].retained.length&&group.routesInSameCandidate[0].status!=='same-checked-assignments');
+  group.routesInSameCandidate[0].status!=='same-checked-assignments');
  if(!groups.length)return null;
+ const copy={
+  en:{title:'How the same branch group is supported on both dates',
+   intro:'The branch group can appear at both observations without relying on the same periods. An unchecked period does not rule out a route.',
+   changed:'Both dates support this group, but none of the checked period assignments is the same.',
+   uncertain:'Both dates support this group. No matching route was confirmed, but some routes could not be checked on both dates.',
+   labels:{retained:'Checked at both observations',beforeOnly:'Checked only at the first observation',afterOnly:'Checked only at the later observation',
+    beforeUnresolved:'Checked first; later comparison incomplete',afterUnresolved:'Checked later; first comparison incomplete'},
+   guide:'Read an example with a shared route'},
+  ko:{title:'같은 지지 조합이 두 시점에서 성립하는 근거',
+   intro:'지지 조합이 두 시점에 모두 나타나도, 그 조합을 이루는 운은 달라질 수 있습니다. 확인하지 못한 운은 미성립으로 보지 않습니다.',
+   changed:'두 시점에 모두 성립하지만, 확인된 운과 지지의 짝은 서로 다릅니다.',
+   uncertain:'두 시점에 모두 성립합니다. 같은 근거는 확인되지 않았으며, 일부 운은 두 시점에서 모두 확인하지 못했습니다.',
+   labels:{retained:'두 시점에서 확인',beforeOnly:'첫 시점에서만 확인',afterOnly:'둘째 시점에서만 확인',
+    beforeUnresolved:'첫 시점에서 확인, 둘째 시점은 미확인',afterUnresolved:'둘째 시점에서 확인, 첫 시점은 미확인'},
+   guide:'두 시점에 같은 근거가 있는 예제 읽기'},
+  ja:{title:'同じ地支の組み合わせが二つの時点で成立する根拠',
+   intro:'二つの時点で同じ地支の組み合わせが成立しても、それを支える運は異なることがあります。未確認の運は不成立とは見なしません。',
+   changed:'両方の時点で成立しますが、確認できた運と地支の対応は異なります。',
+   uncertain:'両方の時点で成立します。同じ根拠は確認できず、一部の運は両方の時点で確認できていません。',
+   labels:{retained:'両方の時点で確認',beforeOnly:'最初の時点だけで確認',afterOnly:'二度目の時点だけで確認',
+    beforeUnresolved:'最初は確認、二度目は未確認',afterUnresolved:'二度目は確認、最初は未確認'},
+   guide:'同じ根拠が二つの時点にある例を読む'},
+ };
  const details=node('details',null,'tg-trace');details.dataset.retainedTimingRoutes='';
- details.append(node('summary','Which routes still hold on both dates?'),
-  node('p','A branch group can remain supported even when an alternative route changes. A period that was not checked does not make a route disappear.','marker-lens'));
+ details.append(dateWindowText('summary',l=>copy[l].title),dateWindowText('p',l=>copy[l].intro,'marker-lens'));
  for(const group of groups){
   const row=group.routesInSameCandidate[0],section=node('section');
-  section.dataset.retainedTimingGroup=group.signs.join('/');
-  const heading=node('h5'),link=node('a',group.label,'theory-link');
+  section.dataset.retainedTimingGroup=group.signs.join('/');section.dataset.timingRouteComparison=row.status;
+  const heading=node('h5'),link=dateWindowText('a',l=>resultRule(group.label,l),'theory-link');
   link.href='natal-interactions.html#'+group.id;
-  heading.append(link,' ('+group.signs.join(' / ')+')');section.append(heading);
-  const labels={retained:'Checked at both observations',beforeOnly:'Checked only at the first observation',afterOnly:'Checked only at the later observation',
-   beforeUnresolved:'Checked first; later comparison incomplete',afterUnresolved:'Checked later; first comparison incomplete'};
+  heading.append(link,dateWindowText('span',l=>' ('+resultGroupSigns(group.signs,l)+')'));section.append(heading);
+  if(!row.retained.length){
+   const status=dateWindowText('p',l=>copy[l][row.status==='different-checked-assignments'?'changed':'uncertain'],'marker-lens');
+   status.dataset.timingRouteNoShared='';section.append(status);
+  }
   const list=node('ul');
-  for(const [kind,label] of Object.entries(labels))for(const route of row[kind]){
-   const item=node('li',label+': '+route.map(({level,sign})=>timingLabels[level]+' '+sign).join(' + '));
+  for(const kind of ['retained','beforeOnly','afterOnly','beforeUnresolved','afterUnresolved'])for(const route of row[kind]){
+   const item=dateWindowText('li',l=>copy[l].labels[kind]+(l==='ja'?'：':': ')+
+    route.map(({level,sign})=>nativeTimingLevel[l][level]+' '+resultSign(sign,'branch',l)).join(' + '));
    item.dataset.retainedTimingRoute=kind;list.append(item);
   }
   section.append(list);details.append(section);
  }
- const guide=node('a','See a group with a retained route','theory-link');
+ const guide=dateWindowText('a',l=>copy[l].guide,'theory-link');
  guide.href='wolun.html#retained-branch-route';details.append(guide);
  return details;
 }

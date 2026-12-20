@@ -36,3 +36,16 @@ test('a known changed branch rejects a route even if another of its required lev
  assert.deepEqual(result.beforeOnly.map(level),[['wolun','ilun']]);
  assert.deepEqual(result.beforeUnresolved.map(level),[['daeun','wolun']]);
 });
+test('one fixed birth chart supports the same group while year and month supply opposite branches',()=>{
+ const zone='Asia/Seoul',birth={birthDate:'1996-03-18',birthTime:'10:10',zone};
+ const at=date=>({date,time:'12:00',zone});
+ const view=comparePersonalTimingObservations(birth,at('2012-08-12'),at('2016-04-10')).branchRoutesAcrossObservations;
+ const group=water(view),[row]=group.routesInSameCandidate;
+ assert.equal(group.jointCoverage.joint,true);
+ assert.equal(row.status,'different-checked-assignments');
+ assert.deepEqual(row.retained,[]);
+ assert.deepEqual(row.beforeOnly,[[{level:'seun',sign:'Jin'},{level:'wolun',sign:'Sin'}]]);
+ assert.deepEqual(row.afterOnly,[[{level:'seun',sign:'Sin'},{level:'wolun',sign:'Jin'}]]);
+ assert.deepEqual(row.beforeUnresolved,[]);
+ assert.deepEqual(row.afterUnresolved,[]);
+});

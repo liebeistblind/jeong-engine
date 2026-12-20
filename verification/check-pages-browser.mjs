@@ -957,6 +957,45 @@ try{
  console.log('Timing factor comparison shows only real continuous state changes with exact bounds in all three locales.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html?example=timing-four-periods');await settled(p,lang);
+   const birth=p.locator('#chart-form');await birth.locator('#birth-date').fill('1996-03-18');
+   await birth.locator('#birth-time').fill('10:10');await birth.locator('button[type=submit]').click();
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2012-08-12');await form.locator('[name=time]').fill('12:00');
+   await form.locator('.timing-settings-open').click();
+   const settings=form.locator('#timing-observation-settings');
+   await settings.locator('[name=direction]').selectOption('skip');
+   await settings.locator('.chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(el=>el.open))await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2016-04-10');
+   await compare.locator('[name=comparisonTime]').fill('12:00');
+   await compare.locator('button[type=submit]').click();
+   await p.locator('[data-later-observation-utc="2016-04-10T03:00:00.000Z"]').waitFor({state:'attached'});
+   const panel=compare.locator('[data-retained-timing-routes]');
+   const group=panel.locator('[data-retained-timing-group="Sin/Ja/Jin"]');
+   assert.equal(await group.getAttribute('data-timing-route-comparison'),'different-checked-assignments');
+   if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();
+   const expected={
+    en:[/Both dates support this group.*none of the checked period assignments is the same/u,/Seun Jin.*Wolun Sin/u,/Seun Sin.*Wolun Jin/u],
+    ko:[/두 시점에 모두 성립하지만.*운과 지지의 짝은 서로 다릅니다/u,/세운 진.*월운 신/u,/세운 신.*월운 진/u],
+    ja:[/両方の時点で成立しますが.*運と地支の対応は異なります/u,/年運 辰.*月運 申/u,/年運 申.*月運 辰/u],
+   }[lang];
+   assert.match(await group.locator('[data-timing-route-no-shared]').innerText(),expected[0]);
+   assert.match(await group.locator('[data-retained-timing-route=beforeOnly]').innerText(),expected[1]);
+   assert.match(await group.locator('[data-retained-timing-route=afterOnly]').innerText(),expected[2]);
+   assert.equal(await group.locator('[data-retained-timing-route=retained]').count(),0);
+   assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Timing compares the same supported branch group when the year and month swap sources.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
