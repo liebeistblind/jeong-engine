@@ -9406,7 +9406,7 @@ function showConditionalPairTimeline(timeline,zone){
  const details=node('details',null,'tg-trace');details.dataset.conditionalPairTimeline='';
  details.append(t('summary',c=>c.title));
  const rows=node('ol');
- for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition} of timeline.intervals){
+ for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges} of timeline.intervals){
   const row=node('li');row.dataset.conditionalPairInterval=sharedAgreement;row.dataset.elapsedMs=String(elapsedMs);
   const times=node('p');times.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),t('span',c=>c.end));
   row.append(times,t('p',c=>c.agreements[sharedAgreement]));
@@ -9428,6 +9428,25 @@ function showConditionalPairTimeline(timeline,zone){
     if(!count)continue;
     const line=t('li',(c,l)=>copy[l][key]+(l==='ja'?'：':': ')+c.case(count,timeline.cases));
     line.dataset.conditionalSharedChange=key;line.dataset.caseCount=String(count);changes.append(line);
+   }
+   row.append(changes);
+  }
+  if(sharedSourceChanges){
+   const title={en:'The same positions and signs stayed, but their supporting periods changed',
+    ko:'자리와 글자는 그대로지만, 근거가 되는 운이 달라졌습니다',ja:'同じ位置と干支で、根拠となる運だけが変わりました'};
+   row.append(t('p',(_,l)=>title[l]));
+   const changes=node('ul');changes.dataset.conditionalSharedSourceChanges='';
+   for(const {pair,before,after,cases} of sharedSourceChanges){
+    const line=t('li',(c,l)=>{
+     const levels=(values)=>values.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'・':', ');
+     const path=(side,i)=>side+' '+levels(before[i])+(before[i].join(',')===after[i].join(',')?'':' → '+levels(after[i]));
+     return conditionalPairPositionText(pair,l)+' · '+path('A',0)+' / '+path('B',1)+' · '+c.case(cases,timeline.cases);
+    });
+    line.dataset.conditionalSharedSourcePair=[pair.axis,pair.aPosition,pair.bPosition].join(':');
+    line.dataset.caseCount=String(cases);
+    line.dataset.sourceBefore=before.map(side=>side.join(',')).join('/');
+    line.dataset.sourceAfter=after.map(side=>side.join(',')).join('/');
+    changes.append(line);
    }
    row.append(changes);
   }

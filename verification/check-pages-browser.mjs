@@ -2547,6 +2547,44 @@ try{
  }
  console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(16000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1997-01-15');await p.locator('#birth-time').fill('');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1997-01-06');await b.locator('[name=time]').fill('');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   await first.locator('[name=observationDayRule]').selectOption('late-rat');
+   await first.locator('[name=date]').fill('2025-08-15');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2025-08-17');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const conditional=later.locator('[data-conditional-relationship-timing]');
+   await conditional.locator(':scope > button').click();
+   const timeline=conditional.locator('[data-conditional-pair-timeline]');
+   await timeline.locator(':scope > summary').click();
+   const sources=timeline.locator('[data-conditional-shared-source-pair="branch:day:day"]');
+   assert.deepEqual(await sources.evaluateAll(es=>es.map(e=>[e.dataset.sourceBefore,e.dataset.sourceAfter,e.dataset.caseCount])),[
+    ['wolun/seun','wolun/seun,ilun','144'],['wolun/seun,ilun','wolun/seun','144']]);
+   assert.match(await sources.first().innerText(),{en:/Wolun.*Seun → Seun, Ilun/su,ko:/월운.*세운 → 세운, 일운/su,ja:/月運.*年運 → 年運・日運/su}[lang]);
+   assert.equal(await timeline.locator('time[datetime="2025-08-15T14:00:00.000Z"]').count(),2);
+   assert.equal(await timeline.locator('[data-conditional-shared-transition]').count(),0);
+   assert.ok(await timeline.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship shows a confirmed source change within the same exact chart pair across six locale and width checks.');
+
+
 
  console.log('Relationship reading balances exact cooperation and adjustment by person and time across three languages.');
 

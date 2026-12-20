@@ -72,3 +72,27 @@ test('equal duration totals may occur in different calendar intervals',()=>{
  assert.deepEqual(intervals[1].sharedTransition,{retained:0,gained:1,ended:1,neither:0});
  assert.equal(check.finish(3),null);
 });
+
+test('the same SA–SIN day positions keep their basis while Ilun joins and leaves B’s Seun source',()=>{
+ const one={birthDate:'1997-01-15',birthTime:'',zone,dayRule},two={...one,birthDate:'1997-01-06'};
+ const {timeline}=compareConditionalRelationshipTiming(one,two,
+  {first:later('2025-08-15'),second:later('2025-08-17'),lens:'partners-commitment'});
+ assert.equal(timeline.cases,169);
+ const day=row=>row.sharedSourceChanges?.find(x=>x.pair.axis==='branch'&&x.pair.aPosition==='day'&&x.pair.bPosition==='day');
+ const traces=timeline.intervals.flatMap(row=>day(row)?[[row.startUtc,day(row)]]:[]);
+ const exact={axis:'branch',aPosition:'day',bPosition:'day',left:'Sa',right:'Sin'};
+ assert.deepEqual(traces,[
+  ['2025-08-15T14:00:00.000Z',{pair:exact,before:[['wolun'],['seun']],after:[['wolun'],['seun','ilun']],cases:144}],
+  ['2025-08-16T14:00:00.000Z',{pair:exact,before:[['wolun'],['seun','ilun']],after:[['wolun'],['seun']],cases:144}],
+ ]);
+ assert.ok(timeline.intervals.every(row=>!row.sharedTransition));
+});
+
+test('a source explained in only one interval is not a confirmed change',()=>{
+ const check=conditionalRelationshipTimeline({spans:[span(),span(1)]});
+ const item={...evidence([pair]),sharedSources:[{...pair,checked:{a:{calendar:['wolun']},b:{calendar:['seun']}}}]};
+ assert.ok(check.add([item,evidence([pair],1)]));
+ const t=check.finish(1);
+ assert.equal(t.intervals.length,2);
+ assert.ok(t.intervals.every(row=>!row.sharedSourceChanges));
+});

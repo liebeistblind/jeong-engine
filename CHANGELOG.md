@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.394.0
+
+- Relationships: show when unchanged natal positions and signs draw their common evidence from different observed periods across adjacent intervals, within the same feasible birth-chart pairings.
+
 ## 0.393.0
 
 - Date Selection: show when different signs support the same checked rule within a booked window. Preserve the contributing periods and half-open time bounds, and count simultaneous support once.

@@ -1,5 +1,6 @@
 const key=({axis,aPosition,bPosition,left,right})=>JSON.stringify([axis,aPosition,bPosition,left,right]);
 const shared='both-same-pair';
+const validLevels=['seun','wolun','ilun'];
 const states=[shared,'both-different-pairs','a-only','b-only','neither'];
 
 /** Partition the checked clock once; compare exact coordinates, axis and signs,
@@ -27,16 +28,28 @@ export function conditionalRelationshipTimeline(frame){
     if(!row||row.startUtc>span.startUtc||row.endExclusiveUtc<span.endExclusiveUtc||!states.includes(row.state)||
       !Array.isArray(row.sharedPairs)||(row.state===shared)!==Boolean(row.sharedPairs.length))return false;
     if(row.sharedPairs.some(p=>![p.axis,p.aPosition,p.bPosition,p.left,p.right].every(x=>typeof x==='string'&&x)))return false;
-    found.push(row);
+    const sources=new Map();
+    for(const detail of row.sharedSources??[]){
+     const a=detail.checked?.a?.calendar,b=detail.checked?.b?.calendar;
+     if(![a,b].every(levels=>Array.isArray(levels)&&levels.length&&levels.every(level=>validLevels.includes(level))))continue;
+     const sorted=levels=>validLevels.filter(level=>levels.includes(level));
+     const normalized=[sorted(a),sorted(b)];
+     const id=key(detail), prior=sources.get(id);
+     if(prior&&JSON.stringify(prior)!==JSON.stringify(normalized))return false;
+     sources.set(id,normalized);
+    }
+    found.push({row,sources});
    }
-   for(const [i,row] of found.entries()){
+   for(const [i,{row,sources}] of found.entries()){
     const tally=rows[i];
     const stateCases=tally.states.get(row.state)??[];
     stateCases.push(cases);
     tally.states.set(row.state,stateCases);
     for(const [id,pair] of new Map(row.sharedPairs.map(p=>[key(p),p]))){
-     const item=tally.pairs.get(id)??{pair,caseIndexes:[]};
+     const item=tally.pairs.get(id)??{pair,caseIndexes:[],origins:new Map()};
      item.caseIndexes.push(cases);
+     const origins=sources.get(id);
+     if(origins)item.origins.set(cases,origins);
      tally.pairs.set(id,item);
     }
    }
@@ -46,7 +59,7 @@ export function conditionalRelationshipTimeline(frame){
   finish(expectedCases){
    if(cases!==expectedCases||!cases)return null;
    const intervals=[];
-   let lastCohorts=null,previousShared=null;
+   let lastCohorts=null,previousShared=null,previousPairs=null;
    for(const {states:counts,pairs,...span} of rows){
     const byState=states.filter(s=>counts.has(s)).map(state=>[state,counts.get(state)]);
     const statesSeen=byState.map(([state,list])=>({state,cases:list.length}));
@@ -61,7 +74,7 @@ export function conditionalRelationshipTimeline(frame){
     const prior=intervals.at(-1);
     // Matching totals alone cannot join intervals: a different pair of
     // feasible charts may produce the same count in the next interval.
-    const cohorts=JSON.stringify([byState,byPair.map(([id,item])=>[id,item.caseIndexes])]);
+    const cohorts=JSON.stringify([byState,byPair.map(([id,item])=>[id,item.caseIndexes,[...item.origins]])]);
     if(prior?.endExclusiveUtc===row.startUtc&&lastCohorts===cohorts){
      prior.endExclusiveUtc=row.endExclusiveUtc;prior.elapsedMs+=row.elapsedMs;
     }else{
@@ -70,10 +83,26 @@ export function conditionalRelationshipTimeline(frame){
       const retained=here.filter(index=>previousShared.has(index)).length;
       const gained=here.length-retained,ended=previousShared.size-retained;
       if(gained||ended)row.sharedTransition={retained,gained,ended,neither:cases-retained-gained-ended};
+      const movements=[];
+      for(const [id,item] of byPair){
+       const prior=previousPairs?.get(id);
+       if(!prior)continue;
+       const groups=new Map();
+       for(const [index,after] of item.origins){
+        const before=prior.origins.get(index);
+        if(!before||JSON.stringify(before)===JSON.stringify(after))continue;
+        const ref=JSON.stringify([before,after]);
+        const group=groups.get(ref)??{pair:item.pair,before,after,cases:0};
+        group.cases++;groups.set(ref,group);
+       }
+       movements.push(...groups.values());
+      }
+      if(movements.length)row.sharedSourceChanges=movements;
      }
      intervals.push(row);
     }
     previousShared=new Set(counts.get(shared)??[]);
+    previousPairs=pairs;
     lastCohorts=cohorts;
    }
    return {cases,intervals};

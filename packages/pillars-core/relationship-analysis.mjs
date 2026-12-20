@@ -1136,7 +1136,12 @@ export function compareConditionalRelationshipTiming(birthA,birthB,{first,second
   const intervals=view.intervals.map(({startUtc,endExclusiveUtc,elapsedMs,pairAlignment})=>({
    startUtc,endExclusiveUtc,elapsedMs,...pairAlignment,
   }));
-  if(!agreement.add(intervals))return {...base,status:'candidate-evidence-unavailable'};
+  // Calendar source detail affects the timeline only. An optional role
+  // selection must not change the base candidate totals or pattern witnesses.
+  const calendarPaths=intervals.map((interval,i)=>({...interval,
+   sharedSources:view.intervals[i].sourceTrace.details.filter(source=>source.status==='checked'),
+  }));
+  if(!agreement.add(calendarPaths))return {...base,status:'candidate-evidence-unavailable'};
   if(roles&&!roles.add(view))return {...base,status:'candidate-evidence-unavailable'};
   const trace=JSON.stringify(intervals);
   const record=grouped.get(key)??{totals,cases:0,traceKeys:new Set(),witnesses:[]};
