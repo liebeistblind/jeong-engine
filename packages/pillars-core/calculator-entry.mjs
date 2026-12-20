@@ -4196,6 +4196,58 @@ function renderBirthCaseSlotAlternatives(cells){
  return detail;
 }
 
+function renderConditionalRootGroups(result,zone){
+ if(!result?.patterns.length)return null;
+ const copy={
+  en:{title:'Which patterns depend on the birth time?',scope:'Each possible birth chart is held fixed through the whole comparison. Counts describe possible charts, not likelihoods. Daeun is not included.',
+   count:(n,all)=>n+' of '+all+' possible charts',cases:n=>n+(n===1?' possible chart':' possible charts'),none:'Not established in the periods checked',
+   to:' until ',end:' (end time excluded)',root:'Root in the birth chart',period:'Shared period source'},
+  ko:{title:'출생 시각에 따라 달라지는 관계',scope:'가능한 명식 하나를 비교 구간 내내 그대로 두고 계산합니다. 아래 숫자는 명식의 수이며 확률이 아닙니다. 대운은 비교하지 않습니다.',
+   count:(n,all)=>'가능한 명식 '+all+'가지 중 '+n+'가지',cases:n=>n+'가지 명식',none:'확인한 운에서는 성립하지 않음',
+   to:'부터 ',end:' 직전까지',root:'원국 통근 자리',period:'두 관계에 공통인 운'},
+  ja:{title:'出生時刻によって変わる関係',scope:'可能な命式を一つずつ、比較区間の最初から最後まで固定して調べます。数は命式の件数で、確率ではありません。大運は含めません。',
+   count:(n,all)=>all+'通りの命式のうち'+n+'通り',cases:n=>n+'通りの命式',none:'確認した運の範囲では成立しない',
+   to:'から',end:'の直前まで',root:'命式の通根の位置',period:'両方の関係に共通する運'},
+ };
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy[l],l),cls);
+ const detail=node('details',null,'tg-trace');detail.dataset.conditionalRootPatterns='';detail.dataset.caseCount=String(result.cases);
+ detail.append(t('summary',c=>c.title),t('p',c=>c.scope,'marker-lens'));
+ const name=(rule,l)=>rule.signs.map(sign=>resultSign(sign,'branch',l)).join('·');
+ for(const pattern of result.patterns){
+  const group=node('section');
+  group.dataset.conditionalRootPattern=[pattern.factor,pattern.roleId,pattern.grouping.signs.join('-'),pattern.tension.signs.join('-')].join(':');
+  group.dataset.matchedCases=String(pattern.matchedCases);
+  const summary=node('p');
+  summary.append(relationshipObservationRoleLink(pattern.roleId),' · ',recurringRootGroupRule(pattern.grouping),
+   t('span',(_,l)=>' '+name(pattern.grouping,l)+' / '),recurringRootGroupRule(pattern.tension),
+   t('span',(_,l)=>' '+name(pattern.tension,l)+' · '),t('strong',c=>c.count(pattern.matchedCases,result.cases)));
+  group.append(summary);
+  const list=node('ul');
+  for(const cohort of pattern.cohorts){
+   const row=node('li');row.dataset.conditionalRootCohort=String(cohort.cases);row.dataset.elapsedMs=String(cohort.elapsedMs);
+   row.append(t('span',(c,l)=>c.cases(cohort.cases)+(l==='ja'?'：':': ')+(cohort.elapsedMs?relationshipScaleDuration(cohort.elapsedMs,l):c.none)));
+   if(cohort.intervals.length){
+    const intervals=node('ul');
+    for(const interval of cohort.intervals){
+     const li=node('li'),pair=interval.pair;
+     li.append(timingSolarBoundaryTime(interval.startUtc,zone),t('span',c=>c.to),
+      timingSolarBoundaryTime(interval.endExclusiveUtc,zone),t('span',c=>c.end));
+     const roots=[...new Map([...pair.groupingRoots,...pair.tensionRoots].map(x=>[x.position+'/'+x.branch,x])).values()];
+     li.dataset.intervalRoots=roots.map(x=>x.position+':'+x.branch).join(' ');
+     li.append(t('p',(c,l)=>c.root+(l==='ja'?'：':': ')+roots.map(x=>resultPosition(x.position,l)+' '+resultSign(x.branch,'branch',l)).join(' · ')));
+     if(pair.sharedSources.length)li.append(t('p',(c,l)=>c.period+(l==='ja'?'：':': ')+
+      pair.sharedSources.map(x=>nativeTimingLevel[l][x.level]+' '+resultSign(x.sign,'branch',l)).join(' · ')));
+     intervals.append(li);
+    }
+    row.append(intervals);
+   }
+   list.append(row);
+  }
+  group.append(list);detail.append(group);
+ }
+ return detail;
+}
+
 function renderCareerBirthCases(career){
  const view=career.conditional,reason=career.conditionalUnavailable;
  if(view?.status!=='conditional'&&reason!=='longitude-corrected-cases-not-checked')return null;
@@ -4482,6 +4534,8 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
  }
  const trajectory=renderCareerTimeline(timeline,zone);
  if(trajectory)section.append(trajectory);
+ const structuralCases=renderConditionalRootGroups(career?.conditionalRootGroups,zone);
+ if(structuralCases)section.append(structuralCases);
  const alternatives=career?renderCareerBirthCases(career):null;
  if(alternatives)section.append(alternatives);
  return section;

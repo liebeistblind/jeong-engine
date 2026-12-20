@@ -1,6 +1,7 @@
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {summarizeQuestionBirthCases} from './reading-birth-case-agreement.mjs';
 import {integratedQuestionTimeline} from './integrated-reading-timeline.mjs';
+import {conditionalRootPatterns} from './reading-conditional-root-groups.mjs';
 import {integratedQuestionReading,compareIntegratedQuestionReadings} from './integrated-reading.mjs';
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
 import {LIFE_QUESTIONS,compareLifeQuestions,lifeQuestionAtObservation} from './timing-life-questions.mjs';
@@ -1004,6 +1005,18 @@ function conditionalShortTimingPath(solar,ilun,prepared){
 
 /** Only compare verified solar windows with each complete civil-clock Day Stem candidate.
  * The long comparison supplies neither Daeun nor Ilun. */
+function calendarPathsForRootCases(solar,ilun,charts,conditional){
+ if(!charts?.length||solar?.status!=='checked'||ilun?.status!=='checked')return null;
+ const borrowed=new Map((conditional?.alternatives??[]).map(a=>[a.dayStem,{startUtc:conditional.startUtc,endUtc:conditional.endUtc,spans:a.spans}]));
+ const knownStem=ilun.occupied.dayStem;
+ if(knownStem&&!borrowed.size){
+  const solarFrame={...solar,events:solar.events.map(({utc,changed:levels})=>({utc,levels}))};
+  const common=alignDailyTimingPath(solarFrame,ilun);
+  if(common)borrowed.set(knownStem,common);
+ }
+ return charts.every(c=>borrowed.has(c.day?.stem))?borrowed:null;
+}
+
 function conditionalLongSolarTimingPath(solar,ilun,prepared){
  if(solar?.status!=='checked'||!solar.spans.length||ilun?.reason!=='span-too-long')return null;
  const {reading,getCandidates}=prepared,agreement=reading.candidateAgreement?.signs;
@@ -1246,7 +1259,10 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  }
  const conditionalUnavailable=prepared.input.birthTime?'recorded-birth-time':
   prepared.input.birthLongitude!=null&&prepared.input.birthLongitude!==''?'longitude-corrected-cases-not-checked':null;
- const perQuestionCases=conditionalUnavailable?null:compareIntegratedBirthCases(prepared.getCandidates(),a.layers,b.layers);
+ const conditionalShortTiming=conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared);
+ const candidateCharts=conditionalUnavailable?null:prepared.getCandidates();
+ const perQuestionCases=conditionalUnavailable?null:compareIntegratedBirthCases(candidateCharts,a.layers,b.layers);
+ const rootCasePaths=calendarPathsForRootCases(solarPathBetween,ilunBetween,candidateCharts,conditionalShortTiming);
  const shortQuestionPath=jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions;
  const occupiedLifeQuestions=Object.keys(LIFE_QUESTIONS).map(id=>({
    ...occupiedLifeQuestionEvidence(shortQuestionPath,id),
@@ -1259,6 +1275,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   const before=a.questionReadings[id],after=b.questionReadings[id];
   return [id,{before,after,changes:compareIntegratedQuestionReadings(before,after),
    conditional:perQuestionCases?.[id]??null,conditionalUnavailable,
+   conditionalRootGroups:rootCasePaths?conditionalRootPatterns(candidateCharts,rootCasePaths,id):null,
    timeline:integratedQuestionTimeline(occupiedLifeQuestions.find(row=>row.id===id),before,shortQuestionPath?.spans)}];
  }));
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
@@ -1266,7 +1283,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
-  ilunBetween,jointPersonalPath,conditionalShortTiming:conditionalShortTimingPath(solarPathBetween,ilunBetween,prepared),conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions,
+  ilunBetween,jointPersonalPath,conditionalShortTiming,conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions,
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }

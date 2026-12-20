@@ -692,3 +692,6 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 
 [data-shared-pair-sources] { min-width: 0; overflow-wrap: anywhere; }
 [data-shared-pair-sources] ul { padding-inline-start: clamp(.75rem, 2vw, 1.125rem); }
+
+[data-conditional-root-patterns] { min-width: 0; overflow-wrap: anywhere; }
+[data-conditional-root-patterns] ul { padding-inline-start: clamp(.75rem, 2vw, 1.125rem); }

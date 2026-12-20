@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.374.0
+
+- With no birth time, hold each feasible full chart fixed across the checked period before comparing coexisting structural patterns. Report subsets with their own timing and evidence, not a guessed birth hour or likelihood.
+
 ## 0.373.0
 
 - When a fully formed grouping and punishment coexist around the same repeated Ten God, show whether their exact natal roots or verified period evidence overlap. Keep both patterns visible without collapsing them into a score.
