@@ -9431,6 +9431,40 @@ function showConditionalRelationshipTiming(a,b,first,second,lens){
  return root;
 }
 
+function showRelationshipTimedRoleSources(sources){
+ if(!sources||!Object.values(sources).some(side=>side.visible==='different-roles'||side.principal==='different-roles'))return null;
+ const labels={
+  en:{title:'Same branch, different Ten Gods',note:'Read each period’s stems from that person’s own Day Stem.',
+   anchor:'Day Stem',visible:'Visible stem',principal:'Main hidden stem',missing:'This basis could not be verified.'},
+  ko:{title:'같은 지지에 다른 십성이 나타날 때',note:'각 운의 천간과 지장간 본기를 그 사람의 일간을 기준으로 봅니다.',
+   anchor:'일간',visible:'천간',principal:'지장간 본기',missing:'이쪽의 십성 근거는 확인하지 못했습니다.'},
+  ja:{title:'地支は同じでも通変星が異なる場合',note:'それぞれの運の天干と蔵干の本気を、本人の日干を基準に見ます。',
+   anchor:'日干',visible:'天干',principal:'蔵干の本気',missing:'こちらの通変星の根拠は確認できませんでした。'},
+ };
+ const t=(tag,fn)=>dateWindowText(tag,l=>fn(labels[l],l));
+ const root=node('details',null,'tg-trace');root.dataset.relationshipTimedRoleSources='';
+ root.append(t('summary',c=>c.title),t('p',c=>c.note));
+ for(const [key,side] of Object.entries(sources)){
+  const part=node('section');part.dataset.relationshipTimedRoleSide=key;part.dataset.roleCoverage=side.status;
+  part.append(t('p',(c,l)=>key.toUpperCase()+(side.anchor?' · '+c.anchor+' '+resultSign(side.anchor,'stem',l):'')));
+  if(side.status!=='checked'){part.append(t('p',c=>c.missing));root.append(part);continue;}
+  part.dataset.visibleRoleStatus=side.visible;part.dataset.principalRoleStatus=side.principal;
+  const list=node('ul');
+  for(const source of side.sources){
+   const row=node('li');row.dataset.relationshipTimedRoleLevel=source.level;
+   row.append(t('span',(_,l)=>nativeTimingLevel[l][source.level]+' '+dateResultPillar(source.pillar,l)));
+   for(const slot of ['visible','principal']){
+    const role=relationshipObservationRoleLink(source[slot].id);
+    role.dataset.relationshipTimedRoleSlot=slot;role.dataset.roleId=source[slot].id;
+    row.append(t('span',(c,l)=>' · '+c[slot]+' '+resultSign(source[slot].stem,'stem',l)+(l==='ja'?'：':': ')),role);
+   }
+   list.append(row);
+  }
+  part.append(list);root.append(part);
+ }
+ return root;
+}
+
 function showSharedPairSources(view,zone){
  const result=view.exactPairSources;
  if(!result||!Object.values(result.elapsed).some(Boolean))return null;
@@ -9485,6 +9519,11 @@ function showSharedPairSources(view,zone){
     line.append(reliance);
    }
    row.append(line);
+   const roles=showRelationshipTimedRoleSources(pair.roleSources);
+   if(roles){
+    roles.dataset.relationshipTimedPair=[pair.axis,pair.aPosition,pair.bPosition].join(':');
+    roles.dataset.roleElapsedMs=String(interval.elapsedMs);row.append(roles);
+   }
   }
   intervals.append(row);
  }

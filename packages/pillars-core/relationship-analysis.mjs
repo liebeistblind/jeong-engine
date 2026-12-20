@@ -1058,9 +1058,10 @@ function contextualRelationshipShortFrame(solar,daily){
  return {spans,startUtc:solar.startUtc,endUtc:solar.endUtc,checkedMs:solar.checkedMs,levels};
 }
 
-function contextualRelationshipFrameResult({spans,startUtc,endUtc,checkedMs,levels},focus,scope){
+function contextualRelationshipFrameResult({spans,startUtc,endUtc,checkedMs,levels},focus,scope,retainRolePeriods=false){
  const out=contextualRelationshipCoverage({spans},focus,levels);
- return {...out,startUtc,endUtc,checkedMs,scales:levels,...(scope?{scope}:{})};
+ return {...out,startUtc,endUtc,checkedMs,scales:levels,...(scope?{scope}:{}),
+  ...(retainRolePeriods?{rolePeriods:spans.map(({startUtc,endExclusiveUtc,periods})=>({startUtc,endExclusiveUtc,periods}))}:{})};
 }
 
 export const RELATIONSHIP_CONDITIONAL_TIMING_PROFILE='jeong-conditional-relationship-timing@1';
@@ -1174,7 +1175,7 @@ function contextualRelationshipJointShortCoverage(frame,decades,joint,models,foc
    elapsedMs:end-start,periods:{...calendar.periods,daeun}});
  }
  if(spans.reduce((sum,row)=>sum+row.elapsedMs,0)!==frame.checkedMs)return null;
- return contextualRelationshipFrameResult({...frame,spans,levels:['daeun',...frame.levels]},focus,'with-both-personal-decades');
+ return contextualRelationshipFrameResult({...frame,spans,levels:['daeun',...frame.levels]},focus,'with-both-personal-decades',true);
 }
 
 /** Supplement the checked calendar without requiring both personal cycles
@@ -1314,7 +1315,7 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
  const dailyOnlyPeriodEvidence=relationshipDailyOnlyEvidence(dailyWithoutSolar);
  const shortFrame=contextLens!=null&&daily?contextualRelationshipShortFrame(solarIntervals,daily):null;
  const shortFocus=shortFrame?relationshipQuestionEvidence(prepared.analysis.pairs,contextLens):null;
- const questionShortElapsed=shortFrame?contextualRelationshipFrameResult(shortFrame,shortFocus):null;
+ const questionShortElapsed=shortFrame?contextualRelationshipFrameResult(shortFrame,shortFocus,null,true):null;
  const jointDailyPeriodEvidence=daily?relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals,daily):null;
  const questionShortJointElapsed=shortFrame&&jointDailyPeriodEvidence?.uncheckedMs===0?
   contextualRelationshipJointShortCoverage(shortFrame,daeunBoundaries,jointDailyPeriodEvidence,prepared.getDecades(),shortFocus):null;
@@ -1351,6 +1352,7 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   }
  }
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
-  questionReadingBalance:relationshipReadingBalance(questionShortJointElapsed??questionShortElapsed),
+  questionReadingBalance:relationshipReadingBalance(questionShortJointElapsed??questionShortElapsed,{
+   a:prepared.analysis.roles.aFromB.anchor,b:prepared.analysis.roles.bFromA.anchor}),
   jointDailyPeriodEvidence,dailyClockChanges:(daily??dailyWithoutSolar)?.clockChanges??null,solarDailyPeriodEvidence,dailyOnlyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

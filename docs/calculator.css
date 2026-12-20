@@ -698,3 +698,6 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 
 [data-date-dual-contacts] { min-width: 0; overflow-wrap: anywhere; }
 [data-date-dual-contacts] ul { padding-inline-start: clamp(.75rem, 2vw, 1.125rem); }
+
+[data-relationship-timed-role-sources] { min-width: 0; overflow-wrap: anywhere; }
+[data-relationship-timed-role-sources] ul { padding-inline-start: clamp(.75rem, 2vw, 1.125rem); }

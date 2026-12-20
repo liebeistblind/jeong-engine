@@ -1,4 +1,5 @@
 import {sharedRelationshipPairSources} from './relationship-pair-source-evidence.mjs';
+import {relationshipTimedSourceRoles} from './relationship-timed-source-roles.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 
 export const RELATIONSHIP_READING_BALANCE_PROFILE='jeong-reciprocal-reading-balance@1';
@@ -14,7 +15,7 @@ const stateFor=(support,adjustment,samePair,samePerson,unknown)=>
 
 /** Join aligned exact-repeat traces for a stated relationship lens.
  * A checked simultaneous pair never becomes a unit of compatibility. */
-export function relationshipReadingBalance(frame){
+export function relationshipReadingBalance(frame,dayStems=null){
  if(!frame)return null;
  const base={profile:RELATIONSHIP_READING_BALANCE_PROFILE,lens:frame.lens,scales:frame.scales};
  const start=frame.startUtc,end=frame.endUtc,ms=frame.checkedMs;
@@ -74,6 +75,12 @@ export function relationshipReadingBalance(frame){
    samePair('a')?'a-only':samePair('b')?'b-only':'neither';
   pairedTotals[alignmentState]+=duration;
   const sourceTrace=sharedRelationshipPairSources(sharedPairs,witnesses,frame.scales);
+  const occupiedRoles=frame.rolePeriods?.[i];
+  if(dayStems&&occupiedRoles?.startUtc===startUtc&&occupiedRoles?.endExclusiveUtc===endExclusiveUtc)
+   for(const pair of sourceTrace.details){
+    const roleSources=relationshipTimedSourceRoles(pair,dayStems,occupiedRoles.periods);
+    if(roleSources)pair.roleSources=roleSources;
+   }
   const available=sourceTrace.details.filter(p=>p.status==='checked');
   if(decadeDependencyElapsed)for(const dependence of new Set(available.map(p=>p.decadeDependency)))
    if(dependence!==null)decadeDependencyElapsed[dependence]+=duration;
@@ -94,7 +101,9 @@ export function relationshipReadingBalance(frame){
   const state=stateFor(supports.size>0,adjustments.size>0,people.some(samePair),people.some(side=>supports.has(side)&&adjustments.has(side)),unconfirmed);
   totals[state]+=duration;
   const last=intervals.at(-1);
-  if(last?.endExclusiveUtc===startUtc&&last.state===state&&JSON.stringify(last.witnesses)===JSON.stringify(witnesses)){
+  if(last?.endExclusiveUtc===startUtc&&last.state===state&&JSON.stringify(last.witnesses)===JSON.stringify(witnesses)&&
+   (!dayStems||JSON.stringify(last.sourceTrace.details.map(x=>x.roleSources??null))===
+    JSON.stringify(sourceTrace.details.map(x=>x.roleSources??null)))){
    last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=duration;
   }else intervals.push({startUtc,endExclusiveUtc,elapsedMs:duration,state,states,witnesses,pairAlignment,sourceTrace});
  }

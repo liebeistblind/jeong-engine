@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.377.0
+
+- Compare the visible and principal hidden-stem Ten Gods on verified periods that repeat the same relationship branch. Keep each person's Day Stem reference and the occupied time separate even when the branch matches exactly.
+
 ## 0.376.0
 
 - In the experimental naming comparison, keep each possible birth chart fixed when the same sound phases move between syllables. Show the difference between visible, hidden and absent chart evidence without treating a reorder as a new phase or ranking a pronunciation.
