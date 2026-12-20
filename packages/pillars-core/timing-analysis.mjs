@@ -1,6 +1,6 @@
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {summarizeQuestionBirthCases} from './reading-birth-case-agreement.mjs';
-import {integratedCareerTimeline} from './integrated-reading-timeline.mjs';
+import {integratedQuestionTimeline} from './integrated-reading-timeline.mjs';
 import {integratedQuestionReading,compareIntegratedQuestionReadings} from './integrated-reading.mjs';
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
 import {LIFE_QUESTIONS,compareLifeQuestions,lifeQuestionAtObservation} from './timing-life-questions.mjs';
@@ -1257,11 +1257,11 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  const questionReadings=Object.fromEntries(integratedQuestionIds.map(id=>{
   const before=a.questionReadings[id],after=b.questionReadings[id];
   return [id,{before,after,changes:compareIntegratedQuestionReadings(before,after),
-   conditional:perQuestionCases?.[id]??null,conditionalUnavailable}];
+   conditional:perQuestionCases?.[id]??null,conditionalUnavailable,
+   timeline:integratedQuestionTimeline(occupiedLifeQuestions.find(row=>row.id===id),before)}];
  }));
- const careerTimeline=integratedCareerTimeline(occupiedLifeQuestions.find(row=>row.id==='career-transition'),a.careerReading);
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
-  questionReadings,careerReading:{...questionReadings['career-transition'],timeline:careerTimeline},
+  questionReadings,careerReading:questionReadings['career-transition'],
   dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),

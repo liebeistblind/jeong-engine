@@ -3857,9 +3857,17 @@ const careerSlotChangeCopy={
   'later-unchecked':'一つ目の時点に根拠はありますが、二つ目の時点の同じ位置は未確認です。'},
 };
 
+const integratedTimelineCoverage={
+ en:{title:'Periods not fully checked',time:(scope,duration)=>scope+': '+duration,
+  note:'Both cues may still be confirmed when their sources are present. An unchecked period is not an absent cue.'},
+ ko:{title:'확인하지 못한 근거가 있는 시간대',time:(scope,duration)=>scope+': '+duration,
+  note:'다른 운에서 두 근거가 확인되면 함께 표시합니다. 확인하지 못한 운을 해당 없음으로 세지 않습니다.'},
+ ja:{title:'確認しきれなかった運の時間帯',time:(scope,duration)=>scope+'：'+duration,
+  note:'ほかの運で二つの根拠が確認できれば両方を表示します。未確認の運を「該当なし」には数えません。'},
+};
 function renderCareerTimeline(timeline,zone){
  if(!timeline)return null;
- const block=node('section',null,'hidden-card');block.dataset.careerTimeline=timeline.status;
+ const block=node('section',null,'hidden-card');block.dataset.careerTimeline=timeline.status;block.dataset.questionTimeline=timeline.id;
  const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(careerTimelineCopy[l],l),cls);
  const duration=(ms,l)=>{
   const d=relationshipScaleDuration(ms,l);
@@ -3868,6 +3876,17 @@ function renderCareerTimeline(timeline,zone){
  block.append(text('h6',c=>c.title));
  if(timeline.status!=='checked-evidence'){block.append(text('p',c=>c.missing,'marker-lens'));return block;}
  block.append(text('p',c=>c.note,'marker-lens'));
+ const gaps=Object.entries(timeline.uncheckedDurationMs??{}).filter(([,ms])=>ms);
+ if(gaps.length){
+  const coverage=node('section');coverage.dataset.questionTimelineCoverage='';
+  coverage.append(text('h6',(_,l)=>integratedTimelineCoverage[l].title),text('p',(_,l)=>integratedTimelineCoverage[l].note,'marker-lens'));
+  const summary=node('ul');
+  for(const [level,ms] of gaps){
+   const row=text('li',(_,l)=>integratedTimelineCoverage[l].time(nativeTimingLevel[l][level],duration(ms,l)));
+   row.dataset.questionTimelineUnchecked=level;row.dataset.elapsedMs=String(ms);summary.append(row);
+  }
+  coverage.append(summary);block.append(coverage);
+ }
  for(const [i,direction] of timeline.directions.entries()){
   const frame=node('section');frame.dataset.careerTimelineDirection=direction.id;
   frame.append(text('h6',c=>c.leads[i]));

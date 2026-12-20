@@ -1,4 +1,7 @@
+import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
+
 export const CAREER_READING_TIMELINE_PROFILE='jeong-career-timeline@1';
+export const QUESTION_READING_TIMELINE_PROFILE='jeong-question-timeline@1';
 
 const longer=['daeun','seun','wolun'];
 const daily=['ilun'];
@@ -45,18 +48,25 @@ function decisionFor(rows,natal,[id,supportLane,supportScope,cautionLane,caution
 /** Read qualifying evidence across real elapsed time, not scores or interpolated
  * endpoints. Keep the two directions independent; each partitions the same time. */
 export function integratedCareerTimeline(report,reading){
- if(report?.id!=='career-transition'||reading?.id!==report.id)return null;
- const base={profile:CAREER_READING_TIMELINE_PROFILE,id:report.id};
- if(!report.spans.length)return {...base,status:'path-unavailable',reason:'continuous-timing-not-checked'};
+ return report?.id==='career-transition'?integratedQuestionTimeline(report,reading):null;
+}
+
+export function integratedQuestionTimeline(report,reading){
+ if(!Object.hasOwn(LIFE_QUESTIONS,report?.id)||reading?.id!==report.id)return null;
+ const base={profile:report.id==='career-transition'?CAREER_READING_TIMELINE_PROFILE:QUESTION_READING_TIMELINE_PROFILE,id:report.id};
+ if(!Array.isArray(report.spans)||!report.spans.length)return {...base,status:'path-unavailable',reason:'continuous-timing-not-checked'};
  if(['solar-only','without-ilun'].includes(report.scope))return {...base,status:'path-unavailable',reason:'daily-layer-not-checked'};
  let elapsedMs=0,previous=null;
+ const uncheckedDurationMs=Object.fromEntries([...longer,...daily].map(level=>[level,0]));
  for(const row of report.spans){
   if(!Number.isSafeInteger(row.elapsedMs)||row.elapsedMs<=0||
     Date.parse(row.endExclusiveUtc)-Date.parse(row.startUtc)!==row.elapsedMs||previous!==null&&row.startUtc!==previous)
    return {...base,status:'path-unavailable',reason:'elapsed-path-discontinuous'};
   elapsedMs+=row.elapsedMs;previous=row.endExclusiveUtc;
+  for(const level of new Set(row.unknown.map(item=>item.level)))
+   if(Object.hasOwn(uncheckedDurationMs,level))uncheckedDurationMs[level]+=row.elapsedMs;
  }
  const natal=reading.natal.roles;
  return {...base,status:'checked-evidence',startUtc:report.spans[0].startUtc,endExclusiveUtc:previous,elapsedMs,
-  directions:moments.map(spec=>decisionFor(report.spans,natal,spec))};
+  uncheckedDurationMs,directions:moments.map(spec=>decisionFor(report.spans,natal,spec))};
 }
