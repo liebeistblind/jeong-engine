@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.335.0
+
+- Check whether a confirmed natal pair and a time-dependent pair can coexist in one candidate chart without choosing either birth time or changing the relationship temperature.
+
 ## 0.334.0
 
 - Label possible-birth-branch comparisons with the two actual booking dates, showing how much time matched out of each booking. Use matched-time wording rather than implying the scheduled booking is longer.

@@ -2671,6 +2671,40 @@ try{
  }
  console.log('Conditional Timing distinguishes five hours of shared focus with either common or different evidence slots in all three languages.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('');
+   const form=p.locator('#relationship-form');
+   await form.locator('[name=date]').fill('1998-03-18');await form.locator('[name=time]').fill('10:10');
+   await form.locator('button[type=submit]').click();
+   const origins=p.locator('[data-relationship-pair-origins]');
+   await origins.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const start=origins.locator('[name=pairOrigin]');
+   const pairs=[['six-harmony','Myo/Sul'],['mutual-punishment','Ja/Myo']];
+   for(const swap of [false,true]){
+    const [[rule,signs],[other,others]]=swap?[pairs[1],pairs[0]]:pairs;
+    await start.selectOption(await start.locator('option[data-pair-origin-rule='+rule+'][data-pair-origin-signs="'+signs+'"]').getAttribute('value'));
+    const joint=origins.locator('[data-relationship-joint-origins]');
+    await joint.locator(':scope > summary').click();
+    const end=joint.locator('[name=jointPairOrigin]');
+    await end.selectOption(await end.locator('option[data-joint-pair-rule='+other+'][data-joint-pair-signs="'+others+'"]').getAttribute('value'));
+    const row=joint.locator('[data-joint-pair-side=a][data-joint-pair-status=shared-natal-candidate]');
+    assert.equal(await row.getAttribute('data-joint-pair-confirmed'),swap?'second':'first');
+    assert.equal(await row.locator('[data-joint-pair-hour]').getAttribute('data-joint-pair-hour'),'Gap Ja');
+    const confirmed=swap?{en:/second pair is already confirmed/u,ko:/두 번째 관계는 원국에서 이미 확인/u,ja:/二つ目の関係は命式で確認済み/u}:
+     {en:/first pair is already confirmed/u,ko:/첫 번째 관계는 원국에서 이미 확인/u,ja:/一つ目の関係は命式で確認済み/u};
+    assert.match(await row.innerText(),confirmed[lang]);
+    assert.equal(await joint.locator('[data-joint-pair-side=b]').count(),0);
+    assert.ok(await joint.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   }
+  }finally{await c.close();}
+ }
+ console.log('Relationship pairs: confirmed Myo–Sul coexists with conditional Ja–Myo in the same possible chart, both comparison orders and three languages.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

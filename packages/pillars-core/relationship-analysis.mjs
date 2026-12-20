@@ -518,11 +518,29 @@ export function compareConditionalPairOrigins(groups,first,second){
  if(!groups?.includes(first)||!groups.includes(second)||same(first,second))return null;
  const signature=pillars=>['year','month','day','hour'].map(key=>pillars[key]).join('|');
  return Object.fromEntries(['a','b'].map(person=>{
-  const a=first.natal[person].possibility,b=second.natal[person].possibility;
-  if(!a||!b||a.clockBasis!==b.clockBasis||a.candidateCharts!==b.candidateCharts)
-   return [person,{status:'not-compared',witnesses:[]}];
-  if(!a.supported.length||!b.supported.length)
-   return [person,{status:'one-pair-not-modeled',witnesses:[]}];
+  const left=first.natal[person],right=second.natal[person];
+  const a=left.possibility,b=right.possibility;
+  const notCompared={status:'not-compared',witnesses:[]};
+  const absent={status:'one-pair-not-modeled',witnesses:[]};
+  if(!a||!b){
+   const modeled=a??b,known=a?right:left,knownGroup=a?second:first;
+   if(!modeled||known.status!=='observed'||!known.positions.length)return [person,notCompared];
+   if(!modeled.supported.length)return [person,absent];
+   // A confirmed pair constrains no extra clock choice. Reuse only whole
+   // supported charts from the conditional pair and verify the known signs
+   // at their exact positions before treating either one as a witness.
+   const confirmed=known.positions.map(pair=>pair.map(({position})=>position));
+   for(const {pillars} of modeled.supported)for(const pair of known.positions){
+    if(pair.some(({position,sign})=>pillars[position]?.split(' ')[knownGroup.axis==='stem'?0:1]!==sign))
+     return [person,notCompared];
+   }
+   const witnesses=modeled.supported.map(({pillars,positions})=>({pillars,
+    firstPositions:a?positions:confirmed,secondPositions:a?confirmed:positions}));
+   return [person,{status:'shared-natal-candidate',clockBasis:modeled.clockBasis,witnesses,
+    confirmedPair:a?'second':'first'}];
+  }
+  if(a.clockBasis!==b.clockBasis||a.candidateCharts!==b.candidateCharts)return [person,notCompared];
+  if(!a.supported.length||!b.supported.length)return [person,absent];
   const byChart=new Map(b.supported.map(row=>[signature(row.pillars),row]));
   const witnesses=a.supported.flatMap(row=>{
    const other=byChart.get(signature(row.pillars));

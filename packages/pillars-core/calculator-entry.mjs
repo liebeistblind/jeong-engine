@@ -8659,35 +8659,62 @@ function showRelationshipObservedRolesBetweenPeople(levels){
 }
 
 function conditionalPairWindow(order,current){
- const other=order.filter(candidate=>candidate!==current&&['a','b'].some(person=>
-  current.natal[person].possibility?.supported.length&&candidate.natal[person].possibility?.supported.length));
+ const other=order.filter(candidate=>candidate!==current&&['a','b'].some(person=>{
+  const first=current.natal[person],second=candidate.natal[person];
+  const firstPossible=first.possibility?.supported.length>0,secondPossible=second.possibility?.supported.length>0;
+  return firstPossible&&(secondPossible||second.status==='observed')||secondPossible&&first.status==='observed';
+ }));
  if(!other.length)return null;
  const detail=node('details',null,'tg-trace');detail.dataset.relationshipJointOrigins='';
  detail.append(node('summary','Could two pairs appear in the same possible birth chart?'));
  const select=node('select');select.name='jointPairOrigin';
- const label=node('label','Second conditional pair ','marker-select');label.append(select);
- const placeholder=node('option','Choose another pair');placeholder.value='';select.append(placeholder);
+ const label=node('label',null,'marker-select');
+ label.append(dateWindowText('span',l=>({en:'Second pair',ko:'함께 볼 관계',ja:'もう一方の関係'})[l]),' ',select);
+ const placeholder=dateWindowText('option',l=>({en:'Choose another pair',ko:'비교할 관계 선택',ja:'比較する関係を選択'})[l]);
+ placeholder.value='';select.append(placeholder);
  for(const [i,row] of other.entries()){
-  const option=node('option',row.label+' | '+row.signs.join(' / '));option.value=String(i);select.append(option);
+  const option=dateWindowText('option',l=>resultRule(row.label,l)+' · '+
+   row.signs.map(sign=>resultSign(sign,row.axis,l)).join(' / '));
+  option.value=String(i);option.dataset.jointPairRule=row.id;option.dataset.jointPairSigns=row.signs.join('/');
+  select.append(option);
  }
  const result=node('div');
+ result.setAttribute('aria-live','polite');
  select.addEventListener('change',()=>{
   result.replaceChildren();
   if(select.value==='')return;
   const both=compareConditionalPairOrigins(order,current,other[Number(select.value)]);
   for(const [person,title] of [['a','Chart A'],['b','Chart B']]){
-   const {status,witnesses}=both[person];
+   const {status,witnesses,confirmedPair}=both[person];
    if(status==='not-compared')continue;
    const sentences={
-    'shared-natal-candidate':'Both pairs can appear in the same modeled birth chart.',
-    'separate-natal-candidates':'Each pair is individually possible, but no single modeled birth chart contains both.',
-    'one-pair-not-modeled':'At least one pair is absent from the modeled birth charts.',
+    'shared-natal-candidate':{en:'Both pairs can appear in the same modeled birth chart.',
+     ko:'두 관계가 같은 명식 후보에 함께 나타날 수 있습니다.',ja:'同じ命式候補に二つの関係が現れることがあります。'},
+    'separate-natal-candidates':{en:'Each pair is individually possible, but no single modeled birth chart contains both.',
+     ko:'각 관계는 따로 성립할 수 있지만, 두 관계가 함께 나타나는 후보는 없습니다.',
+     ja:'それぞれの関係が成立する候補はありますが、両方がそろう候補はありません。'},
+    'one-pair-not-modeled':{en:'At least one pair is absent from the modeled birth charts.',
+     ko:'적어도 한 관계는 명식 후보 어디에도 나타나지 않습니다.',ja:'少なくとも一方の関係は、どの命式候補にも現れません。'},
    };
-   const line=node('p',title+': '+sentences[status],'marker-lens');
+   const line=node('p',null,'marker-lens');
+   line.append(dateWindowText('span',l=>({en:title,ko:'사주 '+person.toUpperCase(),ja:'命式 '+person.toUpperCase()})[l]+
+    (l==='ja'?'：':': ')+sentences[status][l]));
+   if(confirmedPair){
+    line.dataset.jointPairConfirmed=confirmedPair;
+    line.append(dateWindowText('span',l=>{
+     const first=confirmedPair==='first';
+     return {en:' The '+(first?'first':'second')+' pair is already confirmed. The other pair appears in at least one possible chart.',
+      ko:' '+(first?'첫 번째':'두 번째')+' 관계는 원국에서 이미 확인됐고, 나머지 관계가 성립하는 명식 후보가 하나 이상 있습니다.',
+      ja:' '+(first?'一つ目':'二つ目')+'の関係は命式で確認済みです。もう一方の関係が現れる候補も一つ以上あります。'}[l];
+    }));
+   }
    line.dataset.jointPairSide=person;line.dataset.jointPairStatus=status;
    if(witnesses.length){
     const w=witnesses[0].pillars;
-    line.append(' One possible chart: '+Object.entries(w).map(([name,value])=>positionName(name)+' '+value).join(', ')+'.');
+    const example=dateWindowText('span',l=>({en:' One possible chart: ',ko:' 명식 후보 예: ',ja:' 命式候補の例：'})[l]+
+     Object.entries(w).map(([name,value])=>resultPosition(name,l)+(l==='ja'?'：':' ')+untimedPillarText(value,l))
+      .join(l==='ja'?'、':', ')+(l==='ja'?'。':'.'));
+    example.dataset.jointPairHour=w.hour;line.append(example);
    }
    result.append(line);
   }
@@ -8709,7 +8736,8 @@ function showRelationshipPairOrigins(groups,{symbolic=false}={}){
  const body=node('div');body.dataset[symbolic?'symbolicPairOriginResult':'relationshipPairOriginResult']='';
  const order=[...groups].sort((a,b)=>a.label.localeCompare(b.label)||a.signs.join(' ').localeCompare(b.signs.join(' ')));
  for(const [i,item] of order.entries()){
-  const option=node('option',item.label+' | '+item.signs.join(' / '));option.value=String(i);select.append(option);
+  const option=node('option',item.label+' | '+item.signs.join(' / '));option.value=String(i);
+  option.dataset.pairOriginRule=item.id;option.dataset.pairOriginSigns=item.signs.join('/');select.append(option);
  }
  const render=()=>{
   const current=order[Number(select.value)];

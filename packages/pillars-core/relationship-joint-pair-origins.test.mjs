@@ -30,3 +30,26 @@ test('The same hour alone does not prove shared year, month, and day signs',()=>
  assert.equal(compare([a,b],a,b).a.status,'separate-natal-candidates');
  assert.equal(compare([a,b],a,b).b.status,'not-compared');
 });
+
+
+test('A confirmed natal pair can coexist with a conditional pair on one complete candidate, in either order',()=>{
+ const r=analyzeRelationship(first,second);
+ const harmony=pick(r,'six-harmony','Myo/Sul'),punishment=pick(r,'mutual-punishment','Ja/Myo');
+ assert.equal(harmony.natal.a.status,'observed');
+ assert.equal(harmony.natal.a.possibility,null);
+ const forward=compare(r.pairOrigins,harmony,punishment);
+ assert.equal(forward.a.confirmedPair,'first');
+ assert.equal(forward.a.status,'shared-natal-candidate');
+ assert.deepEqual(forward.a.witnesses,[{
+  pillars:{year:'Gap Sul',month:'Jeong Myo',day:'Gap O',hour:'Gap Ja'},
+  firstPositions:[['year','month']],secondPositions:[['month','hour']],
+ }]);
+ assert.equal(forward.b.status,'not-compared');
+ const backward=compare(r.pairOrigins,punishment,harmony);
+ assert.equal(backward.a.confirmedPair,'second');
+ assert.deepEqual(backward.a.witnesses[0].firstPositions,forward.a.witnesses[0].secondPositions);
+ assert.deepEqual(backward.a.witnesses[0].secondPositions,forward.a.witnesses[0].firstPositions);
+ const broken=structuredClone(punishment);
+ broken.natal.a.possibility.supported[0].pillars.year='Gap Ja';
+ assert.equal(compare([harmony,broken],harmony,broken).a.status,'not-compared');
+});
