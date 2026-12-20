@@ -8,7 +8,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -1471,6 +1471,49 @@ function showHeldPhaseContrast(){
    group.append(rows);section.append(group);
   }
   detail.append(section);
+ }
+ const chartComparisons=keptNamingClockComparison(heldNames);
+ if(chartComparisons.length){
+  const clockDetail=el('details');clockDetail.dataset.namingKeptClockComparison='';clockDetail.className='tg-trace';
+  clockDetail.append(localizedNamingNote('summary',l=>nameWords(l,'Compare the names on the same possible charts',
+   '같은 명식 후보에서 두 이름 비교','同じ命式候補で名前を比較')));
+  clockDetail.append(localizedNamingNote('p',l=>nameWords(l,
+   'Only the phases of the first pronunciation are compared. Counts describe possible charts, not likelihood or a name grade.',
+   '첫 번째 발음의 오행만 비교합니다. 명식 후보 수는 확률도 이름의 점수도 아닙니다.',
+   '最初の発音の五行だけを比べます。候補数は確率でも名前の評価でもありません。'),'marker-lens'));
+  const status={
+   en:{visible:'all visible','hidden-included':'all found, including hidden stems',missing:'one or more not found'},
+   ko:{visible:'천간·지지에서 모두 확인','hidden-included':'일부는 지장간에서만 확인',missing:'확인되지 않은 오행이 있음'},
+   ja:{visible:'すべて表に現れる','hidden-included':'すべて確認（一部は蔵干）',missing:'一部の五行は見つからない'},
+  };
+  for(const {options,rosters,totalCases,candidates} of chartComparisons){
+   const group=el('section');group.dataset.namingKeptClockOptions=options.map(i=>i+1).join(',');
+   group.append(localizedNamingNote('h5',l=>optionList(options,l)));
+   group.append(localizedNamingNote('p',l=>rosters.map((phases,i)=>option(options[i],l)+': '+localPhaseList(phases,l)).join(l==='ja'?'／':'; ')));
+   if([0,1].every(i=>candidates.some(row=>row.evidence[i]==='visible'))&&!candidates.some(row=>row.evidence.every(x=>x==='visible'))){
+    const apart=localizedNamingNote('p',l=>nameWords(l,
+     'Each name has a chart where all its sound phases are visible. No single possible chart shows all the sound phases of both names.',
+     '각 이름의 발음 오행이 천간·지지에 모두 나타나는 명식 후보는 따로 있습니다. 두 이름의 발음 오행이 한 명식에 모두 드러나는 경우는 없습니다.',
+     '発音の五行がすべて表に出る命式候補は、それぞれにあります。ただし、両方の名前の五行が一つの命式ですべて表に出る候補はありません。'),'marker-lens');
+    apart.dataset.namingKeptClockSeparate='';group.append(apart);
+   }
+   const rows=el('ul');
+   for(const {evidence,cases,example} of candidates){
+    const li=localizedNamingNote('li',l=>{
+     const count=nameWords(l,cases+' of '+totalCases+' possible charts',totalCases+'가지 명식 후보 중 '+cases+'가지',totalCases+'件中'+cases+'件');
+     const pairing=evidence.map((key,i)=>option(options[i],l)+': '+status[l][key]).join(l==='ja'?'／':'; ');
+     return count+' · '+pairing;
+    });
+    li.dataset.namingKeptClockState=evidence.join('/');li.dataset.caseCount=String(cases);
+    li.append(localizedNamingNote('p',l=>{
+     const names=nameWords(l,'Example chart: ','명식 예시: ','命式例：');
+     return names+['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; ');
+    },'marker-lens'));
+    rows.append(li);
+   }
+   group.append(rows);clockDetail.append(group);
+  }
+  detail.append(clockDetail);
  }
  const fullOrder=keptNamingOrderContrast(heldNames);
  const givenOrder=keptGivenNameOrderContrast(heldNames);

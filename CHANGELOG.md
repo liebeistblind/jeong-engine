@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.396.0
+
+- Naming: compare two saved first pronunciations on the same possible natal charts. Separate phases found in visible signs from phases requiring hidden stems; do not combine evidence across birth-time candidates.
+
 ## 0.395.0
 
 - Timing: when possible Day Stems agree on a factor, show the exact ranges in which their common periods or stem positions change. Keep any gap outside the confirmed evidence.

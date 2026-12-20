@@ -3025,6 +3025,30 @@ try{
    assert.match(await uncertainPart.innerText(),{en:/Unchecked sounds/u,ko:/확인하지 못한 소리/u,ja:/未確認の音/u}[lang]);
    assert.equal(await placement.locator('[data-naming-placement-options="2,3"] [data-naming-sound-placement-phase=Wood]').count(),0);
    assert.ok(await placement.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await p.locator('#naming-birth-step > summary').click();
+   await birth.locator('[name=date]').fill('1990-01-04');
+   await birth.locator('button[type=submit]').click();
+   for(const [name,sound] of [['Kai','k'],['Sam','s']]){
+    await expandDetails(form);
+    await form.locator('[name=given-name]').fill(name);
+    await form.locator('[name=given-sounds]').fill(sound);
+    await form.locator('[name=family-name]').fill('');
+    await form.locator('[name=family-sounds]').fill('');
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   await expandDetails(held);
+   const chart=held.locator('[data-naming-kept-clock-options="1,2"]');
+   assert.match(await chart.locator('[data-naming-kept-clock-separate]').innerText(),{
+    en:/No single possible chart/u,ko:/한 명식에 모두 드러나는 경우는 없습니다/u,ja:/一つの命式ですべて表に出る候補はありません/u,
+   }[lang]);
+   assert.deepEqual(await chart.locator('[data-naming-kept-clock-state]').evaluateAll(rows=>
+    rows.map(row=>[row.dataset.namingKeptClockState,row.dataset.caseCount])),[
+    ['visible/hidden-included','6'],['hidden-included/hidden-included','1'],['missing/hidden-included','1'],
+    ['missing/visible','4'],['hidden-included/visible','1'],
+   ]);
+   assert.ok(await chart.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
 
   }finally{await ctx.close();}
  }

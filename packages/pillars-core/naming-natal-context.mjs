@@ -353,6 +353,52 @@ export function namingPronunciationClockContrast(view,alternateRows){
   {primary,alternate,records:result}:null;
 }
 
+/** Compare saved first pronunciations on the same whole-chart candidates.
+ * No alternate pronunciation, spelling, meaning or unknown sound may complete
+ * a phonetic roster. The two names do not have to be the same length. */
+export function keptNamingClockComparison(entries){
+ const positions=['year','month','day','hour'];
+ const states=['visible','hidden-only','not-found'];
+ const prepare=entry=>{
+  const sounds=entry.view?.sounds??[],coverage=entry.view?.phaseClockCoverage;
+  if(coverage?.status!=='checked'||!coverage.placements?.length||!sounds.length||
+   sounds.some(row=>!phases.includes(row.phase)&&row.sourceStatus!=='no-consonant-onset'))return null;
+  const roster=phases.filter(phase=>sounds.some(row=>row.phase===phase));
+  if(!roster.length)return null;
+  const charts=new Map();
+  for(const row of coverage.placements){
+   const positionsKey=positions.map(position=>row.example?.[position]);
+   const phaseKey=phases.map(phase=>row.states?.[phase]);
+   if(positionsKey.some(x=>typeof x!=='string'||!x)||phaseKey.some(x=>!states.includes(x)))return null;
+   const key=JSON.stringify(positionsKey),signature=phaseKey.join('/');
+   if(charts.has(key)&&charts.get(key).signature!==signature)return null;
+   charts.set(key,{...row,signature});
+  }
+  return {roster,charts};
+ };
+ const classify=(roster,observed)=>roster.every(phase=>observed[phase]==='visible')?'visible':
+  roster.every(phase=>observed[phase]!=='not-found')?'hidden-included':'missing';
+ const profiles=entries.map(prepare),out=[];
+ for(const [i,a] of profiles.entries()){
+  if(!a)continue;
+  for(let j=i+1;j<profiles.length;j++){
+   const b=profiles[j];
+   if(!b||a.roster.join()===b.roster.join()||a.charts.size!==b.charts.size||
+    [...a.charts].some(([key,v])=>b.charts.get(key)?.signature!==v.signature))continue;
+   const groups=new Map();
+   for(const {example,states:observed} of a.charts.values()){
+    const evidence=[classify(a.roster,observed),classify(b.roster,observed)],key=evidence.join('/');
+    const group=groups.get(key)??{evidence,cases:0,example};
+    group.cases++;groups.set(key,group);
+   }
+   const candidates=[...groups.values()];
+   if(!candidates.some(row=>row.evidence[0]!==row.evidence[1]))continue;
+   out.push({options:[i,j],rosters:[a.roster,b.roster],totalCases:a.charts.size,candidates});
+  }
+ }
+ return out;
+}
+
 /** Compare changed syllable positions on the same feasible chart when both
  * spoken alternatives use the same complete set of symbolic phases. Moving a
  * phase to another syllable is not introducing or removing that phase. */

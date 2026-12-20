@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {namingNatalContext,namingComparisonToNatal,keptNamePhaseContrast,keptSoundPhasePlacements} from './naming-natal-context.mjs';
+import {namingNatalContext,namingComparisonToNatal,keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison} from './naming-natal-context.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
 const option=(sounds,meanings=[],otherRows=[])=>({view:{sounds:sounds.map(phase=>({phase})),meanings:meanings.map(phase=>({phase}))},otherRows});
 test('kept names distinguish subset overlap from universal and unique phases',()=>{
@@ -53,4 +53,29 @@ test('saved sound placements separate name parts, distinguish gaps, and ignore o
  assert.equal(wood(keptSoundPhasePlacements([a,vowel]))[0][1].status,'different-parts');
  assert.equal(wood(keptSoundPhasePlacements([a,unmapped]))[0][1].status,'same-part-unresolved');
  assert.deepEqual(wood(keptSoundPhasePlacements([a,make([['given','m']],[{part:0,phase:'Wood'}])])),[]);
+});
+
+test('saved names must use the same possible natal chart, not two separate visible witnesses',()=>{
+ const birth={birthDate:'1990-01-04',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const entry=(onsets,input=birth,meaning)=>({view:namingComparisonToNatal(namingNatalContext(input),
+  reviewNamingParts([{kind:'given',onsets,meaning}]))});
+ const wood=entry(['k']),metal=entry(['s']);
+ const [view]=keptNamingClockComparison([wood,metal]);
+ assert.equal(view.totalCases,13);
+ assert.deepEqual(view.rosters,[['Wood'],['Metal']]);
+ assert.deepEqual(view.candidates.map(({evidence,cases})=>[evidence,cases]),[
+  [['visible','hidden-included'],6],[['hidden-included','hidden-included'],1],
+  [['missing','hidden-included'],1],[['missing','visible'],4],[['hidden-included','visible'],1],
+ ]);
+ assert.ok(view.candidates.every(row=>!row.evidence.every(x=>x==='visible')));
+ assert.equal(view.candidates.reduce((total,row)=>total+row.cases,0),13);
+ const [reverse]=keptNamingClockComparison([metal,wood]);
+ assert.deepEqual(reverse.candidates.map(x=>x.evidence),view.candidates.map(x=>[...x.evidence].reverse()));
+ assert.deepEqual(keptNamingClockComparison([wood,entry(['s'],{...birth,birthDate:'1988-07-01'})]),[]);
+ assert.deepEqual(keptNamingClockComparison([wood,entry(['s'],{...birth,birthTime:'10:10'})]),[]);
+ assert.deepEqual(keptNamingClockComparison([wood,entry(['s',null],birth,{label:'silver',phase:'Metal'})]),[]);
+ assert.equal(keptNamingClockComparison([wood,entry(['s',''])]).length,1);
+ const midnight={...birth,dayRule:'midnight'};
+ assert.equal(keptNamingClockComparison([entry(['k'],midnight),entry(['s'],midnight)])[0].totalCases,12);
+ assert.deepEqual(keptNamingClockComparison([wood,entry(['s'],midnight)]),[]);
 });
