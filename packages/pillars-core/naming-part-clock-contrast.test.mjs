@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {namingNatalContext,namingComparisonToNatal,namingPartClockContrast,namingWholePartClockEvidence} from './naming-natal-context.mjs';
+import {namingNatalContext,namingComparisonToNatal,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs} from './naming-natal-context.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
 const birth={birthDate:'1990-01-04',zone:'Asia/Seoul'};
 const meaning={label:'silver association',phase:'Metal'};
@@ -58,4 +58,34 @@ test('pairwise sound–meaning visibility does not establish visibility of the w
  const conflict=structuredClone(duplicated.phaseClockCoverage.placements[0]);conflict.states.Wood='not-found';
  duplicated.phaseClockCoverage.placements.push(conflict);
  assert.deepEqual(namingWholePartClockEvidence(duplicated),[]);
+});
+
+test('equal totals conceal a difference when each reading and meaning are compared on the same chart',()=>{
+ const input={...birth,birthDate:'1990-01-18',dayRule:'late-rat'};
+ const given={kind:'given',label:'Tasa',onsets:['k','t'],meaning:{label:'hearth',phase:'Fire'}};
+ const compare=(a,b,inputOverride={})=>{
+  const natal=namingNatalContext({...input,...inputOverride});
+  const make=onsets=>namingComparisonToNatal(natal,reviewNamingParts([{...given,onsets}]));
+  return namingWholePartPronunciationPairs(make(a),make(b).sounds);
+ };
+ const [out]=compare(['k','t'],['t','s']);
+ assert.equal(out.totalCases,13);
+ assert.equal(out.equalTotals,true);
+ assert.deepEqual(out.totals,[{visible:3,'hidden-included':10,missing:0},{visible:3,'hidden-included':10,missing:0}]);
+ const tally=row=>Object.fromEntries(row.pairs.map(x=>[x.results.join('/'),x.cases]));
+ assert.deepEqual(tally(out),{'hidden-included/hidden-included':8,'visible/hidden-included':2,'hidden-included/visible':2,'visible/visible':1});
+ const [reversed]=compare(['t','s'],['k','t']);
+ const key=row=>row.example.hour+'/'+row.example.day;
+ for(const group of out.pairs){
+  const reversedGroup=reversed.pairs.find(x=>x.results.join('/')===[...group.results].reverse().join('/'));
+  assert.deepEqual([reversedGroup.cases,key(reversedGroup)],[group.cases,key(group)]);
+ }
+ assert.deepEqual(compare(['k','t'],['t','k']),[]);
+ assert.deepEqual(compare(['k','t'],['t','s',null]),[]);
+ assert.deepEqual(compare(['k','t'],['t','s'],{birthTime:'10:10'}),[]);
+ const natal=namingNatalContext(input);
+ const left=namingComparisonToNatal(natal,reviewNamingParts([given]));
+ const other=namingComparisonToNatal(natal,reviewNamingParts([{kind:'family',onsets:['t','s']}]));
+ for(const row of other.sounds)row.part=1;
+ assert.deepEqual(namingWholePartPronunciationPairs(left,other.sounds),[]);
 });

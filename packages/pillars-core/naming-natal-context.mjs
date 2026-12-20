@@ -322,39 +322,76 @@ export function namingPartClockContrast(view,alternateRows=null){
   })));
 }
 
-/** Pairwise sound–meaning witnesses need not agree on one chart. Verify the
- * entire declared pronunciation and meaning for the same name part at once.
- * Counts are distinct whole charts; they are not clock likelihood. */
-export function namingWholePartClockEvidence(view,alternateRows=null){
+function checkedWholePartCharts(view){
  const coverage=view.phaseClockCoverage;
- if(coverage?.status!=='checked'||!coverage.placements?.length)return [];
+ if(coverage?.status!=='checked'||!coverage.placements?.length)return null;
  const positions=['year','month','day','hour'],status=new Set(['visible','hidden-only','not-found']);
  const charts=new Map();
  for(const row of coverage.placements){
   const exact=positions.map(position=>row.example?.[position]);
   const values=phases.map(phase=>row.states?.[phase]);
-  if(exact.some(p=>typeof p!=='string'||!p)||values.some(s=>!status.has(s)))return [];
+  if(exact.some(p=>typeof p!=='string'||!p)||values.some(s=>!status.has(s)))return null;
   const key=JSON.stringify(exact),signature=values.join('/');
-  if(charts.has(key)&&charts.get(key).signature!==signature)return [];
+  if(charts.has(key)&&charts.get(key).signature!==signature)return null;
   if(!charts.has(key))charts.set(key,{...row,signature});
  }
+ return charts;
+}
+function namingWholePartPresence(roster,states){
+ return roster.every(phase=>states[phase]==='visible')?'visible':
+  roster.every(phase=>states[phase]!=='not-found')?'hidden-included':'missing';
+}
+function wholePartRoster(channel,meaning){
+ if(!channel||channel.checked.length<2||channel.unclassified.some(x=>x.status!=='no-consonant-onset'))return null;
+ const sounds=phases.filter(phase=>channel.checked.some(row=>row.phase===phase));
+ return {sounds,roster:phases.filter(phase=>phase===meaning||sounds.includes(phase))};
+}
+
+/** Pairwise sound–meaning witnesses need not agree on one chart. Verify the
+ * entire declared pronunciation and meaning for the same name part at once.
+ * Counts are distinct whole charts; they are not clock likelihood. */
+export function namingWholePartClockEvidence(view,alternateRows=null){
+ const charts=checkedWholePartCharts(view);if(!charts)return [];
  return namingPartSoundMeaning(view,alternateRows).flatMap(({part,phase:meaning,channels})=>
   channels.flatMap(({kind,checked,unclassified})=>{
-   if(checked.length<2||unclassified.some(x=>x.status!=='no-consonant-onset'))return [];
-   const sounds=phases.filter(phase=>checked.some(row=>row.phase===phase));
-   const roster=phases.filter(phase=>phase===meaning||sounds.includes(phase));
+   const path=wholePartRoster({checked,unclassified},meaning);if(!path)return [];
+   const {sounds,roster}=path;
    const pairwiseVisible=Object.fromEntries(sounds.map(phase=>[phase,false]));
    const counts={visible:0,'hidden-included':0,missing:0},examples={};
    for(const {states,example} of charts.values()){
     for(const phase of sounds)if(states[phase]==='visible'&&states[meaning]==='visible')pairwiseVisible[phase]=true;
-    const group=roster.every(phase=>states[phase]==='visible')?'visible':
-     roster.every(phase=>states[phase]!=='not-found')?'hidden-included':'missing';
+    const group=namingWholePartPresence(roster,states);
     counts[group]++;
     examples[group]??={example,states:Object.fromEntries(roster.map(phase=>[phase,states[phase]]))};
    }
    return [{part,kind,sounds,meaning,pairwiseVisible,counts,examples,totalCases:charts.size,
     separatelySupported:Object.values(pairwiseVisible).every(Boolean)&&counts.visible===0}];
   }));
+}
+
+/** Compare both pronunciations and the same declared meaning on one actual
+ * candidate at a time. Equal aggregate counts may hide different charts. */
+export function namingWholePartPronunciationPairs(view,alternateRows){
+ if(!Array.isArray(alternateRows))return [];
+ const charts=checkedWholePartCharts(view);if(!charts)return [];
+ return namingPartSoundMeaning(view,alternateRows).flatMap(({part,phase:meaning,channels})=>{
+  const paths=channels.map(channel=>wholePartRoster(channel,meaning));
+  if(paths.some(path=>!path)||paths[0].roster.join()===paths[1].roster.join())return [];
+  const groups=new Map(),totals=paths.map(()=>({'visible':0,'hidden-included':0,'missing':0}));
+  const union=phases.filter(phase=>paths.some(path=>path.roster.includes(phase)));
+  for(const {states,example} of charts.values()){
+   const results=paths.map(({roster},index)=>{
+    const result=namingWholePartPresence(roster,states);totals[index][result]++;return result;
+   });
+   const key=results.join('/');
+   const group=groups.get(key)??{results,cases:0,example,states:Object.fromEntries(union.map(phase=>[phase,states[phase]]))};
+   group.cases++;groups.set(key,group);
+  }
+  const pairs=[...groups.values()];
+  if(pairs.every(x=>x.results[0]===x.results[1]))return [];
+  return [{part,meaning,sounds:paths.map(x=>x.sounds),totalCases:charts.size,totals,pairs,
+   equalTotals:Object.keys(totals[0]).every(key=>totals[0][key]===totals[1][key])}];
+ });
 }
 
 /** Compare two complete declared sound paths on the same possible natal

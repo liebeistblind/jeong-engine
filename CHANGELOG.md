@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.408.0
+
+- Naming: compare both declared pronunciations and the same chosen meaning on each possible chart. Equal aggregate coverage no longer obscures when the two pronunciations differ on a particular chart.
+
 ## 0.407.0
 
 - Timing: show when the same verified stem and Ten God continue at a boundary, but every checked supporting position changes. Partial coverage remains marked.

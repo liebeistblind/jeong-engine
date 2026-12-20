@@ -3254,6 +3254,45 @@ try{
  }
  console.log('Naming whole-part sound and meaning: all six locale/width checks');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   await birth.locator('[name=time]').fill('');
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   await form.locator('[name=given-name]').fill('Tasa');
+   await form.locator('[name=given-sounds]').fill('k t');
+   await form.locator('[name=given-other]').fill('t s');
+   await form.locator('[name=given-meaning]').fill('hearth');
+   await form.locator('[name=given-phase]').selectOption('Fire');
+   await form.locator('button[type=submit]').click();
+   const parent=p.locator('#naming-result [data-naming-part-sound-meaning]');
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const panel=parent.locator('[data-naming-whole-part-pronunciation-pairs]');
+   await panel.locator(':scope > summary').click();
+   const compare=panel.locator('[data-naming-whole-part-pair-part]');
+   assert.equal(await compare.getAttribute('data-equal-totals'),'true');
+   assert.deepEqual(await compare.locator('[data-naming-whole-part-pair]').evaluateAll(es=>Object.fromEntries(es.map(e=>[e.dataset.namingWholePartPair,e.dataset.caseCount]))),
+    {'hidden-included/hidden-included':'8','visible/hidden-included':'2','hidden-included/visible':'2','visible/visible':'1'});
+   assert.match(await compare.locator(':scope > p').innerText(),{en:/totals match/u,ko:/전체 개수는 같지만/u,ja:/合計は同じでも/u}[lang]);
+   const witness=compare.locator('[data-naming-whole-part-pair="visible/hidden-included"] details');
+   await witness.locator('summary').click();
+   assert.ok(await witness.locator('p').isVisible());
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await compare.locator(':scope > p').innerText(),{en:/totals match/u,ko:/전체 개수는 같지만/u,ja:/合計は同じでも/u}[next]);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Naming two sound-and-meaning paths on the same chart: all six locale/width checks');
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
