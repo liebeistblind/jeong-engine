@@ -20,6 +20,9 @@ test('an independently checked 169-chart population finds possible sharing only 
  ]);
  const [early,center,late]=timeline.intervals;
  assert.deepEqual(early.sharedPairs,[]);assert.deepEqual(late.sharedPairs,[]);
+ assert.equal(early.sharedTransition,undefined);
+ assert.deepEqual(center.sharedTransition,{retained:0,gained:144,ended:0,neither:25});
+ assert.deepEqual(late.sharedTransition,{retained:0,gained:0,ended:144,neither:25});
  assert.ok(center.sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch'&&p.left==='Sa'&&p.right==='Sin'&&p.cases===144));
  assert.ok(center.sharedPairs.some(p=>p.aPosition==='hour'&&p.bPosition==='day'&&p.axis==='branch'&&p.cases<144));
  assert.ok(center.sharedPairs.every(p=>p.cases<169));
@@ -66,5 +69,6 @@ test('equal duration totals may occur in different calendar intervals',()=>{
   assert.equal(row.sharedAgreement,'shared-in-some');
   assert.deepEqual(row.states,[{state:'both-same-pair',cases:1},{state:'neither',cases:1}]);
  }
+ assert.deepEqual(intervals[1].sharedTransition,{retained:0,gained:1,ended:1,neither:0});
  assert.equal(check.finish(3),null);
 });

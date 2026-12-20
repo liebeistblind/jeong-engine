@@ -46,7 +46,7 @@ export function conditionalRelationshipTimeline(frame){
   finish(expectedCases){
    if(cases!==expectedCases||!cases)return null;
    const intervals=[];
-   let lastCohorts=null;
+   let lastCohorts=null,previousShared=null;
    for(const {states:counts,pairs,...span} of rows){
     const byState=states.filter(s=>counts.has(s)).map(state=>[state,counts.get(state)]);
     const statesSeen=byState.map(([state,list])=>({state,cases:list.length}));
@@ -64,7 +64,16 @@ export function conditionalRelationshipTimeline(frame){
     const cohorts=JSON.stringify([byState,byPair.map(([id,item])=>[id,item.caseIndexes])]);
     if(prior?.endExclusiveUtc===row.startUtc&&lastCohorts===cohorts){
      prior.endExclusiveUtc=row.endExclusiveUtc;prior.elapsedMs+=row.elapsedMs;
-    }else intervals.push(row);
+    }else{
+     const here=counts.get(shared)??[];
+     if(prior?.endExclusiveUtc===row.startUtc&&previousShared){
+      const retained=here.filter(index=>previousShared.has(index)).length;
+      const gained=here.length-retained,ended=previousShared.size-retained;
+      if(gained||ended)row.sharedTransition={retained,gained,ended,neither:cases-retained-gained-ended};
+     }
+     intervals.push(row);
+    }
+    previousShared=new Set(counts.get(shared)??[]);
     lastCohorts=cohorts;
    }
    return {cases,intervals};

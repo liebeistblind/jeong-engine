@@ -2498,6 +2498,44 @@ try{
  }
  console.log('Relationship distinguishes independently confirmed evidence from an unverified shared pair in all three languages.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-02-12');await p.locator('#birth-time').fill('');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-11-18');await b.locator('[name=time]').fill('');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   await first.locator('[name=observationDayRule]').selectOption('late-rat');
+   await first.locator('[name=date]').fill('2028-02-13');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2028-02-15');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const conditional=later.locator('[data-conditional-relationship-timing]');
+   await conditional.locator(':scope > button').click();
+   const timeline=conditional.locator('[data-conditional-pair-timeline]');
+   await timeline.locator(':scope > summary').click();
+   assert.equal(await conditional.locator('[data-relationship-conditional-pairings]').getAttribute('data-relationship-conditional-pairings'),'169');
+   const started=timeline.locator('[data-conditional-shared-change=gained]');
+   const ended=timeline.locator('[data-conditional-shared-change=ended]');
+   assert.equal(await started.getAttribute('data-case-count'),'144');
+   assert.equal(await ended.getAttribute('data-case-count'),'144');
+   assert.deepEqual(await timeline.locator('[data-conditional-shared-change=neither]').evaluateAll(es=>es.map(e=>e.dataset.caseCount)),['25','25']);
+   assert.match(await started.innerText(),{en:/Shared evidence began/u,ko:/공통 근거가 새로 확인/u,ja:/新たに共通の根拠を確認/u}[lang]);
+  }finally{await c.close();}
+ }
+ console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');
+
+
  console.log('Relationship reading balances exact cooperation and adjustment by person and time across three languages.');
 
 

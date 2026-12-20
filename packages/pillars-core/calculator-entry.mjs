@@ -9395,7 +9395,7 @@ function showConditionalPairTimeline(timeline,zone){
  const details=node('details',null,'tg-trace');details.dataset.conditionalPairTimeline='';
  details.append(t('summary',c=>c.title));
  const rows=node('ol');
- for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs} of timeline.intervals){
+ for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition} of timeline.intervals){
   const row=node('li');row.dataset.conditionalPairInterval=sharedAgreement;row.dataset.elapsedMs=String(elapsedMs);
   const times=node('p');times.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),t('span',c=>c.end));
   row.append(times,t('p',c=>c.agreements[sharedAgreement]));
@@ -9405,6 +9405,21 @@ function showConditionalPairTimeline(timeline,zone){
    item.dataset.conditionalPairIntervalState=state;item.dataset.caseCount=String(cases);categories.append(item);
   }
   row.append(categories);
+  if(sharedTransition){
+   const copy={
+    en:{title:'Compared with the previous interval, using the same chart pairings:',retained:'Shared evidence in both intervals',gained:'Shared evidence began',ended:'Shared evidence ended',neither:'No shared evidence in either interval'},
+    ko:{title:'같은 명식 조합으로 앞 구간과 비교:',retained:'두 구간 모두 공통 근거 확인',gained:'공통 근거가 새로 확인됨',ended:'공통 근거가 더 이상 확인되지 않음',neither:'두 구간 모두 공통 근거 없음'},
+    ja:{title:'同じ命式の組み合わせで直前の時間帯と比較：',retained:'両方の時間帯に共通の根拠あり',gained:'新たに共通の根拠を確認',ended:'共通の根拠が確認できなくなった',neither:'どちらの時間帯にも共通の根拠なし'},
+   };
+   row.append(t('p',(_,l)=>copy[l].title));
+   const changes=node('ul');changes.dataset.conditionalSharedTransition='';
+   for(const [key,count] of Object.entries(sharedTransition)){
+    if(!count)continue;
+    const line=t('li',(c,l)=>copy[l][key]+(l==='ja'?'：':': ')+c.case(count,timeline.cases));
+    line.dataset.conditionalSharedChange=key;line.dataset.caseCount=String(count);changes.append(line);
+   }
+   row.append(changes);
+  }
   if(sharedPairs.length){
    const positions=node('ul');
    for(const pair of sharedPairs){
