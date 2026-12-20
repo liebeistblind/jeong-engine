@@ -8,7 +8,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -1444,6 +1444,33 @@ function showHeldPhaseContrast(){
   }else box.append(el('p','At least two options need recorded phases for this comparison.'));
   if(skipped.length)box.append(localizedNamingNote('p',lang=>nameWords(lang,'Not compared here: ','이 비교에서 제외한 이름: ','比較の対象外：')+optionList(skipped,lang),'marker-lens'));
   detail.append(box);
+ }
+ const placements=keptSoundPhasePlacements(heldNames);
+ if(placements.length){
+  const section=el('section');section.dataset.namingKeptSoundPlacement='';
+  section.append(localizedNamingNote('h4',lang=>nameWords(lang,'Where the shared sound phase appears','공통 오행이 나타나는 이름 부분','共通する五行が現れる名前の部分')));
+  section.append(localizedNamingNote('p',lang=>nameWords(lang,'This compares the first pronunciation of each name, not its spelling or meaning.',
+   '각 후보의 첫 번째 발음만 비교합니다. 철자와 뜻은 이 비교에 넣지 않습니다.','各候補の最初の発音を比べます。つづりや意味は含めません。'),'marker-lens'));
+  for(const {options,items} of placements){
+   const group=el('section');group.dataset.namingPlacementOptions=options.map(i=>i+1).join(',');
+   group.append(localizedNamingNote('h5',lang=>optionList(options,lang)));
+   const rows=el('ul');
+   for(const {phase,left,right,status} of items){
+    const list=(values,lang)=>values.map(kind=>namePartCaption(kind,null,lang)).join(lang==='ja'?'、':', ');
+    const row=localizedNamingNote('li',lang=>{
+     const title=namingPhaseLabel(phase,lang),a=option(options[0],lang),b=option(options[1],lang);
+     const l=list(left,lang),r=list(right,lang);
+     const tail=status==='same-part-unresolved'?nameWords(lang,' Unchecked sounds may still put it in the same part.',
+      ' 확인하지 못한 소리 때문에 같은 부분에도 있는지는 알 수 없습니다.','未確認の音があるため、同じ部分にも現れるかは分かりません。'):'';
+     return nameWords(lang,title+': '+a+' in '+l+'; '+b+' in '+r+'.'+tail,
+      title+': '+a+'의 '+l+', '+b+'의 '+r+'에서 확인했습니다.'+tail,
+      title+'：'+a+'の'+l+'、'+b+'の'+r+'で確認しました。'+tail);
+    });
+    row.dataset.namingSoundPlacementStatus=status;row.dataset.namingSoundPlacementPhase=phase;rows.append(row);
+   }
+   group.append(rows);section.append(group);
+  }
+  detail.append(section);
  }
  const fullOrder=keptNamingOrderContrast(heldNames);
  const givenOrder=keptGivenNameOrderContrast(heldNames);

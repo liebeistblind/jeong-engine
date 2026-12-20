@@ -2963,6 +2963,31 @@ try{
     en:/Mina, syllable 1/u,ko:/Mina의 1번째 음절/u,ja:/Minaの第1音節/u,
    }[lang]);
    if(lang!=='en')assert.doesNotMatch(await result.innerText(),/different syllable counts|At least one phase is unresolved|Sound unrecorded|outside profile|One checked sound phase|No hidden stem in the Month roster/u);
+   // A fresh chart clears kept comparisons. Reuse the open form on that same chart.
+   await p.locator('#naming-birth-step > summary').click();
+   await birth.locator('[name=date]').fill('1988-07-02');
+   await birth.locator('button[type=submit]').click();
+   for(const [given,family,givenSound,familySound] of [['Cole','Park','k','p'],['Max','King','m','k'],['Tom','King','t ?','k']]){
+    await expandDetails(form);
+    await form.locator('[name=given-name]').fill(given);
+    await form.locator('[name=given-sounds]').fill(givenSound);
+    await form.locator('[name=given-other]').fill('');
+    await form.locator('[name=family-name]').fill(family);
+    await form.locator('[name=family-sounds]').fill(familySound);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   await expandDetails(held);
+   const placement=held.locator('[data-naming-kept-sound-placement]');
+   const moved=placement.locator('[data-naming-placement-options="1,2"] [data-naming-sound-placement-phase=Wood]');
+   const uncertainPart=placement.locator('[data-naming-placement-options="1,3"] [data-naming-sound-placement-phase=Wood]');
+   assert.equal(await moved.getAttribute('data-naming-sound-placement-status'),'different-parts');
+   assert.equal(await uncertainPart.getAttribute('data-naming-sound-placement-status'),'same-part-unresolved');
+   assert.match(await moved.innerText(),{en:/Cole Park.*Given name.*Max King.*Family name/su,ko:/Cole Park.*이름.*Max King.*성/su,ja:/Cole Park.*名.*Max King.*姓/su}[lang]);
+   assert.match(await uncertainPart.innerText(),{en:/Unchecked sounds/u,ko:/확인하지 못한 소리/u,ja:/未確認の音/u}[lang]);
+   assert.equal(await placement.locator('[data-naming-placement-options="2,3"] [data-naming-sound-placement-phase=Wood]').count(),0);
+   assert.ok(await placement.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
   }finally{await ctx.close();}
  }
 

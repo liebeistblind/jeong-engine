@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {keptNamePhaseContrast} from './naming-natal-context.mjs';
+import {namingNatalContext,namingComparisonToNatal,keptNamePhaseContrast,keptSoundPhasePlacements} from './naming-natal-context.mjs';
+import {reviewNamingParts} from './naming-review.mjs';
 const option=(sounds,meanings=[],otherRows=[])=>({view:{sounds:sounds.map(phase=>({phase})),meanings:meanings.map(phase=>({phase}))},otherRows});
 test('kept names distinguish subset overlap from universal and unique phases',()=>{
  const [sound,meaning]=keptNamePhaseContrast([
@@ -30,4 +31,26 @@ test('a kept option with an unknown sound prevents an exclusive phase inference 
 test('a single comparable name gives no cross-name inference',()=>{
  assert.deepEqual(keptNamePhaseContrast([option(['Earth']),option([])])[0],
   {channel:'sounds',comparable:[0],skipped:[1],shared:[],only:[]});
+});
+
+test('saved sound placements separate name parts, distinguish gaps, and ignore other pronunciations',()=>{
+ const natal=namingNatalContext({birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'});
+ const make=(items,otherRows=[])=>{
+  const parts=items.map(([kind,...onsets])=>({kind,onsets}));
+  return {parts,view:namingComparisonToNatal(natal,reviewNamingParts(parts)),otherRows};
+ };
+ const a=make([['given','k'],['family','p']]);
+ const b=make([['family','k'],['given','m']], [{part:1,phase:'Wood',sourceStatus:'classified'}]);
+ const c=make([['given','t',null],['family','k']]);
+ const wood=rows=>rows.flatMap(x=>x.items.filter(row=>row.phase==='Wood').map(row=>[x.options,row]));
+ assert.deepEqual(wood(keptSoundPhasePlacements([a,b,c])),[
+  [[0,1],{phase:'Wood',left:['given'],right:['family'],unresolved:[],status:'different-parts'}],
+  [[0,2],{phase:'Wood',left:['given'],right:['family'],unresolved:['given'],status:'same-part-unresolved'}],
+ ]);
+ const exchanged=wood(keptSoundPhasePlacements([b,a]));
+ assert.deepEqual(exchanged[0][1],{phase:'Wood',left:['family'],right:['given'],unresolved:[],status:'different-parts'});
+ const vowel=make([['given',''],['family','k']]),unmapped=make([['given','ɬ'],['family','k']]);
+ assert.equal(wood(keptSoundPhasePlacements([a,vowel]))[0][1].status,'different-parts');
+ assert.equal(wood(keptSoundPhasePlacements([a,unmapped]))[0][1].status,'same-part-unresolved');
+ assert.deepEqual(wood(keptSoundPhasePlacements([a,make([['given','m']],[{part:0,phase:'Wood'}])])),[]);
 });

@@ -138,6 +138,38 @@ export function keptNamePhaseContrast(entries){
  });
 }
 
+/** Shared sound phases do not necessarily come from the same part of each
+ * saved name. Only the first declared pronunciation supplies evidence. */
+export function keptSoundPhasePlacements(entries){
+ const kinds=['given','additional','family'];
+ const evidence=entries.map(({parts,view})=>{
+  const slots=new Map();
+  for(const [i,part] of (parts??[]).entries()){
+   if(!kinds.includes(part.kind))continue;
+   const rows=(view?.sounds??[]).filter(row=>row.part===i);
+   const info=slots.get(part.kind)??{recorded:new Set(),unresolved:false};
+   for(const row of rows)if(phases.includes(row.phase))info.recorded.add(row.phase);
+   info.unresolved ||= !rows.length||rows.some(row=>!phases.includes(row.phase)&&row.sourceStatus!=='no-consonant-onset');
+   slots.set(part.kind,info);
+  }
+  return slots;
+ });
+ const result=[];
+ for(const [i,a] of evidence.entries())for(let j=i+1;j<evidence.length;j++){
+  const b=evidence[j],items=[];
+  for(const phase of phases){
+   const known=source=>kinds.filter(kind=>source.get(kind)?.recorded.has(phase));
+   const left=known(a),right=known(b);
+   if(!left.length||!right.length||left.some(kind=>right.includes(kind)))continue;
+   const couldMatch=(source,kind)=>source.get(kind)?.recorded.has(phase)||source.get(kind)?.unresolved;
+   const unresolved=kinds.filter(kind=>couldMatch(a,kind)&&couldMatch(b,kind));
+   items.push({phase,left,right,unresolved,status:unresolved.length?'same-part-unresolved':'different-parts'});
+  }
+  if(items.length)result.push({options:[i,j],items});
+ }
+ return result;
+}
+
 // Only compare complete first pronunciations with the same name-part structure.
 // Meanings or an alternate pronunciation cannot fill a missing first sound.
 export function keptNamingOrderContrast(entries){
