@@ -7053,7 +7053,7 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
  const controls=node('div',null,'marker-select'),label=node('label','Unsettled pair ');
  const select=node('select'),initial=node('option','Choose one pair');initial.value='';select.append(initial);
  candidates.forEach(({aPosition,bPosition},index)=>{
-  const option=node('option','A '+positionName(aPosition)+' with B '+positionName(bPosition));option.value=String(index);
+  const option=node('option','A '+positionName(aPosition)+' with B '+positionName(bPosition));option.value=String(index);option.dataset.conditionalPair=aPosition+'-'+bPosition;
   select.append(option);
  });
  label.append(select);controls.append(label);
@@ -7148,7 +7148,21 @@ function showConditionalRelationshipPair(birthA,birthB,pairs){
    status.textContent='This pair could not be checked without a birth time. Its confirmed comparison has not changed.';
   }
  });
- return details;
+ const inspect=(a,b)=>{
+  const index=candidates.findIndex(pair=>pair.aPosition===a&&pair.bPosition===b);
+  if(index<0)return false;
+  for(let ancestor=details.parentElement?.closest('details');ancestor;ancestor=ancestor.parentElement?.closest('details'))ancestor.open=true;
+  details.open=true;
+  const value=String(index);
+  if(select.value!==value){
+   select.value=value;
+   select.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  select.focus({preventScroll:true});
+  select.scrollIntoView({block:'center'});
+  return true;
+ };
+ return {details,inspect};
 }
 
 function showPossibleNatalLocations(input,spec){
@@ -8901,7 +8915,7 @@ function traditionalPartnerSymbolPanel(a,b){
  return panel;
 }
 
-function renderRelationshipQuestionEvidence(view,reflection){
+function renderRelationshipQuestionEvidence(view,reflection,conditionalPair){
  const panel=node('section',null,'hidden-card');panel.dataset.relationshipQuestion=view.lens;
  panel.append(node('h3',reflection.label+': which chart evidence matters here?'),
   node('p','Changing the context changes which positions are read together. The birth charts and overall temperature do not change.','marker-lens'));
@@ -8924,6 +8938,16 @@ function renderRelationshipQuestionEvidence(view,reflection){
      const link=node('a',rule.label,'theory-link');link.href='natal-interactions.html#'+rule.id;detail.append(link);
     }
     item.append(detail);
+   }
+   if(entry.status==='unconfirmed'&&conditionalPair){
+    const action=resultNative('a',{en:'Check possible rules for this pair',ko:'이 두 기둥에서 가능한 관계 보기',ja:'この二つの柱で考えられる関係を見る'},'theory-link');
+    action.href='#'+conditionalPair.details.id;
+    action.dataset.openRelationshipConditionalPair=entry.aPosition+'-'+entry.bPosition;
+    action.addEventListener('click',event=>{
+     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+     if(conditionalPair.inspect(entry.aPosition,entry.bPosition))event.preventDefault();
+    });
+    const line=node('p',null,'marker-lens');line.append(action);item.append(line);
    }
    rows.append(item);
   }
@@ -9159,6 +9183,7 @@ relationshipForm.addEventListener('submit',event=>{
   paintRelationshipDraft();
   relationshipStatus.textContent='Chart B: '+b.birthDate+' in '+b.zone+'. Unconfirmed signs are withheld.';
   const dedicated=toolView==='relationship';
+  const possible=showConditionalRelationshipPair(a,b,r.pairs);
   const evidence=dedicated?node('details',null,'calendar-trace'):relationshipResults;
   if(dedicated){
    evidence.id='relationship-evidence-details';
@@ -9166,7 +9191,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection));
+   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens);if(observation)relationshipResults.append(observation);
@@ -9188,8 +9213,7 @@ relationshipForm.addEventListener('submit',event=>{
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
   evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
-  const possible=showConditionalRelationshipPair(a,b,r.pairs);
-  if(possible)evidence.append(possible);
+  if(possible)evidence.append(possible.details);
   evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));
   const pairOrigins=showRelationshipPairOrigins(r.pairOrigins);
   if(pairOrigins)evidence.append(pairOrigins);

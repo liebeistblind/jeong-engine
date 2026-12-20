@@ -2974,6 +2974,49 @@ try{
  console.log('Relationship clock blockers explain unchanged results and name the affected natal positions in all three languages.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(10000);
+   await p.goto(base+'/relationship.html'); await settled(p,lang);
+   await p.locator('#birth-date').fill('1998-03-18');
+   await p.locator('#birth-time').fill('');
+   const form=p.locator('#relationship-form');
+   await form.locator('[name=date]').fill('1994-03-18');await form.locator('[name=time]').fill('10:10');
+   await form.locator('[name=lens]').selectOption('partners');
+   await form.locator('button[type=submit]').click();
+   const unavailable=p.locator('[data-relationship-question-pair=hour-day-branch]');
+   assert.equal(await unavailable.getAttribute('data-relationship-question-status'),'unconfirmed');
+   const confirmed=p.locator('[data-relationship-question-status]:not([data-relationship-question-status=unconfirmed])');
+   const root=p.locator('#relationship-evidence-details'),panel=p.locator('#relationship-conditional-pair');
+   const select=panel.locator('select').first();
+   const temperature=p.locator('[data-relationship-overview-temperature]'),before=await temperature.innerText();
+   assert.equal(await select.inputValue(),'');
+   assert.equal(await root.evaluate(el=>el.open),false);
+   const action=unavailable.locator('[data-open-relationship-conditional-pair=hour-day]');
+   assert.equal(await confirmed.locator('[data-open-relationship-conditional-pair]').count(),0);
+   assert.equal(await action.innerText(),{
+    en:'Check possible rules for this pair',ko:'이 두 기둥에서 가능한 관계 보기',ja:'この二つの柱で考えられる関係を見る',
+   }[lang]);
+   await action.focus();await p.keyboard.press('Enter');
+   assert.equal(await root.evaluate(el=>el.open),true);
+   assert.equal(await panel.evaluate(el=>el.open),true);
+   assert.equal(await select.locator(':checked').getAttribute('data-conditional-pair'),'hour-day');
+   assert.equal(await select.evaluate(el=>document.activeElement===el),true);
+   assert.ok(await panel.locator('[data-conditional-pair-pattern]').count()>0);
+   assert.equal(await unavailable.getAttribute('data-relationship-question-status'),'unconfirmed');
+   assert.equal(await temperature.innerText(),before);
+   assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await p.locator('#birth-time').fill('10:10');
+   await form.locator('button[type=submit]').click();
+   assert.ok(await confirmed.count()>0);
+   assert.equal(await p.locator('[data-open-relationship-conditional-pair]').count(),0);
+   assert.equal(await panel.count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship question links open the exact conditional pair without confirming its signs or changing the temperature.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
