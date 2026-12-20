@@ -67,3 +67,22 @@ test('repair follow-through keeps a checked nonmatch separate from the unrecorde
  assert.deepEqual(unknown.blocks[0].rows,known.blocks[0].rows);
  assert.equal(known.blocks[0].rows[0].rule.id,'six-clash');
 });
+
+test('Mentoring keeps a different checked replacement separate from checked absence',()=>{
+ const mentoring=(first,second)=>compare(a,b,{...options,axis:'stem',bPosition:'month',ruleId:'stem-clash',
+  first:clock(first),second:clock(second),contextLens:'mentoring'}).questionProgression
+  .blocks.find(x=>x.id==='feedback-styles').rows.find(x=>x.aPosition==='day'&&x.bPosition==='month')
+  .levels.find(x=>x.level==='wolun');
+ const change=mentoring('2024-03-31','2024-04-08');
+ assert.equal(change.a.status,'exact-ended');
+ assert.deepEqual([change.a.first.natal,change.a.first.observed,change.a.second.observed],['Gye','Jeong','Mu']);
+ assert.deepEqual([change.a.checkedChange.edge,change.a.checkedChange.state,change.a.checkedChange.rules.map(x=>x.id)],
+  ['second','different-rule',['stem-combination']]);
+ const none=mentoring('2024-03-31','2024-05-08');
+ assert.deepEqual(none.a.checkedChange,{edge:'second',state:'no-supported-match',rules:[]});
+ assert.equal(change.b.checkedChange,undefined);
+ const onset=mentoring('2024-04-08','2025-01-18');
+ assert.equal(onset.a.status,'exact-appeared');
+ assert.equal(onset.a.checkedChange.edge,'first');
+ assert.deepEqual(onset.a.checkedChange.rules.map(x=>x.id),['stem-combination']);
+});

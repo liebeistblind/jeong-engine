@@ -1,5 +1,6 @@
 import {DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
+import {natalInteractionRulesFor} from './natal-interactions.mjs';
 
 const axes=['stem','branch'];
 const states=['same-contact','different-contacts','both-contact-unresolved','coordination-only','adjustment-only','neither','unresolved'];
@@ -58,4 +59,38 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  return {first:read(windows.first),second:read(windows.second)};
+}
+
+/** Branch hypotheses look at the same branch in both verified windows. The
+ * observed natal result is never replaced, and an unchecked window is not zero. */
+export function compareConditionalDateDualContacts(windows,coverage){
+ if(coverage?.status!=='conditional'||!coverage.branches?.length)return null;
+ const both=['first','second'];
+ if(!both.every(key=>windows?.[key]?.status==='checked'&&windows[key].slices?.length&&
+  windows[key].slices.every(slice=>DATE_WINDOW_LEVELS.every(level=>{
+   const basis=slice.natalEvidence?.[level]?.branch;
+   return basis?.natal===null&&basis.observed&&Array.isArray(basis.matches)&&!basis.matches.length;
+  }))))return null;
+ const groups={both:0,firstOnly:0,secondOnly:0,neither:0},alternatives=[];
+ const seen=new Set();
+ const hasBoth=side=>Boolean(side.axes.branch.totals['same-contact']||side.axes.branch.totals['different-contacts']);
+ for(const branch of coverage.branches){
+  if(seen.has(branch))continue;
+  seen.add(branch);
+  const hypothesis=Object.fromEntries(both.map(key=>[key,{...windows[key],slices:windows[key].slices.map(slice=>{
+   const natalEvidence=Object.fromEntries(DATE_WINDOW_LEVELS.map(level=>{
+    const observed=slice.natalEvidence[level].branch.observed;
+    return [level,{branch:{natal:branch,observed,matches:natalInteractionRulesFor('branch',branch,observed)
+     .filter(rule=>rule.id!=='hidden-combination')}}];
+   }));
+   return {...slice,natalEvidence};
+  })}]));
+  const comparison=compareOccupiedDateDualContacts(hypothesis);
+  if(!both.every(key=>comparison[key].status==='checked'&&comparison[key].axes?.branch?.status==='checked-intersections'))return null;
+  const firstMatches=hasBoth(comparison.first),secondMatches=hasBoth(comparison.second);
+  const group=firstMatches?(secondMatches?'both':'firstOnly'):(secondMatches?'secondOnly':'neither');
+  groups[group]++;
+  alternatives.push({branch,group,comparison});
+ }
+ return {groups,alternatives};
 }

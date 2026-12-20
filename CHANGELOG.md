@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.382.0
+
+- In relationship timing, distinguish an exact repeat ending from a different checked structural rule taking its place. Link the applicable rule without changing the relationship temperature.
+- In Date Selection, hold the same possible natal branch across both fully verified windows. Compare overlapping types of evidence without choosing a birth time, ranking dates, or converting branch counts into probabilities.
+
 ## 0.379.0
 
 - When grouping and punishment coexist in Timing, distinguish a verified period that is necessary for one or both patterns from interchangeable period combinations. Scope the comparison to the checked periods.

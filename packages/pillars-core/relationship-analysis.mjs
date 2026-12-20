@@ -1257,7 +1257,13 @@ function relationshipQuestionProgression(lens,before,after,prepared,original){
      const alternateTransition=!alternate||status==='withheld'?null:
       first.status!==similar?'appeared':second.status!==similar?'ended':
       'retained';
-     return [person,{status,first,second,...(alternateTransition?{alternateTransition}:{})}];
+     // A different checked structural rule is not a return of the selected rule.
+     const edge=status==='exact-ended'?'second':status==='exact-appeared'?'first':null;
+     const checked=edge==='first'?first:edge==='second'?second:null;
+     const checkedChange=['different-rule','no-supported-match'].includes(checked?.status)?
+      {edge,state:checked.status,rules:checked.rules}:null;
+     return [person,{status,first,second,...(alternateTransition?{alternateTransition}:{}),
+      ...(checkedChange?{checkedChange}:{})}];
     }));
     return {level,...sides};
    });

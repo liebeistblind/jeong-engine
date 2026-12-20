@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {compareReviewedDateEvidence,reviewCandidateDates} from './date-review.mjs';
-import {compareOccupiedDateDualContacts} from './date-window-dual-contacts.mjs';
+import {compareOccupiedDateDualContacts,compareConditionalDateDualContacts} from './date-window-dual-contacts.mjs';
 
 const zone='Asia/Seoul',dayRule='midnight',hour=3600000;
 const birth={birthDate:'1998-03-18',birthTime:'10:10',zone,dayRule};
@@ -40,4 +40,32 @@ test('known mixed evidence survives missing levels without falsely proving disti
  assert.equal(result.first.axes.branch.totals['different-contacts'],0);
  assert.equal(result.second.axes.branch.totals['same-contact'],hour);
  assert.equal(result.second.axes.stem.totals.unresolved,hour);
+});
+
+test('one hypothetical birth branch stays fixed when comparing the two overnight windows',()=>{
+ const review=reviewCandidateDates({...birth,birthTime:''},options);
+ const {conditionalDualContacts:conditional,occupiedDualContacts:confirmed}=compareReviewedDateEvidence(review,first,second);
+ assert.deepEqual(conditional.groups,{both:1,firstOnly:4,secondOnly:6,neither:1});
+ assert.equal(conditional.alternatives.length,12);
+ const sa=conditional.alternatives.find(x=>x.branch==='Sa');
+ assert.equal(sa.group,'both');
+ const known=compareReviewedDateEvidence(reviewCandidateDates(birth,options),first,second);
+ for(const side of ['first','second']){
+  assert.equal(confirmed[side].axes.branch.totals.unresolved,2*hour);
+  assert.deepEqual(sa.comparison[side].axes.branch.intervals,known.occupiedDualContacts[side].axes.branch.intervals);
+ }
+ assert.equal(known.conditionalDualContacts,undefined);
+ const reverse=compareReviewedDateEvidence(review,second,first).conditionalDualContacts;
+ assert.deepEqual(reverse.groups,{both:1,firstOnly:6,secondOnly:4,neither:1});
+ assert.equal(compareReviewedDateEvidence(reviewCandidateDates(null,options),first,second).conditionalDualContacts,undefined);
+});
+
+test('conditional contrasts leave an excluded or unchecked window unresolved',()=>{
+ const review=reviewCandidateDates({...birth,birthTime:''},options);
+ const pair=compareReviewedDateEvidence(review,first,second);
+ const windows=pair.concurrentWindowPeriods;
+ const incomplete={...windows,second:{...windows.second,status:'partial'}};
+ assert.equal(compareConditionalDateDualContacts(incomplete,review.hourBranches),null);
+ const invalid={...windows,second:{...windows.second,slices:windows.second.slices.map((x,i)=>i?{...x,elapsedMs:x.elapsedMs-1}:x)}};
+ assert.equal(compareConditionalDateDualContacts(invalid,review.hourBranches),null);
 });

@@ -9045,6 +9045,26 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
       });
       trace.dataset.alternateTransition=side.alternateTransition;detail.append(trace);
      }
+     if(side.checkedChange){
+      const {edge,state,rules}=side.checkedChange;
+      const trace=node('span',null,'relationship-checked-change');
+      trace.dataset.checkedChange=state;trace.dataset.checkedEndpoint=edge;
+      const later=edge==='second',matched=state==='different-rule';
+      trace.append(dateWindowText('span',l=>' '+({
+       en:later?(matched?'At the later check, a different rule applies: ':'No supported rule applies at the later check.'):
+        (matched?'At the earlier check, a different rule applied: ':'No supported rule applied at the earlier check.'),
+       ko:later?(matched?'이후 시점에는 다른 규칙이 성립합니다: ':'이후 시점에는 성립하는 규칙을 찾지 못했습니다.'):
+        (matched?'이전 시점에는 다른 규칙이 성립했습니다: ':'이전 시점에는 성립하는 규칙을 찾지 못했습니다.'),
+       ja:later?(matched?'後の時点では別の規則に該当します：':'後の時点では該当する規則が見つかりませんでした。'):
+        (matched?'前の時点では別の規則に該当していました：':'前の時点では該当する規則が見つかりませんでした。'),
+      })[l]));
+      rules.forEach((rule,i)=>{
+       if(i)trace.append(dateWindowText('span',l=>l==='ja'?'、':', '));
+       const link=dateWindowText('a',l=>contextualPairNames[rule.id]?.[l==='ko'?0:l==='ja'?1:-1]??rule.label,'theory-link');
+       link.href='natal-interactions.html#'+rule.id;trace.append(link);
+      });
+      detail.append(trace);
+     }
      item.append(detail,person==='a'?' ':'');
     }
     evidence.append(item);
@@ -12027,11 +12047,45 @@ function showOccupiedSolarPeriods(view){
  details.append(guide);return details;
 }
 
-function showOccupiedDateDualContacts(pair,zone){
+function showConditionalDateDualContacts(pair,zone){
+ const view=pair.conditionalDualContacts;
+ if(!view?.alternatives?.length)return null;
+ const copy={
+  en:{title:'Compare both windows by possible birth branch',basis:'Use the same possible birth branch for both windows. These are counts of possible branches, not probabilities or an estimate of birth time.',choose:'Birth branch to inspect',blank:'Choose a possible branch',both:'Both windows',firstOnly:'First window only',secondOnly:'Second window only',neither:'Neither window'},
+  ko:{title:'가능한 출생 지지로 두 시간대 비교',basis:'두 시간대를 같은 출생 지지로 비교합니다. 아래는 지지 후보의 개수이며, 확률을 뜻하거나 출생 시각을 추정하지 않습니다.',choose:'살펴볼 출생 지지',blank:'가능한 지지 선택',both:'두 시간대 모두',firstOnly:'첫 시간대만',secondOnly:'둘째 시간대만',neither:'두 시간대 모두 해당 없음'},
+  ja:{title:'出生時の地支候補で二つの時間帯を比較',basis:'二つの時間帯を同じ地支候補で比較します。示すのは候補の数で、確率や出生時刻の推定ではありません。',choose:'確認する地支候補',blank:'地支候補を選択',both:'両方の時間帯',firstOnly:'一つ目の時間帯のみ',secondOnly:'二つ目の時間帯のみ',neither:'どちらの時間帯にも該当なし'},
+ };
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy[l],l),cls);
+ const panel=node('details',null,'tg-trace');panel.dataset.conditionalDateDualContacts=pair.position;
+ panel.append(t('summary',c=>c.title),t('p',c=>c.basis,'marker-lens'));
+ const counts=node('dl',null,'birth-date-pair');
+ for(const [key,count] of Object.entries(view.groups)){
+  const value=t('dd',(_,l)=>new Intl.NumberFormat(l).format(count));
+  value.dataset.conditionalDualGroup=key;value.dataset.count=String(count);
+  counts.append(t('dt',c=>c[key]),value);
+ }
+ const label=node('label');label.append(t('span',c=>c.choose));
+ const input=node('select');input.dataset.conditionalDualBranch='';
+ const choose=t('option',c=>c.blank);choose.value='';input.append(choose);
+ for(const {branch} of view.alternatives){
+  const option=t('option',(_,l)=>contextDecadeSign(branch,'branch',l));option.value=branch;input.append(option);
+ }
+ const result=node('div');result.dataset.conditionalDualResult='';
+ label.append(input);panel.append(counts,label,result);
+ input.addEventListener('change',()=>{
+  result.replaceChildren();
+  const scenario=view.alternatives.find(x=>x.branch===input.value);if(!scenario)return;
+  const details=showOccupiedDateDualContacts({...pair,occupiedDualContacts:scenario.comparison},zone,true);
+  if(details){details.open=true;result.append(details);}
+ });
+ return panel;
+}
+
+function showOccupiedDateDualContacts(pair,zone,conditional=false){
  const view=pair.occupiedDualContacts;
  const sides=['first','second'],axes=['stem','branch'];
  const dual=['same-contact','different-contacts','both-contact-unresolved'];
- const interesting=axes.filter(axis=>sides.some(side=>dual.some(key=>view?.[side]?.axes?.[axis]?.totals?.[key])));
+ const interesting=conditional?['branch']:axes.filter(axis=>sides.some(side=>dual.some(key=>view?.[side]?.axes?.[axis]?.totals?.[key])));
  if(!interesting.length)return null;
  const copy={
   en:{title:'When both kinds of chart evidence appear',note:'Equal time can have different evidence. These intervals do not rank dates or change whether an event fits your schedule.',
@@ -12151,6 +12205,7 @@ function showPairedDateRules(review){
    const occupied=showPairedOccupiedDays(pair.occupiedDays,review.clock.zone);if(occupied)pending.append(occupied);
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)pending.append(solarDuration);
    const occupiedDual=showOccupiedDateDualContacts(pair,review.clock.zone);if(occupiedDual)pending.append(occupiedDual);
+   const conditionalDual=showConditionalDateDualContacts(pair,review.clock.zone);if(conditionalDual)pending.append(conditionalDual);
    const durations=showDateWindowRuleDurations(pair,review.clock.zone);if(durations)pending.append(durations);
    const ruleFamilies=showDateRuleFamilyWindows(pair);if(ruleFamilies)pending.append(ruleFamilies);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)pending.append(concurrent);

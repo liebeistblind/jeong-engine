@@ -1,4 +1,4 @@
-import {compareOccupiedDateDualContacts} from './date-window-dual-contacts.mjs';
+import {compareOccupiedDateDualContacts,compareConditionalDateDualContacts} from './date-window-dual-contacts.mjs';
 import {compareOccupiedDateRuleDurations,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
 import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
 import {exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
@@ -599,7 +599,9 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
  }));
  const checked=Object.values(layers).flatMap(layer=>[layer.stem,layer.branch]).filter(row=>row.status==='checked').length;
  const concurrentWindowPeriods=compareConcurrentWindowPeriods(first,second);
+ const conditionalDualContacts=compareConditionalDateDualContacts(concurrentWindowPeriods,review.position==='hour'?review.hourBranches:review.dayBranches);
  return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods,occupiedDateRuleDurations:compareOccupiedDateRuleDurations(concurrentWindowPeriods),occupiedDualContacts:compareOccupiedDateDualContacts(concurrentWindowPeriods),possibleHourBranchRules:comparePossibleBirthBranchRules(review.hourBranches,first,second,'hour'),
   ...(review.dayBranches?{possibleDayBranchRules:comparePossibleBirthBranchRules(review.dayBranches,first,second,'day'),possibleDayBranchWindowEvidence:comparePossibleBranchWindows(review.dayBranches,first,second)}:{}),
-  ...(review.hourBranches?{possibleHourBranchWindowEvidence:comparePossibleBranchWindows(review.hourBranches,first,second)}:{})};
+  ...(review.hourBranches?{possibleHourBranchWindowEvidence:comparePossibleBranchWindows(review.hourBranches,first,second)}:{}),
+  ...(conditionalDualContacts?{conditionalDualContacts}:{})};
 }
