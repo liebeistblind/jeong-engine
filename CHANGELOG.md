@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.364.0
+
+- Distinguish confirmed relationship evidence that both people share at the same pair of chart positions from evidence at different pairs. Count the overlapping time once without changing compatibility temperature.
+
 ## 0.363.0
 
 - Compare verified overlap between longer-period and daily evidence for work, resource commitments, and family responsibilities independently. Show the duration of unchecked period coverage without treating it as absence.

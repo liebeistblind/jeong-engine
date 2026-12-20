@@ -63,3 +63,57 @@ test('duplicates do not become extra elapsed time and discrepant interval endpoi
  const mismatched=structuredClone(b);mismatched.events[0].startUtc='2025-04-07T03:01:00.000Z';
  assert.equal(relationshipReadingBalance(frame([a,mismatched])).status,'unavailable');
 });
+
+test('both people can have two cues in their own pairs without sharing the same pair throughout',()=>{
+ const a={birthDate:'1994-02-12',birthTime:'10:10',zone};
+ const b={...a,birthDate:'1994-11-18'};
+ const o={first:{date:'2028-02-13',time:'12:00',zone},second:{date:'2028-02-15',time:'12:00',zone},
+  axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
+ const v=compareRelationshipTimingObservations(a,b,o).questionReadingBalance;
+ assert.equal(v.totals['same-pair'],48*3600000);
+ assert.deepEqual(v.exactPairAlignment.totals,{
+  'both-same-pair':24*3600000,'both-different-pairs':24*3600000,'a-only':0,'b-only':0,neither:0,unresolved:0,
+ });
+ assert.deepEqual(v.intervals.map(r=>[r.elapsedMs/3600000,r.pairAlignment.state]),[
+  [12,'both-different-pairs'],[24,'both-same-pair'],[12,'both-different-pairs'],
+ ]);
+ const shared=v.intervals[1].pairAlignment.sharedPairs;
+ assert.deepEqual(shared.map(r=>[r.aPosition,r.bPosition,r.axis,r.left,r.right]),[
+  ['day','day','branch','Sa','Sin'],['hour','day','branch','Sa','Sin'],
+ ]);
+ const reversed=compareRelationshipTimingObservations(b,a,o).questionReadingBalance;
+ assert.deepEqual(reversed.exactPairAlignment.totals,v.exactPairAlignment.totals);
+ assert.deepEqual(reversed.intervals[1].pairAlignment.sharedPairs.map(r=>[r.aPosition,r.bPosition,r.left,r.right]),
+  shared.map(r=>[r.bPosition,r.aPosition,r.right,r.left]));
+ const withhourMissing=compareRelationshipTimingObservations({...a,birthTime:''},b,o).questionReadingBalance;
+ assert.equal(withhourMissing.someNatalRoutesUnconfirmed,true);
+ assert.equal(withhourMissing.exactPairAlignment.totals['both-same-pair'],24*3600000);
+ assert.equal(withhourMissing.exactPairAlignment.totals['both-different-pairs'],0);
+ assert.equal(withhourMissing.exactPairAlignment.totals.unresolved,24*3600000);
+ assert.deepEqual(withhourMissing.intervals.find(r=>r.pairAlignment.state==='both-same-pair').pairAlignment.sharedPairs
+  .map(r=>[r.aPosition,r.bPosition]),[['day','day']]);
+
+});
+test('unconfirmed natal routes cannot establish exclusivity or erase a verified shared pair',()=>{
+ const ownA=[row('six-harmony','a','hour'),row('six-break','a','hour')];
+ const otherB=[row('six-harmony','b','month'),row('six-break','b','month')];
+ assert.equal(relationshipReadingBalance(frame([...ownA,...otherB])).exactPairAlignment.totals['both-different-pairs'],3600000);
+ const uncertain=relationshipReadingBalance(frame([...ownA,...otherB],1));
+ assert.equal(uncertain.exactPairAlignment.totals.unresolved,3600000);
+ assert.equal(uncertain.intervals[0].pairAlignment.aPairs.length,1);
+ assert.equal(uncertain.intervals[0].pairAlignment.bPairs.length,1);
+ const aAndB=ownA.map(a=>({...a,events:a.events.map(e=>({...e,origins:{a:['ilun'],b:['seun']}}))}));
+ assert.equal(relationshipReadingBalance(frame(aAndB,1)).exactPairAlignment.totals['both-same-pair'],3600000);
+});
+
+test('stems and branches at the same chart positions never become one reciprocal pair',()=>{
+ const aSupport=row('six-harmony','a','hour');
+ const aCheck={...row('stem-clash','a','hour','stem'),left:'Gap',right:'Gyeong'};
+ aSupport.events[0].origins.b=['seun'];
+ const bCheck=row('six-break','b','hour');
+ const valid=relationshipReadingBalance(frame([aSupport,aCheck,bCheck]));
+ assert.equal(valid.exactPairAlignment.totals['b-only'],3600000);
+ assert.equal(valid.exactPairAlignment.totals['both-same-pair'],0);
+ const conflicting={...row('six-break','a','hour'),left:'Hae',right:'In'};
+ assert.equal(relationshipReadingBalance(frame([aSupport,conflicting])).status,'unavailable');
+});

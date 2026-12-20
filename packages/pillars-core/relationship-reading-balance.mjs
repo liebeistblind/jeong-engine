@@ -4,6 +4,8 @@ export const RELATIONSHIP_READING_BALANCE_PROFILE='jeong-reciprocal-reading-bala
 const people=['a','b'],lanes=['coordination','adjustment'];
 const buckets=['same-pair','same-person-different-pairs','across-people','coordination-only','adjustment-only','neither','unresolved'];
 const empty=()=>Object.fromEntries(buckets.map(key=>[key,0]));
+const reciprocalPairBuckets=['both-same-pair','both-different-pairs','a-only','b-only','neither','unresolved'];
+const emptyReciprocal=()=>Object.fromEntries(reciprocalPairBuckets.map(key=>[key,0]));
 const originKey=({axis,aPosition,bPosition})=>[axis,aPosition,bPosition].join('/');
 const stateFor=(support,adjustment,samePair,samePerson,unknown)=>
  support&&adjustment?samePair?'same-pair':samePerson?'same-person-different-pairs':'across-people':
@@ -16,11 +18,15 @@ export function relationshipReadingBalance(frame){
  const base={profile:RELATIONSHIP_READING_BALANCE_PROFILE,lens:frame.lens,scales:frame.scales};
  const start=frame.startUtc,end=frame.endUtc,ms=frame.checkedMs;
  if(!Number.isSafeInteger(ms)||ms<=0||Date.parse(end)-Date.parse(start)!==ms)return {...base,status:'unavailable'};
- const knownRows=new Map(),unconfirmed=frame.blocks.some(x=>x.unconfirmed>0);
+ const knownRows=new Map(),knownCoordinates=new Map(),unconfirmed=frame.blocks.some(x=>x.unconfirmed>0);
  for(const block of frame.blocks)for(const row of block.rows){
   const lane=timingCueLane(row.rule.id);
   if(!lanes.includes(lane))continue;
-  const key=originKey(row)+'/'+row.rule.id;
+  const coordinate=originKey(row);
+  const signs=JSON.stringify([row.left,row.right]);
+  if(knownCoordinates.has(coordinate)&&knownCoordinates.get(coordinate)!==signs)return {...base,status:'unavailable'};
+  knownCoordinates.set(coordinate,signs);
+  const key=coordinate+'/'+row.rule.id;
   const previous=knownRows.get(key);
   if(previous&&JSON.stringify(previous.events)!==JSON.stringify(row.events))return {...base,status:'unavailable'};
   if(!previous)knownRows.set(key,{...row,lane});
@@ -32,6 +38,7 @@ export function relationshipReadingBalance(frame){
   ['startUtc','endExclusiveUtc','elapsedMs'].every(field=>x[field]===frameRows[i][field]));
  if(!frameRows.length||rows.some(row=>!aligned(row.events)))return {...base,status:'unavailable'};
  const totals=empty(),perPerson=Object.fromEntries(people.map(side=>[side,empty()]));
+ const pairedTotals=emptyReciprocal();
  let cursor=start,elapsedMs=0;
  const intervals=[];
  for(const [i,item] of frameRows.entries()){
@@ -47,10 +54,24 @@ export function relationshipReadingBalance(frame){
    const {axis,aPosition,bPosition,left,right,rule}=row;
    witnesses[side][row.lane].push({axis,aPosition,bPosition,left,right,rule,periods});
   }
-  const samePair=side=>{
+  const pairsBySide=Object.fromEntries(people.map(side=>{
    const checks=new Set(witnesses[side].adjustment.map(originKey));
-   return witnesses[side].coordination.some(item=>checks.has(originKey(item)));
-  };
+   const pairs=new Map();
+   for(const {axis,aPosition,bPosition,left,right} of witnesses[side].coordination){
+    const row={axis,aPosition,bPosition,left,right};
+    const key=originKey(row);
+    if(checks.has(key))pairs.set(key,row);
+   }
+   return [side,pairs];
+  }));
+  const samePair=side=>pairsBySide[side].size>0;
+  const sharedPairs=[...pairsBySide.a.entries()].filter(([key])=>pairsBySide.b.has(key)).map(([,row])=>row);
+  const alignmentState=sharedPairs.length?'both-same-pair':
+   unconfirmed?'unresolved':samePair('a')&&samePair('b')?'both-different-pairs':
+   samePair('a')?'a-only':samePair('b')?'b-only':'neither';
+  pairedTotals[alignmentState]+=duration;
+  const pairAlignment={state:alignmentState,sharedPairs,
+   aPairs:[...pairsBySide.a.values()],bPairs:[...pairsBySide.b.values()]};
   const states=Object.fromEntries(people.map(side=>{
    const a=witnesses[side].coordination.length>0,b=witnesses[side].adjustment.length>0;
    const state=stateFor(a,b,samePair(side),true,unconfirmed);
@@ -64,9 +85,9 @@ export function relationshipReadingBalance(frame){
   const last=intervals.at(-1);
   if(last?.endExclusiveUtc===startUtc&&last.state===state&&JSON.stringify(last.witnesses)===JSON.stringify(witnesses)){
    last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=duration;
-  }else intervals.push({startUtc,endExclusiveUtc,elapsedMs:duration,state,states,witnesses});
+  }else intervals.push({startUtc,endExclusiveUtc,elapsedMs:duration,state,states,witnesses,pairAlignment});
  }
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
  return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,
-  someNatalRoutesUnconfirmed:unconfirmed};
+  exactPairAlignment:{totals:pairedTotals},someNatalRoutesUnconfirmed:unconfirmed};
 }

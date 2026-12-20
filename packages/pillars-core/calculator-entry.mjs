@@ -9056,6 +9056,24 @@ const relationshipBalanceCopy={
   anchor:'同じ位置で両方を確認した時間：',trace:'時間帯ごとに二人の根拠を見る',through:'から次の時刻の直前まで：',unknown:'命式には未確定の位置もあります。'},
 };
 
+const reciprocalPairCopy={
+ en:{heading:'Do both people share the same pair of positions?',
+  note:'Only the checked periods are shown. When both people have cues at different pairs of positions, their time is not counted as one shared pair.',
+  states:{'both-same-pair':'Both people, at the same pair of positions','both-different-pairs':'Both people, at different pairs of positions',
+   'a-only':'A only, at one or more pairs of positions','b-only':'B only, at one or more pairs of positions',
+   neither:'Neither at a single pair of positions',unresolved:'Shared pair could not be verified'}},
+ ko:{heading:'두 사람에게 같은 자리 조합이 나타나는 때',
+  note:'확인한 운만 비교합니다. 두 사람에게 모두 근거가 있어도, 서로 다른 자리에서 나온 근거는 같은 관계로 묶지 않습니다.',
+  states:{'both-same-pair':'같은 자리 조합에서 두 사람 모두 확인','both-different-pairs':'두 사람에게 다른 자리 조합이 각각 확인',
+   'a-only':'A에게만 한 자리 조합에서 두 근거 확인','b-only':'B에게만 한 자리 조합에서 두 근거 확인',
+   neither:'두 사람 모두 같은 자리에서 함께 확인된 근거 없음',unresolved:'같은 자리인지 확인하지 못함'}},
+ ja:{heading:'二人の根拠が同じ命式位置に重なるとき',
+  note:'確認できた運だけを比べます。二人に根拠があっても、異なる組み合わせの位置から出たものは一つの関係にまとめません。',
+  states:{'both-same-pair':'二人とも同じ組み合わせの位置で確認','both-different-pairs':'二人に異なる組み合わせの位置で確認',
+   'a-only':'Aの一つ以上の組み合わせの位置だけで確認','b-only':'Bの一つ以上の組み合わせの位置だけで確認',
+   neither:'どちらも一組の位置には両方の根拠なし',unresolved:'同じ組み合わせの位置か未確認'}},
+};
+
 function showRelationshipReadingBalance(view,zone){
  if(view?.status!=='checked-evidence')return null;
  const block=node('section',null,'hidden-card');block.dataset.relationshipReadingBalance='';
@@ -9072,6 +9090,21 @@ function showRelationshipReadingBalance(view,zone){
   item.dataset.relationshipBalanceState=state;item.dataset.elapsedMs=String(ms);totals.append(item);
  }
  block.append(totals);
+ const pairTotals=view.exactPairAlignment?.totals;
+ const showPairAlignment=pairTotals&&((pairTotals['both-same-pair']??0)+(pairTotals['both-different-pairs']??0)>0||
+  view.intervals.some(span=>span.pairAlignment?.aPairs.length&&span.pairAlignment.bPairs.length));
+ if(showPairAlignment){
+  const shared=node('section');shared.dataset.relationshipExactPairAlignment='';
+  const native=(tag,fn,cls)=>dateWindowText(tag,l=>fn(reciprocalPairCopy[l],l),cls);
+  shared.append(native('h5',c=>c.heading),native('p',c=>c.note,'marker-lens'));
+  const rows=node('ul');
+  for(const [state,ms] of Object.entries(pairTotals)){
+   if(!ms)continue;
+   const line=native('li',(c,l)=>c.states[state]+(l==='ja'?'：':': ')+duration(ms,l));
+   line.dataset.relationshipPairAlignmentState=state;line.dataset.elapsedMs=String(ms);rows.append(line);
+  }
+  shared.append(rows);block.append(shared);
+ }
  for(const side of ['a','b']){
   const ms=view.perPerson[side]['same-pair'];
   if(!ms)continue;
@@ -9084,6 +9117,29 @@ function showRelationshipReadingBalance(view,zone){
  for(const span of view.intervals){
   const row=node('li');row.dataset.relationshipBalanceInterval=span.state;
   row.append(timingSolarBoundaryTime(span.startUtc,zone),text('span',c=>c.through),timingSolarBoundaryTime(span.endExclusiveUtc,zone),text('span',c=>' · '+c.labels[span.state]));
+  if(showPairAlignment){
+   const actual=span.pairAlignment;
+   const lead=dateWindowText('p',l=>reciprocalPairCopy[l].states[actual.state],'marker-lens');
+   lead.dataset.relationshipPairAlignmentSpan=actual.state;row.append(lead);
+   if(actual.sharedPairs.length){
+    const names=node('ul');
+    for(const pair of actual.sharedPairs){
+     const item=dateWindowText('li',l=>{
+      const positions={
+       en:{year:'Year',month:'Month',day:'Day',hour:'Hour'},
+       ko:{year:'연',month:'월',day:'일',hour:'시'},
+       ja:{year:'年',month:'月',day:'日',hour:'時'},
+      }[l];
+      const axis=pair.axis==='branch'?{en:' Branch',ko:'지',ja:'支'}[l]:{en:' Stem',ko:'간',ja:'干'}[l];
+      const name=position=>l==='ko'&&position==='hour'&&pair.axis==='stem'?'시주 천간':positions[position]+axis;
+      const left=branchOverlapGlyph(pair.left,l,pair.axis==='branch'),right=branchOverlapGlyph(pair.right,l,pair.axis==='branch');
+      return 'A '+name(pair.aPosition)+' '+left+' × B '+name(pair.bPosition)+' '+right;
+     });
+     item.dataset.relationshipSharedPair=[pair.axis,pair.aPosition,pair.bPosition].join(':');names.append(item);
+    }
+    row.append(names);
+   }
+  }
   const evidence=node('ul');
   for(const side of ['a','b'])for(const [lane,rows] of Object.entries(span.witnesses[side]))for(const proof of rows){
    const line=node('li');
