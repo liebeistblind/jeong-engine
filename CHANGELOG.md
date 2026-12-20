@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.358.0
+
+- In relationship readings, distinguish cooperation and adjustment at the same natal pair from evidence at different positions or on different sides. Track each person on verified intervals without treating overlap as a compatibility grade.
+
 ## 0.357.0
 
 - When birth time is unavailable, compare work-role changes across the same feasible birth chart at both observations. Show what agrees across cases, what depends on the case, and which evidence is unavailable. Scenario counts are not probabilities.

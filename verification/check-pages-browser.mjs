@@ -2281,6 +2281,48 @@ try{
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');
+   await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-05-10');
+   await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   const cue=first.locator('[data-relationship-cue="branch:hour:day:six-harmony"]');
+   await first.locator('[name=cue]').selectOption(await cue.getAttribute('value'));
+   await first.locator('[name=date]').fill('2025-04-07');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2025-04-09');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const view=later.locator('[data-relationship-reading-balance]');
+   assert.equal(await view.locator('[data-relationship-balance-state=same-pair]').getAttribute('data-elapsed-ms'),'172800000');
+   assert.equal(await view.locator('[data-relationship-balance-person=a]').getAttribute('data-elapsed-ms'),'43200000');
+   assert.equal(await view.locator('[data-relationship-balance-person=b]').getAttribute('data-elapsed-ms'),'172800000');
+   const trace=view.locator('details');await trace.locator('summary').click();
+   assert.equal(await trace.locator('[data-relationship-balance-interval=same-pair]').count(),2);
+   const firstSpan=trace.locator('[data-relationship-balance-interval]').first();
+   assert.equal(await firstSpan.locator('[data-relationship-balance-witness=a]').count(),0);
+   assert.ok(await firstSpan.locator('[data-relationship-balance-witness=b] a[href$="#six-break"]').count());
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await view.locator('h4').innerText(),{en:/working together and adjustment/u,ko:/협력과 조율/u,ja:/協力とすり合わせ/u}[next]);
+   assert.ok(await view.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship reading balances exact cooperation and adjustment by person and time across three languages.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/relationship.html?example=relationship-staggered-decade-short');await settled(p,lang);
    await p.locator('#relationship-form button[type=submit]').click();

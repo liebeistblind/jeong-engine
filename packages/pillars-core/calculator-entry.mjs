@@ -8766,6 +8766,8 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    if(independent)pending.append(independent);
    const staggered=showRelationshipOneDecadeSolar(view.staggeredDecadeDailyEvidence??view.staggeredDecadeSolarEvidence,view.before.zone);
    if(staggered)pending.append(staggered);
+   const balance=showRelationshipReadingBalance(view.questionReadingBalance,view.before.zone);
+   if(balance)pending.append(balance);
    const contextual=showRelationshipQuestionProgression(view.questionProgression,view.solarIntervals?.context,view.before.zone,view.questionShortElapsed,view.questionShortJointElapsed,view.questionShortOneDecadeElapsed,view.questionShortStaggeredDecades);
    if(contextual)pending.append(contextual);
    for(const [level,layer] of Object.entries(view.layers)){
@@ -8805,6 +8807,64 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
   }catch(error){statusWith(node('span',error.message));}
  });
  return details;
+}
+
+const relationshipBalanceCopy={
+ en:{heading:'When working together and adjustment both appear',
+  note:'A shared interval is counted once, even when several rules match. The chart positions and timing periods show why the evidence belongs together or stays separate.',
+  labels:{'same-pair':'Same pair of chart positions, same person','same-person-different-pairs':'Same person, different chart positions','across-people':'The two cues are on different sides','coordination-only':'Only cooperation cues in the checked evidence','adjustment-only':'Only adjustment cues in the checked evidence',neither:'Neither cue in the checked evidence',unresolved:'Not enough evidence to distinguish the two'},
+  anchor:'Confirmed at the same pair of positions:',trace:'See the timing and the two sides',through:' until before ',unknown:'Some natal positions remain unconfirmed.'},
+ ko:{heading:'협력과 조율의 근거가 함께 보이는 때',
+  note:'같은 시간에 여러 규칙이 성립해도 한 번만 셉니다. 같은 자리의 근거인지, 서로 다른 사람이나 자리에서 나온 근거인지 나누어 봅니다.',
+  labels:{'same-pair':'같은 사람의 같은 명식 자리에서 둘 다 확인','same-person-different-pairs':'같은 사람의 서로 다른 자리에서 확인','across-people':'두 근거가 서로 다른 사람 쪽에서 확인됨','coordination-only':'확인한 범위에서는 협력 근거만 있음','adjustment-only':'확인한 범위에서는 조율 근거만 있음',neither:'확인한 범위에서는 두 근거 모두 없음',unresolved:'두 근거를 구분할 정보가 부족함'},
+  anchor:'같은 자리에서 두 근거가 확인된 시간:',trace:'시간대별로 두 사람의 근거 보기',through:'부터 다음 시각 직전까지: ',unknown:'원국에서 아직 확정하지 못한 자리도 있습니다.'},
+ ja:{heading:'協力とすり合わせの根拠が重なるとき',
+  note:'同じ時間帯に複数の規則が当てはまっても、一度だけ数えます。同じ位置の根拠か、別の人や位置から出た根拠かを分けて見ます。',
+  labels:{'same-pair':'同じ人の同じ命式位置で両方を確認','same-person-different-pairs':'同じ人の異なる位置で確認','across-people':'二人それぞれに別の根拠がある','coordination-only':'確認した範囲では協力の根拠のみ','adjustment-only':'確認した範囲ではすり合わせの根拠のみ',neither:'確認した範囲ではどちらも該当なし',unresolved:'二つの根拠を区別する情報が不足'},
+  anchor:'同じ位置で両方を確認した時間：',trace:'時間帯ごとに二人の根拠を見る',through:'から次の時刻の直前まで：',unknown:'命式には未確定の位置もあります。'},
+};
+
+function showRelationshipReadingBalance(view,zone){
+ if(view?.status!=='checked-evidence')return null;
+ const block=node('section',null,'hidden-card');block.dataset.relationshipReadingBalance='';
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(relationshipBalanceCopy[l],l),cls);
+ const duration=(ms,l)=>{
+  const value=relationshipScaleDuration(ms,l);
+  return l==='ja'?value.replace(/(\d)\s+(?=[日時間分秒])/gu,'$1'):value;
+ };
+ block.append(text('h4',c=>c.heading),text('p',c=>c.note,'marker-lens'));
+ const totals=node('ul');
+ for(const [state,ms] of Object.entries(view.totals)){
+  if(!ms)continue;
+  const item=text('li',(c,l)=>c.labels[state]+(l==='ja'?'：':': ')+duration(ms,l));
+  item.dataset.relationshipBalanceState=state;item.dataset.elapsedMs=String(ms);totals.append(item);
+ }
+ block.append(totals);
+ for(const side of ['a','b']){
+  const ms=view.perPerson[side]['same-pair'];
+  if(!ms)continue;
+  const line=text('p',(c,l)=>side.toUpperCase()+' · '+c.anchor+' '+duration(ms,l),'marker-lens');
+  line.dataset.relationshipBalancePerson=side;line.dataset.elapsedMs=String(ms);block.append(line);
+ }
+ if(view.someNatalRoutesUnconfirmed)block.append(text('p',c=>c.unknown,'marker-lens'));
+ const detail=node('details',null,'tg-trace');detail.append(text('summary',c=>c.trace));
+ const list=node('ul');
+ for(const span of view.intervals){
+  const row=node('li');row.dataset.relationshipBalanceInterval=span.state;
+  row.append(timingSolarBoundaryTime(span.startUtc,zone),text('span',c=>c.through),timingSolarBoundaryTime(span.endExclusiveUtc,zone),text('span',c=>' · '+c.labels[span.state]));
+  const evidence=node('ul');
+  for(const side of ['a','b'])for(const [lane,rows] of Object.entries(span.witnesses[side]))for(const proof of rows){
+   const line=node('li');
+   line.dataset.relationshipBalanceWitness=side;line.dataset.lane=lane;
+   const link=text('a',(_,l)=>relationshipOverviewRule(proof.rule,l),'theory-link');link.href='natal-interactions.html#'+proof.rule.id;
+   const location=text('span',(_,l)=>side.toUpperCase()+' · A '+chartPositionName(proof.aPosition,l)+' / B '+chartPositionName(proof.bPosition,l)+' · ');
+   line.append(location,link,text('span',(_,l)=>' · '+proof.periods.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', ')));
+   evidence.append(line);
+  }
+  if(evidence.childElementCount)row.append(evidence);list.append(row);
+ }
+ detail.append(list);block.append(detail);
+ return block;
 }
 
 function showRelationshipObservationSummary(coverage,axis){

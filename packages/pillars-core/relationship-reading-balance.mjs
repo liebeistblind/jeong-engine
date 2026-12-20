@@ -1,0 +1,72 @@
+import {timingCueLane} from './timing-outlook.mjs';
+
+export const RELATIONSHIP_READING_BALANCE_PROFILE='jeong-reciprocal-reading-balance@1';
+const people=['a','b'],lanes=['coordination','adjustment'];
+const buckets=['same-pair','same-person-different-pairs','across-people','coordination-only','adjustment-only','neither','unresolved'];
+const empty=()=>Object.fromEntries(buckets.map(key=>[key,0]));
+const originKey=({axis,aPosition,bPosition})=>[axis,aPosition,bPosition].join('/');
+const stateFor=(support,adjustment,samePair,samePerson,unknown)=>
+ support&&adjustment?samePair?'same-pair':samePerson?'same-person-different-pairs':'across-people':
+ unknown?'unresolved':support?'coordination-only':adjustment?'adjustment-only':'neither';
+
+/** Join aligned exact-repeat traces for a stated relationship lens.
+ * A checked simultaneous pair never becomes a unit of compatibility. */
+export function relationshipReadingBalance(frame){
+ if(!frame)return null;
+ const base={profile:RELATIONSHIP_READING_BALANCE_PROFILE,lens:frame.lens,scales:frame.scales};
+ const start=frame.startUtc,end=frame.endUtc,ms=frame.checkedMs;
+ if(!Number.isSafeInteger(ms)||ms<=0||Date.parse(end)-Date.parse(start)!==ms)return {...base,status:'unavailable'};
+ const knownRows=new Map(),unconfirmed=frame.blocks.some(x=>x.unconfirmed>0);
+ for(const block of frame.blocks)for(const row of block.rows){
+  const lane=timingCueLane(row.rule.id);
+  if(!lanes.includes(lane))continue;
+  const key=originKey(row)+'/'+row.rule.id;
+  const previous=knownRows.get(key);
+  if(previous&&JSON.stringify(previous.events)!==JSON.stringify(row.events))return {...base,status:'unavailable'};
+  if(!previous)knownRows.set(key,{...row,lane});
+ }
+ const rows=[...knownRows.values()];
+ const fallback={startUtc:start,endExclusiveUtc:end,elapsedMs:ms};
+ const frameRows=rows[0]?.events??[fallback];
+ const aligned=(events)=>events.length===frameRows.length&&events.every((x,i)=>
+  ['startUtc','endExclusiveUtc','elapsedMs'].every(field=>x[field]===frameRows[i][field]));
+ if(!frameRows.length||rows.some(row=>!aligned(row.events)))return {...base,status:'unavailable'};
+ const totals=empty(),perPerson=Object.fromEntries(people.map(side=>[side,empty()]));
+ let cursor=start,elapsedMs=0;
+ const intervals=[];
+ for(const [i,item] of frameRows.entries()){
+  const {startUtc,endExclusiveUtc,elapsedMs:duration}=item;
+  if(startUtc!==cursor||Date.parse(endExclusiveUtc)-Date.parse(startUtc)!==duration||!(duration>0))
+   return {...base,status:'unavailable'};
+  cursor=endExclusiveUtc;elapsedMs+=duration;
+  const witnesses=Object.fromEntries(people.map(side=>[side,Object.fromEntries(lanes.map(lane=>[lane,[]]))]));
+  for(const row of rows)for(const side of people){
+   const periods=row.events[i].origins?.[side];
+   if(!Array.isArray(periods)||periods.some(level=>!frame.scales.includes(level)))return {...base,status:'unavailable'};
+   if(!periods.length)continue;
+   const {axis,aPosition,bPosition,left,right,rule}=row;
+   witnesses[side][row.lane].push({axis,aPosition,bPosition,left,right,rule,periods});
+  }
+  const samePair=side=>{
+   const checks=new Set(witnesses[side].adjustment.map(originKey));
+   return witnesses[side].coordination.some(item=>checks.has(originKey(item)));
+  };
+  const states=Object.fromEntries(people.map(side=>{
+   const a=witnesses[side].coordination.length>0,b=witnesses[side].adjustment.length>0;
+   const state=stateFor(a,b,samePair(side),true,unconfirmed);
+   perPerson[side][state]+=duration;
+   return [side,state];
+  }));
+  const supports=new Set(people.filter(side=>witnesses[side].coordination.length));
+  const adjustments=new Set(people.filter(side=>witnesses[side].adjustment.length));
+  const state=stateFor(supports.size>0,adjustments.size>0,people.some(samePair),people.some(side=>supports.has(side)&&adjustments.has(side)),unconfirmed);
+  totals[state]+=duration;
+  const last=intervals.at(-1);
+  if(last?.endExclusiveUtc===startUtc&&last.state===state&&JSON.stringify(last.witnesses)===JSON.stringify(witnesses)){
+   last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=duration;
+  }else intervals.push({startUtc,endExclusiveUtc,elapsedMs:duration,state,states,witnesses});
+ }
+ if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
+ return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,
+  someNatalRoutesUnconfirmed:unconfirmed};
+}
