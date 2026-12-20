@@ -34,5 +34,39 @@ export function recurringRootGroupRoutes(roster,roots,checkedPillars){
   }));
   groups.push({rule:{id,label,signs},anchors,natalMembers,routes,dailySupply});
  }
- return {natalComplete,uncheckedLevels,groups};
+ return {natalComplete,uncheckedLevels,groups,pairings:pairRecurringRootPatterns(groups)};
+}
+
+const coord=({position,branch})=>position+'/'+branch;
+const periodKey=({level,sign})=>level+'/'+sign;
+
+/** A complete grouping and a complete punishment may coexist without sharing
+ * a natal position. Reused calendar signs are evidence for both, not two votes. */
+export function pairRecurringRootPatterns(groups){
+ const pairings=[];
+ for(const grouping of groups.filter(x=>x.rule.id==='three-harmony'||x.rule.id==='seasonal-meeting')){
+  for(const tension of groups.filter(x=>x.rule.id==='punishment-trio')){
+   const sharedRoots=grouping.anchors.filter(a=>tension.anchors.some(b=>coord(a)===coord(b)));
+   const sourceOptions=new Map();
+   let routeCount=0, sharedCount=0;
+   for(const a of grouping.routes)for(const b of tension.routes){
+    if(!a.length||!b.length)continue;
+    routeCount++;
+    const inB=new Set(b.map(periodKey));
+    const shared=a.filter(x=>inB.has(periodKey(x)));
+    if(!shared.length)continue;
+    sharedCount++;
+    for(const source of shared)sourceOptions.set(periodKey(source),source);
+   }
+   if(!routeCount)continue;
+   pairings.push({
+    grouping:grouping.rule,tension:tension.rule,
+    groupingRoots:grouping.anchors,tensionRoots:tension.anchors,sharedRoots,
+    jointBasis:sharedCount===routeCount?'shared-source-in-every-route':
+     sharedCount?'shared-source-in-some-routes':'distinct-checked-sources',
+    sharedSources:[...sourceOptions.values()],
+   });
+  }
+ }
+ return pairings;
 }

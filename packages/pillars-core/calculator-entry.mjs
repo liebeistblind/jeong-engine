@@ -3906,6 +3906,47 @@ function renderRecurringRootContacts(roots){
  return card;
 }
 
+function recurringRootGroupRule(rule){
+ const link=dateWindowText('a',l=>l==='en'?rule.label:chartRelationNames[rule.id][l==='ko'?0:1],'theory-link');
+ link.href='natal-interactions.html#'+rule.id;return link;
+}
+function renderPairedRootGroupEvidence(frame){
+ if(!frame?.pairings?.length)return null;
+ const copy={
+  en:{title:'When grouping and punishment coexist',same:'Confirmed root in common',different:'Different confirmed natal roots',
+   basis:{'shared-source-in-every-route':'Both patterns draw on the same period in every verified combination.',
+    'shared-source-in-some-routes':'The two patterns can draw on the same period, but they do not have to.',
+    'distinct-checked-sources':'Each pattern draws on a different set of verified periods.'}},
+  ko:{title:'삼합·방합과 삼형이 함께 성립할 때',same:'공통으로 확인된 통근 자리',different:'확인된 통근 자리가 서로 다릅니다',
+   basis:{'shared-source-in-every-route':'확인한 경로에서는 두 관계가 같은 운의 지지를 함께 씁니다.',
+    'shared-source-in-some-routes':'같은 운의 지지를 함께 쓰는 경로와 따로 쓰는 경로가 모두 있습니다.',
+    'distinct-checked-sources':'확인한 경로에서 두 관계를 이루는 운의 지지가 서로 다릅니다.'}},
+  ja:{title:'三合・方合と三刑が同時に成立するとき',same:'共通して確認できた通根の位置',different:'確認できた通根の位置はそれぞれ異なります',
+   basis:{'shared-source-in-every-route':'確認できたどの経路の組み合わせでも、同じ運の地支を使います。',
+    'shared-source-in-some-routes':'同じ運の地支を使う組み合わせも、使わない組み合わせもあります。',
+    'distinct-checked-sources':'確認できた経路では、二つの関係を成り立たせる運の地支が異なります。'}},
+ };
+ const t=(tag,fn)=>dateWindowText(tag,l=>fn(copy[l],l));
+ const panel=node('div',null,'marker-lens');panel.dataset.pairedRecurringRootGroups='';
+ panel.append(t('p',c=>c.title));
+ const rows=node('ul');
+ for(const pair of frame.pairings){
+  const line=node('li');line.dataset.groupCoexistence=pair.grouping.id+'/'+pair.tension.id;
+  line.dataset.groupCoexistenceBasis=pair.jointBasis;
+  line.dataset.sharedGroupRoots=pair.sharedRoots.map(x=>x.position).join(' ');
+  line.append(recurringRootGroupRule(pair.grouping),' · ',recurringRootGroupRule(pair.tension),
+   t('p',(c,l)=>pair.sharedRoots.length?c.same+': '+pair.sharedRoots.map(x=>resultPosition(x.position,l)+' '+resultSign(x.branch,'branch',l)).join(' · '):c.different),
+   t('p',c=>c.basis[pair.jointBasis]));
+  if(pair.sharedSources.length){
+   const sources=t('p',(_,l)=>pair.sharedSources.map(x=>nativeTimingLevel[l][x.level]+' '+resultSign(x.sign,'branch',l)).join(' · '));
+   sources.dataset.sharedGroupSources=pair.sharedSources.map(x=>x.level+':'+x.sign).join(' ');
+   line.append(sources);
+  }
+  rows.append(line);
+ }
+ panel.append(rows);return panel;
+}
+
 function renderRecurringRootGroupRoutes(frame){
  if(!frame?.groups.length)return null;
  const copy={
@@ -3925,9 +3966,7 @@ function renderRecurringRootGroupRoutes(frame){
   row.dataset.recurringRootGroup=entry.rule.id;
   row.dataset.dailySupply=entry.dailySupply;
   row.dataset.rootPositions=entry.anchors.map(a=>a.position).join(' ');
-  const link=dateWindowText('a',l=>l==='en'?entry.rule.label:chartRelationNames[entry.rule.id][l==='ko'?0:1],'theory-link');
-  link.href='natal-interactions.html#'+entry.rule.id;
-  row.append(link,t('span',(_,l)=>' · '+entry.rule.signs.map(sign=>resultSign(sign,'branch',l)).join('·')));
+  row.append(recurringRootGroupRule(entry.rule),t('span',(_,l)=>' · '+entry.rule.signs.map(sign=>resultSign(sign,'branch',l)).join('·')));
   const members=t('p',(c,l)=>c.natal+(l==='ja'?'：':': ')+entry.natalMembers.map(x=>
    resultPosition(x.position,l)+' '+resultSign(x.branch,'branch',l)+(x.exactRoot?' ('+c.root+')':'')).join(l==='ja'?'、':', '));
   members.dataset.groupNatalMembers=entry.natalMembers.map(x=>x.position+':'+x.branch).join(' ');
@@ -3981,6 +4020,7 @@ function renderReadingRoleRecurrence(value,zone){
     const line=node('li');line.dataset.roleRecurrenceExact=item.roleId;
     line.append(relationshipObservationRoleLink(item.roleId),t('span',(c,l)=>' · '+scales(item.background,l)+' / '+scales(item.daily,l)));
     if(item.roots.length)line.append(t('span',c=>' · '+c.root));
+    const paired=renderPairedRootGroupEvidence(item.rootGroups);if(paired)line.append(paired);
     const contacts=renderRecurringRootContacts(item.rootContacts??[]);if(contacts)line.append(contacts);
     const routes=renderRecurringRootGroupRoutes(item.rootGroups);if(routes)line.append(routes);
     traces.append(line);
