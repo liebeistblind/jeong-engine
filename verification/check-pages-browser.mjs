@@ -2354,7 +2354,7 @@ try{
    const aligned=view.locator('[data-relationship-exact-pair-alignment]');
    assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-same-pair]').getAttribute('data-elapsed-ms'),'43200000');
    assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=b-only]').getAttribute('data-elapsed-ms'),'129600000');
-   const trace=view.locator('details');await trace.locator('summary').click();
+   const trace=view.locator('[data-relationship-balance-trace]');await trace.locator(':scope > summary').click();
    assert.equal(await trace.locator('[data-relationship-balance-interval=same-pair]').count(),2);
    const firstSpan=trace.locator('[data-relationship-balance-interval]').first();
    assert.equal(await firstSpan.locator('[data-relationship-balance-witness=a]').count(),0);

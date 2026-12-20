@@ -1,3 +1,4 @@
+import {sharedRelationshipPairSources} from './relationship-pair-source-evidence.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 
 export const RELATIONSHIP_READING_BALANCE_PROFILE='jeong-reciprocal-reading-balance@1';
@@ -39,6 +40,8 @@ export function relationshipReadingBalance(frame){
  if(!frameRows.length||rows.some(row=>!aligned(row.events)))return {...base,status:'unavailable'};
  const totals=empty(),perPerson=Object.fromEntries(people.map(side=>[side,empty()]));
  const pairedTotals=emptyReciprocal();
+ const sourceElapsed={sharedCalendar:0,bothPersonalDecades:0,differentCalendarOrigins:0,unconfirmed:0};
+ const decadeDependencyElapsed=frame.scales.includes('daeun')?{a:0,b:0,'a-b':0,neither:0}:null;
  let cursor=start,elapsedMs=0;
  const intervals=[];
  for(const [i,item] of frameRows.entries()){
@@ -70,6 +73,14 @@ export function relationshipReadingBalance(frame){
    unconfirmed?'unresolved':samePair('a')&&samePair('b')?'both-different-pairs':
    samePair('a')?'a-only':samePair('b')?'b-only':'neither';
   pairedTotals[alignmentState]+=duration;
+  const sourceTrace=sharedRelationshipPairSources(sharedPairs,witnesses,frame.scales);
+  const available=sourceTrace.details.filter(p=>p.status==='checked');
+  if(decadeDependencyElapsed)for(const dependence of new Set(available.map(p=>p.decadeDependency)))
+   if(dependence!==null)decadeDependencyElapsed[dependence]+=duration;
+  if(available.some(p=>p.sharedCalendar.length))sourceElapsed.sharedCalendar+=duration;
+  if(available.some(p=>p.bothPersonalDecades))sourceElapsed.bothPersonalDecades+=duration;
+  if(available.some(p=>p.differentCalendarOrigins))sourceElapsed.differentCalendarOrigins+=duration;
+  if(sourceTrace.details.some(p=>p.status!=='checked'))sourceElapsed.unconfirmed+=duration;
   const pairAlignment={state:alignmentState,sharedPairs,
    aPairs:[...pairsBySide.a.values()],bPairs:[...pairsBySide.b.values()]};
   const states=Object.fromEntries(people.map(side=>{
@@ -85,9 +96,10 @@ export function relationshipReadingBalance(frame){
   const last=intervals.at(-1);
   if(last?.endExclusiveUtc===startUtc&&last.state===state&&JSON.stringify(last.witnesses)===JSON.stringify(witnesses)){
    last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=duration;
-  }else intervals.push({startUtc,endExclusiveUtc,elapsedMs:duration,state,states,witnesses,pairAlignment});
+  }else intervals.push({startUtc,endExclusiveUtc,elapsedMs:duration,state,states,witnesses,pairAlignment,sourceTrace});
  }
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
  return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,
-  exactPairAlignment:{totals:pairedTotals},someNatalRoutesUnconfirmed:unconfirmed};
+  exactPairAlignment:{totals:pairedTotals},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
+   personalDecadeScope:frame.scales.includes('daeun')?'both-personal-decades-checked':'not-in-checked-frame'},someNatalRoutesUnconfirmed:unconfirmed};
 }

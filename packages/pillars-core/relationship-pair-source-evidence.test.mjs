@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {sharedRelationshipPairSources} from './relationship-pair-source-evidence.mjs';
+import {compareRelationshipTimingObservations} from './relationship-analysis.mjs';
+
+const zone='Asia/Seoul',h=3600000,cue={axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
+const birth=date=>({birthDate:date,birthTime:'10:10',zone});
+const time=date=>({date,time:'12:00',zone});
+const exactDay=span=>span.sourceTrace.details.find(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch');
+
+test('shared absolute timing and separate personal Daeun answer different questions',()=>{
+ const a=birth('1994-02-21'),b=birth('1994-05-25');
+ const options={...cue,first:time('2028-02-14'),second:time('2028-02-15')};
+ const personalized=compareRelationshipTimingObservations(a,b,{...options,daeunDirections:{a:'reverse',b:'reverse'}}).questionReadingBalance;
+ const shared=personalized.intervals.filter(x=>exactDay(x));
+ assert.equal(shared.reduce((n,x)=>n+x.elapsedMs,0),24*h);
+ for(const interval of shared){
+  const row=exactDay(interval);
+  assert.equal(row.bothPersonalDecades,true);
+  assert.deepEqual(row.sharedCalendar,[]);
+  assert.deepEqual(row.checked.a,{calendar:[],personalDecade:true});
+  assert.ok(row.checked.b.calendar.includes('wolun'));
+ }
+ assert.equal(personalized.exactPairSources.elapsed.bothPersonalDecades,24*h);
+ assert.equal(personalized.exactPairSources.personalDecadeScope,'both-personal-decades-checked');
+ const common=compareRelationshipTimingObservations(a,b,options).questionReadingBalance;
+ assert.equal(common.exactPairSources.personalDecadeScope,'not-in-checked-frame');
+ assert.ok(common.intervals.every(x=>!exactDay(x)));
+ assert.equal(common.exactPairSources.elapsed.bothPersonalDecades,0);
+});
+
+test('shared exact pair with different calendar sources counts the elapsed clock once, not once per coordinate',()=>{
+ const {questionReadingBalance:r}=compareRelationshipTimingObservations(birth('1994-02-12'),birth('1994-11-18'),
+  {...cue,first:time('2028-02-13'),second:time('2028-02-15')});
+ const rows=r.intervals.filter(exactDay);
+ assert.equal(rows.length,1);assert.equal(rows[0].sourceTrace.details.length,2);
+ for(const row of rows[0].sourceTrace.details){
+  assert.deepEqual(row.checked.a.calendar,['seun']);
+  assert.deepEqual(row.checked.b.calendar,['ilun']);
+  assert.equal(row.differentCalendarOrigins,true);
+  assert.equal(row.bothPersonalDecades,false);
+ }
+ assert.equal(r.exactPairSources.elapsed.differentCalendarOrigins,24*h);
+});
+
+const pair={axis:'branch',aPosition:'day',bPosition:'day',left:'In',right:'Hae'};
+const witness=(leads,checks)=>({coordination:[{...pair,periods:leads}],adjustment:[{...pair,periods:checks}]});
+test('contradictory same-pair per-rule assignment and impossible shared calendar sign are unconfirmed',()=>{
+ const a=witness(['wolun'],['seun']),b=witness(['ilun'],['ilun']);
+ for(const [x,y] of [[a,b],[b,a],[b,b]]){
+  const result=sharedRelationshipPairSources([pair],{a:x,b:y},['seun','wolun','ilun']);
+  assert.equal(result.details[0].status,'origins-unconfirmed');
+  assert.equal(result.details[0].sharedCalendar,undefined);
+ }
+});
+
+test('a personal decade can be necessary on one side and corroborating on the other',()=>{
+ const a=birth('1994-02-21'),b=birth('1994-05-25');
+ const options={...cue,first:time('2028-02-14'),second:time('2028-02-15')};
+ const reading=compareRelationshipTimingObservations(a,b,{...options,daeunDirections:{a:'reverse',b:'reverse'}}).questionReadingBalance;
+ assert.equal(reading.exactPairSources.decadeDependencyElapsed.a,24*h);
+ assert.equal(reading.exactPairSources.decadeDependencyElapsed['a-b'],0);
+ for(const span of reading.intervals.filter(exactDay))assert.equal(exactDay(span).decadeDependency,'a');
+ const swapped=compareRelationshipTimingObservations(b,a,{...options,daeunDirections:{a:'reverse',b:'reverse'}}).questionReadingBalance;
+ assert.equal(swapped.exactPairSources.decadeDependencyElapsed.b,24*h);
+ assert.equal(swapped.exactPairAlignment.totals['both-same-pair'],reading.exactPairAlignment.totals['both-same-pair']);
+ for(const span of swapped.intervals.filter(exactDay))assert.equal(exactDay(span).decadeDependency,'b');
+ assert.equal(compareRelationshipTimingObservations(a,b,options).questionReadingBalance.exactPairSources.decadeDependencyElapsed,null);
+});
+
+test('dependency masks differ from presence and the omitted frame is not a negative result',()=>{
+ const all=['daeun','seun','wolun','ilun'];
+ for(const [a,b,expected] of [
+  [['daeun'],['daeun','ilun'],'a'],[['daeun','seun'],['daeun'],'b'],
+  [['daeun'],['daeun'],'a-b'],[['daeun','seun'],['wolun'],'neither'],
+  [['seun'],['ilun'],'neither']
+ ]){
+  const row=sharedRelationshipPairSources([pair],{a:witness(a,a),b:witness(b,b)},all).details[0];
+  assert.equal(row.status,'checked');assert.equal(row.decadeDependency,expected);
+ }
+ const result=sharedRelationshipPairSources([pair],{a:witness(['seun'],['seun']),b:witness(['ilun'],['ilun'])},all.slice(1));
+ assert.equal(result.details[0].decadeDependency,null);
+});

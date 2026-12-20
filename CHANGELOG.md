@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.371.0
+
+- Separate shared calendar evidence, different calendar sources, and each person's Daeun when the same relationship pair recurs. Show whose personal decade is needed for the exact timed contacts and whose adds evidence already present in the calendar.
+- Keep unverified sources and excluded personal decades separate; this does not change compatibility temperature.
+
 ## 0.368.0
 
 - Compare how the annual, monthly or decade source and the daily source meet the exact same natal hidden-stem root. Show shared and different structural rules without treating an unchecked period as absent.

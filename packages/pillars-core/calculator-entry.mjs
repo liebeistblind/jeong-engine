@@ -9295,6 +9295,66 @@ function showConditionalRelationshipTiming(a,b,first,second,lens){
  return root;
 }
 
+function showSharedPairSources(view,zone){
+ const result=view.exactPairSources;
+ if(!result||!Object.values(result.elapsed).some(Boolean))return null;
+ const copy={
+  en:{title:'Which periods support the same pair?',note:'A shared annual, monthly or daily period is different from two separately calculated personal Daeun. These durations can overlap.',
+   dependency:{a:'Requires A’s Daeun',b:'Requires B’s Daeun','a-b':'Requires both Daeun',neither:'Calendar evidence suffices for both'},
+   scope:'Personal Daeun are outside this checked interval.',to:' until ',end:' (end time excluded)',
+   elapsed:{sharedCalendar:'Same calendar period',bothPersonalDecades:'Both independently calculated Daeun',differentCalendarOrigins:'Different calendar periods',unconfirmed:'Some sources could not be verified'}},
+  ko:{title:'같은 자리 조합을 어떤 운이 뒷받침하나',note:'공통으로 보는 세운·월운·일운과 두 사람에게 각각 계산한 대운을 구분합니다. 시간대는 서로 겹칠 수 있습니다.',
+   dependency:{a:'A의 대운이 있어야 성립',b:'B의 대운이 있어야 성립','a-b':'두 사람의 대운이 모두 있어야 성립',neither:'두 사람 모두 세운·월운·일운 근거만으로 성립'},
+   scope:'이 비교 구간에는 개인별 대운을 포함하지 않았습니다.',to:'부터 ',end:' 직전까지',
+   elapsed:{sharedCalendar:'같은 세운·월운·일운에서 확인',bothPersonalDecades:'두 사람 각자의 대운에서 확인',differentCalendarOrigins:'서로 다른 세운·월운·일운에서 확인',unconfirmed:'일부 근거는 확인하지 못함'}},
+  ja:{title:'同じ命式位置の組み合わせを支える運',note:'二人に共通する年運・月運・日運と、個別に計算した二人の大運とを分けて見ます。時間帯は重なることがあります。',
+   dependency:{a:'Aの大運が必要',b:'Bの大運が必要','a-b':'二人の大運が必要',neither:'二人とも年運・月運・日運の根拠だけで成立'},
+   scope:'この比較区間には個別の大運を含めていません。',to:'から',end:'の直前まで',
+   elapsed:{sharedCalendar:'同じ年運・月運・日運で確認',bothPersonalDecades:'二人それぞれの大運で確認',differentCalendarOrigins:'異なる年運・月運・日運で確認',unconfirmed:'根拠の一部は未確認'}},
+ };
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy[l],l),cls);
+ const detail=node('details',null,'tg-trace');detail.dataset.sharedPairSources='';
+ detail.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ if(result.personalDecadeScope!=='both-personal-decades-checked')detail.append(t('p',c=>c.scope,'marker-lens'));
+ const totals=node('ul');
+ for(const [key,ms] of Object.entries(result.elapsed)){
+  if(!ms)continue;
+  const line=t('li',(c,l)=>c.elapsed[key]+(l==='ja'?'：':': ')+relationshipScaleDuration(ms,l));
+  line.dataset.sharedPairSourceTotal=key;line.dataset.elapsedMs=String(ms);totals.append(line);
+ }
+ detail.append(totals);
+ const intervals=node('ul');
+ for(const interval of view.intervals){
+  if(!interval.sourceTrace?.details.length)continue;
+  const row=node('li'),time=node('p');
+  time.append(timingSolarBoundaryTime(interval.startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(interval.endExclusiveUtc,zone),t('span',c=>c.end));
+  row.append(time);
+  for(const pair of interval.sourceTrace.details){
+   const line=node('p',null,'marker-lens');
+   line.append(t('span',(c,l)=>{
+    const name=conditionalPairPositionText(pair,l);
+    const origins=side=>[...(side.personalDecade?['daeun']:[]),...side.calendar].map(k=>nativeTimingLevel[l][k]).join(l==='ja'?'、':', ');
+    return name+' · '+(pair.status==='checked'?'A '+origins(pair.checked.a)+' / B '+origins(pair.checked.b):c.elapsed.unconfirmed);
+   }));
+   line.dataset.sharedPairTimingSources=[pair.axis,pair.aPosition,pair.bPosition].join(':');
+   line.dataset.sourceStatus=pair.status;
+   if(pair.status==='checked'){
+    line.dataset.aCalendar=pair.checked.a.calendar.join(' ');
+    line.dataset.bCalendar=pair.checked.b.calendar.join(' ');
+    line.dataset.bothPersonalDecades=String(pair.bothPersonalDecades);
+   }
+   if(pair.status==='checked'&&pair.decadeDependency!==null){
+    const reliance=t('span',c=>' · '+c.dependency[pair.decadeDependency]);
+    reliance.dataset.sharedPairDecadeDependency=pair.decadeDependency;
+    line.append(reliance);
+   }
+   row.append(line);
+  }
+  intervals.append(row);
+ }
+ detail.append(intervals);return detail;
+}
+
 function showRelationshipReadingBalance(view,zone){
  if(view?.status!=='checked-evidence')return null;
  const block=node('section',null,'hidden-card');block.dataset.relationshipReadingBalance='';
@@ -9325,6 +9385,7 @@ function showRelationshipReadingBalance(view,zone){
    line.dataset.relationshipPairAlignmentState=state;line.dataset.elapsedMs=String(ms);rows.append(line);
   }
   shared.append(rows);block.append(shared);
+  const sources=showSharedPairSources(view,zone);if(sources)shared.append(sources);
  }
  for(const side of ['a','b']){
   const ms=view.perPerson[side]['same-pair'];
@@ -9333,7 +9394,7 @@ function showRelationshipReadingBalance(view,zone){
   line.dataset.relationshipBalancePerson=side;line.dataset.elapsedMs=String(ms);block.append(line);
  }
  if(view.someNatalRoutesUnconfirmed)block.append(text('p',c=>c.unknown,'marker-lens'));
- const detail=node('details',null,'tg-trace');detail.append(text('summary',c=>c.trace));
+ const detail=node('details',null,'tg-trace');detail.dataset.relationshipBalanceTrace='';detail.append(text('summary',c=>c.trace));
  const list=node('ul');
  for(const span of view.intervals){
   const row=node('li');row.dataset.relationshipBalanceInterval=span.state;
