@@ -943,6 +943,56 @@ try{
  }
  console.log('Timing factor comparison shows only real continuous state changes with exact bounds in all three locales.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html?example=timing-four-periods');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-date').fill('1994-03-18');
+   await birth.locator('#birth-time').fill('22:59');
+   await birth.locator('.chart-settings-open').click();
+   const birthSettings=birth.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('late-rat');
+   await birthSettings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2027-02-01');
+   await form.locator('[name=time]').fill('21:00');
+   await form.locator('.timing-settings-open').click();
+   const timingSettings=form.locator('#timing-observation-settings');
+   await timingSettings.locator('[name=direction]').selectOption('skip');
+   await timingSettings.locator('.chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2027-02-02');
+   await compare.locator('[name=comparisonTime]').fill('02:00');
+   await compare.locator('button[type=submit]').click();
+   await compare.locator('[data-life-question-progression] > select').selectOption('shared-commitments');
+   const role=compare.locator('[data-occupied-question-evidence=shared-commitments]');
+   if(!await role.evaluate(e=>e.open))await role.locator(':scope > summary').click();
+   const branch=role.locator('details[data-question-branch-overlap]').first();
+   await branch.locator(':scope > summary').click();
+   const inputs=branch.locator('.analysis-controls select');
+   await inputs.nth(0).selectOption('shared-pace');
+   await inputs.nth(1).selectOption('ilun:Hae:half-combination');
+   const together=branch.locator('[data-question-branch-overlap-total=same-horizon]');
+   assert.equal(await together.getAttribute('data-elapsed-ms'),'7200000');
+   const note=branch.locator('[data-question-branch-origin-unresolved="7200000"]');
+   assert.match(await note.innerText(),{en:/Both matched.*2 hr of that overlap.*could not confirm/u,ko:/두 조건은 함께 확인.*2시간.*모두 확인하지 못했습니다/u,ja:/両方の成立は確認.*2時間.*すべては確認できていません/u}[lang]);
+   const trace=branch.locator('details').first();await trace.locator(':scope > summary').click();
+   assert.match(await trace.locator('[data-question-branch-origin-limit=other]').innerText(),
+    {en:/Other periods were not fully checked/u,ko:/다른 운에서도.*확인하지 못했습니다/u,ja:/別の運にも.*未確認/u}[lang]);
+   await branch.locator('[data-question-branch-overlap-scope]').selectOption('year-month-day');
+   assert.equal(await together.getAttribute('data-elapsed-ms'),'7200000');
+   assert.equal(await branch.locator('[data-question-branch-origin-unresolved]').count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing overlap keeps the verified two hours while marking an unchecked period source in three languages.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

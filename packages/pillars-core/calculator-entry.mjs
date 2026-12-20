@@ -3202,6 +3202,8 @@ const branchOverlapCopy={
   trace:'Check sources and other branch matches by interval',
   statuses:['Rule and role both matched in the same period','Rule and role matched in different periods','Role matched in the rule’s period and another period','Role matched; the checked branch rule did not','Branch rule matched; the role did not','Neither matched in the checked evidence','Not enough information to check both'],
   relevant:['Checked sign','Role evidence','Other matched branch rules'],
+  originCoverage:d=>'Both matched. For '+d+' of that overlap, we could not confirm all periods that might supply the role.',
+  originLimit:{other:'Other periods were not fully checked for this role.',same:'The rule’s own period was not fully checked for this role.'},
  },
  ko:{
   title:'지지 관계와 십성의 근거가 함께 나타난 때',
@@ -3218,6 +3220,8 @@ const branchOverlapCopy={
   trace:'시간대별 근거와 함께 나타난 지지 관계 보기',
   statuses:['같은 운에서 지지 관계와 십성 확인','서로 다른 운에서 지지 관계와 십성 확인','지지 관계가 성립한 운과 다른 운에서 모두 십성 확인','십성은 확인했지만 지지 관계는 해당하지 않음','지지 관계는 확인했지만 십성은 나타나지 않음','확인한 범위에서 둘 다 해당하지 않음','정보가 부족해 두 조건을 모두 확인하지 못함'],
   relevant:['비교한 운의 지지','십성의 근거','함께 확인된 다른 지지 관계'],
+  originCoverage:d=>'두 조건은 함께 확인됐지만, 그중 '+d+' 동안에는 십성의 근거가 어느 운에 있었는지 모두 확인하지 못했습니다.',
+  originLimit:{other:'다른 운에서도 이 십성이 나타났는지는 확인하지 못했습니다.',same:'지지 관계가 나타난 운에서도 이 십성이 있었는지는 확인하지 못했습니다.'},
  },
  ja:{
   title:'地支の関係と通変星が重なる時間帯',
@@ -3234,6 +3238,8 @@ const branchOverlapCopy={
   trace:'時間帯ごとの根拠と、同時に当てはまる地支の関係を見る',
   statuses:['同じ運で地支の関係と通変星を確認','別々の運で地支の関係と通変星を確認','地支の関係が成立する運と別の運の両方で通変星を確認','通変星は確認、地支の関係は該当なし','地支の関係は確認、通変星は該当なし','確認した範囲ではどちらも該当なし','情報が足りず両方は確認できない'],
   relevant:['照合した運の地支','通変星の根拠','同時に当てはまる別の地支の関係'],
+  originCoverage:d=>'両方の成立は確認できましたが、そのうち'+d+'については、通変星の根拠となる運をすべては確認できていません。',
+  originLimit:{other:'別の運にもこの通変星が現れたかどうかは未確認です。',same:'地支の関係が成立する運にもこの通変星が現れたかどうかは未確認です。'},
  },
 };
 const branchOverlapStatusOrder=['same-horizon','other-horizon','both-horizons','factor-only','branch-only','neither','unresolved'];
@@ -3339,6 +3345,10 @@ function renderQuestionBranchOverlap(report){
    line.dataset.questionBranchOverlapTotal=status;line.dataset.elapsedMs=String(ms);totals.append(line);
   }
   result.append(totals);
+  if(view.originUnresolvedMs){
+   const coverage=node('p',copy.originCoverage(occupiedTimingDuration(view.originUnresolvedMs,locale)),'marker-lens');
+   coverage.dataset.questionBranchOriginUnresolved=String(view.originUnresolvedMs);result.append(coverage);
+  }
   const provenance=node('details');provenance.open=previous;
   provenance.append(node('summary',copy.trace));
   const list=node('ul');
@@ -3351,6 +3361,10 @@ function renderQuestionBranchOverlap(report){
     row.append(stamp);
    }
    row.append((locale==='ko'?' (종료 시각 제외) · ':locale==='ja'?'（終了時刻は含まない）・':': ')+statusName(span.status)+(locale==='ja'?'。':'. '));
+   if(span.unresolvedOrigins){
+    const limit=node('p',copy.originLimit[span.unresolvedOrigins],'marker-lens');
+    limit.dataset.questionBranchOriginLimit=span.unresolvedOrigins;row.append(limit);
+   }
    if(span.observed)row.append(copy.relevant[0]+': '+branchOverlapGlyph(span.observed,locale,true)+'. ');
    const origins=[...new Set(span.evidence.flatMap(x=>x.origins.map(o=>{
     const role=word(branchOverlapRoles,x.role.label,locale)+' '+branchOverlapGlyph(x.role.stem,locale,false);

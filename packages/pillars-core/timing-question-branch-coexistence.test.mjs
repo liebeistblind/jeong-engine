@@ -114,3 +114,21 @@ test('an explicit short scope checks Year, Month and Day without treating missin
  assert.ok(decadeRule);
  assert.equal(overlap(supported,'support-available',decadeRule.key,'year-month-day'),null);
 });
+
+
+test('A checked daily origin does not rule out an unchecked slower origin',()=>{
+ const first=at('2027-02-01','21:00'),second=at('2027-02-02','02:00');
+ const q=compare(birth,first,second,{}).occupiedLifeQuestions.find(x=>x.id==='shared-commitments');
+ const pick=scope=>overlap(q,'shared-pace','ilun:Hae:half-combination',scope);
+ const all=pick('all-periods'),short=pick('year-month-day');
+ assert.equal(all.spans[0].status,'same-horizon');
+ assert.equal(all.spans[0].unresolvedOrigins,'other');
+ assert.equal(all.originUnresolvedMs,7200000);
+ assert.deepEqual(all.spans[0].evidence.flatMap(x=>x.origins.map(o=>o.level)),['ilun']);
+ assert.equal(all.totals['same-horizon'],7200000);
+ assert.equal(Object.values(all.totals).reduce((a,b)=>a+b,0),all.elapsedMs);
+ assert.equal(short.spans[0].status,'same-horizon');
+ assert.equal(short.totals['same-horizon'],7200000);
+ assert.equal(short.originUnresolvedMs,undefined);
+ assert.equal(short.spans[0].unresolvedOrigins,undefined);
+});

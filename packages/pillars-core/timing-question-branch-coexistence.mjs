@@ -43,7 +43,7 @@ export function coexistingQuestionBranchRule(report,factorId,branchKey,scope='al
  const relation=b?.choices.find(x=>x.key===branchKey);
  if(!included||!relation||!included.includes(relation.level)||!questionBranchFactorChoices(report.id).includes(factorId)||!report.spans.length||report.spans.length!==b.spans.length)return null;
  const totals=Object.fromEntries(states.map(id=>[id,0]));
- let elapsedMs=0;
+ let elapsedMs=0,originUnresolvedMs=0;
  const spans=[];
  for(const [i,row] of report.spans.entries()){
   const branch=b.spans[i];
@@ -61,10 +61,18 @@ export function coexistingQuestionBranchRule(report,factorId,branchKey,scope='al
   const status=relationState==='unresolved'||factorState==='unresolved'?'unresolved':
    relationState==='observed'?(factorState==='observed'?(same?(other?'both-horizons':'same-horizon'):'other-horizon'):'branch-only'):
    factorState==='observed'?'factor-only':'neither';
+  // Verified coexistence does not necessarily settle where all of its
+  // sources are. A withheld Daeun slot cannot erase an observed Ilun source,
+  // but we cannot say Ilun was the only period contributing it either.
+  const unresolvedOrigins=status==='same-horizon'&&row.unknown.some(o=>included.includes(o.level)&&o.level!==relation.level)?'other':
+   status==='other-horizon'&&row.unknown.some(o=>included.includes(o.level)&&o.level===relation.level)?'same':null;
   totals[status]+=row.elapsedMs;
+  if(unresolvedOrigins)originUnresolvedMs+=row.elapsedMs;
   elapsedMs+=row.elapsedMs;
   spans.push({startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,
-   status,relationState,factorState,evidence,observed:observed.branch,otherRules:observed.rules.filter(x=>x.key!==branchKey)});
+   status,relationState,factorState,evidence,observed:observed.branch,otherRules:observed.rules.filter(x=>x.key!==branchKey),
+   ...(unresolvedOrigins?{unresolvedOrigins}:{})});
  }
- return {position:b.position,natal:b.natal,factorId,relation,scope,levels:[...included],totals,elapsedMs,spans};
+ return {position:b.position,natal:b.natal,factorId,relation,scope,levels:[...included],totals,elapsedMs,spans,
+  ...(originUnresolvedMs?{originUnresolvedMs}:{})};
 }
