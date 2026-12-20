@@ -10441,18 +10441,29 @@ function renderDateWindowShares(fractions,pair){
  const write=(tag,fn,cls)=>dateWindowText(tag,l=>fn(dateWindowShareCopy[l],l),cls);
  const panel=node('details',null,'marker-lens');
  panel.dataset.dateWindowShare=fractions.comparison;panel.translate=false;
+ const complete=['first','second'].every(side=>fractions[side].observedMs===fractions[side].upperMs);
+ const order={'first-larger-share':'first','second-larger-share':'second','equal-checked-share':'equal'}[fractions.comparison];
+ const knownShares=complete&&order?Object.fromEntries(['en','ko','ja'].map(l=>[l,pairedDateWindowShareLabels(
+  {firstMs:fractions.first.observedMs,secondMs:fractions.second.observedMs,order},
+  {firstWindowMs:fractions.first.windowMs,secondWindowMs:fractions.second.windowMs},l)])):null;
  const list=node('ul');
  for(const side of ['first','second']){
   const data=fractions[side],item=write('li',(copy,l)=>{
-   const min=dateWindowSharePercent(data.observedMs,data.windowMs,l),max=dateWindowSharePercent(data.upperMs,data.windowMs,l);
-   const text=data.observedMs===data.upperMs?min:copy.range.replace('{min}',min).replace('{max}',max);
+   const min=knownShares?.[l][side]??dateWindowSharePercent(data.observedMs,data.windowMs,l);
+   const text=data.observedMs===data.upperMs?min:
+    copy.range.replace('{min}',min).replace('{max}',dateWindowSharePercent(data.upperMs,data.windowMs,l));
    return pair[side].date+(l==='ja'?'：':': ')+text;
   });
   item.dataset.dateWindowShareSide=side;item.dataset.windowMs=String(data.windowMs);
   item.dataset.observedMs=String(data.observedMs);item.dataset.upperMs=String(data.upperMs);
   list.append(item);
  }
- panel.append(write('summary',t=>t.title),write('p',t=>t.scope),list,write('p',t=>t[fractions.comparison]));
+ panel.append(write('summary',t=>t.title),write('p',t=>t.scope),list);
+ if(knownShares&&Object.values(knownShares).some(value=>value.sameDisplay)){
+  const note=write('p',(_,l)=>knownShares[l].sameDisplay?pairedDateWindowShareCopy[l].sameDisplay:'','marker-lens');
+  note.dataset.dateWindowSameDisplay='';panel.append(note);
+ }
+ panel.append(write('p',t=>t[fractions.comparison]));
  return panel;
 }
 
