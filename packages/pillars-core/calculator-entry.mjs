@@ -3588,7 +3588,7 @@ const conditionalOriginAgreementCopy={
  ja:{title:'根拠は同じ位置から出ていますか？',scope:'同じ要素が確認されても、同じ通変星とは限りません。どの運の天干または蔵干の本気に根拠があるかを比べます。',
   sharedSlotMs:'同じ運の同じ位置に共通の根拠あり',differentSlotMs:'異なる位置にのみ根拠あり',unresolvedSlotMs:'根拠の位置をすべて確認できていない'},
 };
-function renderConditionalOriginAgreement(factor){
+function renderConditionalOriginAgreement(factor,zone){
  if(!factor.allMs||!factor.originAgreement)return null;
  const detail=node('details',null,'tg-trace');
  detail.dataset.conditionalOriginAgreement=factor.id;
@@ -3601,6 +3601,32 @@ function renderConditionalOriginAgreement(factor){
   item.dataset.conditionalOriginState=key;item.dataset.elapsedMs=String(ms);list.append(item);
  }
  detail.append(list);
+ const runs=factor.sharedSourceRuns??[];
+ if(zone&&runs.length>1){
+  const timeline=node('details',null,'tg-trace');timeline.dataset.conditionalSourceRuns='';
+  const overview={
+   en:{title:'When did the common evidence change?',note:'Only the time confirmed in every birth case is shown. Times are in ',until:' to just before ',different:'No common period',unknown:'Common period not fully resolved'},
+   ko:{title:'공통 근거는 언제 달라졌나요?',note:'모든 일간 후보에서 확인된 구간만 표시합니다. 시간대: ',until:'부터 ',different:'같은 운에서 확인된 근거 없음',unknown:'같은 운에서 나온 근거인지는 미확정'},
+   ja:{title:'共通の根拠はいつ変わりましたか？',note:'すべての日干候補で確認できた時間帯だけを表示します。タイムゾーン：',until:'から',different:'共通の運はなし',unknown:'共通の運があるかは未確認'},
+  };
+  timeline.append(dateWindowText('summary',l=>overview[l].title),dateWindowText('p',l=>overview[l].note+zone,'marker-lens'));
+  const rows=node('ul');
+  for(const {startUtc,endExclusiveUtc,elapsedMs,origins} of runs){
+   const item=node('li');item.dataset.conditionalSourceRun=origins.periods.state;
+   item.dataset.commonPeriods=origins.periods.shared.join(',');item.dataset.elapsedMs=String(elapsedMs);
+   item.append(timingSolarBoundaryTime(startUtc,zone),dateWindowText('span',l=>overview[l].until),
+    timingSolarBoundaryTime(endExclusiveUtc,zone),dateWindowText('span',l=>{
+     const labels={en:{visible:'visible stem',principal:'principal hidden stem'},ko:{visible:'천간',principal:'지장간 본기'},ja:{visible:'天干',principal:'蔵干の本気'}}[l];
+     const joint=origins.periods.shared.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'・':', ');
+     const places=origins.shared.map(({level,slot})=>nativeTimingLevel[l][level]+' / '+labels[slot]).join(l==='ja'?'、':'; ');
+     return (l==='ko'?' 직전까지':l==='ja'?'の直前まで':'')+' · '+
+      (joint||overview[l][origins.periods.state==='unresolvedPeriod'?'unknown':'different'])+
+      (places?' · '+places: '');
+    }));
+   rows.append(item);
+  }
+  timeline.append(rows);detail.append(timeline);
+ }
  const periodOnly=new Map();
  for(const interval of factor.intervals){
   const origins=interval.origins;
@@ -3692,7 +3718,7 @@ function renderConditionalOriginAgreement(factor){
 }
 
 const localizedLongSolarPanels=new WeakMap();
-function renderLongConditionalQuestionEvidence(view,id){
+function renderLongConditionalQuestionEvidence(view,id,zone){
  const agreement=conditionalLifeQuestionAgreement(view.alternatives,id,{scope:'year-month'});
  if(!agreement)return null;
  const panel=node('section',null,'hidden-card');panel.dataset.conditionalLongSolarEvidence=id;
@@ -3713,7 +3739,7 @@ function renderLongConditionalQuestionEvidence(view,id){
    const text=[[factor.allMs,copy.all],[factor.someMs,copy.some],[factor.unresolvedMs,copy.unknown]]
     .filter(([ms])=>ms).map(([ms,label])=>label+' ('+relationshipScaleDuration(ms,locale)+')');
    line.append(text.join('; '));
-   const origins=renderConditionalOriginAgreement(factor);if(origins)line.append(origins);
+   const origins=renderConditionalOriginAgreement(factor,zone);if(origins)line.append(origins);
    list.append(line);
   }
   details.append(list.childElementCount?list:node('p',copy.none,'marker-lens'));
@@ -3760,7 +3786,7 @@ function renderLongConditionalQuestionEvidence(view,id){
 
 
 function renderConditionalQuestionEvidence(view,id,zone){
- if(view?.scope==='solar-only')return renderLongConditionalQuestionEvidence(view,id);
+ if(view?.scope==='solar-only')return renderLongConditionalQuestionEvidence(view,id,zone);
  if(!view?.alternatives?.length)return null;
  const panel=node('section',null,'hidden-card');panel.dataset.conditionalQuestionEvidence=id;
  panel.append(node('h5','Read this question for each possible birth Day Stem'),
@@ -3783,7 +3809,7 @@ function renderConditionalQuestionEvidence(view,id,zone){
     const values=[factor.allMs,factor.someMs,factor.unresolvedMs].flatMap((ms,i)=>ms?[dateElapsedCaption(ms,l)+' '+labels[i]]:[]);
     return f+': '+values.join('; ')+(l==='ja'?'。':'.');
    }));
-   const origins=renderConditionalOriginAgreement(factor);if(origins)item.append(origins);
+   const origins=renderConditionalOriginAgreement(factor,zone);if(origins)item.append(origins);
    item.dataset.conditionalAgreementFactor=factor.id;
    item.dataset.allMs=String(factor.allMs);item.dataset.someMs=String(factor.someMs);item.dataset.unresolvedMs=String(factor.unresolvedMs);
    list.append(item);

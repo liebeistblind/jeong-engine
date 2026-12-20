@@ -3532,6 +3532,17 @@ try{
      assert.match(await only.innerText(),{en:/Same period, different supporting positions/u,ko:/같은 운에서.*자리는 다릅니다/u,ja:/同じ運の中で根拠の位置が異なります/u}[lang]);
      assert.equal(await details.locator('[data-conditional-shared-period=seun]').getAttribute('data-elapsed-ms'),'18000000');
      assert.equal(await details.locator('[data-conditional-shared-period=ilun]').getAttribute('data-elapsed-ms'),'10800000');
+     const timeline=details.locator('[data-conditional-source-runs]');
+     await timeline.locator(':scope > summary').click();
+     const runs=timeline.locator('[data-conditional-source-run]');
+     assert.deepEqual(await runs.evaluateAll(rows=>rows.map(row=>[
+      row.dataset.commonPeriods,row.dataset.elapsedMs,...[...row.querySelectorAll('time')].map(t=>t.dateTime)])),[
+      ['seun','7200000','2027-02-07T12:00:00.000Z','2027-02-07T14:00:00.000Z'],
+      ['seun,ilun','10800000','2027-02-07T14:00:00.000Z','2027-02-07T17:00:00.000Z'],
+     ]);
+     assert.match(await runs.last().innerText(),{en:/GMT\+9.*Seun, Ilun/su,ko:/GMT\+9.*세운, 일운/su,ja:/GMT\+9.*年運・日運/su}[lang]);
+     assert.ok(await timeline.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
      const year=details.locator('[data-conditional-shared-period=seun]');
      await year.locator('summary').click();
      const profile=year.locator('[data-conditional-period-position-profile]');

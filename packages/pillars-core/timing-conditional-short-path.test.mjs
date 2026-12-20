@@ -235,6 +235,13 @@ test('Timing candidates can agree on a period without using the same stem positi
  assert.deepEqual(overlap.periodAgreement,{sharedPeriodMs:18000000,differentPeriodMs:0,unresolvedPeriodMs:0});
  assert.deepEqual(overlap.intervals.map(({elapsedMs,origins})=>[elapsedMs,origins.periods.shared]),
   [[7200000,['seun']],[10800000,['seun','ilun']]]);
+ assert.deepEqual(overlap.sharedSourceRuns.map(({startUtc,endExclusiveUtc,elapsedMs,origins})=>
+  [startUtc,endExclusiveUtc,elapsedMs,origins.periods.shared,origins.shared]),[
+  ['2027-02-07T12:00:00.000Z','2027-02-07T14:00:00.000Z',7200000,['seun'],[]],
+  ['2027-02-07T14:00:00.000Z','2027-02-07T17:00:00.000Z',10800000,['seun','ilun'],[]],
+ ]);
+ assert.equal(overlap.sharedSourceRuns.reduce((sum,x)=>sum+x.elapsedMs,0),overlap.allMs);
+
  for(const span of overlap.intervals)assert.deepEqual(span.byStem.map(({dayStem,evidence})=>[
   dayStem,evidence.flatMap(x=>x.origins).filter(x=>x.level==='seun').map(x=>x.slot),
  ]),[['Eul',['visible']],['Byeong',['principal']]]);
@@ -264,4 +271,23 @@ test('Shared-period Timing lesson fixes both observation clocks and keeps the bi
  const factor=conditionalLifeQuestionAgreement(alts,'creative-project').factors.find(x=>x.id==='making-and-sharing');
  assert.equal(factor.periodAgreement.sharedPeriodMs,18000000);
  assert.equal(factor.originAgreement.sharedSlotMs,0);
+});
+
+test('unknown birth agreement does not join matching source ranges across a gap',()=>{
+ const from={date:'2027-02-07',time:'21:00',zone},to={date:'2027-02-08',time:'02:00',zone};
+ const candidates=structuredClone(compare({...birth,birthDate:'1994-03-18'},from,to).conditionalShortTiming.alternatives);
+ const gapStart='2027-02-07T12:15:00.000Z',gapEnd='2027-02-07T12:45:00.000Z';
+ for(const [i,{questions}] of candidates.entries()){
+  const spans=questions.find(x=>x.id==='creative-project').spans,span=spans[0];
+  spans.splice(0,1,{...span,endExclusiveUtc:gapStart,elapsedMs:900000},
+   {...span,startUtc:gapStart,endExclusiveUtc:gapEnd,elapsedMs:1800000,
+    evidence:i?span.evidence:span.evidence.filter(x=>x.id!=='making-and-sharing')},
+   {...span,startUtc:gapEnd,elapsedMs:4500000});
+ }
+ const outcome=conditionalLifeQuestionAgreement(candidates,'creative-project').factors.find(x=>x.id==='making-and-sharing');
+ assert.equal(outcome.allMs,16200000);
+ assert.deepEqual(outcome.sharedSourceRuns.map(x=>[x.startUtc,x.endExclusiveUtc,x.elapsedMs]),[
+  ['2027-02-07T12:00:00.000Z',gapStart,900000],
+  [gapEnd,'2027-02-07T17:00:00.000Z',15300000],
+ ]);
 });

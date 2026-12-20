@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.395.0
+
+- Timing: when possible Day Stems agree on a factor, show the exact ranges in which their common periods or stem positions change. Keep any gap outside the confirmed evidence.
+
 ## 0.394.0
 
 - Relationships: show when unchanged natal positions and signs draw their common evidence from different observed periods across adjacent intervals, within the same feasible birth-chart pairings.

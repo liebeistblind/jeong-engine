@@ -146,7 +146,7 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
  const horizon=new Set(levels);
  const factors=[...new Set(Object.values(lens.leads))].map(id=>({id,lane:'relevant'}))
   .concat([...new Set(Object.values(lens.checks))].map(id=>({id,lane:'check'})));
- const result=factors.map(item=>({...item,allMs:0,someMs:0,noneMs:0,unresolvedMs:0,intervals:[],
+ const result=factors.map(item=>({...item,allMs:0,someMs:0,noneMs:0,unresolvedMs:0,intervals:[],sharedSourceRuns:[],
   originAgreement:{sharedSlotMs:0,differentSlotMs:0,unresolvedSlotMs:0},
   periodAgreement:{sharedPeriodMs:0,differentPeriodMs:0,unresolvedPeriodMs:0}}));
  let elapsedMs=0;
@@ -188,6 +188,12 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
     const periodState=commonPeriods.length?'sharedPeriod':maybePeriod?'unresolvedPeriod':'differentPeriod';
     factor.periodAgreement[periodState+'Ms']+=span.elapsedMs;
     origins={state,shared,periods:{state:periodState,shared:commonPeriods}};
+    const {startUtc,endExclusiveUtc,elapsedMs}=span,last=factor.sharedSourceRuns.at(-1);
+    // Only the checked overlap contributes. Keep an unchecked or nonmatching
+    // gap out of both source runs even if the sources on either side agree.
+    const same=last?.endExclusiveUtc===startUtc&&JSON.stringify(last.origins)===JSON.stringify(origins);
+    if(same){last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=elapsedMs;}
+    else factor.sharedSourceRuns.push({startUtc,endExclusiveUtc,elapsedMs,origins});
    }
    factor.intervals.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,status,byStem,origins});
   }
