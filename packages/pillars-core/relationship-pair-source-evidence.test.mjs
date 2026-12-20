@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {sharedRelationshipPairSources} from './relationship-pair-source-evidence.mjs';
+import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison} from './relationship-pair-source-evidence.mjs';
 import {compareRelationshipTimingObservations} from './relationship-analysis.mjs';
 
 const zone='Asia/Seoul',h=3600000,cue={axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
@@ -23,6 +23,12 @@ test('shared absolute timing and separate personal Daeun answer different questi
  }
  assert.equal(personalized.exactPairSources.elapsed.bothPersonalDecades,24*h);
  assert.equal(personalized.exactPairSources.personalDecadeScope,'both-personal-decades-checked');
+ const yes={confirmed:24*h,notObserved:0,unresolved:0};
+ const no={confirmed:0,notObserved:24*h,unresolved:0};
+ assert.deepEqual(personalized.exactPairSources.scopeComparison,{calendar:no,'a-only':yes,'b-only':no,both:yes});
+ const reverse=compareRelationshipTimingObservations(b,a,{...options,daeunDirections:{a:'reverse',b:'reverse'}}).questionReadingBalance;
+ assert.deepEqual(reverse.exactPairSources.scopeComparison,{calendar:no,'a-only':no,'b-only':yes,both:yes});
+
  const common=compareRelationshipTimingObservations(a,b,options).questionReadingBalance;
  assert.equal(common.exactPairSources.personalDecadeScope,'not-in-checked-frame');
  assert.ok(common.intervals.every(x=>!exactDay(x)));
@@ -80,4 +86,21 @@ test('dependency masks differ from presence and the omitted frame is not a negat
  }
  const result=sharedRelationshipPairSources([pair],{a:witness(['seun'],['seun']),b:witness(['ilun'],['ilun'])},all.slice(1));
  assert.equal(result.details[0].decadeDependency,null);
+});
+
+test('separate exact pairs may give alternative evidence without requiring both decades at once',()=>{
+ const checked=decadeDependency=>({status:'checked',decadeDependency});
+ const make=(details,state='both-same-pair')=>({elapsedMs:h,sourceTrace:{details},pairAlignment:{state}});
+ const spans=[make([checked('a'),checked('b'),checked('a')]),
+  make([checked('a-b'),{status:'origins-unconfirmed'}]),make([checked('neither')]),make([],'unresolved')];
+ const found=relationshipSharedPairScopeComparison(spans);
+ assert.deepEqual(found,{
+  calendar:{confirmed:h,notObserved:h,unresolved:2*h},
+  'a-only':{confirmed:2*h,notObserved:0,unresolved:2*h},
+  'b-only':{confirmed:2*h,notObserved:0,unresolved:2*h},
+  both:{confirmed:3*h,notObserved:0,unresolved:h},
+ });
+ const partial=relationshipSharedPairScopeComparison([make([checked('a')])],{someNatalRoutesUnconfirmed:true});
+ assert.equal(partial.calendar.unresolved,h);
+ assert.equal(partial['a-only'].confirmed,h);
 });

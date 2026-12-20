@@ -36,3 +36,24 @@ export function sharedRelationshipPairSources(pairs,witnesses,scopes){
  });
  return {status,details};
 }
+
+/** Hold the chart, periods and question fixed while including or excluding
+ * only the already checked personal Daeun as evidence. A case is satisfied
+ * by one exact shared pair, even when several qualify. */
+export function relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed=false}={}){
+ const masks={calendar:0,'a-only':1,'b-only':2,both:3};
+ const dependency={neither:0,a:1,b:2,'a-b':3};
+ const groups=Object.fromEntries(Object.keys(masks).map(key=>[key,{confirmed:0,notObserved:0,unresolved:0}]));
+ for(const {elapsedMs,pairAlignment,sourceTrace} of intervals){
+  const details=sourceTrace.details;
+  const unknown=someNatalRoutesUnconfirmed||pairAlignment.state==='unresolved'||details.some(row=>
+   row.status!=='checked'||!Object.hasOwn(dependency,row.decadeDependency));
+  const available=details.filter(row=>row.status==='checked'&&Object.hasOwn(dependency,row.decadeDependency));
+  for(const [scope,mask] of Object.entries(masks)){
+   const confirmed=available.some(row=>(mask&dependency[row.decadeDependency])===dependency[row.decadeDependency]);
+   const state=confirmed?'confirmed':unknown?'unresolved':'notObserved';
+   groups[scope][state]+=elapsedMs;
+  }
+ }
+ return groups;
+}

@@ -1,4 +1,4 @@
-import {sharedRelationshipPairSources} from './relationship-pair-source-evidence.mjs';
+import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison} from './relationship-pair-source-evidence.mjs';
 import {relationshipTimedSourceRoles} from './relationship-timed-source-roles.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 
@@ -117,5 +117,6 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
  return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
+   ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed})}:{}),
    personalDecadeScope:frame.scales.includes('daeun')?'both-personal-decades-checked':'not-in-checked-frame'},someNatalRoutesUnconfirmed:unconfirmed};
 }

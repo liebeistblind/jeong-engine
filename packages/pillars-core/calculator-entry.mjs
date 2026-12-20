@@ -9677,6 +9677,28 @@ function showSharedPairSources(view,zone){
   line.dataset.sharedPairSourceTotal=key;line.dataset.elapsedMs=String(ms);totals.append(line);
  }
  detail.append(totals);
+ const scopes=result.scopeComparison;
+ if(scopes&&scopes.both.confirmed>scopes.calendar.confirmed){
+  const comparison=node('section');comparison.dataset.relationshipDaeunScopeComparison='';
+  const words={
+   en:{title:'What changes if only one Daeun is counted?',note:'The charts and dates stay fixed. Each interval counts once if any exact pair is shared.',calendar:'Calendar periods only','a-only':'Calendar periods + A’s Daeun','b-only':'Calendar periods + B’s Daeun',both:'Calendar periods + both Daeun',confirmed:'confirmed',notObserved:'no shared pair in the checked scope',unresolved:'not fully checked'},
+   ko:{title:'한 사람의 대운만 반영하면 어떻게 달라질까?',note:'명식과 날짜는 그대로 비교합니다. 같은 자리와 글자의 공통 근거가 하나라도 확인되면 해당 시간을 한 번만 셉니다.',calendar:'세운·월운·일운만','a-only':'세운·월운·일운 + A의 대운','b-only':'세운·월운·일운 + B의 대운',both:'세운·월운·일운 + 두 사람의 대운',confirmed:'공통 근거 확인',notObserved:'확인한 범위에서 공통 근거 없음',unresolved:'일부 미확인'},
+   ja:{title:'片方の大運だけを含めると何が変わるか',note:'命式と日付は変えません。同じ位置と干支の根拠が一つでもあれば、その時間は一度だけ数えます。',calendar:'年運・月運・日運のみ','a-only':'年運・月運・日運とAの大運','b-only':'年運・月運・日運とBの大運',both:'年運・月運・日運と二人の大運',confirmed:'共通の根拠あり',notObserved:'確認した範囲に共通の根拠なし',unresolved:'一部未確認'},
+  };
+  comparison.append(dateWindowText('h5',l=>words[l].title),dateWindowText('p',l=>words[l].note,'marker-lens'));
+  const entries=node('ul');
+  for(const [scope,coverage] of Object.entries(scopes)){
+   const row=dateWindowText('li',l=>{
+    const copy=words[l],amount=ms=>relationshipScaleDuration(ms,l);
+    const values=Object.entries(coverage).filter(([,ms])=>ms).map(([key,ms])=>copy[key]+' ('+amount(ms)+')');
+    return copy[scope]+(l==='ja'?'：':': ')+values.join(l==='ja'?'、':'; ');
+   });
+   row.dataset.relationshipDaeunScope=scope;row.dataset.confirmedMs=String(coverage.confirmed);
+   row.dataset.notObservedMs=String(coverage.notObserved);row.dataset.unresolvedMs=String(coverage.unresolved);
+   entries.append(row);
+  }
+  comparison.append(entries);detail.append(comparison);
+ }
  const intervals=node('ul');
  for(const interval of view.intervals){
   if(!interval.sourceTrace?.details.length)continue;

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.398.0
+
+- Relationships: hold the charts and observation dates fixed and compare calendar-only evidence against including A’s Daeun, B’s Daeun or both. Each interval counts once, and unchecked evidence does not establish absence.
+
 ## 0.397.0
 
 - Date Selection: distinguish a rule that matches near the start, near the finish, inside or throughout an occupied booking. Touching checked spans remain continuous even when their sources differ. A partly checked booking cannot establish an edge-only match.

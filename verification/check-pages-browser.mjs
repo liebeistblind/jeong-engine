@@ -2556,6 +2556,42 @@ try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();p.setDefaultTimeout(14000);
    await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-02-21');await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-05-25');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   const a=first.locator('[name=observationDaeunA]'),bd=first.locator('[name=observationDaeunB]');
+   if(!await a.isVisible())await a.locator('xpath=ancestor::details[1]/summary').click();
+   await a.selectOption('reverse');await bd.selectOption('reverse');
+   await first.locator('[name=date]').fill('2028-02-14');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2028-02-15');await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const sources=later.locator('[data-shared-pair-sources]');
+   await sources.locator(':scope > summary').click();
+   const scope=sources.locator('[data-relationship-daeun-scope-comparison]');
+   assert.deepEqual(await scope.locator('[data-relationship-daeun-scope]').evaluateAll(es=>es.map(e=>[
+    e.dataset.relationshipDaeunScope,e.dataset.confirmedMs,e.dataset.notObservedMs,e.dataset.unresolvedMs])),[
+     ['calendar','0','86400000','0'],['a-only','86400000','0','0'],['b-only','0','86400000','0'],['both','86400000','0','0'],
+    ]);
+   assert.match(await scope.locator('[data-relationship-daeun-scope=a-only]').innerText(),{en:/A’s Daeun.*confirmed/u,ko:/A의 대운.*공통 근거 확인/u,ja:/Aの大運.*共通の根拠あり/u}[lang]);
+   assert.ok(await scope.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship scope comparison isolates A’s Daeun without removing the checked calendar evidence.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-02-12');await p.locator('#birth-time').fill('');
    const b=p.locator('#relationship-form');
    await b.locator('[name=date]').fill('1994-11-18');await b.locator('[name=time]').fill('');
