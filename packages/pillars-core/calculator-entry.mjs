@@ -3982,12 +3982,56 @@ function renderCareerBirthCases(career){
  return block;
 }
 
-function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='UTC',career=null){
+const additionalIntegratedReadingCopy={
+ 'resource-commitment':{
+  en:{heading:'Taking on a new commitment: capacity and existing obligations',anchor:'This question checks the natal Day Branch.',
+   readings:['There is something to draw on, but it may already be spoken for. Read the available capacity alongside existing obligations.',
+    'The checked roles show resources that could be put to use. They do not show whether those resources are free to commit.',
+    'The checked roles highlight existing demands first. Separate obligations already in place from the new commitment.']},
+  ko:{heading:'새로운 일을 맡을 때: 쓸 수 있는 여력과 이미 맡은 일',anchor:'이 질문에서는 원국의 일지를 살핍니다.',
+   readings:['활용할 여력이 보이지만 이미 그 여력이 필요한 일도 있습니다. 두 가지를 함께 살펴보세요.',
+    '활용할 수 있는 시간이나 자원이 보입니다. 다만 새 일에 쓸 여유까지 확인된 것은 아닙니다.',
+    '이미 맡은 일이 먼저 눈에 들어옵니다. 지금 책임져야 할 일과 새로 맡으려는 일을 나눠 살펴보세요.']},
+  ja:{heading:'新しいことを引き受けるとき：使える余力と今の負担',anchor:'この問いでは、命式の日支を見ます。',
+   readings:['生かせる余力と、すでに抱えている用事の両方が見えます。新しいことに手を広げる前に、両方を見てみましょう。',
+    '活用できそうな時間や手段があります。ただし、新しいことに回せる余裕まで確認できたわけではありません。',
+    'まず、すでに引き受けていることが目に留まります。今の役割と、新たに引き受けたいことを分けて考えます。']},
+ },
+ 'family-boundaries':{
+  en:{heading:'Family responsibilities: available help and expectations',anchor:'This question checks the natal Year Branch.',
+   readings:['Help is visible, and so is a possible overlap or expectation. Having help does not by itself settle who will do what.',
+    'The checked roles point to ways of helping. Look separately at how each person understands their responsibility.',
+    'The checked evidence raises expectations or overlapping responsibilities first. It does not make assumptions about anyone’s motives.']},
+  ko:{heading:'가족의 역할을 나눌 때: 서로 도울 수 있는 일과 기대',anchor:'이 질문에서는 원국의 연지를 살핍니다.',
+   readings:['도움을 주고받을 여지와 역할이 겹치거나 기대가 엇갈릴 여지가 함께 보입니다. 누가 무엇을 맡는지는 별개의 문제입니다.',
+    '서로 도울 여지가 보입니다. 각자 어떤 역할을 맡고 있다고 생각하는지는 따로 살펴보세요.',
+    '서로의 기대나 겹치는 역할을 먼저 살펴볼 만합니다. 그것만으로 누구의 속마음까지 판단할 수는 없습니다.']},
+  ja:{heading:'家族で役割を分けるとき：助け合いと互いの期待',anchor:'この問いでは、命式の年支を見ます。',
+   readings:['助け合える面と、役割が重なったり期待が食い違ったりする面があります。誰が何を引き受けるかは、別に確かめます。',
+    '助け合える余地があります。自分がどこまで引き受けると考えているかは、一人ずつ確かめてみましょう。',
+    'まず、互いの期待や重なっている役割に目を向けます。それだけで相手の気持ちを決めつけることはできません。']},
+ },
+};
+const integratedReadingStates=['support-and-caution','support-only-seen','caution-only-seen'];
+function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone='UTC',career=null){
  const section=node('section',null,'hidden-card');
- section.dataset.integratedCareerReading=reading.profile;
- const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(careerReadingCopy[l],l),cls);
+ section.dataset.integratedQuestionReading=reading.id;
+ if(reading.id==='career-transition')section.dataset.integratedCareerReading=reading.profile;
+ const variant=additionalIntegratedReadingCopy[reading.id];
+ const copy=l=>{
+  const base=careerReadingCopy[l];
+  if(!variant)return base;
+  return {...base,...variant[l],prompt:{...base.prompt,...Object.fromEntries(integratedReadingStates.map((key,i)=>[key,variant[l].readings[i]]))},
+   limit:{en:'Some evidence is not yet verified. A missing slot is not evidence against the reading.',
+    ko:'아직 확인하지 못한 자리가 있습니다. 확인하지 못했다는 이유로 그 근거가 없다고 보지는 않습니다.',
+    ja:'未確認の位置があります。確認できないことと、根拠がないことは同じではありません。'}[l]};
+ };
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy(l),l),cls);
  const names=(id,l)=>longConditionalSolarCopy[l].names[id]??lifeQuestionFactorNames[id]??id;
  section.append(text('h5',c=>c.heading));
+ if(variant){
+  const line=text('p',c=>c.anchor,'marker-lens');line.dataset.readingQuestionAnchor=reading.natal.questionAnchor.position;section.append(line);
+ }
  const grid=node('div',null,'hidden-pillars');
  for(const [i,key] of ['natal','background','nearTerm'].entries()){
   const frame=reading.interpretation[key],block=node('section',null,'hidden-card');
@@ -4058,6 +4102,12 @@ function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='
     if(root.sources.length&&root.unresolved.length)rootProof.append(text('li',(_,l)=>careerRootCopy[l].unchecked));
     line.append(rootProof);
    }
+   if(variant&&row.branchContext&&!row.branchContext.rules.length){
+    const checked=text('span',(_,l)=>({en:'No qualifying relation to the checked natal branch.',
+     ko:'살펴본 원국 지지에서는 해당 관계가 확인되지 않습니다.',
+     ja:'確認した命式の地支との間に、該当する関係はありません。'})[l]);
+    checked.dataset.readingBranchEvidence='checked-no-match';line.append(' · ',checked);
+   }
    if(row.branchContext?.rules?.length){
     line.append(' · ',text('span',(c,l)=>({en:'Separate branch evidence: ',ko:'별도로 확인한 지지 관계: ',ja:'別に確認した地支の関係：'})[l]));
     for(const [i,rule] of row.branchContext.rules.entries()){
@@ -4109,7 +4159,7 @@ function renderIntegratedCareerReading(reading,changes=null,timeline=null,zone='
  return section;
 }
 
-function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,zone='UTC',career=null){
+function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,zone='UTC',career=null,questionReadings={}){
  const section=node('section',null,'hidden-card');section.dataset.lifeQuestionProgression='';
  section.append(node('h4','What changed for your question?'),
   node('p','Compare the Ten Gods behind each reading on the two dates. A cycle that was skipped or couldn’t be checked does not count as a lost match.','marker-lens'));
@@ -4147,7 +4197,9 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
   const view=views.find(row=>row.id===select.value);
   if(!view)return;
   output.append(node('h5',view.label));
-  if(career&&view.id==='career-transition')output.append(renderIntegratedCareerReading(career.after,career.changes,career.timeline,zone,career));
+  const integrated=view.id==='career-transition'?career:questionReadings[view.id];
+  if(integrated)output.append(renderIntegratedQuestionReading(integrated.after,integrated.changes,integrated.timeline??null,zone,
+   view.id==='career-transition'?career:null));
   for(const row of view.byLevel){
    const block=node('section');block.dataset.lifeQuestionProgressionLevel=row.level;
    block.append(dateWindowText('h6',l=>{
@@ -4199,7 +4251,7 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
  return section;
 }
 
-function renderLifeQuestions(questions,career=null){
+function renderLifeQuestions(questions,questionReadings={}){
  const panel=node('section',null,'hidden-card');panel.dataset.lifeQuestions='';
  panel.append(node('h3','Read the timing for a specific question'),
   node('p','Choose the situation you want to examine. Each question selects different checked roles and birth positions; nothing here predicts an outcome.','marker-lens'));
@@ -4224,7 +4276,7 @@ function renderLifeQuestions(questions,career=null){
   if(!view)return;
   output.dataset.lifeQuestion=view.id;
   output.append(node('h4',view.label));
-  if(career&&view.id==='career-transition')output.append(renderIntegratedCareerReading(career));
+  if(questionReadings[view.id])output.append(renderIntegratedQuestionReading(questionReadings[view.id]));
   for(const row of view.byLevel){
    const card=node('section');card.dataset.lifeQuestionPeriod=row.level;card.dataset.lifeQuestionStatus=row.status;
    card.append(node('h5',timingLabels[row.level]+(row.pillar?' '+row.pillar:'')),node('p',states[row.status],'marker-lens'));
@@ -6397,7 +6449,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
    pending.append(periods,personalTimingDailySummary(view.dailyActivationChange),
-    renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming,baseline.zone,view.careerReading),backdrop);
+    renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming,baseline.zone,view.careerReading,view.questionReadings),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
@@ -6553,7 +6605,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.careerReading),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderLongFlow(reading.longFlow));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);

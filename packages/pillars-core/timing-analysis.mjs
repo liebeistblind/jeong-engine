@@ -23,6 +23,8 @@ import {compareClassicalOfficerPlacement} from './classical-natal-placement.mjs'
 import {compareDailySignals,dailyCountsAcrossCivilCandidates,dailyDetailsAcrossClocks,dailySignalFor} from './daily-signal.mjs';
 
 export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@6';
+// These integrated lenses have explicit natal positions and verified role evidence.
+const integratedQuestionIds=['career-transition','resource-commitment','family-boundaries'];
 const positions=['year','month','day','hour'];
 const axes=['stem','branch'];
 
@@ -669,10 +671,13 @@ function analyzePreparedTimingLayers(prepared,observation){
   {next:unavailable,entered:unavailable};
  const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
  const lifeQuestions=Object.keys(LIFE_QUESTIONS).map(id=>lifeQuestionAtObservation(layers,activeDaeun,id));
- const careerReading=integratedQuestionReading(reading,lifeQuestions.find(q=>q.id==='career-transition'),activeDaeun,layers);
+ const questionReadings=Object.fromEntries(integratedQuestionIds.map(id=>[
+  id,integratedQuestionReading(reading,lifeQuestions.find(q=>q.id===id),activeDaeun,layers),
+ ]));
+ const careerReading=questionReadings['career-transition'];
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
- },layers,byPosition,lifeQuestions,careerReading,
+ },layers,byPosition,lifeQuestions,careerReading,questionReadings,
  natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),classicalOfficerCase:observedClassicalOfficerCase(reading,observationPeriod),classicalNatalPlacement:compareClassicalOfficerPlacement(reading),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:ilunCivilObservation(reading,timing,observationZone,reading.dayRule),daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
@@ -1249,9 +1254,13 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
     withoutDaeun||(heldQuestions&&!daeunPathBetween)?{scope:'without-daeun'}:{}),
    ...(heldQuestions&&!daeunCoverageEdgeDaily?{held:true}:{}),
   }));
+ const questionReadings=Object.fromEntries(integratedQuestionIds.map(id=>{
+  const before=a.questionReadings[id],after=b.questionReadings[id];
+  return [id,{before,after,changes:compareIntegratedQuestionReadings(before,after)}];
+ }));
  const careerTimeline=integratedCareerTimeline(occupiedLifeQuestions.find(row=>row.id==='career-transition'),a.careerReading);
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
-  careerReading:{before:a.careerReading,after:b.careerReading,changes:compareIntegratedQuestionReadings(a.careerReading,b.careerReading),timeline:careerTimeline,conditional:careerCases,conditionalUnavailable:conditionalCareer},
+  questionReadings,careerReading:{...questionReadings['career-transition'],timeline:careerTimeline,conditional:careerCases,conditionalUnavailable:conditionalCareer},
   dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),

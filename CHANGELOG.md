@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.360.0
+
+- Add integrated readings for committing resources and sharing family responsibilities. Each question follows its own natal branch and checks the roles actually supplied by the selected dates.
+
 ## 0.359.0
 
 - Keep an observed work-role change at the same period and stem slot separate from broader timing uncertainty. An unchecked Daeun does not erase a verified Wolun change, and an unchecked Wolun slot does not count as an earlier absence.

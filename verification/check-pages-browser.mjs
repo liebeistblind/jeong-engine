@@ -1275,6 +1275,28 @@ try{
    await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
    assert.match(await cases.innerText(),proofWords[lang]);
    assert.equal(await cases.getAttribute('data-birth-case-count'),String(actualCases));
+
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const newObservation=p.locator('#layered-timing-form');
+   await newObservation.locator('[name=date]').fill('2025-04-05');
+   await newObservation.locator('[name=time]').fill('12:00');
+   await newObservation.locator('button[type=submit]').click();
+   const initialLenses=p.locator('[data-life-questions]');
+   for(const [id,anchor,factor,branch] of [
+    ['resource-commitment','day','fixed-obligations',null],
+    ['family-boundaries','year','expectations','six-clash'],
+   ]){
+    await initialLenses.locator('select').selectOption(id);
+    const lens=initialLenses.locator('[data-integrated-question-reading="'+id+'"]');
+    assert.equal(await lens.locator('[data-reading-question-anchor="'+anchor+'"]').count(),1);
+    const details=lens.locator('details').first();await details.locator(':scope > summary').click();
+    const monthly=details.locator('[data-integrated-career-factor="'+factor+'"] [data-integrated-career-source=wolun]');
+    assert.equal(await monthly.locator('a[href="ten-gods.html#seven-killings"]').count(),1);
+    if(branch)assert.ok(await monthly.locator('a[href="natal-interactions.html#'+branch+'"]').count());
+    else assert.equal(await monthly.locator('[data-reading-branch-evidence=checked-no-match]').count(),1);
+   }
   }finally{await ctx.close();}
  }
  console.log('Integrated work reading retains the natal basis, traces a monthly caution change and switches languages.');
