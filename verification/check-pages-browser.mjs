@@ -867,8 +867,24 @@ try{
    await summary.click();
    const titles={en:'When the comparison changes',ko:'비교 결과가 달라지는 시각',ja:'比較結果が変わる時刻'};
    const edge='2025-04-04T12:48:34.186Z';
+   const detailedRow=role.locator('[data-occupied-question-factor=tools-and-learning][data-elapsed-ms="234000000"]');
+   const detailedOrigin=detailedRow.locator('[data-occupied-question-origins]');
+   await detailedOrigin.locator(':scope > summary').click();
    const recheck=async(locale)=>{
     assert.equal(await summary.innerText(),titles[locale]);
+    assert.match(await detailedRow.locator(':scope > span').first().innerText(),{
+     en:/Gye · 65 hr · Daeun, Ilun/u,ko:/계 · 65시간 · 대운, 일운/u,ja:/癸 · 65時間 · 大運、日運/u,
+    }[locale]);
+    assert.match(await detailedRow.locator(':scope > strong').innerText(),{
+     en:/Relevant: Tools and learning/u,ko:/중점 요인: 도구와 학습/u,ja:/着目点：道具と学び/u,
+    }[locale]);
+    const trace=detailedOrigin.locator('[data-occupied-question-origin-list]');
+    assert.equal(await trace.count(),3);
+    assert.match(await trace.first().innerText(),{
+     en:/Daeun principal hidden stem; Ilun visible stem/iu,ko:/대운 지장간 본기; 일운 천간/u,ja:/大運の蔵干の本気、日運の天干/u,
+    }[locale]);
+    assert.equal(await detailedOrigin.locator('time').first().getAttribute('datetime'),'2025-04-03T16:00:00.000Z');
+    assert.equal(await detailedOrigin.locator('time').last().getAttribute('datetime'),'2025-04-06T09:00:00.000Z');
     for(const [status,ms,expectation] of [
      ['focus-only','74914186',{en:/Focus factor only: 20 hr 48 min/u,ko:/중점 요인만 확인: 20시간 48분/u,ja:/着目点のみ確認：20時間48分/u}],
      ['together','159085814',{en:/Both factors observed: 44 hr 11 min/u,ko:/두 요인 모두 확인: 44시간 11분/u,ja:/両方の要素を確認：44時間11分/u}],

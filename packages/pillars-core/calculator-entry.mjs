@@ -3086,6 +3086,9 @@ const lifeQuestionFactorNames={
   'expectations':'Expectations','overlapping-care':'Overlapping responsibilities',
  };
 
+const occupiedTimingDuration=(ms,l)=>ms<60000?({en:'less than 1 minute',ko:'1분 미만',ja:'1分未満'})[l]:
+ dateElapsedDuration(Math.floor(ms/60000)*60000,l,{includeDays:false});
+
 function renderQuestionFactorCoexistence(report,zone){
  const lens=LIFE_QUESTIONS[report.id];
  if(!lens||report.status==='path-unavailable')return null;
@@ -3105,8 +3108,7 @@ function renderQuestionFactorCoexistence(report,zone){
  const practice=resultNative('a',{en:'Try this with a worked example',ko:'예제로 두 요인 비교하기',ja:'例で二つの要素を比べる'},'theory-link');
  practice.href='wolun.html#focus-check-change-spans';
  panel.append(controls,results,practice);
- const duration=(ms,l)=>ms<60000?({en:'less than 1 minute',ko:'1분 미만',ja:'1分未満'})[l]:
-  dateElapsedDuration(Math.floor(ms/60000)*60000,l,{includeDays:false});
+ const duration=occupiedTimingDuration;
  const statusLabels={
   together:{en:'Both factors observed',ko:'두 요인 모두 확인',ja:'両方の要素を確認'},
   'focus-only':{en:'Focus factor only',ko:'중점 요인만 확인',ja:'着目点のみ確認'},
@@ -3383,9 +3385,11 @@ function modeledDaeunEvidenceLesson(){
 }
 function renderOccupiedQuestionEvidence(report,zone){
  if(!report||report.status==='path-unavailable')return null;
- const appendTime=(line,utc)=>{
-  const value=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));
-  value.dateTime=utc;line.append(value);
+ const appendTime=(line,utc)=>line.append(timingSolarBoundaryTime(utc,'UTC'));
+ const appendInterval=(line,start,end)=>{
+  appendTime(line,start);
+  line.append(resultNative('span',{en:' to before ',ko:'부터 다음 시각 직전까지: ',ja:'から次の時刻の直前まで：'}));
+  appendTime(line,end);
  };
  const details=node('details',null,'hidden-card');details.dataset.occupiedQuestionEvidence=report.id;
  details.append(node('summary','Role evidence between the two observations'),
@@ -3422,19 +3426,22 @@ function renderOccupiedQuestionEvidence(report,zone){
  }
  const list=node('ul');
  for(const row of report.factors){
-  const minutes=Math.floor(row.elapsedMs/60000),hours=Math.floor(minutes/60),remainder=minutes%60;
-  const time=minutes?(hours?hours+'h ':'')+(remainder?remainder+'m':''):'less than 1 minute';
-  const label=(row.lane==='check'?'Check: ':'Relevant: ')+lifeQuestionFactorNames[row.id]+'. ';
-  const item=node('li',label);item.dataset.occupiedQuestionFactor=row.id;item.dataset.elapsedMs=String(row.elapsedMs);item.dataset.role=row.role.id;
-  const link=node('a',row.role.label,'theory-link');link.href='ten-gods.html#'+row.role.id;
-  item.append(link,' '+row.role.stem+' · '+time.trim()+' · '+row.origins.map(level=>timingLabels[level]).join(', '));
+  const label=dateWindowText('strong',l=>{
+   const prefix={en:['Relevant','Check'],ko:['중점 요인','점검 요인'],ja:['着目点','確認点']}[l][row.lane==='check'?1:0];
+   return prefix+(l==='ja'?'：':': ')+longConditionalSolarCopy[l].names[row.id];
+  });
+  const item=node('li');item.dataset.occupiedQuestionFactor=row.id;item.dataset.elapsedMs=String(row.elapsedMs);item.dataset.role=row.role.id;
+  const link=dateWindowText('a',l=>resultRole(row.role.label,l),'theory-link');link.href='ten-gods.html#'+row.role.id;
+  item.append(label,' · ',link,dateWindowText('span',l=>' '+resultSign(row.role.stem,'stem',l)+' · '+
+   occupiedTimingDuration(row.elapsedMs,l)+' · '+row.origins.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', ')));
   if(row.runs?.length>1){
    const runs=node('details');runs.dataset.occupiedQuestionRuns=String(row.runs.length);
-   runs.append(node('summary','See '+row.runs.length+' separate matching intervals (UTC)'));
+   runs.append(dateWindowText('summary',l=>({en:'See '+row.runs.length+' separate matching intervals (UTC)',
+    ko:'떨어져 있는 '+row.runs.length+'개 성립 구간 보기 (UTC)',ja:'分かれた'+row.runs.length+'件の該当区間を見る（UTC）'})[l]));
    const spans=node('ul');
    for(const span of row.runs){
     const line=node('li');line.dataset.elapsedMs=String(span.elapsedMs);
-    appendTime(line,span.startUtc);line.append(' to before ');appendTime(line,span.endExclusiveUtc);spans.append(line);
+    appendInterval(line,span.startUtc,span.endExclusiveUtc);spans.append(line);
    }
    runs.append(spans);item.append(runs);
   }
@@ -3445,8 +3452,9 @@ function renderOccupiedQuestionEvidence(report,zone){
    const intervals=node('ul');
    for(const span of row.originIntervals){
     const line=node('li');line.dataset.elapsedMs=String(span.elapsedMs);
-    appendTime(line,span.startUtc);line.append(' to before ');appendTime(line,span.endExclusiveUtc);
-    const origins=node('span',': '+span.origins.map(({level,slot})=>timingLabels[level]+' / '+(slot==='visible'?'visible stem':'principal hidden stem')).join('; '));
+    appendInterval(line,span.startUtc,span.endExclusiveUtc);
+    const origins=dateWindowText('span',l=>' · '+span.origins.map(({level,slot})=>
+     nativeTimingLevel[l][level]+(l==='ja'?'の':' ')+resultRoleSlot(slot,l)).join(l==='ja'?'、':'; '));
     origins.dataset.occupiedQuestionOriginList='';line.append(origins);intervals.append(line);
    }
    changes.append(intervals);item.append(changes);

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.337.0
+
+- Localize the detailed Timing evidence beside the factor comparison: period names, stems, role slots and elapsed units. Keep the UTC interval boundaries and checked durations unchanged.
+
 ## 0.336.0
 
 - Display Timing factor durations and partial evidence in the selected language, without changing the underlying times or confirmed intervals.
