@@ -84,6 +84,11 @@ test('a supported factor not observed anywhere is selectable without turning an 
  assert.deepEqual(unknown.spans.map(x=>x.factorState),['unresolved','unresolved']);
  assert.equal(unknown.totals.unresolved,18000000);
  assert.equal(unknown.totals['branch-only'],0);
+ assert.deepEqual(unknown.spans.map(x=>[x.relationState,x.factorState,x.overlapState]),[
+  ['observed','unresolved','unresolved'],['not-observed','unresolved','ruled-out'],
+ ]);
+ assert.deepEqual(unknown.overlapCoverage,{observedMs:0,ruledOutMs:10800000,unresolvedMs:7200000});
+ assert.deepEqual(confirmed.overlapCoverage,{observedMs:0,ruledOutMs:18000000,unresolvedMs:0});
  assert.equal(overlap(full,'making-and-sharing','ilun:Hae:half-combination'),null);
 });
 
@@ -100,6 +105,7 @@ test('an explicit short scope checks Year, Month and Day without treating missin
  assert.equal(short.totals['branch-only'],7200000);
  assert.equal(short.totals.neither,10800000);
  assert.equal(short.totals.unresolved,0);
+ assert.deepEqual(short.overlapCoverage,{observedMs:0,ruledOutMs:18000000,unresolvedMs:0});
  assert.equal(overlap(q,'transferable-output',key,'invalid'),null);
  const partial=structuredClone(q);
  partial.spans[0].unknown.push({level:'seun',slot:'visible'});
@@ -131,4 +137,45 @@ test('A checked daily origin does not rule out an unchecked slower origin',()=>{
  assert.equal(short.totals['same-horizon'],7200000);
  assert.equal(short.originUnresolvedMs,undefined);
  assert.equal(short.spans[0].unresolvedOrigins,undefined);
+});
+
+test('a checked absent role rules out overlap even if the branch is unavailable',()=>{
+ const q=structuredClone(compare(birth,at('2027-02-01','21:00'),at('2027-02-02','02:00'),{direction:'forward'}).occupiedLifeQuestions.find(x=>x.id==='career-transition'));
+ q.branchEvidence.spans[0].levels.ilun={branch:null,rules:[]};
+ const result=overlap(q,'transferable-output','ilun:Hae:half-combination');
+ assert.ok(result);
+ const first=result.spans[0];
+ assert.equal(first.relationState,'unresolved');
+ assert.equal(first.factorState,'not-observed');
+ assert.equal(first.overlapState,'ruled-out');
+ assert.equal(Object.values(result.overlapCoverage).reduce((a,b)=>a+b,0),result.elapsedMs);
+});
+
+test('all nine independent evidence states agree with the overlap truth table',()=>{
+ const start=at('2027-02-01','21:00'),end=at('2027-02-02','02:00');
+ const q=compare(birth,start,end,{}).occupiedLifeQuestions.find(q=>q.id==='shared-commitments');
+ const rule='ilun:Hae:half-combination',factor='shared-pace';
+ const oracle={
+  observed:{observed:'observed',absent:'ruled-out',unknown:'unresolved'},
+  absent:{observed:'ruled-out',absent:'ruled-out',unknown:'ruled-out'},
+  unknown:{observed:'unresolved',absent:'ruled-out',unknown:'unresolved'},
+ };
+ for(const [branch,roleCases] of Object.entries(oracle))for(const [role,expected] of Object.entries(roleCases)){
+  const report=structuredClone(q);
+  report.spans=report.spans.slice(0,1);
+  report.branchEvidence.spans=report.branchEvidence.spans.slice(0,1);
+  const [source]=report.spans;
+  const day=report.branchEvidence.spans[0].levels.ilun;
+  if(branch==='unknown')day.branch=null;
+  if(branch!=='observed')day.rules=day.rules.filter(x=>x.key!==rule);
+  if(role!=='observed')source.evidence=source.evidence.filter(item=>item.id!==factor);
+  if(role==='absent')source.unknown=[];
+  const result=overlap(report,factor,rule);
+  const [span]=result.spans;
+  assert.equal(span.overlapState,expected,branch+' × '+role);
+  assert.equal(Object.values(result.overlapCoverage).reduce((a,b)=>a+b,0),result.elapsedMs);
+  const t=result.totals;
+  assert.equal(result.overlapCoverage.observedMs,t['same-horizon']+t['both-horizons']+t['other-horizon']);
+  if(branch==='observed'&&role==='observed')assert.equal(span.unresolvedOrigins,'other');
+ }
 });

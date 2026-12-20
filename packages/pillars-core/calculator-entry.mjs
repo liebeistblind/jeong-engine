@@ -3274,6 +3274,15 @@ const branchOverlapCopy={
  },
 };
 const branchOverlapStatusOrder=['same-horizon','other-horizon','both-horizons','factor-only','branch-only','neither','unresolved'];
+const branchOverlapDecisionCopy={
+ en:{label:'Whether both conditions hold',observedMs:'Confirmed together',ruledOutMs:'Cannot occur together',unresolvedMs:'Not yet established',
+  ruledOut:'One checked condition did not match, so the two cannot overlap in this interval.'},
+ ko:{label:'두 조건이 동시에 성립하는지',observedMs:'동시 성립 확인',ruledOutMs:'동시에 성립하지 않음',unresolvedMs:'동시 성립 미확인',
+  ruledOut:'확인한 조건 중 하나가 해당하지 않으므로 이 구간에서는 두 조건이 함께 성립하지 않습니다.'},
+ ja:{label:'二つの条件が同時に成り立つか',observedMs:'同時に成立',ruledOutMs:'同時には成立しない',unresolvedMs:'同時に成立するかは未確認',
+  ruledOut:'確認した条件の一方が該当しないため、この時間帯では同時に成り立ちません。'},
+};
+
 const branchOverlapRules={
  'Six harmony':['육합','六合'],'Six clash':['육충','六冲'],'Six harm':['육해','六害'],'Six break':['육파','六破'],
  'Two-branch punishment':['자묘형','子卯の刑'],'Repeated-branch punishment':['자형','自刑'],'Pair within a punishment trio':['삼형에 속하는 두 지지','三刑に含まれる二支'],
@@ -3369,13 +3378,30 @@ function renderQuestionBranchOverlap(report){
    const label=copy.periods[view.scope];
    result.append(node('p',locale==='ko'?'비교에 포함한 운: '+label:locale==='ja'?'比較に含めた運：'+label:'Included in this comparison: '+label+'.','marker-lens'));
   }
+  const decisionCopy=branchOverlapDecisionCopy[locale];
+  if(view.totals.unresolved){
+   const summary=node('p',null,'marker-lens');
+   summary.dataset.questionBranchOverlapCoverage='';
+   summary.append(node('strong',decisionCopy.label+(locale==='ja'?'：':': ')));
+   const entries=Object.entries(view.overlapCoverage).filter(([,ms])=>ms);
+   for(const [i,[state,ms]] of entries.entries()){
+    if(i)summary.append(' · ');
+    const exactDuration=relationshipScaleDuration(ms,locale);
+    const displayDuration=locale==='ja'?exactDuration.replace(/(\d)\s+(?=[日時間分秒])/gu,'$1'):exactDuration;
+    const stateText=node('span',decisionCopy[state]+(locale==='ja'?'：':': ')+displayDuration);
+    stateText.dataset.overlapDecision=state;stateText.dataset.elapsedMs=String(ms);summary.append(stateText);
+   }
+   result.append(summary);
+  }
   const totals=node('ul');
   for(const [status,ms] of Object.entries(view.totals)){
-   if(!ms)continue;
+   // The decision line already splits the incomplete cases; do not group
+   // them into a second, visually conflicting duration.
+   if(!ms||status==='unresolved')continue;
    const line=node('li',statusName(status)+': '+relationshipScaleDuration(ms,locale));
    line.dataset.questionBranchOverlapTotal=status;line.dataset.elapsedMs=String(ms);totals.append(line);
   }
-  result.append(totals);
+  if(totals.childElementCount)result.append(totals);
   if(view.originUnresolvedMs){
    const coverage=node('p',copy.originCoverage(occupiedTimingDuration(view.originUnresolvedMs,locale)),'marker-lens');
    coverage.dataset.questionBranchOriginUnresolved=String(view.originUnresolvedMs);result.append(coverage);
@@ -3392,6 +3418,10 @@ function renderQuestionBranchOverlap(report){
     row.append(stamp);
    }
    row.append((locale==='ko'?' (종료 시각 제외) · ':locale==='ja'?'（終了時刻は含まない）・':': ')+statusName(span.status)+(locale==='ja'?'。':'. '));
+   if(span.status==='unresolved'&&span.overlapState==='ruled-out'){
+    const explanation=node('p',decisionCopy.ruledOut,'marker-lens');
+    explanation.dataset.overlapDecisionReason='ruled-out';row.append(explanation);
+   }
    if(span.unresolvedOrigins){
     const limit=node('p',copy.originLimit[span.unresolvedOrigins],'marker-lens');
     limit.dataset.questionBranchOriginLimit=span.unresolvedOrigins;row.append(limit);

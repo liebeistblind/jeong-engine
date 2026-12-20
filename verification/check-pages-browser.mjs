@@ -1047,6 +1047,26 @@ try{
    await branch.locator('[data-question-branch-overlap-scope]').selectOption('year-month-day');
    assert.equal(await together.getAttribute('data-elapsed-ms'),'7200000');
    assert.equal(await branch.locator('[data-question-branch-origin-unresolved]').count(),0);
+   await compare.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const career=compare.locator('[data-occupied-question-evidence=career-transition]');
+   if(!await career.evaluate(e=>e.open))await career.locator(':scope > summary').click();
+   const careerBranch=career.locator('details[data-question-branch-overlap]').first();
+   if(!await careerBranch.evaluate(e=>e.open))await careerBranch.locator(':scope > summary').click();
+   const parts=careerBranch.locator('.analysis-controls select');
+   await parts.nth(0).selectOption('transferable-output');await parts.nth(1).selectOption('ilun:Hae:half-combination');
+   await parts.nth(2).selectOption('all-periods');
+   const decision=careerBranch.locator('[data-question-branch-overlap-coverage]');
+   const ruledOut=decision.locator('[data-overlap-decision=ruledOutMs]');
+   const unknown=decision.locator('[data-overlap-decision=unresolvedMs]');
+   assert.equal(await ruledOut.getAttribute('data-elapsed-ms'),'10800000');
+   assert.equal(await unknown.getAttribute('data-elapsed-ms'),'7200000');
+   assert.match(await ruledOut.innerText(),{en:/Cannot occur together.*3 hr/u,ko:/동시에 성립하지 않음.*3시간/u,ja:/同時には成立しない.*3時間/u}[lang]);
+   const detail=careerBranch.locator('details').first();
+   if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();
+   assert.equal(await detail.locator('[data-overlap-decision-reason=ruled-out]').count(),1);
+   await parts.nth(2).selectOption('year-month-day');
+   assert.equal(await decision.count(),0,'With the missing period excluded, the ordinary checked breakdown is sufficient');
+
   }finally{await ctx.close();}
  }
  console.log('Timing overlap keeps the verified two hours while marking an unchecked period source in three languages.');

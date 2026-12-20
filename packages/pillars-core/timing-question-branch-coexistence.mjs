@@ -43,6 +43,7 @@ export function coexistingQuestionBranchRule(report,factorId,branchKey,scope='al
  const relation=b?.choices.find(x=>x.key===branchKey);
  if(!included||!relation||!included.includes(relation.level)||!questionBranchFactorChoices(report.id).includes(factorId)||!report.spans.length||report.spans.length!==b.spans.length)return null;
  const totals=Object.fromEntries(states.map(id=>[id,0]));
+ const overlapCoverage={observedMs:0,ruledOutMs:0,unresolvedMs:0};
  let elapsedMs=0,originUnresolvedMs=0;
  const spans=[];
  for(const [i,row] of report.spans.entries()){
@@ -66,13 +67,18 @@ export function coexistingQuestionBranchRule(report,factorId,branchKey,scope='al
   // but we cannot say Ilun was the only period contributing it either.
   const unresolvedOrigins=status==='same-horizon'&&row.unknown.some(o=>included.includes(o.level)&&o.level!==relation.level)?'other':
    status==='other-horizon'&&row.unknown.some(o=>included.includes(o.level)&&o.level===relation.level)?'same':null;
+  // A missing input can obscure only a conjunction that has not already
+  // failed on a confirmed input. Keep individual coverage separate.
+  const overlapState=relationState==='not-observed'||factorState==='not-observed'?'ruled-out':
+   relationState==='observed'&&factorState==='observed'?'observed':'unresolved';
+  overlapCoverage[overlapState==='ruled-out'?'ruledOutMs':overlapState+'Ms']+=row.elapsedMs;
   totals[status]+=row.elapsedMs;
   if(unresolvedOrigins)originUnresolvedMs+=row.elapsedMs;
   elapsedMs+=row.elapsedMs;
   spans.push({startUtc:row.startUtc,endExclusiveUtc:row.endExclusiveUtc,elapsedMs:row.elapsedMs,
-   status,relationState,factorState,evidence,observed:observed.branch,otherRules:observed.rules.filter(x=>x.key!==branchKey),
+   status,relationState,factorState,overlapState,evidence,observed:observed.branch,otherRules:observed.rules.filter(x=>x.key!==branchKey),
    ...(unresolvedOrigins?{unresolvedOrigins}:{})});
  }
- return {position:b.position,natal:b.natal,factorId,relation,scope,levels:[...included],totals,elapsedMs,spans,
+ return {position:b.position,natal:b.natal,factorId,relation,scope,levels:[...included],totals,overlapCoverage,elapsedMs,spans,
   ...(originUnresolvedMs?{originUnresolvedMs}:{})};
 }
