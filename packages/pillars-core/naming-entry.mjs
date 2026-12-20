@@ -1458,8 +1458,14 @@ function renderHeldNames(){
   const remove=action('Remove');remove.setAttribute('aria-label','Remove '+entry.name+' from this comparison');
   remove.addEventListener('click',()=>{
    heldNames.splice(index,1);renderHeldNames();
-   heldStatus.textContent=entry.name+' removed from the comparison.';
-   const replacement=held.querySelector('h4')??document.getElementById('naming-entry-title');
+   heldStatus.replaceChildren(localizedNamingNote('span',lang=>nameWords(lang,
+    entry.name+' removed from the comparison.','비교 목록에서 제외: '+entry.name,
+    '比較から'+entry.name+'を削除しました。')));
+   // The contrast heading is not an option or a valid focus destination.
+   // Continue at the next surviving card; if the last one was removed, use
+   // the previous card. When the list is empty, return to the name entry.
+   const remaining=held.querySelectorAll('[data-naming-held-name] > h4');
+   const replacement=remaining[Math.min(index,remaining.length-1)]??entryTitle;
    replacement.focus();
   });
   card.append(remove);cards.append(card);

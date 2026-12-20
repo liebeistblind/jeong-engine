@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.340.0
+
+- Keep keyboard focus in the saved-name comparison when an option is removed. Move to the next or previous option, or return to the name entry if none remain.
+
 ## 0.339.0
 
 - Use the same adaptive percentage precision for fully checked rules with a confirmed birth hour, while keeping partial ranges unchanged.

@@ -3071,6 +3071,47 @@ try{
  }
  console.log('Naming example headings distinguish a forward sound sequence from generation found only in reverse.');
  console.log('Naming optional result states: unknown sounds, different syllable counts and kept-name evidence stay in the selected language.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(10000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const form=p.locator('#naming-form'),result=p.locator('#naming-result'),birth=p.locator('#naming-birth-form');
+   await birth.locator('[name=date]').fill('1988-07-01');await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [name,sounds] of [['Mina','m n'],['Sora','s r'],['Cato','k t']]){
+    await form.locator('[name=given-name]').fill(name);
+    await form.locator('[name=given-sounds]').fill(sounds);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const held=p.locator('#naming-held-comparisons'),cards=held.locator('[data-naming-held-name]');
+   assert.equal(await cards.count(),3);
+   const checkFocus=async({remove,next,remaining})=>{
+    const card=cards.filter({has:p.locator('h4').filter({hasText:remove})});
+    const button=card.locator('button').last();
+    await button.focus();
+    await p.keyboard.press('Enter');
+    assert.equal(await cards.count(),remaining);
+    const active=await p.evaluate(()=>({id:document.activeElement?.id,tag:document.activeElement?.tagName,
+     text:document.activeElement?.textContent,card:document.activeElement?.closest('[data-naming-held-name]')!==null}));
+    if(next){
+     assert.equal(active.tag,'H4');assert.equal(active.card,true);
+     assert.ok(active.text.includes(next));
+    }else assert.equal(active.id,'naming-entry-title');
+    assert.equal(await p.locator('#naming-held-status').innerText(),{
+     en:remove+' removed from the comparison.',ko:'비교 목록에서 제외: '+remove,ja:'比較から'+remove+'を削除しました。',
+    }[lang]);
+   };
+   await checkFocus({remove:'Sora',next:'Cato',remaining:2});
+   await checkFocus({remove:'Cato',next:'Mina',remaining:1});
+   await checkFocus({remove:'Mina',remaining:0});
+  }finally{await ctx.close();}
+ }
+
+ console.log('Naming keyboard focus follows the next or previous kept name and returns to entry when none remain.');
 
 const fixtures=[
  ['calendar','calculator.html','.chart-settings-open','#chart-settings'],
