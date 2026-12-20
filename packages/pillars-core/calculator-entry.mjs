@@ -3767,7 +3767,139 @@ function renderConditionalQuestionEvidence(view,id,zone){
  return panel.childElementCount>2?panel:null;
 }
 
-function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,zone='UTC'){
+const careerReadingCopy={
+ en:{heading:'A work transition: read the birth chart, then the timing',
+  focus:['Birth chart','Longer background · Daeun, Seun and Wolun','Near-term movement · Ilun'],
+  prompt:{'support-and-caution':'There is support for a transition and a separate constraint to address. Read both before treating the timing as an opening.',
+   'support-only-seen':'The checked evidence points to support for a transition. It does not settle how the change will turn out.',
+   'caution-only-seen':'The checked evidence raises a constraint first. Identify what the change would require before treating a quiet day as an answer.',
+   'no-focused-evidence':'No factor for this question was present in the checked slots.','not-established':'There is not enough checked evidence for this part of the reading.'},
+  lanes:['Support to build on','Conditions to check'],limit:'Some sources are not confirmed; their absence from this reading is not evidence against a change.',
+  why:'See how the natal and timing evidence connect',when:'What changed between the observations?',comparisonLimit:'Only the same natal basis can be used for the comparison.',
+  connections:['same role as in the birth chart','related theme but a different natal role','seen in timing, not in the checked birth chart','birth-chart precedent unconfirmed'],
+  change:{'retained-source':'same timing source','changed-sources':'which period or role supplies it changed','no-longer-seen':'no longer seen in the checked periods',
+   'after-unconfirmed':'not established at the later observation','newly-seen':'appears in the later checked periods','before-unconfirmed':'earlier status was not established','not-seen':'not seen at either observation','unresolved':'not established at either observation'}},
+ ko:{heading:'직업 변화: 원국에서 운의 흐름까지',
+  focus:['원국에서 보이는 바탕','긴 흐름: 대운·세운·월운','당장의 변화: 일운'],
+  prompt:{'support-and-caution':'변화를 도울 근거와 먼저 살펴야 할 조건이 함께 보입니다. 어느 한쪽만 보고 기회라고 단정하지 않습니다.',
+   'support-only-seen':'확인한 범위에서는 변화를 도울 근거가 보입니다. 변화의 결과까지 알 수 있는 것은 아닙니다.',
+   'caution-only-seen':'확인한 범위에서는 먼저 살펴야 할 조건이 보입니다. 하루의 흐름만으로 결정하지 말고 무엇이 필요한지 짚어보세요.',
+   'no-focused-evidence':'확인한 자리에서는 이 질문에 해당하는 근거가 없었습니다.','not-established':'이 부분은 근거가 충분하지 않아 판단을 보류합니다.'},
+  lanes:['살려볼 강점','먼저 확인할 조건'],limit:'확인하지 못한 근거가 있습니다. 이 풀이에 나오지 않았다고 해서 변화에 불리하다는 뜻은 아닙니다.',
+  why:'원국과 운의 근거가 어떻게 이어지는지 보기',when:'두 시점 사이에 무엇이 달라졌나',comparisonLimit:'같은 원국의 근거를 확인할 수 있을 때만 비교합니다.',
+  connections:['원국에 같은 십성이 있음','주제는 같지만 원국의 십성은 다름','운에서 확인됐고 확인한 원국에는 없음','원국에서 같은 근거가 있는지는 미확인'],
+  change:{'retained-source':'근거가 된 운과 십성이 같음','changed-sources':'근거가 된 운이나 십성이 달라짐','no-longer-seen':'둘째 시점에서 더는 확인되지 않음',
+   'after-unconfirmed':'둘째 시점의 근거는 미확인','newly-seen':'둘째 시점에서 새로 확인됨','before-unconfirmed':'첫 시점에 있었는지는 미확인','not-seen':'두 시점에서 확인되지 않음','unresolved':'두 시점 모두 확인할 근거가 부족함'}},
+ ja:{heading:'仕事の転機：命式を起点に運の流れを読む',
+  focus:['命式の土台','長い流れ：大運・年運・月運','目先の変化：日運'],
+  prompt:{'support-and-caution':'変化を後押しする根拠と、先に確かめたい条件が両方あります。片方だけで好機とは判断しません。',
+   'support-only-seen':'確認できた範囲では、変化を後押しする根拠があります。結果まで分かるわけではありません。',
+   'caution-only-seen':'確認できた範囲では、まず確かめたい条件があります。一日の流れで決めず、何が必要かを見てみましょう。',
+   'no-focused-evidence':'確認した位置には、この問いに該当する根拠がありませんでした。','not-established':'確認できる根拠が足りないため、ここでの判断は保留します。'},
+  lanes:['生かせる点','先に確かめたい条件'],limit:'未確認の根拠があります。この読み方に現れないことを、不利の根拠にはしません。',
+  why:'命式と運をつなぐ根拠を見る',when:'二つの時点で変わったこと',comparisonLimit:'同じ命式の根拠を使える場合に限り比較します。',
+  connections:['命式に同じ通変星がある','テーマは共通しても命式の通変星は異なる','運には現れ、確認済みの命式にはない','命式にも同じ根拠があるかは未確認'],
+  change:{'retained-source':'根拠となる運と通変星は同じ','changed-sources':'根拠となる運や通変星が変化','no-longer-seen':'二つ目の時点では確認されない',
+   'after-unconfirmed':'二つ目の時点は未確認','newly-seen':'二つ目の時点で新たに確認','before-unconfirmed':'一つ目の時点は未確認','not-seen':'どちらの時点にも該当なし','unresolved':'両時点とも根拠が不足'}},
+};
+
+const careerThreadCopy={
+ en:{title:'How the signals fit together',echo:(name,periods)=>name+': the same Ten God appears in the birth chart and '+periods+'.',
+  daily:name=>name+': seen today, but not in the checked longer periods.',
+  uncertain:name=>name+': seen today; the longer-period basis is not fully checked.',
+  mixed:(level,support,caution)=>'At the same '+level+' observation, consider '+support+' alongside '+caution+'. One does not cancel the other.'},
+ ko:{title:'함께 읽어야 할 근거',echo:(name,periods)=>name+': 원국에서 확인한 것과 같은 십성이 '+periods+'에서도 나타납니다.',
+  daily:name=>name+': 일운에서 보이지만 확인한 긴 흐름에는 나타나지 않습니다.',
+  uncertain:name=>name+': 일운에서 보입니다. 긴 흐름에도 있는지는 아직 모두 확인하지 못했습니다.',
+  mixed:(level,support,caution)=>'같은 시점의 '+level+'에서 '+support+'와 함께 '+caution+'도 살펴야 합니다. 한쪽이 다른 쪽을 없애지 않습니다.'},
+ ja:{title:'根拠をつなげて読む',echo:(name,periods)=>name+'：命式で確認したものと同じ通変星が'+periods+'にも現れます。',
+  daily:name=>name+'：日運には現れますが、確認できた長い流れには見られません。',
+  uncertain:name=>name+'：日運には現れています。長い流れにも現れるかは未確認です。',
+  mixed:(level,support,caution)=>'同じ時点の'+level+'では、'+support+'と合わせて'+caution+'も確認します。片方がもう片方を打ち消すわけではありません。'},
+};
+function renderIntegratedCareerReading(reading,changes=null){
+ const section=node('section',null,'hidden-card');
+ section.dataset.integratedCareerReading=reading.profile;
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(careerReadingCopy[l],l),cls);
+ const names=(id,l)=>longConditionalSolarCopy[l].names[id]??lifeQuestionFactorNames[id]??id;
+ section.append(text('h5',c=>c.heading));
+ const grid=node('div',null,'hidden-pillars');
+ for(const [i,key] of ['natal','background','nearTerm'].entries()){
+  const frame=reading.interpretation[key],block=node('section',null,'hidden-card');
+  block.dataset.integratedCareerBasis=key;block.dataset.readingShape=frame.state;
+  block.append(text('h6',c=>c.focus[i]),text('p',c=>c.prompt[frame.state]));
+  for(const [n,ids] of [frame.supporting,frame.cautions].entries())if(ids.length)
+   block.append(text('p',(c,l)=>c.lanes[n]+(l==='ja'?'：':': ')+ids.map(id=>names(id,l)).join(l==='ja'?'、':', '),'marker-lens'));
+  if(!frame.complete)block.append(text('p',c=>c.limit,'marker-lens'));
+  grid.append(block);
+ }
+ section.append(grid);
+ const synthesis=node('ul');
+ for(const thread of reading.threads){
+  const line=thread.natalBasis==='exact-role-echo'?
+   text('li',(_,l)=>careerThreadCopy[l].echo(names(thread.id,l),thread.longerLevels.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', '))):
+   thread.reach==='observed-only-today'?text('li',(_,l)=>careerThreadCopy[l].daily(names(thread.id,l))):
+   thread.reach==='day-with-background-unconfirmed'?text('li',(_,l)=>careerThreadCopy[l].uncertain(names(thread.id,l))):null;
+  if(line){line.dataset.integratedCareerThread=thread.id;synthesis.append(line);}
+ }
+ for(const pair of reading.concurrentCautions){
+  const note=text('li',(_,l)=>{
+   const join=ids=>ids.map(id=>names(id,l)).join(l==='ja'?'、':', ');
+   return careerThreadCopy[l].mixed(nativeTimingLevel[l][pair.level],join(pair.support),join(pair.caution));
+  });
+  note.dataset.integratedCareerCounterpoint=pair.level;synthesis.append(note);
+ }
+ if(synthesis.childElementCount)section.append(text('h6',(_,l)=>careerThreadCopy[l].title),synthesis);
+ const source=node('details',null,'tg-trace');source.append(text('summary',c=>c.why));
+ const list=node('ul');
+ const kinds=['exact-role-in-natal','same-theme-other-role','not-in-checked-natal','unconfirmed-natal-precedent'];
+ for(const factor of reading.factors){
+  if(!factor.natal.length&&!factor.background.length&&!factor.nearTerm.length)continue;
+  const item=node('li');item.dataset.integratedCareerFactor=factor.id;
+  item.append(text('strong',(c,l)=>names(factor.id,l)));
+  const lines=node('ul');
+  for(const row of [...factor.natal,...factor.background,...factor.nearTerm]){
+   const line=node('li');line.dataset.integratedCareerSource=row.level??row.position;
+   const name=text('span',(c,l)=>row.level?nativeTimingLevel[l][row.level]+' '+dateResultPillar(row.pillar,l):chartPositionName(row.position,l));
+   const role=text('a',(c,l)=>longSolarRoleName(row.roleId,l),'theory-link');role.href='ten-gods.html#'+row.roleId;
+   line.append(name,' · ',role,' ',text('span',(c,l)=>{
+    const slot=longConditionalSolarCopy[l][row.slot==='visible'?'visible':'principal'];
+    return longSolarStemLabel(row.stem,l)+(l==='ja'?'（':' (')+slot+(l==='ja'?'）':')');
+   }));
+   if(row.level)line.append(' · ',text('span',c=>c.connections[kinds.indexOf(row.natalConnection)]));
+   if(row.branchContext?.rules?.length){
+    line.append(' · ',text('span',(c,l)=>({en:'Separate branch evidence: ',ko:'별도로 확인한 지지 관계: ',ja:'別に確認した地支の関係：'})[l]));
+    for(const [i,rule] of row.branchContext.rules.entries()){
+     const link=text('a',(c,l)=>relationshipOverviewRule(rule,l),'theory-link');link.href='natal-interactions.html#'+rule.id;
+     if(i)line.append(', ');
+     line.append(link);
+    }
+   }
+   lines.append(line);
+  }
+  item.append(lines);list.append(item);
+ }
+ if(list.childElementCount){source.append(list);section.append(source);}
+ if(changes){
+  const comparison=node('details',null,'tg-trace');
+  comparison.append(text('summary',c=>c.when));
+  if(changes.status!=='comparable')comparison.append(text('p',c=>c.comparisonLimit,'marker-lens'));
+  else{
+   const different=node('ul');
+   for(const factor of changes.factors)for(const [i,scope] of ['background','nearTerm'].entries()){
+    const state=factor[scope];
+    if(['not-seen','unresolved'].includes(state.status)&&!(state.before.length||state.after.length))continue;
+    const row=text('li',(c,l)=>names(factor.id,l)+' · '+c.focus[i+1]+(l==='ja'?'：':': ')+c.change[state.status]);
+    row.dataset.integratedCareerChange=scope;row.dataset.factor=factor.id;row.dataset.change=state.status;different.append(row);
+   }
+   if(different.childElementCount)comparison.append(different);else comparison.append(text('p',c=>c.prompt['not-established']));
+  }
+  section.append(comparison);
+ }
+ return section;
+}
+
+function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,zone='UTC',career=null){
  const section=node('section',null,'hidden-card');section.dataset.lifeQuestionProgression='';
  section.append(node('h4','What changed for your question?'),
   node('p','Compare the Ten Gods behind each reading on the two dates. A cycle that was skipped or couldn’t be checked does not count as a lost match.','marker-lens'));
@@ -3805,6 +3937,7 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
   const view=views.find(row=>row.id===select.value);
   if(!view)return;
   output.append(node('h5',view.label));
+  if(career&&view.id==='career-transition')output.append(renderIntegratedCareerReading(career.after,career.changes));
   for(const row of view.byLevel){
    const block=node('section');block.dataset.lifeQuestionProgressionLevel=row.level;
    block.append(dateWindowText('h6',l=>{
@@ -3856,7 +3989,7 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
  return section;
 }
 
-function renderLifeQuestions(questions){
+function renderLifeQuestions(questions,career=null){
  const panel=node('section',null,'hidden-card');panel.dataset.lifeQuestions='';
  panel.append(node('h3','Read the timing for a specific question'),
   node('p','Choose the situation you want to examine. Each question selects different checked roles and birth positions; nothing here predicts an outcome.','marker-lens'));
@@ -3881,6 +4014,7 @@ function renderLifeQuestions(questions){
   if(!view)return;
   output.dataset.lifeQuestion=view.id;
   output.append(node('h4',view.label));
+  if(career&&view.id==='career-transition')output.append(renderIntegratedCareerReading(career));
   for(const row of view.byLevel){
    const card=node('section');card.dataset.lifeQuestionPeriod=row.level;card.dataset.lifeQuestionStatus=row.status;
    card.append(node('h5',timingLabels[row.level]+(row.pillar?' '+row.pillar:'')),node('p',states[row.status],'marker-lens'));
@@ -6053,7 +6187,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(possibleRoles)backdrop.append(possibleRoles);
    const occupiedQuestions=view.occupiedLongLifeQuestions.length?view.occupiedLongLifeQuestions:view.occupiedLifeQuestions;
    pending.append(periods,personalTimingDailySummary(view.dailyActivationChange),
-    renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming,baseline.zone),backdrop);
+    renderLifeQuestionProgression(view.lifeQuestionChanges,occupiedQuestions,view.conditionalShortTiming??view.conditionalLongSolarTiming,baseline.zone,view.careerReading),backdrop);
    const descriptions={'retained':'Present with the same checked evidence.',
     'retained-basis-changed':'Present on both dates, but the supporting roles changed.',
     'retained-partial':'Present on both dates; some roles could not be compared.',
@@ -6209,7 +6343,7 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.careerReading),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderLongFlow(reading.longFlow));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);

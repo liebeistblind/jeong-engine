@@ -1,0 +1,130 @@
+import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
+
+export const INTEGRATED_READING_PROFILE='jeong-integrated-reading@1';
+const positions=['year','month','day','hour'];
+const slots=['visible','principal'];
+const levels=['daeun','seun','wolun','ilun'];
+const laneFor=(lens,relation)=>lens.leads[relation]?['lead',lens.leads[relation]]:
+ lens.checks[relation]?['caution',lens.checks[relation]]:null;
+const cellKey=({position,slot})=>position+'/'+slot;
+const periodSourceKey=({level,slot,roleId,stem})=>[level,slot,roleId,stem].join('/');
+const branchSignature=context=>[context.position,context.natal,context.observed,...context.rules.map(rule=>rule.id).sort()].join('/');
+
+/** A baseline for the question, not a rating of the birth chart. */
+function natalQuestionBasis(reading,lens){
+ const table=reading.tenGods??reading.confirmedTenGods;
+ const shape=reading.pillars??reading.candidateAgreement?.pillars;
+ const coverage=[],roles=[];
+ for(const position of positions)for(const slot of slots){
+  if(position==='day'&&slot==='visible')continue;
+  const role=slot==='visible'?table?.byPillar?.[position]?.visible:table?.byPillar?.[position]?.principal?.role;
+  const source={position,slot};
+  coverage.push({...source,status:role?'checked':'unconfirmed'});
+  if(!role)continue;
+  const bucket=laneFor(lens,role.relation);
+  if(bucket)roles.push({...source,roleId:role.id,stem:role.target.stem,lane:bucket[0],factor:bucket[1]});
+ }
+ return {dayStem:table?.anchor?.stem??null,questionAnchor:{position:lens.anchor,branch:shape?.[lens.anchor]?.branch??reading.candidateAgreement?.signs?.[lens.anchor]?.branch?.value??null},coverage,roles};
+}
+
+function factorDefinitions(lens){
+ return [...new Set(Object.values(lens.leads))].map(id=>({id,lane:'lead'}))
+  .concat([...new Set(Object.values(lens.checks))].map(id=>({id,lane:'caution'})));
+}
+
+function groupedEvidence(defs,precedents,sources,coverage){
+ const complete=coverage.every(cell=>cell.status==='checked');
+ return defs.map(def=>{
+  const natal=precedents.filter(row=>row.lane===def.lane&&row.factor===def.id);
+  const at=sources.filter(row=>row.lane===def.lane&&row.factor===def.id).map(row=>{
+   const same=natal.filter(x=>x.roleId===row.roleId&&x.stem===row.stem);
+   return {...row,natalConnection:same.length?'exact-role-in-natal':natal.length?'same-theme-other-role':
+    complete?'not-in-checked-natal':'unconfirmed-natal-precedent',natalSources:same.length?same:natal};
+  });
+  return {...def,natal,background:at.filter(row=>row.level!=='ilun'),nearTerm:at.filter(row=>row.level==='ilun')};
+ });
+}
+
+/** Separate what the birth chart supports from how actual observed periods
+ * echo it. An optional reference Daeun is never used as a reading source. */
+export function integratedQuestionReading(reading,observedQuestion,observedDecade){
+ if(!Object.hasOwn(LIFE_QUESTIONS,observedQuestion?.id))throw RangeError('Choose a supported reading question.');
+ const lens=LIFE_QUESTIONS[observedQuestion.id],natal=natalQuestionBasis(reading,lens),defs=factorDefinitions(lens);
+ const coverage=[],sources=[];
+ for(const level of levels){
+  const row=observedQuestion.byLevel.find(x=>x.level===level);
+  const used=level!=='daeun'||observedDecade?.status==='at-observation';
+  const available=!!(used&&row?.pillar);
+  const sameAnchor=available&&!!natal.dayStem&&row.dayStem===natal.dayStem;
+  const slotsChecked=sameAnchor?row.checkedSlots:[];
+  const reason=available&&!sameAnchor?'unconfirmed-day-stem':!available?(level==='daeun'?observedDecade?.status??'not-selected':row?.status??'period-unavailable'):null;
+  coverage.push({level,pillar:available?row.pillar:null,slotsChecked,status:slotsChecked.length===slots.length?'checked':
+   available?'partial':'unavailable',reason});
+  for(const [field,lane] of [['leads','lead'],['checks','caution']])for(const part of sameAnchor?row[field]:[]){
+   const rules=row.anchor?.position===natal.questionAnchor.position&&row.anchor?.natal===natal.questionAnchor.branch?
+    row.anchor.rules.filter(rule=>rule.lane==='coordination'||rule.lane==='adjustment'):null;
+   const branchContext=rules?{position:row.anchor.position,natal:row.anchor.natal,observed:row.anchor.observed,rules}:null;
+   sources.push({level,slot:part.slot,pillar:row.pillar,lane,factor:part.factor,roleId:part.roleId,stem:part.stem,
+    ...(branchContext?{branchContext}:{})});
+  }
+ }
+ const factors=groupedEvidence(defs,natal.roles,sources,natal.coverage);
+ const summarize=(key,complete)=>{
+  const supporting=factors.filter(x=>x.lane==='lead'&&x[key].length).map(x=>x.id);
+  const cautions=factors.filter(x=>x.lane==='caution'&&x[key].length).map(x=>x.id);
+  return {supporting,cautions,complete,state:supporting.length&&cautions.length?'support-and-caution':
+   supporting.length?'support-only-seen':cautions.length?'caution-only-seen':complete?'no-focused-evidence':'not-established'};
+ };
+ const interpretation={natal:summarize('natal',natal.coverage.every(x=>x.status==='checked')),
+  background:summarize('background',coverage.slice(0,3).every(x=>x.status==='checked')),
+  nearTerm:summarize('nearTerm',coverage[3].status==='checked')};
+ const threads=factors.map(({id,lane,natal,background,nearTerm})=>{
+  const exactNatalEcho=background.some(source=>source.natalConnection==='exact-role-in-natal');
+  const longer=background.length>0,immediate=nearTerm.length>0;
+  const reach=longer&&immediate?'background-and-day':longer?'background':
+   immediate?(interpretation.background.complete?'observed-only-today':'day-with-background-unconfirmed'):
+   natal.length?(interpretation.background.complete&&interpretation.nearTerm.complete?'natal-with-no-timed-support':'natal-with-timing-unconfirmed'):
+   interpretation.background.complete&&interpretation.nearTerm.complete?'not-seen':'timing-unresolved';
+  return {id,lane,reach,natalBasis:exactNatalEcho?'exact-role-echo':longer&&natal.length?'natal-theme':
+   longer?(interpretation.natal.complete?'no-checked-natal-basis':'natal-basis-unconfirmed'):
+   natal.length?'natal-only-in-checked-evidence':null,
+   longerLevels:levels.slice(0,3).filter(level=>background.some(source=>source.level===level))};
+ });
+ const concurrentCaution=level=>{
+  const reported=sources.filter(source=>source.level===level);
+  const support=[...new Set(reported.filter(source=>source.lane==='lead').map(source=>source.factor))];
+  const caution=[...new Set(reported.filter(source=>source.lane==='caution').map(source=>source.factor))];
+  return support.length&&caution.length?{level,support,caution}:null;
+ };
+ return {profile:INTEGRATED_READING_PROFILE,id:observedQuestion.id,natal,coverage,factors,interpretation,threads,
+  concurrentCautions:levels.map(concurrentCaution).filter(Boolean)};
+}
+
+/** Only call a change absent on a side whose relevant periods were checked. */
+export function compareIntegratedQuestionReadings(first,second){
+ if(first.profile!==INTEGRATED_READING_PROFILE||second.profile!==INTEGRATED_READING_PROFILE||first.id!==second.id)return null;
+ const sameBaseline=first.natal.dayStem===second.natal.dayStem&&first.natal.questionAnchor.position===second.natal.questionAnchor.position&&
+  first.natal.questionAnchor.branch===second.natal.questionAnchor.branch&&
+  JSON.stringify(first.natal.coverage.map(c=>[cellKey(c),c.status]))===JSON.stringify(second.natal.coverage.map(c=>[cellKey(c),c.status]))&&
+  JSON.stringify(first.natal.roles)===JSON.stringify(second.natal.roles);
+ if(!sameBaseline)return {status:'natal-basis-changed',factors:[]};
+ const delta=(before,after,scope)=>{
+  const firstComplete=first.interpretation[scope].complete,secondComplete=second.interpretation[scope].complete;
+  const a=new Map(before.map(row=>[periodSourceKey(row),row])),b=new Map(after.map(row=>[periodSourceKey(row),row]));
+  const same=a.size&&a.size===b.size&&[...a.keys()].every(value=>b.has(value));
+  const anchorChanges=same?[...a].map(([key,row])=>{
+   const from=row.branchContext,to=b.get(key).branchContext;
+   return {level:row.level,slot:row.slot,status:!from||!to?'withheld':
+    branchSignature(from)===branchSignature(to)?'retained':'changed'};
+  }):[];
+  return {status:a.size&&b.size?(same?'retained-source':'changed-sources'):
+   a.size?(secondComplete?'no-longer-seen':'after-unconfirmed'):
+   b.size?(firstComplete?'newly-seen':'before-unconfirmed'):(firstComplete&&secondComplete?'not-seen':'unresolved'),
+   before,after,anchorChanges};
+ };
+ return {status:'comparable',id:first.id,factors:first.factors.map(a=>{
+  const b=second.factors.find(row=>row.id===a.id&&row.lane===a.lane);
+  return {id:a.id,lane:a.lane,natal:a.natal,
+   background:delta(a.background,b.background,'background'),nearTerm:delta(a.nearTerm,b.nearTerm,'nearTerm')};
+ })};
+}

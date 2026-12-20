@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.354.0
+
+- Add a work-transition reading that distinguishes natal foundations, longer periods and daily changes. Preserve supporting evidence, separate conditions to check, and disclose missing coverage. A two-date compare now shows how observed sources change against the same natal basis.
+
 ## 0.353.0
 
 - In Timing, distinguish intervals when two selected conditions could not overlap from intervals where the overlap could not be checked. Preserve uncertainty about each individual timing condition.

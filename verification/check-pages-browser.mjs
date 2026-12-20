@@ -1178,6 +1178,52 @@ try{
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const timing=p.locator('#layered-timing-form');
+   await timing.locator('[name=date]').fill('2025-04-03');
+   await timing.locator('[name=time]').fill('12:00');
+   await timing.locator('.timing-settings-open').click();
+   const settings=timing.locator('#timing-observation-settings');
+   await settings.locator('[name=direction]').selectOption('reverse');
+   await settings.locator('.chart-settings-apply').click();
+   await timing.locator('button[type=submit]').click();
+   const question=p.locator('[data-life-questions]');
+   await question.locator('select').selectOption('career-transition');
+   const initial=question.locator('[data-integrated-career-reading]');
+   assert.deepEqual(await initial.locator('[data-integrated-career-basis]').evaluateAll(xs=>xs.map(x=>x.dataset.integratedCareerBasis)),['natal','background','nearTerm']);
+   assert.match(await initial.locator('h5').innerText(),{en:/A work transition/u,ko:/직업 변화/u,ja:/仕事の転機/u}[lang]);
+   const natal=await initial.locator('[data-integrated-career-basis=natal]').textContent();
+   const later=p.locator('#personal-timing-comparison');
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('[name=comparisonDate]').fill('2025-04-05');
+   await later.locator('[name=comparisonTime]').fill('12:00');
+   await later.locator('button[type=submit]').click();
+   await later.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const r=later.locator('[data-integrated-career-reading]');
+   assert.equal(await r.locator('[data-integrated-career-basis=natal]').textContent(),natal);
+   const details=r.locator('details').first();await details.locator(':scope > summary').click();
+   const caution=details.locator('[data-integrated-career-factor=new-requirements] [data-integrated-career-source=wolun]');
+   await caution.waitFor();
+   assert.match(await caution.locator('a').first().getAttribute('href'),/^ten-gods\.html#/u);
+   const movement=r.locator('details').last();await movement.locator(':scope > summary').click();
+   const changed=movement.locator('[data-integrated-career-change=background][data-factor=new-requirements]');
+   assert.match(await changed.getAttribute('data-change'),/^(?:changed-sources|newly-seen)$/u);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await changed.textContent(),{en:/period or role|later checked/u,ko:/운이나 십성이 달라짐|새로 확인됨/u,ja:/運や通変星が変化|新たに確認/u}[next]);
+   assert.ok(await r.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Integrated work reading retains the natal basis, traces a monthly caution change and switches languages.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
