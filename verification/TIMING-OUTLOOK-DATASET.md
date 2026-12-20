@@ -27,3 +27,7 @@ Before Ipchun, allocation appears in the decade and month, not in the checked ye
 `dailyCutoffContextContrast` keeps the same fictional chart. It reads one Midnight boundary from both observation sides. The dated day changes at the boundary while the confirmed decade, year and month stay fixed; leaving the birth time blank still retains the checked solar periods but withholds the modeled decade.
 
 A separate July replay changes the direction of the interpretation at natal Day Ja even though the natal position and longer periods are unchanged. A June replay retains an interpretation at natal Month Myo but changes the rule evidence supporting it. These are assertions about rule behavior, not retrospective outcome labels or accuracy measurements.
+
+## Civil days at a clock change
+
+The [civil-day regressions](../packages/pillars-core/timing-civil-day-length.test.mjs) use a fixed synthetic Seoul chart, while the observation takes place in another time zone. New York's spring and autumn transitions make the observed local day 23 or 25 hours long. Lord Howe uses a 30-minute change: the two occurrences of 01:45 refer to different instants but have the same Ilun pillar and day boundaries. A nonexistent 02:15 is rejected, rather than shifted to a nearby time. These cases check when the local day begins and ends; they do not change the birth chart or ascribe significance to the clock change.
