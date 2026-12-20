@@ -157,3 +157,17 @@ test('an unchecked interior may join overlapping coverage, but a verified break 
  const skipped=durations({first,second:{status:'outside-plan',slices:[]}}).rules[0].continuity;
  assert.equal(skipped.second,null);assert.equal(skipped.comparison,'not-comparable');
 });
+
+test('a single confirmed run can retain an open upper limit at the solar-table edge',()=>{
+ const opts={start:'1901-02-03',end:'1901-02-15',zone:'UTC',time:'23:45',windowEnd:'00:30',
+  endDayOffset:1,position:'day',dayRule:'midnight'};
+ const view=compare(birth,opts);
+ const rule=x=>x.occupiedDateRuleDurations.rules.find(
+  r=>r.id==='mutual-punishment'&&r.natal==='Myo'&&r.observed==='Ja'&&r.axis==='branch');
+ const {first,second,comparison}=rule(view).continuity;
+ assert.deepEqual(first,{observedMs:900000,upperMs:2700000,runCount:1});
+ assert.deepEqual(second,{observedMs:900000,upperMs:900000,runCount:1});
+ assert.equal(comparison,'ordering-unresolved');
+ const reverse=rule(compare(birth,opts,true)).continuity;
+ assert.deepEqual(reverse,{first:second,second:first,comparison});
+});

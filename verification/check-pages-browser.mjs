@@ -2220,6 +2220,7 @@ try{
     assert.match(await where.locator('[data-placement=finish]').innerText(),{en:/At the end only/u,ko:/종료 쪽에서만 성립/u,ja:/予定の終わりだけ/u}[lang]);
     assert.match(await where.locator('[data-placement=start]').innerText(),{en:/At the start only/u,ko:/시작 쪽에서만 성립/u,ja:/予定の初めだけ/u}[lang]);
     assert.ok(await where.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    assert.equal(await detail.locator('[data-date-rule-continuity]').count(),0,'ordinary fully checked single runs stay compact');
    }
    await read('2024-01-31','2024-02-01',['finish','start']);
    await read('2024-02-01','2024-01-31',['start','finish']);
@@ -2278,6 +2279,63 @@ try{
   }finally{await c.close();}
  }
  console.log('Date Selection same total but different continuous runs: all six locale/width checks');
+ // At the edge of the supported solar table, each booking has one
+ // checked run. Only the earlier booking may continue beyond that run.
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-rule-across-signs');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await f.locator('[name=zone]').selectOption('UTC');
+   for(const [key,value] of [['start','1901-02-03'],['end','1901-02-15'],['time','23:45']])
+    await f.locator('[name='+key+']').fill(value);
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
+   if(!await time.evaluate(e=>e.open))await time.locator(':scope > summary').click();
+   const anchor=settings.locator('#date-position-options');
+   if(!await anchor.evaluate(e=>e.open))await anchor.locator(':scope > summary').click();
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('00:30');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('[name=fold]').selectOption('earlier');
+   await settings.locator('[name=endFold]').selectOption('later');
+   await settings.locator('.chart-settings-apply').click();
+   await f.locator('button[type=submit]').click();
+   await pair.evaluate(e=>e.open=true);
+   for(const flip of [false,true]){
+    await pair.locator('[name=pairDateFirst]').selectOption(flip?'1901-02-15':'1901-02-03');
+    await pair.locator('[name=pairDateSecond]').selectOption(flip?'1901-02-03':'1901-02-15');
+    await pair.locator('button[type=submit]').click();
+    const detail=pair.locator('[data-occupied-date-rule-durations]');
+    await detail.evaluate(e=>e.open=true);
+    const sel=detail.locator('[data-occupied-date-rule-picker] select');
+    await sel.selectOption(await sel.locator('option[data-rule=mutual-punishment][data-natal=Myo][data-observed=Ja]').getAttribute('value'));
+    const delta=detail.locator('[data-occupied-date-rule-timing-comparison=ordering-unresolved]');
+    assert.equal(await delta.count(),1);
+    assert.deepEqual(await detail.locator('[data-occupied-date-rule-side]').evaluateAll(es=>es.map(
+     el=>[el.dataset.elapsedMs,el.dataset.unresolvedMs])),flip?[['900000','0'],['900000','1800000']]:[['900000','1800000'],['900000','0']]);
+    const continuity=detail.locator('[data-date-rule-continuity=ordering-unresolved]');
+    assert.deepEqual(await continuity.locator('[data-date-rule-continuity-side]').evaluateAll(es=>es.map(
+     e=>[e.dataset.observedMs,e.dataset.upperMs])),flip?[['900000','900000'],['900000','2700000']]:[['900000','2700000'],['900000','900000']]);
+    const partial=continuity.locator('[data-upper-ms="2700000"]');
+    assert.match(await partial.innerText(),{en:/15\s*min confirmed.*at most 45\s*min/u,ko:/연속 시간 15분.*최대 45분/u,ja:/連続時間は15分.*最大45分/u}[lang]);
+    assert.match(await continuity.locator('[data-date-continuity-unresolved]').innerText(),
+     {en:/unchecked time could change.*longer uninterrupted/u,ko:/미확인 구간.*더 오래 이어지는/u,ja:/未確認の時間帯.*長く続く/u}[lang]);
+    assert.ok(await continuity.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
+   }
+  }finally{await c.close();}
+ }
+ console.log('Date Selection partial continuity bounds: all six locale/width checks');
 
 
 

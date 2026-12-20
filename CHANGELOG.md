@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.405.0
+
+- Date Selection: show uninterrupted-match bounds when unchecked minutes may extend a single confirmed run. A fully checked ordinary comparison remains compact.
+
 ## 0.404.0
 
 - Naming: check all declared sound phases and the meaning for one name part on the same possible birth chart. Separate pairwise visible examples do not establish that the full set is visible together.
