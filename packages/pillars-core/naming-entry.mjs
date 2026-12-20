@@ -231,10 +231,18 @@ function calculateNamingBirth(data){
  const offset=birthTime?namingOffset(civilClockAt(fold==='later'?options.at(-1):options[0],zone).offsetSeconds):null;
  return {context,record:{date:birthDate,lunar,time:birthTime,zone,dayRule,offset,occurrence:options.length>1?fold:null,birthLongitude}};
 }
+// The input calendar is notation: only the validated effective birth context
+// can invalidate the naming results. An ambiguous clock occurrence is part of it.
+const namingBirthBasis=['date','time','zone','dayRule','offset','occurrence','birthLongitude'];
 function commitNamingBirth(data,{context,record}){
- result.replaceChildren();status.textContent='';resetExampleChartEvidence();
+ const equivalent=Boolean(natal&&birthRecord&&namingBirthBasis.every(key=>Object.is(birthRecord[key],record[key])));
+ let cleared=false;
+ if(!equivalent){
+  result.replaceChildren();status.textContent='';resetExampleChartEvidence();
+  cleared=clearHeldNames();
+ }
  natal=context;birthRecord=record;confirmedBirthFields=birthFields(data);birthDraft=false;
- birthStatus.textContent='Birth chart calculated.'+(clearHeldNames()?' Previous kept comparisons were cleared.':'');
+ birthStatus.textContent='Birth chart calculated.'+(cleared?' Previous kept comparisons were cleared.':'');
  chartSummary.textContent='Edit birth details';
  renderNamingBirthChart();
  birthStep.open=false;showNamingMode();chartResult.querySelector('h2').focus();

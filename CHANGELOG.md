@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.344.0
+
+- Keep current and saved name comparisons when switching between equivalent Gregorian and Korean lunar birth dates. Update the calculation receipt, and clear results if the effective birth details change.
+
 ## 0.342.0
 
 - Keep the timing change list open while comparing different factors, and show which boundary is excluded in naturally ordered text in all three languages.

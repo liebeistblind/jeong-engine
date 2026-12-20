@@ -3176,6 +3176,52 @@ try{
 
  console.log('Naming keyboard focus follows the next or previous kept name and returns to entry when none remain.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(10000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const form=p.locator('#naming-form'),result=p.locator('#naming-result'),birth=p.locator('#naming-birth-form');
+   const chart=p.locator('#naming-chart-result'),step=p.locator('#naming-birth-step'),cards=p.locator('#naming-held-comparisons [data-naming-held-name]');
+   await birth.locator('[name=date]').fill('2025-01-29');
+   await birth.locator('[name=time]').fill('10:10');
+   await birth.locator('button[type=submit]').click();
+   const original=await chart.locator('dd').allTextContents();assert.equal(original.length,4);
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   const keep=async()=>{
+    await form.locator('[name=given-name]').fill('Mina');
+    await form.locator('[name=given-sounds]').fill('m n');
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+    assert.equal(await cards.count(),1);
+   };
+   await keep();
+   const firstResult=await result.innerText();assert.ok(firstResult.includes("Mina"));
+   await step.locator(':scope > summary').click();
+   await birth.locator('[name=date]').fill('2025-01-01');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=calendar]').selectOption('korean-lunar');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   if(await step.evaluate(el=>el.open))await birth.locator('button[type=submit]').click();
+   assert.deepEqual(await chart.locator('dd').allTextContents(),original);
+   const receipt=chart.locator('#naming-birth-record');
+   await receipt.locator(':scope > summary').click();
+   assert.match(await receipt.innerText(),{en:/2025-01-29.*Gregorian equivalent/u,ko:/2025-01-29.*한국 음력을 양력으로 환산/u,ja:/2025-01-29.*韓国の旧暦から換算/u}[lang]);
+   assert.equal(await cards.count(),1);
+   assert.equal(await result.innerText(),firstResult);
+   assert.match(await cards.first().locator(':scope > h4').innerText(),/Mina/u);
+   await step.locator(':scope > summary').click();
+   await birth.locator('[name=date]').fill('2025-01-02');
+   await birth.locator('button[type=submit]').click();
+   assert.notDeepEqual(await chart.locator('dd').allTextContents(),original);
+   assert.equal(await cards.count(),0);
+   assert.equal(await result.innerText(),'');
+  }finally{await ctx.close();}
+ }
+ console.log('Naming keeps comparisons when an equivalent lunar birth notation is applied and clears them for a changed date.');
+
 const fixtures=[
  ['calendar','calculator.html','.chart-settings-open','#chart-settings'],
  ['timing','timing.html?example=timing-observed-decade-role-contrast','.timing-settings-open','#timing-observation-settings'],
