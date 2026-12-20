@@ -1,5 +1,5 @@
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
-import {summarizeCareerBirthCases} from './reading-birth-case-agreement.mjs';
+import {summarizeQuestionBirthCases} from './reading-birth-case-agreement.mjs';
 import {integratedCareerTimeline} from './integrated-reading-timeline.mjs';
 import {integratedQuestionReading,compareIntegratedQuestionReadings} from './integrated-reading.mjs';
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
@@ -1244,9 +1244,9 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
    if(paired.clockSensitivity)Object.assign(dailyActivationChange,paired);
   }
  }
- const conditionalCareer=prepared.input.birthTime?'recorded-birth-time':
+ const conditionalUnavailable=prepared.input.birthTime?'recorded-birth-time':
   prepared.input.birthLongitude!=null&&prepared.input.birthLongitude!==''?'longitude-corrected-cases-not-checked':null;
- const careerCases=conditionalCareer?null:compareCareerBirthCases(prepared.getCandidates(),a.layers,b.layers);
+ const perQuestionCases=conditionalUnavailable?null:compareIntegratedBirthCases(prepared.getCandidates(),a.layers,b.layers);
  const occupiedLifeQuestions=Object.keys(LIFE_QUESTIONS).map(id=>({
    ...occupiedLifeQuestionEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,id),
    branchEvidence:occupiedQuestionBranchEvidence(jointPersonalPath??daeunCoverageEdgeDaily??withoutDaeun??heldQuestions,LIFE_QUESTIONS[id].anchor,prepared.branchAnchors.known),
@@ -1256,11 +1256,12 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   }));
  const questionReadings=Object.fromEntries(integratedQuestionIds.map(id=>{
   const before=a.questionReadings[id],after=b.questionReadings[id];
-  return [id,{before,after,changes:compareIntegratedQuestionReadings(before,after)}];
+  return [id,{before,after,changes:compareIntegratedQuestionReadings(before,after),
+   conditional:perQuestionCases?.[id]??null,conditionalUnavailable}];
  }));
  const careerTimeline=integratedCareerTimeline(occupiedLifeQuestions.find(row=>row.id==='career-transition'),a.careerReading);
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
-  questionReadings,careerReading:{...questionReadings['career-transition'],timeline:careerTimeline,conditional:careerCases,conditionalUnavailable:conditionalCareer},
+  questionReadings,careerReading:{...questionReadings['career-transition'],timeline:careerTimeline},
   dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
@@ -1269,7 +1270,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
 }
 
-function compareCareerBirthCases(candidates,first,second){
+function compareIntegratedBirthCases(candidates,first,second){
  const cases=(candidates??[]).map(pillars=>{
   const dayStem=pillars.day.stem;
   const hiddenByPillar=Object.fromEntries(positions.map(position=>[position,hiddenStemsFor(pillars[position].branch)]));
@@ -1287,11 +1288,15 @@ function compareCareerBirthCases(candidates,first,second){
     return [level,{...period,positions:timingPeriodEvidenceFor(reading,period.pillar),
      roleTrace:timingRoleTrace(reading,period.pillar)}];
    }));
-   return integratedQuestionReading(reading,lifeQuestionAtObservation(layers,null,'career-transition'),null,layers);
+   return Object.fromEntries(integratedQuestionIds.map(id=>[id,
+    integratedQuestionReading(reading,lifeQuestionAtObservation(layers,null,id),null,layers),
+   ]));
   };
   return {before:read(first),after:read(second)};
  });
- return summarizeCareerBirthCases(cases);
+ return Object.fromEntries(integratedQuestionIds.map(id=>[id,
+  summarizeQuestionBirthCases(cases.map(c=>({before:c.before[id],after:c.after[id]})),id),
+ ]));
 }
 
 export const FEASIBLE_TIMING_ROLE_COMPARISON_PROFILE='jeong-conditional-timing-role-observations@1';

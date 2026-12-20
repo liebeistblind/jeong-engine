@@ -19,6 +19,7 @@ import {traditionalPartnerSymbolFor,possibleHourPartnerSymbolsFor} from './tradi
 import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
+import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {coexistingQuestionFactors,conditionalLifeQuestionAgreement} from './timing-question-occupied-evidence.mjs';
 import {coexistingQuestionBranchRule,questionBranchFactorChoices} from './timing-question-branch-coexistence.mjs';
 import { normalizeBirthFields } from './birth-fields.mjs';
@@ -3944,6 +3945,63 @@ const careerCaseCopy={
   roots:'運の通変星が命式の同じ天干に通根した時点',rootStages:{both:'両時点',firstOnly:'最初のみ',secondOnly:'後の時点のみ',neither:'どちらも該当なし',unconfirmed:'未確認'}},
 };
 
+const birthCaseSlotCopy={
+ en:{title:'See what changes from one possible chart to another',labels:['Visible stem','Main hidden stem'],
+  sides:['Earlier','Later'],states:{'not-seen':'this factor did not appear in the checked slot','unconfirmed':'this slot could not be checked'},
+  count:n=>n+(n===1?' possible chart':' possible charts'),positions:{year:'Year branch',month:'Month branch',day:'Day branch',hour:'Hour branch'},
+  noMatch:'no qualifying branch relation',unconfirmed:'natal branch relation unconfirmed'},
+ ko:{title:'명식 후보에 따라 달라지는 근거 보기',labels:['천간','지장간 본기'],
+  sides:['첫 시점','둘째 시점'],states:{'not-seen':'확인한 자리에서 이 근거가 보이지 않음','unconfirmed':'이 자리는 확인하지 못함'},
+  count:n=>'명식 '+n+'가지',positions:{year:'연지',month:'월지',day:'일지',hour:'시지'},
+  noMatch:'해당 지지 관계 없음',unconfirmed:'원국 지지와의 관계 미확인'},
+ ja:{title:'命式の候補ごとに異なる根拠を見る',labels:['天干','蔵干の本気'],
+  sides:['一つ目の時点','二つ目の時点'],states:{'not-seen':'確認した位置には該当する根拠なし','unconfirmed':'この位置は確認できていない'},
+  count:n=>'命式'+n+'通り',positions:{year:'年支',month:'月支',day:'日支',hour:'時支'},
+  noMatch:'該当する地支の関係なし',unconfirmed:'命式の地支との関係は未確認'},
+};
+
+function renderBirthCaseSlotAlternatives(cells){
+ const varying=(cells??[]).filter(cell=>cell.variants.length>1);
+ if(!varying.length)return null;
+ const detail=node('details',null,'tg-trace');
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(birthCaseSlotCopy[l],l),cls);
+ detail.append(text('summary',c=>c.title));
+ for(const cell of varying){
+  const panel=node('section');panel.dataset.birthCaseSlot=[cell.level,cell.slot].join(':');
+  panel.append(text('h6',(c,l)=>nativeTimingLevel[l][cell.level]+' · '+c.labels[cell.slot==='visible'?0:1]));
+  const variants=node('ul');
+  for(const variant of cell.variants){
+   const entry=node('li');entry.dataset.birthCaseVariantCount=String(variant.cases);
+   entry.append(text('strong',c=>c.count(variant.cases)));
+   for(const [i,part] of [variant.before,variant.after].entries()){
+    const row=node('p',null,'marker-lens');
+    row.append(text('span',(c,l)=>c.sides[i]+(l==='ja'?'：':': ')+(part.state==='seen'?'':c.states[part.state])));
+    if(part.state==='seen'){
+     const role=text('a',(_,l)=>longSolarRoleName(part.roleId,l),'theory-link');
+     role.href='ten-gods.html#'+part.roleId;row.append(role);
+     if(!part.branch){row.append(' · ',text('span',c=>c.unconfirmed));}
+     else{
+      const {position,natal,observed,rules}=part.branch;
+      row.append(' · ',text('span',(c,l)=>c.positions[position]+' '+branchOverlapGlyph(natal,l,true)+' × '+branchOverlapGlyph(observed,l,true)));
+      if(!rules.length)row.append(' · ',text('span',c=>c.noMatch));
+      const available=natalInteractionRulesFor('branch',natal,observed);
+      for(const id of rules){
+       const rule=available.find(v=>v.id===id);
+       if(!rule)continue;
+       const link=text('a',(_,l)=>relationshipOverviewRule(rule,l),'theory-link');
+       link.href='natal-interactions.html#'+id;row.append(' · ',link);
+      }
+     }
+    }
+    entry.append(row);
+   }
+   variants.append(entry);
+  }
+  panel.append(variants);detail.append(panel);
+ }
+ return detail;
+}
+
 function renderCareerBirthCases(career){
  const view=career.conditional,reason=career.conditionalUnavailable;
  if(view?.status!=='conditional'&&reason!=='longitude-corrected-cases-not-checked')return null;
@@ -3976,6 +4034,8 @@ function renderCareerBirthCases(career){
    }
    li.append(roots);
   }
+  const alternatives=renderBirthCaseSlotAlternatives(check.slotAgreement);
+  if(alternatives)li.append(alternatives);
   list.append(li);
  }
  if(list.childElementCount)block.append(list);
@@ -4199,7 +4259,7 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
   output.append(node('h5',view.label));
   const integrated=view.id==='career-transition'?career:questionReadings[view.id];
   if(integrated)output.append(renderIntegratedQuestionReading(integrated.after,integrated.changes,integrated.timeline??null,zone,
-   view.id==='career-transition'?career:null));
+   integrated));
   for(const row of view.byLevel){
    const block=node('section');block.dataset.lifeQuestionProgressionLevel=row.level;
    block.append(dateWindowText('h6',l=>{

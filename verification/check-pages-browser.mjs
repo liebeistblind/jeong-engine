@@ -1276,6 +1276,23 @@ try{
    assert.match(await cases.innerText(),proofWords[lang]);
    assert.equal(await cases.getAttribute('data-birth-case-count'),String(actualCases));
 
+   await untimed.locator('[name=date]').fill('2025-01-04');
+   await untimed.locator('button[type=submit]').click();
+   const resourcePair=p.locator('#personal-timing-comparison');
+   if(!await resourcePair.evaluate(e=>e.open))await resourcePair.locator(':scope > summary').click();
+   await resourcePair.locator('[name=comparisonDate]').fill('2025-01-07');
+   await resourcePair.locator('[name=comparisonTime]').fill('12:00');
+   await resourcePair.locator('button[type=submit]').click();
+   await resourcePair.locator('[data-life-question-progression] > select').selectOption('resource-commitment');
+   const resourceCases=resourcePair.locator('[data-integrated-question-reading=resource-commitment] [data-career-birth-cases=conditional]');
+   assert.equal(await resourceCases.getAttribute('data-birth-case-count'),'13');
+   await resourceCases.locator(':scope > summary').click();
+   const monthlyAlternatives=resourceCases.locator('[data-career-case-factor=resource-allocation][data-career-case-scope=background]');
+   await monthlyAlternatives.locator('details > summary').click();
+   const birthCaseMonthlySlot=monthlyAlternatives.locator('[data-birth-case-slot="wolun:principal"]');
+   assert.equal(await birthCaseMonthlySlot.locator('[data-birth-case-variant-count="12"] a[href="natal-interactions.html#six-harm"]').count(),1);
+   assert.equal(await birthCaseMonthlySlot.locator('[data-birth-case-variant-count="1"] a[href="natal-interactions.html#six-clash"]').count(),1);
+
    await p.goto(base+'/timing.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
    await p.locator('#chart-form button[type=submit]').click();

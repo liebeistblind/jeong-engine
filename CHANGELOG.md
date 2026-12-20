@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.361.0
+
+- Keep resource and family interpretations tied to the same feasible chart when birth time is unknown. Compare the exact role and the natal branch evidence together for each checked slot.
+
 ## 0.360.0
 
 - Add integrated readings for committing resources and sharing family responsibilities. Each question follows its own natal branch and checks the roles actually supplied by the selected dates.
