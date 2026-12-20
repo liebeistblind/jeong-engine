@@ -3116,7 +3116,10 @@ function renderQuestionFactorCoexistence(report,zone){
   'not-observed':{en:'Neither factor observed',ko:'두 요인 모두 해당 없음',ja:'両方とも該当なし'},
   unresolved:{en:'Not enough verified information',ko:'확인할 정보가 부족함',ja:'確認できた情報が不足'},
  };
+ let intervalsOpen=false;
  const render=()=>{
+  const lastIntervals=results.querySelector('[data-question-factor-intervals]');
+  if(lastIntervals)intervalsOpen=lastIntervals.open;
   results.replaceChildren();
   if(!focus.value||!check.value)return;
   const evidence=coexistingQuestionFactors(report,focus.value,check.value);
@@ -3131,6 +3134,7 @@ function renderQuestionFactorCoexistence(report,zone){
   if(evidence.intervals.length>1){
    const periods=node('details',null,'tg-trace');periods.dataset.questionFactorIntervals='';
    periods.dataset.questionFactorZone=zone;
+   periods.open=intervalsOpen;
    periods.append(resultNative('summary',{en:'When the comparison changes',ko:'비교 결과가 달라지는 시각',ja:'比較結果が変わる時刻'}));
    periods.append(dateWindowText('p',l=>({en:'Observation time zone: ',ko:'관측 기준 시간대: ',ja:'観測のタイムゾーン：'})[l]+zone,'marker-lens'));
    const rows=node('ul');
@@ -3138,8 +3142,9 @@ function renderQuestionFactorCoexistence(report,zone){
 
    for(const interval of evidence.intervals){
     const row=node('li');row.dataset.questionFactorInterval=interval.status;row.dataset.elapsedMs=String(interval.elapsedMs);
-    row.append(resultNative('strong',statusLabels[interval.status]),' · ',time(interval.startUtc),' ',
-     resultNative('span',{en:'to before',ko:'부터 다음 시각 직전까지:',ja:'から次の時刻の直前まで：'}),' ',time(interval.endExclusiveUtc));rows.append(row);
+    row.append(resultNative('strong',statusLabels[interval.status]),' · ',time(interval.startUtc),
+     dateWindowText('span',l=>({en:' to ',ko:'부터 ',ja:'から'})[l]),time(interval.endExclusiveUtc),
+     dateWindowText('span',l=>({en:' (end excluded)',ko:' 직전까지',ja:'の直前まで'})[l]));rows.append(row);
    }
    periods.append(rows);results.append(periods);
   }

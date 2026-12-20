@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.342.0
+
+- Keep the timing change list open while comparing different factors, and show which boundary is excluded in naturally ordered text in all three languages.
+
 ## 0.341.0
 
 - Distinguish confirmed timing overlap from uncertainty about its supporting periods. An unchecked period does not make a verified overlap disappear or prove it came from one period alone.

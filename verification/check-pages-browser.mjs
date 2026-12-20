@@ -894,6 +894,12 @@ try{
      assert.match(await row.innerText(),expectation[locale]);
     }
     assert.equal(await intervals.getAttribute('data-question-factor-zone'),'Asia/Seoul');
+    const firstInterval=await intervals.locator('li').first().innerText();
+    assert.match(firstInterval,{
+     en:/GMT\+9 to .*GMT\+9 \(end excluded\)$/u,
+     ko:/GMT\+9부터 .*GMT\+9 직전까지$/u,
+     ja:/GMT\+9から.*GMT\+9の直前まで$/u,
+    }[locale]);
     const boundary=intervals.locator('time[datetime="'+edge+'"]').first();
     assert.equal(await boundary.getAttribute('lang'),locale);
     assert.match(await boundary.innerText(),{
@@ -916,6 +922,13 @@ try{
    }
    await options.nth(1).selectOption('project-resources');
    assert.equal(await intervals.count(),0);
+   await options.nth(1).selectOption('schedule-obligations');
+   assert.equal(await intervals.evaluate(el=>el.open),true);
+   await summary.click();
+   await options.nth(1).selectOption('project-resources');
+   assert.equal(await intervals.count(),0);
+   await options.nth(1).selectOption('schedule-obligations');
+   assert.equal(await intervals.evaluate(el=>el.open),false);
    await form.locator('.timing-settings-open').click();
    const timingSettings=form.locator('#timing-observation-settings');
    await timingSettings.locator('[name=direction]').selectOption('skip');
