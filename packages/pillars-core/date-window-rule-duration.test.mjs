@@ -79,6 +79,16 @@ test('a rule with different observed signs counts each occupied slice only once'
  assert.equal(r.durationBounds.comparison,'equal-checked');
  assert.equal(r.windowFractions.comparison,'equal-checked-share');
  assert.equal(view.rules.filter(x=>x.natal==='Ja'&&x.id===r.id).reduce((n,x)=>n+x.second.elapsedMs,0),31*hour);
+ const recorded=span=>[span.startUtc,span.endExclusiveUtc,span.elapsedMs,span.sources.map(x=>[x.sign,x.levels])];
+ assert.deepEqual(r.first.spans.map(recorded),[
+  ['2024-03-05T23:00:00.000Z','2024-03-06T22:00:00.000Z',23*hour,[['Jin',['seun']]]],
+ ]);
+ assert.deepEqual(r.second.spans.map(recorded),[
+  ['2024-03-07T23:00:00.000Z','2024-03-08T14:00:00.000Z',15*hour,[['Jin',['seun']]]],
+  ['2024-03-08T14:00:00.000Z','2024-03-08T22:00:00.000Z',8*hour,[['Jin',['seun']],['Sin',['ilun']]]],
+ ]);
+ assert.equal(r.second.spans.reduce((total,s)=>total+s.elapsedMs,0),r.second.elapsedMs);
+
  const swap=compare(b,options,true).occupiedDateRuleDurations.ruleFamilies.find(x=>x.id===r.id);
  assert.deepEqual(swap.signs,{first:['Jin','Sin'],second:['Jin']});
  assert.equal(compare(b,{...options,unavailableDates:[options.end]}).occupiedDateRuleDurations.ruleFamilies.some(x=>x.id===r.id),false);

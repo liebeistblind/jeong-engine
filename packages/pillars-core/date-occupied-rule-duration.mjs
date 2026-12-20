@@ -28,8 +28,8 @@ export function compareOccupiedDateRuleDurations(windows){
    const duringSlice=new Map();
    for(const [key,item] of observed){
     const familyKey=JSON.stringify([item.axis,item.natal,item.id]);
-    const matched=duringSlice.get(familyKey)??{axis:item.axis,natal:item.natal,id:item.id,label:item.label,signs:new Set()};
-    matched.signs.add(item.observed);duringSlice.set(familyKey,matched);
+    const matched=duringSlice.get(familyKey)??{axis:item.axis,natal:item.natal,id:item.id,label:item.label,sources:[]};
+    matched.sources.push({sign:item.observed,levels:item.levels});duringSlice.set(familyKey,matched);
     const row=rows.get(key)??{...item,elapsedMs:0,partlyCheckedWhenPresentMs:0,spans:[]};
     row.elapsedMs+=slice.elapsedMs;
     if(partial)row.partlyCheckedWhenPresentMs+=slice.elapsedMs;
@@ -38,11 +38,19 @@ export function compareOccupiedDateRuleDurations(windows){
    }
    // A rule family may match different signs on two occupied levels at once.
    // Count each elapsed slice only once, and keep the separate sign set.
-   for(const [key,{signs,...identity}] of duringSlice){
+   for(const [key,{sources,...identity}] of duringSlice){
     const family=families.get(key)??{...identity,signs:new Set(),elapsedMs:0,partlyCheckedWhenPresentMs:0,spans:[]};
     family.elapsedMs+=slice.elapsedMs;
     if(partial)family.partlyCheckedWhenPresentMs+=slice.elapsedMs;
-    for(const sign of signs)family.signs.add(sign);
+    for(const {sign} of sources)family.signs.add(sign);
+    const ordered=sources.slice().sort((a,b)=>a.sign<b.sign?-1:a.sign>b.sign?1:0);
+    const previous=family.spans.at(-1);
+    const same=previous?.sources.length===ordered.length&&previous.sources.every((item,i)=>
+     item.sign===ordered[i].sign&&item.levels.length===ordered[i].levels.length&&item.levels.every((level,j)=>level===ordered[i].levels[j]));
+    if(previous?.endExclusiveUtc===slice.startUtc&&previous.partial===partial&&same){
+     previous.endExclusiveUtc=slice.endExclusiveUtc;
+     previous.elapsedMs+=slice.elapsedMs;
+    }else family.spans.push({startUtc:slice.startUtc,endExclusiveUtc:slice.endExclusiveUtc,elapsedMs:slice.elapsedMs,partial,sources:ordered});
     families.set(key,family);
    }
   }

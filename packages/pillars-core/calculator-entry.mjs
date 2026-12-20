@@ -11915,7 +11915,12 @@ const dateRuleFamilyCopy={
  ko:{heading:'간지 쌍이 달라도 같은 규칙이 적용된 시간 비교',scope:'간지는 각각 표시하되, 같은 규칙이 여러 간지에 동시에 적용된 시간은 한 번만 셉니다.',none:'확인한 간지에서는 해당 관계 없음',matched:'확인된 일치 시간',upper:'가능한 최대 시간',unknown:'일정 시간 미확인',ready:'가상 명식과 서울의 두 야간 일정이 준비됐습니다. 명식을 추가하고 3월 6일과 8일을 비교하세요.',lesson:'두 일정에서 규칙이 각각 23시간 적용된 예시 보기'},
  ja:{heading:'異なる干支に当てはまる同じ規則を比較',scope:'干支は別々に示します。同じ時間に複数の干支で規則が当てはまっても、その時間は一度だけ数えます。',none:'確認した干支に一致なし',matched:'確認できた一致時間',upper:'最大で一致し得る時間',unknown:'予定時間は未確認',ready:'架空の命式とソウルの夜間予定が入力されています。命式を追加し、3月6日と8日を比較します。',lesson:'二つの予定で23時間一致する例を見る'},
 };
-function showDateRuleFamilyWindows(pair){
+const dateRuleFamilyTrace={
+ en:{title:'Which signs supported the rule, and when?',scope:z=>'Shown in '+z+'. Only checked matches are listed.',partial:'Other sources were not fully checked'},
+ ko:{title:'어떤 간지가 언제 이 관계를 이루었나요?',scope:z=>'표시 시간대: '+z+'. 성립을 확인한 구간만 표시합니다.',partial:'다른 운의 근거는 확인하지 못한 부분이 있습니다'},
+ ja:{title:'どの干支が、いつこの関係を作ったか',scope:z=>'表示時刻は '+z+'。関係を確認できた時間帯のみを示します。',partial:'他の運には未確認の根拠があります'},
+};
+function showDateRuleFamilyWindows(pair,zone){
  const families=pair.occupiedDateRuleDurations?.ruleFamilies;
  if(!families?.length)return null;
  const write=(tag,fn,cls)=>dateWindowText(tag,l=>fn(dateRuleFamilyCopy[l],l),cls);
@@ -11936,6 +11941,25 @@ function showDateRuleFamilyWindows(pair){
     row.dataset.elapsedMs=String(bounds.observedMs);row.dataset.upperMs=String(bounds.upperMs);
     row.append(write('span',(t,l)=>(signs.length?signs.map(sign=>contextDecadeSign(sign,axis,l)).join(l==='ja'?'・':', '):t.none)+' · '+t.matched+(l==='ja'?'：':': ')+dateElapsedDuration(bounds.observedMs,l)));
     if(bounds.upperMs!==bounds.observedMs)row.append(write('span',(t,l)=>' · '+t.upper+(l==='ja'?'：':': ')+dateElapsedDuration(bounds.upperMs,l)));
+    const spans=item[side].spans;
+    if(spans.length){
+     const trace=node('details');trace.dataset.dateRuleFamilyTrace=side;
+     trace.append(dateWindowText('summary',l=>dateRuleFamilyTrace[l].title),
+      dateWindowText('p',l=>dateRuleFamilyTrace[l].scope(zone),'marker-lens'));
+     const times=node('ul');
+     for(const span of spans){
+      const line=node('li');line.dataset.dateRuleFamilySpan=span.sources.map(source=>source.sign).join(',');
+      line.dataset.elapsedMs=String(span.elapsedMs);line.dataset.coverage=span.partial?'partial':'checked';
+      line.append(timingSolarBoundaryTime(span.startUtc,zone),dateWindowText('span',l=>exactDateRuleCopy[l].until),
+       timingSolarBoundaryTime(span.endExclusiveUtc,zone),dateWindowText('span',l=>{
+        const t=exactDateRuleCopy[l],sources=span.sources.map(({sign,levels})=>contextDecadeSign(sign,axis,l)+' ('+
+         levels.map(level=>concurrentLevel(level,t)).join(t.join)+')').join(l==='ja'?'、':'; ');
+        return (l==='ko'?' 직전까지':l==='ja'?'の直前まで':'')+' · '+sources+(span.partial?' · '+dateRuleFamilyTrace[l].partial:'');
+       }));
+      times.append(line);
+     }
+     trace.append(times);row.append(trace);
+    }
    }
    list.append(row);
   }
@@ -12279,7 +12303,7 @@ function showPairedDateRules(review){
    const occupiedDual=showOccupiedDateDualContacts(pair,review.clock.zone);if(occupiedDual)pending.append(occupiedDual);
    const conditionalDual=showConditionalDateDualContacts(pair,review.clock.zone);if(conditionalDual)pending.append(conditionalDual);
    const durations=showDateWindowRuleDurations(pair,review.clock.zone);if(durations)pending.append(durations);
-   const ruleFamilies=showDateRuleFamilyWindows(pair);if(ruleFamilies)pending.append(ruleFamilies);
+   const ruleFamilies=showDateRuleFamilyWindows(pair,review.clock.zone);if(ruleFamilies)pending.append(ruleFamilies);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)pending.append(concurrent);
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){
     const panel=showPossibleDateBirthBranches(branches,position);if(panel)pending.append(panel);

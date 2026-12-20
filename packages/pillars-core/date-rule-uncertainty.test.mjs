@@ -37,3 +37,14 @@ const [r]=reduce({first:booking([['Jin','Sin','?'],['?','-','-']],[7,11]),second
 assert.deepEqual(r.durationBounds,{first:{observedMs:7,upperMs:18},second:{observedMs:7,upperMs:7},comparison:'ordering-unresolved'});
 assert.equal(r.windowFractions.comparison,'ordering-unresolved');
 });
+
+test('rule-family spans preserve changes in coverage and never bridge an unverified gap',()=>{
+ const first=booking([['Jin','-','-'],['Jin','?','-'],['?','-','-'],['Jin','-','-'],['Jin','-','-'],['Jin','-','Sin']],[5,7,3,9,11,13]);
+ const second=booking([['Sin','-','-']],[48]);
+ const [row]=reduce({first,second}).ruleFamilies;
+ assert.deepEqual(row.first.spans.map(s=>[s.elapsedMs,s.partial,s.sources.map(x=>x.sign)]),[
+  [5,false,['Jin']],[7,true,['Jin']],[20,false,['Jin']],[13,false,['Jin','Sin']],
+ ]);
+ assert.equal(Date.parse(row.first.spans[2].startUtc)-Date.parse(row.first.spans[1].endExclusiveUtc),3);
+ assert.deepEqual(row.durationBounds.first,{observedMs:45,upperMs:48});
+});

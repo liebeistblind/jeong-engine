@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.393.0
+
+- Date Selection: show when different signs support the same checked rule within a booked window. Preserve the contributing periods and half-open time bounds, and count simultaneous support once.
+
 ## 0.392.0
 
 - Naming: see when two saved options share a sound phase through different name parts, such as the given name in one and the family name in the other. An unchecked sound leaves same-part overlap unresolved; neither spelling nor a different pronunciation fills the gap.

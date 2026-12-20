@@ -3314,6 +3314,24 @@ try{
    await p.goto(base+'/date-selection.html?example=date-selection-rule-across-signs');await settled(p,lang);
    const f=p.locator('#date-review-form'), pair=p.locator('#paired-date-rules');
    await p.locator('#chart-form button[type=submit]').click();
+   await f.locator('button[type=submit]').click();
+   if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
+   await pair.locator('[name=pairDateFirst]').selectOption('2024-03-06');
+   await pair.locator('[name=pairDateSecond]').selectOption('2024-03-08');
+   await pair.locator('button[type=submit]').click();
+   const families=pair.locator('[data-date-window-rule-families]');
+   await families.locator(':scope > summary').click();
+   const traces=families.locator('[data-date-window-rule-family=half-combination][data-natal-sign=Ja]');
+   const checked=traces.locator('[data-date-rule-family-trace=second]');
+   await checked.locator(':scope > summary').click();
+   const spans=checked.locator('[data-date-rule-family-span]');
+   assert.deepEqual(await spans.evaluateAll(rows=>rows.map(row=>[
+    row.dataset.dateRuleFamilySpan,row.dataset.elapsedMs,...[...row.querySelectorAll('time')].map(t=>t.dateTime)])),[
+    ['Jin','54000000','2024-03-07T23:00:00.000Z','2024-03-08T14:00:00.000Z'],
+    ['Jin,Sin','28800000','2024-03-08T14:00:00.000Z','2024-03-08T22:00:00.000Z'],
+   ]);
+   assert.match(await spans.last().innerText(),{en:/23:00:00 GMT\+9.*Jin.*Annual.*Sin.*Daily/su,ko:/23시 0?0분 0?0초 GMT\+9.*진.*세운.*신.*일운/su,ja:/23時0?0分0?0秒 GMT\+9.*辰.*年運.*申.*日運/su}[lang]);
+   assert.ok(await checked.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await f.locator('[name=start]').fill('2024-03-09');await f.locator('[name=end]').fill('2024-03-17');
    await f.locator('button[type=submit]').click();
    if(!await pair.evaluate(e=>e.open))await pair.locator(':scope > summary').click();
