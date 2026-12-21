@@ -2206,12 +2206,12 @@ try{
    await p.locator('#birth-date').fill('1994-03-18');
    await p.locator('#chart-form button[type=submit]').click();
    const f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
-   for(const [key,value] of [['start','2024-01-31'],['end','2024-02-01'],['time','21:00']])
+   for(const [key,value] of [['start','2024-01-31'],['end','2024-02-01'],['time','22:00']])
     await f.locator('[name='+key+']').fill(value);
    await f.locator('.date-review-settings-open').click();
    const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
    if(!await time.evaluate(e=>e.open))await time.locator(':scope > summary').click();
-   await settings.locator('[name=windowEnd]').fill('20:00');
+   await settings.locator('[name=windowEnd]').fill('00:00');
    await settings.locator('[name=endDayOffset]').selectOption('1');
    await settings.locator('.chart-settings-apply').click();
    await f.locator('button[type=submit]').click();
@@ -2230,6 +2230,10 @@ try{
     assert.match(await where.locator('[data-placement=start]').innerText(),{en:/At the start only/u,ko:/시작 쪽에서만 성립/u,ja:/予定の初めだけ/u}[lang]);
     assert.ok(await where.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     assert.equal(await detail.locator('[data-date-rule-continuity]').count(),0,'ordinary fully checked single runs stay compact');
+    const aligned=detail.locator('[data-date-rule-aligned-placement=disjoint]');
+    assert.equal(await aligned.getAttribute('data-common-ms'),'0');
+    assert.match(await aligned.locator('p').innerText(),{en:/No shared match at the same elapsed time/u,ko:/같은 시점에 성립한 구간이 없습니다/u,ja:/同じ経過時間帯で成立する区間はありません/u}[lang]);
+    assert.ok(await aligned.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    }
    await read('2024-01-31','2024-02-01',['finish','start']);
    await read('2024-02-01','2024-01-31',['start','finish']);

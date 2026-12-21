@@ -12238,6 +12238,7 @@ function showDateRuleFamilyWindows(pair,zone){
   }
   section.append(list);
   const continuous=renderDateRuleContinuity(item,pair);if(continuous)section.append(continuous);
+  const aligned=renderAlignedDateRulePlacement(item);if(aligned)section.append(aligned);
   panel.append(section);
  }
  const lesson=write('a',t=>t.lesson,'theory-link');lesson.href='date-review-guide.html#occupied-rule-across-signs';panel.append(lesson);
@@ -12296,6 +12297,30 @@ function renderDateRuleContinuity(item,pair){
    const limit=dateWindowText('p',l=>dateContinuityCopy[l].limit(pair[side].date,pair[other].date),'marker-lens');
    limit.dataset.dateContinuityCannotExceed=side;box.append(limit);
   }
+ }
+ return box;
+}
+const alignedDateRuleCopy={
+ en:{title:'Equal match time, different points in the booking',none:'No shared match at the same elapsed time from the start.',shared:d=>d+' matched at the same elapsed time in both bookings.',each:d=>d+' matched at different points in each booking.',span:(a,b)=>a+' to just before '+b+' after the start'},
+ ko:{title:'성립한 시간은 같지만 일정 안의 위치가 다릅니다',none:'각 일정의 시작을 기준으로 보면 같은 시점에 성립한 구간이 없습니다.',shared:d=>'두 일정에서 시작 후 같은 구간에 '+d+' 동안 성립했습니다.',each:d=>'각 일정에서 '+d+'은 서로 다른 구간에 성립했습니다.',span:(a,b)=>'시작 후 '+a+'부터 '+b+' 직전까지'},
+ ja:{title:'成立時間は同じでも、予定内の位置は異なります',none:'各予定の開始を基準にすると、同じ経過時間帯で成立する区間はありません。',shared:d=>'両方で開始から同じ時間帯に'+d+'成立しました。',each:d=>'各予定で'+d+'は異なる時間帯に成立しました。',span:(a,b)=>'開始から'+a+'経過した時点から'+b+'の直前まで'},
+};
+function renderAlignedDateRulePlacement(item){
+ const value=item.alignedPlacement;
+ if(!value)return null;
+ const box=node('section');box.dataset.dateRuleAlignedPlacement=value.commonMs?'partial':'disjoint';
+ box.dataset.commonMs=String(value.commonMs);
+ box.append(dateWindowText('h5',l=>alignedDateRuleCopy[l].title),
+  dateWindowText('p',l=>value.commonMs?alignedDateRuleCopy[l].shared(dateElapsedDuration(value.commonMs,l)):
+   alignedDateRuleCopy[l].none,'marker-lens'));
+ if(value.common.length){
+  box.append(dateWindowText('p',l=>alignedDateRuleCopy[l].each(dateElapsedDuration(value.eachOnlyMs,l)),'marker-lens'));
+  const list=node('ul');
+  for(const run of value.common){
+   const row=dateWindowText('li',l=>alignedDateRuleCopy[l].span(dateElapsedDuration(run.startOffsetMs,l),dateElapsedDuration(run.endOffsetMs,l)));
+   row.dataset.startOffsetMs=String(run.startOffsetMs);row.dataset.endOffsetMs=String(run.endOffsetMs);list.append(row);
+  }
+  box.append(list);
  }
  return box;
 }
@@ -12385,6 +12410,7 @@ function showDateWindowRuleDurations(pair,zone){
    placement.append(rows);results.append(placement);
   }
   const continuity=renderDateRuleContinuity(item,pair);if(continuity)results.append(continuity);
+  const aligned=renderAlignedDateRulePlacement(item);if(aligned)results.append(aligned);
   const contrast=item.durationShareContrast;
   if(contrast){
    const distinction=dateWindowText('p',l=>dateDurationShareContrastCopy[l][contrast.kind],'marker-lens');

@@ -190,3 +190,31 @@ test('across different signs, a partial run can at most tie a checked continuous
  assert.deepEqual(rule.placement.second.runs.map(r=>r.elapsedMs),[2700000]);
  assert.equal(get(true).continuity.cannotBeLonger,'second');
 });
+
+test('equal elapsed bookings can have equal match time and no match at the same offset from their starts',()=>{
+ const settings={...base,start:'2024-01-31',end:'2024-02-01',time:'22:00',windowEnd:'00:00',dayRule:'late-rat'};
+ const select=pair=>pair.occupiedDateRuleDurations.rules.find(x=>x.id==='half-combination'&&x.natal==='Myo'&&x.observed==='Mi');
+ const r=select(compare(birth,settings));
+ assert.deepEqual([r.first.elapsedMs,r.second.elapsedMs],[hour,hour]);
+ assert.deepEqual(r.alignedPlacement,{commonMs:0,eachOnlyMs:hour,common:[]});
+ assert.deepEqual(select(compare(birth,settings,true)).alignedPlacement,r.alignedPlacement);
+ assert.equal(select(compare(birth,{...settings,unavailableDates:[settings.end]})).alignedPlacement,undefined);
+ assert.equal(row(compare()).alignedPlacement,undefined,'Identical offsets need no separate result');
+});
+
+test('elapsed alignment intersects different dates, preserves gaps and withholds incomplete comparisons',()=>{
+ const match={id:'six-clash',label:'Six Clash',category:'structural-relation'};
+ const make=(date,pattern)=>({status:'checked',slices:pattern.map((state,i)=>{
+  const start=Date.UTC(2025,0,date,0,i),plain={natal:'Myo',observed:'Yu',matches:[]};
+  return {startUtc:new Date(start).toISOString(),endExclusiveUtc:new Date(start+60000).toISOString(),elapsedMs:60000,
+   natalEvidence:{seun:{branch:state==='?'?null:{...plain,matches:state==='y'?[match]:[]}},
+    wolun:{branch:plain},ilun:{branch:plain}}};
+ })});
+ const first=make(1,[...'yyyny']),second=make(9,[...'nyyyy']);
+ const view=durations({first,second}).rules[0];
+ assert.deepEqual(view.alignedPlacement,{commonMs:180000,eachOnlyMs:60000,common:[
+  {startOffsetMs:60000,endOffsetMs:180000,elapsedMs:120000},{startOffsetMs:240000,endOffsetMs:300000,elapsedMs:60000},
+ ]});
+ const partial=make(1,[...'yyy?y']);
+ assert.equal(durations({first:partial,second}).rules[0].alignedPlacement,undefined);
+});

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.414.0
+
+- Date Selection: equal match time can occur at different points in equally long schedules. Compare verified overlap measured from each schedule’s start, not simultaneous clock time.
+
 ## 0.413.0
 
 - Timing: show when the same stem and Ten God stay in one position while another position starts or stops supplying them. An unchecked position is not reported as a gain or loss.

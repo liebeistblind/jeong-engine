@@ -21,6 +21,29 @@ function placement(side,window){
  return {status,runs,begins,finishes};
 }
 
+/** Only compare equally long, fully checked bookings with equally much
+ * matched time. Alignment uses real elapsed time from each own start,
+ * not UTC instants or displayed local-clock labels. */
+function alignedPlacement(a,b,first,second,placed){
+ if(a.elapsedMs!==b.elapsedMs||!first.elapsedMs||first.elapsedMs!==second.elapsedMs||
+  first.unresolvedMs!==0||second.unresolvedMs!==0||!placed.first||!placed.second)return null;
+ const normalize=(window,side)=>side.runs.map(({startUtc,endExclusiveUtc})=>[
+  Date.parse(startUtc)-Date.parse(window.startUtc),Date.parse(endExclusiveUtc)-Date.parse(window.startUtc),
+ ]);
+ const left=normalize(a,placed.first),right=normalize(b,placed.second);
+ const common=[];
+ for(let i=0,j=0;i<left.length&&j<right.length;){
+  const [p,q]=left[i],[r,s]=right[j];
+  const startOffsetMs=Math.max(p,r),endOffsetMs=Math.min(q,s);
+  if(startOffsetMs<endOffsetMs)common.push({startOffsetMs,endOffsetMs,elapsedMs:endOffsetMs-startOffsetMs});
+  if(q<=s)i++;
+  if(s<=q)j++;
+ }
+ const commonMs=common.reduce((total,row)=>total+row.elapsedMs,0);
+ if(commonMs===first.elapsedMs)return null;
+ return {commonMs,eachOnlyMs:first.elapsedMs-commonMs,common};
+}
+
 /** The upper limit may join through adjacent unchecked time, never across a
  * confirmed break. It is a limit, not an assertion that any gap matches. */
 function continuityBounds(placed,unknown){
@@ -122,6 +145,7 @@ export function compareOccupiedDateRuleDurations(windows){
   const fractions=dateRuleWindowFractions(...baselines);
   const contrast=exactDateDurationShareContrast(...baselines);
   const placements={first:placement(first,a),second:placement(second,b)};
+  const aligned=alignedPlacement(a,b,first,second,placements);
   const uninterruptedFirst=continuityBounds(placements.first,a.unknown[axis]);
   const uninterruptedSecond=continuityBounds(placements.second,b.unknown[axis]);
   const u=uninterruptedFirst,v=uninterruptedSecond;
@@ -135,7 +159,7 @@ export function compareOccupiedDateRuleDurations(windows){
    u.upperMs<=v.observedMs?'first':v.upperMs<=u.observedMs?'second':null;
   const continuity={first:u,second:v,comparison:uninterruptedOrder,...(cannotBeLonger?{cannotBeLonger}:{})};
   return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
-   placement:placements,continuity,
+   placement:placements,continuity,...(aligned?{alignedPlacement:aligned}:{}),
    ...(contrast?{durationShareContrast:contrast}:{})};
  };
  const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{
