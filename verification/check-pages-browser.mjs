@@ -2695,6 +2695,65 @@ try{
  console.log("Date Selection compares equal duration with different sign-pair evidence in six locale and width contexts.");
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   const ensureOpen=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   await birth.locator('#birth-date').fill('1998-03-18');await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await ensureOpen(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');await birth.locator('.chart-settings-open').click();
+   const bs=p.locator('#chart-settings');
+   await bs.locator('[name=dayRule]').selectOption('midnight');await bs.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2026-02-02',b='2026-02-03';
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('23:00');await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings');
+   await ensureOpen(settings.locator('#date-time-options'));const anchor=settings.locator('#date-position-options');await ensureOpen(anchor);
+   await anchor.locator('[name=position]').selectOption('hour');
+   await settings.locator('[name=windowEnd]').fill('01:00');await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]'), summary=out.locator('[data-date-dual-elapsed-offsets=branch]');
+   const ranges=()=>summary.locator('[data-date-dual-elapsed-offsets-side]').evaluateAll(rows=>rows.map(r=>[r.dataset.dateDualElapsedOffsetsSide,r.dataset.offsets]));
+   const expect=[['first','3600000:7200000'],['second','0:3600000']];
+   await compare(a,b);await ensureOpen(out);
+   assert.equal(await out.locator('[data-date-dual-state=same-contact] [data-date-dual-signs="Sa:Sin"]').count(),2);
+   assert.deepEqual(await ranges(),expect);
+   assert.equal(await summary.getAttribute('data-common-ms'),'0');
+   assert.equal(await summary.getAttribute('data-each-only-ms'),'3600000');
+   const localized={
+    en:/different points after each booking starts.*None of the overlap falls at the same elapsed offsets/us,
+    ko:/각 일정이 시작된 뒤 어느 구간에서 겹치는지는 다릅니다.*겹치는 구간이 하나도 없습니다/us,
+    ja:/各予定の開始から数えると、重なる時間帯が異なります.*同じ経過時間帯に当たる重なりはありません/us,
+   };
+   assert.match(await summary.innerText(),localized[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await summary.innerText(),localized[next]);
+   assert.ok(await summary.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await compare(b,a);await ensureOpen(out);assert.deepEqual(await ranges(),[['first','0:3600000'],['second','3600000:7200000']]);
+   await ensureOpen(p.locator('#date-birth-options'));await unknown.check();
+   await birth.locator('button[type=submit]').click();await f.locator('button[type=submit]').click();await compare(a,b);
+   const conditional=pair.locator('[data-conditional-date-dual-contacts=hour]');await ensureOpen(conditional);
+   assert.equal(await summary.count(),0);
+   await conditional.locator('[data-conditional-dual-branch]').selectOption('Sa');
+   assert.deepEqual(await ranges(),expect);
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+  }finally{await ctx.close();}
+ }
+ console.log("Date Selection locates equal dual evidence at different booking offsets in six locale and width contexts.");
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);

@@ -13295,6 +13295,30 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    }
    summary.append(list);panel.append(summary);
   }
+  const offsets=view.coexistenceOffsets?.[axis];
+  if(offsets){
+   const box=node('div'),list=node('ul');
+   box.dataset.dateDualElapsedOffsets=axis;
+   box.dataset.commonMs=String(offsets.commonMs);box.dataset.eachOnlyMs=String(offsets.eachOnlyMs);
+   const copy={
+    en:{note:d=>'Both bookings have '+d+' with both kinds of evidence. The overlap occurs at different points after each booking starts.',
+     common:d=>d+' falls at the same elapsed offsets.',none:'None of the overlap falls at the same elapsed offsets.',range:(a,b)=>a+' to just before '+b+' after the start'},
+    ko:{note:d=>'두 일정에서 두 관계가 '+d+' 동안 겹칩니다. 다만 각 일정이 시작된 뒤 어느 구간에서 겹치는지는 다릅니다.',
+     common:d=>d+'은 일정 시작 후 같은 구간에 해당합니다.',none:'일정 시작 후 경과 시간을 나란히 놓으면 겹치는 구간이 하나도 없습니다.',range:(a,b)=>'시작 후 '+a+'부터 '+b+' 직전까지'},
+    ja:{note:d=>'二つの関係が重なる長さはどちらも'+d+'ですが、各予定の開始から数えると、重なる時間帯が異なります。',
+     common:d=>d+'は、開始から同じ経過時間帯に当たります。',none:'予定の開始から数えて、同じ経過時間帯に当たる重なりはありません。',range:(a,b)=>'開始から'+a+'後～'+b+'後の直前'},
+   };
+   box.append(t('p',(_,l)=>copy[l].note(dateElapsedDuration(offsets.elapsedMs,l))+' '+
+    (offsets.commonMs?copy[l].common(dateElapsedDuration(offsets.commonMs,l)):copy[l].none),'marker-lens'));
+   for(const side of sides){
+    const item=t('li',(_,l)=>pair[side].date+(l==='ja'?'：':': ')+offsets[side].map(({startOffsetMs,endOffsetMs})=>
+     copy[l].range(dateElapsedDuration(startOffsetMs,l),dateElapsedDuration(endOffsetMs,l))).join(l==='ja'?'、':'; '));
+    item.dataset.dateDualElapsedOffsetsSide=side;
+    item.dataset.offsets=offsets[side].map(({startOffsetMs,endOffsetMs})=>startOffsetMs+':'+endOffsetMs).join(',');
+    list.append(item);
+   }
+   box.append(list);panel.append(box);
+  }
   const share=view.coexistenceWindowShare?.[axis];
   if(share){
    const list=node('ul'),box=node('div');

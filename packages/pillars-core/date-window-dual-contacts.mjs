@@ -1,4 +1,4 @@
-import {DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
+import {DATE_WINDOW_LEVELS,compareEqualCheckedDateRuleOffsets} from './date-occupied-rule-duration.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 
@@ -59,7 +59,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
- const windowShares={};
+ const windowShares={},coexistenceOffsets={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -72,6 +72,15 @@ export function compareOccupiedDateDualContacts(windows){
   const elapsedMs=first.sameMs+first.separateMs;
   if(!elapsedMs||elapsedMs!==second.sameMs+second.separateMs)return [];
   const [firstWindowMs,secondWindowMs]=pair.map(data=>data.elapsedMs);
+  if(firstWindowMs===secondWindowMs){
+   // Align each occupied booking from its own start. Count adjacent slices
+   // as one interval even if the exact supporting signs switch within it.
+   const runs=evidence.map(({intervals})=>intervals.filter(row=>['same-contact','different-contacts'].includes(row.state)));
+   const bounds=evidence.map(({intervals},i)=>({startUtc:intervals[0].startUtc,
+    endExclusiveUtc:intervals.at(-1).endExclusiveUtc,elapsedMs:pair[i].elapsedMs}));
+   const offsets=compareEqualCheckedDateRuleOffsets(...bounds,...runs);
+   if(offsets&&offsets.commonMs+offsets.eachOnlyMs===elapsedMs)coexistenceOffsets[axis]={elapsedMs,...offsets};
+  }
   if(firstWindowMs!==secondWindowMs&&[firstWindowMs,secondWindowMs].every(ms=>Number.isSafeInteger(ms)&&ms>=elapsedMs))
    windowShares[axis]={elapsedMs,firstWindowMs,secondWindowMs,order:firstWindowMs<secondWindowMs?'first':'second'};
   if(first.sameMs===second.sameMs)return [];
@@ -80,7 +89,8 @@ export function compareOccupiedDateDualContacts(windows){
   return [[axis,{elapsedMs,first,second}]];
  }));
  return {...result,...(Object.keys(contrasts).length?{coexistenceContrast:contrasts}:{}),
-  ...(Object.keys(windowShares).length?{coexistenceWindowShare:windowShares}:{})};
+  ...(Object.keys(windowShares).length?{coexistenceWindowShare:windowShares}:{}),
+  ...(Object.keys(coexistenceOffsets).length?{coexistenceOffsets}:{})};
 }
 
 /** Branch hypotheses look at the same branch in both verified windows. The
