@@ -58,7 +58,23 @@ export function compareOccupiedDateDualContacts(windows){
   }
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
- return {first:read(windows.first),second:read(windows.second)};
+ const result={first:read(windows.first),second:read(windows.second)};
+ const contrasts=Object.fromEntries(axes.flatMap(axis=>{
+  const pair=[result.first,result.second];
+  const evidence=pair.map(data=>data.axes?.[axis]);
+  if(pair.some(data=>data.status!=='checked')||evidence.some(data=>
+   data?.status!=='checked-intersections'||!data.natal||
+   data.totals.unresolved||data.totals['both-contact-unresolved'])||evidence[0].natal!==evidence[1].natal)return [];
+  const [first,second]=evidence.map(({totals})=>({
+   sameMs:totals['same-contact'],separateMs:totals['different-contacts'],
+  }));
+  const elapsedMs=first.sameMs+first.separateMs;
+  if(!elapsedMs||elapsedMs!==second.sameMs+second.separateMs||first.sameMs===second.sameMs)return [];
+  // Equal shared time does not imply equal support. These are exact elapsed
+  // times, not percentages of either booking window or a preference ranking.
+  return [[axis,{elapsedMs,first,second}]];
+ }));
+ return Object.keys(contrasts).length?{...result,coexistenceContrast:contrasts}:result;
 }
 
 /** Branch hypotheses look at the same branch in both verified windows. The

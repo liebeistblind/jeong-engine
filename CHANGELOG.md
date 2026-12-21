@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.460.0
+
+- Date Selection distinguishes equal time with both kinds of evidence from equal time on the same sign pair. The contrast uses checked windows and the same natal anchor.
+
 ## 0.459.0
 
 - Naming compares two complete pronunciations of a multipart name on each same possible natal chart, holding declared meanings fixed. Equal totals can come from different charts.

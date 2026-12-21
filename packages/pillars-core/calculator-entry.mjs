@@ -13227,6 +13227,25 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
  for(const axis of interesting){
   const panel=node('section');panel.dataset.dateDualAxis=axis;
   panel.append(t('h5',(_,l)=>pairedDateLayerCopy[l][axis]));
+  const contrast=view.coexistenceContrast?.[axis];
+  if(contrast){
+   const crossCopy={
+    en:{intro:d=>'Both windows contain '+d+' with both kinds of evidence, but how long both come from the same sign pair differs.',split:(one,two)=>'Same sign pair: '+one+'; different sign pairs: '+two},
+    ko:{intro:d=>'두 시간대 모두 두 관계가 '+d+' 동안 겹치지만, 같은 글자 쌍에서 두 관계가 성립하는 시간은 다릅니다.',split:(one,two)=>'같은 글자 쌍 '+one+' · 서로 다른 글자 쌍 '+two},
+    ja:{intro:d=>'二つの関係が重なる長さは、どちらも'+d+'です。ただし、同じ組み合わせに二つの関係が成立する長さは異なります。',split:(one,two)=>'同じ組み合わせ：'+one+'、異なる組み合わせ：'+two},
+   };
+   const summary=node('div');summary.dataset.equalCoexistenceContrast=axis;summary.dataset.elapsedMs=String(contrast.elapsedMs);
+   summary.append(t('p',(_,l)=>crossCopy[l].intro(dateElapsedDuration(contrast.elapsedMs,l)),'marker-lens'));
+   const list=node('ul');
+   for(const side of sides){
+    const {sameMs,separateMs}=contrast[side];
+    const row=t('li',(_,l)=>pairedDateLayerCopy[l][side]+' ('+pair[side].date+')'+(l==='ja'?'：':': ')+
+     crossCopy[l].split(dateElapsedDuration(sameMs,l),dateElapsedDuration(separateMs,l)));
+    row.dataset.equalCoexistenceSide=side;row.dataset.sameMs=String(sameMs);row.dataset.separateMs=String(separateMs);
+    list.append(row);
+   }
+   summary.append(list);panel.append(summary);
+  }
   for(const side of sides){
    const checked=view[side].axes?.[axis];
    const sideBox=node('div');sideBox.dataset.dateDualSide=side;
