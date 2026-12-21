@@ -1178,6 +1178,19 @@ function showWholeNamePronunciationPairs(view,alternateRows){
  panel.dataset.caseTotal=String(data.totalCases);panel.dataset.equalTotals=String(data.equalTotals);
  panel.append(localizedNamingNote('summary',l=>copy[l].title),localizedNamingNote('p',l=>copy[l].note,'marker-lens'));
  if(data.equalTotals)panel.append(localizedNamingNote('p',l=>copy[l].equal,'marker-lens'));
+ if(data.partVisibilityContrast){
+  const {splitSide,jointSide,jointVisible}=data.partVisibilityContrast;
+  const note=localizedNamingNote('p',l=>{
+   const split=nameReadType(splitSide,l),joint=nameReadType(jointSide,l);
+   if(l==='ko')return split+'에서는 이름의 각 부분에 필요한 오행이 천간·지지에 드러나는 후보가 각각 있지만, 이름 전체의 오행이 한 명식에 모두 드러나는 후보는 없습니다. '+joint+'에서는 '+data.totalCases+'가지 중 '+jointVisible+'가지에서 이름 전체의 오행이 천간·지지에 드러납니다. 발음의 우열을 뜻하지는 않습니다.';
+   if(l==='ja')return split+'では、名前の各部分に必要な五行が天干・地支に現れる候補はそれぞれありますが、名前全体の五行が一つの命式にそろう候補はありません。'+joint+'では'+data.totalCases+'件中'+jointVisible+'件で名前全体の五行が天干・地支にそろいます。発音の優劣を示すものではありません。';
+   return 'For the '+split.toLowerCase()+', each name part has a visible match somewhere, but none of the charts shows all parts together in visible signs. For the '+joint.toLowerCase()+', the whole name is visible in '+jointVisible+' of '+data.totalCases+' charts. This does not rank the pronunciations.';
+  },'marker-lens');
+  note.dataset.namingWholeNamePartVisibility='split-versus-joint';
+  note.dataset.splitSide=String(splitSide);note.dataset.jointSide=String(jointSide);
+  note.dataset.jointVisible=String(jointVisible);note.dataset.totalCases=String(data.totalCases);
+  panel.append(note);
+ }
  const list=el('ul');
  for(const {results,cases,example,examplePhaseEvidence} of data.pairs){
   const item=el('li');item.dataset.namingWholeNamePair=results.join('/');item.dataset.caseCount=String(cases);

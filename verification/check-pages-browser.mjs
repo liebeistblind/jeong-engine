@@ -4883,6 +4883,59 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Naming checks both complete pronunciations of the whole name on each possible chart in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),step=p.locator('#naming-birth-step'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   const useBoundary=async value=>{
+    if(!await birth.locator('.chart-settings-open').isVisible())await step.locator(':scope > summary').click();
+    await birth.locator('.chart-settings-open').click();
+    await p.locator('#naming-settings [name=dayRule]').selectOption(value);
+    await p.locator('#naming-settings .chart-settings-apply').click();
+    if(await step.evaluate(el=>el.open))await birth.locator('button[type=submit]').click();
+   };
+   await useBoundary('midnight');
+   await birth.locator('button[type=submit]').waitFor({state:'hidden'});
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [key,value] of Object.entries({'given-name':'Cai','given-sounds':'k','given-other':'n','given-meaning':'warmth',
+    'family-name':'Moss','family-sounds':'m','family-other':'n','family-meaning':'clarity'}))
+    await form.locator('[name='+key+']').fill(value);
+   await form.locator('[name=given-phase]').selectOption('Fire');
+   await form.locator('[name=family-phase]').selectOption('Metal');
+   const panel=p.locator('#naming-result [data-naming-whole-name-pronunciation-pairs]');
+   async function read(){
+    await form.locator('button[type=submit]').click();await panel.waitFor({state:'attached'});
+    await panel.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   }
+   const note=panel.locator('[data-naming-whole-name-part-visibility=split-versus-joint]');
+   await read();
+   assert.equal(await panel.locator('[data-naming-whole-name-pair="hidden-included/visible"]').getAttribute('data-case-count'),'2');
+   assert.deepEqual(await note.evaluate(e=>[e.dataset.splitSide,e.dataset.jointSide,e.dataset.jointVisible,e.dataset.totalCases]),['0','1','2','12']);
+   const native={
+    en:/For the first pronunciation.*none of the charts shows all parts together.*For the other pronunciation.*2 of 12.*does not rank/us,
+    ko:/첫 번째 발음에서는.*이름 전체의 오행이 한 명식에 모두 드러나는 후보는 없습니다.*다른 발음에서는 12가지 중 2가지.*우열을 뜻하지는 않습니다/us,
+    ja:/最初の発音では.*一つの命式にそろう候補はありません.*別の発音では12件中2件.*発音の優劣を示すものではありません/us,
+   };
+   assert.match(await note.innerText(),native[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),native[next]);
+   assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await useBoundary('late-rat');await read();
+   assert.equal(await note.count(),0);
+   assert.equal(await panel.getAttribute('data-case-total'),'13');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+  }finally{await ctx.close();}
+ }
+ console.log("Naming distinguishes separate part witnesses and whole-name visibility across two pronunciations in six locale and width contexts.");
+
+
 
  // A complete pronunciation can contribute one phase; the chosen meaning
  // and the contrasting pronunciation must still be on the same chart.

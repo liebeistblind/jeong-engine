@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.472.0
+
+- Naming distinguishes separate part-level visibility from whole-name visibility across complete pronunciations on the same set of possible charts.
+
 ## 0.471.0
 
 - Timing distinguishes a question factor with a different exact stem and role in a different checked period from identical evidence appearing in a different period.

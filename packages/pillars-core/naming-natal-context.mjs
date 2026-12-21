@@ -443,7 +443,10 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
  const rosters=[0,1].map(side=>phases.filter(phase=>paths.some(row=>row[side].roster.includes(phase))));
  if(rosters[0].join('/')===rosters[1].join('/'))return null;
  const totals=rosters.map(()=>({visible:0,'hidden-included':0,missing:0})),groups=new Map();
+ const separatelyVisible=[0,1].map(()=>meanings.map(({part})=>({part,visible:0})));
  for(const {states,example} of charts.values()){
+  for(const [part,perSide] of paths.entries())for(const [side,path] of perSide.entries())
+   if(namingWholePartPresence(path.roster,states)==='visible')separatelyVisible[side][part].visible++;
   const results=rosters.map((roster,i)=>{
    const state=namingWholePartPresence(roster,states);totals[i][state]++;return state;
   });
@@ -454,8 +457,15 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
  }
  const pairs=[...groups.values()];
  if(pairs.every(row=>row.results[0]===row.results[1]))return null;
+ const splitSide=totals.findIndex((row,side)=>row.visible===0&&separatelyVisible[side].every(part=>part.visible>0));
+ const jointSide=splitSide===-1?-1:1-splitSide;
+ // A part-level witness does not prove that every part can occur visibly
+ // on one chart. Only compare opposite outcomes with complete sound paths.
+ const partVisibilityContrast=jointSide>=0&&totals[jointSide].visible>0?
+  {splitSide,jointSide,partCounts:separatelyVisible[splitSide],jointVisible:totals[jointSide].visible}:null;
  return {rosters,totals,pairs,totalCases:charts.size,
-  equalTotals:Object.keys(totals[0]).every(status=>totals[0][status]===totals[1][status])};
+  equalTotals:Object.keys(totals[0]).every(status=>totals[0][status]===totals[1][status]),
+  ...(partVisibilityContrast?{partVisibilityContrast}:{})};
 }
 
 /** Compare two complete declared sound paths on the same possible natal
