@@ -58,6 +58,22 @@ function alignedPlacement(a,b,first,second,placed){
  return {commonMs,eachOnlyMs:first.elapsedMs-commonMs,common};
 }
 
+/** Compare only elapsed offsets both fully checked bookings actually had.
+ * A longer booking's tail is evidence only for that booking, not a failed
+ * match in the shorter one. Boundary-touching intervals never overlap. */
+function alignedUnequalPlacement(a,b,first,second,placed){
+ if(a.elapsedMs===b.elapsedMs||first.unresolvedMs!==0||second.unresolvedMs!==0||!placed.first||!placed.second)return null;
+ const left=offsets(a,placed.first.runs),right=offsets(b,placed.second.runs);
+ if(!left||!right)return null;
+ const prefixMs=Math.min(a.elapsedMs,b.elapsedMs),longer=a.elapsedMs>b.elapsedMs?'first':'second';
+ const longerMs=Math.max(a.elapsedMs,b.elapsedMs);
+ const tailMatchedMs=intersectOffsets(longer==='first'?left:right,[[prefixMs,longerMs]]).total;
+ if(!tailMatchedMs)return null;
+ const {total:commonMs}=intersectOffsets(left,right);
+ const only=(runs)=>intersectOffsets(runs,[[0,prefixMs]]).total-commonMs;
+ return {prefixMs,commonMs,firstOnlyMs:only(left),secondOnlyMs:only(right),longer,tailMs:longerMs-prefixMs,tailMatchedMs};
+}
+
 /** A match must be possible in both at the same offset. An unchecked
  * slice can increase the upper bound, never the confirmed intersection. */
 function partialAlignedPlacement(a,b,first,second,placed,axis){
@@ -177,6 +193,7 @@ export function compareOccupiedDateRuleDurations(windows){
   const contrast=exactDateDurationShareContrast(...baselines);
   const placements={first:placement(first,a),second:placement(second,b)};
   const aligned=alignedPlacement(a,b,first,second,placements);
+  const alignedPrefix=alignedUnequalPlacement(a,b,first,second,placements);
   const alignedBounds=partialAlignedPlacement(a,b,first,second,placements,axis);
   const uninterruptedFirst=continuityBounds(placements.first,a.unknown[axis]);
   const uninterruptedSecond=continuityBounds(placements.second,b.unknown[axis]);
@@ -193,6 +210,7 @@ export function compareOccupiedDateRuleDurations(windows){
   return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
    placement:placements,continuity,...(aligned?{alignedPlacement:aligned}:{}),
    ...(alignedBounds?{alignedPlacementBounds:alignedBounds}:{}),
+   ...(alignedPrefix?{alignedComparablePrefix:alignedPrefix}:{}),
    ...(contrast?{durationShareContrast:contrast}:{})};
  };
  const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{

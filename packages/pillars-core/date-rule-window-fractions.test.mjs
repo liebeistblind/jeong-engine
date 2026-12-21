@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {compareOccupiedDateRuleDurations as compareOccupied} from './date-occupied-rule-duration.mjs';
 import {dateRuleWindowFractions as fractions,exactDateDurationShareContrast as contrast} from './date-rule-window-fractions.mjs';
 import {reviewCandidateDates as review,compareReviewedDateEvidence as compare} from './date-review.mjs';
 
@@ -13,6 +14,11 @@ test('an extra elapsed hour at a DST boundary can have the same share of the win
   const run=review(birth,{start:sample.start,end:sample.end,zone,time,windowEnd});
   const row=compare(run,sample.start,sample.end).occupiedDateRuleDurations.rules.find(r=>r.id===sample.id&&r.natal===sample.natal&&r.observed===sample.observed);
   assert.equal(row.durationBounds.comparison,sample.absolute);
+  const longer=sample.first>sample.second?'first':'second',short=Math.min(sample.first,sample.second);
+  const aligned={prefixMs:short,commonMs:short,firstOnlyMs:0,secondOnlyMs:0,longer,tailMs:h,tailMatchedMs:h};
+  assert.deepEqual(row.alignedComparablePrefix,aligned);
+  const flipped=compare(run,sample.end,sample.start).occupiedDateRuleDurations.rules.find(r=>r.id===sample.id&&r.natal===sample.natal&&r.observed===sample.observed);
+  assert.deepEqual(flipped.alignedComparablePrefix,{...aligned,longer:longer==='first'?'second':'first'});
   assert.deepEqual(row.durationShareContrast,{kind:'equal-share-different-time',elapsed:sample.first>sample.second?'first':'second',share:'equal'});
   assert.deepEqual(row.windowFractions,{comparison:'equal-checked-share',
    first:{observedMs:sample.first,upperMs:sample.first,windowMs:sample.first},
@@ -59,4 +65,26 @@ test('The daylight-saving practice supplies two exact windows with different ela
  const row=compare(run,start,end).occupiedDateRuleDurations.rules.find(r=>r.id==='stem-clash'&&r.natal==='Gye'&&r.observed==='Jeong');
  assert.deepEqual([row.first.elapsedMs,row.second.elapsedMs],[18000000,14400000]);
  assert.deepEqual(row.durationShareContrast,{kind:'equal-share-different-time',elapsed:'first',share:'equal'});
+});
+
+
+test('unequal bookings separate common offsets, their own offsets and the longer tail',()=>{
+ const h=3600000, rule={category:'structural-relation',id:'six-harm',label:'Six Harm'};
+ const make=(date,flags)=>{
+  const at=i=>new Date(Date.parse(date)+i*h).toISOString();
+  return {status:'checked',slices:flags.map((flag,i)=>{
+   const base={natal:'Myo',observed:flag===null?null:flag?'Jin':'Ja',matches:flag?[rule]:[]};
+   return {startUtc:at(i),endExclusiveUtc:at(i+1),elapsedMs:h,natalEvidence:{
+    seun:{branch:base},wolun:{branch:{natal:'Myo',observed:'Ja',matches:[]}},ilun:{branch:{natal:'Myo',observed:'Ja',matches:[]}},
+   }};
+  })};
+ };
+ const short=make('2030-01-02',[true,false,false,true]);
+ const long=make('2030-01-01',[true,false,true,false,true]);
+ const ruleRow=(first,second)=>compareOccupied({first,second}).rules.find(r=>r.observed==='Jin');
+ const expected={prefixMs:4*h,commonMs:h,firstOnlyMs:h,secondOnlyMs:h,longer:'first',tailMs:h,tailMatchedMs:h};
+ assert.deepEqual(ruleRow(long,short).alignedComparablePrefix,expected);
+ assert.deepEqual(ruleRow(short,long).alignedComparablePrefix,{...expected,longer:'second'});
+ assert.equal(ruleRow(make('2030-01-01',[true,null,true,false,true]),short).alignedComparablePrefix,undefined);
+ assert.equal(ruleRow(make('2030-01-01',[true,false,true,false,false]),short).alignedComparablePrefix,undefined);
 });

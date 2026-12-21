@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.422.0
+
+- Date Selection: when a checked rule also matches after the shorter booking ends, separate the time both bookings can be compared from the longer booking’s extra matching time. Measure from each booking’s own start, including when daylight saving changes the elapsed length.
+
 ## 0.421.0
 
 - Relationship: when only some possible chart pairings gain or lose a particular shared pair of signs at a boundary, show that exact change separately from the overall overlap. Equal counts do not imply the same charts matched twice.

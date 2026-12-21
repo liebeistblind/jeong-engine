@@ -12336,7 +12336,7 @@ function showDateRuleFamilyWindows(pair,zone){
   }
   section.append(list);
   const continuous=renderDateRuleContinuity(item,pair);if(continuous)section.append(continuous);
-  const aligned=renderAlignedDateRulePlacement(item);if(aligned)section.append(aligned);
+  const aligned=renderAlignedDateRulePlacement(item,pair);if(aligned)section.append(aligned);
   panel.append(section);
  }
  const lesson=write('a',t=>t.lesson,'theory-link');lesson.href='date-review-guide.html#occupied-rule-across-signs';panel.append(lesson);
@@ -12403,7 +12403,37 @@ const alignedDateRuleCopy={
  ko:{title:'성립한 시간은 같지만 일정 안의 위치가 다릅니다',none:'각 일정의 시작을 기준으로 보면 같은 시점에 성립한 구간이 없습니다.',shared:d=>'두 일정에서 시작 후 같은 구간에 '+d+' 동안 성립했습니다.',each:d=>'각 일정에서 '+d+'은 서로 다른 구간에 성립했습니다.',span:(a,b)=>'시작 후 '+a+'부터 '+b+' 직전까지'},
  ja:{title:'成立時間は同じでも、予定内の位置は異なります',none:'各予定の開始を基準にすると、同じ経過時間帯で成立する区間はありません。',shared:d=>'両方で開始から同じ時間帯に'+d+'成立しました。',each:d=>'各予定で'+d+'は異なる時間帯に成立しました。',span:(a,b)=>'開始から'+a+'経過した時点から'+b+'の直前まで'},
 };
-function renderAlignedDateRulePlacement(item){
+function renderAlignedDateRulePlacement(item,pair){
+ const prefix=item.alignedComparablePrefix;
+ if(prefix){
+  const copy={
+   en:{title:'Compare from the start, up to the shorter booking’s end',
+    shared:(window,match)=>'Both bookings cover the first '+window+' from their starts. The rule matched at the same offsets for '+match+'.',
+    only:(date,d)=>'Only the '+date+' booking matched at some offsets in that shared span: '+d+'.',
+    tail:(date,d,tail)=>'After that, only the '+date+' booking continued. The rule matched for '+d+' of its final '+tail+'.'},
+   ko:{title:'각 일정의 시작부터 짧은 일정이 끝날 때까지 비교',
+    shared:(window,match)=>'두 일정 모두 시작 후 '+window+'까지 이어집니다. 그중 두 일정에서 같은 구간에 성립한 시간은 '+match+'입니다.',
+    only:(date,d)=>'비교 구간 중 '+date+' 일정에서만 성립한 시간: '+d+'.',
+    tail:(date,d,tail)=>'이후에는 '+date+' 일정만 이어집니다. 남은 '+tail+' 중 '+d+' 동안 성립했습니다.'},
+   ja:{title:'各予定の開始から、短い方の終了までを比較',
+    shared:(window,match)=>'どちらの予定も開始から'+window+'続きます。そのうち、開始後の同じ時間帯に成立した時間は'+match+'です。',
+    only:(date,d)=>'比較した時間帯のうち、'+date+'の予定だけで成立した時間：'+d+'。',
+    tail:(date,d,tail)=>'その後は'+date+'の予定だけが続きます。残り'+tail+'のうち'+d+'成立しました。'},
+  };
+  const box=node('section');box.dataset.dateRuleAlignedPrefix=prefix.longer;
+  box.dataset.prefixMs=String(prefix.prefixMs);box.dataset.commonMs=String(prefix.commonMs);
+  box.dataset.tailMs=String(prefix.tailMs);box.dataset.tailMatchedMs=String(prefix.tailMatchedMs);
+  box.append(dateWindowText('h5',l=>copy[l].title),dateWindowText('p',l=>{
+   const d=ms=>dateElapsedDuration(ms,l);
+   return copy[l].shared(d(prefix.prefixMs),d(prefix.commonMs));
+  },'marker-lens'));
+  for(const [side,ms] of [['first',prefix.firstOnlyMs],['second',prefix.secondOnlyMs]])if(ms){
+   box.append(dateWindowText('p',l=>copy[l].only(pair[side].date,dateElapsedDuration(ms,l)),'marker-lens'));
+  }
+  box.append(dateWindowText('p',l=>copy[l].tail(pair[prefix.longer].date,
+   dateElapsedDuration(prefix.tailMatchedMs,l),dateElapsedDuration(prefix.tailMs,l)),'marker-lens'));
+  return box;
+ }
  const bounds=item.alignedPlacementBounds;
  if(bounds){
   const copy={
@@ -12524,7 +12554,7 @@ function showDateWindowRuleDurations(pair,zone){
    placement.append(rows);results.append(placement);
   }
   const continuity=renderDateRuleContinuity(item,pair);if(continuity)results.append(continuity);
-  const aligned=renderAlignedDateRulePlacement(item);if(aligned)results.append(aligned);
+  const aligned=renderAlignedDateRulePlacement(item,pair);if(aligned)results.append(aligned);
   const contrast=item.durationShareContrast;
   if(contrast){
    const distinction=dateWindowText('p',l=>dateDurationShareContrastCopy[l][contrast.kind],'marker-lens');

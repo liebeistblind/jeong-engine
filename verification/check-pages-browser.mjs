@@ -1901,6 +1901,12 @@ try{
    const note=panel.locator('[data-date-duration-share-contrast=equal-share-different-time]');
    assert.equal(await note.getAttribute('data-date-elapsed-order'),'first');
    assert.equal(await note.getAttribute('data-date-share-order'),'equal');
+   const aligned=panel.locator('[data-date-rule-aligned-prefix=first]');
+   assert.deepEqual(await aligned.evaluate(e=>[e.dataset.prefixMs,e.dataset.commonMs,e.dataset.tailMs,e.dataset.tailMatchedMs]),
+    ['14400000','14400000','3600000','3600000']);
+   assert.match(await aligned.innerText(),{en:/only the 2024-03-09 booking continued/u,ko:/이후에는 2024-03-09 일정만 이어집니다/u,
+    ja:/その後は2024-03-09の予定だけが続きます/u}[lang]);
+   assert.ok(await aligned.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    assert.match(await note.innerText(),{en:/matched time differs.*same share/u,ko:/시간은 서로 다르지만.*비율은 같습니다/u,ja:/時間の長さは異なりますが.*割合は同じ/u}[lang]);
    for(const [side,hours] of [['first',5],['second',4]]){
     const entry=panel.locator('[data-date-window-share-side='+side+']');
@@ -2181,6 +2187,14 @@ try{
    const first=pair.locator('[name=pairDateFirst]'),second=pair.locator('[name=pairDateSecond]');
    await first.selectOption('2024-10-22');await second.selectOption('2024-11-03');
    await pair.locator('button[type=submit]').click();
+   const family=pair.locator('[data-date-window-rule-family="punishment-pair"][data-natal-sign="Chuk"]');
+   await family.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const familyAligned=family.locator('[data-date-rule-aligned-prefix=second]');
+   assert.deepEqual(await familyAligned.evaluate(e=>[e.dataset.prefixMs,e.dataset.commonMs,e.dataset.tailMatchedMs]),
+    ['86460000','86460000','3600000']);
+   assert.match(await familyAligned.innerText(),{en:/only the 2024-11-03 booking continued/u,ko:/이후에는 2024-11-03 일정만 이어집니다/u,
+    ja:/その後は2024-11-03の予定だけが続きます/u}[lang]);
+   assert.ok(await familyAligned.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    const detail=pair.locator('[data-occupied-date-rule-durations]');
    await detail.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
    const rule=detail.locator('[data-occupied-date-rule-picker] select');
