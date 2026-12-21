@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.452.0
+
+- Timing can show when the checked periods change in every possible birth chart, even when different sets of periods change. Each example uses one chart at both observations.
+
 ## 0.451.0
 
 - Manseoryeok labels the reset as returning to the original lookup time, not today. The calendar’s separate Today action still uses the current time and date, even after midnight.

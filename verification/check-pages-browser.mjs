@@ -1198,6 +1198,59 @@ try{
  console.log('Timing distinguishes retained and changed branch routes among whole charts in six locale and width contexts.');
  console.log('Timing shows whole-chart witnesses for retained and changed period routes in six language and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/timing.html?example=timing-swapped-branch-route#layered-timing-panel');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-time').fill('');
+   await birth.locator('.chart-settings-open').click();
+   const settings=birth.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2012-08-11');
+   await form.locator('[name=time]').fill('12:00');
+   assert.equal(await form.locator('[name=direction]').inputValue(),'skip');
+   await form.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(el=>el.open))await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2016-04-10');
+   await compare.locator('[name=comparisonTime]').fill('12:00');
+   await compare.locator('button[type=submit]').click();
+   await p.locator('[data-later-observation-utc="2016-04-10T03:00:00.000Z"]').waitFor({state:'attached'});
+   const panel=compare.locator('[data-retained-timing-routes]');
+   const group=panel.locator('[data-retained-timing-group="Sin/Ja/Jin"]');
+   assert.equal(await group.count(),1);
+   assert.equal(await group.getAttribute('data-timing-route-comparison'),'all-candidates-changed');
+   if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();
+   assert.equal(await group.locator('[data-all-changed-timing-total]').getAttribute('data-all-changed-timing-total'),'12');
+   const examples=group.locator('[data-all-changed-timing-examples]');
+   await examples.locator(':scope > summary').click();
+   const shapes=()=>examples.locator('[data-all-changed-timing-cohort]').evaluateAll(items=>items.map(item=>[item.dataset.allChangedTimingCohort,item.querySelector('[data-example-hour-pillar]').dataset.exampleHourPillar,[...item.querySelectorAll('[data-all-changed-timing-observation]')].map(line=>line.dataset.route)]));
+   const expected=[['10','Byeong In',['seun:Jin/wolun:Sin','seun:Sin/wolun:Jin']],['1','Im Sin',['ilun:Jin','wolun:Jin']],['1','Mu Jin',['wolun:Sin','seun:Sin']]];
+   assert.deepEqual(await shapes(),expected);
+   const day=examples.locator('[data-all-changed-timing-observation=before][data-route="ilun:Jin"]');
+   const local={en:/Ilun Jin/u,ko:/일운 진/u,ja:/日運 辰/u};
+   assert.match(await day.innerText(),local[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await examples.evaluate(el=>el.open),true);
+   assert.deepEqual(await shapes(),expected);
+   assert.match(await day.innerText(),local[next]);
+   assert.ok(await examples.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await assertLanguage(p,next,'timing.html');
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+ }finally{await ctx.close();}
+ }
+ console.log('Timing separates three all-changed route cohorts in six language and width contexts.');
+
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

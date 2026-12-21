@@ -6757,7 +6757,7 @@ function renderContextualRoleChanges(view){
 
 function renderRetainedTimingRoutes(view,{mixedOnly=false}={}){
  if(view?.status!=='checked')return null;
- const groups=view.groups.filter(group=>group.mixedRouteCoverage||!mixedOnly&&group.routesInSameCandidate?.length===1&&
+ const groups=view.groups.filter(group=>group.mixedRouteCoverage||group.allChangedRouteCoverage||!mixedOnly&&group.routesInSameCandidate?.length===1&&
   group.routesInSameCandidate[0].status!=='same-checked-assignments');
  if(!groups.length)return null;
  const copy={
@@ -6787,10 +6787,38 @@ function renderRetainedTimingRoutes(view,{mixedOnly=false}={}){
  details.append(dateWindowText('summary',l=>copy[l].title),dateWindowText('p',l=>copy[l].intro,'marker-lens'));
  for(const group of groups){
   const row=group.routesInSameCandidate[0],section=node('section');
-  section.dataset.retainedTimingGroup=group.signs.join('/');section.dataset.timingRouteComparison=group.mixedRouteCoverage?'mixed-candidate-assignments':row.status;
+  section.dataset.retainedTimingGroup=group.signs.join('/');section.dataset.timingRouteComparison=group.mixedRouteCoverage?'mixed-candidate-assignments':group.allChangedRouteCoverage?'all-candidates-changed':row.status;
   const heading=node('h5'),link=dateWindowText('a',l=>resultRule(group.label,l),'theory-link');
   link.href='natal-interactions.html#'+group.id;
   heading.append(link,dateWindowText('span',l=>' ('+resultGroupSigns(group.signs,l)+')'));section.append(heading);
+  if(group.allChangedRouteCoverage){
+   const {total,examples}=group.allChangedRouteCoverage;
+   const labels={
+    en:{intro:n=>`The checked periods changed in all ${n} possible birth charts. Which periods changed depends on the chart.`,summary:'See how the periods changed',count:n=>n===1?'1 possible chart':n+' possible charts',before:'First observation',after:'Second observation',example:'Example chart'},
+    ko:{intro:n=>`가능한 명식 ${n}개 모두 두 시점에 근거가 달랐습니다. 어떤 운이 달라졌는지는 명식마다 다릅니다.`,summary:'어떤 운이 달라졌는지 보기',count:n=>'명식 후보 '+n+'개',before:'첫 시점',after:'둘째 시점',example:'명식 예시'},
+    ja:{intro:n=>`${n}件の命式候補すべてで、二つの時点を支える運が変わりました。どの運が変わったかは命式によって異なります。`,summary:'どの運が変わったかを見る',count:n=>'命式候補'+n+'件',before:'最初の時点',after:'二度目の時点',example:'命式の例'},
+   };
+   const intro=dateWindowText('p',l=>labels[l].intro(total),'marker-lens');
+   intro.dataset.allChangedTimingTotal=String(total);section.append(intro);
+   const samples=node('details',null,'tg-trace');samples.dataset.allChangedTimingExamples='';
+   samples.append(dateWindowText('summary',l=>labels[l].summary));
+   for(const {total:count,chart,before,after} of examples){
+    const sample=node('section');sample.dataset.allChangedTimingCohort=String(count);
+    sample.append(dateWindowText('h6',l=>labels[l].count(count)));
+    const chartLine=dateWindowText('p',l=>labels[l].example+(l==='ja'?'：':': ')+['year','month','day','hour'].map(p=>resultPosition(p,l)+' '+untimedPillarText(chart[p],l)).join(' · '));
+    chartLine.dataset.exampleHourPillar=chart.hour;
+    sample.append(chartLine);
+    const routes=node('ul');
+    for(const [when,route] of [['before',before],['after',after]]){
+     const line=dateWindowText('li',l=>labels[l][when]+(l==='ja'?'：':': ')+route.map(({level,sign})=>nativeTimingLevel[l][level]+' '+resultSign(sign,'branch',l)).join(' + '));
+     line.dataset.allChangedTimingObservation=when;
+     line.dataset.route=route.map(({level,sign})=>level+':'+sign).join('/');
+     routes.append(line);
+    }
+    sample.append(routes);samples.append(sample);
+   }
+   section.append(samples);details.append(section);continue;
+  }
   if(group.mixedRouteCoverage){
    const mixed=group.mixedRouteCoverage;
    const text={
