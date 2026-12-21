@@ -6757,7 +6757,7 @@ function renderContextualRoleChanges(view){
 
 function renderRetainedTimingRoutes(view,{mixedOnly=false}={}){
  if(view?.status!=='checked')return null;
- const groups=view.groups.filter(group=>group.mixedRouteCoverage||group.allChangedRouteCoverage||!mixedOnly&&group.routesInSameCandidate?.length===1&&
+ const groups=view.groups.filter(group=>group.mixedRouteCoverage||group.allChangedRouteCoverage||group.individuallyRetainedRouteCoverage||!mixedOnly&&group.routesInSameCandidate?.length===1&&
   group.routesInSameCandidate[0].status!=='same-checked-assignments');
  if(!groups.length)return null;
  const copy={
@@ -6787,10 +6787,36 @@ function renderRetainedTimingRoutes(view,{mixedOnly=false}={}){
  details.append(dateWindowText('summary',l=>copy[l].title),dateWindowText('p',l=>copy[l].intro,'marker-lens'));
  for(const group of groups){
   const row=group.routesInSameCandidate[0],section=node('section');
-  section.dataset.retainedTimingGroup=group.signs.join('/');section.dataset.timingRouteComparison=group.mixedRouteCoverage?'mixed-candidate-assignments':group.allChangedRouteCoverage?'all-candidates-changed':row.status;
+  section.dataset.retainedTimingGroup=group.signs.join('/');section.dataset.timingRouteComparison=group.mixedRouteCoverage?'mixed-candidate-assignments':group.allChangedRouteCoverage?'all-candidates-changed':group.individuallyRetainedRouteCoverage?'each-candidate-retained':row.status;
   const heading=node('h5'),link=dateWindowText('a',l=>resultRule(group.label,l),'theory-link');
   link.href='natal-interactions.html#'+group.id;
   heading.append(link,dateWindowText('span',l=>' ('+resultGroupSigns(group.signs,l)+')'));section.append(heading);
+  if(group.individuallyRetainedRouteCoverage){
+   const {total,examples}=group.individuallyRetainedRouteCoverage;
+   const labels={
+    en:{intro:n=>`Each of ${n} possible charts retains a checked route across both dates, but no single checked route is shared by all of them.`,summary:'See what stays the same in each chart group',count:n=>n===1?'1 possible chart':n+' possible charts',example:'Example chart'},
+    ko:{intro:n=>`명식 후보 ${n}개 모두에서 두 시점에 걸쳐 유지되는 근거가 있었습니다. 다만 모든 후보에 공통으로 확인된 운의 조합은 없었습니다.`,summary:'명식 후보별로 유지된 근거 보기',count:n=>'명식 후보 '+n+'개',example:'명식 예시'},
+    ja:{intro:n=>`命式候補${n}件のすべてに、二つの時点で変わらない根拠があります。ただし、すべての候補に共通する根拠は確認できませんでした。`,summary:'命式の候補ごとに変わらない根拠を見る',count:n=>'命式候補'+n+'件',example:'命式の例'},
+   };
+   const note=dateWindowText('p',l=>labels[l].intro(total),'marker-lens');
+   note.dataset.individuallyRetainedTotal=String(total);section.append(note);
+   const samples=node('details',null,'tg-trace');samples.dataset.individuallyRetainedExamples='';
+   samples.append(dateWindowText('summary',l=>labels[l].summary));
+   for(const {total:count,chart,routes} of examples){
+    const sample=node('section');sample.dataset.individuallyRetainedCohort=String(count);
+    sample.append(dateWindowText('h6',l=>labels[l].count(count)));
+    const chartLine=dateWindowText('p',l=>labels[l].example+(l==='ja'?'：':': ')+['year','month','day','hour'].map(p=>resultPosition(p,l)+' '+untimedPillarText(chart[p],l)).join(' · '));
+    chartLine.dataset.exampleHourPillar=chart.hour;sample.append(chartLine);
+    const paths=node('ul');
+    for(const route of routes){
+     const line=dateWindowText('li',l=>route.map(({level,sign})=>nativeTimingLevel[l][level]+' '+resultSign(sign,'branch',l)).join(' + '));
+     line.dataset.individuallyRetainedRoute=route.map(({level,sign})=>level+':'+sign).join('/');
+     paths.append(line);
+    }
+    sample.append(paths);samples.append(sample);
+   }
+   section.append(samples);details.append(section);continue;
+  }
   if(group.allChangedRouteCoverage){
    const {total,examples}=group.allChangedRouteCoverage;
    const labels={

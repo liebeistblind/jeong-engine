@@ -35,6 +35,7 @@ function comparableRetainedRoutes(group,candidates,first,second){
  const checkedKeys=new Set();
  const examples=new Map();
  const changedRows=new Map();
+ const retainedRows=new Map();
  const routeOrder=(a,b)=>a.length-b.length||(routeKey(a)<routeKey(b)?-1:routeKey(a)>routeKey(b)?1:0);
  const shortest=routes=>routes.toSorted(routeOrder)[0];
  let completeCandidates=true;
@@ -78,6 +79,14 @@ function comparableRetainedRoutes(group,candidates,first,second){
   const record={status,retained,beforeOnly,afterOnly,beforeUnresolved,afterUnresolved};
   const k=JSON.stringify(record);
   if(!seen.has(k)){seen.add(k);possible.push(record);}
+  if(countThis&&category==='retained'){
+   const ordered=retained.toSorted(routeOrder);
+   const key=JSON.stringify(ordered.map(routeKey));
+   const found=retainedRows.get(key),total=(found?.total??0)+1;
+   if(!found||candidateKey<found.candidateKey)
+    retainedRows.set(key,{total,candidateKey,chart:Object.fromEntries(positions.map(p=>[p,chart[p].pillar])),routes:ordered});
+   else found.total=total;
+  }
   if(countThis&&category==='different'&&beforeOnly.length&&afterOnly.length){
    // Count each exact whole chart once. Keep one real chart within each
    // identical pair of checked route sets, not one chart per observation.
@@ -99,7 +108,18 @@ function comparableRetainedRoutes(group,candidates,first,second){
  const allChanged=homogeneousChange?{total:checkedKeys.size,examples:[...changedRows.values()]
   .toSorted((a,b)=>b.total-a.total||(a.candidateKey<b.candidateKey?-1:a.candidateKey>b.candidateKey?1:0))
   .map(({candidateKey,...row})=>row)}:null;
- return {possible,coverage:mixed?{total:checkedKeys.size,...coverage}:null,witnesses,allChanged};
+ const retainedByChart=[...retainedRows.values()];
+ const allHaveRetained=completeCandidates&&coverage.retained===checkedKeys.size&&retainedByChart.length>1;
+ const hasUniversalRoute=allHaveRetained&&retainedByChart[0].routes.some(route=>{
+  const key=routeKey(route);
+  return retainedByChart.every(row=>row.routes.some(candidate=>routeKey(candidate)===key));
+ });
+ const individuallyRetained=allHaveRetained&&!hasUniversalRoute?{
+  total:checkedKeys.size,examples:retainedByChart
+   .toSorted((a,b)=>b.total-a.total||(a.candidateKey<b.candidateKey?-1:a.candidateKey>b.candidateKey?1:0))
+   .map(({candidateKey,...row})=>row),
+ }:null;
+ return {possible,coverage:mixed?{total:checkedKeys.size,...coverage}:null,witnesses,allChanged,individuallyRetained};
 }
 
 /** Use the same natal chart (or same set of feasible whole charts) on both sides.
@@ -118,10 +138,11 @@ export function compareObservedBranchRoutes(known,candidates,before,after){
   const {id,label,signs}=a??b;
   const comparison=!a?'listed-only-after':!b?'listed-only-before':
    signature(a,false)!==signature(b,false)?'coverage-changed':signature(a,true)!==signature(b,true)?'available-routes-changed':'same-route-shapes';
-  const {possible,coverage,witnesses,allChanged}=comparableRetainedRoutes(a??b,candidates,first,second);
+  const {possible,coverage,witnesses,allChanged,individuallyRetained}=comparableRetainedRoutes(a??b,candidates,first,second);
   return {id,label,signs,comparison,before:a?.patterns??null,after:b?.patterns??null,jointCoverage:jointCoverageFor(a??b,candidates,first,second),
    routesInSameCandidate:possible,...(coverage?{mixedRouteCoverage:coverage,mixedRouteWitnesses:witnesses}:{}),
-   ...(allChanged?{allChangedRouteCoverage:allChanged}:{})};
+   ...(allChanged?{allChangedRouteCoverage:allChanged}:{}),
+   ...(individuallyRetained?{individuallyRetainedRouteCoverage:individuallyRetained}:{})};
  });
  return {status:'checked',...context,groups};
 }
