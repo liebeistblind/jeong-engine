@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.418.0
+
+- Timing: show the exact local start and exclusive end when a question factor has one verified matching interval shorter than the observations. Do not repeat the full observation interval.
+
 ## 0.417.0
 
 - Date Selection: distinguish confirmed shared time from its possible upper bound when matching after each booking’s start, even if a whole-window total remains unresolved.

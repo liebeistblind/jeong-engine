@@ -881,6 +881,12 @@ try{
     assert.match(await lost.innerText(),{en:/No longer present: Ilun visible stem/u,ko:/더 이상 나타나지 않는 자리: 일운 천간/u,ja:/現れなくなった位置：日運の天干/u}[locale]);
     assert.ok(await retained.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     assert.equal(await summary.innerText(),titles[locale]);
+    const resource=role.locator('[data-occupied-question-factor=project-resources][data-role=direct-wealth]');
+    const bounds=resource.locator('[data-occupied-question-single-run]');
+    assert.deepEqual(await bounds.locator('time').evaluateAll(rows=>rows.map(e=>e.dateTime)),
+     ['2025-04-03T16:00:00.000Z','2025-04-04T12:48:34.186Z']);
+    assert.match(await bounds.innerText(),{en:/Confirmed from .*to just before/u,ko:/성립이 확인된 구간: .*직전까지/u,ja:/成立を確認した時間帯：.*の直前まで/u}[locale]);
+    assert.equal(await detailedRow.locator('[data-occupied-question-single-run]').count(),0,'full observation coverage does not repeat its bounds');
     assert.match(await detailedRow.locator(':scope > span').first().innerText(),{
      en:/Gye · 65 hr · Daeun, Ilun/u,ko:/계 · 65시간 · 대운, 일운/u,ja:/癸 · 65時間 · 大運、日運/u,
     }[locale]);

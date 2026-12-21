@@ -3545,6 +3545,19 @@ function renderOccupiedQuestionEvidence(report,zone){
   const link=dateWindowText('a',l=>resultRole(row.role.label,l),'theory-link');link.href='ten-gods.html#'+row.role.id;
   item.append(label,' · ',link,dateWindowText('span',l=>' '+resultSign(row.role.stem,'stem',l)+' · '+
    occupiedTimingDuration(row.elapsedMs,l)+' · '+row.origins.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', ')));
+  const only=row.runs?.length===1?row.runs[0]:null;
+  if(only&&zone&&(only.startUtc!==report.spans[0]?.startUtc||only.endExclusiveUtc!==report.spans.at(-1)?.endExclusiveUtc)){
+   const interval=node('p',null,'marker-lens');interval.dataset.occupiedQuestionSingleRun='';
+   const labels={
+    en:{heading:'Confirmed from ',until:' to just before ',end:'.'},
+    ko:{heading:'성립이 확인된 구간: ',until:'부터 ',end:' 직전까지.'},
+    ja:{heading:'成立を確認した時間帯：',until:'から',end:'の直前まで。'},
+   };
+   interval.append(dateWindowText('span',l=>labels[l].heading),timingSolarBoundaryTime(only.startUtc,zone),
+    dateWindowText('span',l=>labels[l].until),timingSolarBoundaryTime(only.endExclusiveUtc,zone),
+    dateWindowText('span',l=>labels[l].end));
+   item.append(interval);
+  }
   if(row.runs?.length>1){
    const runs=node('details');runs.dataset.occupiedQuestionRuns=String(row.runs.length);
    runs.append(dateWindowText('summary',l=>({en:'See '+row.runs.length+' separate matching intervals (UTC)',
