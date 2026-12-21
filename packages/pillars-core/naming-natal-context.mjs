@@ -399,7 +399,7 @@ export function namingWholePartPronunciationPairs(view,alternateRows){
  * chart. This is about visible phase evidence, not a pronunciation grade. */
 export function namingPronunciationClockContrast(view,alternateRows){
  const coverage=view.phaseClockCoverage,first=view.sounds;
- if(coverage?.status!=='checked'||!coverage.vectors?.length||
+ if(coverage?.status!=='checked'||!coverage.placements?.length||
   !Array.isArray(alternateRows)||!first?.length||!alternateRows.length||
   [first,alternateRows].some(rows=>rows.some(row=>!phases.includes(row.phase)&&row.sourceStatus!=='no-consonant-onset')))return null;
  const parts=rows=>[...new Set(rows.map(row=>row.part))].sort((a,b)=>a-b).join(',');
@@ -412,12 +412,21 @@ export function namingPronunciationClockContrast(view,alternateRows){
  const neutralOnsets={primary:first.filter(r=>r.sourceStatus==='no-consonant-onset').length,
   alternate:alternateRows.filter(r=>r.sourceStatus==='no-consonant-onset').length};
  const selected=phases.filter(phase=>primary.includes(phase)||alternate.includes(phase));
- const records=new Map();
- for(const {states,example,locations} of coverage.vectors){
-  const summary=Object.fromEntries(selected.map(phase=>[phase,states[phase]]));
-  const key=Object.values(summary).join(',');
-  if(records.has(key))continue;
-  records.set(key,{states:summary,example,
+ const records=new Map(),charts=new Map();
+ for(const {states,example,locations} of coverage.placements){
+  const pillars=['year','month','day','hour'].map(position=>example?.[position]);
+  if(pillars.some(sign=>typeof sign!=='string'||!sign))return null;
+  const values=selected.map(phase=>states?.[phase]);
+  if(values.some(state=>!['visible','hidden-only','not-found'].includes(state)))return null;
+  const summary=Object.fromEntries(selected.map((phase,i)=>[phase,values[i]]));
+  const key=values.join(','),chartKey=JSON.stringify(pillars);
+  if(charts.has(chartKey)){
+   if(charts.get(chartKey)!==key)return null;
+   continue;
+  }
+  charts.set(chartKey,key);
+  if(records.has(key)){records.get(key).cases++;continue;}
+  records.set(key,{states:summary,example,cases:1,
    locations:Object.fromEntries(selected.map(phase=>[phase,locations[phase]??[]])),
    allVisible:{primary:primary.every(phase=>summary[phase]==='visible'),
     alternate:alternate.every(phase=>summary[phase]==='visible')},
@@ -427,7 +436,7 @@ export function namingPronunciationClockContrast(view,alternateRows){
  const result=[...records.values()];
  const contrast=row=>row.allVisible.primary!==row.allVisible.alternate||row.allFound.primary!==row.allFound.alternate;
  return result.some(contrast)?
-   {primary,alternate,records:result,...(neutralOnsets.primary||neutralOnsets.alternate?{neutralOnsets}:{})}:null;
+   {primary,alternate,totalCases:charts.size,records:result,...(neutralOnsets.primary||neutralOnsets.alternate?{neutralOnsets}:{})}:null;
 }
 
 /** Compare saved first pronunciations on the same whole-chart candidates.

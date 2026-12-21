@@ -4629,6 +4629,9 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    const birth=p.locator('#naming-birth-form');
    await birth.locator('[name=date]').fill('1988-03-05');
    assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
    await birth.locator('button[type=submit]').click();
    const form=p.locator('#naming-form');
    const primary=form.locator('[name=given-sounds]'),alternate=form.locator('[name=given-other]');
@@ -4646,12 +4649,21 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    }).filter({has:p.locator('[data-phase=Metal][data-presence=not-found]')}).first();
    assert.deepEqual(await row.locator('[data-all-visible]').evaluateAll(items=>items.map(e=>e.dataset.allVisible)),['false','false']);
    assert.equal(await row.locator('[data-phase=Fire][data-presence=hidden-only]').count(),2);
+   const count=row.locator('[data-naming-pronunciation-pattern-cases]');
+   const sizeCopy={en:/3 of 14 chart candidates/u,ko:/명식 후보 14개 중 3개/u,ja:/命式候補14件のうち3件/u};
+   assert.equal(await count.getAttribute('data-naming-pronunciation-pattern-cases'),'3');
+   assert.equal(await count.getAttribute('data-total-cases'),'14');
+   assert.match(await count.innerText(),sizeCopy[lang]);
+   const sizes=await panel.locator('[data-naming-pronunciation-pattern-cases]').evaluateAll(
+    es=>es.map(e=>Number(e.dataset.namingPronunciationPatternCases)));
+   assert.equal(sizes.reduce((a,b)=>a+b,0),14);
    const note=row.locator('[data-naming-hidden-stem-contrast]');
    assert.match(await note.innerText(),{en:/hidden stems.*not found/u,ko:/지장간에만.*확인되지 않는/u,ja:/蔵干.*この命式にない/u}[lang]);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await note.innerText(),{en:/hidden stems.*not found/u,ko:/지장간에만.*확인되지 않는/u,ja:/蔵干.*この命式にない/u}[next]);
    assert.match(await onsets.innerText(),onsetCopy[next]);
+   assert.match(await count.innerText(),sizeCopy[next]);
    const vowel=p.locator('#naming-result [data-naming-vowel-syllable="2"]').first();
    assert.match(await vowel.textContent(),{en:/No consonant at the start/u,ko:/첫 자음 없음/u,ja:/母音で始まる音節/u}[next]);
   }finally{await ctx.close();}

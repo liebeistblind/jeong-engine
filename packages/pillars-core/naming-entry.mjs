@@ -944,9 +944,9 @@ function showJointNamingPhaseCoverage(view,alternateRows){
  const initial=create();return initial?refreshNamingPanelContents(initial,create):null;
 }
 const namingPronunciationClockCopy={
- en:{title:'Compare both pronunciations on the same possible chart',scope:'Each row checks both sets of declared sounds on one feasible birth chart. A phase found in one chart cannot fill a gap in another. These examples do not choose a birth time or a pronunciation.',primary:'First pronunciation'},
- ko:{title:'같은 명식 후보에서 두 발음 비교',scope:'명식 후보 하나씩 두 발음의 오행을 나란히 봅니다. 서로 다른 명식의 오행을 섞지 않고, 출생 시각을 정하거나 발음의 우열을 가리지 않습니다.',primary:'첫 번째 발음'},
- ja:{title:'同じ命式候補で二つの発音を比較',scope:'各行では一つの命式候補に二つの発音の五行を照らし合わせます。別の候補にある五行を補いません。出生時刻や、どちらの発音が良いかを判定するものではありません。',primary:'最初の発音'},
+ en:{title:'Compare both pronunciations on the same possible chart',scope:'Each row groups charts with the same phase pattern for both pronunciations and shows one example. A phase in one chart cannot fill a gap in another. The counts are not birth-time probabilities or a pronunciation ranking.',primary:'First pronunciation'},
+ ko:{title:'같은 명식 후보에서 두 발음 비교',scope:'두 발음의 오행이 같은 양상으로 나타나는 명식 후보를 묶고, 묶음마다 예시 하나를 보여 줍니다. 서로 다른 명식의 오행을 섞지 않습니다. 후보 수는 출생 시각의 확률이나 발음의 순위가 아닙니다.',primary:'첫 번째 발음'},
+ ja:{title:'同じ命式候補で二つの発音を比較',scope:'二つの発音に対する五行の現れ方が同じ命式候補をまとめ、各組から一例を示します。別の候補にある五行で補うことはしません。候補数は出生時刻の確率でも、発音の順位でもありません。',primary:'最初の発音'},
 };
 function buildNamingPronunciationClockContrast(view,alternateRows){
  const contrasted=namingPronunciationClockContrast(view,alternateRows);
@@ -970,8 +970,15 @@ function buildNamingPronunciationClockContrast(view,alternateRows){
   ko:channel=>channel+'에 대응하는 오행은 모두 확인됩니다. 일부는 지장간에만 있습니다. 나머지 발음에 대응하는 오행 중에는 이 명식에서 확인되지 않는 것이 있습니다.',
   ja:channel=>channel+'に対応する五行はすべて確認できます。一部は蔵干にのみ見られます。もう一方の発音に対応する五行には、この命式にないものがあります。',
  }[locale];
- for(const {states,locations,example,allVisible,allFound} of contrasted.records){
+ for(const {states,locations,example,allVisible,allFound,cases} of contrasted.records){
   const row=el('li');row.dataset.namingClockPronunciationPattern='';
+  const count=el('p',nameWords(locale,
+   cases+' of '+contrasted.totalCases+' chart candidates share this pattern.',
+   '명식 후보 '+contrasted.totalCases+'개 중 '+cases+'개가 이 양상에 해당합니다.',
+   '命式候補'+contrasted.totalCases+'件のうち'+cases+'件がこの組に当てはまります。'),'marker-lens');
+  count.dataset.namingPronunciationPatternCases=String(cases);
+  count.dataset.totalCases=String(contrasted.totalCases);
+  row.append(count);
   for(const [kind,channel] of [['primary',labels.primary],['alternate',copy.alternate]]){
    const side=el('p');side.dataset.namingClockPronunciationKind=kind;side.dataset.allVisible=String(allVisible[kind]);
    side.append(el('strong',channel+': '));

@@ -11,6 +11,8 @@ test('compare both declared pronunciations from identical possible birth charts'
  const a=view(natal,['s','m'],{label:'river',phase:'Water'}),b=view(natal,['h','m']);
  const result=namingPronunciationClockContrast(a,b.sounds);
  assert.deepEqual([result.primary,result.alternate],[['Earth','Metal'],['Earth','Water']]);
+ assert.equal(result.totalCases,12);
+ assert.deepEqual(result.records.map(row=>row.cases),[2,4,2,4]);
  const cases=result.records.map(row=>[row.allVisible.primary,row.allVisible.alternate]);
  for(const wanted of [[true,true],[true,false],[false,true],[false,false]])assert.ok(cases.some(c=>JSON.stringify(c)===JSON.stringify(wanted)));
  const charts=natalClockCoverageFor(birth).charts.map(pillars=>natalBasicsFor({pillars}));
@@ -54,6 +56,14 @@ test('distinguishes hidden support from absence even when neither pronunciation 
  const witness=result.records.find(row=>row.states.Fire==='hidden-only'&&row.states.Metal==='not-found'&&row.states.Water==='visible');
  assert.deepEqual(witness.allVisible,{primary:false,alternate:false});
  assert.deepEqual(witness.allFound,{primary:true,alternate:false});
+ assert.equal(witness.cases,3);
+ assert.equal(result.totalCases,14);
+ assert.equal(result.records.reduce((sum,row)=>sum+row.cases,0),14);
+ const duplicate=structuredClone(primary);
+ duplicate.phaseClockCoverage.placements.push(structuredClone(duplicate.phaseClockCoverage.placements[0]));
+ assert.deepEqual(namingPronunciationClockContrast(duplicate,alternate.sounds),result);
+ duplicate.phaseClockCoverage.placements.at(-1).states.Fire='not-found';
+ assert.equal(namingPronunciationClockContrast(duplicate,alternate.sounds),null);
  const source=natalClockCoverageFor({...birth,birthDate:'1988-03-05'}).charts.find(chart=>
   ['year','month','day','hour'].every(pos=>chart[pos].pillar===witness.example[pos]));
  assert.ok(source);

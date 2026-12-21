@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.424.0
+
+- Naming: count the distinct possible birth charts behind each comparison of two declared pronunciations. Show one representative chart for a shared phase pattern and do not count a duplicate chart or treat the counts as birth-time probabilities.
+
 ## 0.423.0
 
 - Wolun: add a three-date winter example and regression checks for the distinction between a non-starting solar term, the Minor Cold month change and a civil lunar-month change. Verify both the natal month pillar and the observation month overlay.
