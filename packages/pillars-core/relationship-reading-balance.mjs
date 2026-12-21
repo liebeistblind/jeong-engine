@@ -1,4 +1,4 @@
-import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipExactScopeNarrowing} from './relationship-pair-source-evidence.mjs';
+import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipDaeunScopeWindows,relationshipExactScopeNarrowing} from './relationship-pair-source-evidence.mjs';
 import {relationshipTimedSourceRoles} from './relationship-timed-source-roles.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 
@@ -118,6 +118,7 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed}),
-    scopeNarrowing:relationshipExactScopeNarrowing(intervals)}:{}),
+    scopeNarrowing:relationshipExactScopeNarrowing(intervals),
+    scopeWindows:relationshipDaeunScopeWindows(intervals,{someNatalRoutesUnconfirmed:unconfirmed})}:{}),
    personalDecadeScope:frame.scales.includes('daeun')?'both-personal-decades-checked':'not-in-checked-frame'},someNatalRoutesUnconfirmed:unconfirmed};
 }

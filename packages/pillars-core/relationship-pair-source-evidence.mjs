@@ -60,6 +60,28 @@ export function relationshipSharedPairScopeComparison(intervals,{someNatalRoutes
  return groups;
 }
 
+/** Locate the verified intervals where dropping a decade changes the
+ * existence of shared evidence. A narrow positive is still verified if
+ * other routes are unknown, but an unknown route cannot prove necessity. */
+export function relationshipDaeunScopeWindows(intervals,{someNatalRoutesUnconfirmed=false}={}){
+ const rows=[];
+ for(const {startUtc,endExclusiveUtc,elapsedMs,pairAlignment,sourceTrace} of intervals){
+  const details=sourceTrace.details;
+  const available=details.filter(checkedDependency);
+  if(!available.length)continue;
+  const enough=mask=>available.some(row=>within(row,mask));
+  const unknown=someNatalRoutesUnconfirmed||pairAlignment.state==='unresolved'||
+   details.some(row=>!checkedDependency(row));
+  const a=enough(masks['a-only']),b=enough(masks['b-only']);
+  if(!enough(masks.calendar)&&unknown)continue;
+  const kind=enough(masks.calendar)?'calendar':a&&b?'either':a?'a-only':b?'b-only':'both';
+  const last=rows.at(-1);
+  if(last?.endExclusiveUtc===startUtc&&last.kind===kind){last.endExclusiveUtc=endExclusiveUtc;last.elapsedMs+=elapsedMs;}
+  else rows.push({startUtc,endExclusiveUtc,elapsedMs,kind});
+ }
+ return rows.some(row=>row.kind!=='calendar')?rows:[];
+}
+
 /** Some checked witness pairs may be removed without reducing the elapsed
  * time that still has another witness. Compare physical coordinates and signs,
  * never promote an unconfirmed route to a removed or retained pair. */

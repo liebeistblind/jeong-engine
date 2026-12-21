@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.426.0
+
+- Relationship: show exactly when the shared evidence needs A’s Daeun, B’s Daeun, either, both, or just the calendar periods. Do not infer which decade is necessary from an unchecked route or join evidence across an unresolved interval.
+
 ## 0.425.0
 
 - Timing: when two factors appear in multiple possible birth cases, distinguish a case where both arise from the same period from a case where they arise only from different periods. Keep the time spans separate when the common periods change.

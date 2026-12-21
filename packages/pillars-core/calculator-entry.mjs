@@ -10021,6 +10021,30 @@ function showSharedPairSources(view,zone){
    entries.append(row);
   }
   comparison.append(entries);
+  if(result.scopeWindows?.length){
+   const windows=node('details',null,'tg-trace');windows.dataset.relationshipDaeunScopeWindows='';
+   const labels={
+    en:{title:'When does a personal Daeun make a difference?',note:'These are checked intervals. If missing evidence could change which Daeun are needed, the interval is not listed.',
+     calendar:'Calendar periods were enough','a-only':'A’s Daeun was needed; B’s alone was not enough','b-only':'B’s Daeun was needed; A’s alone was not enough',
+     either:'Either Daeun was enough on its own',both:'Both personal Daeun were needed together'},
+    ko:{title:'언제 어느 대운이 필요했나요?',note:'확인하지 못한 근거에 따라 필요한 대운이 달라질 수 있는 구간은 표시하지 않습니다.',
+     calendar:'세운·월운·일운만으로 성립','a-only':'A의 대운이 필요했고 B의 대운만으로는 성립하지 않음','b-only':'B의 대운이 필요했고 A의 대운만으로는 성립하지 않음',
+     either:'어느 한 사람의 대운만으로도 성립',both:'두 사람의 대운이 모두 있어야 성립'},
+    ja:{title:'どの時間帯に、どちらの大運が必要でしたか？',note:'未確認の根拠によって必要な大運が変わり得る時間帯は表示しません。',
+     calendar:'年運・月運・日運だけで成立','a-only':'Aの大運が必要で、Bの大運だけでは成立しない','b-only':'Bの大運が必要で、Aの大運だけでは成立しない',
+     either:'どちらか一人の大運だけで成立',both:'二人の大運がそろって初めて成立'},
+   };
+   windows.append(dateWindowText('summary',l=>labels[l].title),dateWindowText('p',l=>labels[l].note,'marker-lens'));
+   const rows=node('ul');
+   for(const span of result.scopeWindows){
+    const row=node('li');row.dataset.relationshipDaeunScopeWindow=span.kind;row.dataset.elapsedMs=String(span.elapsedMs);
+    row.append(timingSolarBoundaryTime(span.startUtc,zone),t('span',c=>c.to),
+     timingSolarBoundaryTime(span.endExclusiveUtc,zone),t('span',c=>c.end),
+     dateWindowText('p',l=>labels[l][span.kind]));
+    rows.append(row);
+   }
+   windows.append(rows);comparison.append(windows);
+  }
   if(result.scopeNarrowing?.length){
    const proof=node('details',null,'tg-trace');proof.dataset.relationshipScopeNarrowing='';
    const labels={

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipExactScopeNarrowing} from './relationship-pair-source-evidence.mjs';
+import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipExactScopeNarrowing,relationshipDaeunScopeWindows} from './relationship-pair-source-evidence.mjs';
 import {compareRelationshipTimingObservations} from './relationship-analysis.mjs';
 
 const zone='Asia/Seoul',h=3600000,cue={axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
@@ -28,6 +28,9 @@ test('shared absolute timing and separate personal Daeun answer different questi
  assert.deepEqual(personalized.exactPairSources.scopeComparison,{calendar:no,'a-only':yes,'b-only':no,both:yes});
  const reverse=compareRelationshipTimingObservations(b,a,{...options,daeunDirections:{a:'reverse',b:'reverse'}}).questionReadingBalance;
  assert.deepEqual(reverse.exactPairSources.scopeComparison,{calendar:no,'a-only':no,'b-only':yes,both:yes});
+ const row={startUtc:'2028-02-14T03:00:00.000Z',endExclusiveUtc:'2028-02-15T03:00:00.000Z',elapsedMs:24*h};
+ assert.deepEqual(personalized.exactPairSources.scopeWindows,[{...row,kind:'a-only'}]);
+ assert.deepEqual(reverse.exactPairSources.scopeWindows,[{...row,kind:'b-only'}]);
 
  const common=compareRelationshipTimingObservations(a,b,options).questionReadingBalance;
  assert.equal(common.exactPairSources.personalDecadeScope,'not-in-checked-frame');
@@ -124,6 +127,22 @@ test('other exact pairs can keep the same elapsed time after one personal decade
  assert.deepEqual(swapped.scopeNarrowing[0].runs[0].omitted.map(x=>[x.left,x.right]),[['Hae','In']]);
  assert.equal(compareRelationshipTimingObservations(a,b,{...options,daeunDirections:null})
   .questionReadingBalance.exactPairSources.scopeNarrowing,undefined);
+});
+
+test('necessary decade may change during a single checked comparison and unresolved intervals do not bridge it',()=>{
+ const a=birth('1994-02-24'),b=birth('1994-11-18');
+ const reading=compareRelationshipTimingObservations(a,b,{...cue,first:time('2028-02-13'),
+  second:time('2028-02-16'),daeunDirections:{a:'reverse',b:'reverse'}}).questionReadingBalance;
+ assert.deepEqual(reading.exactPairSources.scopeWindows.map(r=>[r.kind,r.elapsedMs/h]),[['a-only',12],['calendar',24],['a-only',36]]);
+ const at=i=>new Date(Date.UTC(2028,3,1,i)).toISOString();
+ const row=(i,deps=[])=>({startUtc:at(i),endExclusiveUtc:at(i+1),elapsedMs:h,pairAlignment:{state:'both-same-pair'},
+  sourceTrace:{details:deps.map(dep=>({status:dep?'checked':'origins-unconfirmed',decadeDependency:dep}))}});
+ const windows=relationshipDaeunScopeWindows([
+  row(0,['a','b']),row(1,['a-b']),row(2,['a-b',null]),row(3,['a-b']),row(4,['neither']),row(5,['b']),
+ ]);
+ assert.deepEqual(windows.map(({kind,startUtc,endExclusiveUtc})=>[kind,startUtc,endExclusiveUtc]),
+  [['either',at(0),at(1)],['both',at(1),at(2)],['both',at(3),at(4)],['calendar',at(4),at(5)],['b-only',at(5),at(6)]]);
+ assert.deepEqual(relationshipDaeunScopeWindows([row(0,['a'])],{someNatalRoutesUnconfirmed:true}),[]);
 });
 
 test('scope narrowing deduplicates exact pairs and never bridges unavailable evidence',()=>{

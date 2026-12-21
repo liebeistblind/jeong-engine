@@ -2786,6 +2786,14 @@ try{
      ['calendar','0','86400000','0'],['a-only','86400000','0','0'],['b-only','0','86400000','0'],['both','86400000','0','0'],
     ]);
    assert.match(await scope.locator('[data-relationship-daeun-scope=a-only]').innerText(),{en:/A’s Daeun.*confirmed/u,ko:/A의 대운.*공통 근거 확인/u,ja:/Aの大運.*共通の根拠あり/u}[lang]);
+   const labels=scope.locator('[data-relationship-daeun-scope-windows]');
+   await labels.locator(':scope > summary').click();
+   const window=labels.locator('[data-relationship-daeun-scope-window=a-only]');
+   assert.equal(await window.getAttribute('data-elapsed-ms'),'86400000');
+   assert.deepEqual(await window.locator('time').evaluateAll(es=>es.map(e=>e.dateTime)),[
+    '2028-02-14T03:00:00.000Z','2028-02-15T03:00:00.000Z']);
+   assert.match(await window.innerText(),{en:/A’s Daeun was needed.*B’s alone was not enough/u,ko:/A의 대운이 필요.*B의 대운만으로는 성립하지 않음/u,
+    ja:/Aの大運が必要.*Bの大運だけでは成立しない/u}[lang]);
    assert.ok(await scope.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
  }
