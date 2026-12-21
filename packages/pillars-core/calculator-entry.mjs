@@ -12860,15 +12860,18 @@ function renderAlignedDateRulePlacement(item,pair,writePrefix=dateWindowText,pre
    en:{title:'Compare from the start, up to the shorter booking’s end',
     shared:(window,match)=>'Both bookings cover the first '+window+' from their starts. The rule matched at the same offsets for '+match+'.',
     only:(date,d)=>'Only the '+date+' booking matched at some offsets in that shared span: '+d+'.',
-    tail:(date,d,tail)=>'After that, only the '+date+' booking continued. The rule matched for '+d+' of its final '+tail+'.'},
+    tail:(date,d,tail)=>'After that, only the '+date+' booking continued. The rule matched for '+d+' of its final '+tail+'.',
+    noTail:(date,tail)=>'Only the '+date+' booking continued. No match in that extra '+tail+'.'},
    ko:{title:'각 일정의 시작부터 짧은 일정이 끝날 때까지 비교',
     shared:(window,match)=>'두 일정 모두 시작 후 '+window+'까지 이어집니다. 그중 두 일정에서 같은 구간에 성립한 시간은 '+match+'입니다.',
     only:(date,d)=>'비교 구간 중 '+date+' 일정에서만 성립한 시간: '+d+'.',
-    tail:(date,d,tail)=>'이후에는 '+date+' 일정만 이어집니다. 남은 '+tail+' 중 '+d+' 동안 성립했습니다.'},
+    tail:(date,d,tail)=>'이후에는 '+date+' 일정만 이어집니다. 남은 '+tail+' 중 '+d+' 동안 성립했습니다.',
+    noTail:(date,tail)=>date+' 일정이 '+tail+' 더 이어졌지만, 그 구간에서는 성립하지 않았습니다.'},
    ja:{title:'各予定の開始から、短い方の終了までを比較',
     shared:(window,match)=>'どちらの予定も開始から'+window+'続きます。そのうち、開始後の同じ時間帯に成立した時間は'+match+'です。',
     only:(date,d)=>'比較した時間帯のうち、'+date+'の予定だけで成立した時間：'+d+'。',
-    tail:(date,d,tail)=>'その後は'+date+'の予定だけが続きます。残り'+tail+'のうち'+d+'成立しました。'},
+    tail:(date,d,tail)=>'その後は'+date+'の予定だけが続きます。残り'+tail+'のうち'+d+'成立しました。',
+    noTail:(date,tail)=>date+'の予定はさらに'+tail+'続きましたが、その時間帯には成立しませんでした。'},
   };
   const box=node('section');box.dataset.dateRuleAlignedPrefix=prefix.longer;
   box.dataset.prefixMs=String(prefix.prefixMs);box.dataset.commonMs=String(prefix.commonMs);
@@ -12880,8 +12883,12 @@ function renderAlignedDateRulePlacement(item,pair,writePrefix=dateWindowText,pre
   for(const [side,ms] of [['first',prefix.firstOnlyMs],['second',prefix.secondOnlyMs]])if(ms){
    box.append(writePrefix('p',l=>copy[l].only(pair[side].date,dateElapsedDuration(ms,l)),'marker-lens'));
   }
-  box.append(writePrefix('p',l=>copy[l].tail(pair[prefix.longer].date,
-   dateElapsedDuration(prefix.tailMatchedMs,l),dateElapsedDuration(prefix.tailMs,l)),'marker-lens'));
+  const tail=writePrefix('p',l=>{
+   const date=pair[prefix.longer].date,duration=dateElapsedDuration(prefix.tailMs,l);
+   return prefix.tailMatchedMs?copy[l].tail(date,dateElapsedDuration(prefix.tailMatchedMs,l),duration):copy[l].noTail(date,duration);
+  },'marker-lens');
+  if(!prefix.tailMatchedMs)tail.dataset.checkedNoTailMatch='';
+  box.append(tail);
   return box;
  }
  const bounds=item.alignedPlacementBounds;

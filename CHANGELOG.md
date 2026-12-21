@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.453.0
+
+- Date Selection compares matching offsets within both bookings even when the longer booking’s extra time has no match. A checked zero and an unchecked time remain separate.
+
 ## 0.452.0
 
 - Timing can show when the checked periods change in every possible birth chart, even when different sets of periods change. Each example uses one chart at both observations.

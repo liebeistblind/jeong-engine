@@ -97,10 +97,11 @@ export function compareUnequalCheckedDateRuleOffsets(a,b,firstRuns,secondRuns){
  const prefixMs=Math.min(a.elapsedMs,b.elapsedMs),longer=a.elapsedMs>b.elapsedMs?'first':'second';
  const longerMs=Math.max(a.elapsedMs,b.elapsedMs);
  const tailMatchedMs=intersectOffsets(longer==='first'?left:right,[[prefixMs,longerMs]]).total;
- if(!tailMatchedMs)return null;
  const {total:commonMs}=intersectOffsets(left,right);
  const only=(runs)=>intersectOffsets(runs,[[0,prefixMs]]).total-commonMs;
- return {prefixMs,commonMs,firstOnlyMs:only(left),secondOnlyMs:only(right),longer,tailMs:longerMs-prefixMs,tailMatchedMs};
+ const firstOnlyMs=only(left),secondOnlyMs=only(right);
+ if(!tailMatchedMs&&!firstOnlyMs&&!secondOnlyMs)return null;
+ return {prefixMs,commonMs,firstOnlyMs,secondOnlyMs,longer,tailMs:longerMs-prefixMs,tailMatchedMs};
 }
 
 function alignedUnequalPlacement(a,b,first,second,placed){

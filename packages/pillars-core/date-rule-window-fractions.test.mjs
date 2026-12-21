@@ -86,5 +86,6 @@ test('unequal bookings separate common offsets, their own offsets and the longer
  assert.deepEqual(ruleRow(long,short).alignedComparablePrefix,expected);
  assert.deepEqual(ruleRow(short,long).alignedComparablePrefix,{...expected,longer:'second'});
  assert.equal(ruleRow(make('2030-01-01',[true,null,true,false,true]),short).alignedComparablePrefix,undefined);
- assert.equal(ruleRow(make('2030-01-01',[true,false,true,false,false]),short).alignedComparablePrefix,undefined);
+ assert.deepEqual(ruleRow(make('2030-01-01',[true,false,true,false,false]),short).alignedComparablePrefix,{...expected,tailMatchedMs:0});
+ assert.equal(ruleRow(make('2030-01-01',[true,false,false,true,false]),short).alignedComparablePrefix,undefined);
 });
