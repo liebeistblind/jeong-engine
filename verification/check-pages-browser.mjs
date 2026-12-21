@@ -1624,6 +1624,45 @@ try{
  }
  console.log("Timing locates the same question factor across different periods at the two observations in six locale and width contexts.");
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const timing=p.locator('#layered-timing-form'),compare=p.locator('#personal-timing-comparison');
+   const progress=compare.locator('[data-life-question-progression]');
+   async function compareDates(a,b){
+    await timing.locator('[name=date]').fill(a);await timing.locator('[name=time]').fill('12:00');
+    await timing.locator('button[type=submit]').click();
+    if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+    await compare.locator('[name=comparisonDate]').fill(b);await compare.locator('[name=comparisonTime]').fill('12:00');
+    await compare.locator('button[type=submit]').click();await progress.locator(':scope > select').selectOption('career-transition');
+   }
+   const altered=progress.locator('[data-life-question-endpoint-basis-change=new-requirements]');
+   const same=progress.locator('[data-life-question-endpoint-period=new-requirements]');
+   await compareDates('2025-03-23','2025-04-05');
+   assert.equal(await same.count(),0);
+   const shape=()=>altered.evaluate(e=>[e.dataset.scope,e.dataset.firstLevel,e.dataset.secondLevel,e.dataset.firstRole,e.dataset.secondRole]);
+   assert.deepEqual(await shape(),['seun,wolun,ilun','ilun','wolun','direct-officer','seven-killings']);
+   const copy={
+    en:/at both observations with different evidence: Direct Officer Sin in the visible stem of Ilun.*Seven Killings Gyeong in the visible stem of Wolun.*does not establish what held/us,
+    ko:/두 시점 모두 확인되지만 근거가 다릅니다.*일운 천간의 정관 신.*월운 천간의 편관 경.*계속 성립했다는 뜻은 아닙니다/us,
+    ja:/両時点に見られますが、根拠は異なります.*日運の天干の正官 辛.*月運の天干の偏官 庚.*途中も続いていたことを示すものではありません/us,
+   };
+   assert.match(await altered.innerText(),copy[lang]);
+   assert.ok(await altered.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await altered.innerText(),copy[next]);
+   await compareDates('2025-03-22','2025-04-05');
+   assert.equal(await altered.count(),0);assert.equal(await same.count(),1);
+  }finally{await ctx.close();}
+ }
+ console.log("Timing distinguishes different roles behind the same factor at different periods in six locale and width contexts.");
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

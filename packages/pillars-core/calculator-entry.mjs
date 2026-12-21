@@ -4980,7 +4980,11 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
   const integrated=view.id==='career-transition'?career:questionReadings[view.id];
   if(integrated)output.append(renderIntegratedQuestionReading(integrated.after,integrated.changes,integrated.timeline??null,zone,
    integrated));
-  for(const shift of view.endpointPeriodShifts??[]){
+  const periodComparisons=[
+   ...(view.endpointPeriodShifts??[]).map(row=>({...row,exact:true})),
+   ...(view.endpointPeriodBasisChanges??[]).map(row=>({...row,exact:false})),
+  ];
+  for(const shift of periodComparisons){
    const note=dateWindowText('p',l=>{
     const c=copy[l],factor=longConditionalSolarCopy[l].names[shift.factor]??lifeQuestionFactorNames[shift.factor];
     const describePlace=x=>{
@@ -4988,12 +4992,20 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
      return l==='en'?'the '+slot.toLowerCase()+' of '+level:level+(l==='ja'?'の':' ')+slot;
     };
     const first=describePlace(shift.before),later=describePlace(shift.after);
-    const basis=roleText(shift.before.role,l)+' '+longSolarStemLabel(shift.before.stem,l);
+    const role=x=>roleText(x.role,l)+' '+longSolarStemLabel(x.stem,l);
+    const basis=role(shift.before),afterBasis=role(shift.after);
+    if(!shift.exact){
+     if(l==='ko')return '세운·월운·일운에서 ‘'+factor+'’은 두 시점 모두 확인되지만 근거가 다릅니다. 첫 시점에는 '+first+'의 '+basis+', 둘째 시점에는 '+later+'의 '+afterBasis+'입니다. 두 시점 사이에 계속 성립했다는 뜻은 아닙니다.';
+     if(l==='ja')return '年運・月運・日運で「'+factor+'」は両時点に見られますが、根拠は異なります。一つ目は'+first+'の'+basis+'、二つ目は'+later+'の'+afterBasis+'です。途中も続いていたことを示すものではありません。';
+     return 'Across Seun, Wolun, and Ilun, '+factor.toLowerCase()+' appears at both observations with different evidence: '+basis+' in '+first+' at the first observation, and '+afterBasis+' in '+later+' at the second. This does not establish what held between the two dates.';
+    }
     if(l==='ko')return '세운·월운·일운에서 ‘'+factor+'’을 살펴봤습니다. 첫 시점에는 '+first+'에서, 둘째 시점에는 '+later+'에서만 '+basis+' 근거가 확인됐습니다. 두 시점 사이에도 계속 성립했다는 뜻은 아닙니다.';
     if(l==='ja')return '年運・月運・日運で「'+factor+'」の根拠を比べました。'+basis+'は一つ目の時点では'+first+'、二つ目の時点では'+later+'にだけ見られます。途中も続いていたことを示すものではありません。';
     return 'Across Seun, Wolun, and Ilun, the evidence for '+factor.toLowerCase()+' appears only in '+first+' at the first observation and only in '+later+' at the second. Both use '+basis+'. This does not establish what held between the two dates.';
    },'marker-lens');
-   note.dataset.lifeQuestionEndpointPeriod=shift.factor;
+   if(shift.exact)note.dataset.lifeQuestionEndpointPeriod=shift.factor;
+   else note.dataset.lifeQuestionEndpointBasisChange=shift.factor;
+   note.dataset.firstRole=shift.before.roleId;note.dataset.secondRole=shift.after.roleId;
    note.dataset.scope=shift.scope.join(',');note.dataset.firstLevel=shift.before.level;note.dataset.secondLevel=shift.after.level;
    output.append(note);
   }

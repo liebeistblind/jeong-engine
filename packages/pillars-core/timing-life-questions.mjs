@@ -101,8 +101,9 @@ function questionEndpointPeriodShifts(rows){
   const matches=later.filter(b=>sameFactor(a,b));
   if(first.filter(x=>sameFactor(a,x)).length!==1||matches.length!==1)return [];
   const b=matches[0];
-  if(a.level===b.level||a.dayStem!==b.dayStem||a.stem!==b.stem||a.roleId!==b.roleId||a.relation!==b.relation)return [];
-  return [{factor:a.factor,lane:a.lane,scope:[...scope],before:a,after:b}];
+  if(a.level===b.level||!a.dayStem||a.dayStem!==b.dayStem)return [];
+  const basis=a.stem===b.stem&&a.roleId===b.roleId&&a.relation===b.relation?'same-role-basis':'changed-role-basis';
+  return [{factor:a.factor,lane:a.lane,scope:[...scope],before:a,after:b,basis}];
  });
 }
 function compareQuestionBranches(first,second){
@@ -131,7 +132,10 @@ export function compareLifeQuestions(first,second,{compareEndpointPeriods=false}
    return [{level:a.level,pillars:{before:a.pillar,after:b.pillar},factors,
     branch:compareQuestionBranches(a.anchor,b.anchor),...(endpointPlacementShifts.length?{endpointPlacementShifts}:{})}];
   });
-  const endpointPeriodShifts=compareEndpointPeriods?questionEndpointPeriodShifts(byLevel):[];
-  return [{id:before.id,label:before.label,byLevel,...(endpointPeriodShifts.length?{endpointPeriodShifts}:{})}];
+  const shifts=compareEndpointPeriods?questionEndpointPeriodShifts(byLevel):[];
+  const rows=type=>shifts.filter(x=>x.basis===type).map(({basis,...row})=>row);
+  const endpointPeriodShifts=rows('same-role-basis'),endpointPeriodBasisChanges=rows('changed-role-basis');
+  return [{id:before.id,label:before.label,byLevel,...(endpointPeriodShifts.length?{endpointPeriodShifts}:{}),
+   ...(endpointPeriodBasisChanges.length?{endpointPeriodBasisChanges}:{})}];
  });
 }
