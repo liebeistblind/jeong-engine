@@ -576,10 +576,12 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
 
 export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@3';
 
+const relationshipPeriodRules=(axis,natal,observed)=>natalInteractionRulesFor(axis,natal,observed)
+ .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination');
 function relationshipPeriodContext(axis,position,natal,other,ruleId,period){
  if(!period)return {position,natal,observed:null,status:'period-unavailable'};
  const observed=period.pillar[axis];
- const rules=natalInteractionRulesFor(axis,natal,observed).filter(x=>x.category==='structural-relation'&&x.id!=='hidden-combination');
+ const rules=relationshipPeriodRules(axis,natal,observed);
  const repeat=rules.some(rule=>rule.id===ruleId);
  const status=repeat?(observed===other?'same-sign-and-rule':'same-rule-different-sign'):
   rules.length?'different-rule':'no-supported-match';
@@ -894,7 +896,7 @@ function withSharedDaeunCueEvidence(view,{cue,cross},models){
  * endpoints, and do not sum the year and month as independent time. */
 /** Use the one already checked interval for all confirmed pairs selected by
  * the context. Across scales, an exact pair's overlapped time counts once. */
-function contextualRelationshipCoverage(frame,focus,levels=['seun','wolun']){
+function contextualRelationshipCoverage(frame,focus,levels=['seun','wolun'],repeats=null){
  const exact='same-sign-and-rule';
  const blocks=focus.blocks.map(block=>{
   const rows=block.evidence.flatMap(anchor=>anchor.rules.map(rule=>{
@@ -908,9 +910,18 @@ function contextualRelationshipCoverage(frame,focus,levels=['seun','wolun']){
     for(const level of levels){
      for(const [side,position,birth,counterpart] of [['a',aPosition,left,right],['b',bPosition,right,left]]){
       const period=level==='daeun'?periods.daeun?.[side]:periods[level];
-      const cue=relationshipPeriodContext(axis,position,birth,counterpart,rule.id,period);
-      if(cue.status===exact)origins[side].push(level);
-      if(cue.status==='same-rule-different-sign')nearby[side].push({level,sign:cue.observed});
+      if(repeats){
+       if(!period)continue;
+       const observed=period.pillar[axis];
+       if(repeats(axis,birth,observed,rule.id)){
+        if(observed===counterpart)origins[side].push(level);
+        else nearby[side].push({level,sign:observed});
+       }
+      }else{
+       const cue=relationshipPeriodContext(axis,position,birth,counterpart,rule.id,period);
+       if(cue.status===exact)origins[side].push(level);
+       if(cue.status==='same-rule-different-sign')nearby[side].push({level,sign:cue.observed});
+      }
      }
     }
     for(const side of ['a','b']){
@@ -1059,8 +1070,8 @@ function contextualRelationshipShortFrame(solar,daily){
  return {spans,startUtc:solar.startUtc,endUtc:solar.endUtc,checkedMs:solar.checkedMs,levels};
 }
 
-function contextualRelationshipFrameResult({spans,startUtc,endUtc,checkedMs,levels},focus,scope,retainRolePeriods=false){
- const out=contextualRelationshipCoverage({spans},focus,levels);
+function contextualRelationshipFrameResult({spans,startUtc,endUtc,checkedMs,levels},focus,scope,retainRolePeriods=false,repeats=null){
+ const out=contextualRelationshipCoverage({spans},focus,levels,repeats);
  return {...out,startUtc,endUtc,checkedMs,scales:levels,...(scope?{scope}:{}),
   ...(retainRolePeriods?{rolePeriods:spans.map(({startUtc,endExclusiveUtc,periods})=>({startUtc,endExclusiveUtc,periods}))}:{})};
 }
@@ -1124,11 +1135,23 @@ export function compareConditionalRelationshipTiming(birthA,birthB,{first,second
  const selected=rolePair?.axis==='branch'&&known.includes(rolePair.aPosition)&&known.includes(rolePair.bPosition)?
   {axis:'branch',aPosition:rolePair.aPosition,bPosition:rolePair.bPosition}:null;
  const grouped=new Map(),agreement=conditionalRelationshipTimeline(frame);
+ // Only a transient catalogue lookup is shared across chart pairings. The
+ // position, observed source, and chart pairing are still evaluated fresh.
+ const indexedRules=new Map();
+ const repeats=(axis,natal,observed,id)=>{
+  const key=axis+':'+natal+' '+observed;
+  let ids=indexedRules.get(key);
+  if(!ids){
+   ids=new Set(relationshipPeriodRules(axis,natal,observed).map(rule=>rule.id));
+   indexedRules.set(key,ids);
+  }
+  return ids.has(id);
+ };
  const roles=selected?conditionalRolePaths(frame,selected):null;
  if(!agreement)return {...base,status:'calendar-unavailable',reason:'interval-evidence-disagrees'};
  for(const x of firstCharts)for(const y of secondCharts){
   const focus=relationshipQuestionEvidence(relationshipVisiblePairs(x,y),lens);
-  const view=relationshipReadingBalance(contextualRelationshipFrameResult(frame,focus,'calendar-only',!!roles),
+  const view=relationshipReadingBalance(contextualRelationshipFrameResult(frame,focus,'calendar-only',!!roles,repeats),
    roles?{a:x.find(p=>p.position==='day')?.stem?.stem,b:y.find(p=>p.position==='day')?.stem?.stem}:null,selected);
   if(view?.status!=='checked-evidence'||view.someNatalRoutesUnconfirmed||view.exactPairAlignment.totals.unresolved)
    return {...base,status:'candidate-evidence-unavailable'};

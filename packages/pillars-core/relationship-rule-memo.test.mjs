@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {compareConditionalRelationshipTiming} from './relationship-analysis.mjs';
+const zone='Asia/Seoul',dayRule='late-rat';
+const natal=birthDate=>({birthDate,birthTime:'',zone,dayRule});
+const point=date=>({date,time:'12:00',zone,dayRule});
+const a=natal('1994-08-11'),b=natal('1994-05-10');
+const options=(start,end,rolePair=null)=>({first:point(start),second:point(end),lens:'partners-commitment',rolePair});
+const first=options('2028-02-13','2028-02-15');
+const later=options('2028-02-16','2028-02-18');
+const day={axis:'branch',aPosition:'day',bPosition:'day'};
+test('shared rule lookups never carry an observation’s routes into a different calculation',()=>{
+ const before=compareConditionalRelationshipTiming(a,b,first);
+ assert.equal(before.cases,169);
+ const mid=before.timeline.intervals.find(x=>x.startUtc==='2028-02-13T14:00:00.000Z');
+ assert.deepEqual(mid.sharedDailyAlternatives.counts,{either:144,aOnly:25,bOnly:0,withoutDay:0,both:0});
+ const after=compareConditionalRelationshipTiming(a,b,later);
+ assert.equal(after.cases,169);
+ assert.deepEqual(after.timeline.intervals.flatMap(row=>row.sharedPairs),[]);
+ assert.deepEqual(compareConditionalRelationshipTiming(a,b,first),before);
+ const {roleEvidence,...evidence}=compareConditionalRelationshipTiming(a,b,{...first,rolePair:day});
+ assert.ok(roleEvidence);
+ assert.deepEqual(evidence,before);
+ const other=compareConditionalRelationshipTiming(b,a,first);
+ assert.deepEqual(other.timeline.intervals[1].sharedDailyAlternatives.counts,{either:144,aOnly:0,bOnly:25,withoutDay:0,both:0});
+});

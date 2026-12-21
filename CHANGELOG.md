@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.461.0
+
+- Relationship compares possible natal chart pairs faster by reusing structural rule lookups only within one calculation. No birth chart or interpretation is cached across calculations.
+
 ## 0.460.0
 
 - Date Selection distinguishes equal time with both kinds of evidence from equal time on the same sign pair. The contrast uses checked windows and the same natal anchor.
