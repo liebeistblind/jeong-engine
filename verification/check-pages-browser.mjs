@@ -1543,6 +1543,51 @@ try{
    await p.locator('#birth-time').fill('10:10');
    await p.locator('#chart-form button[type=submit]').click();
    const timing=p.locator('#layered-timing-form');
+   const compare=p.locator('#personal-timing-comparison');
+   const progress=compare.locator('[data-life-question-progression]');
+   async function compareDates(a,b){
+    await timing.locator('[name=date]').fill(a);
+    await timing.locator('[name=time]').fill('12:00');
+    await timing.locator('button[type=submit]').click();
+    if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+    await compare.locator('[name=comparisonDate]').fill(b);
+    await compare.locator('[name=comparisonTime]').fill('12:00');
+    await compare.locator('button[type=submit]').click();
+    await progress.locator(':scope > select').selectOption('career-transition');
+   }
+   const stamps=e=>[e.dataset.endpointBasis,e.dataset.firstSlot,e.dataset.secondSlot];
+   await compareDates('2025-04-03','2025-04-05');
+   const month=progress.locator('[data-life-question-progression-level=wolun]');
+   const changed=month.locator('[data-life-question-endpoint-factor=resources-for-transition]');
+   assert.equal(await month.locator('[data-life-question-progression-slot=visible]').getAttribute('data-change'),'changed-factor');
+   assert.equal(await month.locator('[data-life-question-progression-slot=principal]').getAttribute('data-change'),'appeared');
+   assert.deepEqual(await changed.evaluate(stamps),['changed-role-basis','visible','principal']);
+   const changedCopy={en:/appears at both observations.*Direct Wealth.*Indirect Wealth/us,ko:/항목은 두 시점 모두 확인됩니다.*정재.*편재/us,ja:/は両時点で確認できます.*正財.*偏財/us};
+   assert.match(await changed.innerText(),changedCopy[lang]);
+   await compareDates('2025-03-01','2025-03-08');
+   const same=progress.locator('[data-life-question-progression-level=ilun] [data-life-question-endpoint-factor=transferable-output]');
+   assert.deepEqual(await same.evaluate(stamps),['same-role-basis','principal','visible']);
+   const sameCopy={en:/The same Eating God.*does not establish what held between the two dates/us,ko:/근거는 식신.*두 시점 사이에 계속 성립했다는 뜻은 아닙니다/us,ja:/同じ食神.*途中も続いていたことを示すものではありません/us};
+   assert.match(await same.innerText(),sameCopy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await same.innerText(),sameCopy[next]);
+   assert.ok(await same.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log("Timing distinguishes the same question factor at both dates from continuous evidence in six locale and width contexts.");
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const timing=p.locator('#layered-timing-form');
    await timing.locator('[name=date]').fill('2025-04-03');
    await timing.locator('[name=time]').fill('12:00');
    await timing.locator('.timing-settings-open').click();

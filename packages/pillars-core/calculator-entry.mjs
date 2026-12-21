@@ -4999,6 +4999,27 @@ function renderLifeQuestionProgression(views,occupied=[],conditionalTiming=null,
    }
    if(list.childElementCount)block.append(list);
    else block.append(dateWindowText('p',l=>copy[l].noRoles,'marker-lens'));
+   for(const shift of row.endpointPlacementShifts??[]){
+    const note=dateWindowText('p',l=>{
+     const c=copy[l];
+     const factor=longConditionalSolarCopy[l].names[shift.factor]??lifeQuestionFactorNames[shift.factor];
+     const sign=data=>roleText(data.role,l)+' '+longSolarStemLabel(data.stem,l);
+     const first=c.slot[shift.before.slot==='visible'?0:1],later=c.slot[shift.after.slot==='visible'?0:1];
+     const a=sign(shift.before),b=sign(shift.after),same=shift.status==='same-role-basis';
+     if(l==='ko')return factor+' 항목은 두 시점 모두 확인됩니다. '+(same?
+      '근거는 '+a+'로 같지만, 첫 시점은 '+first+', 둘째 시점은 '+later+'에서 확인됩니다.':
+      '근거는 다릅니다. 첫 시점은 '+first+'의 '+a+', 둘째 시점은 '+later+'의 '+b+'입니다.')+' 두 시점 사이에 계속 성립했다는 뜻은 아닙니다.';
+     if(l==='ja')return factor+'は両時点で確認できます。'+(same?
+      '同じ'+a+'が一つ目は'+first+'、二つ目は'+later+'にあります。':
+      '一つ目は'+first+'の'+a+'、二つ目は'+later+'の'+b+'で、根拠は異なります。')+'途中も続いていたことを示すものではありません。';
+     return factor+' appears at both observations. '+(same?
+      'The same '+a+' appears first in the '+first.toLowerCase()+' and later in the '+later.toLowerCase()+'.':
+      'The first observation shows '+a+' in the '+first.toLowerCase()+'; the later one shows '+b+' in the '+later.toLowerCase()+'.')+
+      ' This does not establish what held between the two dates.';
+    },'marker-lens');
+    note.dataset.lifeQuestionEndpointFactor=shift.factor;note.dataset.endpointBasis=shift.status;
+    note.dataset.firstSlot=shift.before.slot;note.dataset.secondSlot=shift.after.slot;block.append(note);
+   }
    if(row.branch.status==='unresolved'){
     const index=positions.indexOf(LIFE_QUESTIONS[view.id]?.anchor);
     const note=dateWindowText('p',l=>copy[l].missing(copy[l].branch[index]),'marker-lens');

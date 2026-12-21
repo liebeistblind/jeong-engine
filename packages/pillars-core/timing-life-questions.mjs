@@ -73,6 +73,21 @@ function compareQuestionSlot(before,after,slot){
  return {slot,status,before:earlier,after:later};
 }
 
+/** Observing the same question factor at both endpoints is not evidence
+ * that it ran continuously between them. Only compare verified slots. */
+function questionEndpointPlacementShifts(before,after,factors){
+ if(!before.dayStem||before.dayStem!==after.dayStem||factors.some(row=>row.status==='unresolved'))return [];
+ const placements=side=>factors.flatMap(row=>row[side]?[row[side]]:[]);
+ const first=placements('before'),later=placements('after');
+ const sameFactor=(a,b)=>a.lane===b.lane&&a.factor===b.factor;
+ return first.flatMap(a=>{
+  const matches=later.filter(b=>sameFactor(a,b));
+  if(first.filter(x=>sameFactor(a,x)).length!==1||matches.length!==1||matches[0].slot===a.slot)return [];
+  const b=matches[0];
+  const status=a.stem===b.stem&&a.roleId===b.roleId&&a.relation===b.relation?'same-role-basis':'changed-role-basis';
+  return [{factor:a.factor,lane:a.lane,status,before:a,after:b}];
+ });
+}
 function compareQuestionBranches(first,second){
  if(!first||!second||first.position!==second.position||first.natal!==second.natal)return {status:'unresolved',before:first,after:second};
  const exact=(from,to)=>from.observed===to.observed;
@@ -94,9 +109,10 @@ export function compareLifeQuestions(first,second){
   const byLevel=before.byLevel.flatMap(a=>{
    const b=after.byLevel.find(row=>row.level===a.level);
    if(!b)return [];
-   return [{level:a.level,pillars:{before:a.pillar,after:b.pillar},
-    factors:['visible','principal'].map(slot=>compareQuestionSlot(a,b,slot)),
-    branch:compareQuestionBranches(a.anchor,b.anchor)}];
+   const factors=['visible','principal'].map(slot=>compareQuestionSlot(a,b,slot));
+   const endpointPlacementShifts=questionEndpointPlacementShifts(a,b,factors);
+   return [{level:a.level,pillars:{before:a.pillar,after:b.pillar},factors,
+    branch:compareQuestionBranches(a.anchor,b.anchor),...(endpointPlacementShifts.length?{endpointPlacementShifts}:{})}];
   });
   return [{id:before.id,label:before.label,byLevel}];
  });
