@@ -2817,6 +2817,42 @@ try{
   }finally{await c.close();}
  }
  console.log('Relationship partial Daeun source dependence: all six locale/width checks');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/relationship.html?example=relationship-short-question-one-decade');await settled(p,lang);
+   await p.locator('#relationship-form button[type=submit]').click();
+   const panel=p.locator('#relationship-timing-context');
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   const f=panel.locator(':scope > form');
+   assert.equal(await f.locator('[name=observationDaeunA]').inputValue(),'');
+   assert.equal(await f.locator('[name=observationDaeunB]').inputValue(),'forward');
+   await f.locator('[name=date]').fill('2027-11-20');
+   await f.locator('button[type=submit]').click();
+   const delta=panel.locator('[data-relationship-observation-delta]');
+   if(!await delta.evaluate(e=>e.open))await delta.locator(':scope > summary').click();
+   await delta.locator('[name=laterRelationshipDate]').fill('2027-11-21');
+   await delta.locator('[name=laterRelationshipTime]').fill('12:00');
+   await delta.locator(':scope > form button[type=submit]').click();
+   const source=delta.locator('[data-relationship-context-one-decade=b] [data-context-one-decade-rule=half-combination][data-a-position=day][data-b-position=day]');
+   await source.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const split=source.locator('[data-context-one-decade-unresolved-split]');
+   assert.deepEqual(await split.locator('[data-context-one-decade-unresolved-basis]').evaluateAll(es=>es.map(e=>[e.dataset.contextOneDecadeUnresolvedBasis,e.dataset.elapsedMs])),[['a','17002101']]);
+   assert.match(await split.locator('[data-context-one-decade-unresolved-basis=a]').innerText(),{en:/A only/u,ko:/A만 확인 필요/u,ja:/Aのみ未確認/u}[lang]);
+   assert.equal(await source.locator('[data-context-one-decade-state=ruledOut]').getAttribute('data-elapsed-ms'),'69397899');
+   await source.locator(':scope > details > summary').click();
+   const span=source.locator('[data-context-one-decade-span-unresolved=a]');
+   assert.deepEqual(await span.locator('time').evaluateAll(times=>times.map(x=>x.dateTime)),['2027-11-20T03:00:00.000Z','2027-11-20T07:43:22.101Z']);
+   assert.equal(await source.locator('[data-context-one-decade-span=ruledOut][data-context-one-decade-span-unresolved]').count(),0);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await split.locator('[data-context-one-decade-unresolved-basis=a]').innerText(),{en:/A only/u,ko:/A만 확인 필요/u,ja:/Aのみ未確認/u}[next]);
+   assert.ok(await split.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship identifies whose unchecked Daeun matters: all six locale/width checks');
 
 
 

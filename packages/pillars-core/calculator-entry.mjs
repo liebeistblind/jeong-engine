@@ -9104,6 +9104,11 @@ const partialContextSourceCopy={
  ko:{title:'무엇으로 두 명식의 일치를 확인했나요?',calendar:'세운·월운·일운만으로 확인',a:'A의 확인된 대운이 필요',b:'B의 확인된 대운이 필요','a-b':'두 사람의 확인된 대운이 모두 필요'},
  ja:{title:'一致を確認できた根拠は？',calendar:'年運・月運・日運だけで確認',a:'Aの確認済みの大運が必要',b:'Bの確認済みの大運が必要','a-b':'二人の確認済みの大運が必要'},
 };
+const partialContextUnresolvedCopy={
+ en:{title:'Whose Daeun is still unchecked?',note:'These times remain unresolved. Checking the missing Daeun could confirm or rule out the exact overlap.',a:'A only',b:'B only','a-b':'Both A and B'},
+ ko:{title:'누구의 대운을 더 확인해야 하나요?',note:'이 시간은 아직 판정할 수 없습니다. 아래 대운을 확인하면 같은 관계가 성립하는지 가릴 수 있습니다.',a:'A만 확인 필요',b:'B만 확인 필요','a-b':'A와 B 모두 확인 필요'},
+ ja:{title:'どちらの大運が未確認ですか？',note:'この時間帯の判定は保留です。未確認の大運を調べると、同じ関係が成立するかを判断できます。',a:'Aのみ未確認',b:'Bのみ未確認','a-b':'AとBの両方が未確認'},
+};
 function renderPartialContextDecade(view,zone){
  const staggered=view?.scope==='question-with-staggered-personal-decades';
  if(!view?.blocks?.length||(!staggered&&view.scope!=='question-with-one-personal-decade'))return null;
@@ -9165,6 +9170,18 @@ function renderPartialContextDecade(view,zone){
    }
    basis.append(breakdown);section.append(p,list,basis);
   }else section.append(p,list);
+  if(row.totals.unresolved&&row.unresolvedDecades){
+   const pending=node('section');pending.dataset.contextOneDecadeUnresolvedSplit='';
+   pending.append(write('h5',(_,l)=>partialContextUnresolvedCopy[l].title),
+    write('p',(_,l)=>partialContextUnresolvedCopy[l].note,'marker-lens'));
+   const breakdown=node('ul');
+   for(const [side,duration] of Object.entries(row.unresolvedDecades)){
+    if(!duration)continue;
+    const row=write('li',(_,l)=>partialContextUnresolvedCopy[l][side]+(l==='ja'?'：':': ')+relationshipScaleDuration(duration,l));
+    row.dataset.contextOneDecadeUnresolvedBasis=side;row.dataset.elapsedMs=String(duration);breakdown.append(row);
+   }
+   pending.append(breakdown);section.append(pending);
+  }
   const interval=node('details');
   interval.append(write('summary',t=>t.show),write('p',t=>t.zone.replace('{zone}',zone),'marker-lens'));
   const spans=node('ol');
@@ -9174,6 +9191,10 @@ function renderPartialContextDecade(view,zone){
    if(contributions&&(contributions.a||contributions.b||contributions['a-b'])&&span.confirmedBasis){
     li.dataset.contextOneDecadeSpanBasis=span.confirmedBasis;
     li.append(write('p',(_,l)=>partialContextSourceCopy[l][span.confirmedBasis],'marker-lens'));
+   }
+   if(span.unresolvedDecades){
+    li.dataset.contextOneDecadeSpanUnresolved=span.unresolvedDecades;
+    li.append(write('p',(_,l)=>partialContextUnresolvedCopy[l][span.unresolvedDecades],'marker-lens'));
    }
    for(const [side,entry] of Object.entries(span.byPerson)){
     li.append(write('p',(t,l)=>{

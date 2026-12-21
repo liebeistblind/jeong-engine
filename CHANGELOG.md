@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.410.0
+
+- Relationships: identify which person’s unchecked Daeun prevents a decision on shared evidence and for how long. Confirmed and ruled-out intervals remain separate.
+
 ## 0.409.0
 
 - Date Selection: compare continuous time across different signs supporting the same rule. When the uncertainty can only change a tie, the bounds show which booking cannot have the longer run.

@@ -186,3 +186,24 @@ test('calendar, one-decade and two-decade contributions partition confirmed time
  assert.deepEqual(out.confirmedSources,{calendar:hour,a:hour,b:hour,'a-b':hour});
  assert.deepEqual(out.spans.map(x=>x.confirmedBasis),['calendar','b','a','a-b',undefined,undefined]);
 });
+
+test('unresolved time points to the missing person, but a confirmed absence cannot be reopened by an unknown decade',()=>{
+ const opts={first:{date:'2027-11-20',time:'12:00',zone},second:{date:'2027-11-21',time:'12:00',zone}};
+ const v=row(run({...opts,daeunDirections:{b:'forward'}}).questionShortOneDecadeElapsed);
+ assert.deepEqual(v.unresolvedDecades,{a:17002101,b:0,'a-b':0});
+ assert.deepEqual(v.spans.filter(x=>x.unresolvedDecades).map(x=>[x.unresolvedDecades,x.startUtc,x.endExclusiveUtc]),
+  [['a','2027-11-20T03:00:00.000Z','2027-11-20T07:43:22.101Z']]);
+ assert.ok(v.spans.filter(x=>x.status==='ruledOut').every(x=>!x.unresolvedDecades));
+ assert.deepEqual(row(run({...opts,daeunDirections:{a:'forward'}},b,a).questionShortOneDecadeElapsed).unresolvedDecades,{a:0,b:17002101,'a-b':0});
+ const hr=3600000,ms=i=>Date.UTC(2028,0,1,i),at=i=>new Date(ms(i)).toISOString();
+ const e=v=>({status:v?'same-sign-and-rule':'no-supported-match'});
+ const cases=[[false,true],[false,false],[true,false],[false,false]];
+ const clock=cases.map(([a,b],i)=>({startUtc:at(i),endExclusiveUtc:at(i+1),evidence:{
+  seun:{a:e(a),b:e(b)},wolun:{a:e(false),b:e(false)},ilun:{a:e(false),b:e(false)},
+ }}));
+ const own={a:[{from:ms(3),to:ms(4),match:false}],b:[]};
+ const synth=partialRelationshipOverlap(clock,own,at(0),at(4));
+ assert.deepEqual(synth.unresolvedDecades,{a:hr,b:hr,'a-b':hr});
+ assert.deepEqual(synth.totals,{confirmed:0,ruledOut:hr,unresolved:3*hr});
+ assert.deepEqual(synth.spans.map(x=>x.unresolvedDecades),['a','a-b','b',undefined]);
+});

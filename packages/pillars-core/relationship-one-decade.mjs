@@ -40,6 +40,7 @@ export function partialRelationshipOverlap(clock,decades,begin,end,{includeDay=t
  const cuts=[...new Set([start,finish,...[common,...people.map(p=>decades[p]??[])].flatMap(rows=>rows.flatMap(r=>[r.from,r.to]))])].sort((a,b)=>a-b);
  const spans=[],totals={confirmed:0,ruledOut:0,unresolved:0};
  const confirmedSources={calendar:0,a:0,b:0,'a-b':0};
+ const unresolvedDecades={a:0,b:0,'a-b':0};
  for(let i=0;i<cuts.length-1;i++){
   const from=cuts[i],to=cuts[i+1],shared=common.find(r=>r.from<=from&&r.to>=to);
   if(!shared)return null;
@@ -57,7 +58,14 @@ export function partialRelationshipOverlap(clock,decades,begin,end,{includeDay=t
   // already-confirmed overlap; the other buckets keep their own status.
   const basis=status==='confirmed'?(people.filter(p=>byPerson[p].sources.every(level=>level==='daeun')).join('-')||'calendar'):null;
   if(basis)confirmedSources[basis]+=elapsedMs;
-  spans.push({startUtc:stamp(from),endExclusiveUtc:stamp(to),elapsedMs,status,byPerson,...(basis?{confirmedBasis:basis}:{})});
+  // Only unresolved overlap can need another checked decade. In a
+  // ruled-out span, checking the other person's decade cannot undo the
+  // independently checked absence. Positive calendar evidence also means
+  // that person's missing decade is not needed for this exact rule.
+  const pending=status==='unresolved'?people.filter(p=>byPerson[p].decade==='unverified'&&!byPerson[p].sources.length).join('-'):null;
+  if(pending)unresolvedDecades[pending]+=elapsedMs;
+  spans.push({startUtc:stamp(from),endExclusiveUtc:stamp(to),elapsedMs,status,byPerson,
+   ...(basis?{confirmedBasis:basis}:{}),...(pending?{unresolvedDecades:pending}:{})});
  }
- return {scope:includeDay?'one-independently-checked-decade':'one-decade-with-solar-periods',totals,confirmedSources,spans};
+ return {scope:includeDay?'one-independently-checked-decade':'one-decade-with-solar-periods',totals,confirmedSources,unresolvedDecades,spans};
 }
