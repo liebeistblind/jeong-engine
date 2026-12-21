@@ -3575,6 +3575,7 @@ function renderOccupiedQuestionEvidence(report,zone){
  details.append(list);
  const handoffs=renderQuestionRoleHandoffs(report,zone);if(handoffs)details.append(handoffs);
  const sources=renderQuestionSourceHandoffs(report,zone);if(sources)details.append(sources);
+ const retained=renderQuestionRetainedSourceChanges(report,zone);if(retained)details.append(retained);
  const paired=renderQuestionFactorCoexistence(report,zone);
  if(paired)details.append(paired);
  const branchOverlap=renderQuestionBranchOverlap(report);
@@ -3629,6 +3630,36 @@ function renderQuestionSourceHandoffs(report,zone){
    dateWindowText('span',l=>' · '+originText(before,l)+' → '+originText(after,l)));
   if(partial)item.append(dateWindowText('span',l=>' · '+words[l].partial));
   list.append(item);
+ }
+ detail.append(list);return detail;
+}
+
+function renderQuestionRetainedSourceChanges(report,zone){
+ if(!zone||!report.retainedSourceChanges?.length)return null;
+ const copy={
+  en:{title:'One source stays while others change',note:'The same stem and Ten God stay in at least one checked position. Other positions can start or stop supplying them.',retained:'Still present',gained:'Newly present',lost:'No longer present',unresolvedBefore:'Unchecked before',unresolvedAfter:'Unchecked after'},
+  ko:{title:'같은 근거가 이어지는 자리와 달라진 자리',note:'같은 천간과 십성이 한 자리 이상에서 이어집니다. 다른 자리에서는 새로 나타나거나 더 이상 확인되지 않을 수 있습니다.',retained:'계속 확인된 자리',gained:'새로 나타난 자리',lost:'더 이상 나타나지 않는 자리',unresolvedBefore:'이전에는 확인하지 못한 자리',unresolvedAfter:'이후에는 확인하지 못한 자리'},
+  ja:{title:'根拠が続く位置と変わる位置',note:'同じ干と通変星が一つ以上の位置で続きます。ほかの位置では、新たに現れる場合と現れなくなる場合があります。',retained:'引き続き確認できる位置',gained:'新たに現れた位置',lost:'現れなくなった位置',unresolvedBefore:'変化前に確認できなかった位置',unresolvedAfter:'変化後に確認できなかった位置'},
+ };
+ const detail=node('details',null,'tg-trace');detail.dataset.questionRetainedSources='';
+ detail.append(dateWindowText('summary',l=>copy[l].title),dateWindowText('p',l=>copy[l].note,'marker-lens'));
+ const list=node('ul');
+ for(const change of report.retainedSourceChanges){
+  const {utc,factorId,role}=change;
+  const item=node('li');item.dataset.questionRetainedSource=factorId;item.dataset.role=role.id;
+  const link=dateWindowText('a',l=>resultRole(role.label,l)+' ('+resultSign(role.stem,'stem',l)+')','theory-link');
+  link.href='ten-gods.html#'+role.id;
+  item.append(timingSolarBoundaryTime(utc,zone),dateWindowText('span',l=>' · '+longConditionalSolarCopy[l].names[factorId]+' · '),link);
+  const positions=node('ul');
+  for(const key of ['retained','gained','lost','unresolvedBefore','unresolvedAfter']){
+   const origins=change[key];
+   if(!origins.length)continue;
+   const row=dateWindowText('li',l=>copy[l][key]+(l==='ja'?'：':': ')+origins.map(({level,slot})=>
+    nativeTimingLevel[l][level]+(l==='ja'?'の':' ')+resultRoleSlot(slot,l)).join(l==='ja'?'、':'; '));
+   row.dataset.sourceChange=key;row.dataset.origins=origins.map(({level,slot})=>level+':'+slot).join(',');
+   positions.append(row);
+  }
+  item.append(positions);list.append(item);
  }
  detail.append(list);return detail;
 }
@@ -3874,6 +3905,7 @@ function renderLongConditionalQuestionEvidence(view,id,zone){
    group.append(values.childElementCount?values:node('p',copy.none,'marker-lens'));
    const handoffs=renderQuestionRoleHandoffs(report,zone);if(handoffs)group.append(handoffs);
    const sources=renderQuestionSourceHandoffs(report,zone);if(sources)group.append(sources);
+   const retained=renderQuestionRetainedSourceChanges(report,zone);if(retained)group.append(retained);
    const branchOverlap=renderQuestionBranchOverlap({...report,scope:'solar-only'});
    if(branchOverlap){group.append(branchOverlap);restoreBranchOverlap(branchOverlap,oldBranches.get(option.dayStem));}
    details.append(group);

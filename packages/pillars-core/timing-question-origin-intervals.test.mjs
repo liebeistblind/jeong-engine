@@ -36,3 +36,26 @@ test('unverified middle time cannot be bridged when the same source returns',()=
  assert.equal(row.originIntervals[0].endExclusiveUtc,copy.spans[1].startUtc);
  assert.equal(row.originIntervals[1].startUtc,copy.spans[1].endExclusiveUtc);
 });
+
+test('same exact role retains a verified place when another checked place stops contributing',()=>{
+ const v=view(first,second),q=question(v),matches=q.retainedSourceChanges.filter(r=>r.role.id==='direct-resource');
+ const principal={level:'daeun',slot:'principal'},daily={level:'ilun',slot:'visible'};
+ assert.deepEqual(matches.map(({utc,retained,gained,lost,unresolvedBefore,unresolvedAfter})=>
+  [utc,retained,gained,lost,unresolvedBefore,unresolvedAfter]),[['2025-04-04T15:00:00.000Z',[principal],[],[daily],[],[]]]);
+ assert.ok(q.sourceHandoffs.some(r=>r.role.id==='direct-resource'&&r.utc==='2025-04-05T16:06:41.317Z'));
+ const path=structuredClone(v.jointPersonalPath);
+ const era=path.spans.find(row=>row.startUtc===matches[0].utc);
+ era.roles.ilun.visible=null;
+ const uncertain=recheck(path,'creative-project').retainedSourceChanges.find(r=>r.utc===matches[0].utc&&r.role.id==='direct-resource');
+ assert.deepEqual([uncertain.retained,uncertain.lost,uncertain.unresolvedAfter],[[principal],[],[daily]]);
+ const opposite=structuredClone(v.jointPersonalPath);
+ const right=opposite.spans.findIndex(row=>row.startUtc===matches[0].utc);
+ const left=opposite.spans[right-1];
+ const rightSide=opposite.spans[right];
+ [left.roles.ilun,rightSide.roles.ilun]=[rightSide.roles.ilun,left.roles.ilun];
+ const regained=recheck(opposite,'creative-project').retainedSourceChanges.find(r=>r.utc===matches[0].utc&&r.role.id==='direct-resource');
+ assert.deepEqual([regained.retained,regained.gained,regained.unresolvedBefore],[[principal],[daily],[]]);
+ left.roles.ilun.visible=null;
+ const previousUnknown=recheck(opposite,'creative-project').retainedSourceChanges.find(r=>r.utc===matches[0].utc&&r.role.id==='direct-resource');
+ assert.deepEqual([previousUnknown.retained,previousUnknown.gained,previousUnknown.unresolvedBefore],[[principal],[],[daily]]);
+});

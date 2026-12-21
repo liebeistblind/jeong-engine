@@ -870,7 +870,16 @@ try{
    const detailedRow=role.locator('[data-occupied-question-factor=tools-and-learning][data-elapsed-ms="234000000"]');
    const detailedOrigin=detailedRow.locator('[data-occupied-question-origins]');
    await detailedOrigin.locator(':scope > summary').click();
+   const retained=role.locator('[data-question-retained-sources]');
+   await retained.locator(':scope > summary').click();
+   const source=retained.locator('[data-question-retained-source=tools-and-learning][data-role=direct-resource]');
    const recheck=async(locale)=>{
+    assert.equal(await source.locator('time').getAttribute('datetime'),'2025-04-04T15:00:00.000Z');
+    const kept=source.locator('[data-source-change=retained][data-origins="daeun:principal"]');
+    const lost=source.locator('[data-source-change=lost][data-origins="ilun:visible"]');
+    assert.match(await kept.innerText(),{en:/Still present: Daeun principal hidden stem/u,ko:/계속 확인된 자리: 대운 지장간 본기/u,ja:/引き続き確認できる位置：大運の蔵干の本気/u}[locale]);
+    assert.match(await lost.innerText(),{en:/No longer present: Ilun visible stem/u,ko:/더 이상 나타나지 않는 자리: 일운 천간/u,ja:/現れなくなった位置：日運の天干/u}[locale]);
+    assert.ok(await retained.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     assert.equal(await summary.innerText(),titles[locale]);
     assert.match(await detailedRow.locator(':scope > span').first().innerText(),{
      en:/Gye · 65 hr · Daeun, Ilun/u,ko:/계 · 65시간 · 대운, 일운/u,ja:/癸 · 65時間 · 大運、日運/u,

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.413.0
+
+- Timing: show when the same stem and Ten God stay in one position while another position starts or stops supplying them. An unchecked position is not reported as a gain or loss.
+
 ## 0.412.0
 
 - Naming: show exactly which phases are visible, hidden or missing for each pronunciation in the same example chart. A witness explains its own result, not every chart in the group.

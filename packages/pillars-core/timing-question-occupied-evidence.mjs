@@ -25,11 +25,42 @@ function questionRoleHandoffs(spans){
  return changes;
 }
 
+const occupiedRoleIdentity=e=>JSON.stringify([e.lane,e.id,e.role.id,e.role.dayStem,e.role.stem]);
+const occupiedOriginKey=o=>o.level+':'+o.slot;
+
+// A retained position proves continuity; extra support can still change.
+// Call an added or lost position checked only if the other side was known.
+function questionRetainedSourceChanges(spans){
+ const rows=[];
+ for(let i=1;i<spans.length;i++){
+  const left=spans[i-1],right=spans[i];
+  if(left.endExclusiveUtc!==right.startUtc)continue;
+  const later=new Map(right.evidence.map(e=>[occupiedRoleIdentity(e),e]));
+  const unknownBefore=new Set(left.unknown.map(occupiedOriginKey)),unknownAfter=new Set(right.unknown.map(occupiedOriginKey));
+  for(const before of left.evidence){
+   const after=later.get(occupiedRoleIdentity(before));
+   if(!after)continue;
+   const earlier=new Set(before.origins.map(occupiedOriginKey)),next=new Set(after.origins.map(occupiedOriginKey));
+   const retained=before.origins.filter(o=>next.has(occupiedOriginKey(o)));
+   if(!retained.length)continue;
+   const gains=after.origins.filter(o=>!earlier.has(occupiedOriginKey(o)));
+   const losses=before.origins.filter(o=>!next.has(occupiedOriginKey(o)));
+   if(!gains.length&&!losses.length)continue;
+   const gained=gains.filter(o=>!unknownBefore.has(occupiedOriginKey(o)));
+   const lost=losses.filter(o=>!unknownAfter.has(occupiedOriginKey(o)));
+   const unresolvedBefore=gains.filter(o=>unknownBefore.has(occupiedOriginKey(o)));
+   const unresolvedAfter=losses.filter(o=>unknownAfter.has(occupiedOriginKey(o)));
+   rows.push({utc:right.startUtc,factorId:before.id,lane:before.lane,role:before.role,
+    retained,gained,lost,unresolvedBefore,unresolvedAfter});
+  }
+ }
+ return rows;
+}
+
 // A role continues only when the same natal stem and the same supplying
 // stem were verified on both sides. An overlapping slot is not a handoff.
 function questionSourceHandoffs(spans){
- const identity=e=>JSON.stringify([e.lane,e.id,e.role.id,e.role.dayStem,e.role.stem]);
- const position=o=>o.level+':'+o.slot;
+ const identity=occupiedRoleIdentity,position=occupiedOriginKey;
  const changes=[];
  for(let i=1;i<spans.length;i++){
   const left=spans[i-1],right=spans[i];
@@ -99,6 +130,7 @@ export function occupiedLifeQuestionEvidence(path,id){
  if(previous!==path.endUtc)throw RangeError('Verified elapsed timing spans must end at the observation.');
  const status=spans.some(row=>row.unknown.length)?'partial':'checked';
  return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,roleHandoffs:questionRoleHandoffs(spans),sourceHandoffs:questionSourceHandoffs(spans),
+  retainedSourceChanges:questionRetainedSourceChanges(spans),
   factors:[...factors.values()].map(row=>({...row,origins:[...row.origins]}))};
 }
 
