@@ -22,7 +22,7 @@ function dailyAlternativesForPairs(byPair,sharedCases){
    masks.has(1)?'aOnly':masks.has(2)?'bOnly':'both';
   counts[outcome]++;
  }
- return counts.either?{sharedCases,counts}:null;
+ return {sharedCases,counts};
 }
 
 
@@ -106,10 +106,8 @@ export function conditionalRelationshipTimeline(frame){
     const sharedAgreement=every.length?'same-exact-pair-in-all':
      sharedInAny===cases?'shared-in-all-pair-varies':sharedInAny?'shared-in-some':'not-shared-in-checked-scope';
     const row={...span,states:statesSeen,sharedPairs:seen,sharedAgreement};
-    if(byPair.length>1){
-     const alternatives=dailyAlternativesForPairs(byPair,sharedInAny);
-     if(alternatives)row.sharedDailyAlternatives=alternatives;
-    }
+    const alternatives=byPair.length>1?dailyAlternativesForPairs(byPair,sharedInAny):null;
+    if(alternatives?.counts.either)row.sharedDailyAlternatives=alternatives;
     // Pair labels are not independent: the same feasible chart pairing may
     // support several exact pairs. Count that chart pairing only once here.
     if(byPair.length>1){
@@ -117,7 +115,14 @@ export function conditionalRelationshipTimeline(frame){
      for(const [,item] of byPair)for(const index of item.caseIndexes)
       multiplicity.set(index,(multiplicity.get(index)??0)+1);
      const multiple=[...multiplicity.values()].filter(n=>n>1).length;
-     if(multiple)row.sharedPairMultiplicity={one:sharedInAny-multiple,multiple};
+     if(multiple){
+      row.sharedPairMultiplicity={one:sharedInAny-multiple,multiple};
+      // A single pair needing someone's Ilun does not establish that all
+      // alternative exact pairs need that person's Ilun on the same charts.
+      const counts=alternatives?.counts;
+      const person=counts?.aOnly===sharedInAny?'a':counts?.bOnly===sharedInAny?'b':null;
+      if(person)row.sharedDailyAnchor={person,sharedCases:sharedInAny,withMultiplePairs:multiple};
+     }
     }
     const prior=intervals.at(-1);
     // Matching totals alone cannot join intervals: a different pair of

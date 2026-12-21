@@ -3392,6 +3392,13 @@ try{
    assert.deepEqual([await one.getAttribute('data-case-count'),await multi.getAttribute('data-case-count')],['121','23']);
    assert.match(await multi.innerText(),{en:/same charts/u,ko:/같은 명식 조합에서 공통 글자 쌍이 두 개 이상/u,ja:/同じ命式の組み合わせに共通の干・支の組が二つ以上/u}[lang]);
    assert.ok(await counts.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    const anchor=timeline.locator('[data-conditional-shared-daily-anchor=B]');
+    assert.equal(await timeline.locator('[data-conditional-shared-daily-anchor]').count(),1);
+    assert.deepEqual([await anchor.getAttribute('data-shared-cases'),await anchor.getAttribute('data-multiple-routes')],['144','23']);
+    const anchorText={en:/Every checked route.*B’s Ilun.*23 of 144/u,ko:/모두 B의 일운이 있어야.*144가지 중.*23가지/u,ja:/どの組にも B の日運が必要.*144 組のうち.*23 組/u};
+    assert.match(await anchor.innerText(),anchorText[lang]);
+    assert.ok(await anchor.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ 
    const changes=timeline.locator('[data-conditional-exact-pair-changes]');
    assert.equal(await changes.count(),2);
    for(const group of await changes.all())await group.locator(':scope > summary').click();
@@ -3427,6 +3434,7 @@ try{
     assert.equal(await basis.evaluate(e=>e.open),true);
     assert.deepEqual(await timeline.locator('time').evaluateAll(nodes=>nodes.map(e=>e.dateTime)),savedTimes);
     assert.match(await bDay.innerText(),dayCopy[next]);
+    assert.match(await anchor.innerText(),anchorText[next]);
     assert.equal(await label.evaluate((e,m)=>e.lastChild===m&&e.lang===document.documentElement.lang,marker),true);
     await marker.evaluate(m=>m.click());
    }
@@ -3436,6 +3444,7 @@ try{
   }finally{await c.close();}
  }
  console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');
+ console.log('Relationship identifies one chart-side Ilun required across multiple exact pairs in six locale and width checks.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

@@ -36,11 +36,15 @@ test('an independently checked 169-chart population finds possible sharing only 
  assert.deepEqual(center.sharedPairMultiplicity,{one:121,multiple:23});
  assert.equal(center.sharedPairs.reduce((n,p)=>n+p.cases,0),168);
  assert.equal(center.sharedPairMultiplicity.one+center.sharedPairMultiplicity.multiple,144);
+ assert.deepEqual(center.sharedDailyAnchor,{person:'b',sharedCases:144,withMultiplePairs:23});
+ assert.equal(early.sharedDailyAnchor,undefined);
+ assert.equal(late.sharedDailyAnchor,undefined);
  assert.equal(early.sharedPairMultiplicity,undefined);
  assert.equal(late.sharedPairMultiplicity,undefined);
  const {timeline:reversed}=compareConditionalRelationshipTiming(b,a,args);
  assert.equal(reversed.cases,169);
  assert.deepEqual(reversed.intervals[1].sharedPairMultiplicity,center.sharedPairMultiplicity);
+ assert.deepEqual(reversed.intervals[1].sharedDailyAnchor,{person:'a',sharedCases:144,withMultiplePairs:23});
  assert.deepEqual(inventory(reversed),inventory(timeline).map(([d,scope,rows])=>[d,scope,rows.map(([label,n])=>[label==='b-only'?'a-only':label,n])]));
  assert.ok(reversed.intervals[1].sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='hour'));
  const swapped=reversed.intervals[1].sharedPairs.find(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch'&&p.left==='Sin'&&p.right==='Sa');
@@ -178,4 +182,31 @@ test('daily alternatives require both routes within the same pairing and withhol
  add(hasCalendar,[pair,other,noDay],[aRoute,bRoute,calendar]);
  assert.deepEqual(hasCalendar.finish(2).intervals[0].sharedDailyAlternatives,
   {sharedCases:2,counts:{either:1,aOnly:0,bOnly:0,withoutDay:1,both:0}});
+});
+
+test('a shared Ilun anchor requires verified evidence across all routes, including charts that have more than one pair',()=>{
+ const second={...pair,aPosition:'month',bPosition:'month',left:'Sin',right:'Sa'};
+ const row=(p,a,b)=>({...p,checked:{a:{calendar:[a]},b:{calendar:[b]}}});
+ const shared=(pairs,sources)=>[{...evidence(pairs),sharedSources:sources}];
+ const a=row(pair,'seun','ilun'),b=row(second,'wolun','ilun'),unknown=row(second,'ilun','ilun');
+ const calendar=row(second,'wolun','seun');
+ for(const [sources,expected] of [
+  [[a,b],{person:'b',sharedCases:2,withMultiplePairs:1}],
+  [[a],undefined],
+  [[a,calendar],undefined],
+ ]){
+  const check=conditionalRelationshipTimeline({spans:[span()]});
+  assert.ok(check.add(shared([pair,second],sources)));
+  assert.ok(check.add(shared([pair],[a])));
+  assert.deepEqual(check.finish(2).intervals[0].sharedDailyAnchor,expected);
+ }
+ // Multiple routes across disjoint chart combinations do not imply that
+ // switching between routes was possible on any individual chart pair.
+ const check=conditionalRelationshipTimeline({spans:[span()]});
+ assert.ok(check.add(shared([pair],[a])));assert.ok(check.add(shared([second],[b])));
+ assert.equal(check.finish(2).intervals[0].sharedDailyAnchor,undefined);
+ // Both an A-and-B route and a B-only route still require B for that case.
+ const overlap=conditionalRelationshipTimeline({spans:[span()]});
+ assert.ok(overlap.add(shared([pair,second],[a,unknown])));
+ assert.deepEqual(overlap.finish(1).intervals[0].sharedDailyAnchor,{person:'b',sharedCases:1,withMultiplePairs:1});
 });

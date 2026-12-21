@@ -9856,7 +9856,7 @@ function showConditionalPairTimeline(timeline,zone){
  const details=node('details',null,'tg-trace');details.dataset.conditionalPairTimeline='';
  details.append(t('summary',c=>c.title));
  const rows=node('ol');
- for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity,sharedDailyAlternatives,exactPairChanges} of timeline.intervals){
+ for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity,sharedDailyAlternatives,sharedDailyAnchor,exactPairChanges} of timeline.intervals){
   const row=node('li');row.dataset.conditionalPairInterval=sharedAgreement;row.dataset.elapsedMs=String(elapsedMs);
   const times=node('p');times.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),t('span',c=>c.end));
   row.append(times,t('p',c=>c.agreements[sharedAgreement]));
@@ -9921,6 +9921,18 @@ function showConditionalPairTimeline(timeline,zone){
     changes.append(line);
    }
    row.append(changes);
+  }
+  if(sharedDailyAnchor){
+   const {person,sharedCases,withMultiplePairs}=sharedDailyAnchor, side=person.toUpperCase();
+   const wording={
+    en:`Every checked route to a shared pair of signs needs ${side}’s Ilun. This also holds for the ${withMultiplePairs} of ${sharedCases} chart pairings that have more than one shared pair. Seun and Wolun stay fixed.`,
+    ko:`두 사람에게 공통으로 확인된 글자 쌍은 모두 ${side}의 일운이 있어야 성립합니다. 공통 글자 쌍이 있는 명식 조합 ${sharedCases}가지 중 여러 쌍이 나온 ${withMultiplePairs}가지도 마찬가지입니다. 세운과 월운은 그대로 두고 비교했습니다.`,
+    ja:`二人に共通する干支の組は、確認できたどの組にも ${side} の日運が必要です。共通する組がある命式 ${sharedCases} 組のうち、複数の組が見つかった ${withMultiplePairs} 組でも同じです。年運と月運は変えずに比較しています。`,
+   };
+   const sentence=t('p',(_,l)=>wording[l]);sentence.className='marker-lens';
+   sentence.dataset.conditionalSharedDailyAnchor=side;
+   sentence.dataset.sharedCases=String(sharedCases);sentence.dataset.multipleRoutes=String(withMultiplePairs);
+   row.append(sentence);
   }
   if(sharedDailyAlternatives){
    const words={

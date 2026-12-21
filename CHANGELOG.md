@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.447.0
+
+- Relationship distinguishes several possible shared pairs from genuinely independent timing support. It shows when every checked route still requires the same person’s Ilun across the supporting chart pairings.
+
 ## 0.446.0
 
 - Naming opens the phase-by-phase evidence when the same saved-meaning summary comes from different possible charts. The detail retains individual chart examples, without treating chart counts as likelihood.
