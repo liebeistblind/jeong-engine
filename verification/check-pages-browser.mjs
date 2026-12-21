@@ -2853,6 +2853,64 @@ try{
  }
  console.log("Date Selection separates equal combined evidence time from different booking shares in six locale and width contexts.");
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1994-03-03');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const open=async e=>{if(!await e.evaluate(el=>el.open))await e.locator(':scope > summary').click();};
+   await open(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const bs=p.locator('#chart-settings');
+   await bs.locator('[name=dayRule]').selectOption('midnight');
+   await bs.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2024-10-20',b='2024-11-02';
+   await f.locator('[name=zone]').selectOption('America/New_York');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('22:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings');
+   await open(settings.locator('#date-time-options'));
+   const anchor=settings.locator('#date-position-options');await open(anchor);
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('05:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   await compare(a,b);await open(out);
+   const tail=out.locator('[data-date-dual-comparable-prefix=branch]');
+   const evidence=()=>tail.evaluate(el=>['longer','prefixMs','commonMs','firstOnlyMs','secondOnlyMs','tailMs','tailMatchedMs'].map(k=>el.dataset[k]));
+   assert.deepEqual(await evidence(),['second','25200000','18000000','0','7200000','3600000','3600000']);
+   const tailText={en:/Only the 2024-11-02 booking continued.*final 1 hr/su,ko:/2024-11-02 일정만 이어집니다.*남은 1시간 중 1시간 동안/su,ja:/2024-11-02の予定だけが続きます.*残り1時間のうち1時間/su};
+   assert.match(await tail.innerText(),tailText[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await tail.innerText(),tailText[next]);
+   assert.ok(await tail.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await compare(b,a);await open(out);
+   assert.deepEqual(await evidence(),['first','25200000','18000000','7200000','0','3600000','3600000']);
+   assert.match(await tail.innerText(),tailText[next]);
+  }finally{await ctx.close();}
+ }
+ console.log("Date Selection distinguishes extra coexistence time after the shorter booking ends in all six contexts.");
+
+
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{

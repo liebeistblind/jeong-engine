@@ -21,3 +21,18 @@ test('identical one-hour overlap fills 20% of the five-hour booking and one sixt
  assert.equal(compareOccupiedDateDualContacts({...w,second:cut}).coexistenceWindowShare,undefined);
  assert.equal(compareOccupiedDateDualContacts({first:w.first,second:w.first}).coexistenceWindowShare,undefined);
 });
+
+test('a rollback can add an hour of coexistence outside the common booking length',()=>{
+ const a='2024-10-20',b='2024-11-02',natal={...birth,birthDate:'1994-03-03'};
+ const r=reviewCandidateDates(natal,{...options,start:a,time:'22:00',windowEnd:'05:00'});
+ const c=compareReviewedDateEvidence(r,a,b);
+ const x=c.occupiedDualContacts.coexistenceUnequalOffsets.branch;
+ assert.deepEqual(x,{prefixMs:7*hour,commonMs:5*hour,firstOnlyMs:0,secondOnlyMs:2*hour,longer:'second',tailMs:hour,tailMatchedMs:hour});
+ const y=compareReviewedDateEvidence(r,b,a).occupiedDualContacts.coexistenceUnequalOffsets.branch;
+ assert.deepEqual(y,{...x,firstOnlyMs:2*hour,secondOnlyMs:0,longer:'first'});
+ assert.equal(c.occupiedDualContacts.coexistenceWindowShare,undefined);
+ const w=c.concurrentWindowPeriods;
+ assert.equal(compareOccupiedDateDualContacts({...w,second:{...w.second,status:'partial'}}).coexistenceUnequalOffsets,undefined);
+ const none=reviewCandidateDates({...natal,birthDate:'1994-03-01'},{...options,start:a,time:'22:00',windowEnd:'05:00'});
+ assert.equal(compareReviewedDateEvidence(none,a,b).occupiedDualContacts.coexistenceUnequalOffsets.branch.tailMatchedMs,0);
+});

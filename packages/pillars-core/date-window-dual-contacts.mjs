@@ -1,4 +1,4 @@
-import {DATE_WINDOW_LEVELS,compareEqualCheckedDateRuleOffsets} from './date-occupied-rule-duration.mjs';
+import {DATE_WINDOW_LEVELS,compareEqualCheckedDateRuleOffsets,compareUnequalCheckedDateRuleOffsets} from './date-occupied-rule-duration.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 
@@ -59,7 +59,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
- const windowShares={},coexistenceOffsets={};
+ const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -69,15 +69,21 @@ export function compareOccupiedDateDualContacts(windows){
   const [first,second]=evidence.map(({totals})=>({
    sameMs:totals['same-contact'],separateMs:totals['different-contacts'],
   }));
-  const elapsedMs=first.sameMs+first.separateMs;
-  if(!elapsedMs||elapsedMs!==second.sameMs+second.separateMs)return [];
+  const elapsedMs=first.sameMs+first.separateMs,secondMs=second.sameMs+second.separateMs;
   const [firstWindowMs,secondWindowMs]=pair.map(data=>data.elapsedMs);
+  if(!elapsedMs||!secondMs)return [];
+  // Align each booking from its own start without treating the longer
+  // booking's tail as a non-match in the shorter booking.
+  const runs=evidence.map(({intervals})=>intervals.filter(row=>['same-contact','different-contacts'].includes(row.state)));
+  const bounds=evidence.map(({intervals},i)=>({startUtc:intervals[0].startUtc,
+   endExclusiveUtc:intervals.at(-1).endExclusiveUtc,elapsedMs:pair[i].elapsedMs}));
+  if(firstWindowMs!==secondWindowMs){
+   const x=compareUnequalCheckedDateRuleOffsets(...bounds,...runs);
+   if(x&&x.commonMs+x.firstOnlyMs+(x.longer==='first'?x.tailMatchedMs:0)===elapsedMs&&
+    x.commonMs+x.secondOnlyMs+(x.longer==='second'?x.tailMatchedMs:0)===secondMs)coexistenceUnequalOffsets[axis]=x;
+  }
+  if(elapsedMs!==secondMs)return [];
   if(firstWindowMs===secondWindowMs){
-   // Align each occupied booking from its own start. Count adjacent slices
-   // as one interval even if the exact supporting signs switch within it.
-   const runs=evidence.map(({intervals})=>intervals.filter(row=>['same-contact','different-contacts'].includes(row.state)));
-   const bounds=evidence.map(({intervals},i)=>({startUtc:intervals[0].startUtc,
-    endExclusiveUtc:intervals.at(-1).endExclusiveUtc,elapsedMs:pair[i].elapsedMs}));
    const offsets=compareEqualCheckedDateRuleOffsets(...bounds,...runs);
    if(offsets&&offsets.commonMs+offsets.eachOnlyMs===elapsedMs)coexistenceOffsets[axis]={elapsedMs,...offsets};
   }
@@ -90,7 +96,8 @@ export function compareOccupiedDateDualContacts(windows){
  }));
  return {...result,...(Object.keys(contrasts).length?{coexistenceContrast:contrasts}:{}),
   ...(Object.keys(windowShares).length?{coexistenceWindowShare:windowShares}:{}),
-  ...(Object.keys(coexistenceOffsets).length?{coexistenceOffsets}:{})};
+  ...(Object.keys(coexistenceOffsets).length?{coexistenceOffsets}:{}),
+  ...(Object.keys(coexistenceUnequalOffsets).length?{coexistenceUnequalOffsets}:{})};
 }
 
 /** Branch hypotheses look at the same branch in both verified windows. The

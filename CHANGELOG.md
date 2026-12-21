@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.477.0
+
+- Date Selection separates the time both bookings cover from any extra time in the longer booking when comparing where two kinds of chart evidence coincide. A longer schedule is not a ranking.
+
 ## 0.476.0
 
 - Naming separates different hidden-only phase patterns when both complete pronunciations have the same visible-versus-hidden summary. Each count uses whole possible charts, not birth-time probabilities.
