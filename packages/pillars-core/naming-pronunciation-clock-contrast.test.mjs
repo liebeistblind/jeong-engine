@@ -63,3 +63,16 @@ test('distinguishes hidden support from absence even when neither pronunciation 
  assert.deepEqual(reversed.allFound,{primary:false,alternate:true});
  assert.equal(natal.positions.find(row=>row.position==='hour').stem,null);
 });
+
+test('an explicitly vowel-initial syllable contributes no phase instead of blocking a complete pronunciation',()=>{
+ const natal=namingNatalContext({...birth,birthDate:'1988-03-05'});
+ const primary=view(natal,['','n','h','h']),alt=view(natal,['','n','s','h']);
+ const out=namingPronunciationClockContrast(primary,alt.sounds);
+ const control=namingPronunciationClockContrast(view(natal,['n','h','h']),view(natal,['n','s','h']).sounds);
+ const {neutralOnsets,...evidence}=out;
+ assert.deepEqual(neutralOnsets,{primary:1,alternate:1});
+ assert.deepEqual(evidence,control);
+ assert.deepEqual(namingPronunciationClockContrast(view(natal,['n','h','h']),alt.sounds).neutralOnsets,{primary:0,alternate:1});
+ for(const uncertain of [[null,'n','h','h'],['cluster','n','h','h'],['','']])
+  assert.equal(namingPronunciationClockContrast(view(natal,uncertain),alt.sounds),null);
+});

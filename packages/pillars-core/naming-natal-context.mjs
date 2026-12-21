@@ -401,12 +401,16 @@ export function namingPronunciationClockContrast(view,alternateRows){
  const coverage=view.phaseClockCoverage,first=view.sounds;
  if(coverage?.status!=='checked'||!coverage.vectors?.length||
   !Array.isArray(alternateRows)||!first?.length||!alternateRows.length||
-  [first,alternateRows].some(rows=>rows.some(row=>!phases.includes(row.phase))))return null;
+  [first,alternateRows].some(rows=>rows.some(row=>!phases.includes(row.phase)&&row.sourceStatus!=='no-consonant-onset')))return null;
  const parts=rows=>[...new Set(rows.map(row=>row.part))].sort((a,b)=>a-b).join(',');
  if(parts(first)!==parts(alternateRows))return null;
  const roster=rows=>phases.filter(phase=>rows.some(row=>row.phase===phase));
  const primary=roster(first),alternate=roster(alternateRows);
- if(primary.join()===alternate.join())return null;
+ // A declared vowel-initial syllable contributes no onset phase. A wholly
+ // vowel-initial path provides no phase evidence to compare.
+ if(!primary.length||!alternate.length||primary.join()===alternate.join())return null;
+ const neutralOnsets={primary:first.filter(r=>r.sourceStatus==='no-consonant-onset').length,
+  alternate:alternateRows.filter(r=>r.sourceStatus==='no-consonant-onset').length};
  const selected=phases.filter(phase=>primary.includes(phase)||alternate.includes(phase));
  const records=new Map();
  for(const {states,example,locations} of coverage.vectors){
@@ -423,7 +427,7 @@ export function namingPronunciationClockContrast(view,alternateRows){
  const result=[...records.values()];
  const contrast=row=>row.allVisible.primary!==row.allVisible.alternate||row.allFound.primary!==row.allFound.alternate;
  return result.some(contrast)?
-  {primary,alternate,records:result}:null;
+   {primary,alternate,records:result,...(neutralOnsets.primary||neutralOnsets.alternate?{neutralOnsets}:{})}:null;
 }
 
 /** Compare saved first pronunciations on the same whole-chart candidates.

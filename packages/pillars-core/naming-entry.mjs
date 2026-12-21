@@ -953,6 +953,13 @@ function buildNamingPronunciationClockContrast(view,alternateRows){
  const panel=details(labels.title);panel.dataset.namingPronunciationClockContrast='';panel.lang=locale;
  panel.append(el('p',labels.scope,'marker-lens'));
  const basis=namingWitnessClockBasis(view.phaseClockCoverage);if(basis)panel.append(basis);
+ if(contrasted.neutralOnsets){
+  const note=el('p',nameWords(locale,
+   'A syllable marked ∅ has no initial consonant and adds no phase.',
+   '∅로 표시한 음절에는 첫 자음이 없어 오행을 부여하지 않습니다.',
+   '∅で示した音節には語頭子音がないため、五行を割り当てません。'),'marker-lens');
+  note.dataset.namingNeutralOnsetNote='';panel.append(note);
+ }
  const presence={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
  const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
  const list=el('ul');
