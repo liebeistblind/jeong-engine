@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.454.0
+
+- Swapping the same two Date Selection bookings keeps the selected exact rule and any open source trace with its original date. Choosing a different pair starts a new comparison.
+
 ## 0.453.0
 
 - Date Selection compares matching offsets within both bookings even when the longer booking’s extra time has no match. A checked zero and an unchecked time remain separate.

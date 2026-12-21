@@ -12966,7 +12966,7 @@ function showDateWindowRuleDurations(pair,zone){
  for(const [i,item] of view.rules.entries()){
   const axis=item.axis??(item.id.startsWith('stem-')?'stem':'branch');
   const option=write('option',(t,l)=>t.pair(contextDecadeSign(item.natal,axis,l),contextDecadeSign(item.observed,axis,l),dateRuleName(item,l)));
-  option.value=String(i);option.dataset.rule=item.id;option.dataset.natal=item.natal;option.dataset.observed=item.observed;
+  option.value=String(i);option.dataset.axis=axis;option.dataset.rule=item.id;option.dataset.natal=item.natal;option.dataset.observed=item.observed;
   select.append(option);
  }
  label.append(select);details.append(label);
@@ -13262,6 +13262,32 @@ function showPairedDateRules(review){
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const output=node('div',null,'hidden-pillars');
  scope.append(controls,status,output);
+ const priorExactEvidence=(pair)=>{
+  const previous=output.querySelector('[data-date-pair-applied]')?.dataset.datePairApplied?.split(',');
+  const current=[pair.first.date,pair.second.date];
+  if(previous?.length!==2||!current.every(date=>previous.includes(date)))return null;
+  const panel=output.querySelector('[data-occupied-date-rule-durations]');
+  if(!panel)return null;
+  const selected=panel.querySelector('[data-occupied-date-rule-picker] select')?.selectedOptions[0];
+  const traceDates=[...panel.querySelectorAll('[data-occupied-date-rule-sources][open]')]
+   .map(e=>previous[e.dataset.occupiedDateRuleSources==='first'?0:1]);
+  const key=option=>['axis','rule','natal','observed'].map(name=>option.dataset[name]);
+  return {open:panel.open,selected:selected?.value?key(selected):null,traceDates,current,key};
+ };
+ const restoreExactEvidence=(panel,prior)=>{
+  if(!panel||!prior)return;
+  panel.open=prior.open;
+  if(!prior.selected)return;
+  const picker=panel.querySelector('[data-occupied-date-rule-picker] select');
+  const matches=[...picker.options].filter(option=>option.value&&prior.key(option).every((value,i)=>value===prior.selected[i]));
+  if(matches.length!==1)return;
+  picker.value=matches[0].value;
+  picker.dispatchEvent(new Event('change'));
+  for(const node of panel.querySelectorAll('[data-occupied-date-rule-sources]')){
+   const date=prior.current[node.dataset.occupiedDateRuleSources==='first'?0:1];
+   if(prior.traceDates.includes(date))node.open=true;
+  }
+ };
  const report=(key=null)=>{
   status.replaceChildren();
   if(key)status.append(local('span',key));
@@ -13298,7 +13324,8 @@ function showPairedDateRules(review){
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)pending.append(solarDuration);
    const occupiedDual=showOccupiedDateDualContacts(pair,review.clock.zone);if(occupiedDual)pending.append(occupiedDual);
    const conditionalDual=showConditionalDateDualContacts(pair,review.clock.zone);if(conditionalDual)pending.append(conditionalDual);
-   const durations=showDateWindowRuleDurations(pair,review.clock.zone);if(durations)pending.append(durations);
+   const durations=showDateWindowRuleDurations(pair,review.clock.zone);
+   if(durations){restoreExactEvidence(durations,priorExactEvidence(pair));pending.append(durations);}
    const ruleFamilies=showDateRuleFamilyWindows(pair,review.clock.zone);if(ruleFamilies)pending.append(ruleFamilies);
    const concurrent=showConcurrentDateWindows(pair.concurrentWindowPeriods,review.clock.zone,review.position);if(concurrent)pending.append(concurrent);
    for(const [position,branches] of [['day',pair.possibleDayBranchRules],['hour',pair.possibleHourBranchRules]]){

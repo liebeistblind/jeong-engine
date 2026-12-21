@@ -2292,6 +2292,76 @@ try{
  }
  console.log('Date Selection separates a checked common prefix from a longer extra hour with no match in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-date').fill('1994-03-18');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   if(await birth.locator('#birth-time-unknown').isChecked())await birth.locator('#birth-time-unknown').uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const natal=birth.locator('#chart-settings');
+   await natal.locator('[name=dayRule]').selectOption('midnight');
+   await natal.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const form=p.locator('#date-review-form');
+   for(const [name,value] of [['start','2024-10-24'],['end','2024-11-02'],['time','23:00']]){
+    await form.locator('[name='+name+']').fill(value);
+   }
+   await form.locator('[name=zone]').selectOption('America/New_York');
+   await form.locator('.date-review-settings-open').click();
+   const settings=form.locator('#date-review-settings');
+   for(const key of ['date-time-options','date-position-options']){
+    const section=settings.locator('#'+key);
+    if(!await section.evaluate(e=>e.open))await section.locator(':scope > summary').click();
+   }
+   await settings.locator('[name=windowEnd]').fill('03:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('[name=position]').selectOption('day');
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+   await form.locator('button[type=submit]').click();
+   const pair=p.locator('#paired-date-rules');
+   await pair.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const first=pair.locator('[name=pairDateFirst]'),second=pair.locator('[name=pairDateSecond]');
+   await first.selectOption('2024-10-24');await second.selectOption('2024-11-02');
+   await pair.locator('button[type=submit]').click();
+   const panel=pair.locator('[data-occupied-date-rule-durations]');
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   const picker=panel.locator('[data-occupied-date-rule-picker] select');
+   const rule=await picker.locator('option[data-rule=six-clash][data-natal=Myo][data-observed=Yu]').getAttribute('value');
+   await picker.selectOption(rule);
+   const source=panel.locator('[data-occupied-date-rule-sources=first]');
+   await source.locator(':scope > summary').click();
+   assert.equal(await source.evaluate(e=>e.open),true);
+   await first.selectOption('2024-11-02');await second.selectOption('2024-10-24');
+   await pair.locator('button[type=submit]').click();
+   await pair.locator('[data-date-pair-applied="2024-11-02,2024-10-24"]').waitFor();
+   assert.equal(await panel.evaluate(e=>e.open),true);
+   let selected=picker.locator('option:checked');
+   assert.deepEqual(await selected.evaluate(e=>[e.dataset.axis,e.dataset.rule,e.dataset.natal,e.dataset.observed]),['branch','six-clash','Myo','Yu']);
+   const trace=panel.locator('[data-occupied-date-rule-sources=second]');
+   assert.equal(await trace.evaluate(e=>e.open),true);
+   assert.equal(await panel.locator('[data-occupied-date-rule-side=second]').getAttribute('data-elapsed-ms'),'3600000');
+   assert.equal(await panel.locator('[data-occupied-date-rule-side=first]').getAttribute('data-elapsed-ms'),'0');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await trace.evaluate(e=>e.open),true);
+   assert.equal(await selected.getAttribute('data-rule'),'six-clash');
+   await first.selectOption('2024-10-25');
+   await pair.locator('button[type=submit]').click();
+   await pair.locator('[data-date-pair-applied="2024-10-25,2024-10-24"]').waitFor();
+   assert.equal(await panel.evaluate(e=>e.open),false);
+   assert.equal(await picker.inputValue(),'');
+   await assertLanguage(p,next,'date-selection.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection keeps the exact rule and the same underlying date trace when reversing dates in six locale and width contexts.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
