@@ -160,6 +160,12 @@
 #relationship-timing-context [data-relationship-observation-delta] .hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
 #relationship-timing-context [data-relationship-observation-delta] .endpoint-controls{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 #relationship-timing-context [data-relationship-observation-delta] .hidden-card{min-width:0;overflow-wrap:anywhere}
+[data-relationship-applied-clocks]{grid-column:1/-1}
+[data-relationship-applied-clocks]>dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem 1rem;margin:.35rem 0}
+[data-relationship-applied-clocks] dt{font-size:.78rem;color:var(--muted)}
+[data-relationship-applied-clocks] dd{margin:.16rem 0 0;font-size:.9rem}
+[data-relationship-applied-clocks] time{font-variant-numeric:tabular-nums}
+[data-relationship-applied-clocks] dd>span{font-size:.78rem;color:var(--muted)}
 #personal-timing-comparison > .hidden-pillars,#paired-date-rules > .hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
 #personal-timing-comparison .hidden-card,#paired-date-rules .hidden-card{min-width:0;overflow-wrap:anywhere}
 #personal-timing-comparison .endpoint-controls,#paired-date-rules .endpoint-controls{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}

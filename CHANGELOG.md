@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.449.0
+
+- Relationship shows the dates, times and UTC offsets actually used for both observations. Editing or rejecting a draft does not change the times shown on the applied comparison.
+
 ## 0.448.0
 
 - Changing the language in Naming no longer removes the open phase evidence and example charts for a saved pronunciation comparison.

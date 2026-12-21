@@ -9703,7 +9703,42 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    const pending=document.createDocumentFragment();
    const next={date:date.value,time:time.value,fold:fold.value,zone:first.zone,dayRule:first.dayRule};
    const view=compareRelationshipTimingObservations(birthA,birthB,{...cue,first,second:next,daeunDirections,contextLens});
-   pending.append(relationshipCutoffNote(view.before.dayRule,true));
+   const clockCard=node('section',null,'hidden-card');
+   clockCard.dataset.relationshipAppliedClocks='';
+   clockCard.append(dateWindowText('h4',l=>({
+    en:'Observation times used',ko:'비교에 사용한 시각',ja:'比較に使った日時',
+   })[l]));
+   const clocks=node('dl');
+   for(const [key,observation] of [['first',view.before],['second',view.after]]){
+    const civil=civilClockAt(Date.parse(observation.utc),observation.zone);
+    const values={
+     first:{en:'First observation',ko:'기준 시각',ja:'最初の日時'},
+     second:{en:'Second observation',ko:'비교 시각',ja:'比較先の日時'},
+    };
+    const stamp=dateWindowText('time',l=>{
+     const locale={en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l];
+     const local=new Intl.DateTimeFormat(locale,{timeZone:observation.zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23'})
+      .format(new Date(observation.utc));
+     return local+' ('+utcOffsetLabel(civil.offsetSeconds)+')';
+    });
+    stamp.dateTime=observation.utc;
+    stamp.dataset.appliedDate=civil.date;stamp.dataset.appliedTime=civil.time;stamp.dataset.appliedOffset=utcOffsetLabel(civil.offsetSeconds);
+    const line=node('dd');line.dataset.relationshipAppliedClock=key;line.append(stamp);
+    if(observation.timeMode==='local-noon')line.append(dateWindowText('span',l=>({
+     en:' · local noon (time not entered)',ko:' · 현지 정오 (시각 미입력)',ja:'・時刻未入力のため現地の正午',
+    })[l]));
+    const group=node('div');group.append(dateWindowText('dt',l=>values[key][l]),line);clocks.append(group);
+   }
+   const zoneLabel=dateWindowText('p',l=>{
+    const locale={en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l];
+    const parts=new Intl.DateTimeFormat(locale,{timeZone:view.before.zone,timeZoneName:'longGeneric'})
+     .formatToParts(new Date(view.before.utc));
+    const name=parts.find(p=>p.type==='timeZoneName')?.value??utcOffsetLabel(civilClockAt(Date.parse(view.before.utc),view.before.zone).offsetSeconds);
+    return ({en:'Time zone: ',ko:'시간대: ',ja:'時間帯：'})[l]+name;
+   },'marker-lens');
+   zoneLabel.dataset.relationshipAppliedZone=view.before.zone;
+   clockCard.append(clocks,zoneLabel);
+   pending.append(clockCard,relationshipCutoffNote(view.before.dayRule,true));
    const noonDates=[...new Set([[view.before,first.date],[view.after,next.date]]
     .filter(([observation])=>observation.timeMode==='local-noon').map(([,date])=>date))];
 
@@ -9784,7 +9819,11 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
    }
    results.replaceChildren(pending);
    results.dataset.relationshipLaterUtc=view.after.utc;appliedLater=laterSignature();
-   status.textContent='Compared '+first.date+' with '+next.date+' in '+first.zone+'. The natal comparison is unchanged.';
+   status.replaceChildren(dateWindowText('span',l=>({
+    en:'Compared the two observation times. The birth chart comparison is unchanged.',
+    ko:'두 시각을 비교했습니다. 원국을 비교한 결과는 그대로입니다.',
+    ja:'二つの日時を比較しました。生まれたときの命式の比較結果は変わりません。',
+   })[l]));
   }catch(error){statusWith(node('span',error.message));}
  });
  return details;

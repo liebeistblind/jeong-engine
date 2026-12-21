@@ -3633,6 +3633,32 @@ try{
    await d.fill('2024-11-03');await t.fill('01:30');await fold.selectOption('later');await submit.click();
    const result=later.locator('[data-relationship-later-utc]');
    assert.equal(await result.getAttribute('data-relationship-later-utc'),'2024-11-03T06:30:00.000Z');
+   const appliedClocks=result.locator('[data-relationship-applied-clocks]');
+   const firstClock=appliedClocks.locator('[data-relationship-applied-clock=first] time');
+   const secondClock=appliedClocks.locator('[data-relationship-applied-clock=second] time');
+   assert.equal(await firstClock.getAttribute('data-applied-date'),'2024-11-01');
+   assert.match(await firstClock.innerText(),/\(UTC-04:00\)$/u);
+   const localZone=appliedClocks.locator('[data-relationship-applied-zone="America/New_York"]');
+   const zoneWords={en:/^Time zone: Eastern Time/u,ko:/^시간대:.*동부/u,ja:/^時間帯：.*東部/u};
+   assert.match(await localZone.innerText(),zoneWords[lang]);
+   const checkApplied=async (date,offset,l)=>{
+    assert.equal(await secondClock.getAttribute('data-applied-date'),date);
+    assert.equal(await secondClock.getAttribute('data-applied-time'),'01:30:00');
+    assert.equal(await secondClock.getAttribute('data-applied-offset'),offset);
+    const utc=await secondClock.getAttribute('datetime');
+    const locale={en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l];
+    const local=new Intl.DateTimeFormat(locale,{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short',hourCycle:'h23'}).format(new Date(utc));
+    assert.equal((await secondClock.innerText()).replace(/\s+/gu,' '),(local+' ('+offset+')').replace(/\s+/gu,' '));
+   };
+   const firstInstant=await firstClock.getAttribute('datetime');
+   await checkApplied('2024-11-03','UTC-05:00',lang);
+   await fold.selectOption('earlier');await submit.click();
+   await checkApplied('2024-11-03','UTC-04:00',lang);
+   assert.equal(await secondClock.getAttribute('datetime'),'2024-11-03T05:30:00.000Z');
+   assert.equal(await firstClock.getAttribute('datetime'),firstInstant);
+   await fold.selectOption('later');await submit.click();
+   await checkApplied('2024-11-03','UTC-05:00',lang);
+
    const prior=await result.innerText();
    await d.fill('2025-11-02');assert.equal(await fold.inputValue(),'');assert.equal(await result.innerText(),prior);
    await submit.click();assert.equal(await fold.evaluate(e=>e===document.activeElement),true);
@@ -3644,9 +3670,25 @@ try{
    await d.fill('2025-03-09');await t.fill('02:15');assert.equal(await fold.isVisible(),false);
    await submit.click();assert.equal(await t.evaluate(e=>e===document.activeElement),true);
    assert.equal(await result.getAttribute('data-relationship-later-utc'),'2025-11-02T05:30:00.000Z');
+   await checkApplied('2025-11-02','UTC-04:00',lang);
+   assert.equal(await secondClock.getAttribute('datetime'),'2025-11-02T05:30:00.000Z');
+   assert.equal(await firstClock.getAttribute('datetime'),firstInstant);
+   assert.equal(await d.inputValue(),'2025-03-09');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await appliedClocks.locator('h4').innerText(),{
+    en:/Observation times used/u,ko:/비교에 사용한 시각/u,ja:/比較に使った日時/u,
+   }[next]);
+   await checkApplied('2025-11-02','UTC-04:00',next);
+   assert.match(await localZone.innerText(),zoneWords[next]);
+   assert.equal(await d.inputValue(),'2025-03-09');
+   assert.ok(await appliedClocks.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&
+    e.getBoundingClientRect().width>=e.parentElement.getBoundingClientRect().width-1));
+
   }finally{await ctx.close();}
  }
  console.log('Relationship second observation: preserves prior result through repeated and skipped local times.');
+ console.log('Relationship labels both applied instants and offsets through repeated-clock changes, rejected drafts, and locale switching.');
 
 
 
