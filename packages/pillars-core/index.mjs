@@ -43,7 +43,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.454.0';
+export const CORE_VERSION='0.455.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1096,6 +1096,28 @@ function birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc,longitud
   dayPillarDate:new Date(pillarWall+(rollover?DAY:0)).toISOString().slice(0,10)};
 }
 
+// Cache only civil-clock mappings, not names, birth timestamps or any
+// derived chart. Reuse a few days while switching modes in the calculator;
+// each call still recalculates the chart from its boundary and longitude.
+const feasibleCivilClockGrids=new Map();
+const civilClockGridLimit=4;
+function feasibleCivilClockGrid(date,zone){
+ if(!TZ.has(zone))fail('Select a supported time zone.');
+ const key=zone+'|'+date;
+ if(feasibleCivilClockGrids.has(key)){
+  const cached=feasibleCivilClockGrids.get(key);
+  feasibleCivilClockGrids.delete(key);feasibleCivilClockGrids.set(key,cached);
+  return cached;
+ }
+ const grid=Array.from({length:1440},(_,minute)=>{
+  const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+  return {time,options:utcOptions(date,time,zone)};
+ });
+ feasibleCivilClockGrids.set(key,grid);
+ if(feasibleCivilClockGrids.size>civilClockGridLimit)feasibleCivilClockGrids.delete(feasibleCivilClockGrids.keys().next().value);
+ return grid;
+}
+
 /** Enumerate distinct natal charts at every valid recorded-clock minute, not probabilities. */
 export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midnight',birthLongitude}={}, {hourWindows=false}={}){
  const wall=readCivil(birthDate);
@@ -1104,9 +1126,7 @@ export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midn
  const charts=new Map();
  const windows=[],lastWindowByClock=new Map();
  let validLabels=0,occurrences=0;
- for(let minute=0;minute<1440;minute++){
-  const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
-  const options=utcOptions(birthDate,time,zone);
+ for(const [minute,{time,options}] of feasibleCivilClockGrid(birthDate,zone).entries()){
   if(options.length)validLabels++;
   for(const utc of options){
    occurrences++;

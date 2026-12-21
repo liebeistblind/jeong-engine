@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.455.0
+
+- Reuse verified civil-clock mappings when checking the same date and time zone again. Chart rules and longitude still recalculate, and repeated or skipped recorded times remain distinct.
+
 ## 0.454.0
 
 - Swapping the same two Date Selection bookings keeps the selected exact rule and any open source trace with its original date. Choosing a different pair starts a new comparison.
