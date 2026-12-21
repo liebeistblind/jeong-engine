@@ -4316,6 +4316,48 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();
+   await p.goto(base+'/timing.html?example=timing-common-period-different-slots');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-01-31');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   await p.locator('#chart-form button[type=submit]').click();
+   const observation=p.locator('#layered-timing-form');
+   await observation.locator('[name=date]').fill('2024-01-19');
+   await observation.locator('[name=time]').fill('22:00');
+   await observation.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2024-01-21');
+   await compare.locator('[name=comparisonTime]').fill('03:00');
+   await compare.locator('form button[type=submit]').click();
+   const progress=compare.locator('[data-life-question-progression]');
+   await progress.locator('select').first().selectOption('shared-commitments');
+   const source=progress.locator('[data-conditional-question-agreement=shared-commitments] [data-conditional-pair-day-basis]');
+   await source.locator(':scope > summary').click();
+   const intervals=source.locator('[data-conditional-day-basis-pair="support-available:pressure-or-boundaries"] [data-conditional-day-basis-interval]');
+   assert.equal(await intervals.count(),1);
+   assert.deepEqual(await intervals.locator('time').evaluateAll(nodes=>nodes.map(x=>x.dateTime)),[
+    '2024-01-19T13:00:00.000Z','2024-01-19T14:00:00.000Z',
+   ]);
+   const daily=intervals.locator('[data-conditional-day-basis-stem=Mu][data-scope-status=focus-needs-day]');
+   const monthly=intervals.locator('[data-conditional-day-basis-stem=Jeong][data-scope-status=without-day]');
+   const dailyCopy={en:/needs Ilun/u,ko:/일운이 필요/u,ja:/日運が必要/u};
+   const monthlyCopy={en:/without Ilun/u,ko:/세운·월운만으로/u,ja:/年運と月運だけ/u};
+   assert.match(await daily.innerText(),dailyCopy[lang]);
+   assert.match(await monthly.innerText(),monthlyCopy[lang]);
+   const next={en:'ja',ko:'en',ja:'ko'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await daily.innerText(),dailyCopy[next]);
+   assert.ok(await source.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Conditional Timing distinguishes when Ilun is needed on the same feasible birth cases in all six contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
    await p.locator('#chart-form .chart-settings-open').click();

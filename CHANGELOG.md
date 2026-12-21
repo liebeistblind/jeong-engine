@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.435.0
+
+- Timing: for two selected factors confirmed in a possible birth chart, show when one or both depend on Ilun and when Seun and Wolun already support both. Do not claim Ilun is necessary if the longer periods are unchecked.
+
 ## 0.434.0
 
 - Changing the display language now updates only the text owned by a shared result label. An attached control keeps its place and state; the calculation and pending edits are not reapplied.

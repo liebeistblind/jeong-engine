@@ -311,7 +311,22 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
      const unchecked=levels.filter(level=>!shared.includes(level)&&periodCases.every(row=>row.possiblePeriods.includes(level)));
      acrossCasePeriods={status:shared.length?'shared':unchecked.length?'unresolved':'none',shared,unchecked};
     }
-    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases,caseCounts,periodCases,acrossCasePeriods};
+    // Hold each feasible chart fixed. Only a verified daily witness can
+    // establish a need for Ilun, and unchecked annual/monthly evidence
+    // prevents a claim that those periods cannot provide the same factor.
+    const dayBasis=levels.includes('ilun')?views.flatMap(({dayStem,spans},index)=>{
+     const row=spans[i];
+     if(row.together!=='present')return [];
+     const missing=lane=>!row[lane].evidence.some(entry=>entry.origins?.some(
+      origin=>origin.level==='seun'||origin.level==='wolun'));
+     const a=missing('focus'),b=missing('check');
+     const longerUnchecked=scoped[index].report.spans[i].unknown.some(
+      ({level})=>level==='seun'||level==='wolun');
+     const status=!a&&!b?'without-day':longerUnchecked?'unverified':
+      a&&b?'both-need-day':a?'focus-needs-day':'check-needs-day';
+     return [{dayStem,status}];
+    }):[];
+    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases,caseCounts,periodCases,acrossCasePeriods,dayBasis};
    });
    pairs.push({focusId:focus.id,checkId:check.id,totals,intervals});
   }

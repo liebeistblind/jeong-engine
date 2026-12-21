@@ -3936,6 +3936,56 @@ function renderConditionalPairPeriods(agreement,zone){
  details.append(list);return details;
 }
 
+function renderConditionalPairDayBasis(agreement,zone){
+ const pairs=agreement.pairs.flatMap(pair=>{
+  const runs=[];
+  for(const row of pair.intervals){
+   if(!row.dayBasis.some(x=>x.status.endsWith('needs-day')||x.status==='both-need-day'))continue;
+   const key=JSON.stringify(row.dayBasis),last=runs.at(-1);
+   if(last?.endExclusiveUtc===row.startUtc&&last.key===key)last.endExclusiveUtc=row.endExclusiveUtc;
+   else runs.push({...row,key});
+  }
+  return runs.length?[{...pair,runs}]:[];
+ });
+ if(!pairs.length)return null;
+ const copy={
+  en:{title:'Which factors need Ilun?',note:'For each birth case where both factors were found, check whether Seun and Wolun already show them. Daeun is not included.',
+   'without-day':'Both are found without Ilun','focus-needs-day':n=>n+' needs Ilun','check-needs-day':n=>n+' needs Ilun',
+   'both-need-day':'Both factors need Ilun','unverified':'Seun or Wolun evidence is still unchecked'},
+  ko:{title:'어느 단서에 일운이 필요한가요?',note:'두 단서가 함께 나타난 각 명식에서 세운과 월운만으로도 확인되는지 살폈습니다. 대운은 포함하지 않습니다.',
+   'without-day':'세운·월운만으로 두 단서 모두 확인','focus-needs-day':n=>n+' 단서에 일운이 필요','check-needs-day':n=>n+' 단서에 일운이 필요',
+   'both-need-day':'두 단서 모두 일운이 필요','unverified':'세운·월운의 일부 근거가 미확인'},
+  ja:{title:'どの手がかりに日運が必要ですか？',note:'二つの手がかりがそろった命式ごとに、年運と月運だけで確認できるかを比べます。大運は含みません。',
+   'without-day':'年運と月運だけで両方を確認','focus-needs-day':n=>n+'の手がかりには日運が必要','check-needs-day':n=>n+'の手がかりには日運が必要',
+   'both-need-day':'両方の手がかりに日運が必要','unverified':'年運または月運の根拠が未確認'},
+ };
+ const label=(id,l)=>longConditionalSolarCopy[l].names[id]??lifeQuestionFactorNames[id];
+ const details=node('details',null,'tg-trace');details.dataset.conditionalPairDayBasis='';
+ details.append(dateWindowText('summary',l=>copy[l].title),dateWindowText('p',l=>copy[l].note,'marker-lens'));
+ const list=node('ul');
+ for(const {focusId,checkId,runs} of pairs){
+  const item=node('li');item.dataset.conditionalDayBasisPair=focusId+':'+checkId;
+  item.append(dateWindowText('strong',l=>[focusId,checkId].map(id=>label(id,l)).join(' / ')));
+  const times=node('ol');
+  for(const row of runs){
+   const line=node('li');line.dataset.conditionalDayBasisInterval='';
+   line.append(timingSolarBoundaryTime(row.startUtc,zone),' → ',timingSolarBoundaryTime(row.endExclusiveUtc,zone));
+   const cases=node('ul');
+   for(const {dayStem,status} of row.dayBasis){
+    const evidence=dateWindowText('li',l=>{
+     const words=copy[l][status],id=status==='focus-needs-day'?focusId:checkId;
+     return longSolarStemLabel(dayStem,l)+(l==='ja'?'：':': ')+(typeof words==='function'?words(label(id,l)):words);
+    });
+    evidence.dataset.conditionalDayBasisStem=dayStem;evidence.dataset.scopeStatus=status;
+    cases.append(evidence);
+   }
+   line.append(cases);times.append(line);
+  }
+  item.append(times);list.append(item);
+ }
+ details.append(list);return details;
+}
+
 function renderConditionalFactorPairs(agreement,zone){
  const pairs=agreement.pairs.filter(pair=>pair.totals.split);
  if(!pairs.length)return null;
@@ -4088,6 +4138,7 @@ function renderConditionalQuestionEvidence(view,id,zone){
    const split=renderConditionalFactorPairs(agreement,zone);if(split)section.append(split);
    const joint=renderConditionalJointCases(agreement,zone);if(joint)section.append(joint);
    const pairPeriods=renderConditionalPairPeriods(agreement,zone);if(pairPeriods)section.append(pairPeriods);
+   const dayBasis=renderConditionalPairDayBasis(agreement,zone);if(dayBasis)section.append(dayBasis);
    const guide=node('a','Work through a daily change with two birth cases','theory-link');guide.href='ilun.html#conditional-ilun-agreement';
    const note=node('p');note.append(guide);section.append(list,note);panel.append(section);
   }

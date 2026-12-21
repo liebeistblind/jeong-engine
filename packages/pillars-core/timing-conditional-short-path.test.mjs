@@ -372,3 +372,24 @@ test('compare a named common period across all feasible cases, not merely within
  only.unknown.push({level:'wolun',slot:'principal'});
  assert.equal(resource(incomplete)[0].acrossCasePeriods,null);
 });
+
+test('conditional timing identifies which factor needs Ilun on each possible chart',()=>{
+ const from={date:'2024-01-19',time:'22:00',zone},to={date:'2024-01-21',time:'03:00',zone};
+ const a=compare({...birth,birthDate:'1994-01-31'},from,to).conditionalShortTiming.alternatives;
+ const find=(cases,scope)=>conditionalLifeQuestionAgreement(cases,'shared-commitments',scope?{scope}:undefined)
+  .pairs.find(x=>x.focusId==='support-available'&&x.checkId==='pressure-or-boundaries').intervals;
+ const rows=find(a);
+ assert.deepEqual(rows[0].dayBasis,[{dayStem:'Jeong',status:'without-day'},{dayStem:'Mu',status:'focus-needs-day'}]);
+ assert.deepEqual([rows[0].startUtc,rows[0].endExclusiveUtc],['2024-01-19T13:00:00.000Z','2024-01-19T14:00:00.000Z']);
+ assert.deepEqual(find([...a].reverse())[0].dayBasis,[...rows[0].dayBasis].reverse());
+ assert.ok(rows.slice(1).every(s=>s.dayBasis.every(x=>x.status==='without-day')));
+ assert.ok(find(a,'year-month').every(s=>s.dayBasis.length===0));
+ const partial=structuredClone(a);
+ const slot=partial.find(x=>x.dayStem==='Mu').questions.find(q=>q.id==='shared-commitments').spans[0];
+ for(const entry of slot.evidence)entry.origins=entry.origins.filter(x=>x.level!=='wolun'||x.slot!=='principal');
+ slot.evidence=slot.evidence.filter(x=>x.origins.length);
+ slot.unknown.push({level:'wolun',slot:'principal'});
+ const first=find(partial)[0];
+ assert.deepEqual(first.caseCounts,rows[0].caseCounts);
+ assert.deepEqual(first.dayBasis,[{dayStem:'Jeong',status:'without-day'},{dayStem:'Mu',status:'unverified'}]);
+});
