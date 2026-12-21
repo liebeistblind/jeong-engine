@@ -146,3 +146,36 @@ test('conditional evidence distinguishes who requires Ilun for the exact pair',(
  assert.deepEqual(check.finish(4).intervals[0].sharedPairs[0].dailyBasis,
   {calendarWithoutDay:1,aNeedsDay:1,bNeedsDay:1,bothNeedDay:0,unverified:1});
 });
+
+
+test('a chart pairing may keep shared evidence via either person’s Ilun on different exact pairs',()=>{
+ const x={...a,birthDate:'1994-08-11'},y={...a,birthDate:'1994-05-10'};
+ const read=(one,two)=>compareConditionalRelationshipTiming(one,two,args).timeline.intervals
+  .find(z=>z.startUtc==='2028-02-13T14:00:00.000Z');
+ const row=read(x,y);
+ assert.equal(row.endExclusiveUtc,'2028-02-14T14:00:00.000Z');
+ assert.deepEqual(row.sharedDailyAlternatives,{sharedCases:169,counts:{either:144,aOnly:25,bOnly:0,withoutDay:0,both:0}});
+ const month=row.sharedPairs.find(z=>z.aPosition==='month'&&z.bPosition==='month');
+ const day=row.sharedPairs.find(z=>z.aPosition==='day'&&z.bPosition==='day');
+ assert.equal(month.dailyBasis.aNeedsDay,169);
+ assert.equal(day.dailyBasis.bNeedsDay,144);
+ assert.deepEqual(read(y,x).sharedDailyAlternatives,{sharedCases:169,counts:{either:144,aOnly:0,bOnly:25,withoutDay:0,both:0}});
+});
+
+test('daily alternatives require both routes within the same pairing and withhold unchecked routes',()=>{
+ const other={...pair,aPosition:'month',bPosition:'month',left:'Sin',right:'Sa'};
+ const noDay={...pair,aPosition:'hour',bPosition:'hour'};
+ const levels=(p,a,b)=>({...p,checked:{a:{calendar:[a]},b:{calendar:[b]}}});
+ const aRoute=levels(pair,'ilun','seun'),bRoute=levels(other,'seun','ilun'),calendar=levels(noDay,'seun','wolun');
+ const add=(t,pairs,sources)=>assert.ok(t.add([{...evidence(pairs),sharedSources:sources}]));
+ const build=()=>conditionalRelationshipTimeline({spans:[span()]});
+ const separate=build();add(separate,[pair],[aRoute]);add(separate,[other],[bRoute]);
+ assert.equal(separate.finish(2).intervals[0].sharedDailyAlternatives,undefined);
+ const unknown=build();add(unknown,[pair,other],[aRoute,bRoute]);add(unknown,[other],[]);
+ assert.equal(unknown.finish(2).intervals[0].sharedDailyAlternatives,undefined);
+ const hasCalendar=build();
+ add(hasCalendar,[pair,other],[aRoute,bRoute]);
+ add(hasCalendar,[pair,other,noDay],[aRoute,bRoute,calendar]);
+ assert.deepEqual(hasCalendar.finish(2).intervals[0].sharedDailyAlternatives,
+  {sharedCases:2,counts:{either:1,aOnly:0,bOnly:0,withoutDay:1,both:0}});
+});

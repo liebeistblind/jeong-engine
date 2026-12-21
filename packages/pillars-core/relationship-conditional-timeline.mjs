@@ -3,6 +3,29 @@ const shared='both-same-pair';
 const validLevels=['seun','wolun','ilun'];
 const states=[shared,'both-different-pairs','a-only','b-only','neither'];
 
+const dailyMask=origins=>origins.reduce((mask,levels,i)=>mask|((levels.length===1&&levels[0]==='ilun'?1:0)<<i),0);
+
+// At least one shared route is enough. Test the alternatives inside the same
+// whole-chart pairing; evidence in two disjoint cases does not offer a choice.
+function dailyAlternativesForPairs(byPair,sharedCases){
+ const byCase=new Map();
+ for(const [,item] of byPair)for(const index of item.caseIndexes){
+  const origins=item.origins.get(index);
+  if(!origins)return null;
+  const options=byCase.get(index)??new Set();
+  options.add(dailyMask(origins));byCase.set(index,options);
+ }
+ if(byCase.size!==sharedCases)return null;
+ const counts={either:0,aOnly:0,bOnly:0,withoutDay:0,both:0};
+ for(const masks of byCase.values()){
+  const outcome=masks.has(0)?'withoutDay':masks.has(1)&&masks.has(2)?'either':
+   masks.has(1)?'aOnly':masks.has(2)?'bOnly':'both';
+  counts[outcome]++;
+ }
+ return counts.either?{sharedCases,counts}:null;
+}
+
+
 /** Partition the checked clock once; compare exact coordinates, axis and signs,
  * not just the category, or the overall durations from a chart pair. Counts
  * only describe feasible whole chart pairs. */
@@ -70,8 +93,8 @@ export function conditionalRelationshipTimeline(frame){
      for(const index of item.caseIndexes){
       const origins=item.origins.get(index);
       if(!origins){dailyBasis.unverified++;continue;}
-      const [a,b]=origins.map(levels=>levels.length===1&&levels[0]==='ilun');
-      dailyBasis[a?(b?'bothNeedDay':'aNeedsDay'):(b?'bNeedsDay':'calendarWithoutDay')]++;
+      const mask=dailyMask(origins);
+      dailyBasis[['calendarWithoutDay','aNeedsDay','bNeedsDay','bothNeedDay'][mask]]++;
      }
      // Each exact pair has its own cohort. Dropping Ilun for this pair
      // cannot say what other positions or sign pairs still provide.
@@ -83,6 +106,10 @@ export function conditionalRelationshipTimeline(frame){
     const sharedAgreement=every.length?'same-exact-pair-in-all':
      sharedInAny===cases?'shared-in-all-pair-varies':sharedInAny?'shared-in-some':'not-shared-in-checked-scope';
     const row={...span,states:statesSeen,sharedPairs:seen,sharedAgreement};
+    if(byPair.length>1){
+     const alternatives=dailyAlternativesForPairs(byPair,sharedInAny);
+     if(alternatives)row.sharedDailyAlternatives=alternatives;
+    }
     // Pair labels are not independent: the same feasible chart pairing may
     // support several exact pairs. Count that chart pairing only once here.
     if(byPair.length>1){

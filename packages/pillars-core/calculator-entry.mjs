@@ -9798,7 +9798,7 @@ function showConditionalPairTimeline(timeline,zone){
  const details=node('details',null,'tg-trace');details.dataset.conditionalPairTimeline='';
  details.append(t('summary',c=>c.title));
  const rows=node('ol');
- for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity,exactPairChanges} of timeline.intervals){
+ for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity,sharedDailyAlternatives,exactPairChanges} of timeline.intervals){
   const row=node('li');row.dataset.conditionalPairInterval=sharedAgreement;row.dataset.elapsedMs=String(elapsedMs);
   const times=node('p');times.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),t('span',c=>c.end));
   row.append(times,t('p',c=>c.agreements[sharedAgreement]));
@@ -9863,6 +9863,28 @@ function showConditionalPairTimeline(timeline,zone){
     changes.append(line);
    }
    row.append(changes);
+  }
+  if(sharedDailyAlternatives){
+   const words={
+    en:{intro:'With Seun and Wolun held fixed, one person’s Ilun can be enough to retain a shared pair of signs.',
+     either:'Either person’s Ilun is enough',aOnly:'Only A’s Ilun is enough on its own',bOnly:'Only B’s Ilun is enough on its own',
+     withoutDay:'No Ilun is needed',both:'Both people’s Ilun are needed'},
+    ko:{intro:'세운과 월운은 그대로 두고, 한 사람의 일운만 반영해도 공통 근거가 남는지 비교했습니다.',
+     either:'어느 쪽 일운을 반영해도 성립',aOnly:'한 사람만 반영한다면 A의 일운이 필요',bOnly:'한 사람만 반영한다면 B의 일운이 필요',
+     withoutDay:'두 사람의 일운을 빼도 성립',both:'두 사람의 일운이 모두 필요'},
+    ja:{intro:'年運と月運は固定し、一人の日運だけでも共通の根拠が残るかを比べました。',
+     either:'どちらの日運だけでも成立',aOnly:'一人の日運だけなら A の日運が必要',bOnly:'一人の日運だけなら B の日運が必要',
+     withoutDay:'二人の日運を除いても成立',both:'二人の日運が必要'},
+   };
+   const section=node('div');section.dataset.conditionalSharedDailyAlternatives='';
+   section.append(t('p',(_,l)=>words[l].intro));
+   const lines=node('ul');
+   for(const [kind,count] of Object.entries(sharedDailyAlternatives.counts)){
+    if(!count)continue;
+    const line=t('li',(c,l)=>words[l][kind]+(l==='ja'?'：':': ')+c.case(count,sharedDailyAlternatives.sharedCases));
+    line.dataset.conditionalSharedDailyKind=kind;line.dataset.caseCount=String(count);lines.append(line);
+   }
+   section.append(lines);row.append(section);
   }
   if(sharedPairs.length){
    if(sharedPairMultiplicity){

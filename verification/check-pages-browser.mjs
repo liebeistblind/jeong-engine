@@ -3149,6 +3149,57 @@ try{
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-08-11');await p.locator('#birth-time').fill('');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-05-10');await b.locator('[name=time]').fill('');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   await first.locator('[name=observationDayRule]').selectOption('late-rat');
+   await first.locator('[name=date]').fill('2028-02-13');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2028-02-15');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const conditional=later.locator('[data-conditional-relationship-timing]');
+   await conditional.locator(':scope > button').click();
+   const timeline=conditional.locator('[data-conditional-pair-timeline]');
+   await timeline.locator(':scope > summary').click();
+   const alternatives=timeline.locator('[data-conditional-shared-daily-alternatives]');
+   assert.equal(await alternatives.count(),1);
+   const summaries=alternatives.locator('[data-conditional-shared-daily-kind]');
+   assert.deepEqual(await summaries.evaluateAll(els=>els.map(el=>[el.dataset.conditionalSharedDailyKind,el.dataset.caseCount])),
+    [['either','144'],['aOnly','25']]);
+   const interval=alternatives.locator('xpath=..');
+   assert.deepEqual(await interval.locator(':scope > p time').evaluateAll(els=>els.map(el=>el.dateTime)),
+    ['2028-02-13T14:00:00.000Z','2028-02-14T14:00:00.000Z']);
+   const pair=interval.locator('[data-conditional-exact-pair="branch:month:month"]');
+   await pair.locator('details > summary').click();
+   assert.equal(await pair.locator('[data-conditional-day-basis-kind=aNeedsDay]').getAttribute('data-case-count'),'169');
+   const either=alternatives.locator('[data-conditional-shared-daily-kind=either]');
+   const labels={en:/Either person’s Ilun is enough: 144 of 169/u,ko:/어느 쪽 일운을 반영해도 성립: 명식 조합 169가지 중 144가지/u,ja:/どちらの日運だけでも成立：169 組中 144 組/u};
+   assert.match(await either.innerText(),labels[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await either.getAttribute('lang'),next);
+   assert.match(await either.innerText(),labels[next]);
+   assert.ok(await pair.locator('details').evaluate(e=>e.open));
+   assert.ok(await alternatives.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship keeps either person’s Ilun alternatives within the same chart pair in six locale and width contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();p.setDefaultTimeout(16000);
    await p.goto(base+'/relationship.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1997-01-15');await p.locator('#birth-time').fill('');

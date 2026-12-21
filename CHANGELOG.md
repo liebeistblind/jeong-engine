@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.439.0
+
+- Relationship compares whether either person’s daily period is enough to retain at least one shared pair of signs within the same possible chart pairing. Exact-pair requirements remain separate.
+
 ## 0.438.0
 
 - Returning to the original Manseoryeok lookup keeps keyboard focus at the restored time summary instead of restarting navigation at the top of the page.
