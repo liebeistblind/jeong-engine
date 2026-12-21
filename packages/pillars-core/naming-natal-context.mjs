@@ -369,6 +369,32 @@ export function namingWholePartClockEvidence(view,alternateRows=null){
   }));
 }
 
+/** A given name and family name can each have visible sound-and-meaning
+ * evidence in different charts. A whole-name statement must use one chart.
+ * This is only a split-evidence note for the primary declared pronunciation. */
+export function namingAcrossNamePartsClockEvidence(view){
+ const charts=checkedWholePartCharts(view);
+ if(!charts)return null;
+ const sounds=new Set(view.sounds.map(row=>row.part)),parts=namingPartSoundMeaning(view);
+ if(sounds.size<2||parts.length!==sounds.size||new Set(parts.map(row=>row.part)).size!==sounds.size||
+    parts.some(row=>!sounds.has(row.part)))return null;
+ const paths=parts.map(({part,phase,channels})=>({part,path:wholePartRoster(channels[0],phase,1)}));
+ if(paths.some(row=>!row.path))return null;
+ const union=phases.filter(phase=>paths.some(({path})=>path.roster.includes(phase)));
+ const partCounts=paths.map(({part})=>({part,visible:0}));
+ let visible=0,withHidden=0,missing=0;
+ for(const {states} of charts.values()){
+  for(const [i,{path}] of paths.entries())
+   if(namingWholePartPresence(path.roster,states)==='visible')partCounts[i].visible++;
+  const whole=namingWholePartPresence(union,states);
+  if(whole==='visible')visible++;
+  else if(whole==='hidden-included')withHidden++;
+  else missing++;
+ }
+ if(visible||partCounts.some(row=>row.visible===0))return null;
+ return {totalCases:charts.size,partCounts,visible,withHidden,missing};
+}
+
 /** Compare both pronunciations and the same declared meaning on one actual
  * candidate at a time. Equal aggregate counts may hide different charts. */
 export function namingWholePartPronunciationPairs(view,alternateRows){

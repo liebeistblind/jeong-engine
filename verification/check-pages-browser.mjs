@@ -3640,6 +3640,56 @@ try{
  }
  console.log('Naming compares single-phase pronunciations with the same meaning in all six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(10000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),step=p.locator('#naming-birth-step'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   const useBoundary=async value=>{
+    if(!await birth.locator('.chart-settings-open').isVisible())await step.locator(':scope > summary').click();
+    await birth.locator('.chart-settings-open').click();
+    await p.locator('#naming-settings [name=dayRule]').selectOption(value);
+    await p.locator('#naming-settings .chart-settings-apply').click();
+    if(await step.evaluate(el=>el.open))await birth.locator('button[type=submit]').click();
+   };
+   await useBoundary('midnight');
+   await birth.locator('button[type=submit]').waitFor({state:'hidden'});
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [key,value] of Object.entries({'given-name':'Cai','given-sounds':'k','given-meaning':'warmth',
+    'family-name':'Moss','family-sounds':'m','family-meaning':'clarity'}))
+    await form.locator('[name='+key+']').fill(value);
+   await form.locator('[name=given-phase]').selectOption('Fire');
+   await form.locator('[name=family-phase]').selectOption('Metal');
+   await form.locator('button[type=submit]').click();
+   const parent=p.locator('#naming-result [data-naming-part-sound-meaning]');
+   await parent.waitFor({state:'attached'});
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const note=parent.locator('[data-naming-across-parts-clock]');
+   assert.equal(await note.count(),1);
+   assert.deepEqual(await note.evaluate(e=>[e.dataset.caseTotal,e.dataset.caseWithHidden,e.dataset.caseMissing]),['12','12','0']);
+   const copy={en:/No single chart shows all the phases.*12 of 12/u,ko:/한 명식에 모두 드러나는 경우는 없습니다.*12가지 후보 중 12가지/u,ja:/一つの命式ですべて表に現れる候補はありません。.*12件中12件/u};
+   assert.match(await note.innerText(),copy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.ok(await note.isVisible());
+   assert.equal(await note.getAttribute('lang'),next);
+   assert.match(await note.innerText(),copy[next]);
+   assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await useBoundary('late-rat');
+   await form.locator('button[type=submit]').click();
+   await parent.waitFor({state:'attached'});
+   assert.equal(await note.count(),0,'Changing only the day boundary allows one jointly visible candidate');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+  }finally{await c.close();}
+ }
+ console.log('Naming distinguishes separately visible parts from the whole name in six locale and width contexts.');
+
+
 
 
 

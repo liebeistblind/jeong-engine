@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.437.0
+
+- Naming distinguishes parts whose declared sounds and meanings appear in different possible birth charts from evidence for the whole name on one chart. It reports when hidden stems are needed, without estimating a birth time.
+
 ## 0.436.0
 
 - Date Selection clears previous earlier/later choices for the start, finish and ready clocks when the candidate zone changes through the birth chart before the first review. A manually selected zone and the entered dates and times stay intact.

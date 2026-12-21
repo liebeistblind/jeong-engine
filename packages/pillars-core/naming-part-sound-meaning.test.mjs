@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {namingNatalContext,namingComparisonToNatal,namingPartSoundMeaning} from './naming-natal-context.mjs';
+import {namingNatalContext,namingComparisonToNatal,namingPartSoundMeaning,namingAcrossNamePartsClockEvidence} from './naming-natal-context.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
 const natal=namingNatalContext({birthDate:'1994-02-17',birthTime:'10:10',zone:'Asia/Seoul'});
 const view=parts=>namingComparisonToNatal(natal,reviewNamingParts(parts));
@@ -37,4 +37,41 @@ test('missing meaning or unsupported sounds never turn into a disagreement',()=>
  assert.equal(records.length,1);
  assert.equal(records[0].part,1);
  assert.equal(records[0].channels[0].status,'no-classified-sounds');
+});
+const completeName=[
+ {kind:'given',onsets:['k'],meaning:{label:'warmth',phase:'Fire'}},
+ {kind:'family',onsets:['m'],meaning:{label:'clarity',phase:'Metal'}},
+];
+function uncertainName(parts=completeName,dayRule='midnight',birthDate='1990-01-18'){
+ return namingComparisonToNatal(namingNatalContext({birthDate,birthTime:'',zone:'Asia/Seoul',dayRule}),reviewNamingParts(parts));
+}
+
+test('each part can be wholly visible in a different chart while all phases require hidden stems',()=>{
+ const view=uncertainName();
+ const split=namingAcrossNamePartsClockEvidence(view);
+ assert.deepEqual(split,{totalCases:12,partCounts:[{part:0,visible:2},{part:1,visible:2}],visible:0,withHidden:12,missing:0});
+ const reverse=namingAcrossNamePartsClockEvidence(uncertainName([...completeName].reverse()));
+ assert.deepEqual(reverse,split);
+ const duplicate={...view,phaseClockCoverage:{...view.phaseClockCoverage,placements:[...view.phaseClockCoverage.placements,view.phaseClockCoverage.placements[0]]}};
+ assert.deepEqual(namingAcrossNamePartsClockEvidence(duplicate),split);
+});
+
+test('a shared phase can serve two parts, but the whole name still lacks a phase in some charts',()=>{
+ const input=uncertainName([
+  {kind:'given',onsets:['k'],meaning:{label:'clarity',phase:'Metal'}},
+  {kind:'family',onsets:['k'],meaning:{label:'a shore',phase:'Water'}},
+ ],'midnight','1994-02-09');
+ assert.deepEqual(namingAcrossNamePartsClockEvidence(input),
+  {totalCases:12,partCounts:[{part:0,visible:4},{part:1,visible:4}],visible:0,withHidden:6,missing:6});
+});
+
+test('one jointly visible chart or an incomplete declared name rules out the split note',()=>{
+ const early=uncertainName(completeName,'late-rat');
+ assert.equal(early.phaseClockCoverage.placements.filter(({states})=>['Wood','Fire','Earth','Metal'].every(x=>states[x]==='visible')).length,1);
+ assert.equal(namingAcrossNamePartsClockEvidence(early),null);
+ assert.equal(namingAcrossNamePartsClockEvidence(uncertainName([completeName[0]])),null);
+ for(const amend of [{onsets:['m',null]},{onsets:['m','r']},{onsets:['']},{meaning:null}])
+  assert.equal(namingAcrossNamePartsClockEvidence(uncertainName([completeName[0],{...completeName[1],...amend}])),null);
+ assert.deepEqual(namingAcrossNamePartsClockEvidence(uncertainName([{...completeName[0],onsets:['','k']},completeName[1]])),
+  namingAcrossNamePartsClockEvidence(uncertainName()));
 });

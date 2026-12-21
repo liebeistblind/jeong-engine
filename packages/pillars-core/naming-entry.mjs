@@ -8,7 +8,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -1165,6 +1165,31 @@ function showPartSoundMeaning(view,parts,alternateRows){
  if(!rows.length)return null;
  const panel=details('Where do sound and meaning agree?');panel.dataset.namingPartSoundMeaning='';
  panel.append(el('p','This compares the sounds and your chosen meaning within each name part. It does not decide which pronunciation or name fits better.','marker-lens'));
+ const split=namingAcrossNamePartsClockEvidence(view);
+ if(split){
+  const note=localizedNamingNote('p',l=>{
+   const {withHidden,missing,totalCases}=split;
+   const hasOther=Array.isArray(alternateRows);
+   if(l==='ko')return (hasOther?'첫 번째 발음 기준으로, ':'')+
+    '이름의 각 부분은 소리와 뜻의 오행이 천간·지지에 함께 드러나는 명식이 있습니다. 하지만 이름 전체의 오행이 한 명식에 모두 드러나는 경우는 없습니다. '+
+    (withHidden?'지장간까지 보면 '+totalCases+'가지 후보 중 '+withHidden+'가지에서 모두 확인됩니다.':'지장간까지 봐도 모든 오행이 확인되는 후보는 없습니다.')+
+    (withHidden&&missing?' 나머지 '+missing+'가지에서는 일부 오행이 확인되지 않습니다.':'');
+   if(l==='ja')return (hasOther?'最初の発音では、':'')+
+    '名前の各部分には、音と意味の五行がともに天干・地支に現れる候補があります。ただし、名前全体の五行が一つの命式ですべて表に現れる候補はありません。'+
+    (withHidden?'蔵干も含めると、'+totalCases+'件中'+withHidden+'件ですべて確認できます。':'蔵干を含めても、すべての五行がそろう候補はありません。')+
+    (withHidden&&missing?'残りの'+missing+'件では一部の五行が確認できません。':'');
+   return (hasOther?'For the first pronunciation, each':'Each')+
+    ' name part has a chart where its sound and meaning phases are visible together. No single chart shows all the phases for the whole name in its visible signs. '+
+    (withHidden?'Counting hidden stems, all those phases appear in '+withHidden+' of '+totalCases+' possible charts.':'Even with hidden stems, no checked chart contains all those phases.')+
+    (withHidden&&missing?' At least one phase is missing in the other '+missing+(missing===1?' chart.':' charts.'):'');
+  },'marker-lens');
+  note.dataset.namingAcrossPartsClock='split-visible';
+  note.dataset.caseTotal=String(split.totalCases);
+  note.dataset.caseWithHidden=String(split.withHidden);
+  note.dataset.caseMissing=String(split.missing);
+  panel.append(note);
+ }
+
  const statuses={
   'same-checked-phase':['The checked sounds share the chosen meaning phase.','확인된 소리의 오행과 입력한 뜻의 오행이 같습니다.','確認した音の五行は、選んだ意味の五行と同じです。'],
   'meaning-and-other-sound-phases':['One checked sound phase matches the meaning, and another differs.','확인된 소리 중 뜻과 같은 오행도 있고 다른 오행도 있습니다.','確認した音には、意味と同じ五行も異なる五行もあります。'],
