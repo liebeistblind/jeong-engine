@@ -1272,7 +1272,10 @@ function showPartSoundMeaning(view,parts,alternateRows){
  if(matches.length){
   const contrast=details('Can these sound and meaning phases appear together?');
   contrast.dataset.namingPartClockContrast='';
-  contrast.append(el('p','Each row shows one example chart for that pattern. It does not estimate a birth time, count possible charts or indicate likelihood.','marker-lens'));
+  contrast.append(localizedNamingNote('p',l=>nameWords(l,
+   'Each row counts distinct possible charts with that pattern and gives one example. These are not counts of minutes, estimates of birth time, or probabilities.',
+   '각 줄에는 같은 조합이 나타나는 명식 후보 수와 그중 한 예를 표시합니다. 출생 시각이나 확률을 추정한 수치가 아닙니다.',
+   '各行には、その組み合わせが見られる命式の候補数と、その一例を示します。出生時刻や確率を推定した数値ではありません。'),'marker-lens'));
   const labels={visible:'visible','hidden-only':'hidden stems only','not-found':'not found'};
   for(const comparison of matches){
    const row=el('section');
@@ -1283,12 +1286,18 @@ function showPartSoundMeaning(view,parts,alternateRows){
     const channel=comparison.kind==='primary'?nameWords(lang,'Sound','소리','音'):nameReadType(1,lang);
     return parts[comparison.part].label+': '+channel+' '+sound+' / '+nameWords(lang,'meaning','뜻','意味')+' '+meaning;
    }));
+   const total=localizedNamingNote('p',l=>nameWords(l,
+    'Distinct possible charts checked: '+comparison.totalCases+'.',
+    '비교한 명식 후보: '+comparison.totalCases+'가지.',
+    '比較した命式の候補：'+comparison.totalCases+'件。'),'marker-lens');
+   total.dataset.namingPartClockTotal=String(comparison.totalCases);
+   row.append(total);
    if(comparison.eachVisible&&!comparison.visibleTogether){
     const note=el('p','Each phase can appear in visible signs, but not together in any checked chart.','marker-lens');
     note.dataset.namingPartVisibility='separate-only';row.append(note);
    }
    const list=el('ul');
-   for(const {sound,meaning,example,soundLocations,meaningLocations} of comparison.records){
+   for(const {sound,meaning,example,cases,soundLocations,meaningLocations} of comparison.records){
     const item=el('li');
     item.append(localizedNamingNote('span',locale=>{
      const copy=namingJointWitnessCopy[locale];
@@ -1298,6 +1307,8 @@ function showPartSoundMeaning(view,parts,alternateRows){
       'Sound phase: '+labels[sound]+'; meaning phase: '+labels[meaning]+'.';
     }));
     item.dataset.namingPartClockPair=sound+':'+meaning;
+    const count=localizedNamingNote('span',l=>nameWords(l,' · '+cases+(cases===1?' chart':' charts'),' · '+cases+'가지','・'+cases+'件'));
+    count.dataset.namingPartClockCount=String(cases);item.append(count);
     const witness=el('p','Example chart: ','marker-lens');
     witness.dataset.namingPartClockWitness='';
     for(const [i,position] of ['year','month','day','hour'].entries()){

@@ -304,19 +304,22 @@ export function namingPartSoundMeaning(view,alternateRows=null){
  * Only compare one part and one pronunciation at a time. */
 export function namingPartClockContrast(view,alternateRows=null){
  const coverage=view.phaseClockCoverage;
- if(coverage?.status!=='checked'||!coverage.vectors?.length)return [];
+ const charts=checkedWholePartCharts(view);
+ if(!charts)return [];
  return namingPartSoundMeaning(view,alternateRows).flatMap(({part,phase:meaning,channels})=>
   channels.flatMap(({kind,checked})=>checked.flatMap(({phase:sound,syllables})=>{
    if(sound===meaning||![sound,meaning].some(phase=>coverage.byPhase[phase]?.length>1))return [];
    const pairs=new Map();
-   for(const {states,example,locations} of coverage.vectors){
+   // Group distinct whole-chart placements, not deduplicated status vectors.
+   for(const {states,example,locations} of charts.values()){
     const a=states[sound],b=states[meaning];
     const key=JSON.stringify([a,b]);
-    if(!pairs.has(key))pairs.set(key,{sound:a,meaning:b,example,
-     soundLocations:locations?.[sound]??[],meaningLocations:locations?.[meaning]??[]});
+    const row=pairs.get(key)??{sound:a,meaning:b,example,cases:0,
+     soundLocations:locations?.[sound]??[],meaningLocations:locations?.[meaning]??[]};
+    row.cases++;pairs.set(key,row);
    }
    const records=[...pairs.values()];
-   return [{part,kind,sound,meaning,syllables,records,
+   return [{part,kind,sound,meaning,syllables,records,totalCases:charts.size,
     eachVisible:records.some(x=>x.sound==='visible')&&records.some(x=>x.meaning==='visible'),
     visibleTogether:records.some(x=>x.sound==='visible'&&x.meaning==='visible')}];
   })));

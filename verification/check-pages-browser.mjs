@@ -4830,6 +4830,58 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Naming distinguishes separately visible parts from the whole name in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),step=p.locator('#naming-birth-step'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1990-01-04');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   const useBoundary=async value=>{
+    if(!await birth.locator('.chart-settings-open').isVisible())await step.locator(':scope > summary').click();
+    await birth.locator('.chart-settings-open').click();
+    await p.locator('#naming-settings [name=dayRule]').selectOption(value);
+    await p.locator('#naming-settings .chart-settings-apply').click();
+    if(await step.evaluate(el=>el.open))await birth.locator('button[type=submit]').click();
+   };
+   await useBoundary('midnight');
+   await birth.locator('button[type=submit]').waitFor({state:'hidden'});
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [key,value] of Object.entries({'given-name':'Kaya','given-sounds':'k','given-meaning':'silver'}))
+    await form.locator('[name='+key+']').fill(value);
+   await form.locator('[name=given-phase]').selectOption('Metal');
+   const panel=p.locator('#naming-result [data-naming-part-clock-contrast]');
+   const part=panel.locator('[data-naming-part-clock-track=primary][data-naming-part-clock-part="0"]');
+   async function read(){
+    await form.locator('button[type=submit]').click();
+    await part.waitFor({state:'attached'});
+    await panel.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   }
+   const total=part.locator('[data-naming-part-clock-total]');
+   const primary=part.locator('[data-naming-part-clock-pair="visible:hidden-only"] [data-naming-part-clock-count]');
+   const counts=()=>part.locator('[data-naming-part-clock-pair]').evaluateAll(rows=>Object.fromEntries(rows.map(e=>[e.dataset.namingPartClockPair,e.querySelector('[data-naming-part-clock-count]')?.dataset.namingPartClockCount])));
+   await read();
+   assert.equal(await total.getAttribute('data-naming-part-clock-total'),'12');
+   const expected={'visible:hidden-only':'6','hidden-only:hidden-only':'1','not-found:hidden-only':'1','not-found:visible':'3','hidden-only:visible':'1'};
+   assert.deepEqual(await counts(),expected);
+   const native={en:/6 charts/u,ko:/6가지/u,ja:/6件/u};
+   assert.match(await primary.innerText(),native[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await primary.innerText(),native[next]);
+   assert.ok(await primary.evaluate(e=>e.parentElement.scrollWidth<=e.parentElement.clientWidth+1));
+   await useBoundary('late-rat');await read();
+   assert.deepEqual(await counts(),{...expected,'not-found:visible':'4'});
+   assert.equal(await total.getAttribute('data-naming-part-clock-total'),'13');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+  }finally{await ctx.close();}
+ }
+ console.log("Naming counts distinct charts per sound and meaning pattern and tracks the day boundary in six locale and width contexts.");
+
+
 
 
 

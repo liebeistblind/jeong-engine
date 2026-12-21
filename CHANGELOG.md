@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.468.0
+
+- Naming shows how many distinct feasible natal charts produce each sound–meaning evidence pattern, preserving one inspectable example and treating counts as neither duration nor likelihood.
+
 ## 0.467.0
 
 - Timing questions show when the same exact factor appears in different checked periods at two entered observations, without inferring what held in between.
