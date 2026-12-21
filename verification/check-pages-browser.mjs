@@ -5117,6 +5117,55 @@ console.log('Shared Timing example passed two locale paths and two widths withou
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   await form.locator('[name=given-name]').fill('Tate');
+   await form.locator('[name=given-sounds]').fill('t');
+   for(const [meaning,phase] of [['grove','Wood'],['silver','Metal']]){
+    await form.locator('[name=given-meaning]').fill(meaning);
+    await form.locator('[name=given-phase]').selectOption(phase);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const held=p.locator('#naming-held-comparisons');
+   assert.equal(await held.locator('[data-naming-held-name]').count(),2);
+   const detail=held.locator('[data-naming-held-contrast]');
+   if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();
+   const section=detail.locator('[data-naming-kept-meaning-clock]');
+   assert.equal(await section.count(),1);
+   assert.equal(await section.locator('[data-naming-kept-meaning-options="1,2"] > h5').innerText(),'Tate');
+   const counts=()=>section.locator('[data-naming-kept-meaning-state]').evaluateAll(es=>
+    Object.fromEntries(es.map(el=>[el.dataset.namingKeptMeaningState,el.dataset.caseCount])));
+   const expected={'hidden-included/hidden-included':'8','visible/hidden-included':'2','hidden-included/visible':'2'};
+   assert.deepEqual(await counts(),expected);
+   const titles={en:/Same pronunciation, different chosen meanings/u,ko:/발음은 같고 선택한 뜻이 다른 경우/u,ja:/発音が同じで選んだ意味が異なる場合/u};
+   assert.match(await section.locator('h4').innerText(),titles[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await section.locator('h4').innerText(),titles[next]);
+   assert.deepEqual(await counts(),expected);
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await held.locator('[data-naming-held-name]').last().locator('button').last().click();
+   assert.equal(await section.count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Naming compares changed chosen meanings with the same pronunciation and whole charts in six locale and width contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
    await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
    const p=await ctx.newPage();p.setDefaultTimeout(10000);await p.goto(base+'/naming.html');await settled(p,lang);
    const form=p.locator('#naming-form'),result=p.locator('#naming-result'),birth=p.locator('#naming-birth-form');

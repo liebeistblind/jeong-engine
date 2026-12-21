@@ -488,6 +488,53 @@ export function namingPronunciationClockContrast(view,alternateRows){
    {primary,alternate,totalCases:charts.size,records:result,...(neutralOnsets.primary||neutralOnsets.alternate?{neutralOnsets}:{})}:null;
 }
 
+/** Compare two saved meanings on the same complete charts, holding the
+ * written name and declared pronunciations fixed. Evaluate the changed part
+ * only: another part or an alternate pronunciation cannot supply a phase. */
+export function keptNamingMeaningClockComparison(entries){
+ const soundKey=rows=>JSON.stringify((rows??[]).map(({part,syllable,phase,sourceStatus,declaredOnset})=>
+  [part,syllable,phase,sourceStatus,declaredOnset]));
+ const meaningKey=({phase,sourceStatus,declaredMeaning})=>JSON.stringify([phase,sourceStatus,declaredMeaning]);
+ const profiles=entries.map(entry=>{
+  const view=entry.view,parts=entry.parts;
+  if(!Array.isArray(parts)||!parts.length||view?.meanings?.length!==parts.length||!view.sounds?.length)return null;
+  if(parts.some(row=>typeof row.label!=='string'||!row.label)||
+    view.meanings.some((row,i)=>row.part!==i))return null;
+  const charts=checkedWholePartCharts(view);
+  if(!charts)return null;
+  const keys=[JSON.stringify(parts.map(({kind,label})=>[kind,label])),soundKey(view.sounds),soundKey(entry.otherRows)];
+  const byPart=new Map(namingPartSoundMeaning(view).map(row=>[row.part,row]));
+  return {key:JSON.stringify(keys),charts,byPart,meanings:view.meanings};
+ });
+ const out=[];
+ for(const [i,a] of profiles.entries()){
+  if(!a)continue;
+  for(let j=i+1;j<profiles.length;j++){
+   const b=profiles[j];
+   if(!b||a.key!==b.key||a.meanings.length!==b.meanings.length||a.charts.size!==b.charts.size||
+      [...a.charts].some(([key,row])=>b.charts.get(key)?.signature!==row.signature))continue;
+   const edits=a.meanings.filter((row,index)=>meaningKey(row)!==meaningKey(b.meanings[index]));
+   if(edits.length!==1)continue;
+   const part=edits[0].part,items=[a.byPart.get(part),b.byPart.get(part)];
+   if(items.some(row=>!row)||items[0].phase===items[1].phase)continue;
+   const paired=items.map(row=>wholePartRoster(row.channels[0],row.phase,1));
+   if(paired.some(path=>!path)||paired[0].roster.join()===paired[1].roster.join())continue;
+   const groups=new Map();
+   for(const {states} of a.charts.values()){
+    const evidence=paired.map(({roster})=>namingWholePartPresence(roster,states));
+    const key=evidence.join('/');
+    const row=groups.get(key)??{evidence,cases:0};
+    row.cases++;groups.set(key,row);
+   }
+   const candidates=[...groups.values()];
+   if(candidates.every(row=>row.evidence[0]===row.evidence[1]))continue;
+   out.push({options:[i,j],part,sounds:paired[0].sounds,
+    meanings:items.map(({phase,meaning})=>({phase,label:meaning})),totalCases:a.charts.size,candidates});
+  }
+ }
+ return out;
+}
+
 /** Compare saved first pronunciations on the same whole-chart candidates.
  * No alternate pronunciation, spelling, meaning or unknown sound may complete
  * a phonetic roster. The two names do not have to be the same length. */

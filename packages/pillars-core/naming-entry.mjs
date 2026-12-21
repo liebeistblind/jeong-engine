@@ -8,7 +8,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingMeaningClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -1632,6 +1632,44 @@ function showHeldPhaseContrast(){
       title+'：'+a+'の'+l+'、'+b+'の'+r+'で確認しました。'+tail);
     });
     row.dataset.namingSoundPlacementStatus=status;row.dataset.namingSoundPlacementPhase=phase;rows.append(row);
+   }
+   group.append(rows);section.append(group);
+  }
+  detail.append(section);
+ }
+ const meaningComparisons=keptNamingMeaningClockComparison(heldNames);
+ if(meaningComparisons.length){
+  const section=el('section');section.dataset.namingKeptMeaningClock='';
+  const words={
+   en:{title:'Same pronunciation, different chosen meanings',
+    scope:'Within this name part, each row compares the declared sound and one chosen meaning on the same possible chart. This does not establish a name’s etymology.',
+    visible:'all visible','hidden-included':'all found with hidden stems','missing':'not all found',
+    count:(n,total)=>n+' of '+total+' possible charts'},
+   ko:{title:'발음은 같고 선택한 뜻이 다른 경우',
+    scope:'같은 명식 후보에서 해당 이름 부분의 소리와 각각 선택한 뜻을 함께 확인합니다. 이름의 실제 어원을 판단하는 비교는 아닙니다.',
+    visible:'천간·지지에서 모두 확인','hidden-included':'지장간을 포함하면 모두 확인','missing':'일부 오행은 확인되지 않음',
+    count:(n,total)=>'명식 후보 '+total+'개 중 '+n+'개'},
+   ja:{title:'発音が同じで選んだ意味が異なる場合',
+    scope:'同じ命式候補を使い、この部分の音と選んだ意味をそれぞれ合わせて確認します。名前の実際の語源を判定するものではありません。',
+    visible:'すべて天干・地支に現れる','hidden-included':'蔵干を含めるとすべて確認','missing':'確認できない五行がある',
+    count:(n,total)=>'命式候補'+total+'件中'+n+'件'},
+  };
+  section.append(localizedNamingNote('h4',l=>words[l].title),localizedNamingNote('p',l=>words[l].scope,'marker-lens'));
+  for(const result of meaningComparisons){
+   const group=el('section');group.dataset.namingKeptMeaningOptions=result.options.map(i=>i+1).join(',');
+   const subject=heldNames[result.options[0]].parts[result.part].label;
+   const heading=el('h5',subject);heading.translate=false;group.append(heading);
+   const pairLabel=(index,l)=>{
+    const {label,phase}=result.meanings[index];
+    return label+' ('+namingPhaseLabel(phase,l)+')';
+   };
+   group.append(localizedNamingNote('p',l=>nameWords(l,'Sound: ','발음의 오행: ','発音の五行：')+
+    localPhaseList(result.sounds,l)+' · '+result.meanings.map((_,i)=>pairLabel(i,l)).join(l==='ja'?'／':' / ')));
+   const rows=el('ul');
+   for(const {evidence,cases} of result.candidates){
+    const line=localizedNamingNote('li',l=>words[l].count(cases,result.totalCases)+' · '+
+     evidence.map((status,i)=>pairLabel(i,l)+(l==='ja'?'：':': ')+words[l][status]).join(l==='ja'?'／':'; '));
+    line.dataset.namingKeptMeaningState=evidence.join('/');line.dataset.caseCount=String(cases);rows.append(line);
    }
    group.append(rows);section.append(group);
   }

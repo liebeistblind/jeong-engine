@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {namingNatalContext,namingComparisonToNatal,namingPartSoundMeaning,namingAcrossNamePartsClockEvidence} from './naming-natal-context.mjs';
+import {namingNatalContext,namingComparisonToNatal,namingPartSoundMeaning,namingAcrossNamePartsClockEvidence,keptNamingMeaningClockComparison} from './naming-natal-context.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
 const natal=namingNatalContext({birthDate:'1994-02-17',birthTime:'10:10',zone:'Asia/Seoul'});
 const view=parts=>namingComparisonToNatal(natal,reviewNamingParts(parts));
@@ -74,4 +74,22 @@ test('one jointly visible chart or an incomplete declared name rules out the spl
   assert.equal(namingAcrossNamePartsClockEvidence(uncertainName([completeName[0],{...completeName[1],...amend}])),null);
  assert.deepEqual(namingAcrossNamePartsClockEvidence(uncertainName([{...completeName[0],onsets:['','k']},completeName[1]])),
   namingAcrossNamePartsClockEvidence(uncertainName()));
+});
+
+
+test('the same declared pronunciation can support two chosen meanings in different whole charts',()=>{
+ const first={kind:'given',label:'Tate',onsets:['t'],meaning:{phase:'Wood',label:'grove'}};
+ const second={...first,meaning:{phase:'Metal',label:'silver'}};
+ const make=(part,rule='midnight')=>({parts:[part],view:uncertainName([part],rule)});
+ const a=make(first),b=make(second);
+ const [sense]=keptNamingMeaningClockComparison([a,b]);
+ const counts=item=>Object.fromEntries(item.candidates.map(row=>[row.evidence.join('/'),row.cases]));
+ assert.deepEqual(sense.meanings,[{phase:'Wood',label:'grove'},{phase:'Metal',label:'silver'}]);
+ assert.deepEqual(sense.sounds,['Fire']);assert.equal(sense.totalCases,12);
+ assert.deepEqual(counts(sense),{'hidden-included/hidden-included':8,'visible/hidden-included':2,'hidden-included/visible':2});
+ assert.deepEqual(counts(keptNamingMeaningClockComparison([b,a])[0]),counts(sense));
+ for(const alternate of [make({...second,onsets:['d']}),make({...second,label:'Tait'}),make({...second,meaning:null}),
+  make(second,'late-rat'),make({...second,meaning:{phase:'Wood',label:'woods'}})])
+ assert.deepEqual(keptNamingMeaningClockComparison([a,alternate]),[]);
+ assert.deepEqual(keptNamingMeaningClockComparison([make({...first,onsets:['r']}),make({...second,onsets:['r']})]),[]);
 });

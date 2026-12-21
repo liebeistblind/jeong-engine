@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.442.0
+
+- Kept Naming comparisons can show how two explicitly chosen meanings change evidence on the same possible birth charts when the written name and declared pronunciations are unchanged.
+
 ## 0.441.0
 
 - Date Selection shows where a rule matched in two equally long bookings when the same possible natal branch has equal match time but different elapsed offsets.
