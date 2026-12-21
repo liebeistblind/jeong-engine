@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.473.0
+
+- Date Selection adds a worked Seoul example with identical evidence durations at opposite booking offsets.
+- Ignore only generated Python verification bytecode to avoid cache-only sync skips.
+
 ## 0.472.0
 
 - Naming distinguishes separate part-level visibility from whole-name visibility across complete pronunciations on the same set of possible charts.

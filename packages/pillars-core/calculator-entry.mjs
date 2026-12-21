@@ -13342,7 +13342,9 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
     item.dataset.offsets=offsets[side].map(({startOffsetMs,endOffsetMs})=>startOffsetMs+':'+endOffsetMs).join(',');
     list.append(item);
    }
-   box.append(list);panel.append(box);
+   const guide=t('a',(_,l)=>({en:'See the Seoul booking example',ko:'서울의 두 일정 예시 보기',ja:'ソウルの二つの予定の例を見る'})[l],'theory-link');
+   guide.href='date-review-guide.html#same-overlap-different-offsets';
+   box.append(list,guide);panel.append(box);
   }
   const share=view.coexistenceWindowShare?.[axis];
   if(share){
@@ -14908,6 +14910,7 @@ if(toolView==='date-selection'){
   const partialWindowExample=example.lesson==='one-unresolved-booking-window';
   const exactShareExample=example.lesson==='exact-time-and-window-share';
   const dualEvidenceShareExample=example.lesson==='same-overlap-different-share';
+  const dualEvidenceOffsetsExample=example.lesson==='same-overlap-different-offsets';
   const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample||exactShareExample||dualEvidenceShareExample);
   if(pairedShareExample){
    plan.windowEnd.value=example.windowEnd;plan.endDayOffset.value=String(example.endDayOffset);
@@ -14940,7 +14943,11 @@ if(toolView==='date-selection'){
    ko:'예시 명식을 불러왔습니다. 후보일은 선택한 시간대의 오늘부터 시작합니다. ',
    ja:'例の命式を読み込みました。候補日は指定したタイムゾーンの今日からです。 ',
   })[l]));
-  if(dualEvidenceShareExample)cue.append(dateResultText('span',
+  if(dualEvidenceOffsetsExample)cue.append(dateResultText('span',
+   'The fictional chart and both Seoul bookings are loaded. Apply the chart, review candidate dates, and compare when both kinds of evidence appear after each booking starts. ',
+   '가상 명식과 서울의 두 일정을 불러왔습니다. 명식을 적용하고 후보일을 조회한 뒤, 두 관계가 각 일정의 시작 후 어느 구간에서 겹치는지 비교해 보세요. ',
+   '架空の命式とソウルの二つの予定を読み込みました。命式を適用し、候補日を確認して、各予定の開始から数えて二つの関係が重なる時間帯を比べてください。 '));
+  else if(dualEvidenceShareExample)cue.append(dateResultText('span',
    'The fictional birth and two overnight New York bookings are loaded. Apply the chart, review the dates and compare how much of each booking contains both kinds of evidence. ',
    '가상 명식과 뉴욕의 두 밤샘 일정을 불러왔습니다. 명식을 적용하고 후보일을 조회한 뒤, 두 관계가 겹치는 시간과 일정에서 차지하는 비율을 비교해 보세요. ',
    '架空の命式とニューヨークの翌日までの予定を二つ読み込みました。命式を適用し、候補日を確認して、二つの関係が重なる時間とその割合を比べます。 '));

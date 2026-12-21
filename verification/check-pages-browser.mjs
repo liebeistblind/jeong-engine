@@ -2890,6 +2890,43 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('The Date Selection rollback lesson reproduces equal overlap and different shares in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>{if(!localStorage.getItem('jeong.site.locale'))localStorage.setItem('jeong.site.locale',l);},lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-review-guide.html#same-overlap-different-offsets');await settled(p,lang);
+   const lesson=p.locator('#same-overlap-different-offsets');
+   const heading={en:/The same hour can fall at opposite ends/u,ko:/같은 한 시간도 일정의 앞뒤가 다를 수 있습니다/u,ja:/同じ一時間でも、予定の前半と後半では違います/u};
+   assert.match(await lesson.locator('h2').innerText(),heading[lang]);
+   assert.equal(await lesson.locator('a[href*="date-selection-dual-evidence-offsets"]').count(),1);
+   await lesson.locator('a[href*="date-selection-dual-evidence-offsets"]').click();await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   const cue=p.locator('#worked-date-example');
+   assert.match(await cue.innerText(),{en:/fictional chart and both Seoul bookings/u,ko:/가상 명식과 서울의 두 일정/u,ja:/架空の命式とソウルの二つの予定/u}[lang]);
+   assert.deepEqual(await Promise.all([birth.locator('#birth-date').inputValue(),birth.locator('#birth-time').inputValue(),birth.locator('[name=zone]').inputValue()]),['1998-03-18','10:10','Asia/Seoul']);
+   assert.deepEqual(await Promise.all(['start','end','time','windowEnd','endDayOffset','zone','position'].map(key=>f.locator('[name='+key+']').inputValue())),
+    ['2026-02-02','2026-02-03','23:00','01:00','1','Asia/Seoul','hour']);
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   await f.locator('button[type=submit]').click();
+   await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await pair.locator('[name=pairDateFirst]').selectOption('2026-02-02');
+   await pair.locator('[name=pairDateSecond]').selectOption('2026-02-03');
+   await pair.locator('button[type=submit]').click();
+   const trace=pair.locator('[data-date-dual-contacts]');
+   if(!await trace.evaluate(e=>e.open))await trace.locator(':scope > summary').click();
+   const offsets=trace.locator('[data-date-dual-elapsed-offsets=branch]');
+   assert.equal(await offsets.getAttribute('data-common-ms'),'0');
+   assert.deepEqual(await offsets.locator('[data-date-dual-elapsed-offsets-side]').evaluateAll(rows=>rows.map(el=>el.dataset.offsets)),['3600000:7200000','0:3600000']);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await offsets.locator('a[href="date-review-guide.html#same-overlap-different-offsets"]').click();await settled(p,next);
+   assert.match(await lesson.locator('h2').innerText(),heading[next]);
+   assert.ok(await lesson.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log("The Date Selection Seoul example reproduces opposite booking offsets in six locale and width contexts.");
+
+
 
 
 
