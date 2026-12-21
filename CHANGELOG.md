@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.438.0
+
+- Returning to the original Manseoryeok lookup keeps keyboard focus at the restored time summary instead of restarting navigation at the top of the page.
+
 ## 0.437.0
 
 - Naming distinguishes parts whose declared sounds and meanings appear in different possible birth charts from evidence for the whole name on one chart. It reports when hidden stems are needed, without estimating a birth time.

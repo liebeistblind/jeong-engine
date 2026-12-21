@@ -406,6 +406,43 @@ try{
  }
  console.log('Manseoryeok: sample is labeled, own-details action preserves time zone, and an applied personal chart is not called a sample.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:880}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(10000);
+   await p.goto(base+'/calculator.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#daeun-sex').selectOption('male');
+   await p.locator('#chart-form button[type=submit]').click();
+   const lookup=p.locator('#calendar-period-details'),seun=p.locator('[data-fortune-table=seun]');
+   const active=seun.locator('button[aria-pressed=true]');
+   const read=()=>Promise.all(['daeun','seun','wolun','ilun'].map(k=>
+    p.locator('[data-current-period='+k+']').evaluate(e=>[e.dataset.status,e.dataset.currentPillar??null])));
+   const before=await read(),observation=await lookup.locator(':scope > span').innerText();
+   const activeYear=await active.getAttribute('data-fortune-choice');
+   const another=seun.locator('button[aria-pressed=false]').first();
+   const selectedYear=await another.getAttribute('data-fortune-choice');
+   await another.focus();await p.keyboard.press('Enter');
+   assert.equal(await active.getAttribute('data-fortune-choice'),selectedYear);
+   assert.equal(await active.evaluate(e=>e===document.activeElement),true);
+   assert.notDeepEqual(await read(),before);
+   const reset=lookup.locator('button');
+   await reset.focus();await p.keyboard.press('Enter');
+   assert.equal(await reset.count(),0);
+   assert.equal(await lookup.locator(':scope > span').innerText(),observation);
+   assert.deepEqual(await read(),before);
+   assert.equal(await active.getAttribute('data-fortune-choice'),activeYear);
+   assert.equal(await lookup.evaluate(e=>e===document.activeElement),true,'Focus stays at the updated lookup after the reset button disappears');
+   await p.keyboard.press('Tab');
+   assert.equal(await p.evaluate(()=>document.querySelector('#calendar-overview').contains(document.activeElement)),true,
+    'The next Tab continues inside the reading instead of restarting at the header');
+  }finally{await ctx.close();}
+ }
+ console.log('Manse keeps keyboard focus at the restored lookup in six locale and width contexts.');
+
+
  for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width:390,height:900}});
   try{

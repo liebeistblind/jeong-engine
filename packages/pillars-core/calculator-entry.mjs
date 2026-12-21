@@ -13493,7 +13493,7 @@ function setupCalendarLayout(){
   values[key]=selected;drawers[key]=drawer;sources[key]=panel;strips[key]=strip;
  }
  grid.append(natal,now);
- const status=node('p',null,'calendar-observation-status');status.id='calendar-period-details';status.hidden=true;
+ const status=node('p',null,'calendar-observation-status');status.id='calendar-period-details';status.hidden=true;status.tabIndex=-1;
  status.setAttribute('role','status');
  const natalEvidence=node('details',null,'calendar-trace calendar-supplement');
  natalEvidence.id='calendar-natal-details';natalEvidence.hidden=true;
@@ -13784,7 +13784,7 @@ function showCurrentCalendar(periods,birth,reading){
   }));
   if(snapshot.observationUtc!==exact){
    const reset=dateWindowText('button',l=>({en:'Back to today',ko:'오늘로 돌아가기',ja:'今日に戻る'})[l],'theory-link');
-   reset.type='button';reset.addEventListener('click',()=>calendarLayout.selectObservation(Date.parse(exact),''));
+   reset.type='button';reset.addEventListener('click',()=>calendarLayout.selectObservation(Date.parse(exact),'lookup'));
    status.append(reset);
   }
   const selection={daeun:snapshot.daeun.order,seun:snapshot.seun.year,wolun:snapshot.wolun.ordinal};
@@ -13862,7 +13862,10 @@ function showCurrentCalendar(periods,birth,reading){
    dailyMonth.value=snapshot.clock.date.slice(0,7);dailySelectedDate=snapshot.clock.date;dailyDetailRequested=which==='ilun';
    showDailyCalendar();
    paint(snapshot,candidate);
-   strips[which]?.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+   // The lookup reset button disappears after a successful return. Keep
+   // keyboard focus at the restored reading rather than on the document.
+   if(which==='lookup')status.focus({preventScroll:true});
+   else strips[which]?.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
   }catch{
    status.append(dateWindowText('span',l=>({en:'That date could not be opened.',ko:'해당 날짜를 조회할 수 없습니다.',ja:'選択した日時を照会できません。'})[l]));
   }
