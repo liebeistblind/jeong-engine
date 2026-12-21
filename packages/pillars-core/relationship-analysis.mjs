@@ -1293,7 +1293,18 @@ function relationshipQuestionProgression(lens,before,after,prepared,original){
      return [person,{status,first,second,...(alternateTransition?{alternateTransition}:{}),
       ...(checkedChange?{checkedChange}:{})}];
     }));
-    return {level,...sides};
+    // Compare the same rule and positions at two entered observations.
+    // A change in which chart matches says nothing about unobserved time.
+    let exactEndpointSideShift=null;
+    if(endpoints.every(end=>end.shared.timeMode==='entered')){
+     const people=['a','b'];
+     const exactSides=side=>people.filter(person=>sides[person][side].status===exact);
+     const known=people.every(person=>sides[person].status!=='withheld');
+     const start=exactSides('first'),end=exactSides('second');
+     if(known&&start.length===1&&end.length===1&&start[0]!==end[0])
+      exactEndpointSideShift={first:start[0],second:end[0]};
+    }
+    return {level,...sides,...(exactEndpointSideShift?{exactEndpointSideShift}:{})};
    });
    return [{axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},levels}];
   }));

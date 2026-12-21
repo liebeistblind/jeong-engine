@@ -9653,6 +9653,17 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
      }
      item.append(detail,person==='a'?' ':'');
     }
+    if(level.exactEndpointSideShift){
+     const shift=level.exactEndpointSideShift,a=shift.first.toUpperCase(),b=shift.second.toUpperCase();
+     const note=dateWindowText('p',l=>({
+      en:'This sign pair and rule match only Chart '+a+' at the first observation, and only Chart '+b+' at the later observation. This does not establish when the change occurred.',
+      ko:'첫 시점에는 '+a+' 명식에서만, 둘째 시점에는 '+b+' 명식에서만 같은 글자 쌍과 규칙이 확인됩니다. 두 시점 사이에 언제 달라졌는지는 알 수 없습니다.',
+      ja:'同じ組み合わせと規則に当てはまるのは、一つ目の時点では'+a+'の命式、二つ目の時点では'+b+'の命式だけです。途中のいつ変わったかは分かりません。',
+     })[l],'marker-lens');
+     note.dataset.relationshipExactEndpointShift=level.level;
+     note.dataset.firstSide=shift.first;note.dataset.secondSide=shift.second;
+     item.append(note);
+    }
     evidence.append(item);
    }
    section.append(evidence);

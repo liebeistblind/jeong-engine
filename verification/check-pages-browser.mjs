@@ -4105,6 +4105,51 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 
  console.log('Relationship reading balances exact cooperation and adjustment by person and time across three languages.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');
+   await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-03-24');
+   await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await open(root);
+   const first=root.locator(':scope > form');
+   const cue=first.locator('[data-relationship-cue="branch:day:day:six-clash"]');
+   await first.locator('[name=cue]').selectOption(await cue.getAttribute('value'));
+   await first.locator('[name=observationDayRule]').selectOption('midnight');
+   await first.locator('[name=date]').fill('2024-03-04');
+   await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');await open(later);
+   await later.locator('[name=laterRelationshipDate]').fill('2024-03-10');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const progress=later.locator('[data-relationship-question-progression]');await open(progress);
+   const question=progress.locator('[data-relationship-question-timing-block=shared-commitments]');
+   const shift=question.locator('[data-relationship-exact-endpoint-shift=ilun]');
+   assert.equal(await shift.count(),1);
+   const read=()=>shift.evaluate(e=>[e.dataset.firstSide,e.dataset.secondSide]);
+   assert.deepEqual(await read(),['b','a']);
+   const words={en:/only Chart B at the first.*only Chart A at the later.*does not establish when/su,
+    ko:/첫 시점에는 B 명식에서만, 둘째 시점에는 A 명식에서만.*언제 달라졌는지는 알 수 없습니다/su,
+    ja:/時点ではBの命式、二つ目の時点ではAの命式だけ.*いつ変わったかは分かりません/su};
+   assert.match(await shift.innerText(),words[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await shift.innerText(),words[next]);assert.deepEqual(await read(),['b','a']);
+   assert.ok(await shift.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log("Relationship distinguishes which chart matches at the two observations in six locale and width contexts.");
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
