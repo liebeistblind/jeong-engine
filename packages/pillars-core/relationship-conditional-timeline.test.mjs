@@ -26,8 +26,14 @@ test('an independently checked 169-chart population finds possible sharing only 
  assert.ok(center.sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch'&&p.left==='Sa'&&p.right==='Sin'&&p.cases===144));
  assert.ok(center.sharedPairs.some(p=>p.aPosition==='hour'&&p.bPosition==='day'&&p.axis==='branch'&&p.cases<144));
  assert.ok(center.sharedPairs.every(p=>p.cases<169));
+ assert.deepEqual(center.sharedPairMultiplicity,{one:121,multiple:23});
+ assert.equal(center.sharedPairs.reduce((n,p)=>n+p.cases,0),168);
+ assert.equal(center.sharedPairMultiplicity.one+center.sharedPairMultiplicity.multiple,144);
+ assert.equal(early.sharedPairMultiplicity,undefined);
+ assert.equal(late.sharedPairMultiplicity,undefined);
  const {timeline:reversed}=compareConditionalRelationshipTiming(b,a,args);
  assert.equal(reversed.cases,169);
+ assert.deepEqual(reversed.intervals[1].sharedPairMultiplicity,center.sharedPairMultiplicity);
  assert.deepEqual(inventory(reversed),inventory(timeline).map(([d,scope,rows])=>[d,scope,rows.map(([label,n])=>[label==='b-only'?'a-only':label,n])]));
  assert.ok(reversed.intervals[1].sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='hour'));
 });
@@ -95,4 +101,18 @@ test('a source explained in only one interval is not a confirmed change',()=>{
  const t=check.finish(1);
  assert.equal(t.intervals.length,2);
  assert.ok(t.intervals.every(row=>!row.sharedSourceChanges));
+});
+
+test('one chart case with distinct simultaneous positions is counted once, repeated records do not inflate it',()=>{
+ const alternate={...pair,aPosition:'hour'};
+ const check=conditionalRelationshipTimeline({spans:[span()]});
+ assert.ok(check.add([evidence([pair,pair])]));
+ assert.ok(check.add([evidence([pair,alternate,alternate])]));
+ const [row]=check.finish(2).intervals;
+ assert.deepEqual(row.sharedPairMultiplicity,{one:1,multiple:1});
+ assert.equal(row.sharedPairs.reduce((n,item)=>n+item.cases,0),3);
+ const disjoint=conditionalRelationshipTimeline({spans:[span()]});
+ assert.ok(disjoint.add([evidence([pair,pair])]));
+ assert.ok(disjoint.add([evidence([alternate,alternate])]));
+ assert.equal(disjoint.finish(2).intervals[0].sharedPairMultiplicity,undefined);
 });

@@ -2903,6 +2903,13 @@ try{
    assert.equal(await ended.getAttribute('data-case-count'),'144');
    assert.deepEqual(await timeline.locator('[data-conditional-shared-change=neither]').evaluateAll(es=>es.map(e=>e.dataset.caseCount)),['25','25']);
    assert.match(await started.innerText(),{en:/Shared evidence began/u,ko:/공통 근거가 새로 확인/u,ja:/新たに共通の根拠を確認/u}[lang]);
+   const counts=timeline.locator('[data-conditional-pair-multiplicity]');
+   assert.equal(await counts.count(),1);
+   const one=counts.locator('[data-conditional-pair-multiplicity-kind=one]');
+   const multi=counts.locator('[data-conditional-pair-multiplicity-kind=multiple]');
+   assert.deepEqual([await one.getAttribute('data-case-count'),await multi.getAttribute('data-case-count')],['121','23']);
+   assert.match(await multi.innerText(),{en:/same charts/u,ko:/같은 명식 조합에서 공통 글자 쌍이 두 개 이상/u,ja:/同じ命式の組み合わせに共通の干・支の組が二つ以上/u}[lang]);
+   assert.ok(await counts.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
  }
  console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');

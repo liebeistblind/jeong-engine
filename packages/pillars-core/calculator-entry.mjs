@@ -9608,7 +9608,7 @@ function showConditionalPairTimeline(timeline,zone){
  const details=node('details',null,'tg-trace');details.dataset.conditionalPairTimeline='';
  details.append(t('summary',c=>c.title));
  const rows=node('ol');
- for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges} of timeline.intervals){
+ for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity} of timeline.intervals){
   const row=node('li');row.dataset.conditionalPairInterval=sharedAgreement;row.dataset.elapsedMs=String(elapsedMs);
   const times=node('p');times.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),t('span',c=>c.end));
   row.append(times,t('p',c=>c.agreements[sharedAgreement]));
@@ -9653,6 +9653,20 @@ function showConditionalPairTimeline(timeline,zone){
    row.append(changes);
   }
   if(sharedPairs.length){
+   if(sharedPairMultiplicity){
+    const labels={
+     en:{one:'Exactly one shared pair of signs',multiple:'Several shared pairs of signs in the same charts',note:'One chart pairing can occur in several rows below. Do not add the row counts.'},
+     ko:{one:'공통 근거가 되는 글자 쌍이 하나',multiple:'같은 명식 조합에서 공통 글자 쌍이 두 개 이상',note:'한 명식 조합이 아래 여러 항목에 포함될 수 있으므로 항목별 개수를 합산하지 않습니다.'},
+     ja:{one:'根拠となる共通の干・支の組が一つ',multiple:'同じ命式の組み合わせに共通の干・支の組が二つ以上',note:'同じ命式の組み合わせが下の複数の項目に含まれるため、項目ごとの件数は合算しません。'},
+    };
+    const counts=node('ul');counts.dataset.conditionalPairMultiplicity='';
+    for(const key of ['one','multiple']){
+     const count=sharedPairMultiplicity[key];
+     const line=t('li',(c,l)=>labels[l][key]+(l==='ja'?'：':': ')+c.case(count,timeline.cases));
+     line.dataset.conditionalPairMultiplicityKind=key;line.dataset.caseCount=String(count);counts.append(line);
+    }
+    row.append(counts,t('p',(_,l)=>labels[l].note));
+   }
    const positions=node('ul');
    for(const pair of sharedPairs){
     const item=t('li',(c,l)=>conditionalPairPositionText(pair,l)+(l==='ja'?'：':': ')+c.case(pair.cases,timeline.cases));

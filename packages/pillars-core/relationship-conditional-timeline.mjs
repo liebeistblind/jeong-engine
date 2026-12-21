@@ -71,6 +71,15 @@ export function conditionalRelationshipTimeline(frame){
     const sharedAgreement=every.length?'same-exact-pair-in-all':
      sharedInAny===cases?'shared-in-all-pair-varies':sharedInAny?'shared-in-some':'not-shared-in-checked-scope';
     const row={...span,states:statesSeen,sharedPairs:seen,sharedAgreement};
+    // Pair labels are not independent: the same feasible chart pairing may
+    // support several exact pairs. Count that chart pairing only once here.
+    if(byPair.length>1){
+     const multiplicity=new Map();
+     for(const [,item] of byPair)for(const index of item.caseIndexes)
+      multiplicity.set(index,(multiplicity.get(index)??0)+1);
+     const multiple=[...multiplicity.values()].filter(n=>n>1).length;
+     if(multiple)row.sharedPairMultiplicity={one:sharedInAny-multiple,multiple};
+    }
     const prior=intervals.at(-1);
     // Matching totals alone cannot join intervals: a different pair of
     // feasible charts may produce the same count in the next interval.

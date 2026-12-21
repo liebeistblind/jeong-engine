@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.415.0
+
+- Relationships: when one possible chart pairing supports several exact pairs of signs, show that overlap. The individual pair counts cannot be added to obtain the number of chart pairings.
+
 ## 0.414.0
 
 - Date Selection: equal match time can occur at different points in equally long schedules. Compare verified overlap measured from each schedule’s start, not simultaneous clock time.
