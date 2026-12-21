@@ -4066,6 +4066,17 @@ try{
      assert.match(await row.innerText(),{en:/Confirmed: 1.*Ruled out: 1.*Unresolved: 0/su,ko:/성립 1개.*불성립 1개.*미확인 0개/su,
       ja:/成立 1件.*不成立 1件.*未確認 0件/su}[lang]);
      assert.ok(await joint.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+     const sourcePeriods=section.locator('[data-conditional-pair-periods]');
+     await sourcePeriods.locator(':scope > summary').click();
+     const sourcePair=sourcePeriods.locator('[data-conditional-period-pair="making-and-sharing:project-resources"]');
+     const intervals=sourcePair.locator('[data-conditional-pair-period-interval]');
+     assert.equal(await intervals.count(),2);
+     const gap=sourcePair.locator('[data-conditional-pair-period-stem=Gap]');
+     const gye=sourcePair.locator('[data-conditional-pair-period-stem=Gye]');
+     assert.deepEqual(await gap.evaluateAll(es=>es.map(e=>e.dataset.commonPeriods)),['seun','seun,ilun']);
+     assert.deepEqual(await gye.evaluateAll(es=>es.map(e=>e.dataset.sourceState)),['different-periods-only','different-periods-only']);
+     assert.match(await gap.last().innerText(),{en:/Same period: Seun, Ilun/u,ko:/같은 운: 세운, 일운/u,ja:/同じ運：年運・日運/u}[lang]);
+     assert.ok(await sourcePeriods.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     }
     const factor=section.locator('[data-conditional-agreement-factor=making-and-sharing]');
     const details=factor.locator('[data-conditional-origin-agreement=making-and-sharing]');

@@ -299,6 +299,18 @@ test('coexisting creative factors must share one Day Stem case, not just a clock
  const summary=(a=alts,scope)=>conditionalLifeQuestionAgreement(a,'creative-project',scope?{scope}:undefined);
  const select=(report,lead='tools-and-learning')=>report.pairs.find(p=>p.focusId===lead&&p.checkId==='schedule-obligations');
  const result=summary(),split=select(result);
+ const periodStates=report=>report.pairs.find(p=>p.focusId==='making-and-sharing'&&p.checkId==='project-resources');
+ const both=periodStates(result);
+ assert.equal(both.totals.all,18000000,'both factors appear in both birth cases');
+ const periods=pair=>pair.intervals.map(r=>r.periodCases.map(({dayStem,status,commonPeriods})=>[dayStem,status,commonPeriods]));
+ const expectation=[
+  [['Gye','different-periods-only',[]],['Gap','same-period',['seun']]],
+  [['Gye','different-periods-only',[]],['Gap','same-period',['seun','ilun']]],
+ ];
+ assert.deepEqual(periods(both),expectation);
+ assert.deepEqual(periods(periodStates(summary([...alts].reverse()))),expectation.map(rows=>[...rows].reverse()));
+ assert.deepEqual(periods(periodStates(summary(alts,'year-month'))),expectation.map(rows=>rows.map(
+  ([stem,state,levels])=>[stem,state,levels.filter(level=>level!=='ilun')])));
  assert.deepEqual(split.totals,{all:0,some:0,split:18000000,absent:0,unresolved:0});
  assert.deepEqual(split.intervals.map(x=>[x.status,x.focusCases,x.checkCases,x.present,x.unresolved]),[
   ['split',['Gap'],['Gye'],[],[]],['split',['Gap'],['Gye'],[],[]],

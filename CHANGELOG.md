@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.425.0
+
+- Timing: when two factors appear in multiple possible birth cases, distinguish a case where both arise from the same period from a case where they arise only from different periods. Keep the time spans separate when the common periods change.
+
 ## 0.424.0
 
 - Naming: count the distinct possible birth charts behind each comparison of two declared pronunciations. Show one representative chart for a shared phase pattern and do not count a duplicate chart or treat the counts as birth-time probabilities.

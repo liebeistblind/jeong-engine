@@ -3861,6 +3861,53 @@ function renderConditionalJointCases(agreement,zone){
  details.append(list);return details;
 }
 
+function renderConditionalPairPeriods(agreement,zone){
+ const pairs=agreement.pairs.flatMap(pair=>{
+  const runs=[];
+  for(const row of pair.intervals){
+   if(row.periodCases.length<2)continue;
+   const key=JSON.stringify(row.periodCases),last=runs.at(-1);
+   const outcomes=new Set(row.periodCases.map(({status,commonPeriods})=>status+':'+commonPeriods.join(',')));
+   if(outcomes.size<2||!row.periodCases.some(x=>x.status==='same-period'))continue;
+   if(last?.endExclusiveUtc===row.startUtc&&last.key===key)last.endExclusiveUtc=row.endExclusiveUtc;
+   else runs.push({...row,key});
+  }
+  return runs.length?[{...pair,runs}]:[];
+ });
+ if(!pairs.length)return null;
+ const labels={
+  en:{title:'Do both factors come from the same period?',note:'Both factors were found in each case shown. The periods that support them can differ by birth case.',
+   'same-period':'Same period: ','different-periods-only':'Different periods only','period-unresolved':'A common period could not be verified'},
+  ko:{title:'두 단서가 같은 운에서 나오나요?',note:'아래의 명식 후보에서는 두 단서가 모두 확인됐습니다. 다만 어느 운에서 나오는지는 후보마다 다를 수 있습니다.',
+   'same-period':'같은 운: ','different-periods-only':'서로 다른 운에서만 확인','period-unresolved':'같은 운에서 나오는지는 미확인'},
+  ja:{title:'二つの手がかりは同じ運から出ていますか？',note:'以下の命式候補には二つの手がかりがともにありますが、根拠となる運は候補によって異なることがあります。',
+   'same-period':'同じ運：','different-periods-only':'別々の運でのみ確認','period-unresolved':'同じ運から出ているかは未確認'},
+ };
+ const details=node('details',null,'tg-trace');details.dataset.conditionalPairPeriods='';
+ details.append(dateWindowText('summary',l=>labels[l].title),dateWindowText('p',l=>labels[l].note,'marker-lens'));
+ const list=node('ul');
+ for(const pair of pairs){
+  const item=node('li');item.dataset.conditionalPeriodPair=pair.focusId+':'+pair.checkId;
+  item.append(dateWindowText('strong',l=>[pair.focusId,pair.checkId].map(id=>
+   longConditionalSolarCopy[l].names[id]??lifeQuestionFactorNames[id]).join(' / ')));
+  const times=node('ul');
+  for(const row of pair.runs){
+   const span=node('li');span.dataset.conditionalPairPeriodInterval='';
+   span.append(timingSolarBoundaryTime(row.startUtc,zone),' → ',timingSolarBoundaryTime(row.endExclusiveUtc,zone));
+   const cases=node('ul');
+   for(const {dayStem,status,commonPeriods} of row.periodCases){
+    const role=dateWindowText('li',l=>longSolarStemLabel(dayStem,l)+(l==='ja'?'：':': ')+labels[l][status]+
+     commonPeriods.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'・':', '));
+    role.dataset.conditionalPairPeriodStem=dayStem;role.dataset.sourceState=status;role.dataset.commonPeriods=commonPeriods.join(',');
+    cases.append(role);
+   }
+   span.append(cases);times.append(span);
+  }
+  item.append(times);list.append(item);
+ }
+ details.append(list);return details;
+}
+
 function renderConditionalFactorPairs(agreement,zone){
  const pairs=agreement.pairs.filter(pair=>pair.totals.split);
  if(!pairs.length)return null;
@@ -3934,6 +3981,7 @@ function renderLongConditionalQuestionEvidence(view,id,zone){
   details.append(list.childElementCount?list:node('p',copy.none,'marker-lens'));
   const split=renderConditionalFactorPairs(agreement,zone);if(split)details.append(split);
   const joint=renderConditionalJointCases(agreement,zone);if(joint)details.append(joint);
+  const pairPeriods=renderConditionalPairPeriods(agreement,zone);if(pairPeriods)details.append(pairPeriods);
   for(const option of view.alternatives){
    const report=option.questions.find(row=>row.id===id);
    if(!report)continue;
@@ -4011,6 +4059,7 @@ function renderConditionalQuestionEvidence(view,id,zone){
   if(list.childElementCount){
    const split=renderConditionalFactorPairs(agreement,zone);if(split)section.append(split);
    const joint=renderConditionalJointCases(agreement,zone);if(joint)section.append(joint);
+   const pairPeriods=renderConditionalPairPeriods(agreement,zone);if(pairPeriods)section.append(pairPeriods);
    const guide=node('a','Work through a daily change with two birth cases','theory-link');guide.href='ilun.html#conditional-ilun-agreement';
    const note=node('p');note.append(guide);section.append(list,note);panel.append(section);
   }

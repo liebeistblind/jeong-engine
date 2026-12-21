@@ -295,7 +295,13 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
     // separate cases. Missing evidence can extend the upper count only.
     const caseCounts={confirmed:present.length,excluded:views.length-present.length-unresolved.length,
      unresolved:unresolved.length};
-    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases,caseCounts};
+    // Even when both factors occur in every birth case, they can draw
+    // from different time scales. Retain each checked case's sources.
+    const periodCases=views.flatMap(({dayStem,spans})=>{
+     const row=spans[i];
+     return row.together==='present'&&row.origins?[{dayStem,...row.origins}]:[];
+    });
+    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases,caseCounts,periodCases};
    });
    pairs.push({focusId:focus.id,checkId:check.id,totals,intervals});
   }
