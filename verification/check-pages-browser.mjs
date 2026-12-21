@@ -4196,9 +4196,25 @@ try{
    ]);
    assert.match(await items.first().innerText(),{en:/Kasa.*Metal.*hidden stems only/su,ko:/Kasa.*금.*지장간에서만 확인/su,ja:/Kasa.*金.*蔵干のみで確認/su}[lang]);
    assert.ok(await patterns.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const original=await patterns.elementHandle();
+   const group=held.locator('[data-naming-kept-clock-options="1,2"] [data-naming-kept-clock-state="missing/missing"]');
+   const label=await group.evaluateHandle(e=>e.firstChild);
+   const originalRows=await items.evaluateAll(rows=>rows.map(e=>[e.dataset.namingKeptPhasePattern,e.dataset.caseCount]));
+   const headings={en:/different phase evidence/u,ko:/오행별 근거가 다른/u,ja:/五行ごとの根拠が異なる/u};
+   for(const next of [{en:'ko',ko:'ja',ja:'en'}[lang],lang]){
+    await p.locator('#site-locale').selectOption(next);await settled(p,next);
+    assert.ok(await patterns.evaluate((e,n)=>e===n,original));
+    assert.ok(await group.evaluate((e,n)=>e.firstChild===n,label));
+    assert.equal(await patterns.evaluate(e=>e.open),true);
+    assert.match(await patterns.locator(':scope > summary').innerText(),headings[next]);
+    assert.deepEqual(await items.evaluateAll(rows=>rows.map(e=>[e.dataset.namingKeptPhasePattern,e.dataset.caseCount])),originalRows);
+    assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   }
+   await original.dispose();await label.dispose();
 
   }finally{await ctx.close();}
  }
+ console.log('Naming changes only owned label text and keeps already opened sound evidence, layout and counts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

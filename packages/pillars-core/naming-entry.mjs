@@ -1085,10 +1085,13 @@ document.addEventListener('jeong:site-language',()=>{
  for(const node of document.querySelectorAll('[data-native-naming-description]'))localizedNamingMeaningNotes.get(node)?.();
 });
 function localizedNamingNote(tag,write,cls){
- const e=el(tag);
+ const e=el(tag),copy=document.createTextNode('');
  if(cls)e.className=cls;
  e.dataset.nativeNamingDescription='';
- const paint=()=>{const lang=activeNamingLanguage();e.lang=lang;e.textContent=write(lang);};
+ e.append(copy);
+ // Change only the text this label owns. Disclosures, links, and other
+ // children remain the same elements when the view language changes.
+ const paint=()=>{const lang=activeNamingLanguage();e.lang=lang;copy.data=write(lang)??'';};
  localizedNamingMeaningNotes.set(e,paint);paint();return e;
 }
 function namingRelationWithMeaning(sound,meaning,relation,lang){
