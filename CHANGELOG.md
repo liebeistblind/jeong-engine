@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.431.0
+
+- Date Selection: for equally long checked bookings with unequal match times, distinguish when the shorter match is fully covered by the longer one from cases where each booking matches at its own offsets. Compare elapsed time from each start, not an overall date ranking.
+
 ## 0.430.0
 
 - Relationship: for an exact pair of natal signs in the conditional timeline, show which person's Ilun is necessary to confirm the pair. Keep cases supported by the year and month periods, and cases with unverified sources, separate.

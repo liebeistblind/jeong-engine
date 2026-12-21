@@ -58,6 +58,20 @@ function alignedPlacement(a,b,first,second,placed){
  return {commonMs,eachOnlyMs:first.elapsedMs-commonMs,common};
 }
 
+/** Two equally long checked bookings can differ in total match time. Keep
+ * containment separate from a longer match that leaves distinct usable offsets
+ * in the other booking. This compares matching offsets, not clock timestamps. */
+function alignedUnequalMatch(a,b,first,second,placed){
+ if(a.elapsedMs!==b.elapsedMs||!first.elapsedMs||!second.elapsedMs||first.elapsedMs===second.elapsedMs||
+  first.unresolvedMs!==0||second.unresolvedMs!==0||!placed.first||!placed.second)return null;
+ const left=offsets(a,placed.first.runs),right=offsets(b,placed.second.runs);
+ if(!left||!right)return null;
+ const {total:commonMs,runs:common}=intersectOffsets(left,right);
+ const firstOnlyMs=first.elapsedMs-commonMs,secondOnlyMs=second.elapsedMs-commonMs;
+ return {status:firstOnlyMs===0?'first-contained':secondOnlyMs===0?'second-contained':'both-exclusive',
+  commonMs,firstOnlyMs,secondOnlyMs,common};
+}
+
 /** Compare only elapsed offsets both fully checked bookings actually had.
  * A longer booking's tail is evidence only for that booking, not a failed
  * match in the shorter one. Boundary-touching intervals never overlap. */
@@ -197,6 +211,7 @@ export function compareOccupiedDateRuleDurations(windows){
   const contrast=exactDateDurationShareContrast(...baselines);
   const placements={first:placement(first,a),second:placement(second,b)};
   const aligned=alignedPlacement(a,b,first,second,placements);
+  const uneven=alignedUnequalMatch(a,b,first,second,placements);
   const alignedPrefix=alignedUnequalPlacement(a,b,first,second,placements);
   const alignedBounds=partialAlignedPlacement(a,b,first,second,placements,axis);
   const uninterruptedFirst=continuityBounds(placements.first,a.unknown[axis]);
@@ -214,6 +229,7 @@ export function compareOccupiedDateRuleDurations(windows){
   return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
    ...(durationCannotBeLonger?{durationCannotBeLonger}:{}),
    placement:placements,continuity,...(aligned?{alignedPlacement:aligned}:{}),
+   ...(uneven?{alignedUnequalMatch:uneven}:{}),
    ...(alignedBounds?{alignedPlacementBounds:alignedBounds}:{}),
    ...(alignedPrefix?{alignedComparablePrefix:alignedPrefix}:{}),
    ...(contrast?{durationShareContrast:contrast}:{})};

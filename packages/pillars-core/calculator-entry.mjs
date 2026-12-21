@@ -12582,6 +12582,34 @@ function renderAlignedDateRulePlacement(item,pair){
   },'marker-lens'));
   return box;
  }
+ const uneven=item.alignedUnequalMatch;
+ if(uneven){
+  const copy={
+   en:{title:'Compare when the rule matched within each booking',
+    contained:(a,b)=>'Every match in the '+a+' booking falls at an offset that also matches in the '+b+' booking.',
+    distinct:'Each booking has matched time at offsets where the other does not.',
+    duration:(date,d)=>'Matched only on '+date+': '+d+'.'},
+   ko:{title:'각 일정의 시작을 기준으로 성립 구간 비교',
+    contained:(a,b)=>a+' 일정에서 성립한 구간은 시작을 기준으로 보면 모두 '+b+' 일정에서도 성립합니다.',
+    distinct:'두 일정 모두 상대 일정에서는 성립하지 않는 구간이 있습니다.',
+    duration:(date,d)=>date+' 일정에서만 성립: '+d+'.'},
+   ja:{title:'各予定の開始を基準に成立した時間帯を比較',
+    contained:(a,b)=>a+'の予定で成立したのは、開始から同じ時間帯に'+b+'の予定でも成立する区間だけです。',
+    distinct:'どちらの予定にも、もう一方では成立しない時間帯があります。',
+    duration:(date,d)=>date+'の予定だけで成立：'+d+'。'},
+  };
+  const box=node('section');box.dataset.dateRuleAlignedUnequalMatch=uneven.status;
+  box.dataset.commonMs=String(uneven.commonMs);box.dataset.firstOnlyMs=String(uneven.firstOnlyMs);box.dataset.secondOnlyMs=String(uneven.secondOnlyMs);
+  box.append(dateWindowText('h5',l=>copy[l].title),dateWindowText('p',l=>{
+   if(uneven.status==='both-exclusive')return copy[l].distinct;
+   const a=uneven.status==='first-contained'?'first':'second',b=a==='first'?'second':'first';
+   return copy[l].contained(pair[a].date,pair[b].date);
+  },'marker-lens'),
+   dateWindowText('p',l=>uneven.commonMs?alignedDateRuleCopy[l].shared(dateElapsedDuration(uneven.commonMs,l)):alignedDateRuleCopy[l].none,'marker-lens'));
+  for(const [side,ms] of [['first',uneven.firstOnlyMs],['second',uneven.secondOnlyMs]])if(ms)
+   box.append(dateWindowText('p',l=>copy[l].duration(pair[side].date,dateElapsedDuration(ms,l)),'marker-lens'));
+  return box;
+ }
  const value=item.alignedPlacement;
  if(!value)return null;
  const box=node('section');box.dataset.dateRuleAlignedPlacement=value.commonMs?'partial':'disjoint';

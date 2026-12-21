@@ -2269,6 +2269,60 @@ try{
   }finally{await c.close();}
  }
  console.log('Date Selection locates the same rule at opposite booking edges in all three languages.');
+
+ // Equal booking lengths with unequal rule totals: a contained match and a disjoint one.
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-rule-across-signs');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=time]').fill('22:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
+   if(!await time.evaluate(e=>e.open))await time.locator(':scope > summary').click();
+   const anchor=settings.locator('#date-position-options');
+   if(!await anchor.evaluate(e=>e.open))await anchor.locator(':scope > summary').click();
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('01:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('.chart-settings-apply').click();
+   async function review(start,end){
+    await f.locator('[name=start]').fill(start);await f.locator('[name=end]').fill(end);
+    await f.locator('button[type=submit]').click();await pair.evaluate(e=>e.open=true);
+   }
+   async function rule(a,b,kind,expected,message){
+    await pair.locator('[name=pairDateFirst]').selectOption(a);await pair.locator('[name=pairDateSecond]').selectOption(b);
+    await pair.locator('button[type=submit]').click();
+    const detail=pair.locator('[data-occupied-date-rule-durations]');
+    await detail.evaluate(e=>e.open=true);
+    const sel=detail.locator('[data-occupied-date-rule-picker] select');
+    await sel.selectOption(await sel.locator('option[data-rule=stem-clash][data-natal=Gye][data-observed=Jeong]').getAttribute('value'));
+    const result=detail.locator('[data-date-rule-aligned-unequal-match='+kind+']');
+    assert.deepEqual(await result.evaluate(e=>[e.dataset.commonMs,e.dataset.firstOnlyMs,e.dataset.secondOnlyMs]),expected);
+    assert.match(await result.innerText(),message[lang]);
+    assert.ok(await result.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   }
+   await review('2024-03-04','2024-03-05');
+   const contain={en:/Every match in the 2024-03-04 booking.*2024-03-05/u,ko:/2024-03-04 일정.*모두 2024-03-05/u,ja:/2024-03-04の予定.*2024-03-05の予定/u};
+   await rule('2024-03-04','2024-03-05','first-contained',['7200000','0','3600000'],contain);
+   await rule('2024-03-05','2024-03-04','second-contained',['7200000','3600000','0'],contain);
+   await review('2024-01-03','2024-01-04');
+   await rule('2024-01-03','2024-01-04','both-exclusive',['0','3600000','7200000'],
+    {en:/Each booking has matched time at offsets where the other does not/u,ko:/두 일정 모두 상대 일정에서는 성립하지 않는 구간/u,ja:/もう一方では成立しない時間帯/u});
+  }finally{await c.close();}
+ }
+ console.log('Date Selection distinguishes contained and exclusive offsets with unequal match totals in all three languages.');
+
  // A historical clock fold splits one match into 1 and 29 minutes; the
  // other date has an unbroken 30 minutes. Both are synthetic bookings.
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

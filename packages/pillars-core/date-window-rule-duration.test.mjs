@@ -251,3 +251,26 @@ test('partial Date Selection aligns unions and distinguishes no possible match f
  const noninformative=make(9,[[0,60,'?']]);
  assert.equal(output(a,noninformative),undefined);
 });
+
+test('unequal rule totals distinguish contained and exclusive offsets in checked equally long bookings',()=>{
+ const options={zone,time:'22:00',windowEnd:'01:00',endDayOffset:1,position:'day',dayRule:'midnight'};
+ const pick=pair=>pair.occupiedDateRuleDurations.rules.find(x=>
+  x.axis==='stem'&&x.natal==='Gye'&&x.observed==='Jeong'&&x.id==='stem-clash');
+ const march={...options,start:'2024-03-04',end:'2024-03-05'};
+ const jan={...options,start:'2024-01-03',end:'2024-01-04'};
+ assert.deepEqual(pick(compare(birth,march)).alignedUnequalMatch,{
+  status:'first-contained',commonMs:2*hour,firstOnlyMs:0,secondOnlyMs:hour,
+  common:[{startOffsetMs:0,endOffsetMs:2*hour,elapsedMs:2*hour}],
+ });
+ assert.deepEqual(pick(compare(birth,march,true)).alignedUnequalMatch,{
+  status:'second-contained',commonMs:2*hour,firstOnlyMs:hour,secondOnlyMs:0,
+  common:[{startOffsetMs:0,endOffsetMs:2*hour,elapsedMs:2*hour}],
+ });
+ assert.deepEqual(pick(compare(birth,jan)).alignedUnequalMatch,{
+  status:'both-exclusive',commonMs:0,firstOnlyMs:hour,secondOnlyMs:2*hour,common:[],
+ });
+ assert.deepEqual(pick(compare(birth,jan,true)).alignedUnequalMatch,{
+  status:'both-exclusive',commonMs:0,firstOnlyMs:2*hour,secondOnlyMs:hour,common:[],
+ });
+ assert.equal(pick(compare(birth,{...march,unavailableDates:[march.end]})).alignedUnequalMatch,undefined);
+});
