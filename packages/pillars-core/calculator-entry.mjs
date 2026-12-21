@@ -9830,7 +9830,10 @@ function showConditionalPairTimeline(timeline,zone){
    }
    const positions=node('ul');
    for(const pair of sharedPairs){
-    const item=t('li',(c,l)=>conditionalPairPositionText(pair,l)+(l==='ja'?'：':': ')+c.case(pair.cases,timeline.cases));
+    // Localize the label, not the parent of the independently localized
+    // disclosure. Replacing the parent's text would remove the applied evidence.
+    const item=node('li');
+    item.append(t('span',(c,l)=>conditionalPairPositionText(pair,l)+(l==='ja'?'：':': ')+c.case(pair.cases,timeline.cases)));
     item.dataset.conditionalExactPair=[pair.axis,pair.aPosition,pair.bPosition].join(':');item.dataset.caseCount=String(pair.cases);
     if(pair.dailyBasis){
      const labels={

@@ -3028,6 +3028,19 @@ try{
    const dayCopy={en:/B’s Ilun is needed: 144 of 144/u,ko:/B의 일운이 필요함: 명식 조합 144가지 중 144가지/u,ja:/Bの日運が必要：144 組中 144 組/u};
    assert.match(await bDay.innerText(),dayCopy[lang]);
    assert.ok(await basis.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   // Keep a draft edit separate from the applied result. A language change
+   // must not rebuild the task, remove an open disclosure or apply the draft.
+   const savedTimes=await timeline.locator('time').evaluateAll(nodes=>nodes.map(e=>e.dateTime));
+   const dateDraft=later.locator('[name=laterRelationshipDate]');
+   await dateDraft.fill('2028-02-16');
+   for(const next of [{en:'ko',ko:'ja',ja:'en'}[lang],lang]){
+    await p.locator('#site-locale').selectOption(next);await settled(p,next);
+    assert.equal(await dateDraft.inputValue(),'2028-02-16');
+    assert.equal(await conditional.locator(':scope > button').count(),0);
+    assert.equal(await basis.evaluate(e=>e.open),true);
+    assert.deepEqual(await timeline.locator('time').evaluateAll(nodes=>nodes.map(e=>e.dateTime)),savedTimes);
+    assert.match(await bDay.innerText(),dayCopy[next]);
+   }
   }finally{await c.close();}
  }
  console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');
