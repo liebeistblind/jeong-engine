@@ -19,6 +19,21 @@ test('two whole-name pronunciations can have identical totals supported by diffe
  const dupe={...a,phaseClockCoverage:{...cover,placements:[...cover.placements,cover.placements[0]]}};
  assert.deepEqual(namingWholeNamePronunciationPairs(dupe,b.sounds),result);
 });
+test('one shared hidden-only verdict can contain two different whole-chart phase patterns',()=>{
+ const a=read([['k'],['m']]),b=read([['k'],['s']]);
+ const r=namingWholeNamePronunciationPairs(a,b.sounds);
+ const group=r.pairs.find(p=>p.results.every(s=>s==='hidden-included'));
+ assert.equal(group.cases,10);
+ assert.deepEqual(group.hiddenPatterns,[
+  {bySide:[['Wood'],['Wood','Metal']],cases:8},{bySide:[['Wood'],['Wood']],cases:2},
+ ]);
+ const reverse=namingWholeNamePronunciationPairs(b,a.sounds).pairs.find(p=>p.results.every(s=>s==='hidden-included'));
+ assert.deepEqual(reverse.hiddenPatterns,group.hiddenPatterns.map(p=>({...p,bySide:p.bySide.toReversed()})));
+ const cover=a.phaseClockCoverage,dupe={...a,phaseClockCoverage:{...cover,placements:[...cover.placements,cover.placements[0]]}};
+ assert.deepEqual(namingWholeNamePronunciationPairs(dupe,b.sounds),r);
+ assert.ok(r.pairs.filter(p=>p!==group).every(p=>!p.hiddenPatterns));
+});
+
 test('requires complete declared meanings and both full pronunciations, not just one name part',()=>{
  const a=read([['k'],['m']]),b=read([['m'],['s']]);
  assert.equal(namingWholeNamePronunciationPairs(a,b.sounds.filter(x=>x.part===0)),null);

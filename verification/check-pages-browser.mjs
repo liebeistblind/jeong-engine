@@ -4927,10 +4927,26 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.deepEqual(await groups(),expected);
    assert.match(await metal.innerText(),local[next]);
    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
-   await assertLanguage(p,next,'naming.html');
+   assert.equal(await panel.locator('[data-naming-whole-name-hidden-patterns]').count(),0);
+   await form.locator('[name=given-other]').fill('k');
+   await form.locator('button[type=submit]').click();
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   const hidden=panel.locator('[data-naming-whole-name-pair="hidden-included/hidden-included"] [data-naming-whole-name-hidden-patterns]');
+   await hidden.locator(':scope > summary').click();
+   assert.deepEqual(await hidden.locator('[data-naming-hidden-pattern]').evaluateAll(rows=>rows.map(row=>[row.dataset.namingHiddenPattern,row.dataset.caseCount])),
+    [['Wood/Wood+Metal','8'],['Wood/Wood','2']]);
+   const labels={en:/Wood, Metal/u,ko:/목, 금/u,ja:/木・金/u};
+   const multiple=hidden.locator('[data-naming-hidden-pattern="Wood/Wood+Metal"]');
+   assert.match(await multiple.innerText(),labels[next]);
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   assert.equal(await hidden.evaluate(e=>e.open),true);
+   assert.match(await multiple.innerText(),labels[lang]);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await assertLanguage(p,lang,'naming.html');
   }finally{await c.close();}
  }
- console.log('Naming checks both complete pronunciations of the whole name on each possible chart in six locale and width contexts.');
+ console.log('Naming checks both complete pronunciations and splits different hidden-only phase patterns in six locale and width contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

@@ -1192,11 +1192,29 @@ function showWholeNamePronunciationPairs(view,alternateRows){
   panel.append(note);
  }
  const list=el('ul');
- for(const {results,cases,example,examplePhaseEvidence} of data.pairs){
+ for(const {results,cases,example,examplePhaseEvidence,hiddenPatterns} of data.pairs){
   const item=el('li');item.dataset.namingWholeNamePair=results.join('/');item.dataset.caseCount=String(cases);
   item.append(localizedNamingNote('strong',l=>copy[l].count(cases)));
   for(const [side,result] of results.entries())
    item.append(localizedNamingNote('div',l=>nameReadType(side,l)+(l==='ja'?'：':': ')+copy[l][result]));
+  if(hiddenPatterns){
+   const different=el('details');different.dataset.namingWholeNameHiddenPatterns='';
+   different.append(localizedNamingNote('summary',l=>({
+    en:'Which phases appear only in hidden stems?',
+    ko:'지장간에만 있는 오행은 명식마다 어떻게 다른가요?',
+    ja:'蔵干にしか現れない五行は命式ごとにどう違いますか？',
+   })[l]));
+   const patterns=el('ul');
+   for(const {bySide,cases:count} of hiddenPatterns){
+    const line=el('li');line.dataset.namingHiddenPattern=bySide.map(x=>x.join('+')).join('/');
+    line.dataset.caseCount=String(count);
+    line.append(localizedNamingNote('strong',l=>copy[l].count(count)));
+    for(const [side,phases] of bySide.entries())line.append(localizedNamingNote('div',l=>
+     nameReadType(side,l)+(l==='ja'?'：':': ')+phases.map(phase=>namingJointWitnessCopy[l][phase]).join(l==='ja'?'・':', ')));
+    patterns.append(line);
+   }
+   different.append(patterns);item.append(different);
+  }
   const sample=el('details');sample.dataset.wholeNameExampleHour=example.hour;
   sample.append(localizedNamingNote('summary',l=>copy[l].example),localizedNamingNote('p',l=>
    ['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; ')));

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.476.0
+
+- Naming separates different hidden-only phase patterns when both complete pronunciations have the same visible-versus-hidden summary. Each count uses whole possible charts, not birth-time probabilities.
+
 ## 0.475.0
 
 - Compatibility shows whether a different checked rule matches or no supported rule matches when a natal rule on an alternate sign appears or ends between the chosen observations.

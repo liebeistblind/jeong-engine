@@ -451,11 +451,19 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
    const state=namingWholePartPresence(roster,states);totals[i][state]++;return state;
   });
   const key=results.join('/');
-  const row=groups.get(key)??{results,cases:0,example,
+  const row=groups.get(key)??{results,cases:0,example,hiddenPatterns:new Map(),
    examplePhaseEvidence:rosters.map(roster=>roster.map(phase=>({phase,status:states[phase]})))};
+  // A matching summary need not mean both pronunciations rely on the same
+  // hidden-only phases. Count unlike patterns on each intact chart.
+  if(results.every(value=>value==='hidden-included')){
+   const bySide=rosters.map(roster=>roster.filter(phase=>states[phase]==='hidden-only'));
+   const pattern=JSON.stringify(bySide),entry=row.hiddenPatterns.get(pattern)??{bySide,cases:0};
+   entry.cases++;row.hiddenPatterns.set(pattern,entry);
+  }
   row.cases++;groups.set(key,row);
  }
- const pairs=[...groups.values()];
+ const pairs=[...groups.values()].map(({hiddenPatterns,...row})=>hiddenPatterns.size>1?
+  {...row,hiddenPatterns:[...hiddenPatterns.values()]}:row);
  if(pairs.every(row=>row.results[0]===row.results[1]))return null;
  const splitSide=totals.findIndex((row,side)=>row.visible===0&&separatelyVisible[side].every(part=>part.visible>0));
  const jointSide=splitSide===-1?-1:1-splitSide;
