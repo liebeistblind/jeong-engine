@@ -324,7 +324,14 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
       ({level})=>level==='seun'||level==='wolun');
      const status=!a&&!b?'without-day':longerUnchecked?'unverified':
       a&&b?'both-need-day':a?'focus-needs-day':'check-needs-day';
-     return [{dayStem,status}];
+     // Keep the exact daily positions and roles within this same birth case.
+     // If longer evidence is unknown, do not present these as necessary.
+     const daily=(factorId,lane)=>row[lane].evidence.flatMap(({role,origins})=>
+      origins.filter(({level})=>level==='ilun').map(({slot})=>({factorId,slot,role})));
+     const witnesses=longerUnchecked?[]:[
+      ...(a?daily(focus.id,'focus'):[]),...(b?daily(check.id,'check'):[]),
+     ];
+     return [{dayStem,status,...(witnesses.length?{witnesses}:{})}];
     }):[];
     return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases,caseCounts,periodCases,acrossCasePeriods,dayBasis};
    });

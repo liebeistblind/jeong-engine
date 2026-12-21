@@ -5892,13 +5892,19 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const monthlyCopy={en:/without Ilun/u,ko:/세운·월운만으로/u,ja:/年運と月運だけ/u};
    assert.match(await daily.innerText(),dailyCopy[lang]);
    assert.match(await monthly.innerText(),monthlyCopy[lang]);
+   const witness=daily.locator('[data-conditional-ilun-witness="support-available"][data-slot=principal][data-role=direct-resource][data-stem=Jeong]');
+   assert.equal(await witness.count(),1);
+   assert.equal(await monthly.locator('[data-conditional-ilun-witness]').count(),0);
+   const witnessCopy={en:/[Pp]rincipal hidden stem.*Direct Resource Jeong/u,ko:/지장간 본기.*정인.*정/u,ja:/蔵干の本気.*印綬.*丁/u};
+   assert.match(await witness.innerText(),witnessCopy[lang]);
    const next={en:'ja',ko:'en',ja:'ko'}[lang];
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await daily.innerText(),dailyCopy[next]);
+   assert.match(await witness.innerText(),witnessCopy[next]);
    assert.ok(await source.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
  }
- console.log('Conditional Timing distinguishes when Ilun is needed on the same feasible birth cases in all six contexts.');
+ console.log('Conditional Timing identifies the supplying Ilun stem, slot and role in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

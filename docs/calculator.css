@@ -707,3 +707,8 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 
 [data-relationship-timed-role-sources] { min-width: 0; overflow-wrap: anywhere; }
 [data-relationship-timed-role-sources] ul { padding-inline-start: clamp(.75rem, 2vw, 1.125rem); }
+
+/* Four nested default list indents leave no room for a witness on a phone. */
+[data-conditional-pair-day-basis] > ul { list-style:none; padding-inline-start:0; }
+[data-conditional-pair-day-basis] :is(ol,ul ul) { margin-block:.25rem .55rem; padding-inline-start:1.05rem; }
+[data-conditional-pair-day-basis] li { min-inline-size:0; overflow-wrap:anywhere; }

@@ -379,7 +379,9 @@ test('conditional timing identifies which factor needs Ilun on each possible cha
  const find=(cases,scope)=>conditionalLifeQuestionAgreement(cases,'shared-commitments',scope?{scope}:undefined)
   .pairs.find(x=>x.focusId==='support-available'&&x.checkId==='pressure-or-boundaries').intervals;
  const rows=find(a);
- assert.deepEqual(rows[0].dayBasis,[{dayStem:'Jeong',status:'without-day'},{dayStem:'Mu',status:'focus-needs-day'}]);
+ assert.deepEqual(rows[0].dayBasis,[{dayStem:'Jeong',status:'without-day'},{dayStem:'Mu',status:'focus-needs-day',
+  witnesses:[{factorId:'support-available',slot:'principal',
+   role:{id:'direct-resource',label:'Direct Resource',dayStem:'Mu',stem:'Jeong'}}]}]);
  assert.deepEqual([rows[0].startUtc,rows[0].endExclusiveUtc],['2024-01-19T13:00:00.000Z','2024-01-19T14:00:00.000Z']);
  assert.deepEqual(find([...a].reverse())[0].dayBasis,[...rows[0].dayBasis].reverse());
  assert.ok(rows.slice(1).every(s=>s.dayBasis.every(x=>x.status==='without-day')));

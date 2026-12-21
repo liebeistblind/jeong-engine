@@ -3971,12 +3971,22 @@ function renderConditionalPairDayBasis(agreement,zone){
    const line=node('li');line.dataset.conditionalDayBasisInterval='';
    line.append(timingSolarBoundaryTime(row.startUtc,zone),' → ',timingSolarBoundaryTime(row.endExclusiveUtc,zone));
    const cases=node('ul');
-   for(const {dayStem,status} of row.dayBasis){
+   for(const {dayStem,status,witnesses=[]} of row.dayBasis){
     const evidence=dateWindowText('li',l=>{
      const words=copy[l][status],id=status==='focus-needs-day'?focusId:checkId;
      return longSolarStemLabel(dayStem,l)+(l==='ja'?'：':': ')+(typeof words==='function'?words(label(id,l)):words);
     });
     evidence.dataset.conditionalDayBasisStem=dayStem;evidence.dataset.scopeStatus=status;
+    if(witnesses.length){
+     const sources=node('ul');
+     for(const {factorId,slot,role} of witnesses){
+      const witness=dateWindowText('li',l=>label(factorId,l)+(l==='ja'?'：':': ')+
+       longConditionalSolarCopy[l][slot]+' · '+longSolarRoleLabel(role,l));
+      witness.dataset.conditionalIlunWitness=factorId;witness.dataset.slot=slot;
+      witness.dataset.role=role.id;witness.dataset.stem=role.stem;sources.append(witness);
+     }
+     evidence.append(sources);
+    }
     cases.append(evidence);
    }
    line.append(cases);times.append(line);
