@@ -1537,6 +1537,58 @@ try{
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(9000);
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const f=p.locator('#date-review-form'),a=p.locator('#chart-form'),birthOptions=p.locator('#date-birth-options');
+   const zone=f.locator('[name=zone]'),birthZone=a.locator('[name=zone]'),applyBirth=a.locator('button[type=submit]');
+   await a.locator('#birth-date').fill('1990-01-18');
+   await a.locator('#birth-time').fill('12:30');
+   await birthZone.selectOption('America/New_York');await applyBirth.click();
+   assert.equal(await zone.inputValue(),'America/New_York');
+   const option=(name)=>f.locator('[name='+name+']');
+   await option('start').fill('2024-11-03');await option('end').fill('2024-11-03');
+   await option('end').fill('');await option('time').fill('01:15');
+   const settings=f.locator('.date-review-settings-open'),dialog=f.locator('#date-review-settings');
+   await settings.click();
+   for(const name of ['windowEnd','readyFrom','readyTime']){
+    const e=option(name);
+    await e.evaluate(input=>{for(let x=input.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await e.fill({windowEnd:'01:45',readyFrom:'2024-11-03',readyTime:'01:10'}[name]);
+   }
+   await option('fold').selectOption('earlier');await option('endFold').selectOption('later');await option('readyFold').selectOption('earlier');
+   await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});
+   await option('end').fill('2024-11-03');
+   const occurrence=()=>Promise.all(['fold','endFold','readyFold'].map(name=>option(name).inputValue()));
+   const walls=()=>Promise.all(['start','end','time','windowEnd','readyFrom','readyTime'].map(name=>option(name).inputValue()));
+   const choices=['earlier','later','earlier'],times=['2024-11-03','2024-11-03','01:15','01:45','2024-11-03','01:10'];
+   assert.deepEqual(await occurrence(),choices);
+   if(!await birthZone.isVisible())await birthOptions.locator(':scope > summary').click();
+   await applyBirth.click();
+   assert.deepEqual(await occurrence(),choices,'Reapplying the same inherited zone preserves the choices');
+   await birthZone.selectOption('America/Chicago');await applyBirth.click();
+   assert.equal(await zone.inputValue(),'America/Chicago');
+   assert.deepEqual(await occurrence(),['','',''],'Inherited venue-zone changes invalidate all independent repeated-clock choices');
+   assert.deepEqual(await walls(),times,'Only the stale occurrence choices should change');
+   await f.locator('button[type=submit]').click();
+   const issue=dialog.locator('[data-ready-clock-error=repeat]');
+   assert.equal(await issue.getAttribute('lang'),lang);
+   const ready=option('readyFold');
+   assert.equal(await ready.evaluate(e=>e===document.activeElement),true);
+   assert.match(await ready.locator('..').locator('.repeated-clock-offsets').innerText(),/UTC[-−]05:00.*UTC[-−]06:00/u);
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   await zone.selectOption('America/Toronto');
+   await birthZone.selectOption('America/Los_Angeles');await applyBirth.click();
+   assert.equal(await zone.inputValue(),'America/Toronto','An explicit venue choice stays independent of the birth chart');
+   assert.deepEqual(await walls(),times);
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection clears repeated-clock choices when the inherited venue changes in six locale and width contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/date-selection.html?example=date-selection-repeated-both');await settled(p,lang);
    const f=p.locator('#date-review-form'),submit=f.locator('button[type=submit]'),r=p.locator('#date-review-results');
    await f.locator('[name=time]').fill('01:45');await submit.click();

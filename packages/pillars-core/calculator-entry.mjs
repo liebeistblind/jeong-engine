@@ -11207,7 +11207,13 @@ function fillCurrentCandidateRange(){
 }
 function setInheritedCandidateZone(zone){
  if(dateReviewZoneIsSeparate)return;
- dateReviewForm.elements.zone.value=zone;
+ const clock=dateReviewForm.elements.zone;
+ // An occurrence choice identifies an instant in the old candidate zone,
+ // even when the zone was inherited before the first review.
+ if(clock.value!==zone){
+  clock.value=zone;
+  clearDateOccurrenceChoices(dateClockUses.zone);
+ }
  if(dateReviewUsesCurrentRange)fillCurrentCandidateRange();
 }
 dateReviewForm.elements.zone.addEventListener('change',()=>{
@@ -11220,14 +11226,15 @@ const dateClockUses={
  time:['fold'],windowEnd:['endFold'],endDayOffset:['endFold'],
  readyFrom:['readyFold'],readyTime:['readyFold'],zone:['fold','endFold','readyFold'],
 };
+function clearDateOccurrenceChoices(choices){
+ for(const name of choices){
+  const choice=dateReviewForm.elements[name];
+  if(choice.value==='earlier'||choice.value==='later')choice.value='';
+ }
+}
 for(const [cause,choices] of Object.entries(dateClockUses)){
  const field=dateReviewForm.elements[cause];
- field.addEventListener(field.tagName==='SELECT'?'change':'input',()=>{
-  for(const name of choices){
-   const choice=dateReviewForm.elements[name];
-   if(choice.value==='earlier'||choice.value==='later')choice.value='';
-  }
- });
+ field.addEventListener(field.tagName==='SELECT'?'change':'input',()=>clearDateOccurrenceChoices(choices));
 }
 function candidateRangeInputs(){
  const f=dateReviewForm.elements;return {start:f.start.value,end:f.end.value};
