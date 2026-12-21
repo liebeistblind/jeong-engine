@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.429.0
+
+- Timing: distinguish a named period that supplies both selected factors in every possible birth case from cases whose shared sources differ. Keep unchecked common periods separate from ruled-out ones and retain the observed time boundaries.
+
 ## 0.428.0
 
 - Naming: when possible charts share the same visible or hidden phases for two pronunciations, separate exact supporting signs shared by every chart in that group from evidence that changes by chart. A single example no longer stands in for all supporting signs.

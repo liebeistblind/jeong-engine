@@ -4085,6 +4085,9 @@ try{
      const sourcePair=sourcePeriods.locator('[data-conditional-period-pair="making-and-sharing:project-resources"]');
      const intervals=sourcePair.locator('[data-conditional-pair-period-interval]');
      assert.equal(await intervals.count(),2);
+     const independent=sourcePair.locator('[data-conditional-across-case-periods=none]');
+     assert.equal(await independent.count(),2);
+     assert.match(await independent.first().innerText(),{en:/No single period supplies both factors/u,ko:/두 단서가 함께 나오는 운은 없습니다/u,ja:/手がかりがそろう運はありません/u}[lang]);
      const gap=sourcePair.locator('[data-conditional-pair-period-stem=Gap]');
      const gye=sourcePair.locator('[data-conditional-pair-period-stem=Gye]');
      assert.deepEqual(await gap.evaluateAll(es=>es.map(e=>e.dataset.commonPeriods)),['seun','seun,ilun']);
@@ -4140,6 +4143,45 @@ try{
   }finally{await c.close();}
  }
  console.log('Conditional Timing distinguishes five hours of shared focus with either common or different evidence slots in all three languages.');
+ // Cross-case period agreement, including when each case has the same named source.
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();
+   await p.goto(base+'/timing.html?example=timing-common-period-different-slots');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-01-02');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   await p.locator('#chart-form button[type=submit]').click();
+   const observation=p.locator('#layered-timing-form');
+   await observation.locator('[name=date]').fill('2027-02-07');
+   await observation.locator('[name=time]').fill('21:00');
+   await observation.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2027-02-08');
+   await compare.locator('[name=comparisonTime]').fill('02:00');
+   await compare.locator('form button[type=submit]').click();
+   const progress=compare.locator('[data-life-question-progression]');
+   await progress.locator('select').first().selectOption('resource-commitment');
+   const source=progress.locator('[data-conditional-question-agreement=resource-commitment] [data-conditional-pair-periods]');
+   await source.locator(':scope > summary').click();
+   const intervals=source.locator('[data-conditional-period-pair="resource-allocation:fixed-obligations"] [data-conditional-pair-period-interval]');
+   assert.equal(await intervals.count(),1);
+   assert.deepEqual(await intervals.locator('time').evaluateAll(nodes=>nodes.map(x=>x.dateTime)),[
+    '2027-02-07T12:00:00.000Z','2027-02-07T17:00:00.000Z',
+   ]);
+   const shared=intervals.locator('[data-conditional-across-case-periods=shared][data-shared-periods=wolun]');
+   const copy={en:/every birth case in: Wolun/u,ko:/모든 명식 후보에서 두 단서가 함께 나오는 운: 월운/u,ja:/全候補で二つの手がかりがそろう運：月運/u};
+   assert.match(await shared.innerText(),copy[lang]);
+   assert.equal(await intervals.locator('[data-conditional-pair-period-stem][data-common-periods=wolun]').count(),2);
+   const next={en:'ja',ko:'en',ja:'ko'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await shared.innerText(),copy[next]);
+  }finally{await c.close();}
+ }
+ console.log('Conditional Timing proves a common Wolun across distinct birth cases and preserves exact bounds in all three languages.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{

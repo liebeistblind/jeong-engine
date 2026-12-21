@@ -3866,9 +3866,11 @@ function renderConditionalPairPeriods(agreement,zone){
   const runs=[];
   for(const row of pair.intervals){
    if(row.periodCases.length<2)continue;
-   const key=JSON.stringify(row.periodCases),last=runs.at(-1);
+   const cross=row.acrossCasePeriods;
+   const key=JSON.stringify([row.periodCases.map(({dayStem,status,commonPeriods})=>[dayStem,status,commonPeriods]),cross]),last=runs.at(-1);
    const outcomes=new Set(row.periodCases.map(({status,commonPeriods})=>status+':'+commonPeriods.join(',')));
-   if(outcomes.size<2||!row.periodCases.some(x=>x.status==='same-period'))continue;
+   if(cross?.status!=='shared'&&
+      (outcomes.size<2||!row.periodCases.some(x=>x.status==='same-period')))continue;
    if(last?.endExclusiveUtc===row.startUtc&&last.key===key)last.endExclusiveUtc=row.endExclusiveUtc;
    else runs.push({...row,key});
   }
@@ -3894,6 +3896,32 @@ function renderConditionalPairPeriods(agreement,zone){
   for(const row of pair.runs){
    const span=node('li');span.dataset.conditionalPairPeriodInterval='';
    span.append(timingSolarBoundaryTime(row.startUtc,zone),' → ',timingSolarBoundaryTime(row.endExclusiveUtc,zone));
+   const cross=row.acrossCasePeriods;
+   if(cross){
+    const summary=dateWindowText('p',l=>{
+     const periodNames=levels=>new Intl.ListFormat(l,{type:'conjunction'}).format(levels.map(level=>nativeTimingLevel[l][level]));
+     const shared=periodNames(cross.shared),unchecked=periodNames(cross.unchecked);
+     const messages={
+      en:{shared:'Both factors appear in every birth case in: '+shared+'.',
+       none:'No single period supplies both factors in every birth case.',
+       unresolved:'A shared period cannot be confirmed yet.',
+       extra:' Still unchecked across cases: '+unchecked+'.'},
+      ko:{shared:'모든 명식 후보에서 두 단서가 함께 나오는 운: '+shared+'.',
+       none:'모든 명식 후보에서 두 단서가 함께 나오는 운은 없습니다.',
+       unresolved:'모든 명식 후보에 공통으로 적용되는 운은 아직 확인할 수 없습니다.',
+       extra:' 모든 후보에 공통인지 확인하지 못한 운: '+unchecked+'.'},
+      ja:{shared:'全候補で二つの手がかりがそろう運：'+shared+'。',
+       none:'全候補で二つの手がかりがそろう運はありません。',
+       unresolved:'全候補に共通する運があるかは、まだ確認できません。',
+       extra:' 全候補に共通するか未確認の運：'+unchecked+'。'},
+     }[l];
+     return messages[cross.status]+(cross.unchecked.length?messages.extra:'');
+    },'marker-lens');
+    summary.dataset.conditionalAcrossCasePeriods=cross.status;
+    summary.dataset.sharedPeriods=cross.shared.join(',');
+    summary.dataset.uncheckedPeriods=cross.unchecked.join(',');
+    span.append(summary);
+   }
    const cases=node('ul');
    for(const {dayStem,status,commonPeriods} of row.periodCases){
     const role=dateWindowText('li',l=>longSolarStemLabel(dayStem,l)+(l==='ja'?'：':': ')+labels[l][status]+

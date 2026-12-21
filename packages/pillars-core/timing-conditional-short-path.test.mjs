@@ -339,3 +339,36 @@ test('coexisting creative factors must share one Day Stem case, not just a clock
  assert.equal(select(summary(alts,'year-month')).totals.split,18000000);
  assert.equal(select(summary([...alts].reverse())).totals.split,18000000);
 });
+
+test('compare a named common period across all feasible cases, not merely within each case',()=>{
+ const from={date:'2027-02-07',time:'21:00',zone},to={date:'2027-02-08',time:'02:00',zone};
+ const cases=birthDate=>compare({...birth,birthDate},from,to).conditionalShortTiming.alternatives;
+ const selected=(a,id,focus,check,scope)=>conditionalLifeQuestionAgreement(a,id,scope?{scope}:undefined).pairs.find(
+  p=>p.focusId===focus&&p.checkId===check).intervals;
+ const resource=(a,scope)=>selected(a,'resource-commitment','resource-allocation','fixed-obligations',scope);
+ const creative=a=>selected(a,'creative-project','making-and-sharing','project-resources');
+ const supported=cases('1994-01-02');
+ const outcome=resource(supported);
+ assert.deepEqual(outcome.map(x=>[x.elapsedMs,x.acrossCasePeriods]),[
+  [7200000,{status:'shared',shared:['wolun'],unchecked:[]}],
+  [10800000,{status:'shared',shared:['wolun'],unchecked:[]}],
+ ]);
+ for(const alternate of [resource([...supported].reverse()),resource(supported,'year-month')])
+  assert.deepEqual(alternate.map(x=>x.acrossCasePeriods),outcome.map(x=>x.acrossCasePeriods));
+ const mixed=cases('1994-03-18');
+ assert.ok(creative(mixed).every(x=>x.status==='all'&&x.acrossCasePeriods.status==='none'));
+ const partial=structuredClone(mixed);
+ const row=partial.find(x=>x.dayStem==='Gye').questions.find(q=>q.id==='creative-project').spans[0];
+ for(const item of row.evidence)item.origins=item.origins.filter(o=>o.level!=='seun'||o.slot!=='principal');
+ row.evidence=row.evidence.filter(e=>e.origins.length);
+ row.unknown.push({level:'seun',slot:'principal'},{level:'seun',slot:'principal'});
+ assert.deepEqual(creative(partial).map(x=>x.acrossCasePeriods),[
+  {status:'unresolved',shared:[],unchecked:['seun']},
+  {status:'none',shared:[],unchecked:[]},
+ ]);
+ const incomplete=structuredClone(supported);
+ const only=incomplete[0].questions.find(q=>q.id==='resource-commitment').spans[0];
+ only.evidence=only.evidence.filter(e=>e.id!=='fixed-obligations');
+ only.unknown.push({level:'wolun',slot:'principal'});
+ assert.equal(resource(incomplete)[0].acrossCasePeriods,null);
+});

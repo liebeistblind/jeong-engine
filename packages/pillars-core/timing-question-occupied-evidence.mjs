@@ -140,11 +140,12 @@ function coexistingPeriodSources(focus,check,unknown){
  const levels=items=>new Set(items.flatMap(item=>(item.origins??[]).map(origin=>origin.level)));
  const a=levels(focus),b=levels(check);
  const commonPeriods=horizons.filter(level=>a.has(level)&&b.has(level));
- if(commonPeriods.length)return {status:'same-period',commonPeriods};
  const missing=new Map(horizons.map(level=>[level,new Set()]));
  for(const {level,slot} of unknown)if(slots.includes(slot))missing.get(level)?.add(slot);
- const unresolved=!a.size||!b.size||horizons.some(level=>missing.get(level).size>=Number(!a.has(level))+Number(!b.has(level)));
- return {status:unresolved?'period-unresolved':'different-periods-only',commonPeriods};
+ // Each missing slot can support at most one of the two disjoint factors.
+ const possiblePeriods=horizons.filter(level=>missing.get(level).size>=Number(!a.has(level))+Number(!b.has(level)));
+ return {status:commonPeriods.length?'same-period':possiblePeriods.length?'period-unresolved':'different-periods-only',
+  commonPeriods,possiblePeriods};
 }
 
 /** Compare one focus factor and one point to check on the same verified
@@ -301,7 +302,16 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
      const row=spans[i];
      return row.together==='present'&&row.origins?[{dayStem,...row.origins}]:[];
     });
-    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases,caseCounts,periodCases};
+    // A named period must supply both factors in every feasible case. This
+    // is stricter than finding a same-period match separately in each case.
+    // Leave this comparison unset unless both factors are verified in all.
+    let acrossCasePeriods=null;
+    if(status==='all'&&periodCases.length===views.length){
+     const shared=levels.filter(level=>periodCases.every(row=>row.commonPeriods.includes(level)));
+     const unchecked=levels.filter(level=>!shared.includes(level)&&periodCases.every(row=>row.possiblePeriods.includes(level)));
+     acrossCasePeriods={status:shared.length?'shared':unchecked.length?'unresolved':'none',shared,unchecked};
+    }
+    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases,caseCounts,periodCases,acrossCasePeriods};
    });
    pairs.push({focusId:focus.id,checkId:check.id,totals,intervals});
   }
