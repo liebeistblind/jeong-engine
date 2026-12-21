@@ -13267,6 +13267,25 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    }
    summary.append(list);panel.append(summary);
   }
+  const share=view.coexistenceWindowShare?.[axis];
+  if(share){
+   const list=node('ul'),box=node('div');
+   box.dataset.dateDualOverlapShare=axis;box.dataset.elapsedMs=String(share.elapsedMs);box.dataset.largerShare=share.order;
+   const note={en:d=>'Both windows contain '+d+' with both kinds of evidence. The bookings have different lengths, so the shares differ.',
+    ko:d=>'두 일정에서 두 관계가 '+d+' 동안 겹칩니다. 일정 전체의 길이가 달라 그 시간이 차지하는 비율도 다릅니다.',
+    ja:d=>'両方の予定で二つの関係が'+d+'重なります。予定全体の長さが異なるので、その時間が占める割合も異なります。'};
+   box.append(t('p',(_,l)=>note[l](dateElapsedDuration(share.elapsedMs,l)),'marker-lens'));
+   const labels=Object.fromEntries(['en','ko','ja'].map(l=>[l,pairedDateWindowShareLabels(
+    {firstMs:share.elapsedMs,secondMs:share.elapsedMs,order:share.order},share,l)]));
+   for(const side of sides){
+    const ms=share[side+'WindowMs'];
+    const li=t('li',(_,l)=>pair[side].date+(l==='ja'?'：':': ')+labels[l][side]+' ('+dateElapsedDuration(ms,l)+')');
+    li.dataset.dateDualOverlapShareSide=side;li.dataset.windowMs=String(ms);list.append(li);
+   }
+   box.append(list);panel.append(box);
+   if(Object.values(labels).some(x=>x.sameDisplay))
+    box.append(t('p',(_,l)=>labels[l].sameDisplay?pairedDateWindowShareCopy[l].sameDisplay:'','marker-lens'));
+  }
   for(const side of sides){
    const checked=view[side].axes?.[axis];
    const sideBox=node('div');sideBox.dataset.dateDualSide=side;

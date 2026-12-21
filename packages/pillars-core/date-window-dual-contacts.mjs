@@ -59,6 +59,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
+ const windowShares={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -69,12 +70,17 @@ export function compareOccupiedDateDualContacts(windows){
    sameMs:totals['same-contact'],separateMs:totals['different-contacts'],
   }));
   const elapsedMs=first.sameMs+first.separateMs;
-  if(!elapsedMs||elapsedMs!==second.sameMs+second.separateMs||first.sameMs===second.sameMs)return [];
+  if(!elapsedMs||elapsedMs!==second.sameMs+second.separateMs)return [];
+  const [firstWindowMs,secondWindowMs]=pair.map(data=>data.elapsedMs);
+  if(firstWindowMs!==secondWindowMs&&[firstWindowMs,secondWindowMs].every(ms=>Number.isSafeInteger(ms)&&ms>=elapsedMs))
+   windowShares[axis]={elapsedMs,firstWindowMs,secondWindowMs,order:firstWindowMs<secondWindowMs?'first':'second'};
+  if(first.sameMs===second.sameMs)return [];
   // Equal shared time does not imply equal support. These are exact elapsed
   // times, not percentages of either booking window or a preference ranking.
   return [[axis,{elapsedMs,first,second}]];
  }));
- return Object.keys(contrasts).length?{...result,coexistenceContrast:contrasts}:result;
+ return {...result,...(Object.keys(contrasts).length?{coexistenceContrast:contrasts}:{}),
+  ...(Object.keys(windowShares).length?{coexistenceWindowShare:windowShares}:{})};
 }
 
 /** Branch hypotheses look at the same branch in both verified windows. The

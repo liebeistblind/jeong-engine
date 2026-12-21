@@ -2646,6 +2646,68 @@ try{
  }
  console.log("Date Selection compares equal duration with different sign-pair evidence in six locale and width contexts.");
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1994-03-09');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const open=async e=>{if(!await e.evaluate(el=>el.open))await e.locator(':scope > summary').click();};
+   await open(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const bs=p.locator('#chart-settings');
+   await bs.locator('[name=dayRule]').selectOption('midnight');
+   await bs.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2024-10-21',b='2024-11-02';
+   await f.locator('[name=zone]').selectOption('America/New_York');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('23:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings');
+   await open(settings.locator('#date-time-options'));
+   const anchor=settings.locator('#date-position-options');await open(anchor);
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('04:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   const share=out.locator('[data-date-dual-overlap-share=branch]');
+   const windows=()=>share.locator('[data-date-dual-overlap-share-side]').evaluateAll(rows=>rows.map(r=>[r.dataset.dateDualOverlapShareSide,r.dataset.windowMs]));
+   await compare(a,b);await open(out);
+   assert.deepEqual(await out.locator('[data-date-dual-state=different-contacts]').evaluateAll(rows=>rows.map(r=>r.dataset.elapsedMs)),['3600000','3600000']);
+   assert.equal(await share.getAttribute('data-elapsed-ms'),'3600000');
+   assert.equal(await share.getAttribute('data-larger-share'),'first');
+   assert.deepEqual(await windows(),[['first','18000000'],['second','21600000']]);
+   assert.match(await share.innerText(),/20%.*16\.67%/s);
+   const localized={en:/bookings have different lengths/u,ko:/일정 전체의 길이가 달라/u,ja:/予定全体の長さが異なる/u};
+   assert.match(await share.innerText(),localized[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await share.innerText(),localized[next]);
+   assert.ok(await share.evaluate(r=>r.scrollWidth<=r.clientWidth+1));
+   await compare(b,a);await open(out);
+   assert.equal(await share.getAttribute('data-larger-share'),'second');
+   assert.deepEqual(await windows(),[['first','21600000'],['second','18000000']]);
+  }finally{await ctx.close();}
+ }
+ console.log("Date Selection separates equal combined evidence time from different booking shares in six locale and width contexts.");
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

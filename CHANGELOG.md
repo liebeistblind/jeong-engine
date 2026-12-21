@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.464.0
+
+- Date Selection compares the same checked overlap against two different booking durations, including daylight-saving rollback. Different shares are not a date ranking.
+
 ## 0.463.0
 
 - Naming shows when a changed meaning alters the edited name part but leaves the whole-name phase roster unchanged, with each unchanged source named.
