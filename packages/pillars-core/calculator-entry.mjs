@@ -12212,9 +12212,12 @@ document.addEventListener('jeong:site-language',()=>{
 });
 function dateWindowText(tag,format,className){
  const element=node(tag,null,className);element.dataset.nativeDateWindowText='';
+ // Own only the translated text so later callers can add controls, links
+ // or clues beside it without losing their state on a language switch.
+ const caption=document.createTextNode('');element.append(caption);
  const render=()=>{
   const locale=relationshipScaleLocale(document.documentElement.lang);
-  element.lang=locale;element.textContent=format(locale,pairedDateWindowShareCopy[locale]);
+  element.lang=locale;caption.data=String(format(locale,pairedDateWindowShareCopy[locale])??'');
  };
  dateWindowTextBindings.set(element,render);render();return element;
 }
@@ -14120,7 +14123,7 @@ function mountChartSettings(){
  const fieldValue=e=>e.type==='checkbox'?e.checked:e.value;
  function activeCount(){return fields.filter(e=>!e.disabled&&fieldValue(e)&&!(e.name==='calendarInput'&&e.value==='gregorian')).length;}
  const badge=dateWindowText('span',l=>copy[l].count(activeCount()),'chart-settings-count');
- const badgePaint=()=>{badge.hidden=!activeCount();badge.textContent=copy[relationshipScaleLocale(document.documentElement.lang)].count(activeCount());};
+ const badgePaint=()=>{badge.hidden=!activeCount();dateWindowTextBindings.get(badge)?.();};
  badgePaint();if(!paired)trigger.append(badge);actions.append(trigger);
  const calculate=form.querySelector(':scope > button[type=submit]');
  if(calculate)actions.append(calculate);

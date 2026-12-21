@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.434.0
+
+- Changing the display language now updates only the text owned by a shared result label. An attached control keeps its place and state; the calculation and pending edits are not reapplied.
+
 ## 0.433.0
 
 - Naming: compare two declared pronunciations and the same meaning on each possible birth chart even when a complete pronunciation contributes only one sound phase. Keep incomplete sounds and equivalent phase sets out of the comparison.

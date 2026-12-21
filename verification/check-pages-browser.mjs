@@ -3030,6 +3030,12 @@ try{
    assert.ok(await basis.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    // Keep a draft edit separate from the applied result. A language change
    // must not rebuild the task, remove an open disclosure or apply the draft.
+   const label=pair.locator(':scope > [data-native-date-window-text]').first();
+   const marker=await label.evaluateHandle(e=>{
+    const button=document.createElement('button');button.type='button';button.dataset.testOwnedControl='';
+    button.dataset.clickCount='0';button.addEventListener('click',()=>button.dataset.clickCount=String(Number(button.dataset.clickCount)+1));
+    e.append(button);return button;
+   });
    const savedTimes=await timeline.locator('time').evaluateAll(nodes=>nodes.map(e=>e.dateTime));
    const dateDraft=later.locator('[name=laterRelationshipDate]');
    await dateDraft.fill('2028-02-16');
@@ -3040,7 +3046,12 @@ try{
     assert.equal(await basis.evaluate(e=>e.open),true);
     assert.deepEqual(await timeline.locator('time').evaluateAll(nodes=>nodes.map(e=>e.dateTime)),savedTimes);
     assert.match(await bDay.innerText(),dayCopy[next]);
+    assert.equal(await label.evaluate((e,m)=>e.lastChild===m&&e.lang===document.documentElement.lang,marker),true);
+    await marker.evaluate(m=>m.click());
    }
+   assert.equal(await marker.evaluate(m=>m.dataset.clickCount),'2');
+   await marker.evaluate(m=>m.remove());
+   await marker.dispose();
   }finally{await c.close();}
  }
  console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');
@@ -5018,6 +5029,9 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
       const label=p.locator('#ilun-endpoint-study .endpoint-controls label:has(select[name=comparisonFold])');
       const text=await label.evaluate(e=>e.firstChild.textContent.trim());
       assert.equal(text,{en:'Observation B clock occurrence',ko:'관측 B의 중복 시각 선택',ja:'観測Bの重複時刻の選択'}[lang]);
+      const badge=p.locator('#chart-form .chart-settings-count');
+      if(await badge.isVisible())assert.match(await badge.textContent(),
+       {en:/^\d+ changed$/u,ko:/^\d+개 설정$/u,ja:/^\d+件を設定$/u}[lang]);
      }
     };
     await verifyInputCopy('en');
