@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.412.0
+
+- Naming: show exactly which phases are visible, hidden or missing for each pronunciation in the same example chart. A witness explains its own result, not every chart in the group.
+
 ## 0.411.0
 
 - Timing: a link to the fictional two-date example can open in English, Korean or Japanese without changing the recipient’s saved site language or the example’s dates.

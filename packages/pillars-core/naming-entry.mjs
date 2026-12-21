@@ -1068,11 +1068,11 @@ function showWholePartPronunciationPairs(view,parts,alternateRows){
  if(!rows.length)return null;
  const copy={
   en:{title:'Compare both pronunciations and the meaning on one chart',note:'Each row applies both pronunciations and the chosen meaning to the same possible birth charts. These counts are not odds.',
-   equal:'The totals match, but not always on the same chart.',visible:'All visible','hidden-included':'Includes hidden stems',missing:'A phase was not found',count:n=>n+(n===1?' chart':' charts'),example:'See a chart in this group'},
+   equal:'The totals match, but not always on the same chart.',visible:'All visible','hidden-included':'Includes hidden stems',missing:'A phase was not found',count:n=>n+(n===1?' chart':' charts'),example:'See the phase evidence in one chart'},
   ko:{title:'같은 명식에서 두 발음과 뜻 비교하기',note:'각 명식에 두 발음과 같은 뜻을 적용한 뒤 결과를 비교합니다. 개수는 확률이 아닙니다.',
-   equal:'전체 개수는 같지만, 두 발음이 같은 명식에서 늘 같은 결과를 보이는 것은 아닙니다.',visible:'천간·지지에 모두 있음','hidden-included':'일부는 지장간에만 있음',missing:'일부 오행이 없음',count:n=>'명식 '+n+'가지',example:'이 유형에 속하는 명식 보기'},
+   equal:'전체 개수는 같지만, 두 발음이 같은 명식에서 늘 같은 결과를 보이는 것은 아닙니다.',visible:'천간·지지에 모두 있음','hidden-included':'일부는 지장간에만 있음',missing:'일부 오행이 없음',count:n=>'명식 '+n+'가지',example:'이 유형의 명식과 오행 근거 보기'},
   ja:{title:'同じ命式で二つの発音と意味を比べる',note:'それぞれの命式に二つの発音と同じ意味を当てはめて比べます。件数は確率ではありません。',
-   equal:'合計は同じでも、同じ命式で二つの発音がいつも一致するわけではありません。',visible:'すべて天干・地支に現れる','hidden-included':'一部は蔵干にのみ現れる',missing:'見つからない五行がある',count:n=>n+'件',example:'この組み合わせの命式例を見る'},
+   equal:'合計は同じでも、同じ命式で二つの発音がいつも一致するわけではありません。',visible:'すべて天干・地支に現れる','hidden-included':'一部は蔵干にのみ現れる',missing:'見つからない五行がある',count:n=>n+'件',example:'この組み合わせの命式と五行の根拠を見る'},
  };
  const panel=el('details');panel.dataset.namingWholePartPronunciationPairs='';panel.className='tg-trace';
  panel.append(localizedNamingNote('summary',l=>copy[l].title),localizedNamingNote('p',l=>copy[l].note,'marker-lens'));
@@ -1081,7 +1081,7 @@ function showWholePartPronunciationPairs(view,parts,alternateRows){
   const title=el('h4',parts[row.part].label);title.translate=false;section.append(title);
   if(row.equalTotals)section.append(localizedNamingNote('p',l=>copy[l].equal,'marker-lens'));
   const list=el('ul');
-  for(const {results,cases,example} of row.pairs){
+  for(const {results,cases,example,examplePhaseEvidence} of row.pairs){
    const item=el('li');item.dataset.namingWholePartPair=results.join('/');item.dataset.caseCount=String(cases);
    item.append(localizedNamingNote('strong',l=>copy[l].count(cases)));
    for(const [index,result] of results.entries()){
@@ -1090,6 +1090,22 @@ function showWholePartPronunciationPairs(view,parts,alternateRows){
    const witness=el('details');
    witness.append(localizedNamingNote('summary',l=>copy[l].example),localizedNamingNote('p',l=>
     ['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; ')));
+   const phaseEvidence=el('ul');
+   for(const [index,evidence] of examplePhaseEvidence.entries()){
+    const line=el('li');line.dataset.namingExamplePronunciation=String(index);
+    line.append(localizedNamingNote('strong',l=>nameReadType(index,l)+(l==='ja'?'：':': ')));
+    evidence.forEach(({phase,status},i)=>{
+     const token=localizedNamingNote('span',l=>{
+      const labels=namingJointWitnessCopy[l];
+      const key={visible:'visible','hidden-only':'hiddenOnly','not-found':'notFound'}[status];
+      return (i?(l==='ja'?'・':' · '):'')+labels[phase]+(l==='ja'?'：':': ')+labels[key];
+     });
+     token.dataset.namingExamplePhase=phase;token.dataset.namingExampleStatus=status;
+     line.append(token);
+    });
+    phaseEvidence.append(line);
+   }
+   witness.append(phaseEvidence);
    item.append(witness);list.append(item);
   }
   section.append(list);panel.append(section);

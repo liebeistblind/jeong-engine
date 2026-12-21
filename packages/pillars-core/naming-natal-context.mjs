@@ -384,7 +384,8 @@ export function namingWholePartPronunciationPairs(view,alternateRows){
     const result=namingWholePartPresence(roster,states);totals[index][result]++;return result;
    });
    const key=results.join('/');
-   const group=groups.get(key)??{results,cases:0,example,states:Object.fromEntries(union.map(phase=>[phase,states[phase]]))};
+   const group=groups.get(key)??{results,cases:0,example,states:Object.fromEntries(union.map(phase=>[phase,states[phase]])),
+    examplePhaseEvidence:paths.map(({roster})=>roster.map(phase=>({phase,status:states[phase]})))};
    group.cases++;groups.set(key,group);
   }
   const pairs=[...groups.values()];

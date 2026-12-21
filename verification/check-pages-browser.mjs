@@ -3369,9 +3369,15 @@ try{
    const witness=compare.locator('[data-naming-whole-part-pair="visible/hidden-included"] details');
    await witness.locator('summary').click();
    assert.ok(await witness.locator('p').isVisible());
+   const metal=witness.locator('[data-naming-example-pronunciation="1"] [data-naming-example-phase="Metal"]');
+   const metalCopy={en:/Metal: in hidden stems only/u,ko:/금: 지장간에만 있음/u,ja:/金：蔵干のみにある/u};
+   assert.equal(await metal.getAttribute('data-naming-example-status'),'hidden-only');
+   assert.match(await metal.innerText(),metalCopy[lang]);
+   assert.equal(await witness.locator('[data-naming-example-pronunciation="0"] [data-naming-example-phase="Metal"]').count(),0);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await compare.locator(':scope > p').innerText(),{en:/totals match/u,ko:/전체 개수는 같지만/u,ja:/合計は同じでも/u}[next]);
+   assert.match(await metal.innerText(),metalCopy[next]);
    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
  }

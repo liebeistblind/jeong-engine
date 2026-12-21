@@ -89,3 +89,28 @@ test('equal totals conceal a difference when each reading and meaning are compar
  for(const row of other.sounds)row.part=1;
  assert.deepEqual(namingWholePartPronunciationPairs(left,other.sounds),[]);
 });
+
+test('the witness explains each pronunciation using only its own sound phases and the chosen meaning',()=>{
+ const natal=namingNatalContext({...birth,birthDate:'1990-01-18',dayRule:'late-rat'});
+ const part={kind:'given',meaning:{label:'hearth',phase:'Fire'}};
+ const view=onsets=>namingComparisonToNatal(natal,reviewNamingParts([{...part,onsets}]));
+ const [sample]=namingWholePartPronunciationPairs(view(['k','t']),view(['t','s']).sounds);
+ const [reverse]=namingWholePartPronunciationPairs(view(['t','s']),view(['k','t']).sounds);
+ for(const row of sample.pairs){
+  assert.deepEqual(row.examplePhaseEvidence.map(x=>x.map(y=>y.phase)),[['Wood','Fire'],['Fire','Metal']]);
+  const chart=natal.phaseClockCoverage.placements.find(x=>x.example===row.example);
+  assert.ok(chart);
+  for(const line of row.examplePhaseEvidence)
+   for(const {phase,status} of line)assert.equal(status,chart.states[phase]);
+  const paired=reverse.pairs.find(x=>x.results.join('/')===row.results.slice().reverse().join('/'));
+  assert.deepEqual(row.examplePhaseEvidence,paired.examplePhaseEvidence.slice().reverse());
+ }
+ const off=sample.pairs.find(row=>row.results.join('/')==='visible/hidden-included');
+ assert.deepEqual(off.examplePhaseEvidence[1],[{phase:'Fire',status:'visible'},{phase:'Metal',status:'hidden-only'}]);
+
+ const setMissing=({...row})=>({...row,states:{...row.states,Metal:'not-found'}});
+ const actual=view(['k','t']);
+ const changed={...actual,phaseClockCoverage:{...actual.phaseClockCoverage,placements:actual.phaseClockCoverage.placements.map(setMissing)}};
+ const [explicit]=namingWholePartPronunciationPairs(changed,view(['t','s']).sounds);
+ assert.ok(explicit.pairs.every(row=>row.examplePhaseEvidence[1].some(x=>x.phase==='Metal'&&x.status==='not-found')));
+});
