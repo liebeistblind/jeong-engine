@@ -14009,7 +14009,7 @@ function showCurrentCalendar(periods,birth,reading){
    return kind+' · '+clockText(snapshot,l)+' · '+zone;
   }));
   if(snapshot.observationUtc!==exact){
-   const reset=dateWindowText('button',l=>({en:'Back to today',ko:'오늘로 돌아가기',ja:'今日に戻る'})[l],'theory-link');
+   const reset=dateWindowText('button',l=>({en:'Return to lookup time',ko:'처음 조회한 시각으로',ja:'最初の照会時点に戻る'})[l],'theory-link');
    reset.type='button';reset.addEventListener('click',()=>calendarLayout.selectObservation(Date.parse(exact),'lookup'));
    status.append(reset);
   }

@@ -442,6 +442,40 @@ try{
  }
  console.log('Manse keeps keyboard focus at the restored lookup in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const c=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await c.addInitScript(l=>{
+   localStorage.setItem('jeong.site.locale',l);
+   window.__manseAuditNow=Date.UTC(2026,11,31,14,59,0);
+   Date.now=()=>window.__manseAuditNow;
+  },lang);
+  const p=await c.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/calculator.html');await settled(p,lang);
+  await p.locator('#birth-date').fill('1994-03-18');
+  await p.locator('#birth-time').fill('10:10');
+  await p.locator('#birth-time-zone').selectOption('Asia/Seoul');
+  await p.locator('#daeun-sex').selectOption('male');
+  await p.locator('#chart-form button[type=submit]').click();
+  const status=p.locator('#calendar-period-details'),clock=p.locator('[data-current-period=ilun] time');
+  const first='2026-12-31T14:59:00.000Z';
+  assert.equal(await clock.getAttribute('datetime'),first);
+  await p.locator('[data-fortune-table=seun] button[aria-pressed=false]').first().click();
+  assert.notEqual(await clock.getAttribute('datetime'),first);
+  await p.evaluate(()=>{window.__manseAuditNow=Date.UTC(2026,11,31,15,1,0);});
+  const restore=status.getByRole('button',{name:{en:'Return to lookup time',ko:'처음 조회한 시각으로',ja:'最初の照会時点に戻る'}[lang]});
+  assert.equal(await restore.count(),1);
+  await restore.press('Enter');
+  assert.equal(await clock.getAttribute('datetime'),first);
+  assert.equal(await status.evaluate(e=>e===document.activeElement),true);
+  const today=p.locator('#daily-calendar-today');assert.equal(await today.count(),1);
+  await today.click();
+  assert.equal(await clock.getAttribute('datetime'),'2026-12-31T15:01:00.000Z');
+  assert.equal(await p.locator('#daily-calendar-month').inputValue(),'2027-01');
+ }finally{await c.close();}
+ }
+ console.log('Manse distinguishes the saved lookup from today across a year boundary in six locale and width contexts.');
+
+
 
  for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width:390,height:900}});
