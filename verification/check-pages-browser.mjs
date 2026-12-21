@@ -4679,6 +4679,16 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    assert.equal(await count.getAttribute('data-naming-pronunciation-pattern-cases'),'3');
    assert.equal(await count.getAttribute('data-total-cases'),'14');
    assert.match(await count.innerText(),sizeCopy[lang]);
+   const exact=row.locator('[data-naming-pronunciation-location-coverage]');
+   const fire=exact.locator('[data-naming-location-phase=Fire]');
+   const water=exact.locator('[data-naming-location-phase=Water]');
+   const commonCopy={en:/in every chart in this group/u,ko:/모든 명식에서 같은 자리에/u,ja:/全命式に同じ位置・同じ干支/u};
+   const varyingCopy={en:/no exact sign and location is shared/u,ko:/같은 자리에 나타나는 글자는 없습니다/u,ja:/位置と干支の両方が一致する根拠はありません/u};
+   assert.match(await fire.innerText(),commonCopy[lang]);
+   assert.match(await water.innerText(),varyingCopy[lang]);
+   assert.equal(await fire.locator('[data-naming-shared-location=hidden][data-position=day][data-sign=Jeong]').count(),1);
+   assert.equal(await water.locator('[data-naming-shared-location]').count(),0);
+   assert.equal(await exact.locator('[data-naming-location-phase=Metal]').count(),0);
    const sizes=await panel.locator('[data-naming-pronunciation-pattern-cases]').evaluateAll(
     es=>es.map(e=>Number(e.dataset.namingPronunciationPatternCases)));
    assert.equal(sizes.reduce((a,b)=>a+b,0),14);
@@ -4689,6 +4699,8 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    assert.match(await note.innerText(),{en:/hidden stems.*not found/u,ko:/지장간에만.*확인되지 않는/u,ja:/蔵干.*この命式にない/u}[next]);
    assert.match(await onsets.innerText(),onsetCopy[next]);
    assert.match(await count.innerText(),sizeCopy[next]);
+   assert.match(await fire.innerText(),commonCopy[next]);
+   assert.match(await water.innerText(),varyingCopy[next]);
    const vowel=p.locator('#naming-result [data-naming-vowel-syllable="2"]').first();
    assert.match(await vowel.textContent(),{en:/No consonant at the start/u,ko:/첫 자음 없음/u,ja:/母音で始まる音節/u}[next]);
   }finally{await ctx.close();}

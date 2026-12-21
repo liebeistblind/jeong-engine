@@ -57,6 +57,23 @@ test('distinguishes hidden support from absence even when neither pronunciation 
  assert.deepEqual(witness.allVisible,{primary:false,alternate:false});
  assert.deepEqual(witness.allFound,{primary:true,alternate:false});
  assert.equal(witness.cases,3);
+ assert.deepEqual(witness.locationCoverage,{
+  Fire:{shared:[{position:'day',axis:'hidden',sign:'Jeong',branch:'Mi',role:'carryover'}],varies:true},
+  Metal:{shared:[],varies:false},
+  Water:{shared:[],varies:true},
+ });
+ const flippedInput=structuredClone(primary);
+ flippedInput.phaseClockCoverage.placements.reverse();
+ const reversedWitness=namingPronunciationClockContrast(flippedInput,alternate.sounds).records.find(row=>
+  row.states.Fire==='hidden-only'&&row.states.Metal==='not-found');
+ assert.deepEqual(reversedWitness.locationCoverage,witness.locationCoverage);
+ assert.notDeepEqual(reversedWitness.example,witness.example);
+ const malformed=structuredClone(primary);
+ const conflicting=structuredClone(malformed.phaseClockCoverage.placements[0]);
+ conflicting.locations.Fire[0].role='principal';
+ malformed.phaseClockCoverage.placements.push(conflicting);
+ assert.equal(namingPronunciationClockContrast(malformed,alternate.sounds),null,
+  'the same chart cannot have different exact positions for the same phase');
  assert.equal(result.totalCases,14);
  assert.equal(result.records.reduce((sum,row)=>sum+row.cases,0),14);
  const duplicate=structuredClone(primary);

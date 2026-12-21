@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.428.0
+
+- Naming: when possible charts share the same visible or hidden phases for two pronunciations, separate exact supporting signs shared by every chart in that group from evidence that changes by chart. A single example no longer stands in for all supporting signs.
+
 ## 0.427.0
 
 - Date Selection: when the upper bound of one booking reaches but cannot exceed the other booking’s checked match time, explain the one direction ruled out without incorrectly declaring a tie.

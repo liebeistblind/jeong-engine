@@ -855,6 +855,12 @@ function showNamingPhaseClockCoverage(view,alternateRows){
  panel.append(lesson);
  return panel;
 }
+function namingExactLocation(copy,fill,{position,axis,sign,branch},locale){
+ const slot=el('span',fill(axis==='hidden'?copy.hidden:copy.where,{position:copy[position],axis:copy[axis],sign:namingSignToken(sign,locale,axis),branch:namingSignToken(branch,locale,'branch')}));
+ slot.dataset.position=position;slot.dataset.sign=sign;
+ return slot;
+}
+
 function namingWholeChartWitness(copy,fill,example,locations,locale,title=copy.witness){
  const witness=details(title);witness.dataset.namingJointWitness='';
  const signs=el('p',null,'marker-lens');
@@ -867,10 +873,10 @@ function namingWholeChartWitness(copy,fill,example,locations,locale,title=copy.w
  for(const [phase,slots] of Object.entries(locations)){
   const line=el('li',copy[phase]+': ');line.dataset.namingJointWitnessPhase=phase;
   if(!slots.length)line.append(copy.noLocation);
-  else for(const [i,{position,axis,sign,branch}] of slots.entries()){
+  else for(const [i,evidence] of slots.entries()){
    if(i)line.append('; ');
-   const slot=el('span',fill(axis==='hidden'?copy.hidden:copy.where,{position:copy[position],axis:copy[axis],sign:namingSignToken(sign,locale,axis),branch:namingSignToken(branch,locale,'branch')}));
-   slot.dataset.namingJointWitnessSlot=axis;slot.dataset.position=position;slot.dataset.sign=sign;line.append(slot);
+   const slot=namingExactLocation(copy,fill,evidence,locale);
+   slot.dataset.namingJointWitnessSlot=evidence.axis;line.append(slot);
   }
   traces.append(line);
  }
@@ -970,7 +976,7 @@ function buildNamingPronunciationClockContrast(view,alternateRows){
   ko:channel=>channel+'에 대응하는 오행은 모두 확인됩니다. 일부는 지장간에만 있습니다. 나머지 발음에 대응하는 오행 중에는 이 명식에서 확인되지 않는 것이 있습니다.',
   ja:channel=>channel+'に対応する五行はすべて確認できます。一部は蔵干にのみ見られます。もう一方の発音に対応する五行には、この命式にないものがあります。',
  }[locale];
- for(const {states,locations,example,allVisible,allFound,cases} of contrasted.records){
+ for(const {states,locations,locationCoverage,example,allVisible,allFound,cases} of contrasted.records){
   const row=el('li');row.dataset.namingClockPronunciationPattern='';
   const count=el('p',nameWords(locale,
    cases+' of '+contrasted.totalCases+' chart candidates share this pattern.',
@@ -992,6 +998,31 @@ function buildNamingPronunciationClockContrast(view,alternateRows){
   if(!allVisible.primary&&!allVisible.alternate&&allFound.primary!==allFound.alternate){
    const note=el('p',contrastCopy(allFound.primary?labels.primary:copy.alternate),'marker-lens');
    note.dataset.namingHiddenStemContrast=allFound.primary?'primary':'alternate';row.append(note);
+  }
+  const varying=Object.entries(locationCoverage).filter(([,item])=>item.varies);
+  if(varying.length){
+   const sharedLabel=nameWords(locale,'Found at the same exact location in every chart in this group',
+    '이 그룹의 모든 명식에서 같은 자리에 있는 글자','このグループの全命式に同じ位置・同じ干支で現れる根拠');
+   const variesLabel=nameWords(locale,'Other supporting signs differ across these charts.',
+    '그 밖의 근거 글자는 명식마다 다릅니다.','ほかの根拠となる干支は命式によって異なります。');
+   const noCommon=nameWords(locale,'Present, but no exact sign and location is shared by all of these charts.',
+    '오행은 있지만 모든 후보에서 같은 자리에 나타나는 글자는 없습니다.','この五行はありますが、全候補で位置と干支の両方が一致する根拠はありません。');
+   const traces=el('ul');traces.dataset.namingPronunciationLocationCoverage='';
+   for(const [phase,item] of varying){
+    const line=el('li');line.dataset.namingLocationPhase=phase;line.append(el('strong',copy[phase]+': '));
+    if(!item.shared.length)line.append(noCommon);
+    else {
+     line.append(sharedLabel+' · ');
+     for(const [i,evidence] of item.shared.entries()){
+      if(i)line.append('; ');
+      const slot=namingExactLocation(copy,fill,evidence,locale);
+      slot.dataset.namingSharedLocation=evidence.axis;line.append(slot);
+     }
+     line.append('. '+variesLabel);
+    }
+    traces.append(line);
+   }
+   row.append(traces);
   }
   row.append(namingWholeChartWitness(copy,fill,example,locations,locale));list.append(row);
  }

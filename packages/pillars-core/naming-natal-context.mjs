@@ -413,6 +413,9 @@ export function namingPronunciationClockContrast(view,alternateRows){
   alternate:alternateRows.filter(r=>r.sourceStatus==='no-consonant-onset').length};
  const selected=phases.filter(phase=>primary.includes(phase)||alternate.includes(phase));
  const records=new Map(),charts=new Map();
+ // A placement includes its exact sign and, for a hidden stem, its containing
+ // branch and role. Two signs in the same position are not the same evidence.
+ const slotKey=slot=>JSON.stringify([slot.position,slot.axis,slot.sign,slot.branch??null,slot.role??null]);
  for(const {states,example,locations} of coverage.placements){
   const pillars=['year','month','day','hour'].map(position=>example?.[position]);
   if(pillars.some(sign=>typeof sign!=='string'||!sign))return null;
@@ -420,20 +423,37 @@ export function namingPronunciationClockContrast(view,alternateRows){
   if(values.some(state=>!['visible','hidden-only','not-found'].includes(state)))return null;
   const summary=Object.fromEntries(selected.map((phase,i)=>[phase,values[i]]));
   const key=values.join(','),chartKey=JSON.stringify(pillars);
+  const exact=Object.fromEntries(selected.map(phase=>[phase,new Map((locations?.[phase]??[]).map(slot=>[slotKey(slot),slot]))]));
+  const fingerprint=JSON.stringify([key,selected.map(phase=>[...exact[phase].keys()].sort())]);
   if(charts.has(chartKey)){
-   if(charts.get(chartKey)!==key)return null;
+   if(charts.get(chartKey)!==fingerprint)return null;
    continue;
   }
-  charts.set(chartKey,key);
-  if(records.has(key)){records.get(key).cases++;continue;}
+  charts.set(chartKey,fingerprint);
+  if(records.has(key)){
+   const row=records.get(key);row.cases++;
+   for(const phase of selected) for(const [signature,entry] of exact[phase]){
+    const count=row.slotCounts[phase].get(signature);
+    if(count)count.cases++;
+    else row.slotCounts[phase].set(signature,{slot:entry,cases:1});
+   }
+   continue;
+  }
   records.set(key,{states:summary,example,cases:1,
-   locations:Object.fromEntries(selected.map(phase=>[phase,locations[phase]??[]])),
+   locations:Object.fromEntries(selected.map(phase=>[phase,[...exact[phase].values()]])),
+   slotCounts:Object.fromEntries(selected.map(phase=>[phase,new Map([...exact[phase]].map(([signature,slot])=>[signature,{slot,cases:1}]))])),
    allVisible:{primary:primary.every(phase=>summary[phase]==='visible'),
     alternate:alternate.every(phase=>summary[phase]==='visible')},
    allFound:{primary:primary.every(phase=>['visible','hidden-only'].includes(summary[phase])),
     alternate:alternate.every(phase=>['visible','hidden-only'].includes(summary[phase]))}});
  }
- const result=[...records.values()];
+ const result=[...records.values()].map(({slotCounts,...row})=>({...row,
+  locationCoverage:Object.fromEntries(selected.map(phase=>{
+   const counted=[...slotCounts[phase].values()];
+   return [phase,{shared:counted.filter(x=>x.cases===row.cases).map(x=>x.slot),
+    varies:counted.some(x=>x.cases<row.cases)}];
+  })),
+ }));
  const contrast=row=>row.allVisible.primary!==row.allVisible.alternate||row.allFound.primary!==row.allFound.alternate;
  return result.some(contrast)?
    {primary,alternate,totalCases:charts.size,records:result,...(neutralOnsets.primary||neutralOnsets.alternate?{neutralOnsets}:{})}:null;
