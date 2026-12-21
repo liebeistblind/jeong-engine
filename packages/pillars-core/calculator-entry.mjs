@@ -3814,6 +3814,53 @@ function renderConditionalOriginAgreement(factor,zone){
  return detail;
 }
 
+function renderConditionalJointCases(agreement,zone){
+ const pairs=agreement.pairs.flatMap(pair=>{
+  const runs=[];
+  for(const row of pair.intervals){
+   const counts=row.caseCounts;
+   if(!counts.confirmed||(!counts.excluded&&!counts.unresolved))continue;
+   const last=runs.at(-1);
+   if(last?.endExclusiveUtc===row.startUtc&&['present','unresolved'].every(key=>
+      last[key].length===row[key].length&&last[key].every((stem,i)=>stem===row[key][i]))){
+    last.endExclusiveUtc=row.endExclusiveUtc;
+   }else runs.push({...row});
+  }
+  return runs.length?[{...pair,runs}]:[];
+ });
+ if(!pairs.length)return null;
+ const details=node('details',null,'tg-trace');details.dataset.conditionalJointCases='';
+ details.append(dateResultText('summary','When both factors occur in the same birth case',
+  '두 단서가 같은 명식 후보에서 함께 나타날 때','二つの手がかりが同じ命式候補に現れる時間帯'));
+ details.append(dateResultText('p','These are counts of birth cases, not probabilities. An unchecked case is not counted as a match.',
+  '명식 후보의 개수입니다. 출생 시각의 확률을 뜻하지 않으며, 미확인 후보는 일치한 것으로 세지 않습니다.',
+  '命式候補の数であり、出生時刻の確率ではありません。未確認の候補は一致に含めません。','marker-lens'));
+ const list=node('ul');
+ for(const pair of pairs){
+  const item=node('li');item.dataset.conditionalJointPair=pair.focusId+':'+pair.checkId;
+  item.append(dateWindowText('strong',l=>[pair.focusId,pair.checkId].map(id=>
+   longConditionalSolarCopy[l].names[id]??lifeQuestionFactorNames[id]).join(' / ')));
+  const times=node('ul');
+  for(const row of pair.runs){
+   const span=node('li');const {confirmed,excluded,unresolved}=row.caseCounts;
+   span.dataset.confirmedCases=String(confirmed);span.dataset.excludedCases=String(excluded);
+   span.dataset.unresolvedCases=String(unresolved);
+   span.append(timingSolarBoundaryTime(row.startUtc,zone),' → ',timingSolarBoundaryTime(row.endExclusiveUtc,zone));
+   span.append(dateWindowText('span',l=>{
+    const stems=row.present.map(stem=>longSolarStemLabel(stem,l)).join(l==='ja'?'・':', ');
+    return ({
+     en:' · Confirmed: '+confirmed+' ('+stems+') · Ruled out: '+excluded+' · Unresolved: '+unresolved,
+     ko:' · 성립 '+confirmed+'개('+stems+') · 불성립 '+excluded+'개 · 미확인 '+unresolved+'개',
+     ja:' · 成立 '+confirmed+'件（'+stems+'） · 不成立 '+excluded+'件 · 未確認 '+unresolved+'件',
+    })[l];
+   }));
+   times.append(span);
+  }
+  item.append(times);list.append(item);
+ }
+ details.append(list);return details;
+}
+
 function renderConditionalFactorPairs(agreement,zone){
  const pairs=agreement.pairs.filter(pair=>pair.totals.split);
  if(!pairs.length)return null;
@@ -3886,6 +3933,7 @@ function renderLongConditionalQuestionEvidence(view,id,zone){
   }
   details.append(list.childElementCount?list:node('p',copy.none,'marker-lens'));
   const split=renderConditionalFactorPairs(agreement,zone);if(split)details.append(split);
+  const joint=renderConditionalJointCases(agreement,zone);if(joint)details.append(joint);
   for(const option of view.alternatives){
    const report=option.questions.find(row=>row.id===id);
    if(!report)continue;
@@ -3962,6 +4010,7 @@ function renderConditionalQuestionEvidence(view,id,zone){
   }
   if(list.childElementCount){
    const split=renderConditionalFactorPairs(agreement,zone);if(split)section.append(split);
+   const joint=renderConditionalJointCases(agreement,zone);if(joint)section.append(joint);
    const guide=node('a','Work through a daily change with two birth cases','theory-link');guide.href='ilun.html#conditional-ilun-agreement';
    const note=node('p');note.append(guide);section.append(list,note);panel.append(section);
   }

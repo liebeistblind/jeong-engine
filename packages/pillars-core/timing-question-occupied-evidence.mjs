@@ -291,7 +291,11 @@ export function conditionalLifeQuestionAgreement(alternatives,id,{scope='year-mo
     const status=present.length===views.length?'all':present.length?'some':unresolved.length?'unresolved':
      focusCases.length&&checkCases.length?'split':'absent';
     totals[status]+=elapsedMs;
-    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases};
+    // Count whole birth cases, not positive slots or combinations of
+    // separate cases. Missing evidence can extend the upper count only.
+    const caseCounts={confirmed:present.length,excluded:views.length-present.length-unresolved.length,
+     unresolved:unresolved.length};
+    return {startUtc,endExclusiveUtc,elapsedMs,status,present,unresolved,focusCases,checkCases,caseCounts};
    });
    pairs.push({focusId:focus.id,checkId:check.id,totals,intervals});
   }

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.420.0
+
+- Timing: when two reading factors coincide in only part of the candidate set, show how many possible birth charts confirm or rule out coexistence and how many remain unresolved. Compare the factors within each chart, not across different candidates.
+
 ## 0.419.0
 
 - Naming: Japanese labels now refer to a vowel at the start of a syllable, not only at the start of a name. The comparison also tests an explicitly marked vowel-initial syllable inside a fictional name.

@@ -306,6 +306,18 @@ test('coexisting creative factors must share one Day Stem case, not just a clock
  const joint=select(result,'making-and-sharing');
  assert.equal(joint.totals.some,18000000);
  assert.ok(joint.intervals.every(x=>x.present.includes('Gye')));
+ assert.deepEqual(joint.intervals.map(x=>x.caseCounts),[
+  {confirmed:1,excluded:1,unresolved:0},{confirmed:1,excluded:1,unresolved:0},
+ ]);
+ const partial=structuredClone(alts);
+ partial.find(x=>x.dayStem==='Gap').questions.find(q=>q.id==='creative-project').spans[0].unknown.push({level:'wolun',slot:'principal'});
+ const partialJoint=select(summary(partial),'making-and-sharing');
+ assert.deepEqual(partialJoint.intervals.map(x=>x.caseCounts),[
+  {confirmed:1,excluded:0,unresolved:1},{confirmed:1,excluded:1,unresolved:0},
+ ]);
+ assert.deepEqual(select(summary([...partial].reverse()),'making-and-sharing').intervals.map(x=>x.caseCounts),
+  partialJoint.intervals.map(x=>x.caseCounts));
+ assert.deepEqual(split.intervals[0].caseCounts,{confirmed:0,excluded:2,unresolved:0});
  for(const pair of result.pairs)assert.equal(Object.values(pair.totals).reduce((a,b)=>a+b,0),result.elapsedMs);
  const uncertain=structuredClone(alts);
  const slot=uncertain.find(x=>x.dayStem==='Gye').questions.find(q=>q.id==='creative-project').spans[0];

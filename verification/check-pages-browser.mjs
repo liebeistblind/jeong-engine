@@ -4026,6 +4026,14 @@ try{
      ]);
      assert.match(await pair.innerText(),{en:/Gap.*Gye/su,ko:/갑.*계/su,ja:/甲.*癸/su}[lang]);
      assert.ok(await split.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+     const joint=section.locator('[data-conditional-joint-cases]');
+     await joint.locator(':scope > summary').click();
+     const row=joint.locator('[data-conditional-joint-pair="making-and-sharing:schedule-obligations"] [data-confirmed-cases]');
+     assert.equal(await row.count(),1);
+     assert.deepEqual(await row.evaluate(e=>[e.dataset.confirmedCases,e.dataset.excludedCases,e.dataset.unresolvedCases]),['1','1','0']);
+     assert.match(await row.innerText(),{en:/Confirmed: 1.*Ruled out: 1.*Unresolved: 0/su,ko:/성립 1개.*불성립 1개.*미확인 0개/su,
+      ja:/成立 1件.*不成立 1件.*未確認 0件/su}[lang]);
+     assert.ok(await joint.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     }
     const factor=section.locator('[data-conditional-agreement-factor=making-and-sharing]');
     const details=factor.locator('[data-conditional-origin-agreement=making-and-sharing]');
