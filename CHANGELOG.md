@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.446.0
+
+- Naming opens the phase-by-phase evidence when the same saved-meaning summary comes from different possible charts. The detail retains individual chart examples, without treating chart counts as likelihood.
+
 ## 0.445.0
 
 - Timing compares the selected instants even when a rollback across midnight makes the later instant display the previous date. A clock change is labeled separately from the regular day cutoff.

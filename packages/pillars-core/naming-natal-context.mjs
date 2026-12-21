@@ -519,14 +519,19 @@ export function keptNamingMeaningClockComparison(entries){
    if(items.some(row=>!row)||items[0].phase===items[1].phase)continue;
    const paired=items.map(row=>wholePartRoster(row.channels[0],row.phase,1));
    if(paired.some(path=>!path)||paired[0].roster.join()===paired[1].roster.join())continue;
+   const selected=phases.filter(phase=>paired.some(({roster})=>roster.includes(phase)));
    const groups=new Map();
-   for(const {states} of a.charts.values()){
-    const evidence=paired.map(({roster})=>namingWholePartPresence(roster,states));
+   for(const {states:observed,example} of a.charts.values()){
+    const evidence=paired.map(({roster})=>namingWholePartPresence(roster,observed));
     const key=evidence.join('/');
-    const row=groups.get(key)??{evidence,cases:0};
+    const row=groups.get(key)??{evidence,cases:0,patterns:new Map()};
+    const states=Object.fromEntries(selected.map(phase=>[phase,observed[phase]]));
+    const signature=Object.values(states).join('/');
+    const pattern=row.patterns.get(signature)??{states,cases:0,example};
+    pattern.cases++;row.patterns.set(signature,pattern);
     row.cases++;groups.set(key,row);
    }
-   const candidates=[...groups.values()];
+   const candidates=[...groups.values()].map(({patterns,...row})=>({...row,phasePatterns:[...patterns.values()]}));
    if(candidates.every(row=>row.evidence[0]===row.evidence[1]))continue;
    out.push({options:[i,j],part,sounds:paired[0].sounds,
     meanings:items.map(({phase,meaning})=>({phase,label:meaning})),totalCases:a.charts.size,candidates});

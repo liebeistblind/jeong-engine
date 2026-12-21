@@ -93,3 +93,29 @@ test('the same declared pronunciation can support two chosen meanings in differe
  assert.deepEqual(keptNamingMeaningClockComparison([a,alternate]),[]);
  assert.deepEqual(keptNamingMeaningClockComparison([make({...first,onsets:['r']}),make({...second,onsets:['r']})]),[]);
 });
+
+test('saved meaning groups retain differing phase witnesses despite the same summary',()=>{
+ const first={kind:'given',label:'Kai',onsets:['k'],meaning:{phase:'Fire',label:'warmth'}};
+ const second={...first,meaning:{phase:'Metal',label:'silver'}};
+ const saved=part=>({parts:[part],view:uncertainName([part])});
+ const [a,b]=[saved(first),saved(second)];
+ const [result]=keptNamingMeaningClockComparison([a,b]);
+ assert.equal(result.totalCases,12);
+ assert.deepEqual(result.sounds,['Wood']);
+ const groups=result.candidates;
+ assert.deepEqual(groups.map(({evidence,cases})=>[evidence,cases]),[
+  [['hidden-included','hidden-included'],10],[['visible','hidden-included'],2],
+ ]);
+ const patterns=groups[0].phasePatterns;
+ assert.deepEqual(patterns.map(({cases,states,example})=>[cases,states,example.hour]),[
+  [8,{Wood:'hidden-only',Fire:'visible',Metal:'hidden-only'},'Im Ja'],
+  [2,{Wood:'hidden-only',Fire:'visible',Metal:'visible'},'Gyeong Sin'],
+ ]);
+ for(const {phasePatterns,cases} of groups)assert.equal(phasePatterns.reduce((n,row)=>n+row.cases,0),cases);
+ const [reverse]=keptNamingMeaningClockComparison([b,a]);
+ assert.deepEqual(reverse.candidates[0].phasePatterns,patterns);
+ assert.deepEqual(reverse.candidates[1].evidence,['hidden-included','visible']);
+ const coverage=a.view.phaseClockCoverage;
+ const dedup={...a,view:{...a.view,phaseClockCoverage:{...coverage,placements:[...coverage.placements,coverage.placements[0]]}}};
+ assert.deepEqual(keptNamingMeaningClockComparison([dedup,b]),[result]);
+});

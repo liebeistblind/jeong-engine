@@ -1666,10 +1666,32 @@ function showHeldPhaseContrast(){
    group.append(localizedNamingNote('p',l=>nameWords(l,'Sound: ','발음의 오행: ','発音の五行：')+
     localPhaseList(result.sounds,l)+' · '+result.meanings.map((_,i)=>pairLabel(i,l)).join(l==='ja'?'／':' / ')));
    const rows=el('ul');
-   for(const {evidence,cases} of result.candidates){
-    const line=localizedNamingNote('li',l=>words[l].count(cases,result.totalCases)+' · '+
-     evidence.map((status,i)=>pairLabel(i,l)+(l==='ja'?'：':': ')+words[l][status]).join(l==='ja'?'／':'; '));
-    line.dataset.namingKeptMeaningState=evidence.join('/');line.dataset.caseCount=String(cases);rows.append(line);
+   for(const {evidence,cases,phasePatterns} of result.candidates){
+    const line=el('li');
+    line.append(localizedNamingNote('span',l=>words[l].count(cases,result.totalCases)+' · '+
+     evidence.map((status,i)=>pairLabel(i,l)+(l==='ja'?'：':': ')+words[l][status]).join(l==='ja'?'／':'; ')));
+    line.dataset.namingKeptMeaningState=evidence.join('/');line.dataset.caseCount=String(cases);
+    if(phasePatterns.length>1){
+     const evidenceDetail=el('details');evidenceDetail.dataset.namingKeptMeaningEvidence='';
+     const captions={
+      en:{visible:'visible','hidden-only':'only in hidden stems','not-found':'not found'},
+      ko:{visible:'천간·지지에 나타남','hidden-only':'지장간에서만 확인','not-found':'확인되지 않음'},
+      ja:{visible:'天干・地支に現れる','hidden-only':'蔵干のみで確認','not-found':'見つからない'},
+     };
+     evidenceDetail.append(localizedNamingNote('summary',l=>nameWords(l,
+      'Which phases are visible or hidden?','오행별로 어디에서 확인되나요?','どの五行が表に現れ、どの五行が蔵干にある？')));
+     const patterns=el('ul');
+     for(const {states,cases:count,example} of phasePatterns){
+      const item=el('li');item.dataset.namingKeptMeaningPattern=Object.values(states).join('/');item.dataset.caseCount=String(count);
+      item.append(localizedNamingNote('p',l=>words[l].count(count,cases)+' · '+
+       Object.entries(states).map(([phase,status])=>namingPhaseLabel(phase,l)+' '+captions[l][status]).join(l==='ja'?'、':'; ')));
+      item.append(localizedNamingNote('p',l=>nameWords(l,'Example chart: ','명식 예시: ','命式例：')+
+       ['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; '),'marker-lens'));
+      patterns.append(item);
+     }
+     evidenceDetail.append(patterns);line.append(evidenceDetail);
+    }
+    rows.append(line);
    }
    group.append(rows);section.append(group);
   }

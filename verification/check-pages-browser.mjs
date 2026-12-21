@@ -5344,6 +5344,75 @@ console.log('Shared Timing example passed two locale paths and two widths withou
  }
  console.log('Naming compares changed chosen meanings with the same pronunciation and whole charts in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   await form.locator('[name=given-name]').fill('Kai');
+   await form.locator('[name=given-sounds]').fill('k');
+   for(const [meaning,phase] of [['warmth','Fire'],['silver','Metal']]){
+    await form.locator('[name=given-meaning]').fill(meaning);
+    await form.locator('[name=given-phase]').selectOption(phase);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const held=p.locator('#naming-held-comparisons');
+   assert.equal(await held.locator('[data-naming-held-name]').count(),2);
+   const detail=held.locator('[data-naming-held-contrast]');
+   if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();
+   const section=detail.locator('[data-naming-kept-meaning-clock]');
+   assert.equal(await section.count(),1);
+   assert.equal(await section.locator('[data-naming-kept-meaning-options="1,2"] > h5').innerText(),'Kai');
+   const counts=()=>section.locator('[data-naming-kept-meaning-state]').evaluateAll(es=>
+    Object.fromEntries(es.map(el=>[el.dataset.namingKeptMeaningState,el.dataset.caseCount])));
+   const expected={'hidden-included/hidden-included':'10','visible/hidden-included':'2'};
+   assert.deepEqual(await counts(),expected);
+   const titles={en:/Same pronunciation, different chosen meanings/u,ko:/발음은 같고 선택한 뜻이 다른 경우/u,ja:/発音が同じで選んだ意味が異なる場合/u};
+
+   const detailEvidence=section.locator('[data-naming-kept-meaning-state="hidden-included/hidden-included"] [data-naming-kept-meaning-evidence]');
+   assert.equal(await detailEvidence.count(),1);
+   assert.equal(await section.locator('[data-naming-kept-meaning-state="visible/hidden-included"] [data-naming-kept-meaning-evidence]').count(),0);
+   await detailEvidence.locator(':scope > summary').click();
+   const patterns=detailEvidence.locator('[data-naming-kept-meaning-pattern]');
+   const evidenceCounts=()=>patterns.evaluateAll(es=>Object.fromEntries(es.map(x=>[x.dataset.namingKeptMeaningPattern,x.dataset.caseCount])));
+   assert.deepEqual(await evidenceCounts(),{'hidden-only/visible/hidden-only':'8','hidden-only/visible/visible':'2'});
+   const phrase={en:/only in hidden stems/u,ko:/지장간에서만 확인/u,ja:/蔵干のみで確認/u};
+   const example={en:/Example chart:/u,ko:/명식 예시:/u,ja:/命式例：/u};
+   for(const row of await patterns.all()){
+    assert.match(await row.innerText(),phrase[lang]);
+    assert.match(await row.innerText(),example[lang]);
+   }
+   assert.match(await section.locator('h4').innerText(),titles[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await section.locator('h4').innerText(),titles[next]);
+   assert.equal(await detailEvidence.evaluate(e=>e.open),true);
+   assert.deepEqual(await evidenceCounts(),{'hidden-only/visible/hidden-only':'8','hidden-only/visible/visible':'2'});
+   for(const row of await patterns.all()){
+    assert.match(await row.innerText(),phrase[next]);
+    assert.match(await row.innerText(),example[next]);
+   }
+   assert.deepEqual(await counts(),expected);
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await held.locator('[data-naming-held-name]').last().locator('button').last().click();
+   assert.equal(await section.count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Naming shows different phase witnesses within the same meaning comparison summary in six language and width contexts.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
