@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.475.0
+
+- Compatibility shows whether a different checked rule matches or no supported rule matches when a natal rule on an alternate sign appears or ends between the chosen observations.
+
 ## 0.474.0
 
 - Timing identifies the Ilun stem and Ten God behind a factor that requires the day layer in a specific feasible birth case. Unchecked Seun or Wolun evidence does not establish that requirement.

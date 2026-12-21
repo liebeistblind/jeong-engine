@@ -4375,9 +4375,21 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
     ko:/비교한 글자 사까지 일치.*다른 글자 축에 같은 규칙/us,
     ja:/比較した干支（巳）まで一致.*別の干支（丑）に同じ規則/us};
    assert.match(await newAlternate.innerText(),reversed[next]);
+   await compare('2024-03-02','2024-03-04');
+   const changed=day.locator('[data-checked-change=different-rule][data-checked-endpoint=second]').filter({has:p.locator('[href="natal-interactions.html#six-clash"]')});
+   assert.equal(await changed.count(),1);
+   assert.match(await changed.innerText(),{en:/later check.*six clash/ius,ko:/이후 시점.*충/us,ja:/後の時点.*冲/us}[next]);
+   assert.equal(await day.locator('[data-alternate-transition=ended]').count(),1);
+   await compare('2024-03-02','2024-03-03');
+   const empty=day.locator('[data-checked-change=no-supported-match][data-checked-endpoint=second]');
+   assert.equal(await empty.count(),1);
+   assert.equal(await empty.locator('a').count(),0);
+   assert.ok(await empty.evaluate(e=>e.closest('li').scrollWidth<=e.closest('li').clientWidth+1));
+   await compare('2024-03-02','2024-03-14');
+   assert.equal(await day.locator('[data-checked-change]').count(),0);
   }finally{await ctx.close();}
  }
- console.log("Relationship distinguishes replacement between alternate and exact rule evidence in six locale and width contexts.");
+ console.log("Relationship distinguishes replacement between alternate and exact rule evidence and checks an alternate-only endpoint in six locale and width contexts.");
 
 
 

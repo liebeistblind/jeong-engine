@@ -1287,8 +1287,11 @@ function relationshipQuestionProgression(lens,before,after,prepared,original){
       first.status===exact&&second.status===similar?'exact-to-alternate':
       first.status!==similar?'appeared':second.status!==similar?'ended':
       'retained';
-     // A different checked structural rule is not a return of the selected rule.
-     const edge=status==='exact-ended'?'second':status==='exact-appeared'?'first':null;
+     // At the endpoint without the selected rule, distinguish another
+     // checked rule from no supported match. This also applies when only
+     // an alternate sign, not the exact natal pair, supplied the rule.
+     const edge=status==='exact-ended'||alternateTransition==='ended'?'second':
+      status==='exact-appeared'||alternateTransition==='appeared'?'first':null;
      const checked=edge==='first'?first:edge==='second'?second:null;
      const checkedChange=['different-rule','no-supported-match'].includes(checked?.status)?
       {edge,state:checked.status,rules:checked.rules}:null;
