@@ -87,3 +87,21 @@ test('The fixed-branch lesson loads a reproducible unknown-hour review, not a si
   .find(row=>row.natalBranch==='Chuk');
  assert.deepEqual([fixed.firstOnly[0].id,fixed.secondOnly[0].id],['six-harm','punishment-pair']);
 });
+
+
+test('an unconfirmed natal Hour branch may match equally long but at opposite ends of the bookings',()=>{
+ const hour=3600000;
+ const person={...birth,dayRule:'late-rat'};
+ const options={start:'2024-01-31',end:'2024-02-01',zone,time:'22:00',windowEnd:'00:00',endDayOffset:1,position:'hour'};
+ const review=reviewCandidateDates(person,options);
+ const compare=(first=options.start,second=options.end)=>compareReviewedDateEvidence(review,first,second).possibleHourBranchWindowEvidence;
+ const select=view=>view.pairedComparisons.find(rule=>rule.id==='half-combination').windowOffsetContrasts?.find(c=>c.natalBranch==='Myo');
+ const view=compare(),contrast=select(view);
+ assert.deepEqual(view.pairedComparisons.find(rule=>rule.id==='half-combination').branchCases.find(c=>c.natalBranch==='Myo'),
+  {natalBranch:'Myo',firstMs:hour,secondMs:hour,differenceMs:0});
+ assert.deepEqual(contrast,{natalBranch:'Myo',commonMs:0,eachOnlyMs:hour,common:[],
+  first:[{startOffsetMs:hour,endOffsetMs:2*hour,elapsedMs:hour}],second:[{startOffsetMs:0,endOffsetMs:hour,elapsedMs:hour}]});
+ assert.deepEqual(select(compare(options.end,options.start)),{...contrast,first:contrast.second,second:contrast.first});
+ const excluded=reviewCandidateDates(person,{...options,unavailableDates:[options.end]});
+ assert.equal(compareReviewedDateEvidence(excluded,options.start,options.end).possibleHourBranchWindowEvidence,null);
+});

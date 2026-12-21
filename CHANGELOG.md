@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.441.0
+
+- Date Selection shows where a rule matched in two equally long bookings when the same possible natal branch has equal match time but different elapsed offsets.
+
 ## 0.440.0
 
 - Timing shows when some feasible birth charts keep the same branch-group route on two dates while other charts support the group through different checked periods.

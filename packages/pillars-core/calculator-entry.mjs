@@ -12297,6 +12297,26 @@ function showPairedDateWindowShares(view,position,pair){
    detail.dataset.pairedDateElapsedOrder=contrast.elapsed;detail.dataset.pairedDateShareContrastOrder=contrast.share;
    result.append(detail);
   }
+  const offsets=matchedRule.windowOffsetContrasts?.find(row=>row.natalBranch===item.natalBranch);
+  if(offsets){
+   const detail=node('div');detail.dataset.pairedDateOffsetContrast=offsets.commonMs?'partial':'disjoint';
+   detail.dataset.commonMs=String(offsets.commonMs);
+   const wording={
+    en:{summary:'The rule matches for the same length, but at different elapsed offsets from each booking’s start.',range:(from,to)=>from+' to '+to+' after the start'},
+    ko:{summary:'성립 시간의 합계는 같지만, 각 일정의 시작을 기준으로 성립하는 구간은 다릅니다.',range:(from,to)=>'시작 후 '+from+'부터 '+to+'까지'},
+    ja:{summary:'成立時間の合計は同じですが、各予定の開始から数えた成立区間は異なります。',range:(from,to)=>'開始から'+from+'〜'+to},
+   }[locale];
+   detail.append(node('p',wording.summary,'marker-lens'),
+    node('p',offsets.commonMs?alignedDateRuleCopy[locale].shared(dateElapsedDuration(offsets.commonMs,locale)):alignedDateRuleCopy[locale].none,'marker-lens'));
+   const marks=node('ul');
+   for(const side of ['first','second'])for(const run of offsets[side]){
+    const line=node('li',pair[side].date+(locale==='ja'?'：':': ')+wording.range(
+     dateElapsedDuration(run.startOffsetMs,locale),dateElapsedDuration(run.endOffsetMs,locale)));
+    line.dataset.pairedDateMatchOffsetSide=side;line.dataset.startOffsetMs=String(run.startOffsetMs);
+    line.dataset.endOffsetMs=String(run.endOffsetMs);marks.append(line);
+   }
+   detail.append(marks);result.append(detail);
+  }
   if(share.branchCounts){
    const aggregate=node('details',null,'tg-trace');aggregate.dataset.pairedDateBranchSummary='';aggregate.open=summaryOpen;
    aggregate.append(node('summary',copy.branchSummary),node('p',copy.branchScope,'marker-lens'));

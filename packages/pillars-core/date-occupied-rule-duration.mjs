@@ -46,16 +46,31 @@ function intersectOffsets(left,right){
  return {total:runs.reduce((sum,row)=>sum+row.elapsedMs,0),runs};
 }
 
+/** Accept only verified occupied intervals with equal booking and match
+ * lengths. Absolute dates are separate; all offsets are elapsed from the
+ * start of their own half-open booking. */
+export function compareEqualCheckedDateRuleOffsets(a,b,firstRuns,secondRuns){
+ if(a.elapsedMs!==b.elapsedMs)return null;
+ const left=offsets(a,firstRuns),right=offsets(b,secondRuns);
+ if(!left||!right)return null;
+ const elapsed=runs=>runs.reduce((sum,[start,end])=>sum+end-start,0);
+ const firstMs=elapsed(left),secondMs=elapsed(right);
+ if(!firstMs||firstMs!==secondMs)return null;
+ const {total:commonMs,runs:common}=intersectOffsets(left,right);
+ if(commonMs===firstMs)return null;
+ const ranges=runs=>runs.map(([startOffsetMs,endOffsetMs])=>({startOffsetMs,endOffsetMs,elapsedMs:endOffsetMs-startOffsetMs}));
+ return {commonMs,eachOnlyMs:firstMs-commonMs,common,first:ranges(left),second:ranges(right)};
+}
+
 /** Only compare equally long, fully checked bookings with equally much
  * matched time. Alignment uses elapsed time from each own start. */
 function alignedPlacement(a,b,first,second,placed){
  if(a.elapsedMs!==b.elapsedMs||!first.elapsedMs||first.elapsedMs!==second.elapsedMs||
   first.unresolvedMs!==0||second.unresolvedMs!==0||!placed.first||!placed.second)return null;
- const left=offsets(a,placed.first.runs),right=offsets(b,placed.second.runs);
- if(!left||!right)return null;
- const {total:commonMs,runs:common}=intersectOffsets(left,right);
- if(commonMs===first.elapsedMs)return null;
- return {commonMs,eachOnlyMs:first.elapsedMs-commonMs,common};
+ const alignment=compareEqualCheckedDateRuleOffsets(a,b,placed.first.runs,placed.second.runs);
+ if(!alignment||alignment.commonMs+alignment.eachOnlyMs!==first.elapsedMs)return null;
+ const {commonMs,eachOnlyMs,common}=alignment;
+ return {commonMs,eachOnlyMs,common};
 }
 
 /** Two equally long checked bookings can differ in total match time. Keep

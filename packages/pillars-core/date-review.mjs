@@ -1,5 +1,5 @@
 import {compareOccupiedDateDualContacts,compareConditionalDateDualContacts} from './date-window-dual-contacts.mjs';
-import {compareOccupiedDateRuleDurations,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
+import {compareOccupiedDateRuleDurations,compareEqualCheckedDateRuleOffsets,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
 import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
 import {exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
@@ -508,7 +508,7 @@ function comparePossibleBranchWindows(coverage,first,second){
  if(coverage?.status!=='conditional')return null;
  const read=row=>{
   const snapshot=row.window?.occupiedContext;
-  const elapsed=occupiedElapsedByPillar(snapshot);
+  const elapsed=checkedOccupiedPillarSpans(snapshot);
   if(!elapsed)return null;
   const samples=[snapshot.start,...snapshot.cutovers.map(item=>item.after),snapshot.lastOccupied];
   const branches=new Map();
@@ -517,8 +517,9 @@ function comparePossibleBranchWindows(coverage,first,second){
    if(!pillar||!branch||branches.has(pillar)&&branches.get(pillar)!==branch)return null;
    branches.set(pillar,branch);
   }
-  if(elapsed.byPillar.some(item=>!branches.has(item.pillar)))return null;
-  return {...elapsed,byPillar:elapsed.byPillar.map(row=>({...row,branch:branches.get(row.pillar)}))};
+  if(elapsed.spans.some(item=>!branches.has(item.pillar)))return null;
+  return {...elapsed,startUtc:snapshot.start.utc,endExclusiveUtc:snapshot.finish.utc,
+   spans:elapsed.spans.map(row=>({...row,branch:branches.get(row.pillar)}))};
  };
  const a=read(first),b=read(second);
  const clockIssue=row=>{
@@ -530,7 +531,7 @@ function comparePossibleBranchWindows(coverage,first,second){
  const partial=!a||!b;
  const alternatives=coverage.branches.map(natalBranch=>{
   const collection=new Map();
-  for(const [side,window] of [['first',a],['second',b]])for(const span of window?.byPillar??[]){
+  for(const [side,window] of [['first',a],['second',b]])for(const span of window?.spans??[]){
    const rules=natalInteractionRulesFor('branch',natalBranch,span.branch)
     .filter(rule=>rule.category==='structural-relation'&&rule.id!=='hidden-combination');
    for(const {id,label} of rules){
@@ -563,7 +564,15 @@ function comparePossibleBranchWindows(coverage,first,second){
    const contrast=exactDateDurationShareContrast(exact(firstMs,a.elapsedMs),exact(secondMs,b.elapsedMs));
    return contrast?[{natalBranch,...contrast}]:[];
   })??[];
-  return [{id,label,...summary,branchCases,windowShares,...(windowShareContrasts.length?{windowShareContrasts}:{})}];
+  const matchingSpans=(window,natalBranch)=>window.spans.filter(({branch})=>
+   natalInteractionRulesFor('branch',natalBranch,branch).some(rule=>rule.id===id&&rule.category==='structural-relation'));
+  const windowOffsetContrasts=a.elapsedMs!==b.elapsedMs?[]:branchCases.flatMap(({natalBranch,firstMs,secondMs})=>{
+   if(!firstMs||firstMs!==secondMs)return [];
+   const contrast=compareEqualCheckedDateRuleOffsets(a,b,matchingSpans(a,natalBranch),matchingSpans(b,natalBranch));
+   return contrast&&contrast.commonMs+contrast.eachOnlyMs===firstMs?[{natalBranch,...contrast}]:[];
+  });
+  return [{id,label,...summary,branchCases,windowShares,...(windowShareContrasts.length?{windowShareContrasts}:{}),
+   ...(windowOffsetContrasts.length?{windowOffsetContrasts}:{})}];
  });
  return {status:partial?'partial':'checked',firstElapsedMs:a?.elapsedMs??null,secondElapsedMs:b?.elapsedMs??null,alternatives,pairedComparisons,
   ...(coverage.clockBasis?{clockBasis:coverage.clockBasis}:{}),

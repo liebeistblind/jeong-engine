@@ -2252,6 +2252,70 @@ try{
   }finally{await c.close();}
  }
  console.log('Date Selection fixed-hour candidate shows equal match duration and unequal share, without mixing branches.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-date').fill('1994-03-18');
+   await birth.locator('#birth-time-unknown').check();
+   await birth.locator('.chart-settings-open').click();
+   const chartSettings=birth.locator('#chart-settings');
+   await chartSettings.locator('[name=dayRule]').selectOption('late-rat');
+   await chartSettings.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const form=p.locator('#date-review-form');
+   for(const [name,value] of [['start','2024-01-31'],['end','2024-02-01'],['time','22:00']])
+    await form.locator('[name='+name+']').fill(value);
+   await form.locator('.date-review-settings-open').click();
+   const settings=form.locator('#date-review-settings');
+   for(const key of ['date-time-options','date-position-options']){
+    const section=settings.locator('#'+key);
+    if(!await section.evaluate(e=>e.open))await section.locator(':scope > summary').click();
+   }
+   await settings.locator('[name=windowEnd]').fill('00:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('[name=position]').selectOption('hour');
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+   await form.locator('button[type=submit]').click();
+   const compare=p.locator('#paired-date-rules');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   const first=compare.locator('[name=pairDateFirst]'),second=compare.locator('[name=pairDateSecond]');
+   const lines=[['first','3600000','7200000'],['second','0','3600000']];
+   const show=async(a,b,expected)=>{
+    await first.selectOption(a);await second.selectOption(b);await compare.locator('button[type=submit]').click();
+    const panel=compare.locator('[data-paired-date-shares]');
+    await panel.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+    await panel.locator('[data-paired-date-share-rule]').selectOption('half-combination');
+    const select=panel.locator('[data-paired-date-share-branch]');await select.selectOption('Myo');
+    const detail=panel.locator('[data-paired-date-offset-contrast=disjoint]');
+    assert.equal(await detail.count(),1);
+    assert.equal(await detail.getAttribute('data-common-ms'),'0');
+    const data=()=>detail.locator('[data-paired-date-match-offset-side]').evaluateAll(es=>es.map(e=>[e.dataset.pairedDateMatchOffsetSide,e.dataset.startOffsetMs,e.dataset.endOffsetMs]));
+    assert.deepEqual(await data(),expected);
+    assert.deepEqual(await panel.locator('[data-paired-date-share-side]').evaluateAll(es=>es.map(e=>e.dataset.matchedMs)),['3600000','3600000']);
+    return {panel,select,detail,data};
+   };
+   const {detail,select,data}=await show('2024-01-31','2024-02-01',lines);
+   const labels={en:/different elapsed offsets/u,ko:/성립하는 구간은 다릅니다/u,ja:/成立区間は異なります/u};
+   assert.match(await detail.innerText(),labels[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await detail.innerText(),labels[next]);
+   assert.equal(await select.inputValue(),'Myo');
+   assert.deepEqual(await data(),lines);
+   assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await select.selectOption('Chuk');assert.equal(await detail.count(),0);
+   await select.selectOption('Ja');assert.equal(await detail.count(),0);
+   await show('2024-02-01','2024-01-31',[['first','0','3600000'],['second','3600000','7200000']]);
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection locates equal matched time for one unconfirmed natal branch in six locale and width contexts.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
