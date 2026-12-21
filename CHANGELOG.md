@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.433.0
+
+- Naming: compare two declared pronunciations and the same meaning on each possible birth chart even when a complete pronunciation contributes only one sound phase. Keep incomplete sounds and equivalent phase sets out of the comparison.
+
 ## 0.432.0
 
 - Relationship: changing the display language now keeps already opened Ilun evidence in the conditional timeline. The comparison stays applied, each label changes language, and draft dates remain separate.

@@ -114,3 +114,33 @@ test('the witness explains each pronunciation using only its own sound phases an
  const [explicit]=namingWholePartPronunciationPairs(changed,view(['t','s']).sounds);
  assert.ok(explicit.pairs.every(row=>row.examplePhaseEvidence[1].some(x=>x.phase==='Metal'&&x.status==='not-found')));
 });
+
+test('two complete single-phase pronunciations can differ with the same meaning and chart',()=>{
+ const natal=namingNatalContext({...birth,birthDate:'1990-01-18',dayRule:'late-rat'});
+ const meaning={label:'hearth',phase:'Fire'};
+ const view=(onsets,includeMeaning=true)=>namingComparisonToNatal(natal,reviewNamingParts([{kind:'given',onsets,
+  ...(includeMeaning?{meaning}:{})}]));
+ const compare=(a,b)=>namingWholePartPronunciationPairs(view(a),view(b).sounds);
+ const [result]=compare(['k'],['s']);
+ assert.equal(result.totalCases,13);
+ assert.equal(result.equalTotals,true);
+ assert.deepEqual(result.sounds,[['Wood'],['Metal']]);
+ assert.deepEqual(result.totals,[{visible:3,'hidden-included':10,missing:0},{visible:3,'hidden-included':10,missing:0}]);
+ const select=(a,b)=>result.pairs.find(x=>x.results.join('/')===a+'/'+b);
+ assert.equal(select('visible','hidden-included').cases,2);
+ assert.deepEqual(select('visible','hidden-included').examplePhaseEvidence,[
+  [{phase:'Wood',status:'visible'},{phase:'Fire',status:'visible'}],
+  [{phase:'Fire',status:'visible'},{phase:'Metal',status:'hidden-only'}],
+ ]);
+ assert.equal(select('hidden-included','visible').cases,2);
+ assert.deepEqual(compare(['k','k'],['s','s']),[result]);
+ assert.deepEqual(compare(['k',''],['','s']),[result]);
+ assert.deepEqual(compare(['k'],['g']),[],'same mapped phase is not a contrast');
+ assert.throws(()=>view([]), RangeError);
+ for(const incomplete of [[''],[null],['s',null],['s','r']])
+  assert.deepEqual(compare(['k'],incomplete),[]);
+ assert.deepEqual(namingWholePartPronunciationPairs(view(['k'],false),view(['s']).sounds),[]);
+ // The standalone pairwise view already covers one sound plus a meaning;
+ // the whole-part view should not repeat it.
+ assert.deepEqual(namingWholePartClockEvidence(view(['k'])),[]);
+});

@@ -3534,6 +3534,50 @@ try{
  }
  console.log('Naming two sound-and-meaning paths on the same chart: all six locale/width checks');
 
+ // A complete pronunciation can contribute one phase; the chosen meaning
+ // and the contrasting pronunciation must still be on the same chart.
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   await form.locator('[name=given-name]').fill('Cai');
+   await form.locator('[name=given-sounds]').fill('k');
+   await form.locator('[name=given-other]').fill('s');
+   await form.locator('[name=given-meaning]').fill('hearth');
+   await form.locator('[name=given-phase]').selectOption('Fire');
+   await form.locator('button[type=submit]').click();
+   const parent=p.locator('#naming-result [data-naming-part-sound-meaning]');
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const panel=parent.locator('[data-naming-whole-part-pronunciation-pairs]');
+   await panel.locator(':scope > summary').click();
+   const part=panel.locator('[data-naming-whole-part-pair-part][data-equal-totals=true]');
+   const variants=part.locator('[data-naming-whole-part-pair]');
+   assert.deepEqual(await variants.evaluateAll(es=>Object.fromEntries(es.map(e=>[e.dataset.namingWholePartPair,e.dataset.caseCount]))),
+    {'hidden-included/hidden-included':'8','visible/hidden-included':'2','hidden-included/visible':'2','visible/visible':'1'});
+   const witness=variants.filter({has:p.locator('[data-naming-example-pronunciation="1"] [data-naming-example-phase=Metal][data-naming-example-status=hidden-only]')}).filter({
+    has:p.locator('[data-naming-example-pronunciation="0"] [data-naming-example-phase=Wood][data-naming-example-status=visible]'),
+   }).first();
+   await witness.locator('details > summary').click();
+   const marker=witness.locator('[data-naming-example-pronunciation="1"] [data-naming-example-phase=Metal]');
+   const copy={en:/Metal: in hidden stems only/u,ko:/금: 지장간에만 있음/u,ja:/金：蔵干のみにある/u};
+   assert.match(await marker.innerText(),copy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await marker.innerText(),copy[next]);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Naming compares single-phase pronunciations with the same meaning in all six locale and width contexts.');
+
+
 
 
 

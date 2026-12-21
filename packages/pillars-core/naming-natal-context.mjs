@@ -341,8 +341,8 @@ function namingWholePartPresence(roster,states){
  return roster.every(phase=>states[phase]==='visible')?'visible':
   roster.every(phase=>states[phase]!=='not-found')?'hidden-included':'missing';
 }
-function wholePartRoster(channel,meaning){
- if(!channel||channel.checked.length<2||channel.unclassified.some(x=>x.status!=='no-consonant-onset'))return null;
+function wholePartRoster(channel,meaning,minSoundPhases=2){
+ if(!channel||channel.checked.length<minSoundPhases||channel.unclassified.some(x=>x.status!=='no-consonant-onset'))return null;
  const sounds=phases.filter(phase=>channel.checked.some(row=>row.phase===phase));
  return {sounds,roster:phases.filter(phase=>phase===meaning||sounds.includes(phase))};
 }
@@ -375,7 +375,10 @@ export function namingWholePartPronunciationPairs(view,alternateRows){
  if(!Array.isArray(alternateRows))return [];
  const charts=checkedWholePartCharts(view);if(!charts)return [];
  return namingPartSoundMeaning(view,alternateRows).flatMap(({part,phase:meaning,channels})=>{
-  const paths=channels.map(channel=>wholePartRoster(channel,meaning));
+  // A complete one-phase pronunciation still has evidence to contrast
+  // with another pronunciation under the same declared meaning. The
+  // standalone multi-phase panel keeps its stricter threshold.
+  const paths=channels.map(channel=>wholePartRoster(channel,meaning,1));
   if(paths.some(path=>!path)||paths[0].roster.join()===paths[1].roster.join())return [];
   const groups=new Map(),totals=paths.map(()=>({'visible':0,'hidden-included':0,'missing':0}));
   const union=phases.filter(phase=>paths.some(path=>path.roster.includes(phase)));
