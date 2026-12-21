@@ -9643,6 +9643,19 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
      if(side.alternateTransition){
       const trace=dateWindowText('span',l=>{
        const state=side.alternateTransition;
+       if(state==='alternate-to-exact'||state==='exact-to-alternate'){
+        const a=contextDecadeSign(side.first.observed,row.axis,l),b=contextDecadeSign(side.second.observed,row.axis,l);
+        const exactLater=state==='alternate-to-exact';
+        const contrast={
+         en:exactLater?' First, the same rule matched a different sign ('+a+'). Later, it matched the exact sign ('+b+').':
+          ' First, the exact sign matched ('+a+'). Later, the same rule matched a different sign ('+b+').',
+         ko:exactLater?' 첫 시점에는 다른 글자 '+a+'에 같은 규칙이 성립했고, 둘째 시점에는 원국에서 비교한 글자 '+b+'까지 일치했습니다.':
+          ' 첫 시점에는 원국에서 비교한 글자 '+a+'까지 일치했고, 둘째 시점에는 다른 글자 '+b+'에 같은 규칙이 성립했습니다.',
+         ja:exactLater?' 一つ目の時点では別の干支（'+a+'）に同じ規則が当てはまり、二つ目では命式で比較した干支（'+b+'）まで一致しました。':
+          ' 一つ目の時点では命式で比較した干支（'+a+'）まで一致し、二つ目では別の干支（'+b+'）に同じ規則が当てはまりました。',
+        };
+        return contrast[l];
+       }
        const copy={ko:{appeared:'이후에는 다른 글자로 같은 규칙이 성립합니다.',ended:'이후에는 그 글자로 같은 규칙이 성립하지 않습니다.',retained:'두 시점 모두 같은 다른 글자로 규칙이 성립합니다.'},ja:{appeared:'後の時点では別の干支で同じ規則に該当します。',ended:'後の時点ではその干支で同じ規則に該当しません。',retained:'両時点とも同じ別の干支で規則に該当します。'}};
        return ' '+(l==='en'?alternateStates[state].replace(/^./,c=>c.toUpperCase())+'.':copy[l][state]);
       });

@@ -1283,6 +1283,8 @@ function relationshipQuestionProgression(lens,before,after,prepared,original){
       first.status===exact?'exact-retained':first.status===similar||second.status===similar?'different-sign-evidence':'no-exact-repeat';
      const alternate=first.status===similar||second.status===similar;
      const alternateTransition=!alternate||status==='withheld'?null:
+      first.status===similar&&second.status===exact?'alternate-to-exact':
+      first.status===exact&&second.status===similar?'exact-to-alternate':
       first.status!==similar?'appeared':second.status!==similar?'ended':
       'retained';
      // A different checked structural rule is not a return of the selected rule.

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.470.0
+
+- Relationship distinguishes a switch between an alternate and exact sign for the same rule from either kind of evidence simply ending.
+
 ## 0.469.0
 
 - Date Selection aligns equally long bookings from their own starts when both kinds of chart evidence appear for equal time, revealing whether that evidence occurs at different offsets.

@@ -4256,6 +4256,54 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log("Relationship distinguishes which chart matches at the two observations in six locale and width contexts.");
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');await b.locator('[name=date]').fill('1994-03-24');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners');await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};await open(root);
+   const first=root.locator(':scope > form');
+   const cue=first.locator('[data-relationship-cue="branch:hour:day:half-combination"]');
+   await first.locator('[name=cue]').selectOption(await cue.getAttribute('value'));
+   await first.locator('[name=observationDayRule]').selectOption('midnight');
+   const later=root.locator('[data-relationship-observation-delta]'),progress=later.locator('[data-relationship-question-progression]');
+   const question=progress.locator('[data-relationship-question-timing-block=personal-space]');
+   async function compare(a,b){
+    await first.locator('[name=date]').fill(a);await first.locator('[name=time]').fill('12:00');await first.locator('button[type=submit]').click();
+    await open(later);await later.locator('[name=laterRelationshipDate]').fill(b);await later.locator('[name=laterRelationshipTime]').fill('12:00');
+    await later.locator(':scope > form button[type=submit]').click();await open(progress);
+   }
+   const day=question.locator('[data-relationship-question-timing-level=ilun] [data-relationship-question-timing-side=b]');
+   const newExact=day.locator('[data-alternate-transition=alternate-to-exact]'),newAlternate=day.locator('[data-alternate-transition=exact-to-alternate]');
+   await compare('2024-03-02','2024-03-06');
+   assert.equal(await newExact.count(),1);
+   assert.equal(await day.locator('[data-alternate-transition=ended]').count(),0);
+   const words={
+    en:/same rule matched a different sign \(Chuk\).*matched the exact sign \(Sa\)/us,
+    ko:/다른 글자 축에 같은 규칙.*비교한 글자 사까지 일치/us,
+    ja:/別の干支（丑）に同じ規則.*比較した干支（巳）まで一致/us,
+   };
+   assert.match(await newExact.innerText(),words[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await newExact.innerText(),words[next]);
+   assert.ok(await newExact.evaluate(e=>e.closest('li').scrollWidth<=e.closest('li').clientWidth+1));
+   await compare('2024-03-06','2024-03-14');
+   assert.equal(await newAlternate.count(),1);
+   const reversed={en:/exact sign matched \(Sa\).*different sign \(Chuk\)/us,
+    ko:/비교한 글자 사까지 일치.*다른 글자 축에 같은 규칙/us,
+    ja:/比較した干支（巳）まで一致.*別の干支（丑）に同じ規則/us};
+   assert.match(await newAlternate.innerText(),reversed[next]);
+  }finally{await ctx.close();}
+ }
+ console.log("Relationship distinguishes replacement between alternate and exact rule evidence in six locale and width contexts.");
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
