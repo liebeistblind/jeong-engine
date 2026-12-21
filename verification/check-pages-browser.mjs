@@ -47,6 +47,15 @@ const assertLanguage=async(p,lang,route)=>{
  },{lang,cases:localeCases[route]});
  assert.deepEqual([result.html,result.selected],[lang,lang],route);
  assert.ok(result.title.length>6,route+' missing title');
+ if(route==='wolun.html'){
+  const lesson=p.locator('#wolun-winter-three-boundaries');
+  assert.match(await lesson.innerText(),{
+   en:/December solstice.*Gyeong Ja.*Minor Cold.*Sin Chuk.*January 8/su,
+   ko:/동지.*경자.*소한.*신축.*1월 8일/su,
+   ja:/冬至.*庚子.*小寒.*辛丑.*1月8日/su,
+  }[lang]);
+  assert.deepEqual(await lesson.locator('a').evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('search_year'))),['2026','2027']);
+ }
  assert.deepEqual(result.foreign,[],route+' visible prose in a different language');
  assert.deepEqual(result.reads,[],route+' duplicate or mixed worked example');
  assert.ok(result.overflow<=1,route+' layout overflow '+result.overflow+' at '+(await p.evaluate(()=>innerWidth))+'px in '+lang);

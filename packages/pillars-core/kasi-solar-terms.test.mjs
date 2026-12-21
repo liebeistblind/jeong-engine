@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chart,solarTerms} from './index.mjs';
+import {chart,solarTerms,timingAt} from './index.mjs';
+import {gregorianToKoreanLunar} from './korean-lunar.mjs';
 
 // KST minutes for the twelve month-setting terms, not runtime data.
 // Korea Astronomy and Space Science Institute, 2024 Astronomical Almanac, p. 8.
@@ -39,4 +40,34 @@ test('Each independently dated term brackets a change in the actual Seoul birth 
    assert.equal(after.pillars.year.pillar,'Gap Jin');
   }else assert.equal(before.pillars.year.pillar,after.pillars.year.pillar,name+' must not start a year');
  }
+});
+
+// Minute-precision anchors, not boundaries supplied to the model:
+// https://astro.kasi.re.kr/kor/life/post/calendarData?search_year=2026
+// https://astro.kasi.re.kr/kor/life/post/calendarData?search_year=2027
+// https://aa.usno.navy.mil/api/seasons?year=2026
+const winterZone='Asia/Seoul';
+const input=(date,time)=>({date,time,zone:winterZone});
+const natal=(date,time)=>chart({birthDate:date,birthTime:time,zone:winterZone});
+const month=(date,time)=>natal(date,time).pillars.month.pillar;
+const model=(date,time)=>timingAt(input(date,time)).wolun;
+test('December solstice does not change a Jeong Engine solar month',()=>{
+ const a=model('2026-12-22','05:40'),b=model('2026-12-22','06:05');
+ assert.deepEqual([month('2026-12-22','05:40'),month('2026-12-22','06:05')],['Gyeong Ja','Gyeong Ja']);
+ assert.deepEqual([a.cycleYear,b.cycleYear,a.ordinal,b.ordinal,a.pillar.pillar,b.pillar.pillar],[2026,2026,11,11,'Gyeong Ja','Gyeong Ja']);
+});
+test('Minor Cold changes the month while the solar year still belongs to 2026',()=>{
+ const at=solarTerms(2027)[0];
+ assert.equal(at.name,'Minor Cold');assert.equal(at.cycleYear,2026);
+ assert.ok(Math.abs(at.at-Date.parse('2027-01-05T23:10:00+09:00'))<60000);
+ const a=model('2027-01-05','23:04'),b=model('2027-01-05','23:22');
+ assert.deepEqual([month('2027-01-05','23:04'),month('2027-01-05','23:22')],['Gyeong Ja','Sin Chuk']);
+ assert.deepEqual([a.cycleYear,b.cycleYear,a.ordinal,b.ordinal,a.pillar.pillar,b.pillar.pillar],[2026,2026,11,12,'Gyeong Ja','Sin Chuk']);
+});
+test('the civil lunar month changes later without another month pillar change',()=>{
+ const before='2027-01-07',after='2027-01-08';
+ assert.deepEqual(gregorianToKoreanLunar(after).lunar,{year:2026,month:12,day:1,leap:false});
+ assert.deepEqual(gregorianToKoreanLunar(before).lunar,{year:2026,month:11,day:30,leap:false});
+ assert.deepEqual([month(before,'12:00'),month(after,'12:00')],['Sin Chuk','Sin Chuk']);
+ assert.deepEqual([model(before,'12:00').pillar.pillar,model(after,'12:00').pillar.pillar],['Sin Chuk','Sin Chuk']);
 });

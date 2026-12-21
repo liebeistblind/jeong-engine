@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.423.0
+
+- Wolun: add a three-date winter example and regression checks for the distinction between a non-starting solar term, the Minor Cold month change and a civil lunar-month change. Verify both the natal month pillar and the observation month overlay.
+
 ## 0.422.0
 
 - Date Selection: when a checked rule also matches after the shorter booking ends, separate the time both bookings can be compared from the longer booking’s extra matching time. Measure from each booking’s own start, including when daylight saving changes the elapsed length.
