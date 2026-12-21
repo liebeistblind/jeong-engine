@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.427.0
+
+- Date Selection: when the upper bound of one booking reaches but cannot exceed the other booking’s checked match time, explain the one direction ruled out without incorrectly declaring a tie.
+
 ## 0.426.0
 
 - Relationship: show exactly when the shared evidence needs A’s Daeun, B’s Daeun, either, both, or just the calendar periods. Do not infer which decade is necessary from an unchecked route or join evidence across an unresolved interval.

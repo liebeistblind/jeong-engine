@@ -188,6 +188,10 @@ export function compareOccupiedDateRuleDurations(windows){
    left.observedMs>right.upperMs?'first-longer':
    right.observedMs>left.upperMs?'second-longer':
    first.unresolvedMs||second.unresolvedMs?'ordering-unresolved':'equal-checked';
+  // Touching ranges can leave equality undecided while ruling out one
+  // strict order. Do not treat their common endpoint as a verified tie.
+  const durationCannotBeLonger=comparison!=='ordering-unresolved'?null:
+   left.upperMs===right.observedMs?'first':right.upperMs===left.observedMs?'second':null;
   const baselines=[left&&{...left,windowMs:a.elapsedMs},right&&{...right,windowMs:b.elapsedMs}];
   const fractions=dateRuleWindowFractions(...baselines);
   const contrast=exactDateDurationShareContrast(...baselines);
@@ -208,6 +212,7 @@ export function compareOccupiedDateRuleDurations(windows){
    u.upperMs<=v.observedMs?'first':v.upperMs<=u.observedMs?'second':null;
   const continuity={first:u,second:v,comparison:uninterruptedOrder,...(cannotBeLonger?{cannotBeLonger}:{})};
   return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
+   ...(durationCannotBeLonger?{durationCannotBeLonger}:{}),
    placement:placements,continuity,...(aligned?{alignedPlacement:aligned}:{}),
    ...(alignedBounds?{alignedPlacementBounds:alignedBounds}:{}),
    ...(alignedPrefix?{alignedComparablePrefix:alignedPrefix}:{}),

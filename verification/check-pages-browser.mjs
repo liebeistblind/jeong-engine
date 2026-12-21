@@ -2363,6 +2363,12 @@ try{
     await sel.selectOption(await sel.locator('option[data-rule=mutual-punishment][data-natal=Myo][data-observed=Ja]').getAttribute('value'));
     const delta=detail.locator('[data-occupied-date-rule-timing-comparison=ordering-unresolved]');
     assert.equal(await delta.count(),1);
+    assert.equal(await delta.getAttribute('data-date-duration-cannot-be-longer'),flip?'first':'second');
+    assert.match(await delta.innerText(),{
+     en:/1901-02-15 cannot have more matching time than 1901-02-03.*tie cannot be ruled out/u,
+     ko:/1901-02-15의 성립 시간이 1901-02-03보다 길어질 수는 없습니다.*같을 가능성/u,
+     ja:/1901-02-15の成立時間は1901-02-03より長くなりません.*同じになる可能性/u,
+    }[lang]);
     assert.deepEqual(await detail.locator('[data-occupied-date-rule-side]').evaluateAll(es=>es.map(
      el=>[el.dataset.elapsedMs,el.dataset.unresolvedMs])),flip?[['900000','0'],['900000','1800000']]:[['900000','1800000'],['900000','0']]);
     const continuity=detail.locator('[data-date-rule-continuity=ordering-unresolved]');

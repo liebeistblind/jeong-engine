@@ -169,6 +169,9 @@ test('a single confirmed run can retain an open upper limit at the solar-table e
  assert.deepEqual(second,{observedMs:900000,upperMs:900000,runCount:1});
  const bounds={observedMs:900000,upperMs:900000,confirmed:[{startOffsetMs:0,endOffsetMs:900000,elapsedMs:900000}]};
  assert.deepEqual(rule(view).alignedPlacementBounds,bounds);
+ assert.equal(rule(view).durationCannotBeLonger,'second');
+ assert.equal(rule(compare(birth,opts,true)).durationCannotBeLonger,'first');
+ assert.equal(rule(compare(birth,{...opts,unavailableDates:[opts.end]})).durationCannotBeLonger,undefined);
  assert.deepEqual(rule(compare(birth,opts,true)).alignedPlacementBounds,bounds);
  assert.equal(rule(compare(birth,{...opts,unavailableDates:[opts.end]})).alignedPlacementBounds,undefined);
  assert.equal(comparison,'ordering-unresolved');
@@ -184,6 +187,7 @@ test('across different signs, a partial run can at most tie a checked continuous
   x=>x.axis==='branch'&&x.natal==='Mi'&&x.id==='punishment-pair');
  const rule=get(false);
  assert.deepEqual(rule.signs,{first:['Chuk'],second:['Chuk','Sul']});
+ assert.equal(rule.durationCannotBeLonger,'first');
  assert.deepEqual(rule.continuity,{
   first:{observedMs:1800000,upperMs:2700000,runCount:1},
   second:{observedMs:2700000,upperMs:2700000,runCount:1},

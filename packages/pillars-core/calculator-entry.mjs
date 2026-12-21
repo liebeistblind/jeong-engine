@@ -12364,6 +12364,13 @@ const dateRuleFamilyTrace={
  ko:{title:'어떤 간지가 언제 이 관계를 이루었나요?',scope:z=>'표시 시간대: '+z+'. 성립을 확인한 구간만 표시합니다.',partial:'다른 운의 근거는 확인하지 못한 부분이 있습니다'},
  ja:{title:'どの干支が、いつこの関係を作ったか',scope:z=>'表示時刻は '+z+'。関係を確認できた時間帯のみを示します。',partial:'他の運には未確認の根拠があります'},
 };
+function dateDurationLimitCopy(l,cannot,other){
+ return {
+  en:'Even if every unchecked moment matches, '+cannot+' cannot have more matching time than '+other+'. A tie cannot be ruled out.',
+  ko:'미확인 구간에서 모두 성립하더라도 '+cannot+'의 성립 시간이 '+other+'보다 길어질 수는 없습니다. 같을 가능성은 배제할 수 없습니다.',
+  ja:'未確認の時間帯がすべて成立しても、'+cannot+'の成立時間は'+other+'より長くなりません。同じになる可能性は否定できません。',
+ }[l];
+}
 function showDateRuleFamilyWindows(pair,zone){
  const families=pair.occupiedDateRuleDurations?.ruleFamilies;
  if(!families?.length)return null;
@@ -12408,6 +12415,11 @@ function showDateRuleFamilyWindows(pair,zone){
    list.append(row);
   }
   section.append(list);
+  if(item.durationCannotBeLonger){
+   const side=item.durationCannotBeLonger,other=side==='first'?'second':'first';
+   const limit=dateWindowText('p',l=>dateDurationLimitCopy(l,pair[side].date,pair[other].date),'marker-lens');
+   limit.dataset.dateDurationCannotBeLonger=side;section.append(limit);
+  }
   const continuous=renderDateRuleContinuity(item,pair);if(continuous)section.append(continuous);
   const aligned=renderAlignedDateRulePlacement(item,pair);if(aligned)section.append(aligned);
   panel.append(section);
@@ -12608,8 +12620,11 @@ function showDateWindowRuleDurations(pair,zone){
   const outcome=item.durationBounds.comparison;
   const bothChecked=item.first.status==='checked'&&item.second.status==='checked';
   const date=outcome==='first-longer'?pair.first.date:pair.second.date;
-  const note=write('p',t=>bothChecked&&(outcome==='first-longer'||outcome==='second-longer')?
+  const limited=item.durationCannotBeLonger,other=limited==='first'?'second':'first';
+  const note=write('p',(t,l)=>limited?dateDurationLimitCopy(l,pair[limited].date,pair[other].date):
+   bothChecked&&(outcome==='first-longer'||outcome==='second-longer')?
    t.longerChecked(date):(t.compare[outcome]?.(date)??''),'marker-lens');
+  if(limited)note.dataset.dateDurationCannotBeLonger=limited;
   note.dataset.occupiedDateRuleTimingComparison=outcome;
   note.dataset.occupiedDateDurationCoverage=bothChecked?'checked':outcome==='not-comparable'?'unavailable':'partial';
   results.append(list,note);

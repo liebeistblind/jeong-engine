@@ -26,6 +26,8 @@ for(const x of groups)for(const y of groups){
  const f=bounds(x,7),s=bounds(y,11);
  const expected=f.observedMs>s.upperMs?'first-longer':s.observedMs>f.upperMs?'second-longer':f.observedMs!==f.upperMs||s.observedMs!==s.upperMs?'ordering-unresolved':'equal-checked';
  assert.deepEqual(out[0].durationBounds,{first:f,second:s,comparison:expected});
+ const limited=expected!=='ordering-unresolved'?undefined:f.upperMs===s.observedMs?'first':s.upperMs===f.observedMs?'second':undefined;
+ assert.equal(out[0].durationCannotBeLonger,limited);
  const share=f.observedMs*11>s.upperMs*7?'first-larger-share':s.observedMs*7>f.upperMs*11?'second-larger-share':f.observedMs!==f.upperMs||s.observedMs!==s.upperMs?'ordering-unresolved':'equal-checked-share';
  assert.equal(out[0].windowFractions.comparison,share);
 }
@@ -36,6 +38,7 @@ test('coincident signs and unchecked time do not produce a confirmed tie',()=>{
 const [r]=reduce({first:booking([['Jin','Sin','?'],['?','-','-']],[7,11]),second:booking([['Sin','?','-'],['-','-','-']],[7,11])}).ruleFamilies;
 assert.deepEqual(r.durationBounds,{first:{observedMs:7,upperMs:18},second:{observedMs:7,upperMs:7},comparison:'ordering-unresolved'});
 assert.equal(r.windowFractions.comparison,'ordering-unresolved');
+assert.equal(r.durationCannotBeLonger,'second');
 });
 
 test('rule-family spans preserve changes in coverage and never bridge an unverified gap',()=>{
