@@ -24,9 +24,17 @@ function jointCoverageFor(group,candidates,first,second){
  return {possible,joint,eachButSeparate};
 }
 const routeKey=steps=>JSON.stringify(steps.map(({level,sign})=>[level,sign]));
+function exactCandidateKey(chart){
+ const pillars=positions.map(position=>chart[position]);
+ if(pillars.some(p=>typeof p?.pillar!=='string'||!p.pillar.endsWith(' '+p.branch)))return null;
+ return JSON.stringify(pillars.map(p=>p.pillar));
+}
 function comparableRetainedRoutes(group,candidates,first,second){
  const possible=[];
  const seen=new Set();
+ const checkedKeys=new Set();
+ let completeCandidates=true;
+ const coverage={retained:0,different:0,incomplete:0,outsideComparison:0};
  const contradicted=(steps,other)=>steps.some(({level,sign})=>Object.hasOwn(other.available,level)&&other.available[level]!==sign);
  const split=(ours,theirs,other)=>({
   present:[...ours].filter(([k])=>theirs.has(k)).map(([,steps])=>steps),
@@ -34,10 +42,14 @@ function comparableRetainedRoutes(group,candidates,first,second){
   unresolved:[...ours].filter(([k,steps])=>!theirs.has(k)&&!contradicted(steps,other)&&steps.some(({level})=>!Object.hasOwn(other.available,level))).map(([,steps])=>steps),
  });
  for(const chart of candidates){
+  const candidateKey=exactCandidateKey(chart);
+  if(candidateKey===null)completeCandidates=false;
+  const countThis=candidateKey!==null&&!checkedKeys.has(candidateKey);
+  if(countThis)checkedKeys.add(candidateKey);
   const natal=new Set(positions.map(position=>chart[position]?.branch).filter(Boolean));
   const observed=which=>new Map(observedBranchAssignments(group.signs,natal,which.available).filter(route=>route.length).map(route=>[routeKey(route),route]));
   const left=observed(first),right=observed(second);
-  if(!left.size||!right.size)continue;
+  if(!left.size||!right.size){if(countThis)coverage.outsideComparison++;continue;}
   const earlier=split(left,right,second),later=split(right,left,first);
   const retained=earlier.present;
   const beforeOnly=earlier.different,afterOnly=later.different;
@@ -45,11 +57,14 @@ function comparableRetainedRoutes(group,candidates,first,second){
   const status=retained.length?(beforeOnly.length||afterOnly.length?'retained-with-changed-alternatives':
    beforeUnresolved.length||afterUnresolved.length?'retained-with-incomplete-comparison':'same-checked-assignments'):
    beforeUnresolved.length||afterUnresolved.length?'no-shared-assignment-with-incomplete-comparison':'different-checked-assignments';
+  if(countThis)coverage[retained.length?'retained':
+   beforeUnresolved.length||afterUnresolved.length?'incomplete':'different']++;
   const record={status,retained,beforeOnly,afterOnly,beforeUnresolved,afterUnresolved};
   const k=JSON.stringify(record);
   if(!seen.has(k)){seen.add(k);possible.push(record);}
  }
- return possible;
+ const mixed=completeCandidates&&coverage.retained>0&&(coverage.different>0||coverage.incomplete>0);
+ return {possible,coverage:mixed?{total:checkedKeys.size,...coverage}:null};
 }
 
 /** Use the same natal chart (or same set of feasible whole charts) on both sides.
@@ -68,7 +83,9 @@ export function compareObservedBranchRoutes(known,candidates,before,after){
   const {id,label,signs}=a??b;
   const comparison=!a?'listed-only-after':!b?'listed-only-before':
    signature(a,false)!==signature(b,false)?'coverage-changed':signature(a,true)!==signature(b,true)?'available-routes-changed':'same-route-shapes';
-  return {id,label,signs,comparison,before:a?.patterns??null,after:b?.patterns??null,jointCoverage:jointCoverageFor(a??b,candidates,first,second),routesInSameCandidate:comparableRetainedRoutes(a??b,candidates,first,second)};
+  const {possible,coverage}=comparableRetainedRoutes(a??b,candidates,first,second);
+  return {id,label,signs,comparison,before:a?.patterns??null,after:b?.patterns??null,jointCoverage:jointCoverageFor(a??b,candidates,first,second),
+   routesInSameCandidate:possible,...(coverage?{mixedRouteCoverage:coverage}:{})};
  });
  return {status:'checked',...context,groups};
 }

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.440.0
+
+- Timing shows when some feasible birth charts keep the same branch-group route on two dates while other charts support the group through different checked periods.
+
 ## 0.439.0
 
 - Relationship compares whether either person’s daily period is enough to retain at least one shared pair of signs within the same possible chart pairing. Exact-pair requirements remain separate.

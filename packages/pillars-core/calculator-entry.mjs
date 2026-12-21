@@ -6750,9 +6750,9 @@ function renderContextualRoleChanges(view){
  return panel;
 }
 
-function renderRetainedTimingRoutes(view){
+function renderRetainedTimingRoutes(view,{mixedOnly=false}={}){
  if(view?.status!=='checked')return null;
- const groups=view.groups.filter(group=>group.routesInSameCandidate?.length===1&&
+ const groups=view.groups.filter(group=>group.mixedRouteCoverage||!mixedOnly&&group.routesInSameCandidate?.length===1&&
   group.routesInSameCandidate[0].status!=='same-checked-assignments');
  if(!groups.length)return null;
  const copy={
@@ -6782,10 +6782,44 @@ function renderRetainedTimingRoutes(view){
  details.append(dateWindowText('summary',l=>copy[l].title),dateWindowText('p',l=>copy[l].intro,'marker-lens'));
  for(const group of groups){
   const row=group.routesInSameCandidate[0],section=node('section');
-  section.dataset.retainedTimingGroup=group.signs.join('/');section.dataset.timingRouteComparison=row.status;
+  section.dataset.retainedTimingGroup=group.signs.join('/');section.dataset.timingRouteComparison=group.mixedRouteCoverage?'mixed-candidate-assignments':row.status;
   const heading=node('h5'),link=dateWindowText('a',l=>resultRule(group.label,l),'theory-link');
   link.href='natal-interactions.html#'+group.id;
   heading.append(link,dateWindowText('span',l=>' ('+resultGroupSigns(group.signs,l)+')'));section.append(heading);
+  if(group.mixedRouteCoverage){
+   const mixed=group.mixedRouteCoverage;
+   const text={
+    en:{intro:'Keep each possible birth chart fixed across the two dates. The checked periods do not show the same pattern in every chart.',
+     retained:'At least one checked route stays the same',different:'The group is supported at both times, but the checked routes differ',
+     incomplete:'Both times support the group; some route comparisons are incomplete',
+     outsideComparison:'Not counted as supported by timing at both times',
+     count:(n,total)=>n+' of '+total+' possible charts'},
+    ko:{intro:'같은 명식 후보를 두 시점에 대입했습니다. 확인한 운의 근거가 모든 후보에서 똑같이 이어지지는 않습니다.',
+     retained:'두 시점에 같은 운과 지지의 짝이 확인됨',different:'두 시점에 성립하지만 확인한 운과 지지의 짝이 달라짐',
+     incomplete:'두 시점에 성립하지만 일부 근거는 비교하지 못함',
+     outsideComparison:'두 시점 모두 운으로 성립한 것으로 집계하지 않음',
+     count:(n,total)=>'명식 후보 '+total+'개 중 '+n+'개'},
+    ja:{intro:'同じ命式候補を二つの時点に当てはめました。確認できた運の根拠は、すべての候補で同じようには続きません。',
+     retained:'両時点で同じ運と地支の対応を確認',different:'両時点で成立するが、確認できた運と地支の対応は異なる',
+     incomplete:'両時点で成立するが、一部の根拠は比較できていない',
+     outsideComparison:'両時点で運によって成立した件数には含めない',
+     count:(n,total)=>'命式候補'+total+'件中'+n+'件'},
+   };
+   const list=node('ul');list.dataset.mixedTimingRouteCases='';
+   for(const kind of ['retained','different','incomplete','outsideComparison']){
+    if(!mixed[kind])continue;
+    const item=dateWindowText('li',l=>text[l][kind]+(l==='ja'?'：':': ')+text[l].count(mixed[kind],mixed.total));
+    item.dataset.mixedTimingRouteCase=kind;item.dataset.caseCount=String(mixed[kind]);list.append(item);
+   }
+   section.append(dateWindowText('p',l=>text[l].intro,'marker-lens'),list);
+   const witness=group.routesInSameCandidate.find(piece=>piece.retained.length)?.retained[0];
+   if(witness){
+    const example=dateWindowText('p',l=>({en:'One route that stays the same: ',ko:'유지된 근거의 예: ',ja:'共通して確認できた根拠の例：'})[l]+
+      witness.map(({level,sign})=>nativeTimingLevel[l][level]+' '+resultSign(sign,'branch',l)).join(' + '),'marker-lens');
+    example.dataset.mixedTimingRouteWitness='';section.append(example);
+   }
+   details.append(section);continue;
+  }
   if(!row.retained.length){
    const status=dateWindowText('p',l=>copy[l][row.status==='different-checked-assignments'?'changed':'uncertain'],'marker-lens');
    status.dataset.timingRouteNoShared='';section.append(status);
@@ -6799,13 +6833,13 @@ function renderRetainedTimingRoutes(view){
   section.append(list);details.append(section);
  }
  const guide=dateWindowText('a',l=>copy[l].guide,'theory-link');
- const changed=groups.some(group=>!group.routesInSameCandidate[0].retained.length);
+ const changed=groups.some(group=>!group.mixedRouteCoverage&&!group.routesInSameCandidate[0].retained.length);
  if(changed){
   const sample=resultNative('a',{en:'Try the example with different period assignments',ko:'세운과 월운의 근거가 바뀌는 예제 보기',ja:'年運と月運の根拠が入れ替わる例を見る'},'theory-link');
   sample.href='wolun.html#swapped-branch-route';
   const line=node('p');line.append(sample);details.append(line);
  }
- if(groups.some(group=>group.routesInSameCandidate[0].retained.length)){
+ if(groups.some(group=>group.routesInSameCandidate.some(row=>row.retained.length))){
   guide.href='wolun.html#retained-branch-route';details.append(guide);
  }
  return details;
@@ -7289,7 +7323,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(branchGroups)structural.append(branchGroups);
    const sharedBirthRoutes=renderSharedBirthRouteChecks(view.branchRoutesAcrossObservations);
    if(sharedBirthRoutes)structural.append(sharedBirthRoutes);
-   const retainedRoutes=birth.birthTime?renderRetainedTimingRoutes(view.branchRoutesAcrossObservations):null;
+   const retainedRoutes=renderRetainedTimingRoutes(view.branchRoutesAcrossObservations,{mixedOnly:!birth.birthTime});
    if(retainedRoutes)structural.append(retainedRoutes);
    pending.prepend(observationReadout('applied',view.after.utc,!time.value));
    pending.append(themes,structural);

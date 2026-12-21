@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {comparePersonalTimingObservations} from './timing-analysis.mjs';
 import {compareObservedBranchRoutes} from './timing-branch-route-change.mjs';
+import {natalClockCoverageFor,chart as natalChart} from './index.mjs';
 
 const water=view=>view.groups.find(x=>x.signs.toSorted().join('/')==='Ja/Jin/Sin');
 const level=route=>route.map(x=>x.level);
@@ -48,4 +49,22 @@ test('one fixed birth chart supports the same group while year and month supply 
  assert.deepEqual(row.afterOnly,[[{level:'seun',sign:'Sin'},{level:'wolun',sign:'Jin'}]]);
  assert.deepEqual(row.beforeUnresolved,[]);
  assert.deepEqual(row.afterUnresolved,[]);
+});
+
+
+test('one feasible hour retains a monthly route while eleven use different checked sources',()=>{
+ const zone='Asia/Seoul',birth={birthDate:'1996-03-18',birthTime:'',zone,dayRule:'midnight'};
+ const at=date=>({date,time:'12:00',zone,dayRule:'midnight'});
+ const compare=(a,b)=>run(a,b).branchRoutesAcrossObservations;
+ const run=(a,b)=>comparePersonalTimingObservations(birth,at(a),at(b));
+ const view=compare('2012-08-12','2016-08-14'),group=water(view);
+ assert.deepEqual(group.mixedRouteCoverage,{total:12,retained:1,different:11,incomplete:0,outsideComparison:0});
+ assert.deepEqual(group.routesInSameCandidate.find(row=>row.retained.length).retained,[[{level:'wolun',sign:'Sin'}]]);
+ const fixed=Object.entries(natalChart(birth).pillars).flatMap(([position,p])=>p?.branch?[{position,sign:p.branch}]:[]);
+ const charts=natalClockCoverageFor(birth).charts;
+ const shifted=compareObservedBranchRoutes(fixed,[...charts.toReversed(),charts[0]],view.before.available,view.after.available);
+ assert.deepEqual(water(shifted).mixedRouteCoverage,group.mixedRouteCoverage);
+ assert.deepEqual(water(compareObservedBranchRoutes(fixed,charts,view.after.available,view.before.available)).mixedRouteCoverage,group.mixedRouteCoverage);
+ assert.equal(water(compare('2012-08-11','2012-08-12')).mixedRouteCoverage,undefined);
+ assert.equal(water(compare('2025-03-12','2025-03-16')).mixedRouteCoverage,undefined);
 });
