@@ -28,7 +28,9 @@ test('an independently checked 169-chart population finds possible sharing only 
  assert.deepEqual(changes(center),[['day','hour',0,12,0],['hour','day',0,12,0]]);
  assert.deepEqual(changes(late),[['day','hour',0,0,12],['hour','day',0,0,12]]);
  assert.equal(early.exactPairChanges,undefined);
- assert.ok(center.sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch'&&p.left==='Sa'&&p.right==='Sin'&&p.cases===144));
+ const matchup=center.sharedPairs.find(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch'&&p.left==='Sa'&&p.right==='Sin');
+ assert.equal(matchup.cases,144);
+ assert.deepEqual(matchup.dailyBasis,{calendarWithoutDay:0,aNeedsDay:0,bNeedsDay:144,bothNeedDay:0,unverified:0});
  assert.ok(center.sharedPairs.some(p=>p.aPosition==='hour'&&p.bPosition==='day'&&p.axis==='branch'&&p.cases<144));
  assert.ok(center.sharedPairs.every(p=>p.cases<169));
  assert.deepEqual(center.sharedPairMultiplicity,{one:121,multiple:23});
@@ -41,6 +43,8 @@ test('an independently checked 169-chart population finds possible sharing only 
  assert.deepEqual(reversed.intervals[1].sharedPairMultiplicity,center.sharedPairMultiplicity);
  assert.deepEqual(inventory(reversed),inventory(timeline).map(([d,scope,rows])=>[d,scope,rows.map(([label,n])=>[label==='b-only'?'a-only':label,n])]));
  assert.ok(reversed.intervals[1].sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='hour'));
+ const swapped=reversed.intervals[1].sharedPairs.find(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch'&&p.left==='Sin'&&p.right==='Sa');
+ assert.deepEqual(swapped.dailyBasis,{calendarWithoutDay:0,aNeedsDay:144,bNeedsDay:0,bothNeedDay:0,unverified:0});
 });
 
 const points=['2028-02-13T09:00:00.000Z','2028-02-13T10:00:00.000Z','2028-02-13T11:00:00.000Z'];
@@ -132,4 +136,13 @@ test('one chart case with distinct simultaneous positions is counted once, repea
  assert.ok(disjoint.add([evidence([pair,pair])]));
  assert.ok(disjoint.add([evidence([alternate,alternate])]));
  assert.equal(disjoint.finish(2).intervals[0].sharedPairMultiplicity,undefined);
+});
+
+test('conditional evidence distinguishes who requires Ilun for the exact pair',()=>{
+ const check=conditionalRelationshipTimeline({spans:[span()]});
+ const source=(a,b)=>({...evidence([pair]),sharedSources:[{...pair,checked:{a:{calendar:a},b:{calendar:b}}}]});
+ for(const row of [source(['ilun'],['seun']),source(['wolun'],['ilun']),
+  source(['seun','ilun'],['wolun']),evidence([pair])])assert.ok(check.add([row]));
+ assert.deepEqual(check.finish(4).intervals[0].sharedPairs[0].dailyBasis,
+  {calendarWithoutDay:1,aNeedsDay:1,bNeedsDay:1,bothNeedDay:0,unverified:1});
 });

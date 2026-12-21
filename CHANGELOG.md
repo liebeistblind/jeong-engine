@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.430.0
+
+- Relationship: for an exact pair of natal signs in the conditional timeline, show which person's Ilun is necessary to confirm the pair. Keep cases supported by the year and month periods, and cases with unverified sources, separate.
+
 ## 0.429.0
 
 - Timing: distinguish a named period that supplies both selected factors in every possible birth case from cases whose shared sources differ. Keep unchecked common periods separate from ruled-out ones and retain the observed time boundaries.

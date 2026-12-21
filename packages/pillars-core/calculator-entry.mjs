@@ -9832,6 +9832,25 @@ function showConditionalPairTimeline(timeline,zone){
    for(const pair of sharedPairs){
     const item=t('li',(c,l)=>conditionalPairPositionText(pair,l)+(l==='ja'?'：':': ')+c.case(pair.cases,timeline.cases));
     item.dataset.conditionalExactPair=[pair.axis,pair.aPosition,pair.bPosition].join(':');item.dataset.caseCount=String(pair.cases);
+    if(pair.dailyBasis){
+     const labels={
+      en:{title:'Is Ilun needed for this pair?',calendarWithoutDay:'Seun and Wolun suffice for both people',
+       aNeedsDay:'A’s Ilun is needed',bNeedsDay:'B’s Ilun is needed',bothNeedDay:'Both people’s Ilun is needed',unverified:'The supporting periods are unverified'},
+      ko:{title:'이 글자 쌍에 일운이 필요한가요?',calendarWithoutDay:'두 사람 모두 세운과 월운만으로 확인',
+       aNeedsDay:'A의 일운이 필요함',bNeedsDay:'B의 일운이 필요함',bothNeedDay:'두 사람 모두 일운이 필요함',unverified:'어느 운이 근거인지는 미확인'},
+      ja:{title:'この組に日運は必要ですか？',calendarWithoutDay:'二人とも年運と月運だけで確認',
+       aNeedsDay:'Aの日運が必要',bNeedsDay:'Bの日運が必要',bothNeedDay:'二人とも日運が必要',unverified:'根拠となる運は未確認'},
+     };
+     const basis=node('details',null,'tg-trace');basis.dataset.conditionalExactPairDayBasis='';
+     basis.append(t('summary',(_,l)=>labels[l].title));
+     const choices=node('ul');
+     for(const [kind,count] of Object.entries(pair.dailyBasis)){
+      if(!count)continue;
+      const line=t('li',(c,l)=>labels[l][kind]+(l==='ja'?'：':': ')+c.case(count,pair.cases));
+      line.dataset.conditionalDayBasisKind=kind;line.dataset.caseCount=String(count);choices.append(line);
+     }
+     basis.append(choices);item.append(basis);
+    }
     positions.append(item);
    }
    row.append(positions);

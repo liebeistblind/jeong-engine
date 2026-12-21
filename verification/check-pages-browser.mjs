@@ -2966,6 +2966,14 @@ try{
    assert.match(await precise.last().innerText(),{en:/Ended: 12 of 169/u,ko:/더는 성립하지 않음: 명식 조합 169가지 중 12가지/u,
     ja:/成立しなくなった：169 組中 12 組/u}[lang]);
    assert.ok(await changes.last().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const pair=timeline.locator('[data-conditional-exact-pair="branch:day:day"][data-case-count="144"]');
+   const basis=pair.locator('[data-conditional-exact-pair-day-basis]');
+   await basis.locator(':scope > summary').click();
+   const bDay=basis.locator('[data-conditional-day-basis-kind=bNeedsDay]');
+   assert.equal(await bDay.getAttribute('data-case-count'),'144');
+   const dayCopy={en:/B’s Ilun is needed: 144 of 144/u,ko:/B의 일운이 필요함: 명식 조합 144가지 중 144가지/u,ja:/Bの日運が必要：144 組中 144 組/u};
+   assert.match(await bDay.innerText(),dayCopy[lang]);
+   assert.ok(await basis.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
  }
  console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');

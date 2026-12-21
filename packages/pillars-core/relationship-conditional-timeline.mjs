@@ -65,7 +65,19 @@ export function conditionalRelationshipTimeline(frame){
     const statesSeen=byState.map(([state,list])=>({state,cases:list.length}));
     if(statesSeen.reduce((sum,row)=>sum+row.cases,0)!==cases)return null;
     const byPair=[...pairs.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0);
-    const seen=byPair.map(([,item])=>({...item.pair,cases:item.caseIndexes.length}));
+    const seen=byPair.map(([,item])=>{
+     const dailyBasis={calendarWithoutDay:0,aNeedsDay:0,bNeedsDay:0,bothNeedDay:0,unverified:0};
+     for(const index of item.caseIndexes){
+      const origins=item.origins.get(index);
+      if(!origins){dailyBasis.unverified++;continue;}
+      const [a,b]=origins.map(levels=>levels.length===1&&levels[0]==='ilun');
+      dailyBasis[a?(b?'bothNeedDay':'aNeedsDay'):(b?'bNeedsDay':'calendarWithoutDay')]++;
+     }
+     // Each exact pair has its own cohort. Dropping Ilun for this pair
+     // cannot say what other positions or sign pairs still provide.
+     return {...item.pair,cases:item.caseIndexes.length,
+      ...(dailyBasis.aNeedsDay||dailyBasis.bNeedsDay||dailyBasis.bothNeedDay?{dailyBasis}:{})};
+    });
     const every=seen.filter(pair=>pair.cases===cases);
     const sharedInAny=counts.get(shared)?.length??0;
     const sharedAgreement=every.length?'same-exact-pair-in-all':
