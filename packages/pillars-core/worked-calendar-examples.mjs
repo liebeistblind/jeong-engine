@@ -66,6 +66,11 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
   observationDate:'2012-08-12',observationTime:'12:00',observationZone:'Asia/Seoul',
   comparisonDate:'2016-04-10',comparisonTime:'12:00',lesson:'swapped-branch-route',
  })],
+ ['timing-retained-by-chart',Object.freeze({
+  birthDate:'1996-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',direction:'skip',
+  observationDate:'2012-08-12',observationTime:'12:00',observationZone:'Asia/Seoul',
+  comparisonDate:'2012-08-13',comparisonTime:'12:00',lesson:'retained-by-chart',explicitUnknownTime:true,
+ })],
  ['timing-shared-uncertain-branch-route',Object.freeze({
   birthDate:'1996-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',direction:'',
   observationDate:'2025-03-12',observationTime:'12:00',observationZone:'Asia/Seoul',

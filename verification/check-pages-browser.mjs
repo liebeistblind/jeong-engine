@@ -1299,6 +1299,62 @@ try{
  }
  console.log('Timing separates routes retained within every chart from a single route shared across all charts in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/wolun.html#retained-by-chart');await settled(p,lang);
+   const lesson=p.locator('#retained-by-chart');
+   const h=lesson.locator('h2');
+   assert.match(await h.innerText(),{en:/not for the same reason/u,ko:/같은 근거인 것은 아닙니다/u,ja:/内訳は同じとは限りません/u}[lang]);
+   assert.equal(await lesson.locator('a').getAttribute('href'),'timing.html?example=timing-retained-by-chart#layered-timing-panel');
+   await lesson.locator('a').click();await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   assert.equal(await birth.locator('#birth-date').inputValue(),'1996-03-18');
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+   assert.equal(await birth.locator('#birth-time-unknown').isChecked(),true);
+   assert.equal(await p.locator('#worked-timing-example a').getAttribute('href'),'wolun.html#retained-by-chart');
+   const form=p.locator('#layered-timing-form');
+   assert.equal(await form.locator('[name=date]').inputValue(),'2012-08-12');
+   assert.equal(await form.locator('[name=time]').inputValue(),'12:00');
+   assert.equal(await form.locator('[name=direction]').inputValue(),'skip');
+   await birth.locator('button[type=submit]').click();
+   await form.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(el=>el.open))await compare.locator(':scope > summary').click();
+   assert.equal(await compare.locator('[name=comparisonDate]').inputValue(),'2012-08-13');
+   assert.equal(await compare.locator('[name=comparisonTime]').inputValue(),'12:00');
+   await compare.locator('button[type=submit]').click();
+   await p.locator('[data-later-observation-utc="2012-08-13T03:00:00.000Z"]').waitFor({state:'attached'});
+   const panel=compare.locator('[data-retained-timing-routes]');
+   const group=panel.locator('[data-retained-timing-group="Sin/Ja/Jin"]');
+   assert.equal(await group.getAttribute('data-timing-route-comparison'),'each-candidate-retained');
+   assert.equal(await group.locator('a[href="wolun.html#retained-by-chart"]').count(),1);
+   if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();
+   assert.equal(await group.locator('[data-individually-retained-total]').getAttribute('data-individually-retained-total'),'12');
+   const examples=group.locator('[data-individually-retained-examples]');
+   await examples.locator(':scope > summary').click();
+   const shapes=()=>examples.locator('[data-individually-retained-cohort]').evaluateAll(items=>items.map(item=>[item.dataset.individuallyRetainedCohort,item.querySelector('[data-example-hour-pillar]').dataset.exampleHourPillar,[...item.querySelectorAll('[data-individually-retained-route]')].map(line=>line.dataset.individuallyRetainedRoute)]));
+   const expected=[['10','Byeong In',['seun:Jin/wolun:Sin']],['1','Im Sin',['seun:Jin']],['1','Mu Jin',['wolun:Sin']]];
+   assert.deepEqual(await shapes(),expected);
+   const examplesOfMonth=examples.locator('[data-individually-retained-route="wolun:Sin"]');
+   const local={en:/Wolun Sin/u,ko:/월운 신/u,ja:/月運 申/u};
+   assert.match(await examplesOfMonth.innerText(),local[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await examples.evaluate(el=>el.open),true);
+   assert.deepEqual(await shapes(),expected);
+   assert.match(await examplesOfMonth.innerText(),local[next]);
+   assert.ok(await examples.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await assertLanguage(p,next,'timing.html');
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+ }finally{await ctx.close();}
+ }
+ console.log('The worked Timing example opens both dates without choosing a birth hour in six locale and width contexts.');
+
+
+
 
 
 

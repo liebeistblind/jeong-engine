@@ -6815,7 +6815,9 @@ function renderRetainedTimingRoutes(view,{mixedOnly=false}={}){
     }
     sample.append(paths);samples.append(sample);
    }
-   section.append(samples);details.append(section);continue;
+   const guide=resultNative('a',{en:'Try a worked example with an unknown birth time',ko:'출생 시각을 모르는 비교 예시 보기',ja:'出生時刻が不明な比較例を見る'},'theory-link');
+   guide.href='wolun.html#retained-by-chart';
+   section.append(samples,guide);details.append(section);continue;
   }
   if(group.allChangedRouteCoverage){
    const {total,examples}=group.allChangedRouteCoverage;
