@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.421.0
+
+- Relationship: when only some possible chart pairings gain or lose a particular shared pair of signs at a boundary, show that exact change separately from the overall overlap. Equal counts do not imply the same charts matched twice.
+
 ## 0.420.0
 
 - Timing: when two reading factors coincide in only part of the candidate set, show how many possible birth charts confirm or rule out coexistence and how many remain unresolved. Compare the factors within each chart, not across different candidates.

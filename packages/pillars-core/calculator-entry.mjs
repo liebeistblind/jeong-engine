@@ -9670,7 +9670,7 @@ function showConditionalPairTimeline(timeline,zone){
  const details=node('details',null,'tg-trace');details.dataset.conditionalPairTimeline='';
  details.append(t('summary',c=>c.title));
  const rows=node('ol');
- for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity} of timeline.intervals){
+ for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity,exactPairChanges} of timeline.intervals){
   const row=node('li');row.dataset.conditionalPairInterval=sharedAgreement;row.dataset.elapsedMs=String(elapsedMs);
   const times=node('p');times.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),t('span',c=>c.end));
   row.append(times,t('p',c=>c.agreements[sharedAgreement]));
@@ -9694,6 +9694,28 @@ function showConditionalPairTimeline(timeline,zone){
     line.dataset.conditionalSharedChange=key;line.dataset.caseCount=String(count);changes.append(line);
    }
    row.append(changes);
+  }
+  if(exactPairChanges){
+   const words={
+    en:{title:'Which exact pairs changed?',keep:'Stayed',start:'Began',end:'Ended',
+     note:'An exact pair can end while the same charts still share evidence elsewhere.'},
+    ko:{title:'어떤 자리와 글자 쌍이 달라졌나요?',keep:'유지',start:'새로 성립',end:'더는 성립하지 않음',
+     note:'이 글자 쌍이 사라져도, 같은 명식 조합의 다른 자리에는 공통 근거가 남을 수 있습니다.'},
+    ja:{title:'変わったのはどの位置と干・支の組ですか？',keep:'継続',start:'新たに成立',end:'成立しなくなった',
+     note:'この組が成立しなくなっても、同じ命式の別の位置に共通の根拠が残ることがあります。'},
+   };
+   const changes=node('details',null,'tg-trace');changes.dataset.conditionalExactPairChanges='';
+   changes.append(t('summary',(_,l)=>words[l].title),t('p',(_,l)=>words[l].note));
+   const lines=node('ul');
+   for(const {pair,retained,gained,ended} of exactPairChanges){
+    const line=t('li',(c,l)=>conditionalPairPositionText(pair,l)+' · '+
+     [[retained,'keep'],[gained,'start'],[ended,'end']].filter(([n])=>n)
+      .map(([n,k])=>words[l][k]+(l==='ja'?'：':': ')+c.case(n,timeline.cases)).join(' · '));
+    line.dataset.changedExactPair=[pair.axis,pair.aPosition,pair.bPosition].join(':');
+    line.dataset.caseRetained=String(retained);line.dataset.caseGained=String(gained);line.dataset.caseEnded=String(ended);
+    lines.append(line);
+   }
+   changes.append(lines);row.append(changes);
   }
   if(sharedSourceChanges){
    const title={en:'The same positions and signs stayed, but their supporting periods changed',

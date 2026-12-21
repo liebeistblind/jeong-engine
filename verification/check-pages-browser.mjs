@@ -2920,6 +2920,15 @@ try{
    assert.deepEqual([await one.getAttribute('data-case-count'),await multi.getAttribute('data-case-count')],['121','23']);
    assert.match(await multi.innerText(),{en:/same charts/u,ko:/같은 명식 조합에서 공통 글자 쌍이 두 개 이상/u,ja:/同じ命式の組み合わせに共通の干・支の組が二つ以上/u}[lang]);
    assert.ok(await counts.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const changes=timeline.locator('[data-conditional-exact-pair-changes]');
+   assert.equal(await changes.count(),2);
+   for(const group of await changes.all())await group.locator(':scope > summary').click();
+   const precise=changes.locator('[data-changed-exact-pair="branch:hour:day"]');
+   assert.deepEqual(await precise.evaluateAll(es=>es.map(e=>[e.dataset.caseRetained,e.dataset.caseGained,e.dataset.caseEnded])),
+    [['0','12','0'],['0','0','12']]);
+   assert.match(await precise.last().innerText(),{en:/Ended: 12 of 169/u,ko:/더는 성립하지 않음: 명식 조합 169가지 중 12가지/u,
+    ja:/成立しなくなった：169 組中 12 組/u}[lang]);
+   assert.ok(await changes.last().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
  }
  console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');

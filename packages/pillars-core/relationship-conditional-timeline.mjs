@@ -92,6 +92,21 @@ export function conditionalRelationshipTimeline(frame){
       const retained=here.filter(index=>previousShared.has(index)).length;
       const gained=here.length-retained,ended=previousShared.size-retained;
       if(gained||ended)row.sharedTransition={retained,gained,ended,neither:cases-retained-gained-ended};
+      // A chart pairing can keep some common evidence when this exact pair
+      // ends. Match the candidate indexes, not identical before/after counts.
+      const exactChanges=[];
+      for(const [id,item] of new Map([...previousPairs,...pairs])){
+       const earlier=new Set(previousPairs.get(id)?.caseIndexes??[]);
+       const current=pairs.get(id)?.caseIndexes??[];
+       const kept=current.filter(index=>earlier.has(index)).length;
+       const began=current.length-kept,stopped=earlier.size-kept;
+       if(!began&&!stopped)continue;
+       // The overall transition already explains a pair covering the entire
+       // shared cohort on both sides. Do not repeat those same totals.
+       if(earlier.size===previousShared.size&&current.length===here.length)continue;
+       exactChanges.push({pair:item.pair,retained:kept,gained:began,ended:stopped});
+      }
+      if(exactChanges.length)row.exactPairChanges=exactChanges;
       const movements=[];
       for(const [id,item] of byPair){
        const prior=previousPairs?.get(id);

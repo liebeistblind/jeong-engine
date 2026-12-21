@@ -23,6 +23,11 @@ test('an independently checked 169-chart population finds possible sharing only 
  assert.equal(early.sharedTransition,undefined);
  assert.deepEqual(center.sharedTransition,{retained:0,gained:144,ended:0,neither:25});
  assert.deepEqual(late.sharedTransition,{retained:0,gained:0,ended:144,neither:25});
+ const changes=x=>x.exactPairChanges.map(({pair:{aPosition,bPosition},retained,gained,ended})=>
+  [aPosition,bPosition,retained,gained,ended]);
+ assert.deepEqual(changes(center),[['day','hour',0,12,0],['hour','day',0,12,0]]);
+ assert.deepEqual(changes(late),[['day','hour',0,0,12],['hour','day',0,0,12]]);
+ assert.equal(early.exactPairChanges,undefined);
  assert.ok(center.sharedPairs.some(p=>p.aPosition==='day'&&p.bPosition==='day'&&p.axis==='branch'&&p.left==='Sa'&&p.right==='Sin'&&p.cases===144));
  assert.ok(center.sharedPairs.some(p=>p.aPosition==='hour'&&p.bPosition==='day'&&p.axis==='branch'&&p.cases<144));
  assert.ok(center.sharedPairs.every(p=>p.cases<169));
@@ -92,6 +97,18 @@ test('the same SA–SIN day positions keep their basis while Ilun joins and leav
   ['2025-08-16T14:00:00.000Z',{pair:exact,before:[['wolun'],['seun','ilun']],after:[['wolun'],['seun']],cases:144}],
  ]);
  assert.ok(timeline.intervals.every(row=>!row.sharedTransition));
+});
+
+test('the same exact-pair total can hide a change in which chart pairings match',()=>{
+ const alternate={...pair,aPosition:'hour'};
+ const check=conditionalRelationshipTimeline({spans:[span(),span(1)]});
+ assert.ok(check.add([evidence([pair,alternate]),evidence([pair],1)]));
+ assert.ok(check.add([evidence([pair]),evidence([pair,alternate],1)]));
+ const [before,after]=check.finish(2).intervals;
+ assert.equal(before.sharedPairs.find(p=>p.aPosition==='hour').cases,1);
+ assert.equal(after.sharedPairs.find(p=>p.aPosition==='hour').cases,1);
+ assert.equal(after.sharedTransition,undefined);
+ assert.deepEqual(after.exactPairChanges,[{pair:alternate,retained:0,gained:1,ended:1}]);
 });
 
 test('a source explained in only one interval is not a confirmed change',()=>{
