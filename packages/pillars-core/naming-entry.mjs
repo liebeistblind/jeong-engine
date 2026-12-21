@@ -1739,7 +1739,39 @@ function showHeldPhaseContrast(){
     }
     rows.append(line);
    }
-   group.append(rows);section.append(group);
+   group.append(rows);
+   const whole=result.wholeUnchanged;
+   if(whole){
+    const note=el('section');note.dataset.namingWholeMeaningUnchanged='';
+    note.dataset.wholeRoster=whole.roster.join('/');note.dataset.caseCount=String(result.totalCases);
+    note.append(localizedNamingNote('h6',l=>nameWords(l,'The whole name keeps the same phases',
+     '이름 전체의 오행 구성은 그대로입니다','名前全体の五行の構成は変わりません')));
+    note.append(localizedNamingNote('p',l=>nameWords(l,
+     'Using the first declared pronunciation, the edited part reads differently, but the other parts already provide both phases.',
+     '첫 번째로 입력한 발음을 기준으로, 뜻을 바꾼 부분의 결과는 달라지지만 관련 오행 두 가지는 이름의 다른 부분에도 있습니다.',
+     '最初に入力した発音で比べると、意味を変えた部分の結果は異なりますが、関係する二つの五行は名前の別の部分にもあります。'),'marker-lens'));
+    const sources=el('ul');
+    for(const {phase,sources:locations} of whole.phaseSources){
+     const item=localizedNamingNote('li',l=>{
+      const source=locations.map(({part,channel})=>{
+       const kind=heldNames[result.options[0]].parts[part].kind,partName=namePartCaption(kind,null,l);
+       const caption=channel==='sound'?nameWords(l,'pronunciation','발음','発音'):nameWords(l,'chosen meaning','선택한 뜻','選んだ意味');
+       return l==='en'?caption+' of '+partName:partName+(l==='ja'?'の':'의 ')+caption;
+      }).join(l==='ja'?'、':', ');
+      return namingPhaseLabel(phase,l)+(l==='ja'?'：':': ')+source;
+     });
+     item.dataset.wholeMeaningPhase=phase;item.dataset.wholeMeaningSources=locations.map(x=>x.part+':'+x.channel).join(',');
+     sources.append(item);
+    }
+    note.append(sources);
+    const totals=el('ul');
+    for(const [state,count] of Object.entries(whole.totals))if(count){
+     const item=localizedNamingNote('li',l=>words[l].count(count,result.totalCases)+' · '+words[l][state]);
+     item.dataset.wholeMeaningState=state;item.dataset.caseCount=String(count);totals.append(item);
+    }
+    note.append(totals);group.append(note);
+   }
+   section.append(group);
   }
   detail.append(section);
  }

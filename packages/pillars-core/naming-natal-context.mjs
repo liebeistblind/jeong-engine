@@ -519,6 +519,34 @@ export function namingPronunciationClockContrast(view,alternateRows){
    {primary,alternate,totalCases:charts.size,records:result,...(neutralOnsets.primary||neutralOnsets.alternate?{neutralOnsets}:{})}:null;
 }
 
+function keptWholeMeaningOverlap(first,second,edit){
+ const profiles=[first,second];
+ if(profiles.some(x=>x.meanings.length<2||x.byPart.size!==x.meanings.length))return null;
+ const rows=profiles.map(x=>x.meanings.map((_,part)=>{
+  const data=x.byPart.get(part);
+  if(!data)return null;
+  const path=wholePartRoster(data.channels[0],data.phase,1);
+  return path?{part,phase:data.phase,...path}:null;
+ }));
+ if(rows.some(parts=>parts.some(row=>!row)))return null;
+ const rosters=rows.map(parts=>phases.filter(phase=>parts.some(row=>row.roster.includes(phase))));
+ if(rosters[0].join('/')!==rosters[1].join('/'))return null;
+ // Require a verified unchanged part to carry each of the changed meaning
+ // phases. A partly specified name cannot establish whole-name invariance.
+ const changedPhases=[rows[0][edit].phase,rows[1][edit].phase];
+ const phaseSources=changedPhases.map(phase=>({phase,sources:rows[0].flatMap(row=>{
+  if(row.part===edit)return [];
+  const sources=[];
+  if(row.sounds.includes(phase))sources.push({part:row.part,channel:'sound'});
+  if(row.phase===phase)sources.push({part:row.part,channel:'meaning'});
+  return sources;
+ })}));
+ if(phaseSources.some(row=>!row.sources.length))return null;
+ const totals={visible:0,'hidden-included':0,missing:0};
+ for(const {states} of first.charts.values())totals[namingWholePartPresence(rosters[0],states)]++;
+ return {roster:rosters[0],phaseSources,totals};
+}
+
 /** Compare two saved meanings on the same complete charts, holding the
  * written name and declared pronunciations fixed. Evaluate the changed part
  * only: another part or an alternate pronunciation cannot supply a phase. */
@@ -564,8 +592,10 @@ export function keptNamingMeaningClockComparison(entries){
    }
    const candidates=[...groups.values()].map(({patterns,...row})=>({...row,phasePatterns:[...patterns.values()]}));
    if(candidates.every(row=>row.evidence[0]===row.evidence[1]))continue;
+   const wholeUnchanged=keptWholeMeaningOverlap(a,b,part);
    out.push({options:[i,j],part,sounds:paired[0].sounds,
-    meanings:items.map(({phase,meaning})=>({phase,label:meaning})),totalCases:a.charts.size,candidates});
+    meanings:items.map(({phase,meaning})=>({phase,label:meaning})),totalCases:a.charts.size,candidates,
+    ...(wholeUnchanged?{wholeUnchanged}:{})});
   }
  }
  return out;

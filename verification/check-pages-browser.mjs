@@ -5943,6 +5943,55 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    for(let i=0;i<4;i++)await form.evaluate(e=>{
     for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
    });
+   for(const [name,value] of [['given-name','Kaya'],['given-sounds','k'],['family-name','Mason'],['family-sounds','m s'],['family-meaning','warmth']])
+    await form.locator('[name='+name+']').fill(value);
+   await form.locator('[name=family-phase]').selectOption('Fire');
+   for(const [meaning,phase] of [['hearth','Fire'],['silver','Metal']]){
+    await form.locator('[name=given-meaning]').fill(meaning);
+    await form.locator('[name=given-phase]').selectOption(phase);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const detail=p.locator('#naming-held-comparisons [data-naming-held-contrast]');
+   if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();
+   const section=detail.locator('[data-naming-kept-meaning-options="1,2"]');
+   const counts=()=>section.locator('[data-naming-kept-meaning-state]').evaluateAll(es=>
+    Object.fromEntries(es.map(el=>[el.dataset.namingKeptMeaningState,el.dataset.caseCount])));
+   const expected={'hidden-included/hidden-included':'10','visible/hidden-included':'2'};
+   assert.deepEqual(await counts(),expected);
+   const note=section.locator('[data-naming-whole-meaning-unchanged]');
+   assert.equal(await note.getAttribute('data-whole-roster'),'Wood/Fire/Earth/Metal');
+   assert.deepEqual(await note.locator('[data-whole-meaning-phase]').evaluateAll(rows=>
+    rows.map(el=>[el.dataset.wholeMeaningPhase,el.dataset.wholeMeaningSources])),[['Fire','1:meaning'],['Metal','1:sound']]);
+   assert.equal(await note.locator('[data-whole-meaning-state=hidden-included]').getAttribute('data-case-count'),'12');
+   const title={en:/whole name keeps the same phases/u,ko:/이름 전체의 오행 구성은 그대로/u,ja:/名前全体の五行の構成は変わりません/u};
+   assert.match(await note.locator('h6').innerText(),title[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.locator('h6').innerText(),title[next]);
+   assert.deepEqual(await counts(),expected);
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   assert.ok(await note.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log("Naming distinguishes the edited meaning from unchanged whole-name phase evidence in six locale and width contexts.");
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
    await form.locator('[name=given-name]').fill('Kai');
    await form.locator('[name=given-sounds]').fill('k');
    for(const [meaning,phase] of [['warmth','Fire'],['silver','Metal']]){
