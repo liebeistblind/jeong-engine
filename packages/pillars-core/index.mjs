@@ -1,3 +1,4 @@
+import {civilWallMilliseconds} from './civil-wall-readout.mjs';
 import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {CHART_ZONE_IDS} from './chart-zones.mjs';
 import {dailySignalFor,compareDailySignals,dailyDetailsAcrossClocks} from './daily-signal.mjs';
@@ -43,7 +44,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.455.0';
+export const CORE_VERSION='0.456.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -61,8 +62,7 @@ export function readCivil(date,time='00:00'){
   return ms;
 }
 function parts(ms,zone){
-  const x=Object.fromEntries(TZ.get(zone).formatToParts(ms).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
-  return Date.UTC(x.year,x.month-1,x.day,x.hour,x.minute,x.second);
+  return civilWallMilliseconds(TZ.get(zone),ms);
 }
 /** Display the same instant using a supported local clock without reinterpreting the notation. */
 export function civilClockAt(instantMs,zone='Asia/Seoul'){
