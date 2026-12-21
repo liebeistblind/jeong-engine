@@ -1,5 +1,5 @@
 import {calendarTermLabel} from './solar-term-display.mjs';
-import {SITE_LANGUAGES,SITE_LANGUAGE_KEY,normalizeSiteLocale,normalizeSiteText,createSiteTextTranslator} from './site-locale-core.mjs';
+import {SITE_LANGUAGES,SITE_LANGUAGE_KEY,sharedTimingLocale,normalizeSiteLocale,normalizeSiteText,createSiteTextTranslator} from './site-locale-core.mjs';
 import {glossary} from './timing-locale-catalog.mjs';
 
 const stemNames=new Map('Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ').map((s,i)=>[s,'갑을병정무기경신임계'[i]]));
@@ -1366,7 +1366,10 @@ if(header){
   for(const {host,plans} of mountedNative){plans[locale]();host.lang=locale;}
  }
 
- try{requested=normalizeSiteLocale(localStorage.getItem(SITE_LANGUAGE_KEY)??localStorage.getItem('jeong.timing.locale'));}catch{}
+ const landingLocale=sharedTimingLocale(location.href);
+ let sharedLanding=landingLocale!==null;
+ if(sharedLanding)requested=landingLocale;
+ else try{requested=normalizeSiteLocale(localStorage.getItem(SITE_LANGUAGE_KEY)??localStorage.getItem('jeong.timing.locale'));}catch{}
  const picker=document.createElement('label');picker.className='site-locale-picker';picker.dataset.siteLocalePicker='';
  const name=document.createElement('span');name.textContent='Language';
  const select=document.createElement('select');select.id='site-locale';select.setAttribute('aria-label','Site language');
@@ -1719,7 +1722,7 @@ if(header){
  });
  function synchronizeOldSelectors(locale){
   controlChange=true;
-  try{
+  if(!sharedLanding)try{
    localStorage.setItem('jeong.timing.locale',locale);
   }catch{}
   for(const old of document.querySelectorAll('#timing-locale,#timing-guide-locale')){
@@ -1739,6 +1742,7 @@ if(header){
    observer.disconnect();
    trans=next;active=wanted;root.lang=wanted;
    name.textContent=copy[wanted].name;select.setAttribute('aria-label',copy[wanted].name);
+   if(persist)sharedLanding=false;
    synchronizeOldSelectors(wanted);
    paintNativeBlocks(wanted);
    localize(document.head);localize(document.body);
@@ -1759,6 +1763,6 @@ if(header){
  for(const old of document.querySelectorAll('#timing-locale,#timing-guide-locale')){
   old.addEventListener('change',()=>{if(!controlChange)void changeLanguage(old.value,true);});
  }
- window.addEventListener('storage',event=>{if(event.key===SITE_LANGUAGE_KEY)void changeLanguage(event.newValue,false);});
+ window.addEventListener('storage',event=>{if(!sharedLanding&&event.key===SITE_LANGUAGE_KEY)void changeLanguage(event.newValue,false);});
  void changeLanguage(requested,false,true);
 }

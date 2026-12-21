@@ -32,10 +32,11 @@ test('publish the shared picker only with exact route/locale coverage and all as
   const boot=tags.match(/<script data-site-locale-boot="([a-f0-9]{12})">([^<]+)</);
   assert.ok(boot);
   assert.ok(pinned.indexOf('data-site-locale-boot')<pinned.indexOf('<body>'));
-  const simulate=(value,legacy=null)=>{
+  const simulate=(value,legacy=null,href=null)=>{
    const attrs=new Map(),events=new Map(),head=[],clock=new Map();
    const root={hasAttribute:key=>attrs.has(key),setAttribute:(key,v)=>attrs.set(key,v),removeAttribute:key=>attrs.delete(key)};
    runInNewContext(boot[2],{
+    ...(href?{location:{href},URL}:{}),
     localStorage:{getItem:key=>key==='jeong.site.locale'?value:legacy},
     document:{documentElement:root,currentScript:{dataset:{siteLocaleBoot:boot[1]}},addEventListener:(name,fn)=>events.set(name,fn),querySelector:()=>null,head:{append:x=>head.push(x)},createElement:()=>({})},
     setTimeout:(fn,ms)=>(assert.equal(ms,8000),clock.set(1,fn),1),clearTimeout:id=>clock.delete(id),
@@ -48,6 +49,14 @@ test('publish the shared picker only with exact route/locale coverage and all as
   ko.events.get('jeong:site-locale-settled')();
   assert.equal(ko.attrs.has('data-site-locale-pending'),false);
   assert.equal(ko.clock.size,0);
+  const share='https://example.test/jeong-engine/timing.html?example=timing-question-two-dates';
+  assert.match(simulate('ja','ja',share+'&lang=ko#layered-timing-panel').attrs.get('data-site-locale-pending'),/한국어/);
+  assert.match(simulate(null,null,share+'&lang=ja').attrs.get('data-site-locale-pending'),/日本語/);
+  assert.equal(simulate('ko','ko',share+'&lang=en').attrs.size,0);
+  for(const suffix of ['&lang=ko&lang=ja','&lang=zh','&lang=KO','&lang=ko&example=timing-question-two-dates','&lang=ko&birthDate=2000-01-01']){
+   assert.match(simulate(null,'ja',share+suffix).attrs.get('data-site-locale-pending'),/日本語/);
+  }
+  assert.equal(simulate(null,null,share.replace('/timing.html','/calculator.html')+'&lang=ko').attrs.size,0);
   const ja=simulate(null,'ja');
   assert.match(ja.attrs.get('data-site-locale-pending'),/日本語/);
   ja.clock.get(1)();

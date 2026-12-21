@@ -1,6 +1,18 @@
 export const SITE_LANGUAGES=Object.freeze(['en','ko','ja']);
 export const SITE_LANGUAGE_KEY='jeong.site.locale';
 export const normalizeSiteLocale=value=>SITE_LANGUAGES.includes(value)?value:'en';
+// Only a known fictional example accepts a URL locale. Keep the
+// function self-contained so the site can also use it before first paint.
+export function sharedTimingLocale(href){
+ let url;
+ try{url=new URL(href);}catch{return null;}
+ if(url.pathname.split('/').at(-1)!=='timing.html')return null;
+ const query=url.searchParams;
+ if([...query.keys()].some(key=>key!=='example'&&key!=='lang'))return null;
+ const examples=query.getAll('example'),languages=query.getAll('lang');
+ if(examples.length!==1||examples[0]!=='timing-question-two-dates'||languages.length!==1)return null;
+ return ['en','ko','ja'].includes(languages[0])?languages[0]:null;
+}
 export const normalizeSiteText=value=>String(value).trim().replace(/\s+/gu,' ');
 const escapeRegExp=value=>value.replace(/[.*+?^$\{\}()|[\]\\]/g,'\\$&');
 function compilePattern(row){

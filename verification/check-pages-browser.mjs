@@ -4108,6 +4108,45 @@ try{
  }
  console.log('Timing source handoff with an unchanged stem and Ten God: all six locale/width checks');
 
+for(const width of [320,1280]){
+ for(const [chosen,stored,newChoice] of [['ko',null,'ja'],['ja','ko','en']]){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   const preload=await c.newPage();await preload.goto(base+'/index.html');await settled(preload,'en');
+   await preload.evaluate(value=>{
+    localStorage.clear();
+    if(value){localStorage.setItem('jeong.site.locale',value);localStorage.setItem('jeong.timing.locale',value);}
+   },stored);
+   await preload.close();
+   const p=await c.newPage();
+   let release,requested;
+   const gate=new Promise(resolve=>release=resolve);
+   const initial=new Promise(resolve=>requested=resolve);
+   await p.route('**/site-locale-data.json?*',async route=>{requested();await gate;await route.continue();});
+   await p.goto(base+'/timing.html?example=timing-question-two-dates&lang='+chosen+'#layered-timing-panel',{waitUntil:'domcontentloaded'});
+   await initial;
+   assert.ok(await p.evaluate(()=>document.documentElement.hasAttribute('data-site-locale-pending')&&getComputedStyle(document.body).visibility==='hidden'));
+   assert.match(await p.locator('html').getAttribute('data-site-locale-pending'),chosen==='ko'?/한국어/u:/日本語/u);
+   release();await settled(p,chosen);
+   const form=p.locator('#layered-timing-form');
+   assert.equal(await p.locator('#birth-date').inputValue(),'1994-03-09');
+   assert.equal(await form.locator('[name=date]').inputValue(),'2025-04-03');
+   assert.equal(await p.evaluate(()=>location.hash),'#layered-timing-panel');
+   assert.deepEqual(await p.evaluate(()=>['jeong.site.locale','jeong.timing.locale'].map(k=>localStorage.getItem(k))),[stored,stored]);
+   await form.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   assert.equal(await compare.locator('[name=comparisonDate]').inputValue(),'2025-04-05');
+   await p.locator('#site-locale').selectOption(newChoice);await settled(p,newChoice);
+   assert.deepEqual(await p.evaluate(()=>['jeong.site.locale','jeong.timing.locale'].map(k=>localStorage.getItem(k))),[newChoice,newChoice]);
+   await p.goto(base+'/timing.html');await settled(p,newChoice);
+   assert.equal(await p.evaluate(()=>location.search),'');
+  }finally{await c.close();}
+ }
+}
+console.log('Shared Timing example passed two locale paths and two widths without first-paint flash or changing saved preferences.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

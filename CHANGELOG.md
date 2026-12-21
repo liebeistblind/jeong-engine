@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.411.0
+
+- Timing: a link to the fictional two-date example can open in English, Korean or Japanese without changing the recipient’s saved site language or the example’s dates.
+
 ## 0.410.0
 
 - Relationships: identify which person’s unchecked Daeun prevents a decision on shared evidence and for how long. Confirmed and ruled-out intervals remain separate.

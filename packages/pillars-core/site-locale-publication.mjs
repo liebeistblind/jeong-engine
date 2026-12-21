@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {SITE_LANGUAGES,SITE_LANGUAGE_KEY} from './site-locale-core.mjs';
+import {SITE_LANGUAGES,SITE_LANGUAGE_KEY,sharedTimingLocale} from './site-locale-core.mjs';
 const localeAssets=['site-locale.mjs','site-locale-core.mjs','solar-term-display.mjs','site-locale.css','site-locale-data.json'];
 const bootMark=/<style data-site-locale-critical>[^<]*<\/style><script data-site-locale-boot="[a-f\d]+">[^<]*<\/script>/gu;
 const mark=/<link rel="stylesheet" href="site-locale\.css\?v=[a-f\d]+" data-site-locale-style><script type="module" src="site-locale\.mjs\?v=[a-f\d]+" data-site-locale-runtime><\/script>/gu;
@@ -10,7 +10,8 @@ const bootStyle='html[data-site-locale-pending] body{visibility:hidden}'+
  'html[data-site-locale-pending] [data-locale-retry]{visibility:visible;position:fixed;z-index:100;top:calc(50% + 2.75rem);left:50%;transform:translateX(-50%)}'+
  'html:not([data-site-locale-pending]) [data-locale-retry]{display:none}'+
  '@keyframes siteLocaleLoading{to{opacity:1}}';
-const bootScript="(()=>{let l;try{l=localStorage.getItem("+JSON.stringify(SITE_LANGUAGE_KEY)+")??localStorage.getItem('jeong.timing.locale')}catch{}"+
+const bootScript="(()=>{let l=typeof location==='object'?("+sharedTimingLocale.toString()+")(location.href):null;"+
+ "if(l===null)try{l=localStorage.getItem("+JSON.stringify(SITE_LANGUAGE_KEY)+")??localStorage.getItem('jeong.timing.locale')}catch{}"+
  "const note={ko:'한국어 화면을 불러오는 중…',ja:'日本語のページを読み込み中…'}[l];if(!Object.prototype.hasOwnProperty.call({ko:1,ja:1},l))return;"+
  "const r=document.documentElement;r.setAttribute('data-site-locale-pending',note);"+
  "const failed={ko:'한국어 화면을 불러오지 못했습니다.',ja:'日本語の画面を読み込めませんでした。'}[l],retry={ko:'다시 시도',ja:'再試行'}[l];"+
