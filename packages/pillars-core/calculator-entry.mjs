@@ -6423,7 +6423,12 @@ function renderIlunInsideObservations(view,zone){
   for(const event of view.events){
    const row=node('li');row.dataset.ilunBetweenCutover=event.kind;
    const stamp=dateWindowText('time',l=>l==='en'?format.format(new Date(event.utc)):calendarNoonClock(event.utc,zone,l));stamp.dateTime=event.utc;
-   row.append(stamp,dateWindowText('span',l=>': '+resultTimingArrow(event.before,event.after,l)+' ('+({en:event.name,ko:event.name==='Local midnight'?'현지 자정':'야자시',ja:event.name==='Local midnight'?'現地の午前0時':'夜子時'})[l]+')'+(l==='ja'?'。':'.')));list.append(row);
+   const name=l=>{
+    if(l==='en')return event.name;
+    if(event.kind==='clock-change')return observedIlunCopy[l][event.name==='Local clock rolls back'?'back':'ahead'];
+    return l==='ko'?(event.name==='Local midnight'?'현지 자정':'야자시'):(event.name==='Local midnight'?'現地の午前0時':'夜子時');
+   };
+   row.append(stamp,dateWindowText('span',l=>': '+resultTimingArrow(event.before,event.after,l)+' ('+name(l)+')'+(l==='ja'?'。':'.')));list.append(row);
   }
   panel.append(list);
  }
@@ -7176,7 +7181,9 @@ function renderPersonalTimingComparison(birth,baseline,direction){
  const lesson=interfaceText('a','lesson','theory-link');
  lesson.href='wolun.html#compare-two-observations';
  const controls=node('form',null,'endpoint-controls analysis-controls timing-comparison-controls');
- const date=node('input');date.type='date';date.required=true;date.name='comparisonDate';date.min=baseline.date;
+ // A rollback can put a later UTC instant on an earlier local date.
+ // Leave the order check to the resolved instants in the submit handler.
+ const date=node('input');date.type='date';date.required=true;date.name='comparisonDate';date.min='1901-01-01';date.max='2099-12-31';
  const time=node('input');time.type='time';time.name='comparisonTime';
  const practice=workedTimingExample(location.search);
  const samePracticeDirection=direction===practice?.direction||
@@ -7325,7 +7332,16 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(sharedBirthRoutes)structural.append(sharedBirthRoutes);
    const retainedRoutes=renderRetainedTimingRoutes(view.branchRoutesAcrossObservations,{mixedOnly:!birth.birthTime});
    if(retainedRoutes)structural.append(retainedRoutes);
-   pending.prepend(observationReadout('applied',view.after.utc,!time.value));
+   const receipt=observationReadout('applied',view.after.utc,!time.value);
+   pending.prepend(receipt);
+   if(view.after.date<view.before.date){
+    const rollback=dateWindowText('p',l=>({
+     en:'The local clock moved back across midnight. The second reading has an earlier local date, but it is later in elapsed time.',
+     ko:'현지 시계가 자정을 넘어 뒤로 돌아갔습니다. 둘째 조회는 날짜 표기가 앞서지만 실제로는 더 나중 시각입니다.',
+     ja:'現地の時計が午前0時をまたいで戻りました。二つ目の日付は前日ですが、実際の時刻は後です。',
+    })[l],'marker-lens');
+    rollback.dataset.timingRollbackOrder='';receipt.after(rollback);
+   }
    pending.append(themes,structural);
    results.replaceChildren(pending);
    results.dataset.laterObservationUtc=view.after.utc;

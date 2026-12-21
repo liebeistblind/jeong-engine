@@ -1522,6 +1522,60 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing later date: repeated time must be chosen anew, offsets show, and prior result stays until valid comparison.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-date').fill('1994-03-18');
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const birthSettings=birth.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   const f=p.locator('#layered-timing-form'), firstSubmit=f.locator('button[type=submit]');
+   await f.locator('[name=date]').fill('2010-11-07');
+   await f.locator('[name=time]').fill('00:00');
+   await f.locator('[name=observationZone]').selectOption('America/St_Johns');
+   await firstSubmit.click();
+   const settings=f.locator('#timing-observation-settings');await settings.waitFor({state:'visible'});
+   await settings.locator('[name=fold]').selectOption('earlier');
+   await settings.locator('.chart-settings-apply').click();
+   const panel=p.locator('#personal-timing-comparison');await panel.locator(':scope > summary').click();
+   const start=panel.locator('[data-timing-comparison-clock=first]');
+   assert.match(await start.innerText(),/2010-11-07 00:00 \(UTC-02:30\)/u);
+   const date=panel.locator('[name=comparisonDate]'),time=panel.locator('[name=comparisonTime]'),
+    fold=panel.locator('[name=comparisonFold]'),submit=panel.locator('button[type=submit]');
+   await date.fill('2010-11-06');await time.fill('23:35');
+   assert.ok(await date.evaluate(e=>e.validity.valid));
+   await fold.selectOption('earlier');await submit.click();
+   assert.equal(await p.evaluate(()=>document.activeElement.name),'comparisonFold');
+   const result=panel.locator('[data-later-observation-utc]');
+   assert.equal(await result.count(),0);
+   await fold.selectOption('later');await submit.click();
+   assert.equal(await result.getAttribute('data-later-observation-utc'),'2010-11-07T03:05:00.000Z');
+   assert.match(await result.locator('[data-timing-comparison-clock=applied]').innerText(),/2010-11-06 23:35 \(UTC-03:30\)/u);
+   const note=result.locator('[data-timing-rollback-order]');
+   const labels={en:/earlier local date.*later in elapsed time/u,ko:/날짜 표기가 앞서지만 실제로는 더 나중/u,ja:/日付は前日.*実際の時刻は後/u};
+   assert.match(await note.innerText(),labels[lang]);
+   const ilun=result.locator('[data-ilun-between-status=checked]');
+   if(!await ilun.evaluate(e=>e.open))await ilun.locator(':scope > summary').click();
+   const change=ilun.locator('[data-ilun-between-cutover=clock-change]');
+   assert.equal(await change.locator('time').getAttribute('datetime'),'2010-11-07T02:31:00.000Z');
+   const names={en:/Local clock rolls back/u,ko:/시계를 뒤로 돌림/u,ja:/時計を戻した/u};
+   assert.match(await change.innerText(),names[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),labels[next]);
+   assert.match(await change.innerText(),names[next]);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing permits a later UTC instant on the previous local date after clock rollback in six language and width contexts.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{

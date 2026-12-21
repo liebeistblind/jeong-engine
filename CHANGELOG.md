@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.445.0
+
+- Timing compares the selected instants even when a rollback across midnight makes the later instant display the previous date. A clock change is labeled separately from the regular day cutoff.
+
 ## 0.444.0
 
 - Date Selection distinguishes support at elapsed times both bookings cover from support after only the longer booking continues, for one possible natal branch. Match spans explicitly exclude their end instant.

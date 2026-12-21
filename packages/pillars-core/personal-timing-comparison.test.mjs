@@ -60,3 +60,17 @@ test('A requested but unresolved decade still holds absence claims',()=>{
  assert.equal(r.themes.find(x=>x.id==='shared-capacity').status,'seen-after-other-side-partial');
  assert.equal(r.themes.find(x=>x.id==='allocation').status,'seen-before-other-side-partial');
 });
+
+test('A later St. John’s observation may display the preceding date after midnight rolls back',()=>{
+ const zone='America/St_Johns';
+ const person={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'};
+ const a={date:'2010-11-07',time:'00:00',zone,fold:'earlier'};
+ const b={date:'2010-11-06',time:'23:35',zone};
+ assert.throws(()=>compare(person,a,{...b,fold:'earlier'}),/cannot precede/i);
+ const view=compare(person,a,{...b,fold:'later'});
+ assert.deepEqual([view.before.date,view.before.utc,view.after.date,view.after.utc],
+  ['2010-11-07','2010-11-07T02:30:00.000Z','2010-11-06','2010-11-07T03:05:00.000Z']);
+ assert.deepEqual(view.ilunBetween.events.map(x=>[x.kind,x.utc,x.before,x.after]),
+  [['clock-change','2010-11-07T02:31:00.000Z','Sin Yu','Gyeong Sin']]);
+ assert.deepEqual(view.ilunBetween.occupied.segments.map(x=>x.elapsedMs),[60000,2040000]);
+});
