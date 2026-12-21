@@ -679,20 +679,22 @@ function listRows(section,label,rows,adjacent,parts){
  const list=el('ul');
  const chosenLabels=new Map(namingSoundChoices[1].options);
  for(const row of rows){
-  list.append(localizedNamingNote('li',lang=>{
+  const line=localizedNamingNote('li',lang=>{
    const raw=chosenLabels.get(row.symbol),prefix=namePartCaption(row.kind,row.syllable,lang,parts[row.part].label);
    const choice=lang==='en'?raw:raw?namingSoundOptionLabel(row.symbol,lang):null;
    const declared=choice&&row.symbol!=='other'?choice+' ('+row.symbol+')':choice??row.symbol;
    const statuses={
     'outside-profile':nameWords(lang,'outside profile','지원 목록 밖의 소리','対応表にない音'),
-    'no-consonant-onset':nameWords(lang,'No consonant at the start','첫 자음 없음','語頭に子音なし'),
+    'no-consonant-onset':nameWords(lang,'No consonant at the start','첫 자음 없음','母音で始まる音節'),
     unrecorded:Number.isInteger(row.syllable)?nameWords(lang,'Sound unrecorded','입력하지 않은 소리','音の入力なし'):
      nameWords(lang,'No meaning selected','선택한 뜻 없음','意味を選択していません'),
    };
    const text=row.status==='no-consonant-onset'||row.status==='unrecorded'?statuses[row.status]:
     (declared??row.label)+' · '+(row.phase?namingPhaseLabel(row.phase,lang):statuses[row.status]??(lang==='en'?human(row.status):nameWords(lang,'','분류하지 못했습니다','分類できません')));
    return prefix+': '+text;
-  }));
+  });
+  if(row.status==='no-consonant-onset'&&Number.isInteger(row.syllable))line.dataset.namingVowelSyllable=String(row.syllable+1);
+  list.append(line);
  }
  section.append(list);
  if(!adjacent.length)return;
@@ -957,7 +959,7 @@ function buildNamingPronunciationClockContrast(view,alternateRows){
   const note=el('p',nameWords(locale,
    'A syllable marked ∅ has no initial consonant and adds no phase.',
    '∅로 표시한 음절에는 첫 자음이 없어 오행을 부여하지 않습니다.',
-   '∅で示した音節には語頭子音がないため、五行を割り当てません。'),'marker-lens');
+   '∅は、母音で始まる音節を示します。この読み方では、その音節に五行を割り当てません。'),'marker-lens');
   note.dataset.namingNeutralOnsetNote='';panel.append(note);
  }
  const presence={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
@@ -1680,7 +1682,7 @@ function showHeldNamingInputs(entry){
    list.append(localizedNamingNote('li',lang=>{
     const missing=nameWords(lang,'Not entered','입력 없음','入力なし');
     const input=i===1?(row.declaredMeaning??missing):
-     row.sourceStatus==='no-consonant-onset'?nameWords(lang,'No initial consonant','첫 자음 없음','語頭に子音なし'):
+     row.sourceStatus==='no-consonant-onset'?nameWords(lang,'No initial consonant','첫 자음 없음','母音で始まる音節'):
      row.declaredOnset?'/'+row.declaredOnset+'/'+(row.sourceStatus==='outside-profile'?nameWords(lang,' (outside this profile)',' (지원하지 않는 소리)','（対応表にない音）'):''):missing;
     return namePartCaption(entry.parts[row.part].kind,row.syllable,lang,entry.parts[row.part].label)+': '+input;
    }));

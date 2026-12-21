@@ -4593,13 +4593,13 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    const form=p.locator('#naming-form');
    const primary=form.locator('[name=given-sounds]'),alternate=form.locator('[name=given-other]');
    await alternate.evaluate(e=>{for(let part=e;part;part=part.parentElement)if(part.tagName==='DETAILS')part.open=true;});
-   await form.locator('[name=given-name]').fill('Anahala');
-   await primary.fill('∅ n h h');await alternate.fill('∅ n s h');
+   await form.locator('[name=given-name]').fill('Naahala');
+   await primary.fill('n ∅ h h');await alternate.fill('n ∅ s h');
    await form.locator('button[type=submit]').click();
    const panel=p.locator('#naming-result [data-naming-pronunciation-clock-contrast]');
    await panel.locator(':scope > summary').click();
    const onsets=panel.locator('[data-naming-neutral-onset-note]');
-   const onsetCopy={en:/marked ∅ has no initial consonant and adds no phase/u,ko:/첫 자음이 없어 오행을 부여하지 않습니다/u,ja:/語頭子音がないため、五行を割り当てません/u};
+   const onsetCopy={en:/marked ∅ has no initial consonant and adds no phase/u,ko:/첫 자음이 없어 오행을 부여하지 않습니다/u,ja:/母音で始まる音節を示します。この読み方では、その音節に五行を割り当てません/u};
    assert.match(await onsets.innerText(),onsetCopy[lang]);
    const row=panel.locator('[data-naming-clock-pronunciation-pattern]').filter({
     has:p.locator('[data-naming-hidden-stem-contrast=primary]'),
@@ -4612,6 +4612,8 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await note.innerText(),{en:/hidden stems.*not found/u,ko:/지장간에만.*확인되지 않는/u,ja:/蔵干.*この命式にない/u}[next]);
    assert.match(await onsets.innerText(),onsetCopy[next]);
+   const vowel=p.locator('#naming-result [data-naming-vowel-syllable="2"]').first();
+   assert.match(await vowel.textContent(),{en:/No consonant at the start/u,ko:/첫 자음 없음/u,ja:/母音で始まる音節/u}[next]);
   }finally{await ctx.close();}
  }
  console.log('Naming: wraps separate hidden and absent phases into a single-chart pronunciation check in three locales.');

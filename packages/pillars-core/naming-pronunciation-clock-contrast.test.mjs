@@ -72,6 +72,8 @@ test('an explicitly vowel-initial syllable contributes no phase instead of block
  const {neutralOnsets,...evidence}=out;
  assert.deepEqual(neutralOnsets,{primary:1,alternate:1});
  assert.deepEqual(evidence,control);
+ const internal=namingPronunciationClockContrast(view(natal,['n','','h','h']),view(natal,['n','','s','h']).sounds);
+ assert.deepEqual(internal,out,'a vowel at a later syllable has the same neutral effect');
  assert.deepEqual(namingPronunciationClockContrast(view(natal,['n','h','h']),alt.sounds).neutralOnsets,{primary:0,alternate:1});
  for(const uncertain of [[null,'n','h','h'],['cluster','n','h','h'],['','']])
   assert.equal(namingPronunciationClockContrast(view(natal,uncertain),alt.sounds),null);

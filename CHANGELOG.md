@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.419.0
+
+- Naming: Japanese labels now refer to a vowel at the start of a syllable, not only at the start of a name. The comparison also tests an explicitly marked vowel-initial syllable inside a fictional name.
+
 ## 0.418.0
 
 - Timing: show the exact local start and exclusive end when a question factor has one verified matching interval shorter than the observations. Do not repeat the full observation interval.

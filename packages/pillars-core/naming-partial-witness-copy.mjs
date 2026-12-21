@@ -48,7 +48,7 @@ export const namingPartialWitnessCopy=Object.freeze({
   "syllables": "第{first}・第{second}音節",
   "boundary": "{first}から{second}へ",
   "unrecorded": "音が未入力",
-  "no-consonant-onset": "語頭子音なし",
+  "no-consonant-onset": "母音で始まる音節",
   "outside-profile": "この試験では未分類の音",
   "Wood": "木",
   "Fire": "火",
