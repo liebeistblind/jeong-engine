@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {namingNatalContext,namingComparisonToNatal,namingWholeNamePronunciationPairs} from './naming-natal-context.mjs';
+import {reviewNamingParts} from './naming-review.mjs';
+const natal=namingNatalContext({birthDate:'1990-01-18',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight'});
+const parts=['given','family'].map(kind=>({kind,label:'Fictional '+kind,meaning:{phase:'Fire',label:'warmth'}}));
+const read=(syllables,p=parts)=>namingComparisonToNatal(natal,reviewNamingParts(p.map((row,i)=>({...row,onsets:syllables[i]}))));
+test('two whole-name pronunciations can have identical totals supported by different complete charts',()=>{
+ const a=read([['k'],['m']]),b=read([['m'],['s']]),result=namingWholeNamePronunciationPairs(a,b.sounds);
+ assert.deepEqual(result.rosters,[['Wood','Fire','Earth'],['Fire','Earth','Metal']]);
+ assert.equal(result.totalCases,12);assert.equal(result.equalTotals,true);
+ assert.deepEqual(result.totals,[{visible:2,'hidden-included':10,missing:0},{visible:2,'hidden-included':10,missing:0}]);
+ assert.deepEqual(result.pairs.map(x=>[x.results.join('/'),x.cases,x.example.hour]),[
+   ['hidden-included/hidden-included',8,'Im Ja'],['visible/hidden-included',2,'Gap In'],['hidden-included/visible',2,'Gyeong Sin'],
+ ]);
+ const reversed=namingWholeNamePronunciationPairs(b,a.sounds);
+ assert.deepEqual(reversed.pairs,result.pairs.map(({results,examplePhaseEvidence,...rest})=>({...rest,results:results.toReversed(),examplePhaseEvidence:examplePhaseEvidence.toReversed()})));
+ const cover=a.phaseClockCoverage;
+ const dupe={...a,phaseClockCoverage:{...cover,placements:[...cover.placements,cover.placements[0]]}};
+ assert.deepEqual(namingWholeNamePronunciationPairs(dupe,b.sounds),result);
+});
+test('requires complete declared meanings and both full pronunciations, not just one name part',()=>{
+ const a=read([['k'],['m']]),b=read([['m'],['s']]);
+ assert.equal(namingWholeNamePronunciationPairs(a,b.sounds.filter(x=>x.part===0)),null);
+ assert.equal(namingWholeNamePronunciationPairs(a,read([['m'],['s',null]]).sounds),null);
+ assert.equal(namingWholeNamePronunciationPairs(a,read([['m'],['r']]).sounds),null);
+ assert.equal(namingWholeNamePronunciationPairs(a,a.sounds),null);
+ assert.equal(namingWholeNamePronunciationPairs(read([['k'],['m']],[parts[0],{...parts[1],meaning:null}]),b.sounds),null);
+ const vowel=read([['','m'],['s']]);
+ assert.deepEqual(namingWholeNamePronunciationPairs(a,vowel.sounds),namingWholeNamePronunciationPairs(a,b.sounds));
+});
+test('changing the chart boundary can add a chart where both pronunciations are visible',()=>{
+ const late=namingNatalContext({birthDate:'1990-01-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat'});
+ const withLate=(pronunciation)=>namingComparisonToNatal(late,reviewNamingParts(parts.map((part,i)=>({...part,onsets:pronunciation[i]}))));
+ const result=namingWholeNamePronunciationPairs(withLate([['k'],['m']]),withLate([['m'],['s']]).sounds);
+ assert.equal(result.totalCases,13);
+ assert.equal(result.equalTotals,true);
+ assert.deepEqual(result.totals,[{visible:3,'hidden-included':10,missing:0},{visible:3,'hidden-included':10,missing:0}]);
+ const common=result.pairs.filter(p=>p.results.every(status=>status==='visible'));
+ assert.equal(common.length,1);
+ assert.equal(common[0].cases,1);
+ assert.equal(common[0].example.hour,'Gap Ja');
+});

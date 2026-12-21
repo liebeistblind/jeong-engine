@@ -8,7 +8,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingMeaningClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingMeaningClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingWholeNamePronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -1163,6 +1163,48 @@ function showWholePartPronunciationPairs(view,parts,alternateRows){
  return panel;
 }
 
+function showWholeNamePronunciationPairs(view,alternateRows){
+ const data=namingWholeNamePronunciationPairs(view,alternateRows);
+ if(!data)return null;
+ const copy={
+  en:{title:'Compare both pronunciations of the whole name',note:'For each possible birth chart, keep the chosen meanings the same and check both pronunciations across all name parts. These counts are not probabilities.',
+   equal:'Both pronunciations have the same totals, but the same evidence is not always found in the same chart.',visible:'All name phases appear in the visible chart','hidden-included':'Some phases only in hidden stems',missing:'At least one phase not found',count:n=>n+(n===1?' chart':' charts'),example:'See this type of chart'},
+  ko:{title:'이름 전체의 두 발음 비교',note:'명식 후보마다 각 이름 부분의 뜻은 그대로 두고, 두 발음을 각각 적용합니다. 명식 후보의 개수는 확률이 아닙니다.',
+   equal:'두 발음의 전체 개수는 같지만, 같은 명식에서 확인되는 근거는 다를 수 있습니다.',visible:'이름에 해당하는 오행이 모두 천간·지지에 있음','hidden-included':'일부 오행은 지장간에만 있음',missing:'일부 오행을 찾지 못함',count:n=>'명식 후보 '+n+'개',example:'이 유형의 명식 보기'},
+  ja:{title:'名前全体の二つの発音を比べる',note:'命式候補ごとに、名前の各部分に選んだ意味を変えずに二つの発音を照合します。命式の件数は確率ではありません。',
+   equal:'合計は同じでも、同じ命式で確認できる根拠が異なる場合があります。',visible:'名前に対応する五行はすべて天干・地支に現れる','hidden-included':'一部は蔵干にのみ現れる',missing:'見つからない五行がある',count:n=>'命式候補'+n+'件',example:'この組み合わせの命式を見る'},
+ };
+ const panel=el('details');panel.dataset.namingWholeNamePronunciationPairs='';panel.className='tg-trace';
+ panel.dataset.caseTotal=String(data.totalCases);panel.dataset.equalTotals=String(data.equalTotals);
+ panel.append(localizedNamingNote('summary',l=>copy[l].title),localizedNamingNote('p',l=>copy[l].note,'marker-lens'));
+ if(data.equalTotals)panel.append(localizedNamingNote('p',l=>copy[l].equal,'marker-lens'));
+ const list=el('ul');
+ for(const {results,cases,example,examplePhaseEvidence} of data.pairs){
+  const item=el('li');item.dataset.namingWholeNamePair=results.join('/');item.dataset.caseCount=String(cases);
+  item.append(localizedNamingNote('strong',l=>copy[l].count(cases)));
+  for(const [side,result] of results.entries())
+   item.append(localizedNamingNote('div',l=>nameReadType(side,l)+(l==='ja'?'：':': ')+copy[l][result]));
+  const sample=el('details');sample.dataset.wholeNameExampleHour=example.hour;
+  sample.append(localizedNamingNote('summary',l=>copy[l].example),localizedNamingNote('p',l=>
+   ['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; ')));
+  const traces=el('ul');
+  for(const [side,phases] of examplePhaseEvidence.entries()){
+   const row=el('li');row.dataset.wholeNamePronunciation=String(side);
+   row.append(localizedNamingNote('strong',l=>nameReadType(side,l)+(l==='ja'?'：':': ')));
+   for(const [i,{phase,status}] of phases.entries()){
+    const cell=localizedNamingNote('span',l=>{
+     const labels=namingJointWitnessCopy[l],key={visible:'visible','hidden-only':'hiddenOnly','not-found':'notFound'}[status];
+     return (i?(l==='ja'?'・':' · '):'')+labels[phase]+(l==='ja'?'：':': ')+labels[key];
+    });
+    cell.dataset.wholeNamePhase=phase;cell.dataset.status=status;row.append(cell);
+   }
+   traces.append(row);
+  }
+  sample.append(traces);item.append(sample);list.append(item);
+ }
+ panel.append(list);return panel;
+}
+
 function showPartSoundMeaning(view,parts,alternateRows){
  const rows=namingPartSoundMeaning(view,alternateRows);
  if(!rows.length)return null;
@@ -1332,6 +1374,7 @@ function showPartSoundMeaning(view,parts,alternateRows){
   panel.append(together);
  }
  const paired=showWholePartPronunciationPairs(view,parts,alternateRows);if(paired)panel.append(paired);
+ const wholeName=showWholeNamePronunciationPairs(view,alternateRows);if(wholeName)panel.append(wholeName);
  const guide=el('a','See the Sunny example');guide.href='naming.html#meaning-and-sound-within-part';guide.className='theory-link';
  panel.append(guide);return panel;
 }

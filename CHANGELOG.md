@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.459.0
+
+- Naming compares two complete pronunciations of a multipart name on each same possible natal chart, holding declared meanings fixed. Equal totals can come from different charts.
+
 ## 0.458.0
 
 - Add a worked Timing comparison readers can replay in English, Korean or Japanese without entering a birth hour. It shows why evidence can remain in every possible chart without a single period route shared by all charts.

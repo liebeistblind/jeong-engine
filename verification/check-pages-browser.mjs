@@ -4384,6 +4384,56 @@ try{
  }
  console.log('Naming two sound-and-meaning paths on the same chart: all six locale/width checks');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   await birth.locator('[name=time]').fill('');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [name,value] of [
+    ['given-name','Kaya'],['given-sounds','k'],['given-other','m'],['given-meaning','hearth'],
+    ['family-name','Mason'],['family-sounds','m'],['family-other','s'],['family-meaning','warmth'],
+   ])await form.locator('[name='+name+']').fill(value);
+   for(const name of ['given-phase','family-phase'])await form.locator('[name='+name+']').selectOption('Fire');
+   await form.locator('button[type=submit]').click();
+   const parent=p.locator('#naming-result [data-naming-part-sound-meaning]');
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const panel=parent.locator('[data-naming-whole-name-pronunciation-pairs]');
+   await panel.locator(':scope > summary').click();
+   assert.equal(await panel.getAttribute('data-equal-totals'),'true');
+   assert.equal(await panel.getAttribute('data-case-total'),'12');
+   const groups=()=>panel.locator('[data-naming-whole-name-pair]').evaluateAll(rows=>rows.map(row=>[row.dataset.namingWholeNamePair,row.dataset.caseCount]));
+   const expected=[['hidden-included/hidden-included','8'],['visible/hidden-included','2'],['hidden-included/visible','2']];
+   assert.deepEqual(await groups(),expected);
+   const sample=panel.locator('[data-naming-whole-name-pair="visible/hidden-included"] details');
+   await sample.locator(':scope > summary').click();
+   assert.equal(await sample.getAttribute('data-whole-name-example-hour'),'Gap In');
+   const metal=sample.locator('[data-whole-name-pronunciation="1"] [data-whole-name-phase="Metal"]');
+   assert.equal(await metal.getAttribute('data-status'),'hidden-only');
+   assert.equal(await sample.locator('[data-whole-name-pronunciation="0"] [data-whole-name-phase="Metal"]').count(),0);
+   const local={en:/Metal: in hidden stems only/u,ko:/금: 지장간에만 있음/u,ja:/金：蔵干のみにある/u};
+   assert.match(await metal.innerText(),local[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await sample.evaluate(e=>e.open),true);
+   assert.deepEqual(await groups(),expected);
+   assert.match(await metal.innerText(),local[next]);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await assertLanguage(p,next,'naming.html');
+  }finally{await c.close();}
+ }
+ console.log('Naming checks both complete pronunciations of the whole name on each possible chart in six locale and width contexts.');
+
+
  // A complete pronunciation can contribute one phase; the chosen meaning
  // and the contrasting pronunciation must still be on the same chart.
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

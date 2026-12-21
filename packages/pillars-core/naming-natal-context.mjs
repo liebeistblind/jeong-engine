@@ -424,6 +424,37 @@ export function namingWholePartPronunciationPairs(view,alternateRows){
  });
 }
 
+/** Hold the recorded meanings fixed, but compare two complete pronunciations
+ * of a multipart name by their union of phases on each same candidate chart. */
+export function namingWholeNamePronunciationPairs(view,alternateRows){
+ if(!Array.isArray(alternateRows))return null;
+ const charts=checkedWholePartCharts(view);
+ if(!charts)return null;
+ const firstParts=new Set(view.sounds.map(row=>row.part)),otherParts=new Set(alternateRows.map(row=>row.part));
+ const meanings=namingPartSoundMeaning(view,alternateRows);
+ const count=firstParts.size;
+ if(count<2||otherParts.size!==count||[...firstParts].some(part=>!otherParts.has(part))||
+    meanings.length!==count||new Set(meanings.map(row=>row.part)).size!==count||meanings.some(row=>!firstParts.has(row.part)))return null;
+ const paths=meanings.map(({phase,channels})=>channels.map(channel=>wholePartRoster(channel,phase,1)));
+ if(paths.some(row=>row.length!==2||row.some(path=>!path)))return null;
+ const rosters=[0,1].map(side=>phases.filter(phase=>paths.some(row=>row[side].roster.includes(phase))));
+ if(rosters[0].join('/')===rosters[1].join('/'))return null;
+ const totals=rosters.map(()=>({visible:0,'hidden-included':0,missing:0})),groups=new Map();
+ for(const {states,example} of charts.values()){
+  const results=rosters.map((roster,i)=>{
+   const state=namingWholePartPresence(roster,states);totals[i][state]++;return state;
+  });
+  const key=results.join('/');
+  const row=groups.get(key)??{results,cases:0,example,
+   examplePhaseEvidence:rosters.map(roster=>roster.map(phase=>({phase,status:states[phase]})))};
+  row.cases++;groups.set(key,row);
+ }
+ const pairs=[...groups.values()];
+ if(pairs.every(row=>row.results[0]===row.results[1]))return null;
+ return {rosters,totals,pairs,totalCases:charts.size,
+  equalTotals:Object.keys(totals[0]).every(status=>totals[0][status]===totals[1][status])};
+}
+
 /** Compare two complete declared sound paths on the same possible natal
  * chart. This is about visible phase evidence, not a pronunciation grade. */
 export function namingPronunciationClockContrast(view,alternateRows){
