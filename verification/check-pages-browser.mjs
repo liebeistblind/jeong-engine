@@ -3861,6 +3861,58 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time').fill('10:10');
+   await a.locator('[name=zone]').selectOption('Asia/Seoul');
+   await b.locator('[name=date]').fill('1994-03-25');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('button[type=submit]').click();
+   const panel=p.locator('#relationship-timing-context');
+   const open=async node=>{if(!await node.evaluate(e=>e.open))await node.locator(':scope > summary').click();};
+   await open(panel);
+   const f=panel.locator(':scope > form'),cue=f.locator('[name=cue]');
+   await cue.selectOption(await cue.locator('[data-relationship-cue="branch:year:month:six-harmony"]').getAttribute('value'));
+   const da=f.locator('[name=observationDaeunA]'),db=f.locator('[name=observationDaeunB]');
+   await da.locator('xpath=ancestor::details[1]/summary').click();
+   await da.selectOption('forward');
+   await f.locator('[name=observationDayRule]').selectOption('midnight');
+   const later=panel.locator('[data-relationship-observation-delta]');
+   const result=later.locator('[data-relationship-delta-period=daeun] [data-joint-relationship-role-change]');
+   const summary=result.locator('[data-relationship-role-evidence-by-chart]');
+   const shape=()=>summary.locator('[data-relationship-role-evidence-chart]').evaluateAll(rows=>rows.map(x=>x.dataset.evidenceState));
+   async function compare(first,second,direction){
+    await db.selectOption(direction);await f.locator('[name=date]').fill(first);await f.locator('[name=time]').fill('12:00');
+    await f.locator(':scope > button[type=submit]').click();
+    await open(later);await later.locator('[name=laterRelationshipDate]').fill(second);await later.locator('[name=laterRelationshipTime]').fill('12:00');
+    await later.locator(':scope > form button[type=submit]').click();await open(result);
+   }
+   await compare('2023-03-05','2023-03-06','reverse');
+   assert.equal(await result.getAttribute('data-joint-relationship-role-change'),'pair-relation-changed');
+   assert.deepEqual(await shape(),['changed','unchanged']);
+   const unchanged=summary.locator('[data-relationship-role-evidence-chart=b]');
+   const copy={en:/same at both observations/u,ko:/근거 글자와 십성이 같습니다/u,ja:/根拠の文字と通変星が同じ/u};
+   assert.match(await unchanged.innerText(),copy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await unchanged.innerText(),copy[next]);
+   assert.ok(await summary.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await compare('2023-03-05','2023-03-06','');
+   assert.equal(await result.getAttribute('data-joint-relationship-role-change'),'withheld');
+   assert.deepEqual(await shape(),['changed','unconfirmed']);
+   await compare('2020-08-21','2020-08-22','reverse');
+   assert.deepEqual(await shape(),['unchanged','changed']);
+   await compare('2024-03-18','2026-03-18','reverse');
+   assert.equal(await result.getAttribute('data-joint-relationship-role-change'),'same-pair-relation-and-evidence');
+   assert.equal(await summary.count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship separates a changed role, unchanged role and unchecked role by chart in six locale and width contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await ctx.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
    const a=p.locator('#chart-form'),b=p.locator('#relationship-form');
    await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time').fill('10:10');

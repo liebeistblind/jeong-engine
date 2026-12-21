@@ -9072,6 +9072,22 @@ function showJointRelationshipRoleChange(view){
   ko:{'pair-relation-changed':'두 십성의 관계가 달라집니다.','same-pair-relation-new-evidence':'관계의 종류는 같지만 십성이나 근거 글자가 달라집니다.','same-pair-relation-and-evidence':'두 십성과 근거 글자가 모두 같습니다.',withheld:'확인하지 못한 항목이 있어 확인한 근거만 표시합니다.'},
   ja:{'pair-relation-changed':'二つの通変星の関係が変わります。','same-pair-relation-new-evidence':'関係の種類は同じですが、通変星か根拠の文字が変わります。','same-pair-relation-and-evidence':'二つの通変星と根拠の文字は同じです。',withheld:'未確認の項目があるため、確認できた根拠を表示します。'}};
  panel.append(node('summary','Compare both roles across the dates'),dateWindowText('p',l=>states[l][view.status],'marker-lens'));
+ const byChart=view.sideEvidence;
+ if(byChart&&(byChart.a!==byChart.b||byChart.a==='changed')){
+  const split=node('ul');split.dataset.relationshipRoleEvidenceByChart='';
+  const copy={
+   en:{changed:'the stem or Ten God differs between observations',unchanged:'the stem and Ten God are the same at both observations',unconfirmed:'the evidence could not be compared at both observations'},
+   ko:{changed:'두 시점에서 근거 글자 또는 십성이 달라졌습니다.',unchanged:'두 시점에서 근거 글자와 십성이 같습니다.',unconfirmed:'두 시점의 근거를 모두 확인하지 못했습니다.'},
+   ja:{changed:'二つの観測時点で根拠の文字または通変星が異なります。',unchanged:'二つの観測時点で根拠の文字と通変星が同じです。',unconfirmed:'両方の観測時点で根拠を確認できませんでした。'},
+  };
+  for(const person of ['a','b']){
+   const state=byChart[person];
+   const item=dateWindowText('li',l=>resultPerson(person,l)+(l==='ja'?'：':': ')+copy[l][state]+(l==='en'?'.':''));
+   item.dataset.relationshipRoleEvidenceChart=person;item.dataset.evidenceState=state;
+   split.append(item);
+  }
+  panel.append(split);
+ }
  for(const [side,label] of [['before','First observation'],['after','Later observation']]){
   const comparison=view[side],group=node('section');group.dataset.jointRoleDate=side;
   group.append(dateWindowText('h5',l=>{

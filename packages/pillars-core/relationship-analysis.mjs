@@ -764,11 +764,18 @@ function compareObservedCueRoles(before,after){
 function compareObservedRolesBetweenPeople(before,after){
  const checked=before.status!=='withheld'&&after.status!=='withheld';
  const evidence=row=>[row.anchor,row.stem,row.role,row.relation];
- const changedSides=['a','b'].filter(side=>before[side].role&&after[side].role&&
-  evidence(before[side]).some((value,index)=>value!==evidence(after[side])[index]));
+ // A comparison can be available for one chart even when the joint
+ // relation is withheld. An unchecked side is not an unchanged side.
+ const sideEvidence=Object.fromEntries(['a','b'].map(side=>{
+  const left=before[side],right=after[side];
+  const status=!left.role||!right.role?'unconfirmed':
+   evidence(left).some((value,index)=>value!==evidence(right)[index])?'changed':'unchanged';
+  return [side,status];
+ }));
+ const changedSides=['a','b'].filter(side=>sideEvidence[side]==='changed');
  const status=!checked?'withheld':before.status!==after.status?'pair-relation-changed':
   changedSides.length?'same-pair-relation-new-evidence':'same-pair-relation-and-evidence';
- return {status,changedSides,before,after};
+ return {status,changedSides,sideEvidence,before,after};
 }
 
 /** Endpoints must bracket an exact modeled boundary: the first instant is

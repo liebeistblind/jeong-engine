@@ -29,4 +29,16 @@ test('a different relation, same exact evidence, and partial pair are not one re
  assert.equal(r.before.b.role,null);
  assert.equal(r.after.a.role,'hurting-officer');
  assert.deepEqual(r.changedSides,['a']);
+ assert.deepEqual(r.sideEvidence,{a:'changed',b:'unconfirmed'});
+});
+
+test('a decade can change only one chart’s role evidence',()=>{
+ const aChange=compare('2023-03-05','2023-03-06').layers.daeun.jointRoleChange;
+ assert.deepEqual(aChange.sideEvidence,{a:'changed',b:'unchanged'});
+ assert.deepEqual([aChange.before.a.role,aChange.after.a.role],['eating-god','hurting-officer']);
+ assert.deepEqual(aChange.before.b,aChange.after.b);
+ const bChange=compare('2020-08-21','2020-08-22').layers.daeun.jointRoleChange;
+ assert.deepEqual(bChange.sideEvidence,{a:'unchanged',b:'changed'});
+ assert.deepEqual(bChange.before.a,bChange.after.a);
+ assert.deepEqual(compare('2024-03-18','2026-03-18').layers.daeun.jointRoleChange.sideEvidence,{a:'unchanged',b:'unchanged'});
 });

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.479.0
+
+- Compatibility identifies whose stem or Ten God changed between two observations. It distinguishes unchanged evidence from a chart whose evidence could not be checked at both observations.
+
 ## 0.478.0
 
 - Add a worked Ilun example in English, Korean and Japanese. It opens both fixed observation clocks with the birth time unknown and shows why two possible Day Stems have different needs for the daily evidence.
