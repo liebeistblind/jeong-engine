@@ -167,6 +167,10 @@ test('a single confirmed run can retain an open upper limit at the solar-table e
  const {first,second,comparison}=rule(view).continuity;
  assert.deepEqual(first,{observedMs:900000,upperMs:2700000,runCount:1});
  assert.deepEqual(second,{observedMs:900000,upperMs:900000,runCount:1});
+ const bounds={observedMs:900000,upperMs:900000,confirmed:[{startOffsetMs:0,endOffsetMs:900000,elapsedMs:900000}]};
+ assert.deepEqual(rule(view).alignedPlacementBounds,bounds);
+ assert.deepEqual(rule(compare(birth,opts,true)).alignedPlacementBounds,bounds);
+ assert.equal(rule(compare(birth,{...opts,unavailableDates:[opts.end]})).alignedPlacementBounds,undefined);
  assert.equal(comparison,'ordering-unresolved');
  const reverse=rule(compare(birth,opts,true)).continuity;
  assert.deepEqual(reverse,{first:second,second:first,comparison,cannotBeLonger:'first'});
@@ -217,4 +221,29 @@ test('elapsed alignment intersects different dates, preserves gaps and withholds
  ]});
  const partial=make(1,[...'yyy?y']);
  assert.equal(durations({first:partial,second}).rules[0].alignedPlacement,undefined);
+});
+
+test('partial Date Selection aligns unions and distinguishes no possible match from a bounded unknown',()=>{
+ const match={id:'six-clash',label:'Six Clash',category:'structural-relation'};
+ const make=(date,segments)=>({status:'checked',slices:segments.map(([a,b,s])=>{
+  const iso=n=>new Date(Date.UTC(2025,0,date,0,n)).toISOString();
+  const base={natal:'Myo',observed:'Yu',matches:[]};
+  return {startUtc:iso(a),endExclusiveUtc:iso(b),elapsedMs:(b-a)*60000,
+   natalEvidence:{seun:{branch:s==='?'?null:{...base,matches:s==='y'?[match]:[]}},wolun:{branch:base},ilun:{branch:base}}};
+ })});
+ const a=make(1,[[0,5,'y'],[5,10,'?'],[10,60,'n']]);
+ const output=(first,second)=>durations({first,second}).rules[0].alignedPlacementBounds;
+ const remote=make(9,[[0,50,'n'],[50,55,'y'],[55,60,'?']]);
+ const possible=make(9,[[0,7,'n'],[7,12,'y'],[12,60,'n']]);
+ const overlaps=make(9,[[0,3,'n'],[3,7,'y'],[7,60,'n']]);
+ for(const [b,expected] of [
+  [remote,{observedMs:0,upperMs:0,confirmed:[]}],
+  [possible,{observedMs:0,upperMs:180000,confirmed:[]}],
+  [overlaps,{observedMs:120000,upperMs:240000,confirmed:[{startOffsetMs:180000,endOffsetMs:300000,elapsedMs:120000}]}],
+ ]){
+  assert.deepEqual(output(a,b),expected);
+  assert.deepEqual(output(b,a),expected);
+ }
+ const noninformative=make(9,[[0,60,'?']]);
+ assert.equal(output(a,noninformative),undefined);
 });

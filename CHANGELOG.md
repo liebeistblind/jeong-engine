@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.417.0
+
+- Date Selection: distinguish confirmed shared time from its possible upper bound when matching after each booking’s start, even if a whole-window total remains unresolved.
+
 ## 0.416.0
 
 - Naming: an explicitly vowel-initial syllable does not add a Five Phases value or block comparison of two otherwise complete pronunciations. Unrecorded sounds still withhold the comparison.

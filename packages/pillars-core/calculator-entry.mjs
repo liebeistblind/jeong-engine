@@ -12320,6 +12320,22 @@ const alignedDateRuleCopy={
  ja:{title:'成立時間は同じでも、予定内の位置は異なります',none:'各予定の開始を基準にすると、同じ経過時間帯で成立する区間はありません。',shared:d=>'両方で開始から同じ時間帯に'+d+'成立しました。',each:d=>'各予定で'+d+'は異なる時間帯に成立しました。',span:(a,b)=>'開始から'+a+'経過した時点から'+b+'の直前まで'},
 };
 function renderAlignedDateRulePlacement(item){
+ const bounds=item.alignedPlacementBounds;
+ if(bounds){
+  const copy={
+   en:{title:'Shared match time measured from each start',fixed:d=>d+' matched at the same offset in both bookings. Unchecked time cannot extend it.',none:'Even if every unchecked slice matched, there would be no shared offset.',range:(a,b)=>'Confirmed: '+a+'. Possible maximum: '+b+'.'},
+   ko:{title:'각 일정의 시작을 기준으로 겹치는 성립 시간',fixed:d=>'두 일정에서 시작 후 같은 구간에 '+d+' 동안 성립했습니다. 미확인 시간이 이 구간을 늘릴 수는 없습니다.',none:'미확인 구간이 모두 성립해도 두 일정에서 시작 후 같은 시점에 성립하는 구간은 없습니다.',range:(a,b)=>'겹쳐서 성립한 시간: '+a+'. 가능한 최대 시간: '+b+'.'},
+   ja:{title:'各予定の開始を基準にした共通の成立時間',fixed:d=>'両方で開始から同じ時間帯に'+d+'成立しました。未確認の時間を含めても、この長さは増えません。',none:'未確認の時間帯がすべて成立しても、開始から同じ経過時間で成立する区間はありません。',range:(a,b)=>'確認できた時間：'+a+'。最大で成立し得る時間：'+b+'。'},
+  };
+  const box=node('section');box.dataset.dateRuleAlignedBounds=bounds.observedMs===bounds.upperMs?(bounds.upperMs?'fixed':'disjoint'):'range';
+  box.dataset.observedMs=String(bounds.observedMs);box.dataset.upperMs=String(bounds.upperMs);
+  box.append(dateWindowText('h5',l=>copy[l].title),dateWindowText('p',l=>{
+   const f=ms=>dateElapsedDuration(ms,l),t=copy[l];
+   return !bounds.upperMs?t.none:bounds.observedMs===bounds.upperMs?t.fixed(f(bounds.observedMs)):
+    t.range(f(bounds.observedMs),f(bounds.upperMs));
+  },'marker-lens'));
+  return box;
+ }
  const value=item.alignedPlacement;
  if(!value)return null;
  const box=node('section');box.dataset.dateRuleAlignedPlacement=value.commonMs?'partial':'disjoint';

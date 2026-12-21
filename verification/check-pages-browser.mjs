@@ -2344,6 +2344,10 @@ try{
     assert.match(await continuity.locator('[data-date-continuity-unresolved]').innerText(),
      {en:/unchecked time could change.*longer uninterrupted/u,ko:/미확인 구간.*더 오래 이어지는/u,ja:/未確認の時間帯.*長く続く/u}[lang]);
     assert.ok(await continuity.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    const aligned=detail.locator('[data-date-rule-aligned-bounds=fixed]');
+    assert.deepEqual([await aligned.getAttribute('data-observed-ms'),await aligned.getAttribute('data-upper-ms')],['900000','900000']);
+    assert.match(await aligned.locator('p').innerText(),{en:/15 min matched.*Unchecked time cannot extend/u,ko:/15분 동안 성립.*늘릴 수는 없습니다/u,ja:/15分成立.*増えません/u}[lang]);
+    assert.ok(await aligned.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
 
    }
   }finally{await c.close();}

@@ -21,27 +21,58 @@ function placement(side,window){
  return {status,runs,begins,finishes};
 }
 
-/** Only compare equally long, fully checked bookings with equally much
- * matched time. Alignment uses real elapsed time from each own start,
- * not UTC instants or displayed local-clock labels. */
-function alignedPlacement(a,b,first,second,placed){
- if(a.elapsedMs!==b.elapsedMs||!first.elapsedMs||first.elapsedMs!==second.elapsedMs||
-  first.unresolvedMs!==0||second.unresolvedMs!==0||!placed.first||!placed.second)return null;
- const normalize=(window,side)=>side.runs.map(({startUtc,endExclusiveUtc})=>[
-  Date.parse(startUtc)-Date.parse(window.startUtc),Date.parse(endExclusiveUtc)-Date.parse(window.startUtc),
- ]);
- const left=normalize(a,placed.first),right=normalize(b,placed.second);
- const common=[];
+function offsets(window,runs){
+ const start=Date.parse(window.startUtc),end=Date.parse(window.endExclusiveUtc);
+ if(!Number.isSafeInteger(start)||end-start!==window.elapsedMs||window.elapsedMs<=0)return null;
+ const raw=runs.map(({startUtc,endExclusiveUtc})=>[Date.parse(startUtc)-start,Date.parse(endExclusiveUtc)-start]);
+ if(raw.some(([x,y])=>!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||y<=x||y>window.elapsedMs))return null;
+ const merged=[];
+ for(const [x,y] of raw.sort(([one],[two])=>one-two)){
+  const last=merged.at(-1);
+  if(last&&x<=last[1])last[1]=Math.max(last[1],y);
+  else merged.push([x,y]);
+ }
+ return merged;
+}
+function intersectOffsets(left,right){
+ const runs=[];
  for(let i=0,j=0;i<left.length&&j<right.length;){
   const [p,q]=left[i],[r,s]=right[j];
   const startOffsetMs=Math.max(p,r),endOffsetMs=Math.min(q,s);
-  if(startOffsetMs<endOffsetMs)common.push({startOffsetMs,endOffsetMs,elapsedMs:endOffsetMs-startOffsetMs});
+  if(startOffsetMs<endOffsetMs)runs.push({startOffsetMs,endOffsetMs,elapsedMs:endOffsetMs-startOffsetMs});
   if(q<=s)i++;
   if(s<=q)j++;
  }
- const commonMs=common.reduce((total,row)=>total+row.elapsedMs,0);
+ return {total:runs.reduce((sum,row)=>sum+row.elapsedMs,0),runs};
+}
+
+/** Only compare equally long, fully checked bookings with equally much
+ * matched time. Alignment uses elapsed time from each own start. */
+function alignedPlacement(a,b,first,second,placed){
+ if(a.elapsedMs!==b.elapsedMs||!first.elapsedMs||first.elapsedMs!==second.elapsedMs||
+  first.unresolvedMs!==0||second.unresolvedMs!==0||!placed.first||!placed.second)return null;
+ const left=offsets(a,placed.first.runs),right=offsets(b,placed.second.runs);
+ if(!left||!right)return null;
+ const {total:commonMs,runs:common}=intersectOffsets(left,right);
  if(commonMs===first.elapsedMs)return null;
  return {commonMs,eachOnlyMs:first.elapsedMs-commonMs,common};
+}
+
+/** A match must be possible in both at the same offset. An unchecked
+ * slice can increase the upper bound, never the confirmed intersection. */
+function partialAlignedPlacement(a,b,first,second,placed,axis){
+ if(a.elapsedMs!==b.elapsedMs||!placed.first||!placed.second||
+  (!first.unresolvedMs&&!second.unresolvedMs)||(!first.elapsedMs&&!second.elapsedMs)||
+  first.status==='outside-plan'||second.status==='outside-plan')return null;
+ const left=offsets(a,placed.first.runs),right=offsets(b,placed.second.runs);
+ const possibleLeft=offsets(a,[...placed.first.runs,...a.unknown[axis]]);
+ const possibleRight=offsets(b,[...placed.second.runs,...b.unknown[axis]]);
+ if(!left||!right||!possibleLeft||!possibleRight)return null;
+ const limitingTotal=Math.min(first.elapsedMs+first.unresolvedMs,second.elapsedMs+second.unresolvedMs);
+ if(!limitingTotal)return null; // no supported or unresolved evidence on one side
+ const confirmed=intersectOffsets(left,right),possible=intersectOffsets(possibleLeft,possibleRight);
+ if(!confirmed.total&&possible.total>=limitingTotal)return null;
+ return {observedMs:confirmed.total,upperMs:possible.total,confirmed:confirmed.runs};
 }
 
 /** The upper limit may join through adjacent unchecked time, never across a
@@ -146,6 +177,7 @@ export function compareOccupiedDateRuleDurations(windows){
   const contrast=exactDateDurationShareContrast(...baselines);
   const placements={first:placement(first,a),second:placement(second,b)};
   const aligned=alignedPlacement(a,b,first,second,placements);
+  const alignedBounds=partialAlignedPlacement(a,b,first,second,placements,axis);
   const uninterruptedFirst=continuityBounds(placements.first,a.unknown[axis]);
   const uninterruptedSecond=continuityBounds(placements.second,b.unknown[axis]);
   const u=uninterruptedFirst,v=uninterruptedSecond;
@@ -160,6 +192,7 @@ export function compareOccupiedDateRuleDurations(windows){
   const continuity={first:u,second:v,comparison:uninterruptedOrder,...(cannotBeLonger?{cannotBeLonger}:{})};
   return {first,second,durationBounds:{first:left,second:right,comparison},windowFractions:fractions,
    placement:placements,continuity,...(aligned?{alignedPlacement:aligned}:{}),
+   ...(alignedBounds?{alignedPlacementBounds:alignedBounds}:{}),
    ...(contrast?{durationShareContrast:contrast}:{})};
  };
  const rules=[...new Set([...a.rows.keys(),...b.rows.keys()])].map(key=>{
