@@ -5992,6 +5992,60 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Conditional Timing identifies the supplying Ilun stem, slot and role in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>{if(!localStorage.getItem('jeong.site.locale'))localStorage.setItem('jeong.site.locale',l);},lang);
+   const p=await c.newPage();
+   await p.goto(base+'/ilun.html#conditional-ilun-witness');await settled(p,lang);
+   const lesson=p.locator('#conditional-ilun-witness');
+   const title={en:/daily role.*one possible chart/u,ko:/명식 후보에 따라 일운이 필요한/u,ja:/日運が必要かどうかは命式候補/u};
+   assert.match(await lesson.locator('h2').innerText(),title[lang]);
+   await lesson.locator('a[href*="example=timing-ilun-witness"]').click();await settled(p,lang);
+   assert.equal(await p.locator('#birth-date').inputValue(),'1994-01-31');
+   assert.equal(await p.locator('#birth-time').inputValue(),'');
+   assert.ok(await p.locator('#birth-time-unknown').isChecked());
+   await p.locator('#chart-form button[type=submit]').click();
+   const observation=p.locator('#layered-timing-form');
+   assert.equal(await observation.locator('[name=date]').inputValue(),'2024-01-19');
+   assert.equal(await observation.locator('[name=time]').inputValue(),'22:00');
+   await observation.locator('button[type=submit]').click();
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   assert.equal(await compare.locator('[name=comparisonDate]').inputValue(),'2024-01-21');
+   assert.equal(await compare.locator('[name=comparisonTime]').inputValue(),'03:00');
+   await compare.locator('form button[type=submit]').click();
+   const progress=compare.locator('[data-life-question-progression]');
+   await progress.locator('select').first().selectOption('shared-commitments');
+   const source=progress.locator('[data-conditional-question-agreement=shared-commitments] [data-conditional-pair-day-basis]');
+   await source.locator(':scope > summary').click();
+   const intervals=source.locator('[data-conditional-day-basis-pair="support-available:pressure-or-boundaries"] [data-conditional-day-basis-interval]');
+   assert.equal(await intervals.count(),1);
+   assert.deepEqual(await intervals.locator('time').evaluateAll(nodes=>nodes.map(x=>x.dateTime)),[
+    '2024-01-19T13:00:00.000Z','2024-01-19T14:00:00.000Z',
+   ]);
+   const daily=intervals.locator('[data-conditional-day-basis-stem=Mu][data-scope-status=focus-needs-day]');
+   const monthly=intervals.locator('[data-conditional-day-basis-stem=Jeong][data-scope-status=without-day]');
+   const dailyCopy={en:/needs Ilun/u,ko:/일운이 필요/u,ja:/日運が必要/u};
+   const monthlyCopy={en:/without Ilun/u,ko:/세운·월운만으로/u,ja:/年運と月運だけ/u};
+   assert.match(await daily.innerText(),dailyCopy[lang]);
+   assert.match(await monthly.innerText(),monthlyCopy[lang]);
+   const witness=daily.locator('[data-conditional-ilun-witness="support-available"][data-slot=principal][data-role=direct-resource][data-stem=Jeong]');
+   assert.equal(await witness.count(),1);
+   assert.equal(await monthly.locator('[data-conditional-ilun-witness]').count(),0);
+   const witnessCopy={en:/[Pp]rincipal hidden stem.*Direct Resource Jeong/u,ko:/지장간 본기.*정인.*정/u,ja:/蔵干の本気.*印綬.*丁/u};
+   assert.match(await witness.innerText(),witnessCopy[lang]);
+   const next={en:'ja',ko:'en',ja:'ko'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await daily.innerText(),dailyCopy[next]);
+   assert.match(await witness.innerText(),witnessCopy[next]);
+   assert.ok(await source.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await source.locator('a[href="ilun.html#conditional-ilun-witness"]').click();await settled(p,next);
+   assert.match(await lesson.locator('h2').innerText(),title[next]);
+  }finally{await c.close();}
+ }
+ console.log('The worked Ilun lesson restores both observations and the exact daily witness in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

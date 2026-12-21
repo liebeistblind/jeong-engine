@@ -101,6 +101,11 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
   observationDate:'2024-07-08',observationTime:'22:00',observationZone:'Asia/Seoul',
   comparisonDate:'2024-07-09',comparisonTime:'00:01',lesson:'conditional-ilun-spans',explicitUnknownTime:true,
  })],
+ ['timing-ilun-witness',Object.freeze({
+  birthDate:'1994-01-31',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',direction:'skip',
+  observationDate:'2024-01-19',observationTime:'22:00',observationZone:'Asia/Seoul',
+  comparisonDate:'2024-01-21',comparisonTime:'03:00',lesson:'conditional-ilun-witness',explicitUnknownTime:true,
+ })],
  ['timing-common-period-different-slots',Object.freeze({
   birthDate:'1994-03-10',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat',direction:'skip',
   observationDate:'2027-02-07',observationTime:'21:00',observationZone:'Asia/Seoul',

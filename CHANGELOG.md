@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.478.0
+
+- Add a worked Ilun example in English, Korean and Japanese. It opens both fixed observation clocks with the birth time unknown and shows why two possible Day Stems have different needs for the daily evidence.
+
 ## 0.477.0
 
 - Date Selection separates the time both bookings cover from any extra time in the longer booking when comparing where two kinds of chart evidence coincide. A longer schedule is not a ranking.

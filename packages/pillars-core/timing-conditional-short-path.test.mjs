@@ -395,3 +395,20 @@ test('conditional timing identifies which factor needs Ilun on each possible cha
  assert.deepEqual(first.caseCounts,rows[0].caseCounts);
  assert.deepEqual(first.dayBasis,[{dayStem:'Jeong',status:'without-day'},{dayStem:'Mu',status:'unverified'}]);
 });
+
+test('the worked Ilun example keeps the birth hour blank and restores exact daily evidence',async()=>{
+ const {workedTimingExample}=await import('./worked-calendar-examples.mjs');
+ const key='timing-ilun-witness',cfg=workedTimingExample('?example='+key+'&birthTime=11:00&comparisonDate=2039-01-01');
+ assert.equal(workedTimingExample('?example='+key+'&example=timing-four-periods'),null);
+ assert.deepEqual([cfg.birthTime,cfg.explicitUnknownTime,cfg.observationDate,cfg.observationTime,cfg.comparisonDate,cfg.comparisonTime],
+  ['',true,'2024-01-19','22:00','2024-01-21','03:00']);
+ const at=(date,time)=>({date,time,zone:cfg.observationZone});
+ const r=compare({birthDate:cfg.birthDate,birthTime:cfg.birthTime,zone:cfg.zone,dayRule:cfg.dayRule},
+  at(cfg.observationDate,cfg.observationTime),at(cfg.comparisonDate,cfg.comparisonTime));
+ const row=conditionalLifeQuestionAgreement(r.conditionalShortTiming.alternatives,'shared-commitments').pairs
+  .find(x=>x.focusId==='support-available'&&x.checkId==='pressure-or-boundaries').intervals[0];
+ assert.deepEqual([row.startUtc,row.endExclusiveUtc,row.dayBasis[0].dayStem,row.dayBasis[0].status],
+  ['2024-01-19T13:00:00.000Z','2024-01-19T14:00:00.000Z','Jeong','without-day']);
+ const w=row.dayBasis[1].witnesses[0];
+ assert.deepEqual([row.dayBasis[1].dayStem,w.slot,w.role.stem,w.role.id],['Mu','principal','Jeong','direct-resource']);
+});
