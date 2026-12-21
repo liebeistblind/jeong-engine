@@ -9616,6 +9616,10 @@ function showRelationshipDailyClockChanges(changes,zone,axis){
  box.append(link);return box;
 }
 
+const relationshipObservationSnapshots=new WeakMap();
+const relationshipLaterChecks=new WeakMap();
+let switchingRelationshipObservation=null;
+
 function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirections,practice=null,contextLens=null,draft=null){
  const details=node('details',null,'tg-trace');details.dataset.relationshipObservationDelta='';
  details.append(node('summary','Check what changes on a later date'),
@@ -9651,6 +9655,10 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
   foldLabel.hidden=!repeated;fold.disabled=!repeated;repeatOffsetNote(fold,options,first.zone);
   return options;
  }
+ const laterRead=()=>({date:date.value,time:time.value,fold:fold.disabled?'':fold.value,open:details.open});
+ const laterSignature=()=>{const {open,...fields}=laterRead();return JSON.stringify(fields);};
+ let appliedLater=null;
+ relationshipLaterChecks.set(details,()=>({...laterRead(),checked:appliedLater!==null&&appliedLater===laterSignature()}));
  const initialOptions=laterOptions();
  if(initialOptions?.length>1&&(draft?.fold==='earlier'||draft?.fold==='later'))fold.value=draft.fold;
  const button=node('button','Compare relationship dates');button.type='submit';controls.append(button);
@@ -9759,7 +9767,7 @@ function showRelationshipObservationDelta(birthA,birthB,first,cue,daeunDirection
     card.append(data,showJointRelationshipRoleChange(layer.jointRoleChange));pending.append(card);
    }
    results.replaceChildren(pending);
-   results.dataset.relationshipLaterUtc=view.after.utc;
+   results.dataset.relationshipLaterUtc=view.after.utc;appliedLater=laterSignature();
    status.textContent='Compared '+first.date+' with '+next.date+' in '+first.zone+'. The natal comparison is unchanged.';
   }catch(error){statusWith(node('span',error.message));}
  });
@@ -10404,7 +10412,7 @@ function relationshipCutoffNote(dayRule,paired){
  tag.dataset.relationshipAppliedDayRule=dayRule;
  return tag;
 }
-function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
+function showRelationshipTiming(pairs,birthA,birthB,contextLens=null,swapped=null){
  const cues=pairs.flatMap(pair=>['stem','branch'].flatMap(axis=>pair[axis].structural.map(rule=>({
   aPosition:pair.aPosition,bPosition:pair.bPosition,axis,ruleId:rule.id,label:rule.label,
   left:pair[axis].left,right:pair[axis].right,
@@ -10503,7 +10511,38 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  const status=node('p',null,'marker-lens');status.setAttribute('role','status');
  const results=node('div',null,'hidden-pillars');
  scope.append(form,status,results);clockOptions();
- let appliedCueAndZone=null;
+ let appliedCueAndZone=null,appliedFields=null;
+ const getPerson=key=>({direction:directions[key].value,ruleInput:sexRules[key].value});
+ const readFields=()=>({index:Number(cue.value),date:date.value,time:time.value,zone:zone.value,
+  fold:fold.disabled?'':fold.value,cutoff:boundary.value,a:getPerson('a'),b:getPerson('b')});
+ const signature=()=>JSON.stringify(readFields());
+ relationshipObservationSnapshots.set(scope,()=>{
+  const fields=readFields(),target=cues[fields.index];
+  if(!target)return null;
+  const checked=appliedFields!==null&&appliedFields===signature();
+  const later=checked?results.querySelector(':scope > [data-relationship-observation-delta]'):null;
+  return {fields,target,checked,later:relationshipLaterChecks.get(later)?.()??null,
+   open:scope.open,openDirections:directionFields.open};
+ });
+ // Carry only the specific pair reflected by the two exchanged charts. A matching
+ // rule name at a different position or with different signs is not the same cue.
+ if(swapped){
+  const {target,fields}=swapped;
+  const i=cues.findIndex(x=>x.axis===target.axis&&x.ruleId===target.ruleId&&
+    x.aPosition===target.bPosition&&x.bPosition===target.aPosition&&x.left===target.right&&x.right===target.left);
+  if(i>=0){
+   cue.value=String(i);date.value=fields.date;time.value=fields.time;
+   zone.value=fields.zone;boundary.value=fields.cutoff;
+   if(clockOptions()?.length>1)fold.value=fields.fold;
+   for(const [key,saved] of [['a',fields.b],['b',fields.a]]){
+    directions[key].value=saved.direction;
+    directions[key].dispatchEvent(new Event('change'));
+    sexRules[key].value=saved.ruleInput;
+   }
+   scope.open=swapped.open;directionFields.open=swapped.openDirections;
+  }else swapped=null;
+ }
+ let restoreLater=swapped?.later;
  function statusWith(message){
   status.replaceChildren(message);
   if(results.childElementCount)status.append(' ',timingSettingsText('span','stale'));
@@ -10515,6 +10554,7 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
  });
  form.addEventListener('submit',event=>{
   event.preventDefault();
+  const heldLater=restoreLater;restoreLater=null;
   const picked=cues[Number(cue.value)];if(!picked)return;
   const options=clockOptions();
   if(!options){statusWith(timingSettingsText('span','date'));date.focus();return;}
@@ -10605,19 +10645,22 @@ function showRelationshipTiming(pairs,birthA,birthB,contextLens=null){
    const draft=fields?{
     date:fields.laterRelationshipDate.value,time:fields.laterRelationshipTime.value,
     fold:fields.laterRelationshipFold.disabled?'':fields.laterRelationshipFold.value,open:previous.open,
-   }:null;
-   pending.append(showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice,contextLens,draft));
+   }:heldLater??null;
+   const delta=showRelationshipObservationDelta(sourceA,sourceB,observation,picked,daeunDirections,practice,contextLens,draft);
+   pending.append(delta);
    results.replaceChildren(pending);
-   appliedCueAndZone=nextCueAndZone;
+   appliedCueAndZone=nextCueAndZone;appliedFields=signature();
    results.dataset.relationshipObservationUtc=result.observation.utc;
    status.replaceChildren(dateWindowText('span',l=>({
     en:'Checked this observation in '+result.observation.zone+'.',
     ko:result.observation.zone+' 시간대에서 이 관측을 확인했습니다.',
     ja:result.observation.zone+' の時刻でこの観測を確認しました。',
    })[l]));
+   if(heldLater?.checked&&delta.querySelector(':scope > form')?.checkValidity())
+    delta.querySelector(':scope > form').requestSubmit();
   }catch(error){statusWith(node('span',error.message));}
  });
- return scope;
+ return {scope,recheck:()=>{if(swapped?.checked&&form.checkValidity())form.requestSubmit();}};
 }
 
 function relationshipObservationRoleLink(id){
@@ -11147,7 +11190,8 @@ relationshipForm.addEventListener('submit',event=>{
    relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
-   const observation=showRelationshipTiming(r.pairs,a,b,raw.lens);if(observation)relationshipResults.append(observation);
+   const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);
+   if(observation){relationshipResults.append(observation.scope);observation.recheck();}
    relationshipResults.append(evidence);
   }
   evidence.append(showRelationshipTemperature(r.temperature,a,b,r.pairs),node('h3','Day Stem roles in both directions'));
@@ -14771,6 +14815,8 @@ if(toolView==='relationship'){
   updateSwap();
   swap.addEventListener('click',()=>{
    if(swap.disabled)return;
+   const current=relationshipResults.querySelector('#relationship-timing-context');
+   const timing=relationshipObservationSnapshots.get(current)?.()??null;
    for(const [key,a] of Object.entries(first)){
     const b=relationFields[key],field=key==='leap'?'checked':'value';
     [a[field],b[field]]=[b[field],a[field]];
@@ -14781,7 +14827,8 @@ if(toolView==='relationship'){
    syncCalendarInput();
    form.dispatchEvent(new Event('input',{bubbles:true}));
    relationshipForm.dispatchEvent(new Event('input',{bubbles:true}));
-   relationshipForm.requestSubmit();
+   switchingRelationshipObservation=timing;
+   try{relationshipForm.requestSubmit();}finally{switchingRelationshipObservation=null;}
   });
  }
 }

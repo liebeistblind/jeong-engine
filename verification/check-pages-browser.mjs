@@ -2929,6 +2929,64 @@ try{
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time').fill('10:10');
+   await a.locator('[name=zone]').selectOption('Asia/Seoul');
+   await b.locator('[name=date]').fill('1994-03-25');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('button[type=submit]').click();
+   const panel=p.locator('#relationship-timing-context');
+   await panel.locator(':scope > summary').click();
+   const f=panel.locator(':scope > form'),cue=f.locator('[name=cue]');
+   const original='branch:day:year:half-combination',reflected='branch:year:day:half-combination';
+   const choice=k=>cue.locator('[data-relationship-cue="'+k+'"]').getAttribute('value');
+   await cue.selectOption(await choice(original));
+   await f.locator('[name=date]').fill('2024-07-05');await f.locator('[name=time]').fill('09:20');
+   await f.locator('[name=zone]').selectOption('America/New_York');
+   await f.locator('[name=observationDayRule]').selectOption('late-rat');
+   const da=f.locator('[name=observationDaeunA]'),db=f.locator('[name=observationDaeunB]');
+   await da.locator('xpath=ancestor::details[1]/summary').click();
+   await da.selectOption('forward');await db.selectOption('birth-rule');
+   const sexA=f.locator('[name=observationDaeunSexA]'),sexB=f.locator('[name=observationDaeunSexB]');
+   await sexB.selectOption('female');await f.locator(':scope > button[type=submit]').click();
+   const stamp=panel.locator('[data-relationship-observation-utc]');
+   const later=panel.locator('[data-relationship-observation-delta]');
+   assert.equal(await stamp.getAttribute('data-relationship-observation-utc'),'2024-07-05T13:20:00.000Z');
+   await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2024-07-09');await later.locator('[name=laterRelationshipTime]').fill('09:40');
+   await later.locator(':scope > form button[type=submit]').click();
+   const end=later.locator('[data-relationship-later-utc]');
+   assert.equal(await end.getAttribute('data-relationship-later-utc'),'2024-07-09T13:40:00.000Z');
+   const read=d=>d.locator('[data-relationship-delta-period=ilun] [data-relationship-delta-side]').evaluateAll(rows=>rows.map(row=>[row.dataset.relationshipDeltaSide,row.dataset.change]));
+   const before=await read(later);
+   assert.equal(before.length,2);
+   await b.locator('#relationship-swap').click();
+   assert.equal(await a.locator('#birth-date').inputValue(),'1994-03-25');
+   assert.equal(await b.locator('[name=date]').inputValue(),'1994-03-09');
+   assert.equal(await cue.locator('option:checked').getAttribute('data-relationship-cue'),reflected);
+   assert.equal(await stamp.getAttribute('data-relationship-observation-utc'),'2024-07-05T13:20:00.000Z');
+   assert.equal(await end.getAttribute('data-relationship-later-utc'),'2024-07-09T13:40:00.000Z');
+   assert.deepEqual(await read(later),[['a',before[1][1]],['b',before[0][1]]]);
+   assert.equal(await f.locator('[name=zone]').inputValue(),'America/New_York');
+   assert.equal(await f.locator('[name=observationDayRule]').inputValue(),'late-rat');
+   assert.equal(await da.inputValue(),'birth-rule');assert.equal(await sexA.inputValue(),'female');
+   assert.equal(await db.inputValue(),'forward');assert.equal(await sexB.isDisabled(),true);
+   assert.equal(await panel.evaluate(e=>e.open),true);assert.equal(await later.evaluate(e=>e.open),true);
+   await assertLanguage(p,lang,'relationship.html');
+   await f.locator('[name=date]').fill('2024-07-06');
+   await b.locator('#relationship-swap').click();
+   assert.equal(await cue.locator('option:checked').getAttribute('data-relationship-cue'),original);
+   assert.equal(await f.locator('[name=date]').inputValue(),'2024-07-06');
+   assert.equal(await stamp.count(),0);assert.equal(await later.count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship swaps keep both checked observation instants, reverse exact positions and Daeun choices, and do not apply a date draft in six locale and width contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await ctx.newPage();p.setDefaultTimeout(12000);
    await p.goto(base+'/relationship.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-03-18');
