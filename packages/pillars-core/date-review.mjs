@@ -1,5 +1,5 @@
 import {compareOccupiedDateDualContacts,compareConditionalDateDualContacts} from './date-window-dual-contacts.mjs';
-import {compareOccupiedDateRuleDurations,compareEqualCheckedDateRuleOffsets,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
+import {compareOccupiedDateRuleDurations,compareEqualCheckedDateRuleOffsets,compareUnequalCheckedDateRuleOffsets,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
 import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
 import {exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
@@ -571,8 +571,19 @@ function comparePossibleBranchWindows(coverage,first,second){
    const contrast=compareEqualCheckedDateRuleOffsets(a,b,matchingSpans(a,natalBranch),matchingSpans(b,natalBranch));
    return contrast&&contrast.commonMs+contrast.eachOnlyMs===firstMs?[{natalBranch,...contrast}]:[];
   });
+  // These are two checked bookings with the same hypothesized natal branch.
+  // A positive tail in the longer booking cannot count against the shorter one.
+  const windowTailContrasts=a.elapsedMs===b.elapsedMs?[]:branchCases.flatMap(({natalBranch,firstMs,secondMs})=>{
+   if(!firstMs||!secondMs)return [];
+   const contrast=compareUnequalCheckedDateRuleOffsets(a,b,matchingSpans(a,natalBranch),matchingSpans(b,natalBranch));
+   if(!contrast)return [];
+   const {commonMs,firstOnlyMs,secondOnlyMs,longer,tailMatchedMs}=contrast;
+   if(commonMs+firstOnlyMs+(longer==='first'?tailMatchedMs:0)!==firstMs||
+    commonMs+secondOnlyMs+(longer==='second'?tailMatchedMs:0)!==secondMs)return [];
+   return [{natalBranch,...contrast}];
+  });
   return [{id,label,...summary,branchCases,windowShares,...(windowShareContrasts.length?{windowShareContrasts}:{}),
-   ...(windowOffsetContrasts.length?{windowOffsetContrasts}:{})}];
+   ...(windowOffsetContrasts.length?{windowOffsetContrasts}:{}),...(windowTailContrasts.length?{windowTailContrasts}:{})}];
  });
  return {status:partial?'partial':'checked',firstElapsedMs:a?.elapsedMs??null,secondElapsedMs:b?.elapsedMs??null,alternatives,pairedComparisons,
   ...(coverage.clockBasis?{clockBasis:coverage.clockBasis}:{}),

@@ -12346,20 +12346,27 @@ function showPairedDateWindowShares(view,position,pair){
    const detail=node('div');detail.dataset.pairedDateOffsetContrast=offsets.commonMs?'partial':'disjoint';
    detail.dataset.commonMs=String(offsets.commonMs);
    const wording={
-    en:{summary:'The rule matches for the same length, but at different elapsed offsets from each booking’s start.',range:(from,to)=>from+' to '+to+' after the start'},
-    ko:{summary:'성립 시간의 합계는 같지만, 각 일정의 시작을 기준으로 성립하는 구간은 다릅니다.',range:(from,to)=>'시작 후 '+from+'부터 '+to+'까지'},
-    ja:{summary:'成立時間の合計は同じですが、各予定の開始から数えた成立区間は異なります。',range:(from,to)=>'開始から'+from+'〜'+to},
+    en:'The rule matches for the same length, but at different elapsed offsets from each booking’s start.',
+    ko:'성립 시간의 합계는 같지만, 각 일정의 시작을 기준으로 성립하는 구간은 다릅니다.',
+    ja:'成立時間の合計は同じですが、各予定の開始から数えた成立区間は異なります。',
    }[locale];
-   detail.append(node('p',wording.summary,'marker-lens'),
-    node('p',offsets.commonMs?alignedDateRuleCopy[locale].shared(dateElapsedDuration(offsets.commonMs,locale)):alignedDateRuleCopy[locale].none,'marker-lens'));
+   const placement=alignedDateRuleCopy[locale];
+   detail.append(node('p',wording,'marker-lens'),
+    node('p',offsets.commonMs?placement.shared(dateElapsedDuration(offsets.commonMs,locale)):placement.none,'marker-lens'));
    const marks=node('ul');
    for(const side of ['first','second'])for(const run of offsets[side]){
-    const line=node('li',pair[side].date+(locale==='ja'?'：':': ')+wording.range(
+    const line=node('li',pair[side].date+(locale==='ja'?'：':': ')+placement.span(
      dateElapsedDuration(run.startOffsetMs,locale),dateElapsedDuration(run.endOffsetMs,locale)));
     line.dataset.pairedDateMatchOffsetSide=side;line.dataset.startOffsetMs=String(run.startOffsetMs);
     line.dataset.endOffsetMs=String(run.endOffsetMs);marks.append(line);
    }
    detail.append(marks);result.append(detail);
+  }
+  const tail=matchedRule.windowTailContrasts?.find(row=>row.natalBranch===item.natalBranch);
+  if(tail){
+   const local=(tag,fn,cls)=>node(tag,fn(locale),cls);
+   const placement=renderAlignedDateRulePlacement({alignedComparablePrefix:tail},pair,local,'h4');
+   placement.dataset.pairedDateTailContrast=item.natalBranch;result.append(placement);
   }
   if(share.branchCounts){
    const aggregate=node('details',null,'tg-trace');aggregate.dataset.pairedDateBranchSummary='';aggregate.open=summaryOpen;
@@ -12719,7 +12726,7 @@ const alignedDateRuleCopy={
  ko:{title:'성립한 시간은 같지만 일정 안의 위치가 다릅니다',none:'각 일정의 시작을 기준으로 보면 같은 시점에 성립한 구간이 없습니다.',shared:d=>'두 일정에서 시작 후 같은 구간에 '+d+' 동안 성립했습니다.',each:d=>'각 일정에서 '+d+'은 서로 다른 구간에 성립했습니다.',span:(a,b)=>'시작 후 '+a+'부터 '+b+' 직전까지'},
  ja:{title:'成立時間は同じでも、予定内の位置は異なります',none:'各予定の開始を基準にすると、同じ経過時間帯で成立する区間はありません。',shared:d=>'両方で開始から同じ時間帯に'+d+'成立しました。',each:d=>'各予定で'+d+'は異なる時間帯に成立しました。',span:(a,b)=>'開始から'+a+'経過した時点から'+b+'の直前まで'},
 };
-function renderAlignedDateRulePlacement(item,pair){
+function renderAlignedDateRulePlacement(item,pair,writePrefix=dateWindowText,prefixHeading='h5'){
  const prefix=item.alignedComparablePrefix;
  if(prefix){
   const copy={
@@ -12739,14 +12746,14 @@ function renderAlignedDateRulePlacement(item,pair){
   const box=node('section');box.dataset.dateRuleAlignedPrefix=prefix.longer;
   box.dataset.prefixMs=String(prefix.prefixMs);box.dataset.commonMs=String(prefix.commonMs);
   box.dataset.tailMs=String(prefix.tailMs);box.dataset.tailMatchedMs=String(prefix.tailMatchedMs);
-  box.append(dateWindowText('h5',l=>copy[l].title),dateWindowText('p',l=>{
+  box.append(writePrefix(prefixHeading,l=>copy[l].title),writePrefix('p',l=>{
    const d=ms=>dateElapsedDuration(ms,l);
    return copy[l].shared(d(prefix.prefixMs),d(prefix.commonMs));
   },'marker-lens'));
   for(const [side,ms] of [['first',prefix.firstOnlyMs],['second',prefix.secondOnlyMs]])if(ms){
-   box.append(dateWindowText('p',l=>copy[l].only(pair[side].date,dateElapsedDuration(ms,l)),'marker-lens'));
+   box.append(writePrefix('p',l=>copy[l].only(pair[side].date,dateElapsedDuration(ms,l)),'marker-lens'));
   }
-  box.append(dateWindowText('p',l=>copy[l].tail(pair[prefix.longer].date,
+  box.append(writePrefix('p',l=>copy[l].tail(pair[prefix.longer].date,
    dateElapsedDuration(prefix.tailMatchedMs,l),dateElapsedDuration(prefix.tailMs,l)),'marker-lens'));
   return box;
  }

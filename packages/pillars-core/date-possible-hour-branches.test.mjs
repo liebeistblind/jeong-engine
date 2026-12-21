@@ -105,3 +105,27 @@ test('an unconfirmed natal Hour branch may match equally long but at opposite en
  const excluded=reviewCandidateDates(person,{...options,unavailableDates:[options.end]});
  assert.equal(compareReviewedDateEvidence(excluded,options.start,options.end).possibleHourBranchWindowEvidence,null);
 });
+
+test('An unknown Hour branch keeps supported elapsed time beyond the shorter DST booking separate',()=>{
+ const options={start:'2024-10-22',end:'2024-11-03',time:'00:00',windowEnd:'00:01',endDayOffset:1,
+  zone:'America/New_York',dayRule:'midnight',position:'hour'};
+ const person={...birth,dayRule:'midnight'};
+ const review=reviewCandidateDates(person,options);
+ const read=(left=options.start,right=options.end)=>
+  compareReviewedDateEvidence(review,left,right).possibleHourBranchWindowEvidence;
+ const matches=v=>v.pairedComparisons.find(rule=>rule.id==='half-combination');
+ const select=v=>matches(v).windowTailContrasts?.find(row=>row.natalBranch==='Myo');
+ const prefixMs=86460000, commonMs=86400000, tailMs=3600000, tailMatchedMs=3540000;
+ const result=read();
+ assert.deepEqual([result.status,result.firstElapsedMs,result.secondElapsedMs],['checked',prefixMs,prefixMs+tailMs]);
+ assert.deepEqual(matches(result).branchCases.find(row=>row.natalBranch==='Myo'),
+  {natalBranch:'Myo',firstMs:86400000,secondMs:90000000,differenceMs:-3600000});
+ assert.deepEqual(select(result),{natalBranch:'Myo',prefixMs,commonMs,firstOnlyMs:0,secondOnlyMs:60000,longer:'second',tailMs,tailMatchedMs});
+ assert.deepEqual(select(read(options.end,options.start)),
+  {natalBranch:'Myo',prefixMs,commonMs,firstOnlyMs:60000,secondOnlyMs:0,longer:'first',tailMs,tailMatchedMs});
+ assert.equal(matches(result).windowTailContrasts.some(row=>row.natalBranch==='Chuk'),false);
+ const known=reviewCandidateDates({...person,birthTime:'10:10'},options);
+ assert.equal(compareReviewedDateEvidence(known,options.start,options.end).possibleHourBranchWindowEvidence,undefined);
+ const excluded=reviewCandidateDates(person,{...options,unavailableDates:[options.end]});
+ assert.equal(compareReviewedDateEvidence(excluded,options.start,options.end).possibleHourBranchWindowEvidence,null);
+});

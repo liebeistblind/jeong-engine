@@ -90,9 +90,9 @@ function alignedUnequalMatch(a,b,first,second,placed){
 /** Compare only elapsed offsets both fully checked bookings actually had.
  * A longer booking's tail is evidence only for that booking, not a failed
  * match in the shorter one. Boundary-touching intervals never overlap. */
-function alignedUnequalPlacement(a,b,first,second,placed){
- if(a.elapsedMs===b.elapsedMs||first.unresolvedMs!==0||second.unresolvedMs!==0||!placed.first||!placed.second)return null;
- const left=offsets(a,placed.first.runs),right=offsets(b,placed.second.runs);
+export function compareUnequalCheckedDateRuleOffsets(a,b,firstRuns,secondRuns){
+ if(a.elapsedMs===b.elapsedMs)return null;
+ const left=offsets(a,firstRuns),right=offsets(b,secondRuns);
  if(!left||!right)return null;
  const prefixMs=Math.min(a.elapsedMs,b.elapsedMs),longer=a.elapsedMs>b.elapsedMs?'first':'second';
  const longerMs=Math.max(a.elapsedMs,b.elapsedMs);
@@ -101,6 +101,11 @@ function alignedUnequalPlacement(a,b,first,second,placed){
  const {total:commonMs}=intersectOffsets(left,right);
  const only=(runs)=>intersectOffsets(runs,[[0,prefixMs]]).total-commonMs;
  return {prefixMs,commonMs,firstOnlyMs:only(left),secondOnlyMs:only(right),longer,tailMs:longerMs-prefixMs,tailMatchedMs};
+}
+
+function alignedUnequalPlacement(a,b,first,second,placed){
+ if(first.unresolvedMs!==0||second.unresolvedMs!==0||!placed.first||!placed.second)return null;
+ return compareUnequalCheckedDateRuleOffsets(a,b,placed.first.runs,placed.second.runs);
 }
 
 /** A match must be possible in both at the same offset. An unchecked

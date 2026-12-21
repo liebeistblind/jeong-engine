@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.444.0
+
+- Date Selection distinguishes support at elapsed times both bookings cover from support after only the longer booking continues, for one possible natal branch. Match spans explicitly exclude their end instant.
+
 ## 0.443.0
 
 - Exchanging the two relationship charts now keeps the same selected pair of positions and observation times. Checked results are recalculated with the people and their Daeun choices exchanged; unsubmitted edits remain unchecked.
