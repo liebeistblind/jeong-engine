@@ -1577,6 +1577,54 @@ try{
  }
  console.log("Timing distinguishes the same question factor at both dates from continuous evidence in six locale and width contexts.");
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const timing=p.locator('#layered-timing-form');
+   const compare=p.locator('#personal-timing-comparison');
+   const progress=compare.locator('[data-life-question-progression]');
+   await timing.locator('[name=date]').fill('2025-03-22');
+   await timing.locator('[name=time]').fill('12:00');
+   await timing.locator('button[type=submit]').click();
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   async function apply(day,clock='12:00'){
+    await compare.locator('[name=comparisonDate]').fill(day);
+    await compare.locator('[name=comparisonTime]').fill(clock);
+    await compare.locator('button[type=submit]').click();
+    await progress.locator(':scope > select').selectOption('career-transition');
+   }
+   const daily=progress.locator('[data-life-question-progression-level=ilun] [data-life-question-progression-slot=visible]');
+   const monthly=progress.locator('[data-life-question-progression-level=wolun] [data-life-question-progression-slot=visible]');
+   const shift=progress.locator('[data-life-question-endpoint-period=new-requirements]');
+   await apply('2025-04-05');
+   await daily.waitFor({state:'visible'});await monthly.waitFor({state:'visible'});
+   assert.equal(await shift.count(),1);
+   assert.deepEqual(await shift.evaluate(e=>[e.dataset.scope,e.dataset.firstLevel,e.dataset.secondLevel]),['seun,wolun,ilun','ilun','wolun']);
+   const copy={
+    en:/Across Seun, Wolun, and Ilun.*visible stem of Ilun.*visible stem of Wolun.*Seven Killings.*does not establish what held/us,
+    ko:/세운·월운·일운.*첫 시점에는 일운 천간.*둘째 시점에는 월운 천간.*편관.*계속 성립했다는 뜻은 아닙니다/us,
+    ja:/年運・月運・日運.*偏官.*一つ目の時点では日運の天干.*二つ目の時点では月運の天干.*途中も続いていたことを示すものではありません/us,
+   };
+   assert.match(await shift.innerText(),copy[lang]);
+   assert.ok(await shift.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await shift.innerText(),copy[next]);
+   await apply('2025-04-11');
+   assert.equal(await shift.count(),0);
+   await apply('2025-04-05','');
+   assert.equal(await shift.count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log("Timing locates the same question factor across different periods at the two observations in six locale and width contexts.");
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

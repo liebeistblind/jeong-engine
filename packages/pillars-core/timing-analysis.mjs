@@ -1280,7 +1280,9 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
  }));
  return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
   questionReadings,careerReading:questionReadings['career-transition'],
-  dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
+  dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions,{
+   compareEndpointPeriods:a.observation.timeMode==='entered'&&b.observation.timeMode==='entered',
+  }),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming,conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions,

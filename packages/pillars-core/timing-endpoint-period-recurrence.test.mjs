@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeTimingLayers,comparePersonalTimingObservations} from './timing-analysis.mjs';
+import {compareLifeQuestions} from './timing-life-questions.mjs';
+const zone='Asia/Seoul',dayRule='midnight';
+const birth={birthDate:'1994-03-09',birthTime:'10:10',zone,dayRule};
+const at=(date,time='12:00')=>({date,time,zone,dayRule});
+const a=at('2025-03-22'), b=at('2025-04-05');
+const id='career-transition', factor='new-requirements', opts={compareEndpointPeriods:true};
+const note=rows=>rows.find(row=>row.id===id).endpointPeriodShifts?.find(row=>row.factor===factor);
+const read=at=>analyzeTimingLayers(birth,at).lifeQuestions;
+const shape=x=>[x.level,x.slot,x.stem,x.roleId,x.dayStem];
+test('the same work factor shifts from daily to monthly evidence between entered clocks',()=>{
+ const x=note(comparePersonalTimingObservations(birth,a,b).lifeQuestionChanges);
+ assert.deepEqual(x.scope,['seun','wolun','ilun']);
+ assert.deepEqual(shape(x.before),['ilun','visible','Gyeong','seven-killings','Gap']);
+ assert.deepEqual(shape(x.after),['wolun','visible','Gyeong','seven-killings','Gap']);
+ const rev=note(compareLifeQuestions(read(b),read(a),opts));
+ assert.deepEqual([shape(rev.before),shape(rev.after)],[shape(x.after),shape(x.before)]);
+ assert.equal(note(compareLifeQuestions(read(a),read(a),opts)),undefined);
+});
+test('do not infer unique placement from a repeated factor, incomplete role slot, or assumed clock',()=>{
+ assert.equal(note(comparePersonalTimingObservations(birth,a,at('2025-04-11')).lifeQuestionChanges),undefined);
+ const changedBasis=comparePersonalTimingObservations(birth,at('2025-03-23'),b).lifeQuestionChanges;
+ const work=changedBasis.find(row=>row.id===id);
+ const pick=(level,side)=>work.byLevel.find(row=>row.level===level).factors.find(row=>row.slot==='visible')[side];
+ assert.deepEqual([pick('ilun','before').roleId,pick('wolun','after').roleId],['direct-officer','seven-killings']);
+ assert.deepEqual([pick('ilun','before').factor,pick('wolun','after').factor],[factor,factor]);
+ assert.equal(note(changedBasis),undefined);
+ assert.equal(note(comparePersonalTimingObservations(birth,a,at(b.date,'')).lifeQuestionChanges),undefined);
+ const partial=structuredClone(read(b));
+ partial.find(r=>r.id===id).byLevel.find(r=>r.level==='seun').checkedSlots=['visible'];
+ assert.equal(note(compareLifeQuestions(read(a),partial,opts)),undefined);
+});

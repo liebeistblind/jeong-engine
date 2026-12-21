@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.467.0
+
+- Timing questions show when the same exact factor appears in different checked periods at two entered observations, without inferring what held in between.
+
 ## 0.466.0
 
 - Relationship questions show when the same exact rule and sign pair matches different chart sides at the two entered observations. No transition time is inferred.

@@ -88,6 +88,23 @@ function questionEndpointPlacementShifts(before,after,factors){
   return [{factor:a.factor,lane:a.lane,status,before:a,after:b}];
  });
 }
+// Compare only the three named periods. A missing slot is not evidence
+// that the factor was unique, and recurrence alone is not continuity.
+function questionEndpointPeriodShifts(rows){
+ const scope=['seun','wolun','ilun'];
+ const checked=scope.map(level=>rows.find(row=>row.level===level));
+ if(checked.some(row=>row?.factors.length!==2||row.factors.some(f=>f.status==='unresolved')))return [];
+ const take=side=>checked.flatMap(row=>row.factors.flatMap(f=>f[side]?[{...f[side],level:row.level,pillar:row.pillars[side]}]:[]));
+ const first=take('before'),later=take('after');
+ const sameFactor=(a,b)=>a.lane===b.lane&&a.factor===b.factor;
+ return first.flatMap(a=>{
+  const matches=later.filter(b=>sameFactor(a,b));
+  if(first.filter(x=>sameFactor(a,x)).length!==1||matches.length!==1)return [];
+  const b=matches[0];
+  if(a.level===b.level||a.dayStem!==b.dayStem||a.stem!==b.stem||a.roleId!==b.roleId||a.relation!==b.relation)return [];
+  return [{factor:a.factor,lane:a.lane,scope:[...scope],before:a,after:b}];
+ });
+}
 function compareQuestionBranches(first,second){
  if(!first||!second||first.position!==second.position||first.natal!==second.natal)return {status:'unresolved',before:first,after:second};
  const exact=(from,to)=>from.observed===to.observed;
@@ -102,7 +119,7 @@ function compareQuestionBranches(first,second){
 
 /** A narrative change requires both evidence slots at the same natal anchor
  * to be observed. Missing or unsupported periods never become a loss. */
-export function compareLifeQuestions(first,second){
+export function compareLifeQuestions(first,second,{compareEndpointPeriods=false}={}){
  return first.flatMap(before=>{
   const after=second.find(item=>item.id===before.id);
   if(!after)return [];
@@ -114,6 +131,7 @@ export function compareLifeQuestions(first,second){
    return [{level:a.level,pillars:{before:a.pillar,after:b.pillar},factors,
     branch:compareQuestionBranches(a.anchor,b.anchor),...(endpointPlacementShifts.length?{endpointPlacementShifts}:{})}];
   });
-  return [{id:before.id,label:before.label,byLevel}];
+  const endpointPeriodShifts=compareEndpointPeriods?questionEndpointPeriodShifts(byLevel):[];
+  return [{id:before.id,label:before.label,byLevel,...(endpointPeriodShifts.length?{endpointPeriodShifts}:{})}];
  });
 }
