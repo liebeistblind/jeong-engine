@@ -2707,6 +2707,44 @@ try{
  }
  console.log("Date Selection separates equal combined evidence time from different booking shares in six locale and width contexts.");
 
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-review-guide.html#same-overlap-different-share');await settled(p,lang);
+   const lesson=p.locator('#same-overlap-different-share');
+   const h={en:/The same hour can take up a different share/u,ko:/같은 한 시간도 일정에서 차지하는 비율은 다릅니다/u,ja:/同じ一時間でも、予定に占める割合は違います/u};
+   assert.match(await lesson.locator('h2').innerText(),h[lang]);
+   const link=lesson.locator('a[href*="date-selection-dual-evidence-share"]');
+   await link.click();await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   const cue=p.locator('#worked-date-example');
+   assert.match(await cue.innerText(),{en:/fictional birth.*overnight New York/u,ko:/가상 명식과 뉴욕의 두 밤샘 일정/u,ja:/架空の命式とニューヨークの翌日までの予定/u}[lang]);
+   assert.deepEqual(await Promise.all([birth.locator('#birth-date').inputValue(),birth.locator('#birth-time').inputValue(),birth.locator('[name=zone]').inputValue()]),
+    ['1994-03-09','10:10','Asia/Seoul']);
+   assert.deepEqual(await Promise.all(['start','end','time','windowEnd','endDayOffset','zone','position'].map(key=>f.locator('[name='+key+']').inputValue())),
+    ['2024-10-21','2024-11-02','23:00','04:00','1','America/New_York','day']);
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   await f.locator('button[type=submit]').click();
+   await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await pair.locator('[name=pairDateFirst]').selectOption('2024-10-21');
+   await pair.locator('[name=pairDateSecond]').selectOption('2024-11-02');
+   await pair.locator('button[type=submit]').click();
+   const details=pair.locator('[data-date-dual-contacts]');
+   if(!await details.evaluate(e=>e.open))await details.locator(':scope > summary').click();
+   const share=details.locator('[data-date-dual-overlap-share=branch]');
+   assert.match(await share.innerText(),/20%.*16\.67%/s);
+   assert.deepEqual(await share.locator('[data-date-dual-overlap-share-side]').evaluateAll(rows=>rows.map(el=>el.dataset.windowMs)),['18000000','21600000']);
+   const resultGuide=share.locator('a[href="date-review-guide.html#same-overlap-different-share"]');
+   await resultGuide.click();await settled(p,lang);
+   assert.match(await lesson.locator('h2').innerText(),h[lang]);
+   assert.ok(await lesson.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('The Date Selection rollback lesson reproduces equal overlap and different shares in six locale and width contexts.');
+
+
 
 
 

@@ -290,7 +290,12 @@ const exactTimeAndShare=Object.freeze({
  observationZone:'America/New_York',start:'2024-03-09',end:'2024-03-10',
  time:'00:30',windowEnd:'05:30',endDayOffset:0,position:'day',lesson:'exact-time-and-window-share',
 });
-const dateExamples=new Map([['date-selection-exact-time-and-share',exactTimeAndShare],['date-selection-fixed-natal-branch',possibleFixedHour],['date-selection-rule-across-signs',sameRuleDifferentSigns],['date-selection-missing-window-finish',partialDayWindow],['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-equal-hour-window-shares',equalHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
+const dualEvidenceShare=Object.freeze({
+ birthDate:'1994-03-09',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',
+ observationZone:'America/New_York',start:'2024-10-21',end:'2024-11-02',
+ time:'23:00',windowEnd:'04:00',endDayOffset:1,position:'day',lesson:'same-overlap-different-share',
+});
+const dateExamples=new Map([['date-selection-dual-evidence-share',dualEvidenceShare],['date-selection-exact-time-and-share',exactTimeAndShare],['date-selection-fixed-natal-branch',possibleFixedHour],['date-selection-rule-across-signs',sameRuleDifferentSigns],['date-selection-missing-window-finish',partialDayWindow],['date-selection-day-window-shares',possibleDayWindowShares],['date-selection-hour-window-shares',possibleHourWindowShares],['date-selection-equal-hour-window-shares',equalHourWindowShares],['date-selection-uncertain-birth-day',uncertainBirthDay],['date-selection-evening-possible-day',uncertainBirthDayWindow],['date-selection-natal-cues',dateCues],['date-selection-repeated-start',dateRepeatStart],
  ['date-selection-repeated-both',dateRepeatBoth],['date-selection-seoul-minimum',dateSeoulMinimum]]);
 
 /** Only a named lesson supplies fixed practice inputs; one clock example has no birth chart. */

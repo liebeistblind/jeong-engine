@@ -13282,7 +13282,9 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
     const li=t('li',(_,l)=>pair[side].date+(l==='ja'?'：':': ')+labels[l][side]+' ('+dateElapsedDuration(ms,l)+')');
     li.dataset.dateDualOverlapShareSide=side;li.dataset.windowMs=String(ms);list.append(li);
    }
-   box.append(list);panel.append(box);
+   const guide=t('a',(_,l)=>({en:'See the New York rollback example',ko:'뉴욕의 표준시 전환 예시 보기',ja:'ニューヨークの標準時切り替え例を見る'})[l],'theory-link');
+   guide.href='date-review-guide.html#same-overlap-different-share';
+   box.append(list,guide);panel.append(box);
    if(Object.values(labels).some(x=>x.sameDisplay))
     box.append(t('p',(_,l)=>labels[l].sameDisplay?pairedDateWindowShareCopy[l].sameDisplay:'','marker-lens'));
   }
@@ -14828,7 +14830,8 @@ if(toolView==='date-selection'){
   const ruleFamilyExample=example.lesson==='occupied-rule-across-signs';
   const partialWindowExample=example.lesson==='one-unresolved-booking-window';
   const exactShareExample=example.lesson==='exact-time-and-window-share';
-  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample||exactShareExample);
+  const dualEvidenceShareExample=example.lesson==='same-overlap-different-share';
+  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample||exactShareExample||dualEvidenceShareExample);
   if(pairedShareExample){
    plan.windowEnd.value=example.windowEnd;plan.endDayOffset.value=String(example.endDayOffset);
    plan.position.value=example.position;get('date-position-options').open=true;
@@ -14860,7 +14863,11 @@ if(toolView==='date-selection'){
    ko:'예시 명식을 불러왔습니다. 후보일은 선택한 시간대의 오늘부터 시작합니다. ',
    ja:'例の命式を読み込みました。候補日は指定したタイムゾーンの今日からです。 ',
   })[l]));
-  if(exactShareExample)cue.append(dateResultText('span',
+  if(dualEvidenceShareExample)cue.append(dateResultText('span',
+   'The fictional birth and two overnight New York bookings are loaded. Apply the chart, review the dates and compare how much of each booking contains both kinds of evidence. ',
+   '가상 명식과 뉴욕의 두 밤샘 일정을 불러왔습니다. 명식을 적용하고 후보일을 조회한 뒤, 두 관계가 겹치는 시간과 일정에서 차지하는 비율을 비교해 보세요. ',
+   '架空の命式とニューヨークの翌日までの予定を二つ読み込みました。命式を適用し、候補日を確認して、二つの関係が重なる時間とその割合を比べます。 '));
+  else if(exactShareExample)cue.append(dateResultText('span',
    'The two New York windows are loaded. Add the birth chart, review the dates, and compare elapsed time and window share. ',
    '뉴욕의 두 일정을 불러왔습니다. 명식을 추가하고 후보일을 조회한 뒤 성립 시간과 일정에서 차지하는 비율을 비교하세요. ',
    'ニューヨークの二つの予定を読み込みました。命式を追加して候補日を確認し、成立時間とその割合を比べてください。 '));
