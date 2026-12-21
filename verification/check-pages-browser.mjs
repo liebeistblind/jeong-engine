@@ -1133,13 +1133,36 @@ try{
    const witness=group.locator('[data-mixed-timing-route-witness]');
    const names={en:/Wolun Sin/u,ko:/월운 신/u,ja:/月運 申/u};
    assert.match(await witness.innerText(),names[lang]);
+   const cohortExamples=group.locator('[data-mixed-timing-route-witness-charts]');
+   await cohortExamples.locator(':scope > summary').click();
+   const structures=()=>{
+    return cohortExamples.locator('[data-mixed-timing-route-witness-chart]').evaluateAll(nodes=>nodes.map(section=>[
+     section.dataset.mixedTimingRouteWitnessChart,
+     [...section.querySelectorAll('[data-mixed-timing-route-witness-pillar]')].map(p=>p.dataset.pillar),
+     [...section.querySelectorAll('[data-mixed-timing-route-witness-time]')].map(line=>line.dataset.route),
+    ]));
+   };
+   const expected=[
+    ['retained',['Byeong Ja','Sin Myo','Gap In','Mu Jin'],['wolun:Sin','wolun:Sin']],
+    ['different',['Byeong Ja','Sin Myo','Gap In','Im Sin'],['seun:Jin','ilun:Jin']],
+   ];
+   assert.deepEqual(await structures(),expected);
+   const afterChanged=cohortExamples.locator('[data-mixed-timing-route-witness-chart=different] [data-mixed-timing-route-witness-time=after]');
+   const changedNames={en:/Ilun Jin/u,ko:/일운 진/u,ja:/日運 辰/u};assert.match(await afterChanged.innerText(),changedNames[lang]);
+
    const next={en:'ko',ko:'ja',ja:'en'}[lang];
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.ok(await witness.isVisible());assert.match(await witness.innerText(),names[next]);
+   assert.equal(await cohortExamples.evaluate(e=>e.open),true);
+   assert.deepEqual(await structures(),expected);
+   assert.match(await afterChanged.innerText(),changedNames[next]);
+   assert.ok(await cohortExamples.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
    assert.ok(await group.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   }finally{await ctx.close();}
  }
  console.log('Timing distinguishes retained and changed branch routes among whole charts in six locale and width contexts.');
+ console.log('Timing shows whole-chart witnesses for retained and changed period routes in six language and width contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

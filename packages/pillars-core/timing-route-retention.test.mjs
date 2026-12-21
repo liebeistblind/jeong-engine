@@ -59,11 +59,20 @@ test('one feasible hour retains a monthly route while eleven use different check
  const run=(a,b)=>comparePersonalTimingObservations(birth,at(a),at(b));
  const view=compare('2012-08-12','2016-08-14'),group=water(view);
  assert.deepEqual(group.mixedRouteCoverage,{total:12,retained:1,different:11,incomplete:0,outsideComparison:0});
+ assert.deepEqual(group.mixedRouteWitnesses,[
+  {status:'retained',chart:{year:'Byeong Ja',month:'Sin Myo',day:'Gap In',hour:'Mu Jin'},
+   before:[{level:'wolun',sign:'Sin'}],after:[{level:'wolun',sign:'Sin'}]},
+  {status:'different',chart:{year:'Byeong Ja',month:'Sin Myo',day:'Gap In',hour:'Im Sin'},
+   before:[{level:'seun',sign:'Jin'}],after:[{level:'ilun',sign:'Jin'}]},
+ ]);
  assert.deepEqual(group.routesInSameCandidate.find(row=>row.retained.length).retained,[[{level:'wolun',sign:'Sin'}]]);
  const fixed=Object.entries(natalChart(birth).pillars).flatMap(([position,p])=>p?.branch?[{position,sign:p.branch}]:[]);
  const charts=natalClockCoverageFor(birth).charts;
  const shifted=compareObservedBranchRoutes(fixed,[...charts.toReversed(),charts[0]],view.before.available,view.after.available);
  assert.deepEqual(water(shifted).mixedRouteCoverage,group.mixedRouteCoverage);
+ assert.deepEqual(water(shifted).mixedRouteWitnesses,group.mixedRouteWitnesses);
+ const reverse=water(compareObservedBranchRoutes(fixed,charts,view.after.available,view.before.available));
+ assert.deepEqual(reverse.mixedRouteWitnesses,group.mixedRouteWitnesses.map(({before,after,...rest})=>({...rest,before:after,after:before})));
  assert.deepEqual(water(compareObservedBranchRoutes(fixed,charts,view.after.available,view.before.available)).mixedRouteCoverage,group.mixedRouteCoverage);
  assert.equal(water(compare('2012-08-11','2012-08-12')).mixedRouteCoverage,undefined);
  assert.equal(water(compare('2025-03-12','2025-03-16')).mixedRouteCoverage,undefined);

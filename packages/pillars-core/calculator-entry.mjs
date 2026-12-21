@@ -6823,6 +6823,38 @@ function renderRetainedTimingRoutes(view,{mixedOnly=false}={}){
       witness.map(({level,sign})=>nativeTimingLevel[l][level]+' '+resultSign(sign,'branch',l)).join(' + '),'marker-lens');
     example.dataset.mixedTimingRouteWitness='';section.append(example);
    }
+   if(group.mixedRouteWitnesses?.length){
+    const samples=node('details',null,'tg-trace');samples.dataset.mixedTimingRouteWitnessCharts='';
+    const captions={
+     en:{title:'See example charts for the two outcomes',retained:'Same checked route on both dates',different:'Different checked routes on the two dates',before:'First observation',after:'Second observation'},
+     ko:{title:'두 경우의 명식 후보 예시 보기',retained:'두 시점에 같은 운과 지지가 근거인 경우',different:'두 시점에 근거가 되는 운이 달라진 경우',before:'첫 시점',after:'둘째 시점'},
+     ja:{title:'二つの結果を命式候補の例で見る',retained:'両時点で同じ運と地支が根拠になる例',different:'二つの時点で根拠となる運が異なる例',before:'最初の時点',after:'二度目の時点'},
+    };
+    const routeLabel=(route,l)=>route.map(({level,sign})=>nativeTimingLevel[l][level]+' '+resultSign(sign,'branch',l)).join(' + ');
+    samples.append(dateWindowText('summary',l=>captions[l].title),dateWindowText('p',l=>({
+     en:'These are examples from the possible birth charts, not a determination of the birth time.',
+     ko:'가능한 명식 중에서 고른 예시이며, 출생 시각을 확정하는 결과는 아닙니다.',
+     ja:'可能な命式から選んだ例で、出生時刻を特定するものではありません。',
+    })[l],'marker-lens'));
+    for(const {status,chart,before,after} of group.mixedRouteWitnesses){
+     const sample=node('section');sample.dataset.mixedTimingRouteWitnessChart=status;
+     sample.append(dateWindowText('h6',l=>captions[l][status]));
+     const pillars=node('ul');
+     for(const p of ['year','month','day','hour']){
+      const label=dateWindowText('li',l=>resultPosition(p,l)+' '+untimedPillarText(chart[p],l));
+      label.dataset.mixedTimingRouteWitnessPillar=p;label.dataset.pillar=chart[p];pillars.append(label);
+     }
+     const routes=node('ul');
+     for(const [when,route] of [['before',before],['after',after]]){
+      const label=dateWindowText('li',l=>captions[l][when]+(l==='ja'?'：':': ')+routeLabel(route,l));
+      label.dataset.mixedTimingRouteWitnessTime=when;
+      label.dataset.route=route.map(({level,sign})=>level+':'+sign).join('/');
+      routes.append(label);
+     }
+     sample.append(pillars,routes);samples.append(sample);
+    }
+    section.append(samples);
+   }
    details.append(section);continue;
   }
   if(!row.retained.length){

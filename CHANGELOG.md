@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.450.0
+
+- Timing shows a complete possible birth chart for each example of a retained or changed period route. Each example keeps the same chart across both dates and does not infer the birth time.
+
 ## 0.449.0
 
 - Relationship shows the dates, times and UTC offsets actually used for both observations. Editing or rejecting a draft does not change the times shown on the applied comparison.
