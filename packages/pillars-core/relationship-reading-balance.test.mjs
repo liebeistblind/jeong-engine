@@ -175,3 +175,25 @@ test('one fully checked placement is enough for the same visible and different h
  assert.equal(missing.someNatalRoutesUnconfirmed,true);
  assert.equal(missing.sharedRoleReading,undefined);
 });
+
+test('existing shared natal pairs can persist when a checked boundary adds other shared pairs',()=>{
+ const yearA={birthDate:'1994-02-12',birthTime:'10:10',zone};
+ const yearB={...yearA,birthDate:'1994-11-18'};
+ const option={first:{date:'2025-04-08',time:'12:00',zone},second:{date:'2025-04-10',time:'12:00',zone},
+  axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment',
+  daeunDirections:{a:'reverse',b:'forward'}};
+ const v=compareRelationshipTimingObservations(yearA,yearB,option).questionReadingBalance;
+ const [change,ended]=v.retainedPairTransitions;
+ assert.equal(v.retainedPairTransitions.length,2);
+ assert.deepEqual(ended,{...change,kind:'removed-shared',utc:'2025-04-09T15:00:00.000Z'});
+ assert.deepEqual([change.utc,change.kind,change.unchanged,change.changing],['2025-04-08T15:00:00.000Z','added-shared','b','a']);
+ assert.deepEqual(change.retainedSharedPairs.map(p=>[p.aPosition,p.bPosition,p.left,p.right]),[['month','month','In','Hae']]);
+ assert.deepEqual(change.sharedPairs.map(p=>[p.aPosition,p.bPosition,p.left,p.right]),[['day','day','Sa','Sin'],['hour','day','Sa','Sin']]);
+ assert.equal(v.exactPairAlignment.totals['both-same-pair'],48*3600000);
+ const reversal=compareRelationshipTimingObservations(yearB,yearA,{...option,daeunDirections:{a:'forward',b:'reverse'}}).questionReadingBalance;
+ assert.deepEqual(reversal.exactPairAlignment,v.exactPairAlignment);
+ assert.deepEqual(reversal.retainedPairTransitions.map(({unchanged,changing,utc})=>[unchanged,changing,utc]),[['a','b',change.utc],['a','b',ended.utc]]);
+ const incomplete=compareRelationshipTimingObservations({...yearA,birthTime:''},yearB,option).questionReadingBalance;
+ assert.equal(incomplete.someNatalRoutesUnconfirmed,true);
+ assert.equal(incomplete.retainedPairTransitions?.some(e=>e.retainedSharedPairs?.length)??false,false);
+});

@@ -4665,6 +4665,58 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.match(await changes.first().innerText(),labels[next]);
    assert.match(await reading.innerText(),readingLabels[next]);
    {
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-02-12');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('.chart-settings-open').click();
+   const settings=p.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-11-18');
+   await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   const cue=first.locator('[data-relationship-cue="branch:day:day:six-harmony"]');
+   await first.locator('[name=cue]').selectOption(await cue.getAttribute('value'));
+   const direction=first.locator('[name=observationDaeunA]');
+   if(!await direction.isVisible())await direction.locator('xpath=ancestor::details[1]/summary').click();
+   await direction.selectOption('reverse');await first.locator('[name=observationDaeunB]').selectOption('forward');
+   await first.locator('[name=date]').fill('2025-04-08');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2025-04-10');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const view=later.locator('[data-relationship-reading-balance]');
+   const aligned=view.locator('[data-relationship-exact-pair-alignment]');
+
+   assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-same-pair]').getAttribute('data-elapsed-ms'),'172800000');
+   assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-different-pairs]').count(),0);
+   const changes=aligned.locator('[data-relationship-retained-pair-transition]');
+   const labels={en:/B keeps the same pairs.*A adds 2 shared pairs/u,ko:/B의 글자 쌍은 그대로.*A는.*공통 쌍 2개/u,ja:/Bの組み合わせは変わらず.*Aは.*共通の組み合わせが2つ/u};
+   assert.match(await changes.first().innerText(),labels[lang]);
+   assert.deepEqual(await changes.evaluateAll(items=>items.map(el=>[
+    el.dataset.relationshipRetainedPairTransition,el.dataset.unchangedPerson,el.dataset.changingPerson,el.dataset.sharedPairCount,el.dataset.retainedSharedCount,el.querySelector('time').dateTime,
+   ])),[
+    ['added-shared','b','a','2','1','2025-04-08T15:00:00.000Z'],['removed-shared','b','a','2','1','2025-04-09T15:00:00.000Z'],
+   ]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await changes.first().innerText(),labels[next]);
+   const retained=changes.first().locator('[data-relationship-retained-pair-basis-row=retained]');
+   assert.equal(await retained.getAttribute('data-pair-positions'),'month/month');
+   assert.match(await retained.innerText(),{en:/Still shared.*Month Branch/u,ko:/계속 확인되는 조합.*월지/u,ja:/引き続き共通する組み合わせ.*月支/u}[next]);
+   for(const [i,k] of ['added-shared','removed-shared'].entries()){
+    assert.deepEqual(await changes.nth(i).locator('[data-relationship-retained-pair-basis-row='+k+']').evaluateAll(rows=>rows.map(e=>e.dataset.pairPositions)),['day/day','hour/day']);
+   }
+   assert.ok(await aligned.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   }
+   {
     // This context seeds its entry language on every navigation.
     await p.goto(base+'/relationship.html');await settled(p,lang);
     await p.locator('#birth-date').fill('1994-02-12');
@@ -4711,6 +4763,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Relationship distinguishes independently confirmed evidence from an unverified shared pair in all three languages.');
  console.log('Relationship locates a change in shared pairs while one person retains their own evidence in all six contexts.');
+ console.log('Relationship distinguishes retained and added or ended shared pairs in all six contexts.');
  console.log('Relationship summarizes shared visible roles without merging individual hidden evidence in all six contexts.');
  console.log('Relationship explains the same role contrast with one fully checked position in all six contexts.');
 

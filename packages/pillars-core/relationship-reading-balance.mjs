@@ -16,7 +16,7 @@ const stateFor=(support,adjustment,samePair,samePerson,unknown)=>
 // Establish a boundary only when both already have checked pairs and
 // one person's entire witnessed pair set stays put. A newly shared pair
 // need not replace something that person was already using.
-function retainedPersonPairTransitions(intervals){
+function retainedPersonPairTransitions(intervals,natalRoutesUnconfirmed){
  const key=p=>JSON.stringify([p.axis,p.aPosition,p.bPosition,p.left,p.right]);
  const index=(alignment,side)=>new Map(alignment[side+'Pairs'].map(row=>[key(row),row]));
  const output=[];
@@ -26,18 +26,24 @@ function retainedPersonPairTransitions(intervals){
   const a=from.pairAlignment,b=to.pairAlignment;
   const entering=a.state==='both-different-pairs'&&b.state==='both-same-pair';
   const leaving=a.state==='both-same-pair'&&b.state==='both-different-pairs';
-  if(!entering&&!leaving)continue;
+  const sharedAtBoth=!natalRoutesUnconfirmed&&a.state==='both-same-pair'&&b.state==='both-same-pair';
+  if(!entering&&!leaving&&!sharedAtBoth)continue;
   for(const unchanged of people){
    const changing=unchanged==='a'?'b':'a';
    const earlier=index(a,unchanged),later=index(b,unchanged);
    if(!earlier.size||earlier.size!==later.size||[...earlier.keys()].some(x=>!later.has(x)))continue;
-   const sparse=index(entering?a:b,changing),dense=index(entering?b:a,changing);
+   const expands=entering||(sharedAtBoth&&a[changing+'Pairs'].length<b[changing+'Pairs'].length);
+   const smaller=expands?a:b,larger=expands?b:a;
+   const sparse=index(smaller,changing),dense=index(larger,changing);
    if(!sparse.size||[...sparse.keys()].some(x=>!dense.has(x)))continue;
    const changed=[...dense].filter(([x])=>!sparse.has(x));
-   const shared=new Set((entering?b:a).sharedPairs.map(key));
+   const shared=new Set(larger.sharedPairs.map(key));
    if(!changed.length||changed.some(([x])=>!shared.has(x)))continue;
-   output.push({utc:to.startUtc,kind:entering?'added-shared':'removed-shared',unchanged,changing,
-    unchangedPairs:[...earlier.values()],retainedOtherPairs:[...sparse.values()],sharedPairs:changed.map(([,p])=>p)});
+   const retained=smaller.sharedPairs.filter(p=>shared.has(key(p)));
+   if(sharedAtBoth&&retained.length!==smaller.sharedPairs.length)continue;
+   output.push({utc:to.startUtc,kind:expands?'added-shared':'removed-shared',unchanged,changing,
+    unchangedPairs:[...earlier.values()],retainedOtherPairs:[...sparse.values()],sharedPairs:changed.map(([,p])=>p),
+    ...(sharedAtBoth?{retainedSharedPairs:retained}:{})});
   }
  }
  return output;
@@ -180,7 +186,7 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
   }else intervals.push(current);
  }
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
- const retainedPairTransitions=retainedPersonPairTransitions(intervals);
+ const retainedPairTransitions=retainedPersonPairTransitions(intervals,unconfirmed);
  const sharedRoleReading=sharedRoleReadingRuns(intervals,unconfirmed);
  return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),
   ...(sharedRoleReading.length?{sharedRoleReading}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),

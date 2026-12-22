@@ -10754,7 +10754,27 @@ function showRelationshipReadingBalance(view,zone){
       ja:a+'の組み合わせは変わらず、'+b+'はほかの組み合わせを保ちますが、共通の組み合わせ'+n+'つは確認されなくなります。',
      }[l];
     });
-    line.append(timingSolarBoundaryTime(event.utc,zone),' · ',text);changes.append(line);
+    line.append(timingSolarBoundaryTime(event.utc,zone),' · ',text);
+    if(event.retainedSharedPairs?.length){
+     line.dataset.retainedSharedCount=String(event.retainedSharedPairs.length);
+     const basis=node('ul');basis.dataset.relationshipRetainedPairBasis='';
+     for(const [kind,pairs] of [['retained',event.retainedSharedPairs],[event.kind,event.sharedPairs]]){
+      for(const pair of pairs){
+       const row=dateWindowText('li',l=>{
+        const label={
+         retained:{en:'Still shared',ko:'계속 확인되는 조합',ja:'引き続き共通する組み合わせ'},
+         'added-shared':{en:'Newly shared',ko:'새로 확인된 조합',ja:'新たに共通する組み合わせ'},
+         'removed-shared':{en:'No longer shared',ko:'더 이상 확인되지 않는 조합',ja:'共通しなくなった組み合わせ'},
+        }[kind][l];
+        return label+(l==='ja'?'：':': ')+conditionalPairPositionText(pair,l);
+       });
+       row.dataset.relationshipRetainedPairBasisRow=kind;
+       row.dataset.pairPositions=pair.aPosition+'/'+pair.bPosition;basis.append(row);
+      }
+     }
+     line.append(basis);
+    }
+    changes.append(line);
    }
    shared.append(changes);
   }
