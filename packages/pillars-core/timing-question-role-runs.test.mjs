@@ -92,3 +92,19 @@ test('different natal Day Stems cannot be joined by the same stem across a chang
  const report=recheck(path,'career-transition');
  assert.ok(!report.sourceHandoffs.some(x=>x.utc===boundary&&x.factorId==='resources-for-transition'));
 });
+
+test('a gap in verified exact evidence distinguishes checked absence from unchecked positions',()=>{
+ const r=target(question(view()));
+ assert.deepEqual(r.gaps,[{startUtc:'2025-03-03T15:00:00.000Z',endExclusiveUtc:'2025-03-04T15:00:00.000Z',
+  elapsedMs:24*h,checkedWithoutRoleMs:24*h,unresolvedMs:0}]);
+ const path=structuredClone(view().jointPersonalPath);
+ const mid=path.spans[1],cut='2025-03-04T03:00:00.000Z';
+ path.spans.splice(1,1,{...mid,endExclusiveUtc:cut,elapsedMs:12*h},
+  {...mid,startUtc:cut,elapsedMs:12*h,roles:{...mid.roles,ilun:null}});
+ const mixed=target(recheck(path,'creative-project'));
+ assert.deepEqual(mixed.runs,r.runs);
+ assert.deepEqual(mixed.gaps,[{...r.gaps[0],checkedWithoutRoleMs:12*h,unresolvedMs:12*h}]);
+ const withheld=structuredClone(view().jointPersonalPath);
+ withheld.spans[1].roles.ilun=null;
+ assert.deepEqual(target(recheck(withheld,'creative-project')).gaps,[{...r.gaps[0],checkedWithoutRoleMs:0,unresolvedMs:24*h}]);
+});

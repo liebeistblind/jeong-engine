@@ -78,6 +78,25 @@ function questionSourceHandoffs(spans){
  return changes;
 }
 
+// A break between matches is not automatically a verified absence.
+// The source intervals already split at every change in coverage.
+function occupiedRoleGaps(runs,spans){
+ const gaps=[];
+ for(let i=1;i<runs.length;i++){
+  const startUtc=runs[i-1].endExclusiveUtc,endExclusiveUtc=runs[i].startUtc;
+  let checkedWithoutRoleMs=0,unresolvedMs=0;
+  for(const span of spans){
+   if(span.startUtc<startUtc||span.endExclusiveUtc>endExclusiveUtc)continue;
+   if(span.unknown.length)unresolvedMs+=span.elapsedMs;
+   else checkedWithoutRoleMs+=span.elapsedMs;
+  }
+  const elapsedMs=Date.parse(endExclusiveUtc)-Date.parse(startUtc);
+  if(elapsedMs>0&&checkedWithoutRoleMs+unresolvedMs===elapsedMs)
+   gaps.push({startUtc,endExclusiveUtc,elapsedMs,checkedWithoutRoleMs,unresolvedMs});
+ }
+ return gaps;
+}
+
 /** Only inspect already verified, elapsed segments. Evidence has a union
  * of elapsed milliseconds, not one duration for every matching horizon. */
 export function occupiedLifeQuestionEvidence(path,id){
@@ -131,7 +150,10 @@ export function occupiedLifeQuestionEvidence(path,id){
  const status=spans.some(row=>row.unknown.length)?'partial':'checked';
  return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,roleHandoffs:questionRoleHandoffs(spans),sourceHandoffs:questionSourceHandoffs(spans),
   retainedSourceChanges:questionRetainedSourceChanges(spans),
-  factors:[...factors.values()].map(row=>({...row,origins:[...row.origins]}))};
+  factors:[...factors.values()].map(row=>{
+   const gaps=occupiedRoleGaps(row.runs,spans);
+   return {...row,origins:[...row.origins],...(gaps.length?{gaps}:{})};
+  })};
 }
 
 // Same-period support can come from a visible stem and a hidden stem.

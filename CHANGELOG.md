@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.487.0
+
+- Timing distinguishes verified gaps in exact role evidence from intervals with unchecked positions, without adding either to confirmed time.
+
 ## 0.486.0
 
 - Date Selection compares unequal booking windows when one fully checked booking has no overlapping evidence. An unchecked window remains unresolved.

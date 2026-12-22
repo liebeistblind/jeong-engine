@@ -3583,7 +3583,30 @@ function renderOccupiedQuestionEvidence(report,zone){
     const line=node('li');line.dataset.elapsedMs=String(span.elapsedMs);
     appendInterval(line,span.startUtc,span.endExclusiveUtc);spans.append(line);
    }
-   runs.append(spans);item.append(runs);
+   runs.append(spans);
+   if(row.gaps?.length){
+    const gaps=node('ul');
+    for(const gap of row.gaps){
+     const line=node('li');line.dataset.occupiedQuestionGap='';
+     line.dataset.checkedWithoutRoleMs=String(gap.checkedWithoutRoleMs);line.dataset.unresolvedMs=String(gap.unresolvedMs);
+     appendInterval(line,gap.startUtc,gap.endExclusiveUtc);
+     line.append(dateWindowText('p',l=>{
+      const d=ms=>dateElapsedDuration(ms,l);
+      const copy={
+       en:{checked:t=>t+' checked without this exact Ten God and stem',unknown:t=>t+' not fully checked'},
+       ko:{checked:t=>t+' 동안 확인한 자리에는 같은 천간·십성이 없었습니다',unknown:t=>t+' 동안은 확인하지 못한 자리가 있었습니다'},
+       ja:{checked:t=>t+'の確認済み区間では同じ干・通変星はありませんでした',unknown:t=>t+'は未確認の位置があります'},
+      }[l];
+      const text=[];
+      if(gap.checkedWithoutRoleMs)text.push(copy.checked(d(gap.checkedWithoutRoleMs)));
+      if(gap.unresolvedMs)text.push(copy.unknown(d(gap.unresolvedMs)));
+      return text.join(l==='ja'?'。':' · ')+ (l==='ja'?'。':'.');
+     },'marker-lens'));
+     gaps.append(line);
+    }
+    runs.append(gaps);
+   }
+   item.append(runs);
   }
   if(row.originIntervals?.length>row.runs?.length){
    const changes=node('details');changes.dataset.occupiedQuestionOrigins=String(row.originIntervals.length);

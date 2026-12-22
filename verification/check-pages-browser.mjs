@@ -6419,6 +6419,57 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await c.close();}
  }
  console.log('Timing continuing factor with a Ten God handoff: all six locale/width checks');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   const apply=p.locator('#chart-form button[type=submit]');if(await apply.isVisible())await apply.click();
+   const f=p.locator('#layered-timing-form'),comparison=p.locator('#personal-timing-comparison');
+   const progress=comparison.locator('[data-life-question-progression]');
+   const occupied=progress.locator('[data-occupied-question-evidence="creative-project"]');
+   const role=occupied.locator('[data-occupied-question-factor=schedule-obligations][data-role=direct-officer]');
+   const runs=role.locator('[data-occupied-question-runs="2"]'),gap=runs.locator('[data-occupied-question-gap]');
+   const open=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   async function compare(direction){
+    await f.locator('[name=date]').fill('2025-03-03');await f.locator('[name=time]').fill('01:00');
+    await f.locator('.timing-settings-open').click();
+    const settings=f.locator('#timing-observation-settings');
+    await settings.locator('[name=direction]').selectOption(direction);
+    await settings.locator('.chart-settings-apply').click();
+    await f.locator('button[type=submit]').click();
+    await open(comparison);
+    await comparison.locator('[name=comparisonDate]').fill('2025-03-05');
+    await comparison.locator('[name=comparisonTime]').fill('23:00');
+    await comparison.locator('form button[type=submit]').click();
+    await progress.locator('select').first().selectOption('creative-project');
+    await occupied.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await open(runs);
+   }
+   await compare('reverse');
+   const coverage=()=>gap.evaluate(e=>[e.dataset.checkedWithoutRoleMs,e.dataset.unresolvedMs]);
+   assert.deepEqual(await coverage(),['86400000','0']);
+   const yes={en:/checked without this exact Ten God/u,ko:/같은 천간·십성이 없었습니다/u,ja:/同じ干・通変星はありませんでした/u};
+   const no={en:/not fully checked/u,ko:/확인하지 못한 자리가 있었습니다/u,ja:/未確認の位置があります/u};
+   assert.match(await gap.innerText(),yes[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await gap.innerText(),yes[next]);assert.equal(await runs.evaluate(e=>e.open),true);
+   await compare('skip');
+   assert.deepEqual(await coverage(),['0','86400000']);
+   assert.match(await gap.innerText(),no[next]);
+   assert.doesNotMatch(await gap.innerText(),yes[next]);
+   assert.ok(await runs.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await assertLanguage(p,next,'timing.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Timing separates verified absence from unchecked intervals between exact role matches in all six contexts.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
