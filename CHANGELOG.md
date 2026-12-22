@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.514.0
+
+- Reuse the checked solar-term interval while enumerating a missing birth clock, without changing chart candidates or crossing a term boundary.
+
 ## 0.513.0
 
 - Relationship shows when one person keeps the same checked pair while the other person’s daily overlap begins or ends.

@@ -44,7 +44,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.513.0';
+export const CORE_VERSION='0.514.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -133,8 +133,8 @@ function monthPillarForTerm({cycleYear,index}){
  const stem=mod(cycleYear-4,10);
  return pair(mod((stem%5)*2+2+index,10),mod(2+index,12));
 }
-function pillarsAt(utc,zone,dayRule,includeHour=true,wallOverride){
-  const wall=wallOverride??parts(utc,zone), {prev}=around(utc), di=dayIndex(wall,dayRule), ds=di%10;
+function pillarsAt(utc,zone,dayRule,includeHour=true,wallOverride,checkedTerm=null){
+  const wall=wallOverride??parts(utc,zone), prev=checkedTerm??around(utc).prev, di=dayIndex(wall,dayRule), ds=di%10;
   const ys=mod(prev.cycleYear-4,10), yb=mod(prev.cycleYear-4,12), h=mod(Math.floor((new Date(wall).getUTCHours()+1)/2),12);
   return {year:pair(ys,yb),month:monthPillarForTerm(prev),day:pair(ds,di%12),hour:includeHour?pair(mod((ds%5)*2+h,10),h):null};
 }
@@ -1126,12 +1126,16 @@ export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midn
  const charts=new Map();
  const windows=[],lastWindowByClock=new Map();
  let validLabels=0,occurrences=0;
+ let termBounds=null;
  for(const [minute,{time,options}] of feasibleCivilClockGrid(birthDate,zone).entries()){
   if(options.length)validLabels++;
   for(const utc of options){
    occurrences++;
    const ref=longitude===null?wall+minute*MIN:utc+Math.round(longitude*240)*1000;
-   const p=pillarsAt(utc,zone,dayRule,true,ref);
+   // A repeated civil clock can move the enumeration backwards in UTC.
+   // Check both bounds, and never reuse the old term at its exact finish.
+   if(!termBounds||utc<termBounds.prev.at||utc>=termBounds.next.at)termBounds=around(utc);
+   const p=pillarsAt(utc,zone,dayRule,true,ref,termBounds.prev);
    const key=[p.year.pillar,p.month.pillar,p.day.pillar,p.hour.pillar].join('|');
    if(!charts.has(key))charts.set(key,p);
    if(hourWindows){

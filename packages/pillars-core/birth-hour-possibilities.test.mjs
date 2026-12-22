@@ -101,3 +101,24 @@ test('Seoul standard-time rollback is not a DST event and only the selected cloc
   ['23:33','23:59','earlier',32400,'Mu Ja'],
  ]);
 });
+
+test('unknown-clock windows agree with explicitly timed charts at year, solar-term and clock rollback edges',()=>{
+ const examples=[
+  [sample('2027-02-04'),[['01:46',null],['01:47',null],['02:59',null]]],
+  [{...sample('2027-01-05','Asia/Seoul','late-rat'),birthLongitude:126.978},[['22:59',null],['23:10',null],['23:11',null]]],
+  [sample('1901-01-01','Pacific/Honolulu'),[['00:00',null],['12:00',null],['23:59',null]]],
+  [{...sample('2024-04-07','Australia/Lord_Howe','late-rat'),birthLongitude:159.08},
+   [['01:30','earlier'],['01:30','later'],['01:59','earlier'],['01:59','later'],['02:00',null]]],
+ ];
+ for(const [input,clocks] of examples){
+  const coverage=natalClockCoverageFor(input,{hourWindows:true});
+  assert.equal(coverage.hourWindows.reduce((sum,row)=>sum+row.samples,0),coverage.occurrences);
+  for(const [birthTime,fold] of clocks){
+   const window=coverage.hourWindows.find(row=>row.fold===fold&&row.first<=birthTime&&birthTime<=row.last);
+   assert.ok(window,JSON.stringify({input,birthTime,fold}));
+   const known=chart({...input,birthTime,...(fold?{fold}:{})});
+   assert.deepEqual(window.pillars,known.pillars);
+   assert.equal(window.offsetSeconds,known.birthClock.utcOffsetSeconds);
+  }
+ }
+});
