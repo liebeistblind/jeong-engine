@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.507.0
+
+- Date Selection identifies the checked sign pairs and rules during the longer booking’s own extra time without comparing that time to an absent window.
+
 ## 0.506.0
 
 - Naming compares changed syllable evidence from two pronunciations on the same resolved birth chart, without presenting a candidate count or implying a preferred pronunciation.

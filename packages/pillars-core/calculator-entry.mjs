@@ -13762,6 +13762,34 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
     const date=pair[prefix.longer].date,tail=d(prefix.tailMs,l);
     return prefix.tailMatchedMs?words[l].tail(date,d(prefix.tailMatchedMs,l),tail):words[l].noTail(date,tail);
    },'marker-lens'));
+   const tail=view.longerTailWitnesses?.[axis];
+   if(tail?.side===prefix.longer){
+    const details=node('div');details.dataset.dateDualTailWitnesses=axis;details.dataset.side=tail.side;
+    const history=node('ul');
+    for(const part of tail.intervals){
+     const line=node('li');line.dataset.dateDualTailSpan=part.state;
+     line.dataset.offset=[part.startOffsetMs,part.endOffsetMs].join(':');
+     line.dataset.elapsedMs=String(part.elapsedMs);
+     line.append(timingSolarBoundaryTime(part.startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(part.endExclusiveUtc,zone),
+      t('span',c=>c.end+' · '+c.states[part.state]));
+     const witnesses=node('ul');
+     for(const contact of part.witnesses){
+      const proof=node('li');proof.dataset.dateDualTailSigns=contact.natal+':'+contact.observed;
+      proof.append(t('span',(_,l)=>contextDecadeSign(contact.natal,axis,l)+' × '+contextDecadeSign(contact.observed,axis,l)+' · '));
+      for(const [i,item] of [...contact.coordination,...contact.adjustment].entries()){
+       if(i)proof.append(' / ');
+       proof.append(t('span',(_,l)=>nativeTimingLevel[l][item.level]+' '),pairedDateRuleLink(item));
+      }
+      witnesses.append(proof);
+     }
+     line.append(witnesses);history.append(line);
+    }
+    details.append(t('p',(_,l)=>({
+     en:'Evidence in the longer booking only. These times are not compared with the shorter booking.',
+     ko:'긴 일정의 남은 구간에서 확인한 근거입니다. 짧은 일정과 비교한 결과는 아닙니다.',
+     ja:'長い方の予定だけにある時間の根拠です。短い方の予定との比較には含みません。',
+    })[l],'marker-lens'),history);box.append(details);
+   }
    const guide=t('a',(_,l)=>({en:'Try the extra-hour example',ko:'추가 한 시간 예제 보기',ja:'片方だけの一時間を確かめる例題'})[l],'theory-link');
    guide.href='date-review-guide.html#dual-evidence-extra-hour';box.append(guide);panel.append(box);
   }

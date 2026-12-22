@@ -3029,6 +3029,69 @@ try{
    await compare(b,a);await ensureOpen(out);
    assert.deepEqual(await crossRows(),[['3600000:14400000','different-contacts','same-contact']]);
    assert.equal(await crossed.getAttribute('data-shared-prefix-ms'),'14400000');
+   {
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1994-11-18');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const ensureOpen=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   await ensureOpen(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const bs=p.locator('#chart-settings');
+   await bs.locator('[name=dayRule]').selectOption('midnight');
+   await bs.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2026-09-30',b='2026-10-03';
+   await f.locator('[name=zone]').selectOption('Australia/Lord_Howe');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('23:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
+   await ensureOpen(time);
+   const anchor=settings.locator('#date-position-options');await ensureOpen(anchor);
+   await anchor.locator('[name=position]').selectOption('hour');
+   await settings.locator('[name=windowEnd]').fill('04:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   await compare(a,b);await ensureOpen(out);
+   const crossed=out.locator('[data-date-crossed-contacts=branch]');
+   assert.equal(await crossed.getAttribute('data-shared-prefix-ms'),'16200000');
+   assert.equal(await crossed.getAttribute('data-elapsed-ms'),'12600000');
+   const prefix=out.locator('[data-date-dual-comparable-prefix=branch]');
+   assert.equal(await prefix.getAttribute('data-tail-matched-ms'),'1800000');
+   const tail=prefix.locator('[data-date-dual-tail-witnesses=branch]');
+   const words={en:/Evidence in the longer booking only/u,ko:/긴 일정의 남은 구간에서 확인한 근거/u,ja:/長い方の予定だけにある時間の根拠/u};
+   const check=async (l,side)=>{
+    assert.equal(await tail.getAttribute('data-side'),side);
+    const span=tail.locator('[data-date-dual-tail-span=same-contact]');
+    assert.equal(await span.count(),1);
+    assert.equal(await span.getAttribute('data-offset'),'16200000:18000000');
+    assert.equal(await span.getAttribute('data-elapsed-ms'),'1800000');
+    assert.deepEqual(await span.locator('time').evaluateAll(es=>es.map(e=>e.dateTime)),['2026-09-30T17:00:00.000Z','2026-09-30T17:30:00.000Z']);
+    const witness=span.locator('[data-date-dual-tail-signs="Sa:Sin"]');
+    assert.equal(await witness.count(),1);
+    assert.deepEqual(await witness.locator('a').evaluateAll(es=>es.map(e=>new URL(e.href).hash)),
+     ['#six-harmony','#six-break','#punishment-pair']);
+    assert.match(await tail.innerText(),words[l]);
+    assert.ok(await tail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang,'first');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await check(next,'first');
+   await compare(b,a);await ensureOpen(out);await check(next,'second');
+   }
    }
 
    {
@@ -3166,6 +3229,7 @@ try{
  console.log("Date Selection compares equal duration with different sign-pair evidence in six locale and width contexts.");
  console.log("Date Selection compares crossed sign-pair evidence at the same elapsed offsets in all six contexts.");
  console.log('Date Selection keeps the exact contact contrast inside the common part of unequal bookings in all six contexts.');
+ console.log('Date Selection explains the longer booking’s own verified tail in all six contexts.');
  console.log('Date Selection shows the exact rule pair exchanging periods without adding time in all six contexts.');
  console.log('Date Selection separates a checked invariant Day Stem from conditional exchanges in all six contexts.');
 

@@ -99,6 +99,31 @@ function swappedDualPeriods(first,second){
  return intervals.length?{elapsedMs:intervals.reduce((sum,row)=>sum+row.elapsedMs,0),intervals}:null;
 }
 
+// Explain the longer booking's own confirmed evidence without manufacturing
+// a companion interval or counting a rule twice. Input is the existing
+// fully checked pairwise prefix calculation for a single axis.
+function checkedLongerTailWitnesses(evidence,prefix){
+ if(!prefix?.tailMatchedMs||!['first','second'].includes(prefix.longer))return null;
+ const axis=evidence[prefix.longer==='first'?0:1];
+ const start=Date.parse(axis?.intervals?.[0]?.startUtc);
+ if(!Number.isFinite(start))return null;
+ const windows=[];
+ for(const row of axis.intervals){
+  const a=Math.max(prefix.prefixMs,Date.parse(row.startUtc)-start);
+  const b=Math.min(prefix.prefixMs+prefix.tailMs,Date.parse(row.endExclusiveUtc)-start);
+  if(!(a<b)||!['same-contact','different-contacts'].includes(row.state))continue;
+  if(row.unchecked?.length||!Array.isArray(row.contacts))return null;
+  const both=row.contacts.filter(p=>p.coordination.length&&p.adjustment.length);
+  if((row.state==='same-contact')!==Boolean(both.length))return null;
+  const witnesses=row.state==='same-contact'?both:row.contacts.filter(p=>p.coordination.length||p.adjustment.length);
+  if(!witnesses.length)return null;
+  windows.push({startOffsetMs:a,endOffsetMs:b,elapsedMs:b-a,state:row.state,witnesses,
+   startUtc:new Date(start+a).toISOString(),endExclusiveUtc:new Date(start+b).toISOString()});
+ }
+ if(!windows.length||windows.reduce((n,w)=>n+w.elapsedMs,0)!==prefix.tailMatchedMs)return null;
+ return {side:prefix.longer,intervals:windows};
+}
+
 /** A balanced date window and its time constraints are separate. Partition
  * actual elapsed time once for each stem/branch axis, never combining them. */
 export function compareOccupiedDateDualContacts(windows){
@@ -115,7 +140,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
- const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={};
+ const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={},longerTailWitnesses={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -147,7 +172,11 @@ export function compareOccupiedDateDualContacts(windows){
   if(firstWindowMs!==secondWindowMs){
    const x=compareUnequalCheckedDateRuleOffsets(...bounds,...runs);
    if(x&&x.commonMs+x.firstOnlyMs+(x.longer==='first'?x.tailMatchedMs:0)===elapsedMs&&
-    x.commonMs+x.secondOnlyMs+(x.longer==='second'?x.tailMatchedMs:0)===secondMs)coexistenceUnequalOffsets[axis]=x;
+    x.commonMs+x.secondOnlyMs+(x.longer==='second'?x.tailMatchedMs:0)===secondMs){
+    coexistenceUnequalOffsets[axis]=x;
+    const tail=checkedLongerTailWitnesses(evidence,x);
+    if(tail)longerTailWitnesses[axis]=tail;
+   }
   }
   if(elapsedMs!==secondMs)return [];
   if(firstWindowMs===secondWindowMs){
@@ -166,6 +195,7 @@ export function compareOccupiedDateDualContacts(windows){
   ...(Object.keys(coexistenceOffsets).length?{coexistenceOffsets}:{}),
   ...(Object.keys(coexistenceUnequalOffsets).length?{coexistenceUnequalOffsets}:{}),
   ...(Object.keys(crossedContacts).length?{crossedContacts}:{}),
+  ...(Object.keys(longerTailWitnesses).length?{longerTailWitnesses}:{}),
   ...(Object.keys(swappedPeriods).length?{swappedPeriods}:{})};
 }
 

@@ -232,3 +232,31 @@ test('a spring-forward booking uses only actual shared offsets for its contact c
  assert.deepEqual(reverse.crossedContacts.branch,{...v.crossedContacts.branch,
   intervals:[{...v.crossedContacts.branch.intervals[0],first:'different-contacts',second:'same-contact'}]});
 });
+
+test('a half-hour spring transition preserves the longer booking’s own verified signs and rules',()=>{
+ const timeZone='Australia/Lord_Howe',a='2026-09-30',b='2026-10-03',m=60000;
+ const fixture={...birth,birthDate:'1994-11-18'};
+ const inputs={...options,start:a,end:b,zone:timeZone,time:'23:00',windowEnd:'04:00',position:'hour'};
+ const reviewed=reviewCandidateDates(fixture,inputs);
+ const compare=(one,two)=>compareReviewedDateEvidence(reviewed,one,two).occupiedDualContacts;
+ const v=compare(a,b);
+ assert.deepEqual(v.coexistenceUnequalOffsets.branch,{prefixMs:270*m,commonMs:210*m,
+  firstOnlyMs:0,secondOnlyMs:0,longer:'first',tailMs:30*m,tailMatchedMs:30*m});
+ assert.deepEqual(v.crossedContacts.branch,{sharedPrefixMs:270*m,elapsedMs:210*m,
+  intervals:[{startOffsetMs:60*m,endOffsetMs:270*m,elapsedMs:210*m,first:'same-contact',second:'different-contacts'}]});
+ const tail=v.longerTailWitnesses.branch;
+ assert.equal(tail.side,'first');
+ assert.equal(tail.intervals.length,1);
+ const [span]=tail.intervals;
+ assert.deepEqual([span.startOffsetMs,span.endOffsetMs,span.elapsedMs,span.state,span.startUtc,span.endExclusiveUtc],
+  [270*m,300*m,30*m,'same-contact','2026-09-30T17:00:00.000Z','2026-09-30T17:30:00.000Z']);
+ assert.deepEqual(span.witnesses.map(x=>[
+  x.natal,x.observed,x.coordination.map(r=>[r.id,r.level]),x.adjustment.map(r=>[r.id,r.level]),
+ ]),[['Sa','Sin',[['six-harmony','ilun']],[['six-break','ilun'],['punishment-pair','ilun']]]]);
+ assert.deepEqual(compare(b,a).longerTailWitnesses.branch,{...tail,side:'second'});
+ const gap=compareReviewedDateEvidence(reviewCandidateDates(fixture,{...inputs,windowEnd:'02:15'}),a,b).occupiedDualContacts;
+ assert.equal(gap.second.status,'finish-clock-unresolved');
+ assert.equal(gap.second.elapsedMs,null);
+ assert.equal(gap.crossedContacts,undefined);
+ assert.equal(gap.longerTailWitnesses,undefined);
+});
