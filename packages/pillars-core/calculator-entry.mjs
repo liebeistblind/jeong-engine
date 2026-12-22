@@ -10688,6 +10688,28 @@ function showRelationshipReadingBalance(view,zone){
    line.dataset.relationshipPairAlignmentState=state;line.dataset.elapsedMs=String(ms);rows.append(line);
   }
   shared.append(rows);block.append(shared);
+  if(view.retainedPairTransitions?.length){
+   const changes=node('ul');changes.dataset.relationshipRetainedPairTransitions='';
+   for(const event of view.retainedPairTransitions){
+    const line=node('li');line.dataset.relationshipRetainedPairTransition=event.kind;
+    line.dataset.unchangedPerson=event.unchanged;line.dataset.changingPerson=event.changing;
+    line.dataset.sharedPairCount=String(event.sharedPairs.length);
+    const text=dateWindowText('span',l=>{
+     const a=event.unchanged.toUpperCase(),b=event.changing.toUpperCase(),n=event.sharedPairs.length;
+     return event.kind==='added-shared'?{
+      en:a+' keeps the same pairs; '+b+' adds '+n+' shared '+(n===1?'pair':'pairs')+' while retaining their previous pairs.',
+      ko:a+'의 글자 쌍은 그대로이고, '+b+'는 기존 쌍을 유지하면서 공통 쌍 '+n+'개가 더 확인됩니다.',
+      ja:a+'の組み合わせは変わらず、'+b+'はそれまでの組み合わせを保ったまま、共通の組み合わせが'+n+'つ加わります。',
+     }[l]:{
+      en:a+' keeps the same pairs; '+b+' no longer has the '+n+' shared '+(n===1?'pair':'pairs')+' but retains their other pairs.',
+      ko:a+'의 글자 쌍은 그대로이고, '+b+'는 나머지 쌍을 유지하지만 공통 쌍 '+n+'개는 더 이상 확인되지 않습니다.',
+      ja:a+'の組み合わせは変わらず、'+b+'はほかの組み合わせを保ちますが、共通の組み合わせ'+n+'つは確認されなくなります。',
+     }[l];
+    });
+    line.append(timingSolarBoundaryTime(event.utc,zone),' · ',text);changes.append(line);
+   }
+   shared.append(changes);
+  }
   const sources=showSharedPairSources(view,zone);if(sources)shared.append(sources);
  }
  for(const side of ['a','b']){

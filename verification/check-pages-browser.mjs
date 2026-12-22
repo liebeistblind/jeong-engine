@@ -4384,9 +4384,54 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const next={en:'ko',ko:'ja',ja:'en'}[lang];
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await partial.innerText(),{en:/Both people have their own confirmed evidence.*unverified/u,ko:/두 사람 모두 근거가 확인.*미확정/u,ja:/二人それぞれに確認済み.*未確認/u}[next]);
+   assert.equal(await aligned.locator('[data-relationship-retained-pair-transition]').count(),0);
+   {
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-02-12');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('.chart-settings-open').click();
+   const settings=p.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-11-18');
+   await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   const cue=first.locator('[data-relationship-cue="branch:day:day:six-harmony"]');
+   await first.locator('[name=cue]').selectOption(await cue.getAttribute('value'));
+   await first.locator('[name=date]').fill('2028-02-13');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2028-02-15');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const view=later.locator('[data-relationship-reading-balance]');
+   const aligned=view.locator('[data-relationship-exact-pair-alignment]');
+
+   assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-same-pair]').getAttribute('data-elapsed-ms'),'86400000');
+   assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-different-pairs]').getAttribute('data-elapsed-ms'),'86400000');
+   const changes=aligned.locator('[data-relationship-retained-pair-transition]');
+   const labels={en:/A keeps the same pairs.*B adds 2 shared pairs/u,ko:/A의 글자 쌍은 그대로.*B는.*공통 쌍 2개/u,ja:/Aの組み合わせは変わらず.*Bは.*共通の組み合わせが2つ/u};
+   assert.match(await changes.first().innerText(),labels[lang]);
+   assert.deepEqual(await changes.evaluateAll(items=>items.map(el=>[
+    el.dataset.relationshipRetainedPairTransition,el.dataset.unchangedPerson,el.dataset.changingPerson,el.dataset.sharedPairCount,el.querySelector('time').dateTime,
+   ])),[
+    ['added-shared','a','b','2','2028-02-13T15:00:00.000Z'],['removed-shared','a','b','2','2028-02-14T15:00:00.000Z'],
+   ]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await changes.first().innerText(),labels[next]);
+   }
   }finally{await ctx.close();}
  }
  console.log('Relationship distinguishes independently confirmed evidence from an unverified shared pair in all three languages.');
+ console.log('Relationship locates a change in shared pairs while one person retains their own evidence in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

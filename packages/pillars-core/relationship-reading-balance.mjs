@@ -13,6 +13,36 @@ const stateFor=(support,adjustment,samePair,samePerson,unknown)=>
  support&&adjustment?samePair?'same-pair':samePerson?'same-person-different-pairs':'across-people':
  unknown?'unresolved':support?'coordination-only':adjustment?'adjustment-only':'neither';
 
+// Establish a boundary only when both already have checked pairs and
+// one person's entire witnessed pair set stays put. A newly shared pair
+// need not replace something that person was already using.
+function retainedPersonPairTransitions(intervals){
+ const key=p=>JSON.stringify([p.axis,p.aPosition,p.bPosition,p.left,p.right]);
+ const index=(alignment,side)=>new Map(alignment[side+'Pairs'].map(row=>[key(row),row]));
+ const output=[];
+ for(let i=1;i<intervals.length;i++){
+  const from=intervals[i-1],to=intervals[i];
+  if(from.endExclusiveUtc!==to.startUtc)continue;
+  const a=from.pairAlignment,b=to.pairAlignment;
+  const entering=a.state==='both-different-pairs'&&b.state==='both-same-pair';
+  const leaving=a.state==='both-same-pair'&&b.state==='both-different-pairs';
+  if(!entering&&!leaving)continue;
+  for(const unchanged of people){
+   const changing=unchanged==='a'?'b':'a';
+   const earlier=index(a,unchanged),later=index(b,unchanged);
+   if(!earlier.size||earlier.size!==later.size||[...earlier.keys()].some(x=>!later.has(x)))continue;
+   const sparse=index(entering?a:b,changing),dense=index(entering?b:a,changing);
+   if(!sparse.size||[...sparse.keys()].some(x=>!dense.has(x)))continue;
+   const changed=[...dense].filter(([x])=>!sparse.has(x));
+   const shared=new Set((entering?b:a).sharedPairs.map(key));
+   if(!changed.length||changed.some(([x])=>!shared.has(x)))continue;
+   output.push({utc:to.startUtc,kind:entering?'added-shared':'removed-shared',unchanged,changing,
+    unchangedPairs:[...earlier.values()],retainedOtherPairs:[...sparse.values()],sharedPairs:changed.map(([,p])=>p)});
+  }
+ }
+ return output;
+}
+
 /** Join aligned exact-repeat traces for a stated relationship lens.
  * A checked simultaneous pair never becomes a unit of compatibility. */
 export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null){
@@ -115,7 +145,8 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
   }else intervals.push(current);
  }
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
- return {...base,status:'checked-evidence',startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
+ const retainedPairTransitions=retainedPersonPairTransitions(intervals);
+ return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed}),
     scopeNarrowing:relationshipExactScopeNarrowing(intervals),

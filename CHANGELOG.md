@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.493.0
+
+- Compatibility reports exact changes in shared evidence when one chart retains its own pairs.
+
 ## 0.492.0
 
 - Date Selection identifies shared elapsed offsets where the same two kinds of evidence arise from different sign-pair arrangements.
