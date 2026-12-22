@@ -1,4 +1,4 @@
-import {chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor} from './index.mjs';
+import {BRANCH_LABELS,chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor} from './index.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
 
 export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@3';
@@ -576,6 +576,41 @@ function keptWholeMeaningOverlap(first,second,edit){
  return {roster:rosters[0],phaseSources,totals};
 }
 
+// Compare hidden-stem locations only when the pronunciation and both
+// meanings are complete and all three phases are hidden-only in one chart.
+function hiddenMeaningPillarContrast(chartRows,otherCharts,sounds,meanings){
+ if(sounds.length!==1||new Set([...sounds,...meanings]).size!==3)return [];
+ const phaseSet=[...sounds,...meanings],positions=['year','month','day','hour'],found=new Map();
+ const signature=s=>JSON.stringify([s.position,s.axis,s.sign,s.branch,s.role]);
+ for(const [chartKey,row] of chartRows){
+  if(!phaseSet.every(phase=>row.states[phase]==='hidden-only'))continue;
+  const all=positions.map(position=>{
+   const branch=row.example[position].split(' ')[1];
+   if(!Object.hasOwn(BRANCH_LABELS,branch))return null;
+   const stems=hiddenStemsFor(branch);
+   return stems.length?stems.map(({stem,role,element})=>({position,axis:'hidden',sign:stem,branch,role,phase:element})):null;
+  });
+  if(all.some(x=>!x))continue;
+  const perPhase=phaseSet.map(phase=>{
+   const expected=all.flat().filter(x=>x.phase===phase);
+   const key=JSON.stringify(expected.map(signature).sort());
+   if(!expected.length||[row,otherCharts.get(chartKey)].some(candidate=>{
+    const stated=candidate?.locations?.[phase];
+    return !Array.isArray(stated)||stated.length!==expected.length||stated.some(x=>!x)||
+     JSON.stringify(stated.map(signature).sort())!==key;
+   }))return null;
+   return new Set(expected.map(x=>x.position));
+  });
+  if(perPhase.some(x=>!x))continue;
+  const [sound,first,second]=perPhase;
+  const shared=[first,second].map(active=>positions.filter(position=>sound.has(position)&&active.has(position)));
+  if(Boolean(shared[0].length)===Boolean(shared[1].length))continue;
+  const key=JSON.stringify(shared);
+  const group=found.get(key)??{shared,cases:0,example:row.example};group.cases++;found.set(key,group);
+ }
+ return [...found.values()];
+}
+
 /** Compare two saved meanings on the same complete charts, holding the
  * written name and declared pronunciations fixed. Evaluate the changed part
  * only: another part or an alternate pronunciation cannot supply a phase. */
@@ -635,11 +670,13 @@ export function keptNamingMeaningClockComparison(entries){
     }
    }
    const meaningWitnessTies=[...tiedMeanings.values()];
-   if(!broadDifference&&!meaningWitnessTies.length)continue;
+   const hiddenPillarTies=hiddenMeaningPillarContrast(a.charts,b.charts,paired[0].sounds,items.map(x=>x.phase));
+   if(!broadDifference&&!meaningWitnessTies.length&&!hiddenPillarTies.length)continue;
    const wholeUnchanged=broadDifference?keptWholeMeaningOverlap(a,b,part):null;
    out.push({options:[i,j],part,sounds:paired[0].sounds,
     meanings:items.map(({phase,meaning})=>({phase,label:meaning})),totalCases:a.charts.size,candidates,
-    ...(meaningWitnessTies.length?{meaningWitnessTies}:{}),...(wholeUnchanged?{wholeUnchanged}:{})});
+    ...(meaningWitnessTies.length?{meaningWitnessTies}:{}),...(hiddenPillarTies.length?{hiddenPillarTies}:{}),
+    ...(wholeUnchanged?{wholeUnchanged}:{})});
   }
  }
  return out;

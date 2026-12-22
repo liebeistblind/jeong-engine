@@ -1809,6 +1809,27 @@ function showHeldPhaseContrast(){
     }
     group.append(note);
    }
+   if(result.hiddenPillarTies?.length){
+    const note=el('ul');note.dataset.namingHiddenMeaningPillarTies='';
+    for(const {cases,shared,example} of result.hiddenPillarTies){
+     const item=localizedNamingNote('li',l=>{
+      const same=shared.findIndex(x=>x.length);
+      const places=shared[same].map(pos=>nameWords(l,
+       namingJointWitnessCopy[l][pos]+' Pillar',namingJointWitnessCopy[l][pos],namingJointWitnessCopy[l][pos])).join(l==='ja'?'、':', ');
+      const sameName=pairLabel(same,l),other=pairLabel(1-same,l),sound=namingPhaseLabel(result.sounds[0],l);
+      return words[l].count(cases,result.totalCases)+' · '+nameWords(l,
+       'All three phases are found only in hidden stems. The '+sound+' sound and '+sameName+' appear together in the '+places+'; the sound and '+other+' appear in separate pillars.',
+       '세 오행 모두 지장간에만 있습니다. 발음에서 나온 오행과 '+sameName+'의 오행은 '+places+'에 함께 나타납니다. '+other+'의 오행은 발음의 오행과 같은 기둥에 나타나지 않습니다.',
+       '三つの五行はすべて蔵干のみにあります。発音の'+sound+'と'+sameName+'は'+places+'にそろいますが、'+other+'と発音の五行は別の柱にあります。');
+     },'marker-lens');
+     item.dataset.namingHiddenMeaningPillarCase='';item.dataset.caseCount=String(cases);
+     item.dataset.firstPillars=shared[0].join(',');item.dataset.secondPillars=shared[1].join(',');
+     const exampleRow=localizedNamingNote('p',l=>nameWords(l,'Example chart: ','명식 예시: ','命式例：')+
+      ['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; '),'marker-lens');
+     item.append(exampleRow);note.append(item);
+    }
+    group.append(note);
+   }
    const whole=result.wholeUnchanged;
    if(whole){
     const note=el('section');note.dataset.namingWholeMeaningUnchanged='';

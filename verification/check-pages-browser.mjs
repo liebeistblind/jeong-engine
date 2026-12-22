@@ -7362,15 +7362,30 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    assert.equal(await section.locator('[data-naming-whole-meaning-unchanged]').count(),0);
    const title={en:/overall finding.*chosen meanings.*hidden stems.*visible/u,ko:/두 안 모두 지장간.*뜻의 오행.*지장간에서만 확인.*천간·지지에 나타남/u,ja:/どちらも蔵干.*意味の五行.*蔵干のみ.*天干・地支に現れる/u};
    assert.match(await note.innerText(),title[lang]);
+   const hidden=section.locator('[data-naming-hidden-meaning-pillar-case]');
+   const locationWords={
+    en:/hidden stems.*stream.*Hour Pillar.*silver.*separate pillars/u,
+    ko:/지장간.*stream.*시주에 함께.*silver.*같은 기둥에 나타나지 않습니다/u,
+    ja:/蔵干.*stream.*時柱にそろいます.*silver.*別の柱にあります/u,
+   };
+   const check=async l=>{
+    assert.equal(await hidden.count(),1);
+    assert.deepEqual(await hidden.evaluate(e=>[e.dataset.caseCount,e.dataset.firstPillars,e.dataset.secondPillars]),['1','','hour']);
+    assert.match(await hidden.innerText(),locationWords[l]);
+    assert.match(await hidden.locator('p').innerText(),{en:/Byeong Jin/u,ko:/병진/u,ja:/丙辰/u}[l]);
+    assert.ok(await hidden.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
-   assert.match(await note.innerText(),title[next]);
+   assert.match(await note.innerText(),title[next]);await check(next);
    assert.equal(await birth.locator('[name=time]').inputValue(),'');
    }
   }finally{await ctx.close();}
  }
  console.log("Naming distinguishes the edited meaning from unchanged whole-name phase evidence in six locale and width contexts.");
  console.log('Naming retains different meaning witnesses even when the complete part reads alike in all six contexts.');
+ console.log('Naming locates the sound and meaning in one hidden-stem pillar without blending possible charts in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

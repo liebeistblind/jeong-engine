@@ -48,3 +48,26 @@ test('the same complete result can hide a visible versus hidden witness for one 
  assert.deepEqual(keptNamingMeaningClockComparison([a,a]),[]);
  assert.deepEqual(keptNamingMeaningClockComparison([a,make('Water','stream',['m'])]),[]);
 });
+
+test('two hidden-only meanings with identical broad scope can differ by an actual common natal pillar',()=>{
+ const natal=namingNatalContext({birthDate:'1990-02-02',birthTime:'',zone,dayRule});
+ const option=(phase,label,basis=natal)=>{
+  const parts=[{kind:'given',label:'Kaya',onsets:['k'],meaning:meaning(phase,label)}];
+  return {parts,view:namingComparisonToNatal(basis,reviewNamingParts(parts))};
+ };
+ const silver=option('Metal','silver'),stream=option('Water','stream');
+ const [result]=keptNamingMeaningClockComparison([silver,stream]);
+ const example={year:'Gi Sa',month:'Jeong Chuk',day:'Mu Sul',hour:'Byeong Jin'};
+ assert.deepEqual(result.hiddenPillarTies,[{shared:[[],['hour']],cases:1,example}]);
+ assert.deepEqual(result.meaningWitnessTies,[{states:['hidden-only','visible'],cases:1}],'different visibility belongs to a different whole chart');
+ assert.deepEqual(keptNamingMeaningClockComparison([stream,silver])[0].hiddenPillarTies,[{shared:[['hour'],[]],cases:1,example}]);
+ const bad=structuredClone(silver),rows=bad.view.phaseClockCoverage.placements;
+ rows.find(r=>r.example.hour==='Byeong Jin').locations.Water=[];
+ assert.equal(keptNamingMeaningClockComparison([bad,stream])[0].hiddenPillarTies,undefined,'missing exact locations cannot suggest different pillars');
+ assert.equal(keptNamingMeaningClockComparison([stream,bad])[0].hiddenPillarTies,undefined,'the withheld witness cannot depend on which option is first');
+ const duplicate=structuredClone(silver);
+ const placement=duplicate.view.phaseClockCoverage.placements.find(p=>p.example.hour==='Byeong Jin');
+ duplicate.view.phaseClockCoverage.placements.push(placement);
+ assert.deepEqual(keptNamingMeaningClockComparison([duplicate,stream])[0].hiddenPillarTies,result.hiddenPillarTies);
+ assert.deepEqual(keptNamingMeaningClockComparison([silver,option('Water','stream',namingNatalContext({birthDate:'1990-02-02',birthTime:'08:10',zone,dayRule}))]),[]);
+});

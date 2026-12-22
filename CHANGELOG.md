@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.499.0
+
+- Naming distinguishes a shared hidden-stem pillar from separate pillars even when the same sound and both chosen meanings have matching coverage.
+
 ## 0.498.0
 
 - Relationship gives the same concise role comparison when only one fully checked position supports it.
