@@ -99,6 +99,42 @@ function swappedDualPeriods(first,second){
  return intervals.length?{elapsedMs:intervals.reduce((sum,row)=>sum+row.elapsedMs,0),intervals}:null;
 }
 
+// Compare only aligned, jointly occupied offsets where both lanes are
+// independently supported by exactly the same non-daily rule witnesses.
+function compareDailyOnSharedBase(first,second){
+ const lanes=['coordination','adjustment'];
+ const signature=w=>JSON.stringify([w.lane,w.natal,w.observed,w.id,w.level]);
+ const sort=ws=>ws.sort((a,b)=>{const x=signature(a),y=signature(b);return x<y?-1:x>y?1:0;});
+ const keys=ws=>JSON.stringify(ws.map(signature));
+ const periodless=w=>JSON.stringify([w.lane,w.natal,w.observed,w.id]);
+ const offsets=({intervals})=>{
+  const start=Date.parse(intervals[0].startUtc);
+  return intervals.flatMap(row=>{
+   if(row.state!=='different-contacts'||row.unchecked.length)return [];
+   const all=sort(lanes.flatMap(lane=>row.contacts.flatMap(({natal,observed,...rules})=>
+    rules[lane].map(rule=>({lane,natal,observed,id:rule.id,label:rule.label,level:rule.level})))));
+   const base=all.filter(w=>w.level!=='ilun'),daily=all.filter(w=>w.level==='ilun');
+   if(lanes.some(lane=>!base.some(w=>w.lane===lane)))return [];
+   return [{start:Date.parse(row.startUtc)-start,end:Date.parse(row.endExclusiveUtc)-start,base,daily}];
+  });
+ };
+ const left=offsets(first),right=offsets(second),intervals=[];
+ for(let i=0,j=0;i<left.length&&j<right.length;){
+  const a=left[i],b=right[j],startOffsetMs=Math.max(a.start,b.start),endOffsetMs=Math.min(a.end,b.end);
+  if(startOffsetMs<endOffsetMs&&keys(a.base)===keys(b.base)&&keys(a.daily)!==keys(b.daily)){
+   const describe=row=>row.daily.map(w=>({...w,repeatsBase:row.base.some(x=>periodless(w)===periodless(x))}));
+   const base=a.base,first=describe(a),second=describe(b),elapsedMs=endOffsetMs-startOffsetMs;
+   const last=intervals.at(-1);
+   if(last?.endOffsetMs===startOffsetMs&&keys(last.base)===keys(base)&&keys(last.first)===keys(first)&&keys(last.second)===keys(second)){
+    last.endOffsetMs=endOffsetMs;last.elapsedMs+=elapsedMs;
+   }else intervals.push({startOffsetMs,endOffsetMs,elapsedMs,base,first,second});
+  }
+  if(a.end<=b.end)i++;
+  if(b.end<=a.end)j++;
+ }
+ return intervals.length?{elapsedMs:intervals.reduce((sum,row)=>sum+row.elapsedMs,0),intervals}:null;
+}
+
 // Explain the longer booking's own confirmed evidence without manufacturing
 // a companion interval or counting a rule twice. Input is the existing
 // fully checked pairwise prefix calculation for a single axis.
@@ -140,7 +176,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
- const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={},longerTailWitnesses={};
+ const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={},longerTailWitnesses={},dailyOnSharedBase={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -165,6 +201,9 @@ export function compareOccupiedDateDualContacts(windows){
   // The compared prefix is bounded by the shorter booking, even when its
   // counterpart continues. No contact state is assigned to that extra time.
   const sharedPrefixMs=Math.min(firstWindowMs,secondWindowMs);
+  const daily=compareDailyOnSharedBase(...evidence);
+  if(daily&&daily.elapsedMs<=Math.min(first.separateMs,second.separateMs)&&
+     daily.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))dailyOnSharedBase[axis]=daily;
   const crossed=crossedContactOffsets(...evidence);
   if(crossed&&crossed.elapsedMs<=Math.min(elapsedMs,secondMs)&&
      crossed.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))
@@ -196,6 +235,7 @@ export function compareOccupiedDateDualContacts(windows){
   ...(Object.keys(coexistenceUnequalOffsets).length?{coexistenceUnequalOffsets}:{}),
   ...(Object.keys(crossedContacts).length?{crossedContacts}:{}),
   ...(Object.keys(longerTailWitnesses).length?{longerTailWitnesses}:{}),
+  ...(Object.keys(dailyOnSharedBase).length?{dailyOnSharedBase}:{}),
   ...(Object.keys(swappedPeriods).length?{swappedPeriods}:{})};
 }
 

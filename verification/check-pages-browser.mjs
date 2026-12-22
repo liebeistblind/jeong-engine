@@ -3270,6 +3270,66 @@ try{
    assert.equal(await aggregate.getAttribute('data-elapsed-ms'),'14400000');
    assert.equal(await birth.locator('#birth-time').inputValue(),'');
    }
+   {
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1994-03-09');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const ensureOpen=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   await ensureOpen(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const bs=p.locator('#chart-settings');
+   await bs.locator('[name=dayRule]').selectOption('midnight');
+   await bs.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2024-10-23',b='2024-10-25';
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('23:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
+   await ensureOpen(time);
+   const anchor=settings.locator('#date-position-options');await ensureOpen(anchor);
+   await anchor.locator('[name=position]').selectOption('month');
+   await settings.locator('[name=windowEnd]').fill('01:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   await compare(a,b);await ensureOpen(out);
+   const note=out.locator('[data-date-daily-shared-base=branch]');
+   const words={en:'Same underlying pairs, different daily evidence',ko:'공통 근거는 같고 일운만 다를 때',ja:'共通の根拠は同じで、日運だけが異なるとき'};
+   const slot=x=>note.locator('[data-date-daily-offset="'+x+'"]');
+   const witness=(row,selector)=>row.locator(selector+' [data-date-daily-witness]').evaluateAll(es=>
+    es.map(e=>[e.dataset.dateDailyWitness,e.dataset.observed,e.dataset.level,e.dataset.repeatsBase??null]));
+   const check=async(l,first,second)=>{
+    await ensureOpen(note);assert.equal(await note.locator(':scope > summary').innerText(),words[l]);
+    assert.equal(await note.getAttribute('data-elapsed-ms'),'7200000');
+    const a=slot('0:3600000'),b=slot('3600000:7200000');
+    for(const row of [a,b])assert.deepEqual(await witness(row,'[data-date-daily-base]'),[
+     ['six-harm','Jin','seun',null],['six-harmony','Sul','wolun',null]]);
+    assert.deepEqual(await witness(a,'[data-date-daily-side='+first+']'),[]);
+    assert.deepEqual(await witness(a,'[data-date-daily-side='+second+']'),[['six-harmony','Sul','ilun','true']]);
+    assert.deepEqual(await witness(b,'[data-date-daily-side='+first+']'),[['six-clash','Yu','ilun','false']]);
+    assert.deepEqual(await witness(b,'[data-date-daily-side='+second+']'),[['half-combination','Hae','ilun','false']]);
+    assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang,'first','second');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await check(next,'first','second');
+   await compare(b,a);await ensureOpen(out);await check(next,'second','first');
+   await assertLanguage(p,next,'date-selection.html');
+   }
   }finally{await c.close();}
  }
  console.log("Date Selection compares equal duration with different sign-pair evidence in six locale and width contexts.");
@@ -3278,6 +3338,7 @@ try{
  console.log('Date Selection explains the longer booking’s own verified tail in all six contexts.');
  console.log('Date Selection shows the exact rule pair exchanging periods without adding time in all six contexts.');
  console.log('Date Selection separates a checked invariant Day Stem from conditional exchanges in all six contexts.');
+ console.log('Date Selection isolates different daily evidence on the same natal rule base in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

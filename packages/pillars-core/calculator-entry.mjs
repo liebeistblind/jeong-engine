@@ -13718,6 +13718,53 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    }
    box.append(intervals);panel.append(box);
   }
+  const daily=view.dailyOnSharedBase?.[axis];
+  if(daily){
+   const copy={
+    en:{title:'Same underlying pairs, different daily evidence',
+     intro:d=>'For '+d+' at matching offsets, both kinds of evidence still come from the same non-daily pairs. What differs is the daily evidence.',
+     base:'Shared sources',none:'No separate daily contact in this comparison',repeat:'also present in a shared source'},
+    ko:{title:'공통 근거는 같고 일운만 다를 때',
+     intro:d=>'일정 시작점을 맞춰 비교한 '+d+' 동안, 두 종류의 관계를 뒷받침하는 일운 밖의 근거는 같습니다. 일운에서 달라진 부분만 따로 보여 줍니다.',
+     base:'공통 근거',none:'이 비교에 해당하는 일운 관계 없음',repeat:'공통 근거에도 있는 관계'},
+    ja:{title:'共通の根拠は同じで、日運だけが異なるとき',
+     intro:d=>'二つの予定を開始からそろえると、'+d+'は二つの関係を支える日運以外の根拠が共通しています。日運で異なる部分だけを分けて示します。',
+     base:'共通の根拠',none:'この比較に該当する日運の関係なし',repeat:'共通の根拠にもある関係'},
+   };
+   const dd=node('details',null,'tg-trace');dd.dataset.dateDailySharedBase=axis;dd.dataset.elapsedMs=String(daily.elapsedMs);
+   dd.append(t('summary',(_,l)=>copy[l].title),t('p',(_,l)=>copy[l].intro(dateElapsedDuration(daily.elapsedMs,l)),'marker-lens'));
+   const witnessList=rows=>{
+    const list=node('ul');
+    for(const {natal,observed,id,label,level,repeatsBase} of rows){
+     const line=node('li');
+     line.dataset.dateDailyWitness=id;line.dataset.natal=natal;line.dataset.observed=observed;line.dataset.level=level;
+     if(repeatsBase!==undefined)line.dataset.repeatsBase=String(repeatsBase);
+     line.append(t('span',(_,l)=>contextDecadeSign(natal,axis,l)+' × '+contextDecadeSign(observed,axis,l)+' · '),
+      pairedDateRuleLink({id,label}),t('span',(_,l)=>' · '+nativeTimingLevel[l][level]+(repeatsBase?' ('+copy[l].repeat+')':'')));
+     list.append(line);
+    }
+    return list;
+   };
+   const windows=node('ul');
+   for(const part of daily.intervals){
+    const row=node('li');row.dataset.dateDailyOffset=part.startOffsetMs+':'+part.endOffsetMs;
+    row.append(t('strong',(_,l)=>{
+     const [a,b]=[part.startOffsetMs,part.endOffsetMs].map(x=>dateElapsedDuration(x,l));
+     return {en:'From '+a+' to just before '+b+' after the start',ko:'시작 후 '+a+'부터 '+b+' 직전까지',ja:'開始から'+a+'後～'+b+'後の直前'}[l];
+    }));
+    const base=node('div');base.dataset.dateDailyBase='';
+    base.append(t('p',(_,l)=>copy[l].base,'marker-lens'),witnessList(part.base));row.append(base);
+    for(const side of sides){
+     const extra=node('div');extra.dataset.dateDailySide=side;
+     extra.append(t('p',(_,l)=>pair[side].date+' · '+nativeTimingLevel[l].ilun,'marker-lens'));
+     if(part[side].length)extra.append(witnessList(part[side]));
+     else extra.append(t('p',(_,l)=>copy[l].none,'marker-lens'));
+     row.append(extra);
+    }
+    windows.append(row);
+   }
+   dd.append(windows);panel.append(dd);
+  }
   const crossed=view.crossedContacts?.[axis];
   if(crossed){
    const note=node('div');note.dataset.dateCrossedContacts=axis;note.dataset.elapsedMs=String(crossed.elapsedMs);

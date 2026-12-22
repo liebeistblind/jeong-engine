@@ -260,3 +260,36 @@ test('a half-hour spring transition preserves the longer booking’s own verifie
  assert.equal(gap.crossedContacts,undefined);
  assert.equal(gap.longerTailWitnesses,undefined);
 });
+
+test('a yearly and monthly base can persist while the two bookings differ only in their daily evidence',()=>{
+ const a='2024-10-23',b='2024-10-25',natal={...birth,birthDate:'1994-03-09'};
+ const review=reviewCandidateDates(natal,{...options,start:a,end:b,position:'month'});
+ const pair=(x,y)=>compareReviewedDateEvidence(review,x,y);
+ const current=pair(a,b);
+ const read=v=>v.dailyOnSharedBase.branch;
+ const witness=({lane,natal,observed,id,level,repeatsBase})=>[lane,natal,observed,id,level,repeatsBase];
+ const actual=read(current.occupiedDualContacts);
+ assert.equal(actual.elapsedMs,2*hour);
+ assert.equal(current.occupiedDualContacts.swappedPeriods?.branch,undefined);
+ const [before,after]=actual.intervals;
+ assert.deepEqual(before.base.map(witness),[
+  ['adjustment','Myo','Jin','six-harm','seun',undefined],
+  ['coordination','Myo','Sul','six-harmony','wolun',undefined],
+ ]);
+ assert.deepEqual(after.base,before.base);
+ assert.deepEqual([before.startOffsetMs,before.endOffsetMs,after.startOffsetMs,after.endOffsetMs],[0,hour,hour,2*hour]);
+ assert.deepEqual(before.first,[]);
+ assert.deepEqual(before.second.map(witness),[['coordination','Myo','Sul','six-harmony','ilun',true]]);
+ assert.deepEqual(after.first.map(witness),[['adjustment','Myo','Yu','six-clash','ilun',false]]);
+ assert.deepEqual(after.second.map(witness),[['coordination','Myo','Hae','half-combination','ilun',false]]);
+ assert.deepEqual(read(pair(b,a).occupiedDualContacts).intervals,actual.intervals.map(row=>({...row,first:row.second,second:row.first})));
+ const c=current.concurrentWindowPeriods;
+ assert.equal(compareOccupiedDateDualContacts({first:c.first,second:c.first}).dailyOnSharedBase,undefined);
+ const unknown=structuredClone(c);unknown.second.slices[0].natalEvidence.ilun.branch=null;
+ assert.equal(compareOccupiedDateDualContacts(unknown).dailyOnSharedBase?.branch,undefined);
+ const changed=structuredClone(c);
+ for(const row of changed.second.slices)row.natalEvidence.seun.branch.observed='Sa';
+ assert.equal(compareOccupiedDateDualContacts(changed).dailyOnSharedBase?.branch,undefined);
+ const clipped={first:c.first,second:{...c.second,slices:c.second.slices.slice(0,1)}};
+ assert.equal(read(compareOccupiedDateDualContacts(clipped)).elapsedMs,hour);
+});
