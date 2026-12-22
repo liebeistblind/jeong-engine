@@ -7168,9 +7168,48 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    assert.deepEqual(await counts(),expected);
    assert.equal(await birth.locator('[name=time]').inputValue(),'');
    assert.ok(await note.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   {
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   await birth.locator('[name=date]').fill('1990-02-02');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   await form.locator('[name=given-name]').fill('Kaya');await form.locator('[name=given-sounds]').fill('k');
+   for(const [meaning,phase] of [['silver','Metal'],['stream','Water']]){
+    await form.locator('[name=given-meaning]').fill(meaning);
+    await form.locator('[name=given-phase]').selectOption(phase);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const held=p.locator('#naming-held-comparisons');
+   assert.equal(await held.locator('[data-naming-held-name]').count(),2);
+   const detail=held.locator('[data-naming-held-contrast]');
+   if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();
+   const section=detail.locator('[data-naming-kept-meaning-options="1,2"]');
+   const counts=()=>section.locator('[data-naming-kept-meaning-state]').evaluateAll(es=>
+    Object.fromEntries(es.map(el=>[el.dataset.namingKeptMeaningState,el.dataset.caseCount])));
+   assert.deepEqual(await counts(),{'missing/missing':'7','hidden-included/hidden-included':'5'});
+   const note=section.locator('[data-tied-meaning-states="hidden-only/visible"]');
+   assert.equal(await note.getAttribute('data-case-count'),'1');
+   assert.equal(await section.locator('[data-naming-whole-meaning-unchanged]').count(),0);
+   const title={en:/overall finding.*chosen meanings.*hidden stems.*visible/u,ko:/두 안 모두 지장간.*뜻의 오행.*지장간에서만 확인.*천간·지지에 나타남/u,ja:/どちらも蔵干.*意味の五行.*蔵干のみ.*天干・地支に現れる/u};
+   assert.match(await note.innerText(),title[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),title[next]);
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   }
   }finally{await ctx.close();}
  }
  console.log("Naming distinguishes the edited meaning from unchanged whole-name phase evidence in six locale and width contexts.");
+ console.log('Naming retains different meaning witnesses even when the complete part reads alike in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

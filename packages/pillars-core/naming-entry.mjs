@@ -1793,6 +1793,22 @@ function showHeldPhaseContrast(){
     rows.append(line);
    }
    group.append(rows);
+   if(result.meaningWitnessTies?.length){
+    const note=el('ul');note.dataset.namingTiedMeaningWitnesses='';
+    for(const {states,cases} of result.meaningWitnessTies){
+     const line=localizedNamingNote('li',l=>{
+      const paths=states.map((state,i)=>pairLabel(i,l)+': '+(state==='visible'?
+       nameWords(l,'visible in stems or branches','천간·지지에 나타남','天干・地支に現れる'):
+       nameWords(l,'only in hidden stems','지장간에서만 확인','蔵干のみで確認'))).join(l==='ja'?'／':'; ');
+      const text=nameWords(l,'The overall finding for this name part is the same, but the chosen meanings show up differently.',
+       '이름의 이 부분은 두 안 모두 지장간을 포함하면 확인됩니다. 다만 선택한 뜻의 오행은 나타나는 자리가 다릅니다.',
+       'この部分では、どちらも蔵干を含めると確認できます。ただし、選んだ意味の五行が現れる位置は異なります。');
+      return words[l].count(cases,result.totalCases)+' · '+text+' '+paths;
+     },'marker-lens');
+     line.dataset.tiedMeaningStates=states.join('/');line.dataset.caseCount=String(cases);note.append(line);
+    }
+    group.append(note);
+   }
    const whole=result.wholeUnchanged;
    if(whole){
     const note=el('section');note.dataset.namingWholeMeaningUnchanged='';

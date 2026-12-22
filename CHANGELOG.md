@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.494.0
+
+- Naming preserves different meaning-phase witnesses even when both complete name-part results are the same.
+
 ## 0.493.0
 
 - Compatibility reports exact changes in shared evidence when one chart retains its own pairs.

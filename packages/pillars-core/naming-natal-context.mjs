@@ -620,11 +620,26 @@ export function keptNamingMeaningClockComparison(entries){
     row.cases++;groups.set(key,row);
    }
    const candidates=[...groups.values()].map(({patterns,...row})=>({...row,phasePatterns:[...patterns.values()]}));
-   if(candidates.every(row=>row.evidence[0]===row.evidence[1]))continue;
-   const wholeUnchanged=keptWholeMeaningOverlap(a,b,part);
+   const broadDifference=candidates.some(row=>row.evidence[0]!==row.evidence[1]);
+   const tiedMeanings=new Map();
+   for(const {evidence,phasePatterns} of candidates){
+    // A tied incomplete name part is not an established same result:
+    // do not count different meaning witnesses when a required phase is missing.
+    if(evidence[0]!==evidence[1]||evidence[0]==='missing')continue;
+    for(const pattern of phasePatterns){
+     const states=items.map(({phase})=>pattern.states[phase]);
+     if(!states.every(s=>s==='visible'||s==='hidden-only')||states[0]===states[1])continue;
+     const key=states.join('/');
+     const row=tiedMeanings.get(key)??{states,cases:0};
+     row.cases+=pattern.cases;tiedMeanings.set(key,row);
+    }
+   }
+   const meaningWitnessTies=[...tiedMeanings.values()];
+   if(!broadDifference&&!meaningWitnessTies.length)continue;
+   const wholeUnchanged=broadDifference?keptWholeMeaningOverlap(a,b,part):null;
    out.push({options:[i,j],part,sounds:paired[0].sounds,
     meanings:items.map(({phase,meaning})=>({phase,label:meaning})),totalCases:a.charts.size,candidates,
-    ...(wholeUnchanged?{wholeUnchanged}:{})});
+    ...(meaningWitnessTies.length?{meaningWitnessTies}:{}),...(wholeUnchanged?{wholeUnchanged}:{})});
   }
  }
  return out;

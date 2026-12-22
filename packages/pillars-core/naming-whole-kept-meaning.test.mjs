@@ -31,3 +31,20 @@ test('do not make a whole-name claim with a missing phase, unknown pronunciation
   assert.equal(item.wholeUnchanged,undefined);
  }
 });
+
+test('the same complete result can hide a visible versus hidden witness for one changed meaning',()=>{
+ const basis=namingNatalContext({birthDate:'1990-02-02',birthTime:'',zone,dayRule});
+ const make=(phase,label,onsets=['k'])=>{
+  const parts=[{kind:'given',label:'Kaya',onsets,meaning:meaning(phase,label)}];
+  return {parts,view:namingComparisonToNatal(basis,reviewNamingParts(parts))};
+ };
+ const a=make('Metal','silver'),b=make('Water','stream');
+ const [x]=keptNamingMeaningClockComparison([a,b]);
+ assert.equal(x.totalCases,12);
+ assert.ok(x.candidates.every(({evidence})=>evidence[0]===evidence[1]));
+ assert.deepEqual(x.meaningWitnessTies,[{states:['hidden-only','visible'],cases:1}]);
+ assert.equal(x.wholeUnchanged,undefined);
+ assert.deepEqual(keptNamingMeaningClockComparison([b,a])[0].meaningWitnessTies,[{states:['visible','hidden-only'],cases:1}]);
+ assert.deepEqual(keptNamingMeaningClockComparison([a,a]),[]);
+ assert.deepEqual(keptNamingMeaningClockComparison([a,make('Water','stream',['m'])]),[]);
+});
