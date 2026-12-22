@@ -8590,7 +8590,18 @@ function renderBranchGroupOrigins(origins){
  lesson.href='relationship-temperature.html#natal-presence';
  const lessonLine=node('p');lessonLine.append(lesson);section.append(lessonLine);
  section.append(node('p','Each group appears once here. The two directions below show which positions provided the evidence.','marker-lens'));
+ const clockNote=(status,l,natal=false)=>{
+  const text={
+   en:{'all-modeled-charts':'Every modeled birth chart supports this group.','some-modeled-charts':'Only some modeled birth charts support this group.','no-modeled-chart':'None of the modeled birth charts supports this group.'},
+   ko:{'all-modeled-charts':'가능한 출생 시각을 모두 대입해도 이 관계가 성립합니다.','some-modeled-charts':'가능한 출생 시각 중 일부에서만 이 관계가 성립합니다.','no-modeled-chart':'가능한 출생 시각을 모두 대입해도 이 관계는 성립하지 않습니다.'},
+   ja:{'all-modeled-charts':'想定できるどの出生時刻でも、この組み合わせは成立します。','some-modeled-charts':'想定できる出生時刻の一部でのみ、この組み合わせが成立します。','no-modeled-chart':'想定できるどの出生時刻でも、この組み合わせは成立しません。'},
+  };
+  if(natal&&status==='all-modeled-charts')
+   return {en:'This group is present in every modeled natal chart.',ko:'가능한 출생 시각을 모두 대입해도 원국에 이 관계가 있습니다.',ja:'想定できるどの出生時刻でも、命式にこの組み合わせがあります。'}[l];
+  return text[l][status];
+ };
  const phrase=(entry,l)=>{
+  if(entry.clockPossibility)return clockNote(entry.clockPossibility,l,true);
   if(l!=='en'){
    const signs=resultGroupSigns(entry.missingSigns,l),positions=entry.unsettledPositions.map(p=>resultPosition(p,l)).join(' / '),count=entry.unsettledPositions.length;
    if(entry.status==='already-present')return l==='ko'?'세 지지가 모두 이 원국에 있습니다.':'三つの地支がすべてこの命式にあります。';
@@ -8616,13 +8627,21 @@ function renderBranchGroupOrigins(origins){
    desc.dataset.originChart=key;desc.dataset.natalOrigin=entry.status;
    rows.append(node('dt','Chart '+chartName),desc);
   }
-  const {aWithB,bWithA}=group.directions;
-  const display=state=>({'found':'match found','not-found':'checked, no match','unresolved':'not fully checked'})[state];
-  piece.append(title,rows,dateWindowText('p',l=>{
-   if(l==='en')return 'A as base: '+display(aWithB)+'. B as base: '+display(bWithA)+'.';
-   const status={ko:{found:'성립','not-found':'확인 결과 성립하지 않음',unresolved:'일부 확인하지 못함'},ja:{found:'成立','not-found':'確認の結果、該当なし',unresolved:'一部未確認'}}[l];
-   return (l==='ko'?'A를 기준으로: ':'Aを基準に：')+status[aWithB]+(l==='ko'?' · B를 기준으로: ':'・Bを基準に：')+status[bWithA];
-  },'marker-lens'));
+  const statusCopy={
+   en:{found:'match found', 'not-found':'checked, no match',unresolved:'not fully checked'},
+   ko:{found:'성립', 'not-found':'확인 결과 성립하지 않음',unresolved:'일부 확인하지 못함'},
+   ja:{found:'成立', 'not-found':'確認の結果、該当なし',unresolved:'一部未確認'},
+  };
+  const directionLine=node('p',null,'marker-lens');
+  for(const [i,[direction,side]] of [['aWithB','A'],['bWithA','B']].entries()){
+   const possibility=group.directionPossibilities?.[direction];
+   if(i)directionLine.append(dateWindowText('span',l=>l==='ja'?'・':' · '));
+   const line=dateWindowText('span',l=>({en:side+' as base: ',ko:side+'를 기준으로: ',ja:side+'を基準に：'}[l])+
+    (possibility?clockNote(possibility,l):statusCopy[l][group.directions[direction]]+(l==='en'?'.':'')));
+   if(possibility){line.dataset.groupModeledDirection=direction;line.dataset.groupClockPossibility=possibility;}
+   directionLine.append(line);
+  }
+  piece.append(title,rows,directionLine);
   section.append(piece);
  }
  return section;

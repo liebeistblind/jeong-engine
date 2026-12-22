@@ -7730,6 +7730,42 @@ console.log('Shared Timing example passed two locale paths and two widths withou
  }
  console.log('Relationship replays different contributing signs under the same position and half-combination rule.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();
+   for(const [timeA,timeB,expected] of [['','00:10','no-modeled-chart'],['10:10','','some-modeled-charts']]){
+    await p.goto(base+'/relationship.html');await settled(p,lang);
+    await p.locator('#birth-date').fill('1998-03-18');await p.locator('#birth-time').fill(timeA);
+    const form=p.locator('#relationship-form');
+    await form.locator('[name=date]').fill('1994-05-01');await form.locator('[name=time]').fill(timeB);
+    for(const selector of ['#chart-form','#relationship-form']){
+     await p.locator(selector+' select[name=zone]').selectOption('Asia/Seoul');
+     // The app moves these selects in and out of the settings dialog.
+     await p.locator(selector+' select[name=dayRule]').evaluate(e=>{
+      e.value='midnight';e.dispatchEvent(new Event('change',{bubbles:true}));
+     });
+    }
+    await form.locator('button[type=submit]').click();
+    const item=p.locator('[data-group-origin=seasonal-meeting]');
+    const modeled=item.locator('[data-group-modeled-direction=bWithA]');
+    await modeled.waitFor({state:'attached'});
+    await item.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    assert.equal(await modeled.getAttribute('data-group-clock-possibility'),expected);
+    assert.match(await modeled.innerText(),{
+     'no-modeled-chart':{en:/None of the modeled birth charts/u,ko:/모두 대입해도 이 관계는 성립하지 않습니다/u,ja:/出生時刻でも、この組み合わせは成立しません/u},
+     'some-modeled-charts':{en:/Only some modeled birth charts/u,ko:/출생 시각 중 일부에서만/u,ja:/出生時刻の一部でのみ/u},
+    }[expected][lang]);
+    assert.match(await item.locator('[data-origin-chart='+(!timeA?'a':'b')+']').innerText(),
+     (!timeA?{en:/Only some modeled/u,ko:/일부에서만/u,ja:/一部でのみ/u}:{en:/has only/u,ko:/미확인 자리는/u,ja:/未確認の位置/u})[lang]);
+    await assertLanguage(p,lang,'relationship.html');
+   }
+  }finally{await c.close();}
+ }
+ console.log('Relationship separates an impossible reverse triad from one supported at some birth clocks in all six contexts.');
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

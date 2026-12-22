@@ -30,7 +30,7 @@ test('A group can already be present in one chart or both, and unknown is not ab
  const [both]=origins(completeA,completeA);
  assert.deepEqual([both.a.status,both.b.status],['already-present','already-present']);
  const [part]=origins({...a,birthTime:''},b);
- assert.deepEqual(part.a,{status:'unresolved',knownSigns:['In','Myo'],missingSigns:['Jin'],unsettledPositions:['hour']});
+ assert.deepEqual(part.a,{status:'unresolved',knownSigns:['In','Myo'],missingSigns:['Jin'],unsettledPositions:['hour'],clockPossibility:'some-modeled-charts'});
  assert.equal(part.b.status,'not-in-chart');
  assert.deepEqual(part.directions,{aWithB:'found',bWithA:'found'});
  assert.deepEqual(origins(a,{...b,birthTime:''}),[]);
@@ -77,5 +77,27 @@ test('Multiple simultaneous groups remain distinct and match the standalone nata
    const present=standalone[j].some(e=>e.id===row.id&&e.participants.map(p=>p.sign).sort().join('/')===signs);
    assert.equal(row[key].status==='already-present',present);
   }
+ }
+});
+
+test('Unresolved reverse routes distinguish no allowed whole chart from a route found at some birth clocks',()=>{
+ const other=birth('1994-05-01','00:10');
+ const gaps=[[{...a,birthTime:''},other,'no-modeled-chart'],[a,{...other,birthTime:''},'some-modeled-charts']];
+ const signs=['In','Myo','Jin'];
+ // Oracle uses independent full resolved chart calls on ordinary clocks.
+ // These civil dates have no gap, fold or solar month transition. The 12 midpoint
+ // clocks represent the twelve branch slots at the stable day/month for each date.
+ const fixed=(input)=>input.birthTime?[chart(input)]:Array.from({length:12},(_,i)=>
+  chart({...input,birthTime:String(i*2).padStart(2,'0')+':10'}));
+ const branches=c=>['year','month','day','hour'].map(p=>c.pillars[p].branch);
+ for(const [first,second,expected] of gaps){
+  const [r]=origins(first,second),[rev]=origins(second,first);
+  assert.deepEqual(r.directions,{aWithB:'found',bWithA:'unresolved'});
+  assert.deepEqual(r.directionPossibilities,{bWithA:expected});
+  assert.deepEqual(rev.directionPossibilities,{aWithB:expected});
+  const results=fixed(first).flatMap(A=>fixed(second).map(B=>signs.some(third=>
+   branches(A).includes(third)&&signs.filter(sign=>sign!==third).every(sign=>branches(B).includes(sign)))));
+  assert.equal(results.some(Boolean),expected==='some-modeled-charts');
+  assert.equal(results.every(Boolean),false);
  }
 });

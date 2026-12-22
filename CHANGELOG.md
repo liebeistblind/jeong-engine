@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.518.0
+
+- In Relationship, distinguish a three-branch group that can still occur at an unknown birth time from a direction that no feasible chart can support.
+
 ## 0.517.0
 
 - Explain when the same exact roles keep a longer shared source while their checked daily overlap begins or ends.
