@@ -13493,6 +13493,58 @@ function showConditionalDateDualContacts(pair,zone){
  return panel;
 }
 
+function showConditionalDateStemSwaps(pair){
+ const view=pair.conditionalStemSwaps;
+ if(!view?.groups?.length)return null;
+ const words={
+  en:{title:'The exchange depends on the possible Day Stem',
+   basis:'Both schedules are compared under each possible Day Stem in turn. The counts are possible birth charts, not probabilities.',
+   count:(a,b)=>a+' of '+b+' charts',seen:d=>'The two rules exchange source periods during '+d+' of matching elapsed offsets.',
+   notSeen:'These two bookings show no such exchange under this Day Stem.'},
+  ko:{title:'일간 후보에 따라 달라지는 비교',
+   basis:'각 일간 후보를 두 일정에 똑같이 적용해 비교했습니다. 아래 숫자는 가능한 명식의 개수이며, 확률이 아닙니다.',
+   count:(a,b)=>'명식 후보 '+b+'개 중 '+a+'개',seen:d=>'일정 시작 후 같은 구간에서 '+d+' 동안 두 관계의 근거가 되는 운이 서로 바뀝니다.',
+   notSeen:'이 일간으로 비교하면 두 일정에서 같은 교환이 확인되지 않습니다.'},
+  ja:{title:'日干候補によって異なる比較結果',
+   basis:'日干候補を一つずつ、両方の予定に同じように適用して比較しました。数字は命式候補の数であり、確率ではありません。',
+   count:(a,b)=>'命式候補'+b+'件中'+a+'件',seen:d=>'予定開始から同じ経過時間帯の'+d+'に、二つの関係の根拠となる運が入れ替わります。',
+   notSeen:'この日干で二つの予定を比べると、同じ入れ替わりは確認できません。'},
+ };
+ const text=(tag,build,cls)=>dateWindowText(tag,l=>build(words[l],l),cls);
+ const block=node('section');block.dataset.conditionalDateStemSwaps='';block.dataset.totalCases=String(view.totalCases);
+ block.append(text('h5',c=>c.title),text('p',c=>c.basis,'marker-lens'));
+ const rows=node('ul');
+ for(const {stem,cases,exchange} of view.groups){
+  const item=node('li');
+  item.dataset.conditionalDateStemSwap=stem;item.dataset.caseCount=String(cases);
+  item.dataset.exchangeStatus=exchange?'verified':'not-observed';if(exchange)item.dataset.elapsedMs=String(exchange.elapsedMs);
+  item.append(text('strong',(c,l)=>contextDecadeSign(stem,'stem',l)+' · '+c.count(cases,view.totalCases)),
+   text('p',(c,l)=>exchange?c.seen(dateElapsedDuration(exchange.elapsedMs,l)):c.notSeen));
+  if(exchange){
+   const intervals=node('ul');
+   for(const {startOffsetMs,endOffsetMs,rules} of exchange.intervals){
+    const row=node('li');row.dataset.conditionalDateStemOffset=startOffsetMs+':'+endOffsetMs;
+    row.append(text('strong',(_,l)=>{
+     const [a,b]=[startOffsetMs,endOffsetMs].map(value=>dateElapsedDuration(value,l));
+     return {en:'From '+a+' to just before '+b+' after the start',ko:'시작 후 '+a+'부터 '+b+' 직전까지',ja:'開始から'+a+'後～'+b+'後の直前'}[l];
+    }));
+    const traces=node('ul');
+    for(const {natal,observed,id,label,first,second} of rules){
+     const line=node('li');line.dataset.conditionalDateStemRule=id;line.dataset.firstPeriod=first;line.dataset.secondPeriod=second;
+     line.append(text('span',(_,l)=>contextDecadeSign(natal,'stem',l)+' × '+contextDecadeSign(observed,'stem',l)+' · '),
+      pairedDateRuleLink({id,label}),text('span',(_,l)=>' · '+pair.first.date+' '+nativeTimingLevel[l][first]+' → '+
+       pair.second.date+' '+nativeTimingLevel[l][second]));
+     traces.append(line);
+    }
+    row.append(traces);intervals.append(row);
+   }
+   item.append(intervals);
+  }
+  rows.append(item);
+ }
+ block.append(rows);return block;
+}
+
 function showOccupiedDateDualContacts(pair,zone,conditional=false){
  const view=pair.occupiedDualContacts;
  const sides=['first','second'],axes=['stem','branch'];
@@ -13792,6 +13844,7 @@ function showPairedDateRules(review){
    const solarDuration=showOccupiedSolarPeriods(pair.occupiedSolarPeriods);if(solarDuration)pending.append(solarDuration);
    const occupiedDual=showOccupiedDateDualContacts(pair,review.clock.zone);if(occupiedDual)pending.append(occupiedDual);
    const conditionalDual=showConditionalDateDualContacts(pair,review.clock.zone);if(conditionalDual)pending.append(conditionalDual);
+   const conditionalStem=showConditionalDateStemSwaps(pair);if(conditionalStem)pending.append(conditionalStem);
    const durations=showDateWindowRuleDurations(pair,review.clock.zone);
    if(durations){restoreExactEvidence(durations,priorExactEvidence(pair));pending.append(durations);}
    const ruleFamilies=showDateRuleFamilyWindows(pair,review.clock.zone);if(ruleFamilies)pending.append(ruleFamilies);

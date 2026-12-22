@@ -2972,11 +2972,82 @@ try{
    await compare(b,a);await ensureOpen(out);
    await check(next,exact.map(([rule,first,second])=>[rule,second,first]));
    }
+
+   {
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1998-03-18');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const ensureOpen=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   await ensureOpen(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(!await unknown.isChecked())await unknown.check();
+   await birth.locator('.chart-settings-open').click();
+   const bs=p.locator('#chart-settings');
+   await bs.locator('[name=dayRule]').selectOption('late-rat');
+   await bs.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2026-01-26',b='2026-02-04';
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('08:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
+   await ensureOpen(time);
+   const anchor=settings.locator('#date-position-options');await ensureOpen(anchor);
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('12:00');
+   await settings.locator('[name=endDayOffset]').selectOption('0');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   await compare(a,b);
+   const panel=pair.locator('[data-conditional-date-stem-swaps]');
+   const aggregate=pair.locator('[data-date-swapped-dual-periods=stem]');
+   assert.equal(await aggregate.count(),0);
+   const title={en:/exchange depends on the possible Day Stem/u,ko:/일간 후보에 따라 달라지는 비교/u,ja:/日干候補によって異なる比較結果/u};
+   const notSeen={en:/no such exchange under this Day Stem/u,ko:/같은 교환이 확인되지 않습니다/u,ja:/同じ入れ替わりは確認できません/u};
+   const assertBoth=async l=>{
+    assert.match(await panel.innerText(),title[l]);
+    assert.equal(await panel.getAttribute('data-total-cases'),'13');
+    const yes=panel.locator('[data-conditional-date-stem-swap=Gap]'),no=panel.locator('[data-conditional-date-stem-swap=Eul]');
+    assert.deepEqual(await panel.locator('[data-conditional-date-stem-swap]').evaluateAll(rows=>rows.map(e=>
+     [e.dataset.conditionalDateStemSwap,e.dataset.caseCount,e.dataset.exchangeStatus])),[['Gap','12','verified'],['Eul','1','not-observed']]);
+    assert.equal(await yes.getAttribute('data-elapsed-ms'),'14400000');
+    assert.equal(await yes.locator('[data-conditional-date-stem-offset]').getAttribute('data-conditional-date-stem-offset'),'0:14400000');
+    assert.match(await no.innerText(),notSeen[l]);
+    assert.equal(await no.locator('a').count(),0);
+    assert.equal(await aggregate.count(),0);
+    assert.equal(await birth.locator('#birth-time').inputValue(),'');
+    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await assertBoth(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await assertBoth(next);
+   await ensureOpen(p.locator('#date-birth-options'));
+   await birth.locator('.chart-settings-open').click();
+   await bs.locator('[name=dayRule]').selectOption('midnight');
+   await bs.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   await f.locator('button[type=submit]').click();
+   await compare(a,b);
+   assert.equal(await panel.count(),0);
+   assert.equal(await aggregate.getAttribute('data-elapsed-ms'),'14400000');
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+   }
   }finally{await c.close();}
  }
  console.log("Date Selection compares equal duration with different sign-pair evidence in six locale and width contexts.");
  console.log("Date Selection compares crossed sign-pair evidence at the same elapsed offsets in all six contexts.");
  console.log('Date Selection shows the exact rule pair exchanging periods without adding time in all six contexts.');
+ console.log('Date Selection separates a checked invariant Day Stem from conditional exchanges in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

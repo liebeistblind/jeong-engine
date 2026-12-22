@@ -1,3 +1,4 @@
+import {natalClockCoverageFor,chart} from './index.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {compareReviewedDateEvidence,reviewCandidateDates} from './date-review.mjs';
@@ -142,4 +143,59 @@ test('an additional period for one exact contact is not a swap',()=>{
  const v=compareReviewedDateEvidence(review,a,b).occupiedDualContacts;
  assert.ok(v.first.axes.branch.totals['different-contacts']&&v.second.axes.branch.totals['different-contacts']);
  assert.equal(v.swappedPeriods?.branch,undefined);
+});
+
+test('an unset birth time preserves a checked swap only while the required Day Stem is invariant',()=>{
+ const zone='Asia/Seoul',birthDate='1998-03-18',a='2026-01-26',b='2026-02-04',hour=3600000;
+ const make=(birthTime,dayRule)=>({birthDate,birthTime,zone,dayRule});
+ const compare=(birth,position='day')=>compareReviewedDateEvidence(reviewCandidateDates(birth,{
+  start:a,end:b,time:'23:00',windowEnd:'01:00',endDayOffset:1,zone,dayRule:'midnight',position,
+ }),a,b).occupiedDualContacts;
+ const stemSet=input=>[...new Set(natalClockCoverageFor(input).charts.map(x=>x.day.stem))].sort();
+ const known=compare(make('10:10','midnight')).swappedPeriods.stem;
+ assert.equal(known.elapsedMs,hour);
+ const midnight=make('','midnight');
+ assert.deepEqual(stemSet(midnight),['Gap']);
+ assert.equal(natalClockCoverageFor(midnight).charts.length,12);
+ assert.deepEqual(compare(midnight).swappedPeriods.stem,known);
+ const late=make('','late-rat');
+ assert.deepEqual(stemSet(late),['Eul','Gap']);
+ const split=compare(late);
+ assert.equal(split.swappedPeriods?.stem,undefined);
+ for(const side of ['first','second']){
+  assert.equal(split[side].axes.stem.totals.unresolved,2*hour);
+  assert.equal(split[side].axes.stem.totals.neither,0);
+ }
+ const lateKnown=make('23:10','late-rat');
+ assert.equal(chart(lateKnown).pillars.day.stem,'Eul');
+ assert.deepEqual(compare(make('10:10','late-rat')).swappedPeriods.stem,known);
+ const noSwap=compare(lateKnown);
+ assert.equal(noSwap.swappedPeriods?.stem,undefined);
+ assert.deepEqual(noSwap.first.axes.stem.intervals.map(row=>row.state),['coordination-only','adjustment-only']);
+ const hourUnknown=compare(midnight,'hour');
+ assert.equal(hourUnknown.first.axes.stem.totals.unresolved,2*hour);
+ assert.equal(hourUnknown.swappedPeriods?.stem,undefined);
+});
+
+test('an exact exchange can be conditional on one of two feasible natal Day Stems',()=>{
+ const zone='Asia/Seoul',birthDate='1998-03-18',a='2026-01-26',b='2026-02-04',hour=3600000;
+ const opts={start:a,end:b,time:'23:00',windowEnd:'01:00',endDayOffset:1,zone,dayRule:'midnight',position:'day'};
+ const at=birthTime=>({birthDate,birthTime,zone,dayRule:'late-rat'});
+ const compared=(time,options=opts)=>compareReviewedDateEvidence(reviewCandidateDates(at(time),options),a,b);
+ const exact=compared('10:10').occupiedDualContacts.swappedPeriods.stem;
+ const split=compared('');
+ const clock=natalClockCoverageFor(at(''));
+ const n=stem=>clock.charts.filter(row=>row.day.stem===stem).length;
+ assert.equal(split.occupiedDualContacts.swappedPeriods?.stem,undefined);
+ assert.deepEqual(split.conditionalStemSwaps,{totalCases:clock.charts.length,groups:[
+  {stem:'Gap',cases:n('Gap'),exchange:exact},{stem:'Eul',cases:n('Eul'),exchange:null},
+ ]});
+ assert.equal(exact.elapsedMs,hour);
+ assert.equal(compared('23:10').conditionalStemSwaps,undefined);
+ assert.equal(compared('',{...opts,position:'hour'}).conditionalStemSwaps,undefined);
+ const review=reviewCandidateDates(at(''),opts);
+ const reverse=compareReviewedDateEvidence(review,b,a).conditionalStemSwaps;
+ assert.deepEqual(reverse.groups[0].exchange.intervals[0].rules.map(x=>[x.first,x.second]),
+  exact.intervals[0].rules.map(x=>[x.second,x.first]));
+ assert.equal(compareReviewedDateEvidence({...review,dayStemCases:{...review.dayStemCases,totalCases:review.dayStemCases.totalCases+1}},a,b).conditionalStemSwaps,undefined);
 });

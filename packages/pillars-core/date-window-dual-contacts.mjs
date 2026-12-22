@@ -1,3 +1,4 @@
+import {tenGodFor} from './index.mjs';
 import {DATE_WINDOW_LEVELS,compareEqualCheckedDateRuleOffsets,compareUnequalCheckedDateRuleOffsets} from './date-occupied-rule-duration.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
@@ -208,4 +209,37 @@ export function compareConditionalDateDualContacts(windows,coverage){
   alternatives.push({branch,group,comparison});
  }
  return {groups,alternatives,...(partial?{checkedSide:checked[0],unresolvedSide:unresolved}:{})};
+}
+
+
+/** Reuse the same feasible birth stem for both checked bookings. This is
+ * conditional chart evidence only: never replace either original window. */
+export function compareConditionalDateStemSwaps(windows,coverage){
+ if(coverage?.status!=='conditional'||!Array.isArray(coverage.groups)||coverage.groups.length<2)return null;
+ const sides=['first','second'];
+ if(!sides.every(side=>windows?.[side]?.status==='checked'&&windows[side].slices?.length&&
+  windows[side].slices.every(slice=>DATE_WINDOW_LEVELS.every(level=>{
+   const row=slice.natalEvidence?.[level]?.stem;
+   return row?.natal===null&&row.observed&&Array.isArray(row.matches)&&!row.matches.length;
+  }))))return null;
+ const seen=new Set(),groups=[];
+ for(const {stem,cases} of coverage.groups){
+  if(typeof stem!=='string'||!stem||seen.has(stem)||!Number.isSafeInteger(cases)||cases<=0)return null;
+  try{tenGodFor(stem,stem);}catch{return null;}
+  seen.add(stem);
+  const hypothesis=Object.fromEntries(sides.map(side=>[side,{...windows[side],slices:windows[side].slices.map(slice=>({
+   ...slice,natalEvidence:Object.fromEntries(DATE_WINDOW_LEVELS.map(level=>{
+    const {observed}=slice.natalEvidence[level].stem;
+    return [level,{stem:{natal:stem,observed,matches:natalInteractionRulesFor('stem',stem,observed)}}];
+   })),
+  }))}]));
+  const result=compareOccupiedDateDualContacts(hypothesis);
+  if(!sides.every(side=>result[side].status==='checked'&&result[side].axes?.stem?.status==='checked-intersections'&&
+   !result[side].axes.stem.totals.unresolved&&!result[side].axes.stem.totals['both-contact-unresolved']))return null;
+  const exchange=result.swappedPeriods?.stem??null;
+  groups.push({stem,cases,exchange});
+ }
+ const caseCount=groups.reduce((n,row)=>n+row.cases,0);
+ if(caseCount!==coverage.totalCases||!groups.some(row=>row.exchange))return null;
+ return {totalCases:caseCount,groups};
 }

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.500.0
+
+- Date Selection keeps the aggregate result unresolved while explaining a period exchange within a verified Day-Stem alternative.
+
 ## 0.499.0
 
 - Naming distinguishes a shared hidden-stem pillar from separate pillars even when the same sound and both chosen meanings have matching coverage.
