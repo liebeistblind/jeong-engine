@@ -152,3 +152,26 @@ test('stems and branches at the same chart positions never become one reciprocal
  const conflicting={...row('six-break','a','hour'),left:'Hae',right:'In'};
  assert.equal(relationshipReadingBalance(frame([aSupport,conflicting])).status,'unavailable');
 });
+
+test('one fully checked placement is enough for the same visible and different hidden reading',()=>{
+ const a={birthDate:'1994-02-12',birthTime:'12:10',zone},b={...a,birthDate:'1994-11-18',birthTime:'10:10'};
+ const o={first:{date:'2028-02-13',time:'12:00',zone},second:{date:'2028-02-15',time:'12:00',zone},
+  axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
+ const compare=(x,y)=>compareRelationshipTimingObservations(x,y,o);
+ const v=compare(a,b),short=v.questionReadingBalance;
+ const frame=v.questionShortJointElapsed??v.questionShortElapsed;
+ const expected=compare({...a,birthTime:'10:10'},b).questionReadingBalance.sharedRoleReading[0];
+ assert.equal(short.someNatalRoutesUnconfirmed,false);
+ assert.equal(short.sharedRoleReading.length,1);
+ assert.deepEqual(short.sharedRoleReading[0],{...expected,state:{...expected.state,placements:[{aPosition:'day',bPosition:'day'}]}});
+ assert.equal(short.exactPairAlignment.totals['both-same-pair'],86400000);
+ assert.equal(expected.state.placements.length,2);
+ const reverse=compare(b,a).questionReadingBalance.sharedRoleReading[0];
+ assert.deepEqual(reverse,{...short.sharedRoleReading[0],state:{left:'Sin',right:'Sa',placements:[{aPosition:'day',bPosition:'day'}],
+  sources:{a:expected.state.sources.b,b:expected.state.sources.a}}});
+ const withheld=relationshipReadingBalance({...frame,rolePeriods:[]},{a:'Gi',b:'Mu'});
+ assert.equal(withheld.sharedRoleReading,undefined);
+ const missing=compare({...a,birthTime:''},b).questionReadingBalance;
+ assert.equal(missing.someNatalRoutesUnconfirmed,true);
+ assert.equal(missing.sharedRoleReading,undefined);
+});

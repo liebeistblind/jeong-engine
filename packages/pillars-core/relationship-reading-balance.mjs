@@ -43,14 +43,15 @@ function retainedPersonPairTransitions(intervals){
  return output;
 }
 
-// A single elapsed interval is counted once, even if the same signs
-// were verified at two or more pair positions. Do not generalize hidden
-// support from a shared visible role or from partially checked sources.
-function sharedRoleReadingRuns(intervals){
+// The same verified signs may appear at one or more placements.
+// Multiple placements never multiply elapsed time; a singleton needs
+// a fully checked natal frame before a summary can be shown.
+function sharedRoleReadingRuns(intervals,natalRoutesUnconfirmed){
  const result=[];
  for(const interval of intervals){
   const details=interval.sourceTrace.details;
-  if(details.length<2||details.length!==interval.pairAlignment.sharedPairs.length)continue;
+  if(!details.length||details.length!==interval.pairAlignment.sharedPairs.length||
+     (details.length===1&&natalRoutesUnconfirmed))continue;
   const [first]=details;
   const one=pair=>{
    if(pair.status!=='checked'||pair.axis!=='branch'||!pair.differentCalendarOrigins||pair.sharedCalendar.length)return null;
@@ -180,7 +181,7 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  }
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
  const retainedPairTransitions=retainedPersonPairTransitions(intervals);
- const sharedRoleReading=sharedRoleReadingRuns(intervals);
+ const sharedRoleReading=sharedRoleReadingRuns(intervals,unconfirmed);
  return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),
   ...(sharedRoleReading.length?{sharedRoleReading}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,

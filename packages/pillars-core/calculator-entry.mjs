@@ -10742,6 +10742,11 @@ function showRelationshipReadingBalance(view,zone){
     const item=native('li',(_,l)=>{
      const signs=branchOverlapGlyph(left,l,true)+'–'+branchOverlapGlyph(right,l,true);
      const count=placements.length,d=duration(line.elapsedMs,l),a=nativeTimingLevel[l][sources.a.level],b=nativeTimingLevel[l][sources.b.level];
+     if(count===1)return {
+      en:'For '+d+', both charts support the '+signs+' pair. A’s '+a+' and B’s '+b+' show the same visible Ten God but different principal hidden roles.',
+      ko:d+' 동안 두 명식에서 '+signs+' 조합이 확인됩니다. A의 '+a+'과 B의 '+b+'에서 천간의 십성은 같지만 지장간 본기의 십성은 다릅니다.',
+      ja:d+'の間、二人の命式で'+signs+'の組み合わせが確認できます。Aの'+a+'とBの'+b+'では、天干の通変星は同じですが、蔵干の本気の通変星は異なります。',
+     }[l];
      return {en:'For '+d+', the same '+signs+' pair appears in '+count+' different position combinations across the charts. A’s '+a+' and B’s '+b+' show the same visible Ten God but different principal hidden roles.',
       ko:d+' 동안 두 명식을 대조하면 같은 '+signs+' 조합이 '+count+'개의 자리 조합에서 확인됩니다. A의 '+a+'과 B의 '+b+'에서 천간의 십성은 같지만 지장간 본기의 십성은 다릅니다.',
       ja:d+'の間、二人の命式を照らし合わせると、同じ'+signs+'が'+count+'通りの位置の組み合わせで確認できます。Aの'+a+'とBの'+b+'では、天干の通変星は同じですが、蔵干の本気の通変星は異なります。'}[l];
