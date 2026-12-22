@@ -10710,6 +10710,23 @@ function showRelationshipReadingBalance(view,zone){
    }
    shared.append(changes);
   }
+  if(view.sharedRoleReading?.length){
+   const readings=node('ul');readings.dataset.relationshipSharedRoleReading='';
+   for(const line of view.sharedRoleReading){
+    const {left,right,placements,sources}=line.state;
+    const item=native('li',(_,l)=>{
+     const signs=branchOverlapGlyph(left,l,true)+'–'+branchOverlapGlyph(right,l,true);
+     const count=placements.length,d=duration(line.elapsedMs,l),a=nativeTimingLevel[l][sources.a.level],b=nativeTimingLevel[l][sources.b.level];
+     return {en:'For '+d+', the same '+signs+' pair appears in '+count+' different position combinations across the charts. A’s '+a+' and B’s '+b+' show the same visible Ten God but different principal hidden roles.',
+      ko:d+' 동안 두 명식을 대조하면 같은 '+signs+' 조합이 '+count+'개의 자리 조합에서 확인됩니다. A의 '+a+'과 B의 '+b+'에서 천간의 십성은 같지만 지장간 본기의 십성은 다릅니다.',
+      ja:d+'の間、二人の命式を照らし合わせると、同じ'+signs+'が'+count+'通りの位置の組み合わせで確認できます。Aの'+a+'とBの'+b+'では、天干の通変星は同じですが、蔵干の本気の通変星は異なります。'}[l];
+    },'marker-lens');
+    item.dataset.relationshipSharedRoleReadingRun='';item.dataset.elapsedMs=String(line.elapsedMs);
+    item.dataset.placements=String(placements.length);item.dataset.aOrigin=sources.a.level;item.dataset.bOrigin=sources.b.level;
+    readings.append(item);
+   }
+   shared.append(readings);
+  }
   const sources=showSharedPairSources(view,zone);if(sources)shared.append(sources);
  }
  for(const side of ['a','b']){

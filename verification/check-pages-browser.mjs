@@ -4417,6 +4417,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-same-pair]').getAttribute('data-elapsed-ms'),'86400000');
    assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-different-pairs]').getAttribute('data-elapsed-ms'),'86400000');
    const changes=aligned.locator('[data-relationship-retained-pair-transition]');
+   const reading=aligned.locator('[data-relationship-shared-role-reading-run]');
    const labels={en:/A keeps the same pairs.*B adds 2 shared pairs/u,ko:/A의 글자 쌍은 그대로.*B는.*공통 쌍 2개/u,ja:/Aの組み合わせは変わらず.*Bは.*共通の組み合わせが2つ/u};
    assert.match(await changes.first().innerText(),labels[lang]);
    assert.deepEqual(await changes.evaluateAll(items=>items.map(el=>[
@@ -4424,14 +4425,20 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    ])),[
     ['added-shared','a','b','2','2028-02-13T15:00:00.000Z'],['removed-shared','a','b','2','2028-02-14T15:00:00.000Z'],
    ]);
+   assert.equal(await reading.count(),1);
+   assert.deepEqual(await reading.evaluate(e=>[e.dataset.elapsedMs,e.dataset.placements,e.dataset.aOrigin,e.dataset.bOrigin]),['86400000','2','seun','ilun']);
+   const readingLabels={en:/A’s Seun and B’s Ilun.*same visible Ten God.*different principal hidden/u,ko:/A의 세운과 B의 일운.*천간의 십성은 같지만 지장간 본기의 십성은 다릅니다/u,ja:/Aの年運とBの日運.*天干の通変星は同じ.*蔵干の本気の通変星は異なります/u};
+   assert.match(await reading.innerText(),readingLabels[lang]);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await changes.first().innerText(),labels[next]);
+   assert.match(await reading.innerText(),readingLabels[next]);
    }
   }finally{await ctx.close();}
  }
  console.log('Relationship distinguishes independently confirmed evidence from an unverified shared pair in all three languages.');
  console.log('Relationship locates a change in shared pairs while one person retains their own evidence in all six contexts.');
+ console.log('Relationship summarizes shared visible roles without merging individual hidden evidence in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

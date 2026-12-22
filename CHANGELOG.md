@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.495.0
+
+- Relationship readings distinguish shared visible Ten Gods from each person’s principal hidden role when the same signs occur at more than one position.
+
 ## 0.494.0
 
 - Naming preserves different meaning-phase witnesses even when both complete name-part results are the same.

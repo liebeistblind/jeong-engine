@@ -43,6 +43,40 @@ function retainedPersonPairTransitions(intervals){
  return output;
 }
 
+// A single elapsed interval is counted once, even if the same signs
+// were verified at two or more pair positions. Do not generalize hidden
+// support from a shared visible role or from partially checked sources.
+function sharedRoleReadingRuns(intervals){
+ const result=[];
+ for(const interval of intervals){
+  const details=interval.sourceTrace.details;
+  if(details.length<2||details.length!==interval.pairAlignment.sharedPairs.length)continue;
+  const [first]=details;
+  const one=pair=>{
+   if(pair.status!=='checked'||pair.axis!=='branch'||!pair.differentCalendarOrigins||pair.sharedCalendar.length)return null;
+   const actual=people.map(side=>{
+    const r=pair.roleSources?.[side];
+    if(r?.status!=='checked'||r.sources.length!==1||pair.checked[side].personalDecade||pair.checked[side].calendar.length!==1)return null;
+    const [source]=r.sources;
+    if(source.level!==pair.checked[side].calendar[0]||!source.visible?.id||!source.principal?.id)return null;
+    return {level:source.level,visible:source.visible.id,principal:source.principal.id};
+   });
+   if(actual.some(x=>!x)||actual[0].level===actual[1].level||actual[0].visible!==actual[1].visible||
+      actual[0].principal===actual[1].principal)return null;
+   return {a:actual[0],b:actual[1]};
+  };
+  const sources=one(first);
+  if(!sources||details.some(p=>p.left!==first.left||p.right!==first.right||JSON.stringify(one(p))!==JSON.stringify(sources)))continue;
+  const placements=details.map(({aPosition,bPosition})=>({aPosition,bPosition}));
+  const state={left:first.left,right:first.right,placements,sources};
+  const last=result.at(-1);
+  if(last?.endExclusiveUtc===interval.startUtc&&JSON.stringify(last.state)===JSON.stringify(state)){
+   last.endExclusiveUtc=interval.endExclusiveUtc;last.elapsedMs+=interval.elapsedMs;
+  }else result.push({startUtc:interval.startUtc,endExclusiveUtc:interval.endExclusiveUtc,elapsedMs:interval.elapsedMs,state});
+ }
+ return result;
+}
+
 /** Join aligned exact-repeat traces for a stated relationship lens.
  * A checked simultaneous pair never becomes a unit of compatibility. */
 export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null){
@@ -146,7 +180,9 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  }
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
  const retainedPairTransitions=retainedPersonPairTransitions(intervals);
- return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
+ const sharedRoleReading=sharedRoleReadingRuns(intervals);
+ return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),
+  ...(sharedRoleReading.length?{sharedRoleReading}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed}),
     scopeNarrowing:relationshipExactScopeNarrowing(intervals),

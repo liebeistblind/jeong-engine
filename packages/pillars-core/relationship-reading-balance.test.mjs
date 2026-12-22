@@ -69,7 +69,12 @@ test('both people can have two cues in their own pairs without sharing the same 
  const b={...a,birthDate:'1994-11-18'};
  const o={first:{date:'2028-02-13',time:'12:00',zone},second:{date:'2028-02-15',time:'12:00',zone},
   axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
- const v=compareRelationshipTimingObservations(a,b,o).questionReadingBalance;
+ const compared=compareRelationshipTimingObservations(a,b,o);
+ const v=compared.questionReadingBalance;
+ const frame=compared.questionShortJointElapsed??compared.questionShortElapsed;
+ const roleWithheld=relationshipReadingBalance({...frame,rolePeriods:[]},{a:'Gi',b:'Mu'});
+ assert.equal(roleWithheld.sharedRoleReading,undefined);
+ assert.deepEqual(roleWithheld.exactPairAlignment.totals,v.exactPairAlignment.totals);
  assert.equal(v.totals['same-pair'],48*3600000);
  assert.deepEqual(v.exactPairAlignment.totals,{
   'both-same-pair':24*3600000,'both-different-pairs':24*3600000,'a-only':0,'b-only':0,neither:0,unresolved:0,
@@ -88,14 +93,23 @@ test('both people can have two cues in their own pairs without sharing the same 
   ['2028-02-13T15:00:00.000Z','added-shared','a','b',2,1,2],
   ['2028-02-14T15:00:00.000Z','removed-shared','a','b',2,1,2],
  ]);
+ const reading=v.sharedRoleReading;
+ assert.equal(reading.length,1);assert.deepEqual(reading[0],{
+  startUtc:'2028-02-13T15:00:00.000Z',endExclusiveUtc:'2028-02-14T15:00:00.000Z',elapsedMs:86400000,
+  state:{left:'Sa',right:'Sin',placements:[{aPosition:'day',bPosition:'day'},{aPosition:'hour',bPosition:'day'}],
+   sources:{a:{level:'seun',visible:'rival',principal:'hurting-officer'},b:{level:'ilun',visible:'rival',principal:'indirect-resource'}}},
+ });
  const reversed=compareRelationshipTimingObservations(b,a,o).questionReadingBalance;
  assert.deepEqual(boundaries(reversed),boundaries(v).map(([utc,kind,a,b,...counts])=>[utc,kind,b,a,...counts]));
+ assert.equal(reversed.sharedRoleReading[0].elapsedMs,reading[0].elapsedMs);
+ assert.deepEqual(reversed.sharedRoleReading[0].state.sources,{a:reading[0].state.sources.b,b:reading[0].state.sources.a});
  assert.deepEqual(reversed.exactPairAlignment.totals,v.exactPairAlignment.totals);
  assert.deepEqual(reversed.intervals[1].pairAlignment.sharedPairs.map(r=>[r.aPosition,r.bPosition,r.left,r.right]),
   shared.map(r=>[r.bPosition,r.aPosition,r.right,r.left]));
  const withhourMissing=compareRelationshipTimingObservations({...a,birthTime:''},b,o).questionReadingBalance;
  assert.equal(withhourMissing.someNatalRoutesUnconfirmed,true);
  assert.equal(withhourMissing.retainedPairTransitions,undefined);
+ assert.equal(withhourMissing.sharedRoleReading,undefined);
  assert.equal(withhourMissing.exactPairAlignment.totals['both-same-pair'],24*3600000);
  assert.equal(withhourMissing.exactPairAlignment.totals['both-different-pairs'],0);
  assert.equal(withhourMissing.exactPairAlignment.totals.unresolved,24*3600000);
