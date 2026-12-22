@@ -62,6 +62,7 @@ test('saved names must use the same possible natal chart, not two separate visib
  const wood=entry(['k']),metal=entry(['s']);
  const [view]=keptNamingClockComparison([wood,metal]);
  assert.equal(view.totalCases,13);
+ assert.deepEqual([view.differentSummaryCases,view.sameSummaryHiddenCases],[12,1]);
  assert.deepEqual(view.rosters,[['Wood'],['Metal']]);
  assert.deepEqual(view.candidates.map(({evidence,cases})=>[evidence,cases]),[
   [['visible','hidden-included'],6],[['hidden-included','hidden-included'],1],
@@ -71,10 +72,13 @@ test('saved names must use the same possible natal chart, not two separate visib
  assert.equal(view.candidates.reduce((total,row)=>total+row.cases,0),13);
  const [reverse]=keptNamingClockComparison([metal,wood]);
  assert.deepEqual(reverse.candidates.map(x=>x.evidence),view.candidates.map(x=>[...x.evidence].reverse()));
+ assert.deepEqual([reverse.differentSummaryCases,reverse.sameSummaryHiddenCases],[12,1]);
  assert.deepEqual(keptNamingClockComparison([wood,entry(['s'],{...birth,birthDate:'1988-07-01'})]),[]);
  assert.deepEqual(keptNamingClockComparison([wood,entry(['s'],{...birth,birthTime:'10:10'})]),[]);
  assert.deepEqual(keptNamingClockComparison([wood,entry(['s',null],birth,{label:'silver',phase:'Metal'})]),[]);
  assert.equal(keptNamingClockComparison([wood,entry(['s',''])]).length,1);
+ const [onlyDifferent]=keptNamingClockComparison([wood,entry(['h'])]);
+ assert.equal(onlyDifferent.sameSummaryHiddenCases,undefined);
  const midnight={...birth,dayRule:'midnight'};
  assert.equal(keptNamingClockComparison([entry(['k'],midnight),entry(['s'],midnight)])[0].totalCases,12);
  assert.deepEqual(keptNamingClockComparison([wood,entry(['s'],midnight)]),[]);
@@ -112,7 +116,7 @@ test('saved names with equal summaries can rely on different hidden-only phases 
  const make=(onsets,context=natal)=>({view:namingComparisonToNatal(context,reviewNamingParts([{kind:'given',onsets}]))});
  const a=make(['s','h']), b=make(['m','s','h']);
  const [result]=keptNamingClockComparison([a,b]);
- assert.equal(result.sameSummaryHiddenCases,2);
+ assert.deepEqual([result.differentSummaryCases,result.sameSummaryHiddenCases],[0,2]);
  assert.equal(result.totalCases,13);
  assert.deepEqual(result.rosters,[['Metal','Water'],['Earth','Metal','Water']]);
  assert.ok(result.candidates.every(({evidence:[l,r]})=>l===r));

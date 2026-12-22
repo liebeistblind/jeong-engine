@@ -1941,7 +1941,7 @@ function showHeldPhaseContrast(){
    ko:{visible:'천간·지지에서 모두 확인','hidden-included':'일부는 지장간에서만 확인',missing:'확인되지 않은 오행이 있음'},
    ja:{visible:'すべて表に現れる','hidden-included':'すべて確認（一部は蔵干）',missing:'一部の五行は見つからない'},
   };
-  for(const {options,rosters,totalCases,candidates,sameSummaryHiddenCases} of chartComparisons){
+  for(const {options,rosters,totalCases,candidates,sameSummaryHiddenCases,differentSummaryCases} of chartComparisons){
    const group=el('section');group.dataset.namingKeptClockOptions=options.map(i=>i+1).join(',');
    group.append(localizedNamingNote('h5',l=>optionList(options,l)));
    group.append(localizedNamingNote('p',l=>rosters.map((phases,i)=>option(options[i],l)+': '+localPhaseList(phases,l)).join(l==='ja'?'／':'; ')));
@@ -1953,11 +1953,15 @@ function showHeldPhaseContrast(){
     apart.dataset.namingKeptClockSeparate='';group.append(apart);
    }
    if(sameSummaryHiddenCases){
-    const hidden=localizedNamingNote('p',l=>nameWords(l,
+    const hidden=localizedNamingNote('p',l=>differentSummaryCases?nameWords(l,
+     'The summaries differ on '+differentSummaryCases+' of '+totalCases+' possible charts. On '+sameSummaryHiddenCases+' other chart'+(sameSummaryHiddenCases===1?'':'s')+', the summaries agree but the names rely on different hidden-only phases.',
+     '명식 후보 '+totalCases+'가지 중 '+differentSummaryCases+'가지에서는 요약 결과가 다릅니다. 나머지 중 '+sameSummaryHiddenCases+'가지는 요약 결과가 같지만, 두 이름이 지장간에서만 확인하는 오행이 다릅니다.',
+     '命式候補'+totalCases+'件のうち'+differentSummaryCases+'件では要約結果が異なります。ほかの候補のうち'+sameSummaryHiddenCases+'件では要約結果は同じですが、それぞれの名前で蔵干にしか現れない五行が異なります。'):nameWords(l,
      'The summaries agree on every chart. On '+sameSummaryHiddenCases+' of '+totalCases+' possible charts, the two names rely on different hidden-only phases.',
      '모든 명식 후보에서 요약 결과는 같습니다. 다만 '+totalCases+'가지 중 '+sameSummaryHiddenCases+'가지에서는 두 이름이 지장간에서 확인하는 오행이 서로 다릅니다.',
      'どの命式候補でも要約結果は同じです。ただし'+totalCases+'件中'+sameSummaryHiddenCases+'件では、それぞれの名前で蔵干にしか現れない五行が異なります。'),'marker-lens');
-    hidden.dataset.namingKeptClockHiddenContrast=String(sameSummaryHiddenCases);group.append(hidden);
+    hidden.dataset.namingKeptClockHiddenContrast=String(sameSummaryHiddenCases);
+    hidden.dataset.differentSummaryCases=String(differentSummaryCases);group.append(hidden);
    }
    const rows=el('ul');
    for(const {evidence,cases,example,phasePatterns} of candidates){
