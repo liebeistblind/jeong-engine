@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.506.0
+
+- Naming compares changed syllable evidence from two pronunciations on the same resolved birth chart, without presenting a candidate count or implying a preferred pronunciation.
+
 ## 0.505.0
 
 - Timing explains identical retained branch-group routes once, naming both matching stem witnesses without merging their underlying evidence.

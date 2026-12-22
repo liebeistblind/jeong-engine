@@ -35,3 +35,27 @@ test('a different phase roster, unaligned or unsupported sounds, or no verified 
  const uncertain={...first,phaseClockCoverage:{...first.phaseClockCoverage,status:'withheld'}};
  assert.equal(namingPronunciationPositionContrast(uncertain,other.sounds),null);
 });
+
+test('a confirmed clock keeps the exact syllable contrast without reporting one candidate',()=>{
+ const natal=(time,extra={})=>namingNatalContext({...birth,birthTime:time,...extra});
+ const options=time=>[make(['k','s'],natal(time)),make(['s','k'],natal(time))];
+ const [a,b]=options('10:10');
+ const read=(a,b)=>namingPronunciationPositionContrast(a,b.sounds,b);
+ const v=read(a,b);
+ assert.deepEqual(v.changed,[{part:0,syllable:0,first:'Wood',alternate:'Metal'},
+  {part:0,syllable:1,first:'Metal',alternate:'Wood'}]);
+ assert.equal(v.scope,'resolved');assert.equal(v.caseCount,undefined);
+ assert.equal(v.cohorts,undefined);
+ assert.deepEqual(v.chart.evidence,[['not-found','hidden-only'],['hidden-only','not-found']]);
+ assert.equal(v.chart.example.hour,'Gi Sa');
+ assert.deepEqual(v.chart.locations.Wood,[]);
+ assert.ok(v.chart.locations.Metal.every(x=>x.axis==='hidden'));
+ assert.deepEqual(read(b,a).chart.evidence,[['hidden-only','not-found'],['not-found','hidden-only']]);
+ assert.equal(read(...options('08:10')),null,'both phases hidden is not an exact placement contrast');
+ assert.equal(read(a,options('10:11')[1]),null,'even the same whole chart cannot substitute a different recorded clock');
+ assert.equal(read(a,make(['s','k'],natal('10:10',{dayRule:'late-rat'}))),null);
+ const damaged=structuredClone(a);damaged.resolvedMeaningChart.hidden.Metal.pop();
+ assert.equal(read(damaged,b),null);
+ const bothDamaged=[damaged,structuredClone(b)];bothDamaged[1].resolvedMeaningChart.hidden.Metal.pop();
+ assert.equal(read(...bothDamaged),null,'duplicated incomplete rosters are not proof');
+});

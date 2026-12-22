@@ -1037,8 +1037,8 @@ function showNamingPronunciationClockContrast(view,alternateRows){
  const create=()=>buildNamingPronunciationClockContrast(view,alternateRows);
  const initial=create();return initial?refreshNamingPanelContents(initial,create):null;
 }
-function buildNamingSoundPositionContrast(view,alternate,parts){
- const result=namingPronunciationPositionContrast(view,alternate);
+function buildNamingSoundPositionContrast(view,alternate,parts,alternateView){
+ const result=namingPronunciationPositionContrast(view,alternate,alternateView);
  if(!result)return null;
  const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
  const labels={
@@ -1049,14 +1049,21 @@ function buildNamingSoundPositionContrast(view,alternate,parts){
   ja:{title:'五行は同じで音節の順番が異なるとき',intro:'二つの発音に含まれる五行の種類は同じです。命式の根拠がどの音節に当たるかを比べます。',cases:n=>n+'通りの命式',
    first:'最初の発音',second:'もう一つの発音'},
  }[locale];
- const panel=details(labels.title);panel.dataset.namingSoundPositionContrast='';panel.dataset.caseCount=String(result.caseCount);panel.lang=locale;
+ const panel=details(labels.title);panel.dataset.namingSoundPositionContrast='';panel.lang=locale;
+ const resolved=result.scope==='resolved';
+ if(resolved)panel.dataset.namingPositionScope='resolved';
+ else panel.dataset.caseCount=String(result.caseCount);
  panel.append(el('p',labels.intro,'marker-lens'));
  const presence={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
  const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
  const list=el('ul');
- for(const cohort of result.cohorts){
-  const row=el('li');row.dataset.namingPositionCases=String(cohort.cases);
-  row.append(el('strong',labels.cases(cohort.cases)));
+ for(const cohort of resolved?[result.chart]:result.cohorts){
+  const row=el('li');
+  if(resolved)row.append(el('strong',nameWords(locale,'Chart used for both pronunciations','두 발음을 비교한 명식','二つの発音を比較した命式')));
+  else{
+   row.dataset.namingPositionCases=String(cohort.cases);
+   row.append(el('strong',labels.cases(cohort.cases)));
+  }
   const patterns=el('ul');
   for(const [i,slot] of result.changed.entries()){
    const line=el('li');line.dataset.changedSoundSlot=[slot.part+1,slot.syllable+1].join(':');
@@ -1070,7 +1077,8 @@ function buildNamingSoundPositionContrast(view,alternate,parts){
    }
    patterns.append(line);
   }
-  row.append(patterns,namingWholeChartWitness(copy,fill,cohort.example,cohort.locations,locale));
+  row.append(patterns,namingWholeChartWitness(copy,fill,cohort.example,cohort.locations,locale,
+   resolved?nameWords(locale,'See the checked locations','확인한 위치 보기','確認した位置を見る'):copy.witness));
   list.append(row);
  }
  panel.append(list);return panel;
@@ -1431,7 +1439,8 @@ function showPartSoundMeaning(view,parts,alternateRows){
  const guide=el('a','See the Sunny example');guide.href='naming.html#meaning-and-sound-within-part';guide.className='theory-link';
  panel.append(guide);return panel;
 }
-function renderNamingChartComparison(view,parts,alternateRows=null){
+function renderNamingChartComparison(view,parts,alternateView=null){
+ const alternateRows=alternateView?.sounds??null;
  const box=el('section');box.className='naming-chart-comparison';box.dataset.namingNatalComparison=view.chartStatus;
  box.append(el('h3','Name with your birth chart'));
  const anchors=el('dl');
@@ -1446,7 +1455,7 @@ function renderNamingChartComparison(view,parts,alternateRows=null){
  if(jointCoverage)box.append(jointCoverage);
  const pronunciationContrast=showNamingPronunciationClockContrast(view,alternateRows);
  if(pronunciationContrast)box.append(pronunciationContrast);
- const buildPositions=()=>buildNamingSoundPositionContrast(view,alternateRows,parts);
+ const buildPositions=()=>buildNamingSoundPositionContrast(view,alternateRows,parts,alternateView);
  const positionContrast=buildPositions();
  if(positionContrast)box.append(refreshNamingPanelContents(positionContrast,buildPositions));
  const soundMeaning=showPartSoundMeaning(view,parts,alternateRows);
@@ -2121,8 +2130,9 @@ form.addEventListener('submit',event=>{
   let chartView=null,otherRows=null;
   if(!practiceMode&&natal){
    chartView=namingComparisonToNatal(natal,review);
-   otherRows=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}).sounds:null;
-   card.append(renderNamingChartComparison(chartView,parts,otherRows));
+   const alternateView=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}):null;
+   otherRows=alternateView?.sounds??null;
+   card.append(renderNamingChartComparison(chartView,parts,alternateView));
   }
   if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
   if(parts.some(part=>part.meaning))listRows(card,'Chosen meanings',review.meanings.entries,review.meanings.adjacent,parts);

@@ -5935,9 +5935,50 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.deepEqual(await pattern(),[['Wood+Fire/Wood','1']]);
    assert.equal(await groups.locator(':scope > summary').innerText(),titles[next]);
    await assertLanguage(p,next,'naming.html');
+   {
+   await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1990-01-04');
+   await birth.locator('[name=time]').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [name,value] of [['given-name','Sora'],['given-sounds','k s'],['given-other','s k']])
+    await form.locator('[name='+name+']').fill(value);
+   await form.locator('button[type=submit]').click();
+   const panel=p.locator('#naming-result [data-naming-sound-position-contrast]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await open(panel);
+   assert.equal(await panel.getAttribute('data-naming-position-scope'),'resolved');
+   assert.equal(await panel.getAttribute('data-case-count'),null);
+   assert.equal(await panel.locator('[data-naming-position-cases]').count(),0);
+   const words={en:/Chart used for both pronunciations/u,ko:/두 발음을 비교한 명식/u,ja:/二つの発音を比較した命式/u};
+   assert.match(await panel.innerText(),words[lang]);
+   const states=slot=>panel.locator('[data-changed-sound-slot="'+slot+'"] [data-sound-position-option]').evaluateAll(es=>
+    es.map(e=>[e.dataset.soundPositionOption,e.dataset.phase,e.dataset.presence]));
+   assert.deepEqual(await states('1:1'),[['first','Wood','not-found'],['alternate','Metal','hidden-only']]);
+   assert.deepEqual(await states('1:2'),[['first','Metal','hidden-only'],['alternate','Wood','not-found']]);
+   const witness=panel.locator('[data-naming-joint-witness]');await open(witness);
+   assert.equal(await witness.locator('[data-naming-joint-witness-phase=Wood] [data-naming-joint-witness-slot]').count(),0);
+   assert.equal(await witness.locator('[data-naming-joint-witness-phase=Metal] [data-naming-joint-witness-slot=hidden]').count(),3);
+   assert.match(await witness.locator('[data-witness-position=hour]').innerText(),{en:/Gi Sa/u,ko:/기사/u,ja:/己巳/u}[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await panel.innerText(),words[next]);
+   assert.equal(await witness.evaluate(e=>e.open),true);
+   assert.match(await witness.locator('[data-witness-position=hour]').innerText(),{en:/Gi Sa/u,ko:/기사/u,ja:/己巳/u}[next]);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await form.locator('[name=given-sounds]').fill('s k');await form.locator('[name=given-other]').fill('k s');
+   await form.locator('button[type=submit]').click();await open(panel);
+   assert.deepEqual(await states('1:1'),[['first','Metal','hidden-only'],['alternate','Wood','not-found']]);
+   }
   }finally{await c.close();}
  }
  console.log('Naming preserves the singleton contrast, reversal and language switching in all six contexts.');
+ console.log('Naming explains the changed syllable evidence on one resolved chart in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

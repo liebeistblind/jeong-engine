@@ -773,10 +773,26 @@ export function keptNamingClockComparison(entries){
 /** Compare changed syllable positions on the same feasible chart when both
  * spoken alternatives use the same complete set of symbolic phases. Moving a
  * phase to another syllable is not introducing or removing that phase. */
-export function namingPronunciationPositionContrast(view,alternate){
+export function namingPronunciationPositionContrast(view,alternate,alternateView=null){
  const coverage=view.phaseClockCoverage,primary=view.sounds;
- if(coverage?.status!=='checked'||!coverage.placements?.length||!Array.isArray(alternate)||
-  !primary.length||primary.length!==alternate.length)return null;
+ if(!Array.isArray(alternate)||!primary.length||primary.length!==alternate.length)return null;
+ let placements=coverage?.status==='checked'?coverage.placements:null,resolved=false;
+ if(!placements?.length){
+  if(alternateView?.sounds!==alternate)return null;
+  const a=checkedResolvedMeaningChart(view),b=checkedResolvedMeaningChart(alternateView);
+  if(!a||!b||a.basis!==b.basis||JSON.stringify([...a.charts])!==JSON.stringify([...b.charts]))return null;
+  const [row]=a.charts.values();
+  // Confirm the hidden roster rather than treating missing positions as absent.
+  const hidden=phase=>Object.entries(row.example).flatMap(([position,signs])=>{
+   const branch=signs.split(' ')[1];
+   return hiddenStemsFor(branch).filter(x=>x.element===phase).map(({stem,role})=>({position,axis:'hidden',sign:stem,branch,role}));
+  });
+  const signatures=items=>JSON.stringify(items.map(({position,axis,sign,branch,role})=>
+   JSON.stringify([position,axis,sign,branch,role])).sort());
+  if(phases.some(phase=>row.states[phase]!=='visible'&&
+   signatures(row.locations[phase])!==signatures(hidden(phase))))return null;
+  placements=[row];resolved=true;
+ }
  const slots=new Set();
  const aligned=primary.every((row,i)=>{
   const key=row.part+'/'+row.syllable;
@@ -795,7 +811,7 @@ export function namingPronunciationPositionContrast(view,alternate){
  if(!changed.length)return null;
  const keys=new Set(),grouped=new Map();
  let differing=false;
- for(const placement of coverage.placements){
+ for(const placement of placements){
   const whole=['year','month','day','hour'].map(pos=>placement.example?.[pos]);
   if(whole.some(x=>!x))return null;
   const chartKey=whole.join('/');
@@ -810,5 +826,11 @@ export function namingPronunciationPositionContrast(view,alternate){
   row.cases++;
   grouped.set(key,row);
  }
- return differing?{shared,changed,caseCount:keys.size,cohorts:[...grouped.values()]}:null;
+ if(!differing)return null;
+ if(resolved){
+  const [row]=grouped.values();
+  const {cases,...chart}=row;
+  return {scope:'resolved',shared,changed,chart};
+ }
+ return {shared,changed,caseCount:keys.size,cohorts:[...grouped.values()]};
 }
