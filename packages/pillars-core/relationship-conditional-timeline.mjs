@@ -7,24 +7,41 @@ const dailyMask=origins=>origins.reduce((mask,levels,i)=>mask|((levels.length===
 
 // At least one shared route is enough. Test the alternatives inside the same
 // whole-chart pairing; evidence in two disjoint cases does not offer a choice.
-function dailyAlternativesForPairs(byPair,sharedCases){
- const byCase=new Map();
+function dailyRequirementsForCases(byPair){
+ const byCase=new Map(),unresolved=new Set();
  for(const [,item] of byPair)for(const index of item.caseIndexes){
   const origins=item.origins.get(index);
-  if(!origins)return null;
-  const options=byCase.get(index)??new Set();
-  options.add(dailyMask(origins));byCase.set(index,options);
+  if(!origins){unresolved.add(index);continue;}
+  const mask=dailyMask(origins);
+  byCase.set(index,(byCase.get(index)??0)|(1<<mask));
  }
- if(byCase.size!==sharedCases)return null;
+ return new Map([...byCase].flatMap(([index,masks])=>unresolved.has(index)?[]:[[index,
+  masks&1?'withoutDay':(masks&6)===6?'either':masks&2?'aOnly':masks&4?'bOnly':'both']]));
+}
+
+function dailyAlternativesForPairs(cases,sharedCases){
+ if(cases.size!==sharedCases)return null;
  const counts={either:0,aOnly:0,bOnly:0,withoutDay:0,both:0};
- for(const masks of byCase.values()){
-  const outcome=masks.has(0)?'withoutDay':masks.has(1)&&masks.has(2)?'either':
-   masks.has(1)?'aOnly':masks.has(2)?'bOnly':'both';
-  counts[outcome]++;
- }
+ for(const outcome of cases.values())counts[outcome]++;
  return {sharedCases,counts};
 }
 
+/** Compare the same still-sharing whole chart pairing. An unresolved
+ * source cannot establish a requirement or a change in either interval. */
+function dailyRequirementChanges(previous,current,shared){
+ const groups=new Map();
+ let checked=0;
+ for(const [index,after] of current){
+  const before=previous.get(index);
+  if(!before)continue;
+  checked++;
+  if(before===after)continue;
+  const key=before+'>'+after;
+  const row=groups.get(key)??{before,after,cases:0};
+  row.cases++;groups.set(key,row);
+ }
+ return groups.size?{checked,shared,changes:[...groups.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,v])=>v)}:null;
+}
 
 /** Partition the checked clock once; compare exact coordinates, axis and signs,
  * not just the category, or the overall durations from a chart pair. Counts
@@ -82,7 +99,7 @@ export function conditionalRelationshipTimeline(frame){
   finish(expectedCases){
    if(cases!==expectedCases||!cases)return null;
    const intervals=[];
-   let lastCohorts=null,previousShared=null,previousPairs=null;
+   let lastCohorts=null,previousShared=null,previousPairs=null,previousRequirements=null;
    for(const {states:counts,pairs,...span} of rows){
     const byState=states.filter(s=>counts.has(s)).map(state=>[state,counts.get(state)]);
     const statesSeen=byState.map(([state,list])=>({state,cases:list.length}));
@@ -106,7 +123,8 @@ export function conditionalRelationshipTimeline(frame){
     const sharedAgreement=every.length?'same-exact-pair-in-all':
      sharedInAny===cases?'shared-in-all-pair-varies':sharedInAny?'shared-in-some':'not-shared-in-checked-scope';
     const row={...span,states:statesSeen,sharedPairs:seen,sharedAgreement};
-    const alternatives=byPair.length>1?dailyAlternativesForPairs(byPair,sharedInAny):null;
+    const requirements=dailyRequirementsForCases(byPair);
+    const alternatives=byPair.length>1?dailyAlternativesForPairs(requirements,sharedInAny):null;
     if(alternatives?.counts.either)row.sharedDailyAlternatives=alternatives;
     // Pair labels are not independent: the same feasible chart pairing may
     // support several exact pairs. Count that chart pairing only once here.
@@ -136,6 +154,8 @@ export function conditionalRelationshipTimeline(frame){
       const retained=here.filter(index=>previousShared.has(index)).length;
       const gained=here.length-retained,ended=previousShared.size-retained;
       if(gained||ended)row.sharedTransition={retained,gained,ended,neither:cases-retained-gained-ended};
+      const daily=dailyRequirementChanges(previousRequirements,requirements,retained);
+      if(daily)row.sharedDailyRequirementChanges=daily;
       // A chart pairing can keep some common evidence when this exact pair
       // ends. Match the candidate indexes, not identical before/after counts.
       const exactChanges=[];
@@ -171,6 +191,7 @@ export function conditionalRelationshipTimeline(frame){
     }
     previousShared=new Set(counts.get(shared)??[]);
     previousPairs=pairs;
+    previousRequirements=requirements;
     lastCohorts=cohorts;
    }
    return {cases,intervals};

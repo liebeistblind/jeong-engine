@@ -10343,7 +10343,7 @@ function showConditionalPairTimeline(timeline,zone){
  const details=node('details',null,'tg-trace');details.dataset.conditionalPairTimeline='';
  details.append(t('summary',c=>c.title));
  const rows=node('ol');
- for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity,sharedDailyAlternatives,sharedDailyAnchor,exactPairChanges} of timeline.intervals){
+ for(const {startUtc,endExclusiveUtc,elapsedMs,sharedAgreement,states,sharedPairs,sharedTransition,sharedSourceChanges,sharedPairMultiplicity,sharedDailyAlternatives,sharedDailyAnchor,sharedDailyRequirementChanges,exactPairChanges} of timeline.intervals){
   const row=node('li');row.dataset.conditionalPairInterval=sharedAgreement;row.dataset.elapsedMs=String(elapsedMs);
   const times=node('p');times.append(timingSolarBoundaryTime(startUtc,zone),t('span',c=>c.to),timingSolarBoundaryTime(endExclusiveUtc,zone),t('span',c=>c.end));
   row.append(times,t('p',c=>c.agreements[sharedAgreement]));
@@ -10408,6 +10408,26 @@ function showConditionalPairTimeline(timeline,zone){
     changes.append(line);
    }
    row.append(changes);
+  }
+  if(sharedDailyRequirementChanges){
+   const {checked,shared,changes}=sharedDailyRequirementChanges;
+   const copy={
+    en:{title:'Did the same chart pairing still need Ilun?',scope:(n,total)=>'Checked the sources on both sides of this boundary in '+n+' of '+total+' chart pairings with sharing on both sides.',
+     withoutDay:'Neither person’s Ilun is needed',either:'Either person’s Ilun is enough',aOnly:'A’s Ilun is needed; B’s is not',bOnly:'B’s Ilun is needed; A’s is not',both:'Both people’s Ilun are needed'},
+    ko:{title:'같은 명식 조합에 일운이 계속 필요했나요?',scope:(n,total)=>'앞뒤 구간 모두 공통 근거가 있는 명식 조합 '+total+'가지 중 '+n+'가지에서, 두 구간의 근거를 모두 확인했습니다.',
+     withoutDay:'두 사람 모두 일운 없이 성립',either:'어느 쪽 일운만 있어도 성립',aOnly:'A의 일운만 필요',bOnly:'B의 일운만 필요',both:'두 사람의 일운이 모두 필요'},
+    ja:{title:'同じ命式の組み合わせに、引き続き日運が必要でしたか？',scope:(n,total)=>'前後の両方に共通の根拠がある'+total+'組のうち、'+n+'組で前後の根拠を確認しました。',
+     withoutDay:'どちらの日運も不要',either:'どちらか一方の日運で成立',aOnly:'A の日運だけが必要',bOnly:'B の日運だけが必要',both:'二人の日運が必要'},
+   };
+   const section=node('div');section.dataset.conditionalDailyRequirementChanges='';
+   section.dataset.checkedCases=String(checked);section.dataset.continuingCases=String(shared);
+   section.append(t('strong',(_,l)=>copy[l].title),t('p',(_,l)=>copy[l].scope(checked,shared)));
+   const lines=node('ul');
+   for(const {before,after,cases} of changes){
+    const line=t('li',(c,l)=>copy[l][before]+' → '+copy[l][after]+' · '+c.case(cases,checked));
+    line.dataset.conditionalDailyRequirement=before+'-'+after;line.dataset.caseCount=String(cases);lines.append(line);
+   }
+   section.append(lines);row.append(section);
   }
   if(sharedDailyAnchor){
    const {person,sharedCases,withMultiplePairs}=sharedDailyAnchor, side=person.toUpperCase();

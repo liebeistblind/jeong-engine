@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.522.0
+
+- Relationship can show when the same still-sharing birth-chart pairing stops needing a daily source at a checked timing boundary.
+
 ## 0.521.0
 
 - In Timing, show when the same exact pair of Ten Gods remains together across Ipchun but switches its shared source between annual and monthly periods.

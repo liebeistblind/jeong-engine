@@ -5418,6 +5418,57 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Relationship keeps either person’s Ilun alternatives within the same chart pair in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1997-08-06');await p.locator('#birth-time').fill('');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1992-08-20');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('communication');
+   for(const formId of ['#chart-form','#relationship-form']){
+    await p.locator(formId+' select[name=zone]').selectOption('Asia/Seoul');
+    await p.locator(formId+' select[name=dayRule]').evaluate(e=>{
+     e.value='late-rat';e.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+   }
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   await first.locator('[name=observationDayRule]').selectOption('late-rat');
+   await first.locator('[name=date]').fill('2025-08-06');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2025-08-08');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const conditional=later.locator('[data-conditional-relationship-timing]');
+   await conditional.locator(':scope > button').click();
+   const timeline=conditional.locator('[data-conditional-pair-timeline]');
+   await timeline.locator(':scope > summary').click();
+   const section=timeline.locator('[data-conditional-daily-requirement-changes]');
+   const item=section.locator('[data-conditional-daily-requirement="aOnly-withoutDay"]');
+   await item.waitFor({state:'visible'});
+   const interval=section.locator('xpath=..');
+   assert.equal(await section.count(),1);
+   assert.deepEqual(await section.evaluate(e=>[e.dataset.checkedCases,e.dataset.continuingCases]),['1','1']);
+   assert.equal(await item.getAttribute('data-case-count'),'1');
+   assert.equal(await interval.locator(':scope > p time').first().getAttribute('datetime'),'2025-08-07T05:51:16.773Z');
+   const patterns={en:/A’s Ilun is needed.*Neither person’s Ilun is needed/u,ko:/A의 일운만 필요.*두 사람 모두 일운 없이 성립/u,ja:/A の日運だけが必要.*どちらの日運も不要/u};
+   assert.match(await item.innerText(),patterns[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await item.innerText(),patterns[next]);
+   assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship traces a confirmed drop in Ilun dependence for the same still-sharing chart pairing in all six contexts.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

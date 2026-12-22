@@ -210,3 +210,32 @@ test('a shared Ilun anchor requires verified evidence across all routes, includi
  assert.ok(overlap.add(shared([pair,second],[a,unknown])));
  assert.deepEqual(overlap.finish(1).intervals[0].sharedDailyAnchor,{person:'b',sharedCases:1,withMultiplePairs:1});
 });
+
+test('a verified chart pairing can stop needing A’s Ilun at a solar boundary without losing the shared evidence',()=>{
+ const first={...a,birthDate:'1997-08-06'},second={...b,birthDate:'1992-08-20',birthTime:'10:10'};
+ const scope={first:later('2025-08-06'),second:later('2025-08-08'),lens:'communication'};
+ const forward=compareConditionalRelationshipTiming(first,second,scope).timeline;
+ const reverse=compareConditionalRelationshipTiming(second,first,scope).timeline;
+ assert.equal(forward.cases,13);
+ const changes=t=>t.intervals.filter(x=>x.sharedDailyRequirementChanges);
+ assert.deepEqual(changes(forward).map(row=>[row.startUtc,row.endExclusiveUtc,row.sharedDailyRequirementChanges]),[
+  ['2025-08-07T05:51:16.773Z','2025-08-07T14:00:00.000Z',{
+   checked:1,shared:1,changes:[{before:'aOnly',after:'withoutDay',cases:1}],
+  }],
+ ]);
+ assert.deepEqual(changes(reverse)[0].sharedDailyRequirementChanges,
+  {checked:1,shared:1,changes:[{before:'bOnly',after:'withoutDay',cases:1}]});
+ assert.equal(changes(forward)[0].sharedTransition,undefined);
+});
+
+test('missing source evidence or different chart pairings cannot establish a change in Ilun requirement',()=>{
+ const sources=(i,a,b)=>({...evidence([pair],i),sharedSources:[{...pair,checked:{a:{calendar:[a]},b:{calendar:[b]}}}]});
+ const neither=i=>({...span(i),state:'neither',sharedPairs:[]});
+ const tracker=conditionalRelationshipTimeline({spans:[span(),span(1)]});
+ assert.ok(tracker.add([sources(0,'ilun','seun'),evidence([pair],1)]));
+ assert.ok(tracker.add([sources(0,'ilun','seun'),neither(1)]));
+ assert.ok(tracker.add([neither(0),sources(1,'wolun','seun')]));
+ const after=tracker.finish(3).intervals[1];
+ assert.deepEqual(after.sharedTransition,{retained:1,gained:1,ended:1,neither:0});
+ assert.equal(after.sharedDailyRequirementChanges,undefined);
+});
