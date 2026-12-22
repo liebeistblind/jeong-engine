@@ -109,3 +109,37 @@ test('same elapsed start position need not use the same basis in each booking',(
  assert.equal(compareOccupiedDateDualContacts({...complete,second:{...complete.second,status:'partial'}}).crossedContacts,undefined);
  assert.equal(compareOccupiedDateDualContacts({first:complete.first,second:complete.first}).crossedContacts,undefined);
 });
+
+test('identical exact stems and rules can trade their Wolun and Ilun sources at the same booking offsets',()=>{
+ const a='2026-01-26',b='2026-02-04',opts={...options,start:a,end:b,position:'day'};
+ const review=reviewCandidateDates(birth,opts),paired=(x,y)=>compareReviewedDateEvidence(review,x,y);
+ const v=paired(a,b).occupiedDualContacts;
+ const actual=v.swappedPeriods.stem;
+ assert.deepEqual(actual,{elapsedMs:hour,intervals:[{startOffsetMs:0,endOffsetMs:hour,elapsedMs:hour,rules:[
+  {lane:'coordination',natal:'Gap',observed:'Gi',id:'stem-combination',label:'Stem combination',first:'wolun',second:'ilun'},
+  {lane:'adjustment',natal:'Gap',observed:'Gyeong',id:'stem-clash',label:'Stem clash',first:'ilun',second:'wolun'},
+ ]}]});
+ assert.deepEqual(paired(b,a).occupiedDualContacts.swappedPeriods.stem,{...actual,intervals:actual.intervals.map(row=>
+  ({...row,rules:row.rules.map(w=>({...w,first:w.second,second:w.first}))}))});
+ const w=paired(a,b).concurrentWindowPeriods;
+ assert.equal(compareOccupiedDateDualContacts({first:w.first,second:w.first}).swappedPeriods,undefined);
+ assert.equal(compareOccupiedDateDualContacts({...w,second:{...w.second,status:'partial'}}).swappedPeriods,undefined);
+ const unchecked=structuredClone(w);
+ unchecked.second.slices[0].natalEvidence.ilun.stem=null;
+ assert.equal(compareOccupiedDateDualContacts(unchecked).swappedPeriods,undefined);
+ const changed=structuredClone(w);
+ changed.second.slices[0].natalEvidence.ilun.stem.observed='Mu';
+ assert.equal(compareOccupiedDateDualContacts(changed).swappedPeriods,undefined,'the same rule with a different sign is not continuity');
+ assert.ok(v.first.axes.stem.totals['different-contacts']>=actual.elapsedMs);
+ const broad=compareReviewedDateEvidence(reviewCandidateDates(birth,{...opts,time:'08:00',windowEnd:'12:00',endDayOffset:0}),a,b);
+ assert.equal(broad.occupiedDualContacts.swappedPeriods.stem.elapsedMs,4*hour);
+});
+
+test('an additional period for one exact contact is not a swap',()=>{
+ const a='2024-10-23',b='2024-10-25';
+ const natal={...birth,birthDate:'1994-03-09'};
+ const review=reviewCandidateDates(natal,{...options,start:a,end:b,position:'month'});
+ const v=compareReviewedDateEvidence(review,a,b).occupiedDualContacts;
+ assert.ok(v.first.axes.branch.totals['different-contacts']&&v.second.axes.branch.totals['different-contacts']);
+ assert.equal(v.swappedPeriods?.branch,undefined);
+});

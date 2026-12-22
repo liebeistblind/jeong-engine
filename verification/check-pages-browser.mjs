@@ -2911,10 +2911,72 @@ try{
    assert.deepEqual(await breakdown(),known);
    assert.equal(await birth.locator('#birth-time').inputValue(),'');
    assert.deepEqual(await crossRows(),expectedCross);
+
+   {
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1998-03-18');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const ensureOpen=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   await ensureOpen(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const bs=p.locator('#chart-settings');
+   await bs.locator('[name=dayRule]').selectOption('midnight');
+   await bs.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2026-01-26',b='2026-02-04';
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('23:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),time=settings.locator('#date-time-options');
+   await ensureOpen(time);
+   const anchor=settings.locator('#date-position-options');await ensureOpen(anchor);
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('01:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   await compare(a,b);await ensureOpen(out);
+   const detail=out.locator('[data-date-swapped-dual-periods=stem]');
+   const note={en:/the two sign pairs and their rules stay the same, but they trade source periods/u,
+    ko:/두 글자 쌍과 관계는 그대로지만 그 관계가 나타나는 운이 서로 바뀝니다/u,
+    ja:/二つの組み合わせと規則は同じですが、根拠となる運が入れ替わります/u};
+   const results=()=>detail.locator('[data-date-swapped-dual-rule]').evaluateAll(rows=>rows.map(e=>
+    [e.dataset.dateSwappedDualRule,e.dataset.firstPeriod,e.dataset.secondPeriod]));
+   const exact=[['stem-combination','wolun','ilun'],['stem-clash','ilun','wolun']];
+   const check=async(l,expected)=>{
+    assert.equal(await detail.getAttribute('data-elapsed-ms'),'3600000');
+    assert.equal(await detail.locator('[data-date-swapped-dual-offset]').getAttribute('data-date-swapped-dual-offset'),'0:3600000');
+    assert.deepEqual(await results(),expected);
+    assert.match(await detail.innerText(),note[l]);
+    assert.equal(await detail.locator('a[href*="#"]').count(),2);
+    assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang,exact);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await ensureOpen(out);await check(next,exact);
+   await compare(b,a);await ensureOpen(out);
+   await check(next,exact.map(([rule,first,second])=>[rule,second,first]));
+   }
   }finally{await c.close();}
  }
  console.log("Date Selection compares equal duration with different sign-pair evidence in six locale and width contexts.");
  console.log("Date Selection compares crossed sign-pair evidence at the same elapsed offsets in all six contexts.");
+ console.log('Date Selection shows the exact rule pair exchanging periods without adding time in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

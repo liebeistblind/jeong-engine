@@ -67,6 +67,37 @@ function crossedContactOffsets(first,second){
  return intervals.length?{elapsedMs:intervals.reduce((sum,row)=>sum+row.elapsedMs,0),intervals}:null;
 }
 
+// One exact coordination contact and one exact adjustment contact can
+// exchange their source periods without changing either sign pair or rule.
+function swappedDualPeriods(first,second){
+ const offsets=({intervals})=>{
+  const base=Date.parse(intervals[0].startUtc);
+  return intervals.flatMap(row=>{
+   if(row.state!=='different-contacts'||row.unchecked.length)return [];
+   const witnesses=['coordination','adjustment'].map(lane=>row.contacts.flatMap(contact=>contact[lane].map(rule=>
+    ({lane,natal:contact.natal,observed:contact.observed,id:rule.id,label:rule.label,level:rule.level}))));
+   if(witnesses.some(rows=>rows.length!==1)||witnesses[0][0].level===witnesses[1][0].level)return [];
+   return [{start:Date.parse(row.startUtc)-base,end:Date.parse(row.endExclusiveUtc)-base,witnesses:witnesses.flat()}];
+  });
+ };
+ const a=offsets(first),b=offsets(second),intervals=[];
+ const key=({lane,natal,observed,id})=>JSON.stringify([lane,natal,observed,id]);
+ for(let i=0,j=0;i<a.length&&j<b.length;){
+  const left=a[i],right=b[j],startOffsetMs=Math.max(left.start,right.start),endOffsetMs=Math.min(left.end,right.end);
+  if(startOffsetMs<endOffsetMs&&left.witnesses.every((w,k)=>key(w)===key(right.witnesses[k]))&&
+     left.witnesses.every((w,k)=>w.level===right.witnesses[1-k].level)){
+   const rules=left.witnesses.map(({level,...w},k)=>({...w,first:level,second:right.witnesses[k].level}));
+   const last=intervals.at(-1),elapsedMs=endOffsetMs-startOffsetMs;
+   if(last?.endOffsetMs===startOffsetMs&&JSON.stringify(last.rules)===JSON.stringify(rules)){
+    last.endOffsetMs=endOffsetMs;last.elapsedMs+=elapsedMs;
+   }else intervals.push({startOffsetMs,endOffsetMs,elapsedMs,rules});
+  }
+  if(left.end<=right.end)i++;
+  if(right.end<=left.end)j++;
+ }
+ return intervals.length?{elapsedMs:intervals.reduce((sum,row)=>sum+row.elapsedMs,0),intervals}:null;
+}
+
 /** A balanced date window and its time constraints are separate. Partition
  * actual elapsed time once for each stem/branch axis, never combining them. */
 export function compareOccupiedDateDualContacts(windows){
@@ -83,7 +114,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
- const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={};
+ const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -103,6 +134,8 @@ export function compareOccupiedDateDualContacts(windows){
   const runs=evidence.map(({intervals})=>intervals.filter(row=>['same-contact','different-contacts'].includes(row.state)));
   const bounds=evidence.map(({intervals},i)=>({startUtc:intervals[0].startUtc,
    endExclusiveUtc:intervals.at(-1).endExclusiveUtc,elapsedMs:pair[i].elapsedMs}));
+  const exchanged=swappedDualPeriods(...evidence);
+  if(exchanged&&exchanged.elapsedMs<=Math.min(first.separateMs,second.separateMs))swappedPeriods[axis]=exchanged;
   if(firstWindowMs===secondWindowMs){
    const crossed=crossedContactOffsets(...evidence);
    if(crossed&&crossed.elapsedMs<=Math.min(elapsedMs,secondMs))crossedContacts[axis]=crossed;
@@ -128,7 +161,8 @@ export function compareOccupiedDateDualContacts(windows){
   ...(Object.keys(windowShares).length?{coexistenceWindowShare:windowShares}:{}),
   ...(Object.keys(coexistenceOffsets).length?{coexistenceOffsets}:{}),
   ...(Object.keys(coexistenceUnequalOffsets).length?{coexistenceUnequalOffsets}:{}),
-  ...(Object.keys(crossedContacts).length?{crossedContacts}:{})};
+  ...(Object.keys(crossedContacts).length?{crossedContacts}:{}),
+  ...(Object.keys(swappedPeriods).length?{swappedPeriods}:{})};
 }
 
 /** Branch hypotheses look at the same branch in both verified windows. The

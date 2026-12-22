@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.497.0
+
+- Date Selection distinguishes an exchange of period sources when two exact sign pairs and their rules stay the same.
+
 ## 0.496.0
 
 - Timing identifies when the same two roles persist but move into or out of a shared period.

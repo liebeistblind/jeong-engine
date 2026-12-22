@@ -13533,6 +13533,34 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    }
    summary.append(list);panel.append(summary);
   }
+  const exchanged=view.swappedPeriods?.[axis];
+  if(exchanged){
+   const box=node('div');box.dataset.dateSwappedDualPeriods=axis;box.dataset.elapsedMs=String(exchanged.elapsedMs);
+   box.append(t('p',(_,l)=>{
+    const d=dateElapsedDuration(exchanged.elapsedMs,l);
+    return {en:'For '+d+' at the same offsets after each booking starts, the two sign pairs and their rules stay the same, but they trade source periods.',
+     ko:'두 일정의 시작을 맞춰 보면, 같은 '+d+' 동안 두 글자 쌍과 관계는 그대로지만 그 관계가 나타나는 운이 서로 바뀝니다.',
+     ja:'どちらも開始から同じ位置にある'+d+'は、二つの組み合わせと規則は同じですが、根拠となる運が入れ替わります。'}[l];
+   },'marker-lens'));
+   const intervals=node('ul');
+   for(const part of exchanged.intervals){
+    const row=node('li');row.dataset.dateSwappedDualOffset=part.startOffsetMs+':'+part.endOffsetMs;
+    row.append(t('span',(_,l)=>{
+     const [a,b]=[part.startOffsetMs,part.endOffsetMs].map(x=>dateElapsedDuration(x,l));
+     return {en:'From '+a+' to just before '+b+' after the start',ko:'시작 후 '+a+'부터 '+b+' 직전까지',ja:'開始から'+a+'後～'+b+'後の直前'}[l];
+    }));
+    const positions=node('ul');
+    for(const {natal,observed,id,label,first,second} of part.rules){
+     const line=node('li');
+     line.append(t('span',(_,l)=>contextDecadeSign(natal,axis,l)+' × '+contextDecadeSign(observed,axis,l)+' · '),
+      pairedDateRuleLink({id,label}),t('span',(_,l)=>' · '+pair.first.date+' '+nativeTimingLevel[l][first]+' → '+
+      pair.second.date+' '+nativeTimingLevel[l][second]));
+     line.dataset.dateSwappedDualRule=id;line.dataset.firstPeriod=first;line.dataset.secondPeriod=second;positions.append(line);
+    }
+    row.append(positions);intervals.append(row);
+   }
+   box.append(intervals);panel.append(box);
+  }
   const crossed=view.crossedContacts?.[axis];
   if(crossed){
    const note=node('div');note.dataset.dateCrossedContacts=axis;note.dataset.elapsedMs=String(crossed.elapsedMs);
