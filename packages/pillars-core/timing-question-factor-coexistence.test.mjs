@@ -185,3 +185,36 @@ test('both checked annual roles persist while a daily source joins and leaves wi
  middle.origins=middle.origins.filter(o=>o.level!=='seun');
  assert.equal(read(noShared).retainedSourceTransitions.some(x=>x.direction.startsWith('daily-')),false);
 });
+
+test('annual to monthly source handoff preserves both exact Ten Gods and the same occupied time',()=>{
+ const born={...birth,birthDate:'1994-03-18',dayRule:'midnight'};
+ const v=compare(born,at('2025-02-03','10:00'),at('2025-02-05','18:00'),{direction:'reverse'});
+ const input=v.occupiedLifeQuestions.find(row=>row.id==='career-transition');
+ const evaluate=r=>coexist(r,'transferable-output','new-requirements');
+ const cut='2025-02-03T14:10:29.634Z',result=evaluate(input);
+ const atCut=r=>r.retainedSourceTransitions.find(row=>row.utc===cut);
+ assert.deepEqual(atCut(result),{
+  utc:cut,level:'wolun',priorLevel:'seun',direction:'shared-period-handoff',
+  focus:{role:{dayStem:'Gye',stem:'Gap',id:'hurting-officer',label:'Hurting Officer'},
+   before:[{level:'daeun',slot:'visible'},{level:'seun',slot:'visible'}],
+   after:[{level:'daeun',slot:'visible'},{level:'wolun',slot:'principal'}]},
+  check:{role:{dayStem:'Gye',stem:'Mu',id:'direct-officer',label:'Direct Officer'},
+   before:[{level:'seun',slot:'principal'}],after:[{level:'wolun',slot:'visible'}]},
+ });
+ assert.deepEqual(result.sourceIntervals.slice(0,2).map(row=>row.commonPeriods),[['seun'],['wolun']]);
+ assert.deepEqual(result.intervals.map(({status,elapsedMs})=>[status,elapsedMs]),[['together',56*h]]);
+ const withheld=structuredClone(v.jointPersonalPath);
+ withheld.spans.find(row=>row.startUtc===cut).roles.seun.visible=null;
+ assert.equal(atCut(evaluate(recheck(withheld,'career-transition'))),undefined);
+ const changed=structuredClone(input),span=changed.spans.find(row=>row.startUtc===cut);
+ const other=span.evidence.find(row=>row.lane==='check'&&row.role.id==='direct-officer');
+ other.role={dayStem:'Gye',stem:'Gi',id:'seven-killings',label:'Seven Killings'};
+ const sameFactor=evaluate(changed);
+ assert.deepEqual(sameFactor.sourceIntervals.slice(0,2).map(row=>row.commonPeriods),[['seun'],['wolun']]);
+ assert.equal(atCut(sameFactor),undefined,'do not borrow a shared horizon from a different exact role');
+ const reverse=compare(birth,at('2033-02-03','10:00'),at('2033-02-05','18:00'),{direction:'reverse'});
+ const reversed=coexist(reverse.occupiedLifeQuestions.find(row=>row.id==='career-transition'),
+  'preparation','resources-for-transition').retainedSourceTransitions.filter(row=>row.direction==='shared-period-handoff');
+ assert.deepEqual(reversed.map(({utc,level,priorLevel,focus,check})=>[utc,priorLevel,level,focus.role.id,check.role.id]),
+  [['2033-02-03T12:42:13.707Z','wolun','seun','direct-resource','direct-wealth']]);
+});

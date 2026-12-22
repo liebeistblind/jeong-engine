@@ -8464,6 +8464,56 @@ console.log('Shared Timing example passed two locale paths and two widths withou
  }
  console.log('Timing retains both verified annual roles as their daily overlap joins or ends in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const settings=birth.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2025-02-03');await form.locator('[name=time]').fill('10:00');
+   await form.locator('.timing-settings-open').click();
+   await form.locator('[name=direction]').selectOption('reverse');
+   await form.locator('#timing-observation-settings .chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const panel=p.locator('#personal-timing-comparison');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await open(panel);
+   await panel.locator('[name=comparisonDate]').fill('2025-02-05');await panel.locator('[name=comparisonTime]').fill('18:00');
+   await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const question=panel.locator('[data-occupied-question-evidence=career-transition]');await open(question);
+   const pair=question.locator('[data-occupied-question-coexistence=career-transition]');await open(pair);
+   const selects=pair.locator('[data-occupied-coexistence-controls] select');
+   await selects.nth(0).selectOption('transferable-output');await selects.nth(1).selectOption('new-requirements');
+   const source=pair.locator('[data-question-factor-period-sources]');
+   const check=async l=>{
+    await open(source);
+    const row=source.locator('[data-question-retained-pair-source-change=shared-period-handoff]');
+    assert.deepEqual(await row.evaluate(e=>[e.dataset.priorSharedLevel,e.dataset.sharedLevel,e.dataset.roles,e.querySelector('time')?.dateTime]),
+     ['seun','wolun','hurting-officer,direct-officer','2025-02-03T14:10:29.634Z']);
+    assert.match(await row.innerText(),{
+     en:/same two Ten Gods remain present together.*from Seun to Wolun.*Hurting Officer.*Direct Officer/u,
+     ko:/두 십성이 계속 함께.*세운에서 월운으로.*상관.*정관/u,
+     ja:/同じ二つの通変星が引き続き.*年運から月運.*傷官.*正官/u,
+    }[l]);
+    assert.equal(await pair.locator('[data-coexisting-question-state=together]').getAttribute('data-elapsed-ms'),'201600000');
+    assert.ok(await source.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await check(next);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing follows both exact Ten Gods from their shared annual source to their shared monthly source in all six contexts.');
+
+
 
 const fixtures=[
  ['calendar','calculator.html','.chart-settings-open','#chart-settings'],

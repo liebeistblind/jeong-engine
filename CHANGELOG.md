@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.521.0
+
+- In Timing, show when the same exact pair of Ten Gods remains together across Ipchun but switches its shared source between annual and monthly periods.
+
 ## 0.520.0
 
 - For two declared whole-name pronunciations, distinguish which phases are missing on the same feasible chart even when both summaries report a gap.

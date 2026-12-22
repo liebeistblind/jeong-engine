@@ -190,6 +190,24 @@ function retainedCoexistenceSources(spans,checkedSpans){
   const becameShared=from==='different-periods-only'&&to==='same-period';
   const leftShared=earlier.origins?.commonPeriods??[],rightShared=later.origins?.commonPeriods??[];
   const changingDaily=from==='same-period'&&to==='same-period'&&leftShared.includes('ilun')!==rightShared.includes('ilun');
+  const [beforeLevel]=leftShared,[afterLevel]=rightShared;
+  const solarSwap=leftShared.length===1&&rightShared.length===1&&beforeLevel!==afterLevel&&
+   [beforeLevel,afterLevel].every(level=>level==='seun'||level==='wolun');
+  if(solarSwap){
+   // Evidence for the pair must actually move between these two checked
+   // horizons. A different role that shares one of them cannot stand in.
+   const watched=[beforeLevel,afterLevel];
+   if([checkedSpans[i-1],checkedSpans[i]].some(span=>
+    !span||span.unknown.some(({level})=>watched.includes(level))))continue;
+   const crossing=lane=>retained(earlier[lane],later[lane]).filter(([before,after])=>
+    before.origins.some(o=>o.level===beforeLevel)&&after.origins.some(o=>o.level===afterLevel));
+   const a=crossing('focus'),b=crossing('check');
+   if(a.length!==1||b.length!==1||a[0][0].role.dayStem!==b[0][0].role.dayStem)continue;
+   const describe=([[first,last]])=>({role:first.role,before:first.origins,after:last.origins});
+   result.push({utc:later.startUtc,level:afterLevel,priorLevel:beforeLevel,direction:'shared-period-handoff',
+    focus:describe(a),check:describe(b)});
+   continue;
+  }
   if(!becameShared&&!changingDaily&&!(from==='same-period'&&to==='different-periods-only'))continue;
   const work=retained(earlier.focus,later.focus),check=retained(earlier.check,later.check);
   if(work.length!==1||check.length!==1||work[0][0].role.dayStem!==check[0][0].role.dayStem)continue;
