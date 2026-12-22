@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.510.0
+
+- Naming distinguishes changes in how often a phase occurs from changes in syllable order, while keeping the underlying chart evidence.
+
 ## 0.509.0
 
 - Timing identifies checked cutovers where the same root route persists as a daily alternative enters or ends, without adding elapsed time.

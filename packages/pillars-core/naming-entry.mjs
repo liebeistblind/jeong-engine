@@ -1042,11 +1042,11 @@ function buildNamingSoundPositionContrast(view,alternate,parts,alternateView){
  if(!result)return null;
  const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
  const labels={
-  en:{title:'Same sound phases, different syllables',intro:'Both pronunciations keep the same phase set. This compares where the evidence falls, not which pronunciation is better.',cases:n=>n+(n===1?' possible chart':' possible charts'),
+  en:{title:'How the sound phases differ by syllable',intro:'Both pronunciations use the same kinds of phases. Compare which syllables draw on which parts of the chart.',counts:'Syllable counts by phase (first pronunciation → other pronunciation): ',cases:n=>n+(n===1?' possible chart':' possible charts'),
    first:'First pronunciation',second:'Other pronunciation'},
-  ko:{title:'오행은 같지만 음절 순서가 다를 때',intro:'두 발음에 들어 있는 오행은 같습니다. 사주 근거가 어느 음절에 해당하는지만 비교합니다.',cases:n=>'가능한 명식 '+n+'가지',
+  ko:{title:'음절별 발음오행 비교',intro:'두 발음에 쓰인 오행의 종류는 같습니다. 달라진 음절의 오행이 명식 어디에 있는지 비교합니다.',counts:'바뀐 오행별 음절 수 (첫 발음 → 다른 발음): ',cases:n=>'가능한 명식 '+n+'가지',
    first:'첫 발음',second:'다른 발음'},
-  ja:{title:'五行は同じで音節の順番が異なるとき',intro:'二つの発音に含まれる五行の種類は同じです。命式の根拠がどの音節に当たるかを比べます。',cases:n=>n+'通りの命式',
+  ja:{title:'音節ごとの五行を比べる',intro:'二つの発音に含まれる五行の種類は同じです。変わった音節の五行が、命式のどこに現れるかを比べます。',counts:'五行別の音節数の変化（最初の発音 → もう一つの発音）：',cases:n=>n+'通りの命式',
    first:'最初の発音',second:'もう一つの発音'},
  }[locale];
  const panel=details(labels.title);panel.dataset.namingSoundPositionContrast='';panel.lang=locale;
@@ -1054,6 +1054,11 @@ function buildNamingSoundPositionContrast(view,alternate,parts,alternateView){
  if(resolved)panel.dataset.namingPositionScope='resolved';
  else panel.dataset.caseCount=String(result.caseCount);
  panel.append(el('p',labels.intro,'marker-lens'));
+ if(result.countChanges.length){
+  const changes=result.countChanges.map(({phase,first,alternate})=>copy[phase]+' '+first+' → '+alternate);
+  const note=el('p',labels.counts+changes.join(locale==='ja'?'、':'; '),'marker-lens');
+  note.dataset.namingSoundPhaseCounts='';panel.append(note);
+ }
  const presence={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
  const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
  const list=el('ul');

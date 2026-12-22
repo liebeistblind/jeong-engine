@@ -59,3 +59,22 @@ test('a confirmed clock keeps the exact syllable contrast without reporting one 
  const bothDamaged=[damaged,structuredClone(b)];bothDamaged[1].resolvedMeaningChart.hidden.Metal.pop();
  assert.equal(read(...bothDamaged),null,'duplicated incomplete rosters are not proof');
 });
+
+test('shared phase types do not make a substitution a reorder',()=>{
+ const moreWood=['k','k','s'],moreMetal=['k','s','s'],reordered=['s','k','k'];
+ for(const natal of [chart,namingNatalContext({...birth,birthTime:'10:10'})]){
+  const read=(x,y)=>{
+   const a=make(x,natal),b=make(y,natal);
+   return namingPronunciationPositionContrast(a,b.sounds,b);
+  };
+  const mixed=read(moreWood,moreMetal);
+  assert.deepEqual(mixed.changed,[{part:0,syllable:1,first:'Wood',alternate:'Metal'}]);
+  assert.deepEqual(mixed.countChanges,[{phase:'Wood',first:2,alternate:1},{phase:'Metal',first:1,alternate:2}]);
+  assert.deepEqual(read(moreMetal,moreWood).countChanges,[{phase:'Wood',first:1,alternate:2},{phase:'Metal',first:2,alternate:1}]);
+  const reorder=read(moreWood,reordered);
+  assert.deepEqual(reorder.countChanges,[]);
+  assert.deepEqual(reorder.changed.map(row=>row.syllable),[0,2]);
+  if(natal===chart)assert.equal(mixed.caseCount,12);
+  else assert.deepEqual(mixed.chart.evidence,[['not-found','hidden-only']]);
+ }
+});

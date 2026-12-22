@@ -6132,11 +6132,34 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    await form.locator('[name=given-sounds]').fill('s k');await form.locator('[name=given-other]').fill('k s');
    await form.locator('button[type=submit]').click();await open(panel);
    assert.deepEqual(await states('1:1'),[['first','Metal','hidden-only'],['alternate','Wood','not-found']]);
+   const counts=panel.locator('[data-naming-sound-phase-counts]');
+   const labels={en:['Wood','Metal'],ko:['목','금'],ja:['木','金']};
+   const titles={en:'How the sound phases differ by syllable',ko:'음절별 발음오행 비교',ja:'音節ごとの五行を比べる'};
+   const expected=(l,a,b)=>new RegExp(labels[l][0]+' '+a+' → '+b+'.*'+labels[l][1]+' '+b+' → '+a,'u');
+   const submit=async(first,other)=>{
+    await form.locator('[name=given-sounds]').fill(first);
+    await form.locator('[name=given-other]').fill(other);
+    await form.locator('button[type=submit]').click();await open(panel);
+   };
+   assert.equal(await counts.count(),0);
+   await submit('k k s','k s s');
+   assert.equal(await panel.locator(':scope > summary').innerText(),titles[next]);
+   assert.match(await counts.innerText(),expected(next,2,1));
+   assert.deepEqual(await panel.locator('[data-changed-sound-slot]').evaluateAll(es=>es.map(e=>e.dataset.changedSoundSlot)),['1:2']);
+   assert.deepEqual(await states('1:2'),[['first','Wood','not-found'],['alternate','Metal','hidden-only']]);
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   assert.equal(await panel.evaluate(e=>e.open),true);
+   assert.equal(await panel.locator(':scope > summary').innerText(),titles[lang]);
+   assert.match(await counts.innerText(),expected(lang,2,1));
+   await submit('k s s','k k s');assert.match(await counts.innerText(),expected(lang,1,2));
+   await submit('k k s','s k k');assert.equal(await counts.count(),0);
+   assert.deepEqual(await panel.locator('[data-changed-sound-slot]').evaluateAll(es=>es.map(e=>e.dataset.changedSoundSlot)),['1:1','1:3']);
    }
   }finally{await c.close();}
  }
  console.log('Naming preserves the singleton contrast, reversal and language switching in all six contexts.');
  console.log('Naming explains the changed syllable evidence on one resolved chart in all six contexts.');
+ console.log('Naming distinguishes changed phase counts from changed order in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

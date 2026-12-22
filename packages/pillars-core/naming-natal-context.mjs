@@ -771,8 +771,8 @@ export function keptNamingClockComparison(entries){
 }
 
 /** Compare changed syllable positions on the same feasible chart when both
- * spoken alternatives use the same complete set of symbolic phases. Moving a
- * phase to another syllable is not introducing or removing that phase. */
+ * spoken alternatives use the same complete set of symbolic phases. The
+ * counts distinguish a redistribution from a substitution in a sound slot. */
 export function namingPronunciationPositionContrast(view,alternate,alternateView=null){
  const coverage=view.phaseClockCoverage,primary=view.sounds;
  if(!Array.isArray(alternate)||!primary.length||primary.length!==alternate.length)return null;
@@ -805,6 +805,9 @@ export function namingPronunciationPositionContrast(view,alternate,alternateView
  const roster=rows=>phases.filter(phase=>rows.some(row=>row.phase===phase));
  const shared=roster(primary);
  if(shared.length<2||shared.join('/')!==roster(alternate).join('/'))return null;
+ const count=(rows,phase)=>rows.filter(row=>row.phase===phase).length;
+ const countChanges=shared.map(phase=>({phase,first:count(primary,phase),alternate:count(alternate,phase)}))
+  .filter(row=>row.first!==row.alternate);
  const changed=primary.flatMap((row,i)=>row.phase===alternate[i].phase?[]:[{
   part:row.part,syllable:row.syllable,first:row.phase,alternate:alternate[i].phase,
  }]);
@@ -830,7 +833,7 @@ export function namingPronunciationPositionContrast(view,alternate,alternateView
  if(resolved){
   const [row]=grouped.values();
   const {cases,...chart}=row;
-  return {scope:'resolved',shared,changed,chart};
+  return {scope:'resolved',shared,changed,countChanges,chart};
  }
- return {shared,changed,caseCount:keys.size,cohorts:[...grouped.values()]};
+ return {shared,changed,countChanges,caseCount:keys.size,cohorts:[...grouped.values()]};
 }
