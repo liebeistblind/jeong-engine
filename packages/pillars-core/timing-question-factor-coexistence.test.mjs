@@ -152,3 +152,36 @@ test('retained roles can separate from a shared Ilun while both remain available
  assert.deepEqual(item.check.after,[{level:'wolun',slot:'principal'}]);
  assert.ok(pair.intervals.some(row=>row.startUtc<utc&&row.endExclusiveUtc>utc&&row.status==='together'));
 });
+
+test('both checked annual roles persist while a daily source joins and leaves without adding elapsed time',()=>{
+ const from=at('2027-03-28','12:00'),to=at('2027-03-30','12:00');
+ const known={...birth,dayRule:'midnight'};
+ const v=compare(known,from,to,{direction:'reverse'});
+ const r=v.occupiedLifeQuestions.find(x=>x.id==='career-transition');
+ const read=report=>coexist(report,'transferable-output','resources-for-transition');
+ const result=read(r),events=result.retainedSourceTransitions;
+ const simplify=({utc,level,direction,retainedLevel,focus,check})=>({
+  utc,level,direction,retainedLevel,
+  focus:[focus.role.id,focus.before.map(o=>o.level+':'+o.slot),focus.after.map(o=>o.level+':'+o.slot)],
+  check:[check.role.id,check.before.map(o=>o.level+':'+o.slot),check.after.map(o=>o.level+':'+o.slot)],
+ });
+ assert.deepEqual(events.map(simplify),[
+  {utc:'2027-03-28T15:00:00.000Z',level:'ilun',direction:'daily-added',retainedLevel:'seun',
+   focus:['hurting-officer',['seun:visible','ilun:principal'],['seun:visible','ilun:visible']],
+   check:['direct-wealth',['seun:principal'],['seun:principal','ilun:principal']]},
+  {utc:'2027-03-29T15:00:00.000Z',level:'ilun',direction:'daily-ended',retainedLevel:'seun',
+   focus:['hurting-officer',['seun:visible','ilun:visible'],['seun:visible']],
+   check:['direct-wealth',['seun:principal','ilun:principal'],['seun:principal']]},
+ ]);
+ assert.deepEqual(result.sourceIntervals.map(({commonPeriods,elapsedMs})=>[commonPeriods,elapsedMs/h]),
+  [[['seun'],12],[['seun','ilun'],24],[['seun'],12]]);
+ assert.equal(result.totals.together,48*h);
+ assert.equal(result.intervals.length,1);
+ const raw=structuredClone(v.jointPersonalPath);
+ raw.spans[0].roles.ilun.principal=null;
+ assert.deepEqual(read(recheck(raw,'career-transition')).retainedSourceTransitions.map(simplify),[simplify(events[1])]);
+ const noShared=structuredClone(r);
+ const middle=noShared.spans[1].evidence.find(x=>x.role.id==='direct-wealth');
+ middle.origins=middle.origins.filter(o=>o.level!=='seun');
+ assert.equal(read(noShared).retainedSourceTransitions.some(x=>x.direction.startsWith('daily-')),false);
+});

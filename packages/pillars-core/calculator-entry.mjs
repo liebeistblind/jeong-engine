@@ -3211,9 +3211,10 @@ function renderQuestionFactorCoexistence(report,zone){
    source.append(ranges);
    if(evidence.retainedSourceTransitions.length){
     const notes=node('ul');notes.dataset.questionRetainedPairSourceChanges='';
-    for(const {utc,level,direction,focus,check} of evidence.retainedSourceTransitions){
+    for(const {utc,level,direction,retainedLevel,focus,check} of evidence.retainedSourceTransitions){
      const item=node('li');item.dataset.questionRetainedPairSourceChange=direction;
      item.dataset.sharedLevel=level;item.dataset.roles=[focus.role.id,check.role.id].join(',');
+     if(retainedLevel)item.dataset.retainedLevel=retainedLevel;
      const positions=({before,after},l)=>{
       const locations=origins=>origins.map(({level,slot})=>nativeTimingLevel[l][level]+
        (l==='ja'?'の':' ')+resultRoleSlot(slot,l)).join(l==='ja'?'、':', ');
@@ -3222,7 +3223,12 @@ function renderQuestionFactorCoexistence(report,zone){
      const label=(entry,l)=>resultRole(entry.role.label,l)+' ('+resultSign(entry.role.stem,'stem',l)+')';
      item.append(timingSolarBoundaryTime(utc,zone),dateWindowText('span',l=>{
       const shared=nativeTimingLevel[l][level],joined=direction==='converged';
-      const intro={
+      const retained=nativeTimingLevel[l][retainedLevel],extra=direction==='daily-added';
+      const intro=retainedLevel?{
+       en:extra?'The same two Ten Gods are still present together in '+retained+' and now also in '+shared+'.':'The same two Ten Gods are no longer together in '+shared+', but both remain in '+retained+'.',
+       ko:extra?'같은 두 십성이 '+retained+'에 계속 함께 나타나고, '+shared+'에도 함께 나타나기 시작합니다.':'두 십성이 '+shared+'에서 더는 함께 나타나지 않지만, '+retained+'에는 둘 다 남아 있습니다.',
+       ja:extra?'同じ二つの通変星は'+retained+'に引き続きそろい、ここから'+shared+'にもそろいます。':shared+'では二つがそろわなくなりますが、'+retained+'にはどちらも残ります。',
+      }[l]:{
        en:joined?'The same two Ten Gods now share '+shared+'.':'The same two Ten Gods no longer share '+shared+'.',
        ko:joined?'두 십성은 그대로이고, 이제 '+shared+'에 함께 나타납니다.':'두 십성은 그대로이지만, 더는 '+shared+'에 함께 나타나지 않습니다.',
        ja:joined?'同じ二つの通変星が、ここから'+shared+'にそろいます。':'二つの通変星は変わりませんが、'+shared+'にはそろわなくなります。',

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.517.0
+
+- Explain when the same exact roles keep a longer shared source while their checked daily overlap begins or ends.
+
 ## 0.516.0
 
 - Distinguish changing Date Selection daily contacts from an unchanged pair that already supports both types of evidence in longer periods.

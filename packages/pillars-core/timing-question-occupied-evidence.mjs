@@ -173,7 +173,7 @@ function coexistingPeriodSources(focus,check,unknown){
 // A broad coexistence interval may hide a change in how the same two
 // exact roles are supplied. The retained pair itself must witness the new
 // common period, rather than borrowing a common period from another role.
-function retainedCoexistenceSources(spans){
+function retainedCoexistenceSources(spans,checkedSpans){
  const result=[];
  function retained(before,after){
   const next=new Map(after.evidence.filter(e=>e.role?.dayStem&&e.role.stem&&e.role.id)
@@ -188,14 +188,35 @@ function retainedCoexistenceSources(spans){
   if(earlier.endExclusiveUtc!==later.startUtc)continue;
   const from=earlier.origins?.status,to=later.origins?.status;
   const becameShared=from==='different-periods-only'&&to==='same-period';
-  if(!becameShared&&!(from==='same-period'&&to==='different-periods-only'))continue;
+  const leftShared=earlier.origins?.commonPeriods??[],rightShared=later.origins?.commonPeriods??[];
+  const changingDaily=from==='same-period'&&to==='same-period'&&leftShared.includes('ilun')!==rightShared.includes('ilun');
+  if(!becameShared&&!changingDaily&&!(from==='same-period'&&to==='different-periods-only'))continue;
   const work=retained(earlier.focus,later.focus),check=retained(earlier.check,later.check);
   if(work.length!==1||check.length!==1||work[0][0].role.dayStem!==check[0][0].role.dayStem)continue;
+  const describe=([[a,b]])=>({role:a.role,before:a.origins,after:b.origins});
+  if(changingDaily){
+   const added=rightShared.includes('ilun');
+   const narrow=added?leftShared:rightShared,broad=added?rightShared:leftShared;
+   // Only explain a single checked shared longer-period source that keeps
+   // the same roles and slots; the daily contact must come from that pair.
+   if(narrow.length!==1||broad.length!==2||!broad.includes(narrow[0]))continue;
+   const retainedLevel=narrow[0];
+   if([checkedSpans[i-1],checkedSpans[i]].some(span=>
+    !span||span.unknown.some(({level})=>level==='ilun'||level===retainedLevel)))continue;
+   const [focusRecord,checkRecord]=[work,check].map(describe);
+   if([focusRecord,checkRecord].some(({before,after})=>{
+    const first=before.filter(o=>o.level===retainedLevel).map(o=>o.slot);
+    const second=after.filter(o=>o.level===retainedLevel).map(o=>o.slot);
+    return !first.length||JSON.stringify(first)!==JSON.stringify(second)||!(added?after:before).some(o=>o.level==='ilun');
+   }))continue;
+   result.push({utc:later.startUtc,level:'ilun',direction:added?'daily-added':'daily-ended',
+    retainedLevel,focus:focusRecord,check:checkRecord});
+   continue;
+  }
   const side=Number(becameShared);
   const shared=(becameShared?later:earlier).origins.commonPeriods.filter(level=>
    [work,check].every(entries=>entries[0][side].origins.some(origin=>origin.level===level)));
   if(shared.length!==1)continue;
-  const describe=([[a,b]])=>({role:a.role,before:a.origins,after:b.origins});
   result.push({utc:later.startUtc,level:shared[0],direction:becameShared?'converged':'separated',
    focus:describe(work),check:describe(check)});
  }
@@ -257,7 +278,7 @@ export function coexistingQuestionFactors(report,supportId,checkId){
    earlier.endExclusiveUtc=endExclusiveUtc;earlier.elapsedMs+=elapsedMs;
   }else intervals.push({startUtc,endExclusiveUtc,elapsedMs,status,focus:focus.status,check:check.status,together});
  }
- return {...base,status:totals.unresolved?'partial':'checked',spans,intervals,coverage,retainedSourceTransitions:retainedCoexistenceSources(spans)};
+ return {...base,status:totals.unresolved?'partial':'checked',spans,intervals,coverage,retainedSourceTransitions:retainedCoexistenceSources(spans,report.spans)};
 }
 
 /** Compare one named question across complete alternatives on the same
