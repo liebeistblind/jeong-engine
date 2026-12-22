@@ -453,7 +453,7 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
    const state=namingWholePartPresence(roster,states);totals[i][state]++;return state;
   });
   const key=results.join('/');
-  const row=groups.get(key)??{results,cases:0,example,hiddenPatterns:new Map(),
+  const row=groups.get(key)??{results,cases:0,example,hiddenPatterns:new Map(),missingPatterns:new Map(),
    examplePhaseEvidence:rosters.map(roster=>roster.map(phase=>({phase,status:states[phase]})))};
   // A matching summary need not mean both pronunciations rely on the same
   // hidden-only phases. Count unlike patterns on each intact chart.
@@ -462,18 +462,28 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
    const pattern=JSON.stringify(bySide),entry=row.hiddenPatterns.get(pattern)??{bySide,cases:0};
    entry.cases++;row.hiddenPatterns.set(pattern,entry);
   }
+  if(results.every(value=>value==='missing')){
+   const bySide=rosters.map(roster=>roster.filter(phase=>states[phase]==='not-found'));
+   const pattern=JSON.stringify(bySide),entry=row.missingPatterns.get(pattern)??{bySide,cases:0};
+   entry.cases++;row.missingPatterns.set(pattern,entry);
+  }
   row.cases++;groups.set(key,row);
  }
  const differsBySide=({bySide})=>bySide[0].join('/')!==bySide[1].join('/');
  const grouped=[...groups.values()];
  const sameSummaries=grouped.every(row=>row.results[0]===row.results[1]);
- const pairs=grouped.map(({hiddenPatterns,...row})=>{
-  const patterns=[...hiddenPatterns.values()];
-  return patterns.length>1||(sameSummaries&&patterns.some(differsBySide))?{...row,hiddenPatterns:patterns}:row;
+ const pairs=grouped.map(({hiddenPatterns,missingPatterns,...row})=>{
+  const hidden=[...hiddenPatterns.values()],missing=[...missingPatterns.values()];
+  return {...row,
+   ...(hidden.length>1||sameSummaries&&hidden.some(differsBySide)?{hiddenPatterns:hidden}:{}),
+   ...(missing.some(differsBySide)?{missingPatterns:missing}:{}),
+  };
  });
- // Do not suppress a real exact-phase contrast just because every chart
- // assigns both pronunciations the same broad visible/hidden label.
- if(sameSummaries&&!pairs.some(row=>row.hiddenPatterns?.some(differsBySide)))return null;
+ // Keep exact phase contrasts even if broad summaries always agree. Hidden
+ // support and missing evidence are separate; the latter is never a ranking.
+ const hiddenContrast=pairs.some(row=>row.hiddenPatterns?.some(differsBySide));
+ const missingContrast=pairs.some(row=>row.missingPatterns?.some(differsBySide));
+ if(sameSummaries&&!hiddenContrast&&!missingContrast)return null;
  const splitSide=totals.findIndex((row,side)=>row.visible===0&&separatelyVisible[side].every(part=>part.visible>0));
  const jointSide=splitSide===-1?-1:1-splitSide;
  // A part-level witness does not prove that every part can occur visibly
@@ -483,7 +493,8 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
  return {rosters,totals,pairs,totalCases:charts.size,
   equalTotals:Object.keys(totals[0]).every(status=>totals[0][status]===totals[1][status]),
   ...(partVisibilityContrast?{partVisibilityContrast}:{}),
-  ...(sameSummaries?{hiddenContrastWithSameSummaries:true}:{})};
+  ...(sameSummaries&&hiddenContrast?{hiddenContrastWithSameSummaries:true}:{}),
+  ...(sameSummaries&&missingContrast?{missingContrastWithSameSummaries:true}:{})};
 }
 
 /** Compare two complete declared sound paths on the same possible natal

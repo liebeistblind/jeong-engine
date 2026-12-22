@@ -90,3 +90,21 @@ test('one hidden-only chart can be enough to distinguish the two complete pronun
  assert.equal(namingWholeNamePronunciationPairs(a,a.sounds),null);
  assert.equal(namingWholeNamePronunciationPairs(a,get(null).sounds),null);
 });
+
+test('both pronunciations can lack different phases on the very same intact birth charts',()=>{
+ const chart=namingNatalContext({birthDate:'1986-07-01',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight'});
+ const get=onset=>namingComparisonToNatal(chart,reviewNamingParts(parts.map((part,i)=>({
+  ...part,meaning:{phase:'Wood',label:'growth'},onsets:[i===0?'k':onset],
+ }))));
+ const a=get('s'),b=get('h'),r=namingWholeNamePronunciationPairs(a,b.sounds);
+ assert.deepEqual(r.rosters,[['Wood','Metal'],['Wood','Water']]);
+ const missing=comparison=>comparison.pairs.find(row=>row.results.join('/')==='missing/missing');
+ assert.equal(missing(r).cases,2);
+ assert.deepEqual(missing(r).missingPatterns,[{bySide:[['Metal'],['Water']],cases:2}]);
+ assert.deepEqual(chart.phaseClockCoverage.placements.filter(p=>p.states.Metal==='not-found'&&p.states.Water==='not-found')
+  .map(x=>x.example.hour),['Gap O','Eul Mi']);
+ assert.deepEqual(missing(namingWholeNamePronunciationPairs(b,a.sounds)).missingPatterns,
+  [{bySide:[['Water'],['Metal']],cases:2}]);
+ assert.ok(r.pairs.filter(row=>row!==missing(r)).every(row=>!row.missingPatterns));
+ assert.equal(namingWholeNamePronunciationPairs(a,get(null).sounds),null);
+});

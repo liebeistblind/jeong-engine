@@ -6284,6 +6284,52 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Naming explains the changed syllable evidence on one resolved chart in all six contexts.');
  console.log('Naming distinguishes changed phase counts from changed order in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1986-07-01');
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   if(await p.locator('#naming-birth-step').evaluate(el=>el.open))await birth.locator('button[type=submit]').click();
+   await birth.locator('button[type=submit]').waitFor({state:'hidden'});
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [key,value] of Object.entries({'given-name':'Cai','given-sounds':'k','given-other':'k','given-meaning':'growth',
+    'family-name':'Sena','family-sounds':'s','family-other':'h','family-meaning':'sprout'}))
+    await form.locator('[name='+key+']').fill(value);
+   await form.locator('[name=given-phase]').selectOption('Wood');
+   await form.locator('[name=family-phase]').selectOption('Wood');
+   await form.locator('button[type=submit]').click();
+   const panel=p.locator('#naming-result [data-naming-whole-name-pronunciation-pairs]');
+   const section=panel.locator('[data-naming-whole-name-missing-patterns]');
+   const sample=section.locator('[data-naming-missing-pattern="Metal/Water"]');
+   await sample.waitFor({state:'attached'});
+   assert.equal(await panel.getAttribute('data-case-total'),'12');
+   assert.equal(await sample.getAttribute('data-case-count'),'2');
+   assert.equal(await panel.locator('[data-naming-whole-name-pair="missing/missing"]').getAttribute('data-case-count'),'2');
+   const check=async l=>{
+    await section.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    assert.match(await section.locator(':scope > summary').innerText(),{
+     en:/Which phases are missing/u,ko:/같은 명식에서 빠진 오행/u,ja:/同じ命式で見つからない五行/u,
+    }[l]);
+    const text=await sample.innerText();
+    assert.match(text,{en:/Metal.*Water/su,ko:/금.*수/su,ja:/金.*水/su}[l]);
+    assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await check(next);
+  }finally{await ctx.close();}
+ }
+ console.log('Naming separates different missing phases on the same intact chart in all six contexts.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

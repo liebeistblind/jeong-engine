@@ -1198,6 +1198,14 @@ function showWholeNamePronunciationPairs(view,alternateRows){
   })[l],'marker-lens');
   note.dataset.namingHiddenContrastSameSummaries='';panel.append(note);
  }else if(data.equalTotals)panel.append(localizedNamingNote('p',l=>copy[l].equal,'marker-lens'));
+ if(data.missingContrastWithSameSummaries){
+  const note=localizedNamingNote('p',l=>({
+   en:'The summaries agree on every chart. Where both pronunciations lack evidence, the missing phases can differ.',
+   ko:'모든 명식 후보에서 두 발음의 요약은 같습니다. 다만 두 발음 모두 오행이 빠진 경우에도, 빠진 오행은 서로 다를 수 있습니다.',
+   ja:'どの命式候補でも二つの発音の判定は同じですが、両方に不足がある場合でも、見つからない五行は異なることがあります。',
+  })[l],'marker-lens');
+  note.dataset.namingMissingContrastSameSummaries='';panel.append(note);
+ }
  if(data.partVisibilityContrast){
   const {splitSide,jointSide,jointVisible}=data.partVisibilityContrast;
   const note=localizedNamingNote('p',l=>{
@@ -1212,7 +1220,7 @@ function showWholeNamePronunciationPairs(view,alternateRows){
   panel.append(note);
  }
  const list=el('ul');
- for(const {results,cases,example,examplePhaseEvidence,hiddenPatterns} of data.pairs){
+ for(const {results,cases,example,examplePhaseEvidence,hiddenPatterns,missingPatterns} of data.pairs){
   const item=el('li');item.dataset.namingWholeNamePair=results.join('/');item.dataset.caseCount=String(cases);
   item.append(localizedNamingNote('strong',l=>copy[l].count(cases)));
   for(const [side,result] of results.entries())
@@ -1231,6 +1239,22 @@ function showWholeNamePronunciationPairs(view,alternateRows){
    const patterns=el('ul');
    for(const {bySide,cases:count} of hiddenPatterns){
     const line=el('li');line.dataset.namingHiddenPattern=bySide.map(x=>x.join('+')).join('/');
+    line.dataset.caseCount=String(count);
+    line.append(localizedNamingNote('strong',l=>copy[l].count(count)));
+    for(const [side,phases] of bySide.entries())line.append(localizedNamingNote('div',l=>
+     nameReadType(side,l)+(l==='ja'?'：':': ')+phases.map(phase=>namingJointWitnessCopy[l][phase]).join(l==='ja'?'・':', ')));
+    patterns.append(line);
+   }
+   different.append(patterns);item.append(different);
+  }
+  if(missingPatterns){
+   const different=el('details');different.dataset.namingWholeNameMissingPatterns='';
+   different.append(localizedNamingNote('summary',l=>({
+    en:'Which phases are missing in the same chart?',ko:'같은 명식에서 빠진 오행 비교',ja:'同じ命式で見つからない五行を比べる',
+   })[l]));
+   const patterns=el('ul');
+   for(const {bySide,cases:count} of missingPatterns){
+    const line=el('li');line.dataset.namingMissingPattern=bySide.map(x=>x.join('+')).join('/');
     line.dataset.caseCount=String(count);
     line.append(localizedNamingNote('strong',l=>copy[l].count(count)));
     for(const [side,phases] of bySide.entries())line.append(localizedNamingNote('div',l=>

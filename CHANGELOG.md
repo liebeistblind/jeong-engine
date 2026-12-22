@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.520.0
+
+- For two declared whole-name pronunciations, distinguish which phases are missing on the same feasible chart even when both summaries report a gap.
+
 ## 0.519.0
 
 - Before choosing a repeated clock occurrence, show which exact Date Selection intervals enter a blocked local date, including briefly revisiting the previous date.
