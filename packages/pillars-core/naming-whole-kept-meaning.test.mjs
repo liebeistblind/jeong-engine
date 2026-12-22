@@ -71,3 +71,28 @@ test('two hidden-only meanings with identical broad scope can differ by an actua
  assert.deepEqual(keptNamingMeaningClockComparison([duplicate,stream])[0].hiddenPillarTies,result.hiddenPillarTies);
  assert.deepEqual(keptNamingMeaningClockComparison([silver,option('Water','stream',namingNatalContext({birthDate:'1990-02-02',birthTime:'08:10',zone,dayRule}))]),[]);
 });
+
+test('resolved Naming clock keeps only the checked hidden-pillar contrast for the same birth basis',()=>{
+ const make=(phase,label,birthTime,extra={})=>{
+  const parts=[{kind:'given',label:'Kaya',onsets:['k'],meaning:meaning(phase,label)}];
+  const natal=namingNatalContext({birthDate:'1990-02-02',birthTime,zone,dayRule,...extra});
+  return {parts,view:namingComparisonToNatal(natal,reviewNamingParts(parts))};
+ };
+ const pair=(time,extra)=>[make('Metal','silver',time,extra),make('Water','stream',time,extra)];
+ const [a,b]=pair('08:10');
+ const [result]=keptNamingMeaningClockComparison([a,b]);
+ const example={year:'Gi Sa',month:'Jeong Chuk',day:'Mu Sul',hour:'Byeong Jin'};
+ assert.equal(result.chartScope,'resolved');
+ assert.equal(result.totalCases,undefined);
+ assert.equal(result.candidates,undefined);
+ assert.equal(a.view.phaseClockCoverage,undefined);
+ assert.deepEqual(result.hiddenPillarTies,[{shared:[[],['hour']],cases:1,example}]);
+ assert.deepEqual(keptNamingMeaningClockComparison([b,a])[0].hiddenPillarTies,[{shared:[['hour'],[]],cases:1,example}]);
+ for(const time of ['06:10','10:10'])assert.deepEqual(keptNamingMeaningClockComparison(pair(time)),[]);
+ for(const other of [pair('08:11')[1],pair('06:10')[1],pair('')[1],pair('08:10',{dayRule:'late-rat'})[1]]){
+  assert.deepEqual(keptNamingMeaningClockComparison([a,other]),[],'different clock input or basis must not be combined');
+ }
+ const damaged=structuredClone(b);damaged.view.resolvedMeaningChart.hidden.Water.pop();
+ assert.deepEqual(keptNamingMeaningClockComparison([a,damaged]),[]);
+ assert.deepEqual(keptNamingMeaningClockComparison([damaged,a]),[]);
+});

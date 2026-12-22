@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.502.0
+
+- Naming preserves the checked hidden-stem location contrast for two chosen meanings on the same resolved birth chart, without presenting it as a clock candidate.
+
 ## 0.501.0
 
 - Timing separates a retained checked branch-group route from a new alternative without assuming continuity between observations.

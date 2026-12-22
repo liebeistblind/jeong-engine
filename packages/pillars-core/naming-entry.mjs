@@ -1753,9 +1753,15 @@ function showHeldPhaseContrast(){
     visible:'すべて天干・地支に現れる','hidden-included':'蔵干を含めるとすべて確認','missing':'確認できない五行がある',
     count:(n,total)=>'命式候補'+total+'件中'+n+'件'},
   };
-  section.append(localizedNamingNote('h4',l=>words[l].title),localizedNamingNote('p',l=>words[l].scope,'marker-lens'));
+  section.append(localizedNamingNote('h4',l=>words[l].title));
   for(const result of meaningComparisons){
    const group=el('section');group.dataset.namingKeptMeaningOptions=result.options.map(i=>i+1).join(',');
+   const resolved=result.chartScope==='resolved';
+   group.dataset.namingMeaningChartScope=resolved?'resolved':'candidate';
+   group.append(localizedNamingNote('p',l=>resolved?nameWords(l,
+    'Both meanings are compared against the chart calculated from the same recorded birth details.',
+    '입력한 출생 정보로 계산한 같은 명식에서 두 뜻을 비교합니다.',
+    '入力した出生情報から算出した同じ命式で、二つの意味を比べます。'):words[l].scope,'marker-lens'));
    const subject=heldNames[result.options[0]].parts[result.part].label;
    const heading=el('h5',subject);heading.translate=false;group.append(heading);
    const pairLabel=(index,l)=>{
@@ -1765,7 +1771,7 @@ function showHeldPhaseContrast(){
    group.append(localizedNamingNote('p',l=>nameWords(l,'Sound: ','발음의 오행: ','発音の五行：')+
     localPhaseList(result.sounds,l)+' · '+result.meanings.map((_,i)=>pairLabel(i,l)).join(l==='ja'?'／':' / ')));
    const rows=el('ul');
-   for(const {evidence,cases,phasePatterns} of result.candidates){
+   for(const {evidence,cases,phasePatterns} of result.candidates??[]){
     const line=el('li');
     line.append(localizedNamingNote('span',l=>words[l].count(cases,result.totalCases)+' · '+
      evidence.map((status,i)=>pairLabel(i,l)+(l==='ja'?'：':': ')+words[l][status]).join(l==='ja'?'／':'; ')));
@@ -1792,7 +1798,7 @@ function showHeldPhaseContrast(){
     }
     rows.append(line);
    }
-   group.append(rows);
+   if(rows.children.length)group.append(rows);
    if(result.meaningWitnessTies?.length){
     const note=el('ul');note.dataset.namingTiedMeaningWitnesses='';
     for(const {states,cases} of result.meaningWitnessTies){
@@ -1817,14 +1823,14 @@ function showHeldPhaseContrast(){
       const places=shared[same].map(pos=>nameWords(l,
        namingJointWitnessCopy[l][pos]+' Pillar',namingJointWitnessCopy[l][pos],namingJointWitnessCopy[l][pos])).join(l==='ja'?'、':', ');
       const sameName=pairLabel(same,l),other=pairLabel(1-same,l),sound=namingPhaseLabel(result.sounds[0],l);
-      return words[l].count(cases,result.totalCases)+' · '+nameWords(l,
+      return (resolved?'':words[l].count(cases,result.totalCases)+' · ')+nameWords(l,
        'All three phases are found only in hidden stems. The '+sound+' sound and '+sameName+' appear together in the '+places+'; the sound and '+other+' appear in separate pillars.',
        '세 오행 모두 지장간에만 있습니다. 발음에서 나온 오행과 '+sameName+'의 오행은 '+places+'에 함께 나타납니다. '+other+'의 오행은 발음의 오행과 같은 기둥에 나타나지 않습니다.',
        '三つの五行はすべて蔵干のみにあります。発音の'+sound+'と'+sameName+'は'+places+'にそろいますが、'+other+'と発音の五行は別の柱にあります。');
      },'marker-lens');
      item.dataset.namingHiddenMeaningPillarCase='';item.dataset.caseCount=String(cases);
      item.dataset.firstPillars=shared[0].join(',');item.dataset.secondPillars=shared[1].join(',');
-     const exampleRow=localizedNamingNote('p',l=>nameWords(l,'Example chart: ','명식 예시: ','命式例：')+
+     const exampleRow=localizedNamingNote('p',l=>nameWords(l,...(resolved?['Chart used: ','비교에 사용한 명식: ','比較した命式：']:['Example chart: ','명식 예시: ','命式例：']))+
       ['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; '),'marker-lens');
      item.append(exampleRow);note.append(item);
     }

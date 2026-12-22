@@ -101,6 +101,8 @@ export function namingComparisonToNatal(natal,review){
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,chartStatus:natal.status,dayStem:natal.dayStem,monthBranch:natal.monthBranch,birthBasis:natal.birthBasis,
   confirmedSigns:natal.confirmedSigns,totalSigns:natal.totalSigns,hiddenPositionsChecked:natal.hiddenPositionsChecked,
   ...(natal.phaseClockCoverage?{phaseClockCoverage:natal.phaseClockCoverage}:{}),
+  ...(natal.birthClock?.status==='resolved'&&natal.status==='complete'&&natal.hiddenPositionsChecked===4?{resolvedMeaningChart:{
+   clock:natal.birthClock,positions:natal.positions,visible:natal.visibleLocations,hidden:natal.hiddenLocations}}:{}),
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align)};
 }
 
@@ -611,6 +613,35 @@ function hiddenMeaningPillarContrast(chartRows,otherCharts,sounds,meanings){
  return [...found.values()];
 }
 
+// A resolved birth clock supplies one actual input chart, not a candidate cohort.
+function checkedResolvedMeaningChart(view){
+ const resolved=view.resolvedMeaningChart;
+ if(view.profile!==NAMING_NATAL_CONTEXT_PROFILE||view.phaseClockCoverage||!resolved)return null;
+ const {clock,positions,visible,hidden}=resolved;
+ const order=['year','month','day','hour'];
+ if(clock?.status!=='resolved'||!Number.isFinite(clock.pillarWall)||
+    ['civilDate','civilTime','zone','thresholdLocal','clockBasis','utc'].some(key=>!clock[key])||
+    !Array.isArray(positions)||positions.length!==4||
+    positions.some((p,i)=>p?.position!==order[i]||p.stemStatus!=='confirmed'||p.branchStatus!=='confirmed'||
+     !p.stem?.sign||!Object.hasOwn(BRANCH_LABELS,p.branch?.sign)))return null;
+ const basis=JSON.stringify([clock.civilDate,clock.civilTime,clock.zone,clock.thresholdLocal,
+  clock.clockBasis,clock.utc,clock.selectedOccurrence,clock.birthLongitude,clock.pillarWall]);
+ const example=Object.fromEntries(positions.map(({position,stem,branch})=>[position,stem.sign+' '+branch.sign]));
+ const states={},locations={};
+ for(const phase of phases){
+  const v=visible?.[phase],h=hidden?.[phase];
+  if(!Array.isArray(v)||!Array.isArray(h))return null;
+  const expectedVisible=positions.flatMap(p=>['stem','branch'].flatMap(axis=>p[axis].phase===phase?
+   [{position:p.position,axis,sign:p[axis].sign}]:[]));
+  if(JSON.stringify(v)!==JSON.stringify(expectedVisible))return null;
+  states[phase]=v.length?'visible':h.length?'hidden-only':'not-found';
+  locations[phase]=states[phase]==='hidden-only'?h.map(({position,stem,role})=>({
+   position,axis:'hidden',sign:stem,role,branch:positions.find(p=>p.position===position)?.branch.sign})):v;
+ }
+ const key=JSON.stringify(order.map(p=>example[p]));
+ return {basis,charts:new Map([[key,{example,states,locations,signature:phases.map(p=>states[p]).join('/')} ]])};
+}
+
 /** Compare two saved meanings on the same complete charts, holding the
  * written name and declared pronunciations fixed. Evaluate the changed part
  * only: another part or an alternate pronunciation cannot supply a phase. */
@@ -623,18 +654,19 @@ export function keptNamingMeaningClockComparison(entries){
   if(!Array.isArray(parts)||!parts.length||view?.meanings?.length!==parts.length||!view.sounds?.length)return null;
   if(parts.some(row=>typeof row.label!=='string'||!row.label)||
     view.meanings.some((row,i)=>row.part!==i))return null;
-  const charts=checkedWholePartCharts(view);
+  const resolved=checkedResolvedMeaningChart(view);
+  const charts=resolved?.charts??checkedWholePartCharts(view);
   if(!charts)return null;
   const keys=[JSON.stringify(parts.map(({kind,label})=>[kind,label])),soundKey(view.sounds),soundKey(entry.otherRows)];
   const byPart=new Map(namingPartSoundMeaning(view).map(row=>[row.part,row]));
-  return {key:JSON.stringify(keys),charts,byPart,meanings:view.meanings};
+  return {key:JSON.stringify(keys),charts,byPart,basis:resolved?.basis,meanings:view.meanings};
  });
  const out=[];
  for(const [i,a] of profiles.entries()){
   if(!a)continue;
   for(let j=i+1;j<profiles.length;j++){
    const b=profiles[j];
-   if(!b||a.key!==b.key||a.meanings.length!==b.meanings.length||a.charts.size!==b.charts.size||
+   if(!b||a.key!==b.key||a.basis!==b.basis||a.meanings.length!==b.meanings.length||a.charts.size!==b.charts.size||
       [...a.charts].some(([key,row])=>b.charts.get(key)?.signature!==row.signature))continue;
    const edits=a.meanings.filter((row,index)=>meaningKey(row)!==meaningKey(b.meanings[index]));
    if(edits.length!==1)continue;
@@ -671,6 +703,11 @@ export function keptNamingMeaningClockComparison(entries){
    }
    const meaningWitnessTies=[...tiedMeanings.values()];
    const hiddenPillarTies=hiddenMeaningPillarContrast(a.charts,b.charts,paired[0].sounds,items.map(x=>x.phase));
+   if(a.basis){
+    if(hiddenPillarTies.length)out.push({options:[i,j],part,sounds:paired[0].sounds,
+     meanings:items.map(({phase,meaning})=>({phase,label:meaning})),chartScope:'resolved',hiddenPillarTies});
+    continue;
+   }
    if(!broadDifference&&!meaningWitnessTies.length&&!hiddenPillarTies.length)continue;
    const wholeUnchanged=broadDifference?keptWholeMeaningOverlap(a,b,part):null;
    out.push({options:[i,j],part,sounds:paired[0].sounds,
