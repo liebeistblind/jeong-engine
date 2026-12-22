@@ -5147,6 +5147,62 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Naming keeps different hidden-only evidence when every chart has the same broad summary in six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1991-04-27');
+   await birth.locator('[name=time]').fill('');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('late-rat');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [name,value] of [
+    ['given-name','Kaya'],['given-sounds','k'],['given-other','k'],['given-meaning','hearth'],
+    ['family-name','Mason'],['family-sounds','k'],['family-other','n'],['family-meaning','warmth'],
+   ])await form.locator('[name='+name+']').fill(value);
+   for(const name of ['given-phase','family-phase'])await form.locator('[name='+name+']').selectOption('Wood');
+   await form.locator('button[type=submit]').click();
+   const parent=p.locator('#naming-result [data-naming-part-sound-meaning]');
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const panel=parent.locator('[data-naming-whole-name-pronunciation-pairs]');
+   await panel.locator(':scope > summary').click();
+   assert.equal(await panel.getAttribute('data-case-total'),'13');
+   const summary=panel.locator('[data-naming-hidden-contrast-same-summaries]');
+   const copy={en:/Every chart gives both pronunciations the same summary/u,ko:/모든 명식 후보에서 두 발음의 요약은 같습니다/u,ja:/どの命式候補でも二つの発音の判定は同じ/u};
+   assert.match(await summary.innerText(),copy[lang]);
+   const groups=panel.locator('[data-naming-whole-name-hidden-patterns]');
+   await groups.locator(':scope > summary').click();
+   const pattern=()=>groups.locator('[data-naming-hidden-pattern]').evaluateAll(rs=>rs.map(r=>[r.dataset.namingHiddenPattern,r.dataset.caseCount]));
+   assert.deepEqual(await pattern(),[['Wood/Wood+Fire','1']]);
+   const titles={en:'Compare phases found only in hidden stems',ko:'지장간에만 있는 오행 비교',ja:'蔵干だけに現れる五行を比較'};
+   assert.equal(await groups.locator(':scope > summary').innerText(),titles[lang]);
+   assert.equal(await panel.locator('[data-whole-name-example-hour="Im Ja"]').count(),1);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await summary.innerText(),copy[next]);
+   assert.equal(await groups.evaluate(e=>e.open),true);
+   assert.deepEqual(await pattern(),[['Wood/Wood+Fire','1']]);
+   assert.equal(await groups.locator(':scope > summary').innerText(),titles[next]);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await form.locator('[name=family-sounds]').fill('n');
+   await form.locator('[name=family-other]').fill('k');
+   await form.locator('button[type=submit]').click();
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();
+   if(!await groups.evaluate(e=>e.open))await groups.locator(':scope > summary').click();
+   assert.deepEqual(await pattern(),[['Wood+Fire/Wood','1']]);
+   assert.equal(await groups.locator(':scope > summary').innerText(),titles[next]);
+   await assertLanguage(p,next,'naming.html');
+  }finally{await c.close();}
+ }
+ console.log('Naming preserves the singleton contrast, reversal and language switching in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

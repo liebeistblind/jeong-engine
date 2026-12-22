@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.482.0
+
+- Naming retains a hidden-stem phase contrast even when it occurs in only one possible birth chart and all broad pronunciation summaries agree.
+
 ## 0.481.0
 
 - Add a worked Date Selection example in English, Korean and Japanese that opens both overnight bookings and distinguishes the shared elapsed comparison from the extra hour created by the clock change.

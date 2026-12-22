@@ -1206,7 +1206,11 @@ function showWholeNamePronunciationPairs(view,alternateRows){
    item.append(localizedNamingNote('div',l=>nameReadType(side,l)+(l==='ja'?'：':': ')+copy[l][result]));
   if(hiddenPatterns){
    const different=el('details');different.dataset.namingWholeNameHiddenPatterns='';
-   different.append(localizedNamingNote('summary',l=>({
+   different.append(localizedNamingNote('summary',l=>(hiddenPatterns.length===1?{
+    en:'Compare phases found only in hidden stems',
+    ko:'지장간에만 있는 오행 비교',
+    ja:'蔵干だけに現れる五行を比較',
+   }:{
     en:'Which phases appear only in hidden stems?',
     ko:'지장간에만 있는 오행은 명식마다 어떻게 다른가요?',
     ja:'蔵干にしか現れない五行は命式ごとにどう違いますか？',

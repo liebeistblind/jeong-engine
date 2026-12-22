@@ -73,3 +73,20 @@ test('equal summary in every chart does not hide a differing hidden-only phase',
  assert.equal(namingWholeNamePronunciationPairs(a,a.sounds),null);
  assert.equal(namingWholeNamePronunciationPairs(a,get(['k',null]).sounds),null);
 });
+
+test('one hidden-only chart can be enough to distinguish the two complete pronunciations',()=>{
+ const chart=namingNatalContext({birthDate:'1991-04-27',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat'});
+ const get=(onset)=>namingComparisonToNatal(chart,reviewNamingParts(parts.map((part,i)=>({
+  ...part,meaning:{phase:'Wood',label:'growth'},onsets:[i===0?'k':onset],
+ }))));
+ const a=get('k'),b=get('n'),r=namingWholeNamePronunciationPairs(a,b.sounds);
+ assert.equal(r?.hiddenContrastWithSameSummaries,true);
+ assert.equal(r.totalCases,13);
+ assert.deepEqual(r.totals,Array.from({length:2},()=>({visible:12,'hidden-included':1,missing:0})));
+ const hidden=result=>result.pairs.find(row=>row.results.every(tag=>tag==='hidden-included'));
+ assert.deepEqual(hidden(r).example,{year:'Sin Mi',month:'Im Jin',day:'Mu Jin',hour:'Im Ja'});
+ assert.deepEqual(hidden(r).hiddenPatterns,[{bySide:[['Wood'],['Wood','Fire']],cases:1}]);
+ assert.deepEqual(hidden(namingWholeNamePronunciationPairs(b,a.sounds)).hiddenPatterns,[{bySide:[['Wood','Fire'],['Wood']],cases:1}]);
+ assert.equal(namingWholeNamePronunciationPairs(a,a.sounds),null);
+ assert.equal(namingWholeNamePronunciationPairs(a,get(null).sounds),null);
+});

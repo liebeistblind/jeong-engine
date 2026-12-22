@@ -462,12 +462,16 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
   }
   row.cases++;groups.set(key,row);
  }
- const pairs=[...groups.values()].map(({hiddenPatterns,...row})=>hiddenPatterns.size>1?
-  {...row,hiddenPatterns:[...hiddenPatterns.values()]}:row);
- const sameSummaries=pairs.every(row=>row.results[0]===row.results[1]);
+ const differsBySide=({bySide})=>bySide[0].join('/')!==bySide[1].join('/');
+ const grouped=[...groups.values()];
+ const sameSummaries=grouped.every(row=>row.results[0]===row.results[1]);
+ const pairs=grouped.map(({hiddenPatterns,...row})=>{
+  const patterns=[...hiddenPatterns.values()];
+  return patterns.length>1||(sameSummaries&&patterns.some(differsBySide))?{...row,hiddenPatterns:patterns}:row;
+ });
  // Do not suppress a real exact-phase contrast just because every chart
  // assigns both pronunciations the same broad visible/hidden label.
- if(sameSummaries&&!pairs.some(row=>row.hiddenPatterns?.some(({bySide})=>bySide[0].join('/')!==bySide[1].join('/'))))return null;
+ if(sameSummaries&&!pairs.some(row=>row.hiddenPatterns?.some(differsBySide)))return null;
  const splitSide=totals.findIndex((row,side)=>row.visible===0&&separatelyVisible[side].every(part=>part.visible>0));
  const jointSide=splitSide===-1?-1:1-splitSide;
  // A part-level witness does not prove that every part can occur visibly
