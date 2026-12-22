@@ -62,3 +62,47 @@ export function compareReadingRootBranchGroups(previous,later){
    ...(retainedRouteChange?{retainedRouteChange}:{})}];
  });
 }
+
+// Display-only synthesis: retain raw visible/principal evidence and do not
+// turn two point observations into a claim about the time between them.
+export function readingSharedRootRouteSummaries(state){
+ const changes=Array.isArray(state?.rootGroupChanges)?state.rootGroupChanges:[];
+ const slots=['visible','principal'];
+ const comparisons=new Map(),certified=new Set();
+ const witness=(rows,level,slot)=>{
+  if(!Array.isArray(rows))return null;
+  const candidates=rows.filter(r=>r.level===level&&r.slot===slot);
+  if(candidates.length!==1)return null;
+  const [r]=candidates;
+  if(typeof r.stem!=='string'||!r.stem||typeof r.roleId!=='string'||!r.roleId||
+    typeof r.pillar!=='string'||!r.pillar||!r.rootContext?.sources?.length||
+    !Array.isArray(r.rootContext.branchGroups?.checkedLevels)||
+    !Array.isArray(r.rootContext.branchGroups?.uncheckedLevels))return null;
+  // Require equality of actual role, period pillar, and complete root evidence
+  // in each observation; matching just the rule caption is insufficient.
+  return {stem:r.stem,roleId:r.roleId,pillar:r.pillar,root:r.rootContext};
+ };
+ for(const [index,raw] of changes.entries()){
+  if(!raw?.retainedRouteChange?.retained?.length||raw.status!=='route-basis-changed'||!slots.includes(raw.slot))continue;
+  const {slot,...comparison}=raw;
+  if(!comparison.before?.anchors?.length||!comparison.after?.anchors?.length||
+    !Array.isArray(comparison.checkedLevels)||!comparison.checkedLevels.length)continue;
+  const before=witness(state.before,raw.level,slot),after=witness(state.after,raw.level,slot);
+  if(!before||!after||before.stem!==after.stem||before.roleId!==after.roleId)continue;
+  const signature=JSON.stringify({comparison,before,after});
+  const entry=comparisons.get(signature)??[];
+  entry.push({index,slot,before});
+  comparisons.set(signature,entry);
+ }
+ const grouped=new Map();
+ for(const list of comparisons.values()){
+  if(list.length!==2||list[0].slot===list[1].slot)continue;
+  const [first,second]=list;
+  grouped.set(first.index,{group:changes[first.index],slots,
+   witness:{stem:first.before.stem,roleId:first.before.roleId},
+   sourceChanges:list.map(({index})=>changes[index])});
+  certified.add(second.index);
+ }
+ return changes.flatMap((group,index)=>certified.has(index)?[]:
+  [grouped.get(index)??{group,slots:[group.slot],sourceChanges:[group]}]);
+}

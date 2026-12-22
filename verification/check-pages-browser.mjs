@@ -1818,14 +1818,23 @@ try{
    const changes=section.locator('[data-integrated-career-comparison]');await open(changes);
    const row=changes.locator('[data-integrated-career-change=nearTerm][data-factor=resource-allocation]');
    const changed=row.locator('[data-root-group-observation-change=route-basis-changed]');
-   const group=changed.locator('xpath=self::*[@data-root-group-observation-rule="seasonal-meeting"][@data-root-group-observation-slot="visible"]');
+   const group=changed.locator('xpath=self::*[@data-root-group-observation-rule="seasonal-meeting"]');
    const detail=group.locator('[data-root-group-retained-routes]').filter({has:p.locator('[data-root-group-route-change=retained][data-paths="ilun:Mi"]')});
    const labels={
     en:[/Confirmed at both observations: Ilun.*Mi/u,/Also confirmed at the later observation: Seun.*Mi/u],
     ko:[/두 관측 모두 확인: 일운.*미/u,/둘째 관측에서 추가로 확인: 세운.*미/u],
     ja:[/両方の観測で確認：日運.*未/u,/後の観測で追加で確認：年運.*未/u],
    };
+   const groupedWords={en:/visible stem and principal hidden stem both give Gi Direct Wealth/u,
+    ko:/천간과 지장간 본기 모두 기 정재.*같은 원국의 뿌리/u,ja:/天干と蔵干の本気はどちらも己の正財.*命式の同じ根/u};
    const check=async l=>{
+    assert.equal(await group.count(),1);
+    assert.equal(await group.getAttribute('data-root-group-shared-slots'),'visible,principal');
+    assert.equal(await group.getAttribute('data-root-group-shared-witness'),'Gi:direct-wealth');
+    assert.match(await group.locator('[data-root-group-observation-summary]').innerText(),groupedWords[l]);
+    const independent=row.locator('[data-root-group-observation-rule=three-harmony][data-root-group-observation-change=appeared-in-checked-scope]');
+    assert.deepEqual(await independent.evaluateAll(es=>es.map(e=>e.dataset.rootGroupObservationSlot)),['visible','principal']);
+
     assert.equal(await detail.count(),1,JSON.stringify(await changed.evaluateAll(es=>es.map(e=>({rule:e.dataset.rootGroupObservationRule,signs:e.dataset.rootGroupObservationSigns,slot:e.dataset.rootGroupObservationSlot,text:e.textContent.slice(0,240)})))));
     for(const [i,kind,code] of [[0,'retained','ilun:Mi'],[1,'gained','seun:Mi']]){
      const item=detail.locator('[data-root-group-route-change='+kind+']');
@@ -1838,11 +1847,19 @@ try{
    await check(lang);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    await open(changes);await check(next);
+   await panel.locator('[name=comparisonDate]').fill('2025-04-30');
+   await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('resource-commitment');
+   await open(changes);
+   assert.equal(await row.locator('[data-root-group-shared-slots]').count(),0);
+   assert.ok(await row.locator('[data-root-group-observation-rule=seasonal-meeting][data-root-group-observation-change=ended-in-checked-scope]').count()>0);
+
    }
   }finally{await ctx.close();}
  }
  console.log('Timing distinguishes changed rules and changed signs within the same broad stance in all six contexts.');
  console.log('Timing distinguishes an existing branch-group route from a new alternative in all six contexts.');
+ console.log('Timing synthesizes identical retained-route evidence while preserving both witnesses in all six contexts.');
 
 
 

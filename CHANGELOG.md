@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.505.0
+
+- Timing explains identical retained branch-group routes once, naming both matching stem witnesses without merging their underlying evidence.
+
 ## 0.504.0
 
 - Date Selection explains different exact contact patterns in the shared elapsed part of unequal bookings, without comparing unmatched extra time.

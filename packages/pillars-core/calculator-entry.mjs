@@ -1,3 +1,4 @@
+import {readingSharedRootRouteSummaries} from './reading-root-branch-groups.mjs';
 import {relationshipOverviewCue,relationshipOverviewContext} from './relationship-overview-copy.mjs';
 import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
 import {solarTermDisplayName} from '../../docs/solar-term-display.mjs';
@@ -5038,14 +5039,28 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
     if(state.rootChanges?.some(x=>x.state==='rules-changed'))row.append(' · ',text('span',(_,l)=>careerRootCopy[l].delta));
     if(state.rootGroupChanges?.length){
      const list=node('ul');
-     for(const group of state.rootGroupChanges){
-      const item=text('li',(_,l)=>nativeTimingLevel[l][group.level]+(l==='ja'?'の':' ')+
-       resultRoleSlot(group.slot,l)+' · '+relationshipOverviewRule(group.rule,l)+
-       (l==='ja'?'：':': ')+rootBranchGroupCopy[l].changes[group.status]);
+     for(const reading of readingSharedRootRouteSummaries(state)){
+      const {group,slots,witness}=reading;
+      const item=node('li');
+      const title=text('span',(_,l)=>{
+       const level=nativeTimingLevel[l][group.level],rule=relationshipOverviewRule(group.rule,l);
+       const change=rootBranchGroupCopy[l].changes[group.status];
+       if(!witness)return level+(l==='ja'?'の':' ')+resultRoleSlot(group.slot,l)+' · '+rule+(l==='ja'?'：':': ')+change;
+       const label=witness.roleId.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+       const role=longSolarRoleName({id:witness.roleId,label},l);
+       const stem=longSolarStemLabel(witness.stem,l);
+       return {en:level+' · '+rule+': the visible stem and principal hidden stem both give '+stem+' '+role+' at the same natal root.',
+        ko:level+' · '+rule+': 천간과 지장간 본기 모두 '+stem+' '+role+'로, 같은 원국의 뿌리를 근거로 합니다.',
+        ja:level+'・'+rule+'：天干と蔵干の本気はどちらも'+stem+'の'+role+'で、命式の同じ根を根拠とします。'}[l];
+      });
+      title.dataset.rootGroupObservationSummary='';item.append(title);
       item.dataset.rootGroupObservationChange=group.status;
       item.dataset.rootGroupObservationRule=group.rule.id;
       item.dataset.rootGroupObservationSigns=group.rule.signs.join(',');
-      item.dataset.rootGroupObservationSlot=group.slot;
+      if(witness){
+       item.dataset.rootGroupSharedSlots=slots.join(',');
+       item.dataset.rootGroupSharedWitness=witness.stem+':'+witness.roleId;
+      }else item.dataset.rootGroupObservationSlot=group.slot;
       if(group.retainedRouteChange){
        const details=node('ul');details.dataset.rootGroupRetainedRoutes='';
        const labels={

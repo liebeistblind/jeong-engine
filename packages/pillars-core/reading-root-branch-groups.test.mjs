@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {comparePersonalTimingObservations} from './timing-analysis.mjs';
-import {compareReadingRootBranchGroups,readingRootBranchGroups} from './reading-root-branch-groups.mjs';
+import {compareReadingRootBranchGroups,readingRootBranchGroups,readingSharedRootRouteSummaries as summarize} from './reading-root-branch-groups.mjs';
 
 const zone='Asia/Seoul',birth={birthDate:'1994-03-09',birthTime:'10:10',zone};
 const at=date=>({date,time:'12:00',zone});
@@ -57,4 +57,38 @@ test('an incomplete chart never makes an observed sign indispensable or uses a d
  const allNatal={positions:[{position:'year',branch:'Sa'},{position:'month',branch:'Mi'},{position:'day',branch:'O'},{position:'hour',branch:'Jin'}]};
  assert.equal(look(allNatal,'ilun',{ilun:'Mi'}).participation,'not-needed-natal');
  assert.equal(look({positions:[...roster.positions.slice(0,3),{position:'hour',branch:'Sa'}]},'ilun',{seun:'Mi',ilun:'Yu'}).participation,'via-other-checked-periods');
+});
+
+const runSharedRoot=last=>comparePersonalTimingObservations(birth,at('2025-04-20'),at(last)).questionReadings['resource-commitment'];
+const scope=x=>x.changes.factors.find(row=>row.id==='resource-allocation').nearTerm;
+test('two agreeing slot witnesses render one route explanation without merging the other finding or changing evidence',()=>{
+ const state=scope(runSharedRoot('2027-02-09')),before=structuredClone(state);
+ const grouped=summarize(state),shared=grouped.find(x=>x.slots.length===2);
+ assert.equal(grouped.length,3);
+ assert.deepEqual(shared.slots,['visible','principal']);
+ assert.deepEqual(shared.witness,{stem:'Gi',roleId:'direct-wealth'});
+ assert.deepEqual(shared.sourceChanges,state.rootGroupChanges.filter(x=>x.rule.id==='seasonal-meeting'));
+ assert.deepEqual(grouped.filter(x=>x.group.rule.id==='three-harmony').map(x=>x.slots),[['visible'],['principal']]);
+ assert.deepEqual(shared.group.retainedRouteChange,{retained:[[{level:'ilun',sign:'Mi'}]],
+  gained:[[{level:'seun',sign:'Mi'}]],ended:[]});
+ assert.deepEqual(state,before);
+});
+test('matching prose still does not merge different sources, routes, before/after scopes or ambiguous slots',()=>{
+ const state=scope(runSharedRoot('2027-02-09'));
+ for(const change of [
+  x=>{x.after.find(v=>v.slot==='principal').stem='Jeong'},
+  x=>{x.before.find(v=>v.slot==='principal').roleId='indirect-resource'},
+  x=>{x.after.find(v=>v.slot==='principal').rootContext.sources[0].position='month'},
+  x=>{x.before.find(v=>v.slot==='principal').rootContext.branchGroups.checkedLevels.pop()},
+  x=>{x.rootGroupChanges.find(v=>v.slot==='principal').retainedRouteChange.gained[0][0].level='wolun'},
+  x=>{x.after.push(x.after.find(v=>v.slot==='principal'))},
+ ]){const v=structuredClone(state);change(v);assert.equal(summarize(v).length,4);}
+});
+test('actual middle observation prevents interpreting endpoint evidence as continuous',()=>{
+ const middle=scope(runSharedRoot('2025-04-30'));
+ const ends=summarize(middle).find(x=>x.group.rule.id==='seasonal-meeting');
+ assert.equal(ends.group.status,'ended-in-checked-scope');
+ assert.equal(ends.group.after,null);
+ assert.equal(ends.slots.length,1);
+ assert.equal(middle.before.find(x=>x.slot==='visible').stem,middle.after.find(x=>x.slot==='visible').stem);
 });
