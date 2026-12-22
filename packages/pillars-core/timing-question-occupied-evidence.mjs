@@ -170,6 +170,38 @@ function coexistingPeriodSources(focus,check,unknown){
   commonPeriods,possiblePeriods};
 }
 
+// A broad coexistence interval may hide a change in how the same two
+// exact roles are supplied. The retained pair itself must witness the new
+// common period, rather than borrowing a common period from another role.
+function retainedCoexistenceSources(spans){
+ const result=[];
+ function retained(before,after){
+  const next=new Map(after.evidence.filter(e=>e.role?.dayStem&&e.role.stem&&e.role.id)
+   .map(e=>[occupiedRoleIdentity(e),e]));
+  return before.evidence.filter(e=>e.role?.dayStem&&e.role.stem&&e.role.id).flatMap(e=>{
+   const match=next.get(occupiedRoleIdentity(e));
+   return match?.origins?.length&&e.origins?.length?[[e,match]]:[];
+  });
+ }
+ for(let i=1;i<spans.length;i++){
+  const earlier=spans[i-1],later=spans[i];
+  if(earlier.endExclusiveUtc!==later.startUtc)continue;
+  const from=earlier.origins?.status,to=later.origins?.status;
+  const becameShared=from==='different-periods-only'&&to==='same-period';
+  if(!becameShared&&!(from==='same-period'&&to==='different-periods-only'))continue;
+  const work=retained(earlier.focus,later.focus),check=retained(earlier.check,later.check);
+  if(work.length!==1||check.length!==1||work[0][0].role.dayStem!==check[0][0].role.dayStem)continue;
+  const side=Number(becameShared);
+  const shared=(becameShared?later:earlier).origins.commonPeriods.filter(level=>
+   [work,check].every(entries=>entries[0][side].origins.some(origin=>origin.level===level)));
+  if(shared.length!==1)continue;
+  const describe=([[a,b]])=>({role:a.role,before:a.origins,after:b.origins});
+  result.push({utc:later.startUtc,level:shared[0],direction:becameShared?'converged':'separated',
+   focus:describe(work),check:describe(check)});
+ }
+ return result;
+}
+
 /** Compare one focus factor and one point to check on the same verified
  * chart timeline. Missing role slots never supply a checked absence. */
 export function coexistingQuestionFactors(report,supportId,checkId){
@@ -180,7 +212,7 @@ export function coexistingQuestionFactors(report,supportId,checkId){
  const totals=Object.fromEntries(keys.map(key=>[key,0]));
  const periodSources={'same-period':0,'different-periods-only':0,'period-unresolved':0};
  const sourceIntervals=[];
- const base={question:report.id,supportId,checkId,totals,periodSources,sourceIntervals};
+ const base={question:report.id,supportId,checkId,totals,periodSources,sourceIntervals,retainedSourceTransitions:[]};
  if(report.status==='path-unavailable'||!report.spans.length)return {...base,status:'path-unavailable',spans:[],intervals:[],coverage:null};
  const coverage={elapsedMs:0,focus:{observedMs:0,ruledOutMs:0,unresolvedMs:0},
   check:{observedMs:0,ruledOutMs:0,unresolvedMs:0},together:{observedMs:0,ruledOutMs:0,unresolvedMs:0}};
@@ -225,7 +257,7 @@ export function coexistingQuestionFactors(report,supportId,checkId){
    earlier.endExclusiveUtc=endExclusiveUtc;earlier.elapsedMs+=elapsedMs;
   }else intervals.push({startUtc,endExclusiveUtc,elapsedMs,status,focus:focus.status,check:check.status,together});
  }
- return {...base,status:totals.unresolved?'partial':'checked',spans,intervals,coverage};
+ return {...base,status:totals.unresolved?'partial':'checked',spans,intervals,coverage,retainedSourceTransitions:retainedCoexistenceSources(spans)};
 }
 
 /** Compare one named question across complete alternatives on the same

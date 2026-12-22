@@ -111,3 +111,44 @@ test('coexisting factors distinguish shared timing periods from independent timi
  assert.equal(pair({level:'daeun',slot:'principal'}).spans[0].origins.status,'period-unresolved');
  assert.equal(withUnknown(a).totals.together,s.elapsedMs);
 });
+
+test('both exact roles can persist when different periods converge into a common Seun at Ipchun',()=>{
+ const v=compare(birth,at('2027-02-03','01:00'),at('2027-02-05','18:00'),{direction:'reverse'});
+ const r=v.occupiedLifeQuestions.find(x=>x.id==='career-transition');
+ const selected=r=>coexist(r,'transferable-output','resources-for-transition');
+ const data=selected(r),utc='2027-02-04T01:46:24.431Z';
+ const read=x=>x.retainedSourceTransitions.find(row=>row.utc===utc);
+ const change=read(data);
+ assert.deepEqual(change,{
+  utc,level:'seun',direction:'converged',
+  focus:{role:{dayStem:'Gap',stem:'Jeong',id:'hurting-officer',label:'Hurting Officer'},
+   before:[{level:'seun',slot:'principal'}],after:[{level:'seun',slot:'visible'}]},
+  check:{role:{dayStem:'Gap',stem:'Gi',id:'direct-wealth',label:'Direct Wealth'},
+   before:[{level:'wolun',slot:'principal'}],after:[{level:'seun',slot:'principal'}]},
+ });
+ assert.ok(data.intervals.some(row=>row.startUtc<utc&&row.endExclusiveUtc>utc&&row.status==='together'));
+ assert.equal(Object.values(data.periodSources).reduce((a,b)=>a+b,0),data.totals.together);
+ const withheld=structuredClone(v.jointPersonalPath);
+ withheld.spans.find(row=>row.startUtc===utc).roles.seun.principal=null;
+ assert.equal(read(selected(recheck(withheld,'career-transition'))),undefined);
+ const unrelated=structuredClone(r);
+ const after=unrelated.spans.find(row=>row.startUtc===utc);
+ const retained=after.evidence.find(row=>row.id==='resources-for-transition'&&row.role.stem==='Gi');
+ retained.origins=[{level:'wolun',slot:'principal'}];
+ after.evidence.push({...retained,role:{dayStem:'Gap',stem:'Mu',id:'indirect-wealth',label:'Indirect Wealth'},
+  origins:[{level:'seun',slot:'principal'}]});
+ assert.equal(selected(unrelated).spans.find(row=>row.startUtc===utc).origins.status,'same-period');
+ assert.equal(read(selected(unrelated)),undefined,'a different role cannot lend its common period to the retained role');
+});
+
+test('retained roles can separate from a shared Ilun while both remain available',()=>{
+ const v=compare({...birth,birthDate:'1994-03-18'},at('2027-02-03','01:00'),at('2027-02-05','18:00'),{direction:'reverse'});
+ const r=v.occupiedLifeQuestions.find(x=>x.id==='shared-commitments');
+ const pair=coexist(r,'shared-pace','pressure-or-boundaries');
+ const utc='2027-02-03T15:00:00.000Z';
+ const item=pair.retainedSourceTransitions.find(row=>row.utc===utc);
+ assert.deepEqual([item.direction,item.level,item.focus.role.id,item.check.role.id],['separated','ilun','peer','seven-killings']);
+ assert.deepEqual(item.focus.after,[{level:'daeun',slot:'principal'}]);
+ assert.deepEqual(item.check.after,[{level:'wolun',slot:'principal'}]);
+ assert.ok(pair.intervals.some(row=>row.startUtc<utc&&row.endExclusiveUtc>utc&&row.status==='together'));
+});

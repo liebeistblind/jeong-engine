@@ -3207,7 +3207,32 @@ function renderQuestionFactorCoexistence(report,zone){
      dateWindowText('span',l=>({en:' (end excluded)',ko:' 직전까지',ja:'の直前まで'})[l]));
     ranges.append(row);
    }
-   source.append(ranges);results.append(source);
+   source.append(ranges);
+   if(evidence.retainedSourceTransitions.length){
+    const notes=node('ul');notes.dataset.questionRetainedPairSourceChanges='';
+    for(const {utc,level,direction,focus,check} of evidence.retainedSourceTransitions){
+     const item=node('li');item.dataset.questionRetainedPairSourceChange=direction;
+     item.dataset.sharedLevel=level;item.dataset.roles=[focus.role.id,check.role.id].join(',');
+     const positions=({before,after},l)=>{
+      const locations=origins=>origins.map(({level,slot})=>nativeTimingLevel[l][level]+
+       (l==='ja'?'の':' ')+resultRoleSlot(slot,l)).join(l==='ja'?'、':', ');
+      return locations(before)+' → '+locations(after);
+     };
+     const label=(entry,l)=>resultRole(entry.role.label,l)+' ('+resultSign(entry.role.stem,'stem',l)+')';
+     item.append(timingSolarBoundaryTime(utc,zone),dateWindowText('span',l=>{
+      const shared=nativeTimingLevel[l][level],joined=direction==='converged';
+      const intro={
+       en:joined?'The same two Ten Gods now share '+shared+'.':'The same two Ten Gods no longer share '+shared+'.',
+       ko:joined?'두 십성은 그대로이고, 이제 '+shared+'에 함께 나타납니다.':'두 십성은 그대로이지만, 더는 '+shared+'에 함께 나타나지 않습니다.',
+       ja:joined?'同じ二つの通変星が、ここから'+shared+'にそろいます。':'二つの通変星は変わりませんが、'+shared+'にはそろわなくなります。',
+      }[l];
+      return ' · '+intro+' '+[focus,check].map(entry=>label(entry,l)+(l==='ja'?'：':': ')+positions(entry,l)).join(l==='ja'?'；':'; ');
+     }));
+     notes.append(item);
+    }
+    source.append(notes);
+   }
+   results.append(source);
   }
   if(evidence.intervals.length>1){
    const periods=node('details',null,'tg-trace');periods.dataset.questionFactorIntervals='';
