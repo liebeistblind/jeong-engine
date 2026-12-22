@@ -13401,7 +13401,8 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
     const date=pair[prefix.longer].date,tail=d(prefix.tailMs,l);
     return prefix.tailMatchedMs?words[l].tail(date,d(prefix.tailMatchedMs,l),tail):words[l].noTail(date,tail);
    },'marker-lens'));
-   panel.append(box);
+   const guide=t('a',(_,l)=>({en:'Try the extra-hour example',ko:'추가 한 시간 예제 보기',ja:'片方だけの一時間を確かめる例題'})[l],'theory-link');
+   guide.href='date-review-guide.html#dual-evidence-extra-hour';box.append(guide);panel.append(box);
   }
   const share=view.coexistenceWindowShare?.[axis];
   if(share){
@@ -14968,7 +14969,8 @@ if(toolView==='date-selection'){
   const exactShareExample=example.lesson==='exact-time-and-window-share';
   const dualEvidenceShareExample=example.lesson==='same-overlap-different-share';
   const dualEvidenceOffsetsExample=example.lesson==='same-overlap-different-offsets';
-  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample||exactShareExample||dualEvidenceShareExample);
+  const dualEvidenceTailExample=example.lesson==='dual-evidence-extra-hour';
+  const pairedShareExample=example.observationZone&&(example.position==='hour'||example.lesson==='possible-day-window-shares'||partialWindowExample||ruleFamilyExample||exactShareExample||dualEvidenceShareExample||dualEvidenceTailExample);
   if(pairedShareExample){
    plan.windowEnd.value=example.windowEnd;plan.endDayOffset.value=String(example.endDayOffset);
    plan.position.value=example.position;get('date-position-options').open=true;
@@ -15000,7 +15002,11 @@ if(toolView==='date-selection'){
    ko:'예시 명식을 불러왔습니다. 후보일은 선택한 시간대의 오늘부터 시작합니다. ',
    ja:'例の命式を読み込みました。候補日は指定したタイムゾーンの今日からです。 ',
   })[l]));
-  if(dualEvidenceOffsetsExample)cue.append(dateResultText('span',
+  if(dualEvidenceTailExample)cue.append(dateResultText('span',
+   'The fictional birth and two New York bookings are loaded. Apply the chart, review the dates and compare the common booking span with the extra hour. ',
+   '가상 명식과 뉴욕의 두 일정을 불러왔습니다. 명식을 적용하고 후보일을 조회한 뒤, 두 일정 모두 이어지는 구간과 한 일정에만 있는 추가 한 시간을 비교하세요. ',
+   '架空の命式とニューヨークの二つの予定を読み込みました。命式を適用して候補日を確認し、どちらも続く時間帯と片方だけが続く一時間を比べてください。 '));
+  else if(dualEvidenceOffsetsExample)cue.append(dateResultText('span',
    'The fictional chart and both Seoul bookings are loaded. Apply the chart, review candidate dates, and compare when both kinds of evidence appear after each booking starts. ',
    '가상 명식과 서울의 두 일정을 불러왔습니다. 명식을 적용하고 후보일을 조회한 뒤, 두 관계가 각 일정의 시작 후 어느 구간에서 겹치는지 비교해 보세요. ',
    '架空の命式とソウルの二つの予定を読み込みました。命式を適用し、候補日を確認して、各予定の開始から数えて二つの関係が重なる時間帯を比べてください。 '));

@@ -2853,7 +2853,7 @@ try{
  }
  console.log("Date Selection separates equal combined evidence time from different booking shares in six locale and width contexts.");
 
- for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ for(const width of [320])for(const lang of ['en']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
@@ -2908,7 +2908,52 @@ try{
    assert.match(await tail.innerText(),tailText[next]);
   }finally{await ctx.close();}
  }
- console.log("Date Selection distinguishes extra coexistence time after the shorter booking ends in all six contexts.");
+ console.log("Date Selection manually entered booking still distinguishes the checked extra hour.");
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>{if(!localStorage.getItem('jeong.site.locale'))localStorage.setItem('jeong.site.locale',l);},lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-review-guide.html#dual-evidence-extra-hour');await settled(p,lang);
+   const lesson=p.locator('#dual-evidence-extra-hour');
+   const heading={en:/Separate the extra hour/u,ko:/한 일정에만 있는 한 시간/u,ja:/片方だけの一時間/u};
+   assert.match(await lesson.locator('h2').innerText(),heading[lang]);
+   await lesson.locator('a[href*="example=date-selection-dual-evidence-tail"]').click();await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   const open=async e=>{if(!await e.evaluate(el=>el.open))await e.locator(':scope > summary').click();};
+   assert.deepEqual(await Promise.all([birth.locator('#birth-date').inputValue(),birth.locator('#birth-time').inputValue(),birth.locator('[name=zone]').inputValue()]),
+    ['1994-03-03','10:10','Asia/Seoul']);
+   assert.deepEqual(await Promise.all(['start','end','time','windowEnd','endDayOffset','zone','position'].map(k=>f.locator('[name='+k+']').inputValue())),
+    ['2024-10-20','2024-11-02','22:00','05:00','1','America/New_York','day']);
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   await f.locator('button[type=submit]').click();
+   const a='2024-10-20',b='2024-11-02';
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   await compare(a,b);await open(out);
+   const tail=out.locator('[data-date-dual-comparable-prefix=branch]');
+   const evidence=()=>tail.evaluate(el=>['longer','prefixMs','commonMs','firstOnlyMs','secondOnlyMs','tailMs','tailMatchedMs'].map(k=>el.dataset[k]));
+   assert.deepEqual(await evidence(),['second','25200000','18000000','0','7200000','3600000','3600000']);
+   const tailText={en:/Only the 2024-11-02 booking continued.*final 1 hr/su,ko:/2024-11-02 일정만 이어집니다.*남은 1시간 중 1시간 동안/su,ja:/2024-11-02の予定だけが続きます.*残り1時間のうち1時間/su};
+   assert.match(await tail.innerText(),tailText[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await tail.innerText(),tailText[next]);
+   assert.ok(await tail.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await compare(b,a);await open(out);
+   assert.deepEqual(await evidence(),['first','25200000','18000000','7200000','0','3600000','3600000']);
+   assert.match(await tail.innerText(),tailText[next]);
+   await tail.locator('a[href="date-review-guide.html#dual-evidence-extra-hour"]').click();await settled(p,next);
+   assert.match(await lesson.locator('h2').innerText(),heading[next]);
+  }finally{await ctx.close();}
+ }
+ console.log("The Date Selection extra-hour lesson restores both bookings and their verified tail in six contexts.");
 
 
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){

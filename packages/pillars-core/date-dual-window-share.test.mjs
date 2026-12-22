@@ -36,3 +36,15 @@ test('a rollback can add an hour of coexistence outside the common booking lengt
  const none=reviewCandidateDates({...natal,birthDate:'1994-03-01'},{...options,start:a,time:'22:00',windowEnd:'05:00'});
  assert.equal(compareReviewedDateEvidence(none,a,b).occupiedDualContacts.coexistenceUnequalOffsets.branch.tailMatchedMs,0);
 });
+
+test('the rollback-tail lesson loads only the fictional inputs and reproduces the extra hour',async()=>{
+ const {workedDateExample}=await import('./worked-calendar-examples.mjs');
+ const id='date-selection-dual-evidence-tail',x=workedDateExample('?example='+id+'&birthDate=2000-01-01&windowEnd=12:00');
+ assert.equal(workedDateExample('?example='+id+'&example=date-selection-dual-evidence-share'),null);
+ assert.deepEqual([x.birthDate,x.birthTime,x.zone,x.start,x.end,x.time,x.windowEnd,x.endDayOffset,x.position,x.observationZone],
+  ['1994-03-03','10:10','Asia/Seoul','2024-10-20','2024-11-02','22:00','05:00',1,'day','America/New_York']);
+ const rows=reviewCandidateDates({...x},{...x,zone:x.observationZone}),r=compareReviewedDateEvidence(rows,x.start,x.end);
+ const evidence=r.occupiedDualContacts.coexistenceUnequalOffsets.branch;
+ assert.deepEqual([evidence.prefixMs,evidence.commonMs,evidence.secondOnlyMs,evidence.tailMatchedMs],
+  [7*hour,5*hour,2*hour,hour]);
+});
