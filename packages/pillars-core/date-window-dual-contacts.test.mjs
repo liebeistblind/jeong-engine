@@ -293,3 +293,47 @@ test('a yearly and monthly base can persist while the two bookings differ only i
  const clipped={first:c.first,second:{...c.second,slices:c.second.slices.slice(0,1)}};
  assert.equal(read(compareOccupiedDateDualContacts(clipped)).elapsedMs,hour);
 });
+
+test('the same Sa–Sin pair still supports both lanes when the two bookings add different daily witnesses',()=>{
+ const record={birthDate:'1994-03-25',birthTime:'10:10',zone,dayRule};
+ const one='2028-02-16',two='2028-02-17';
+ const opts={start:one,end:two,time:'23:00',windowEnd:'01:00',endDayOffset:1,zone,dayRule,position:'hour'};
+ const v=reviewCandidateDates(record,opts);
+ const read=(a=one,b=two,r=v)=>compareReviewedDateEvidence(r,a,b);
+ const p=read();
+ const actual=p.occupiedDualContacts.dailyOnSharedPairBase.branch;
+ const daily=(observed,id,repeat)=>[observed,id,'ilun',repeat];
+ const stable=[
+  ['In','punishment-pair','wolun',null],['In','six-harm','wolun',null],
+  ['Sin','punishment-pair','seun',null],['Sin','six-break','seun',null],['Sin','six-harmony','seun',null],
+ ];
+ const repeated=['punishment-pair','six-break','six-harmony'].map(id=>daily('Sin',id,true));
+ const shape=({startOffsetMs,endOffsetMs,base,first,second})=>{
+  const slim=rows=>rows.map(({natal,observed,id,level,repeatsBase})=>{
+   assert.equal(natal,'Sa');return [observed,id,level,repeatsBase??null];
+  });
+  return [startOffsetMs,endOffsetMs,slim(base),slim(first),slim(second)];
+ };
+ assert.equal(actual.elapsedMs,2*hour);
+ assert.deepEqual(actual.intervals.map(shape),[
+  [0,hour,stable,[],repeated],[hour,2*hour,stable,repeated,[daily('Yu','half-combination',false)]],
+ ]);
+ assert.deepEqual(read(two,one).occupiedDualContacts.dailyOnSharedPairBase.branch.intervals.map(shape),
+  actual.intervals.map(({first,second,...row})=>shape({...row,first:second,second:first})));
+ assert.equal(p.occupiedDualContacts.dailyOnSharedBase?.branch,undefined);
+ const w=p.concurrentWindowPeriods;
+ const blank=structuredClone(w);blank.second.slices[0].natalEvidence.wolun.branch=null;
+ assert.deepEqual(compareOccupiedDateDualContacts(blank).dailyOnSharedPairBase?.branch,
+  {elapsedMs:hour,intervals:[actual.intervals[1]]});
+ for(const row of blank.second.slices)row.natalEvidence.wolun.branch=null;
+ assert.equal(compareOccupiedDateDualContacts(blank).dailyOnSharedPairBase?.branch,undefined);
+ assert.equal(compareOccupiedDateDualContacts({first:w.first,second:w.first}).dailyOnSharedPairBase?.branch,undefined);
+ const noBase=structuredClone(w);
+ for(const side of [noBase.first,noBase.second])for(const slice of side.slices)
+  slice.natalEvidence.seun.branch.matches=slice.natalEvidence.seun.branch.matches.filter(x=>x.id!=='six-harmony');
+ assert.equal(compareOccupiedDateDualContacts(noBase).dailyOnSharedPairBase?.branch,undefined);
+ const unknown=read(one,two,reviewCandidateDates({...record,birthTime:''},opts));
+ assert.equal(unknown.occupiedDualContacts.dailyOnSharedPairBase?.branch,undefined);
+ const sameChart=unknown.conditionalDualContacts.alternatives.find(r=>r.branch==='Sa');
+ assert.deepEqual(sameChart.comparison.dailyOnSharedPairBase.branch,actual);
+});

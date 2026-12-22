@@ -8219,6 +8219,76 @@ console.log('Shared Timing example passed two locale paths and two widths withou
  console.log('Naming distinguishes hidden and absent chosen meanings on the same resolved chart in all six contexts.');
 
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1994-03-25');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const ensureOpen=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   await ensureOpen(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#chart-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#chart-settings .chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2028-02-16',b='2028-02-17';
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('23:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings');
+   await ensureOpen(settings.locator('#date-time-options'));
+   const anchor=settings.locator('#date-position-options');await ensureOpen(anchor);
+   await anchor.locator('[name=position]').selectOption('hour');
+   await settings.locator('[name=windowEnd]').fill('01:00');
+   await settings.locator('[name=endDayOffset]').selectOption('1');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   await compare(a,b);await ensureOpen(out);
+   const note=out.locator('[data-date-daily-shared-pair-base=branch]');
+   const words={en:/Same pair keeps both kinds of evidence/u,ko:/같은 글자 쌍의 근거는 유지되고 일운만 달라질 때/u,ja:/同じ組み合わせの根拠は変わらず、日運だけが異なるとき/u};
+   const slot=x=>note.locator('[data-date-daily-offset="'+x+'"]');
+   const witness=(row,selector)=>row.locator(selector+' [data-date-daily-witness]').evaluateAll(es=>
+    es.map(e=>[e.dataset.dateDailyWitness,e.dataset.observed,e.dataset.level,e.dataset.repeatsBase??null]));
+   const baseRules=[
+    ['punishment-pair','In','wolun',null],['six-harm','In','wolun',null],
+    ['punishment-pair','Sin','seun',null],['six-break','Sin','seun',null],['six-harmony','Sin','seun',null],
+   ];
+   const repeated=['punishment-pair','six-break','six-harmony'].map(id=>[id,'Sin','ilun','true']);
+   const check=async(l,first,second)=>{
+    await ensureOpen(note);assert.match(await note.locator(':scope > summary').innerText(),words[l]);
+    assert.equal(await note.getAttribute('data-elapsed-ms'),'7200000');
+    const a=slot('0:3600000'),b=slot('3600000:7200000');
+    for(const row of [a,b])assert.deepEqual(await witness(row,'[data-date-daily-base]'),baseRules);
+    assert.deepEqual(await witness(a,'[data-date-daily-side='+first+']'),[]);
+    assert.deepEqual(await witness(a,'[data-date-daily-side='+second+']'),repeated);
+    assert.deepEqual(await witness(b,'[data-date-daily-side='+first+']'),repeated);
+    assert.deepEqual(await witness(b,'[data-date-daily-side='+second+']'),[['half-combination','Yu','ilun','false']]);
+    assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang,'first','second');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await check(next,'first','second');
+   await compare(b,a);await ensureOpen(out);await check(next,'second','first');
+   await assertLanguage(p,next,'date-selection.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection keeps both kinds of evidence on one shared non-daily pair in all six contexts.');
+
+
 const fixtures=[
  ['calendar','calculator.html','.chart-settings-open','#chart-settings'],
  ['timing','timing.html?example=timing-observed-decade-role-contrast','.timing-settings-open','#timing-observation-settings'],

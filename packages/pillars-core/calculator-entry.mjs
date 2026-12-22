@@ -13756,8 +13756,8 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    }
    box.append(intervals);panel.append(box);
   }
-  const daily=view.dailyOnSharedBase?.[axis];
-  if(daily){
+  for(const [daily,samePair] of [[view.dailyOnSharedBase?.[axis],false],[view.dailyOnSharedPairBase?.[axis],true]]){
+   if(!daily)continue;
    const copy={
     en:{title:'Same underlying pairs, different daily evidence',
      intro:d=>'For '+d+' at matching offsets, both kinds of evidence still come from the same non-daily pairs. What differs is the daily evidence.',
@@ -13769,8 +13769,19 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
      intro:d=>'二つの予定を開始からそろえると、'+d+'は二つの関係を支える日運以外の根拠が共通しています。日運で異なる部分だけを分けて示します。',
      base:'共通の根拠',none:'この比較に該当する日運の関係なし',repeat:'共通の根拠にもある関係'},
    };
-   const dd=node('details',null,'tg-trace');dd.dataset.dateDailySharedBase=axis;dd.dataset.elapsedMs=String(daily.elapsedMs);
-   dd.append(t('summary',(_,l)=>copy[l].title),t('p',(_,l)=>copy[l].intro(dateElapsedDuration(daily.elapsedMs,l)),'marker-lens'));
+   const dd=node('details',null,'tg-trace');dd.dataset[samePair?'dateDailySharedPairBase':'dateDailySharedBase']=axis;dd.dataset.elapsedMs=String(daily.elapsedMs);
+   dd.append(t('summary',(_,l)=>samePair?{
+    en:'Same pair keeps both kinds of evidence as the daily signs change',
+    ko:'같은 글자 쌍의 근거는 유지되고 일운만 달라질 때',
+    ja:'同じ組み合わせの根拠は変わらず、日運だけが異なるとき',
+   }[l]:copy[l].title),t('p',(_,l)=>{
+    const duration=dateElapsedDuration(daily.elapsedMs,l);
+    return samePair?{
+     en:'For '+duration+' at the same elapsed offsets, one sign pair already shows both kinds of evidence in the non-daily periods. The daily contacts below do not create that common basis.',
+     ko:'두 일정의 시작점을 맞춰 비교한 '+duration+' 동안, 같은 글자 쌍에서 두 종류의 관계가 일운을 빼고도 확인됩니다. 아래 일운 관계가 공통 근거를 새로 만드는 것은 아닙니다.',
+     ja:'二つの予定の開始をそろえると、'+duration+'は同じ組み合わせに日運を除いても二つの関係があります。下の日運が共通の根拠を作るわけではありません。',
+    }[l]:copy[l].intro(duration);
+   },'marker-lens'));
    const witnessList=rows=>{
     const list=node('ul');
     for(const {natal,observed,id,label,level,repeatsBase} of rows){

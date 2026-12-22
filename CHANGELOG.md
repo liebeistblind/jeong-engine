@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.516.0
+
+- Distinguish changing Date Selection daily contacts from an unchanged pair that already supports both types of evidence in longer periods.
+
 ## 0.515.0
 
 - Compare saved meanings on one resolved Naming chart when unchanged pronunciation and different meanings produce different phase evidence.

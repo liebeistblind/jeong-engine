@@ -101,7 +101,7 @@ function swappedDualPeriods(first,second){
 
 // Compare only aligned, jointly occupied offsets where both lanes are
 // independently supported by exactly the same non-daily rule witnesses.
-function compareDailyOnSharedBase(first,second){
+function compareDailyOnSharedBase(first,second,sharedPair=false){
  const lanes=['coordination','adjustment'];
  const signature=w=>JSON.stringify([w.lane,w.natal,w.observed,w.id,w.level]);
  const sort=ws=>ws.sort((a,b)=>{const x=signature(a),y=signature(b);return x<y?-1:x>y?1:0;});
@@ -110,11 +110,15 @@ function compareDailyOnSharedBase(first,second){
  const offsets=({intervals})=>{
   const start=Date.parse(intervals[0].startUtc);
   return intervals.flatMap(row=>{
-   if(row.state!=='different-contacts'||row.unchecked.length)return [];
+   if(row.state!==(sharedPair?'same-contact':'different-contacts')||row.unchecked.length)return [];
    const all=sort(lanes.flatMap(lane=>row.contacts.flatMap(({natal,observed,...rules})=>
     rules[lane].map(rule=>({lane,natal,observed,id:rule.id,label:rule.label,level:rule.level})))));
    const base=all.filter(w=>w.level!=='ilun'),daily=all.filter(w=>w.level==='ilun');
    if(lanes.some(lane=>!base.some(w=>w.lane===lane)))return [];
+   // In the same-pair view, a non-daily pair must already carry both kinds
+   // of evidence. Do not turn a daily completion into retained support.
+   if(sharedPair&&!base.some(w=>w.lane==='coordination'&&base.some(other=>
+    other.lane==='adjustment'&&other.natal===w.natal&&other.observed===w.observed)))return [];
    return [{start:Date.parse(row.startUtc)-start,end:Date.parse(row.endExclusiveUtc)-start,base,daily}];
   });
  };
@@ -176,7 +180,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
- const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={},longerTailWitnesses={},dailyOnSharedBase={};
+ const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={},longerTailWitnesses={},dailyOnSharedBase={},dailyOnSharedPairBase={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -204,6 +208,9 @@ export function compareOccupiedDateDualContacts(windows){
   const daily=compareDailyOnSharedBase(...evidence);
   if(daily&&daily.elapsedMs<=Math.min(first.separateMs,second.separateMs)&&
      daily.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))dailyOnSharedBase[axis]=daily;
+  const dailySame=first.sameMs&&second.sameMs?compareDailyOnSharedBase(...evidence,true):null;
+  if(dailySame&&dailySame.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&
+     dailySame.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))dailyOnSharedPairBase[axis]=dailySame;
   const crossed=crossedContactOffsets(...evidence);
   if(crossed&&crossed.elapsedMs<=Math.min(elapsedMs,secondMs)&&
      crossed.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))
@@ -236,6 +243,7 @@ export function compareOccupiedDateDualContacts(windows){
   ...(Object.keys(crossedContacts).length?{crossedContacts}:{}),
   ...(Object.keys(longerTailWitnesses).length?{longerTailWitnesses}:{}),
   ...(Object.keys(dailyOnSharedBase).length?{dailyOnSharedBase}:{}),
+  ...(Object.keys(dailyOnSharedPairBase).length?{dailyOnSharedPairBase}:{}),
   ...(Object.keys(swappedPeriods).length?{swappedPeriods}:{})};
 }
 
