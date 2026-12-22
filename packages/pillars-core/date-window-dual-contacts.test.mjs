@@ -199,3 +199,36 @@ test('an exact exchange can be conditional on one of two feasible natal Day Stem
   exact.intervals[0].rules.map(x=>[x.second,x.first]));
  assert.equal(compareReviewedDateEvidence({...review,dayStemCases:{...review.dayStemCases,totalCases:review.dayStemCases.totalCases+1}},a,b).conditionalStemSwaps,undefined);
 });
+
+test('different booking lengths do not erase a verified difference inside their common prefix',()=>{
+ const read=(windowEnd,base=options)=>compareReviewedDateEvidence(
+  reviewCandidateDates(birth,{...base,windowEnd}),first,second).concurrentWindowPeriods;
+ const twoHours=read('01:00'),threeHours=read('02:00');
+ const pair={first:twoHours.first,second:threeHours.second};
+ const checked=compareOccupiedDateDualContacts(pair);
+ const firstPart={startOffsetMs:0,endOffsetMs:hour,elapsedMs:hour,first:'same-contact',second:'different-contacts'};
+ assert.deepEqual(checked.crossedContacts.branch,{sharedPrefixMs:2*hour,elapsedMs:hour,intervals:[firstPart]});
+ assert.deepEqual([checked.first.elapsedMs,checked.second.elapsedMs],[2*hour,3*hour]);
+ const reversed=compareOccupiedDateDualContacts({first:pair.second,second:pair.first});
+ assert.deepEqual(reversed.crossedContacts.branch,{sharedPrefixMs:2*hour,elapsedMs:hour,
+  intervals:[{...firstPart,first:firstPart.second,second:firstPart.first}]});
+ assert.equal(compareOccupiedDateDualContacts({...pair,second:{...pair.second,status:'partial'}}).crossedContacts,undefined);
+ const latter=read('02:00',{...options,time:'00:00',endDayOffset:0});
+ assert.equal(compareOccupiedDateDualContacts({...pair,second:latter.second}).crossedContacts,undefined);
+ assert.equal(checked.coexistenceUnequalOffsets?.branch,undefined,'a non-overlapping tail is not counted as an exclusive match');
+});
+
+test('a spring-forward booking uses only actual shared offsets for its contact contrast',()=>{
+ const start='2026-03-04',end='2026-03-07';
+ const r=reviewCandidateDates({...birth,birthDate:'1994-11-18'},{
+  start,end,zone:'America/New_York',dayRule,time:'23:00',windowEnd:'04:00',endDayOffset:1,position:'month',
+ });
+ const v=compareReviewedDateEvidence(r,start,end).occupiedDualContacts;
+ assert.deepEqual([v.first.elapsedMs,v.second.elapsedMs],[5*hour,4*hour]);
+ assert.deepEqual(v.crossedContacts.branch,{sharedPrefixMs:4*hour,elapsedMs:3*hour,intervals:[
+  {startOffsetMs:hour,endOffsetMs:4*hour,elapsedMs:3*hour,first:'same-contact',second:'different-contacts'},
+ ]});
+ const reverse=compareReviewedDateEvidence(r,end,start).occupiedDualContacts;
+ assert.deepEqual(reverse.crossedContacts.branch,{...v.crossedContacts.branch,
+  intervals:[{...v.crossedContacts.branch.intervals[0],first:'different-contacts',second:'same-contact'}]});
+});

@@ -137,10 +137,13 @@ export function compareOccupiedDateDualContacts(windows){
    endExclusiveUtc:intervals.at(-1).endExclusiveUtc,elapsedMs:pair[i].elapsedMs}));
   const exchanged=swappedDualPeriods(...evidence);
   if(exchanged&&exchanged.elapsedMs<=Math.min(first.separateMs,second.separateMs))swappedPeriods[axis]=exchanged;
-  if(firstWindowMs===secondWindowMs){
-   const crossed=crossedContactOffsets(...evidence);
-   if(crossed&&crossed.elapsedMs<=Math.min(elapsedMs,secondMs))crossedContacts[axis]=crossed;
-  }
+  // The compared prefix is bounded by the shorter booking, even when its
+  // counterpart continues. No contact state is assigned to that extra time.
+  const sharedPrefixMs=Math.min(firstWindowMs,secondWindowMs);
+  const crossed=crossedContactOffsets(...evidence);
+  if(crossed&&crossed.elapsedMs<=Math.min(elapsedMs,secondMs)&&
+     crossed.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))
+   crossedContacts[axis]=firstWindowMs===secondWindowMs?crossed:{...crossed,sharedPrefixMs};
   if(firstWindowMs!==secondWindowMs){
    const x=compareUnequalCheckedDateRuleOffsets(...bounds,...runs);
    if(x&&x.commonMs+x.firstOnlyMs+(x.longer==='first'?x.tailMatchedMs:0)===elapsedMs&&

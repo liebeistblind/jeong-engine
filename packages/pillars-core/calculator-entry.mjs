@@ -13680,6 +13680,15 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
     line.dataset.dateCrossedOffset=part.startOffsetMs+':'+part.endOffsetMs;
     line.dataset.firstContact=part.first;line.dataset.secondContact=part.second;list.append(line);
    }
+   if(crossed.sharedPrefixMs!==undefined){
+    note.dataset.sharedPrefixMs=String(crossed.sharedPrefixMs);
+    note.append(t('p',(_,l)=>{
+     const prefix=dateElapsedDuration(crossed.sharedPrefixMs,l);
+     return {en:'Only the first '+prefix+' can be compared this way. The longer booking’s extra time has no counterpart.',
+      ko:'두 일정에 모두 있는 시작 후 '+prefix+'까지만 비교했습니다. 더 긴 일정의 남은 시간은 비교에서 제외했습니다.',
+      ja:'比較できるのは、両方の予定に共通する開始から'+prefix+'までです。長い方だけが続く時間は比較に含めていません。'}[l];
+    },'marker-lens'));
+   }
    note.append(list);panel.append(note);
   }
   const offsets=view.coexistenceOffsets?.[axis];
