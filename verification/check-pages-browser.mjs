@@ -3965,6 +3965,50 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Relationship separates a changed role, unchanged role and unchecked role by chart in six locale and width contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time').fill('10:10');
+   await a.locator('[name=zone]').selectOption('Asia/Seoul');
+   await b.locator('[name=date]').fill('1994-03-10');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');
+   await b.locator('[name=lens]').selectOption('partners');
+   await b.locator('button[type=submit]').click();
+   const panel=p.locator('#relationship-timing-context');
+   const open=async e=>{if(!await e.evaluate(x=>x.open))await e.locator(':scope > summary').click();};
+   await open(panel);
+   const f=panel.locator(':scope > form'),cue=f.locator('[name=cue]');
+   await cue.selectOption(await cue.locator('[data-relationship-cue="branch:day:day:six-harmony"]').getAttribute('value'));
+   await f.locator('[name=observationDayRule]').selectOption('midnight');
+   await f.locator('[name=date]').fill('2024-03-07');await f.locator('[name=time]').fill('12:00');
+   await f.locator(':scope > button[type=submit]').click();
+   const later=panel.locator('[data-relationship-observation-delta]');
+   const progress=later.locator('[data-relationship-question-progression=partners]');
+   const note=progress.locator('[data-relationship-question-timing-block=shared-commitments] [data-relationship-exact-endpoint-shift=ilun][data-first-side=b][data-second-side=a]').first();
+   async function compare(second){
+    await open(later);await later.locator('[name=laterRelationshipDate]').fill(second);await later.locator('[name=laterRelationshipTime]').fill('12:00');
+    await later.locator(':scope > form button[type=submit]').click();await open(progress);
+    await note.waitFor();
+   }
+   await compare('2024-03-08');
+   assert.equal(await note.getAttribute('data-relationship-checked-ilun-handoff-utc'),'2024-03-07T15:00:00.000Z');
+   const copy={en:/Chart B to Chart A.*00:00.*not an event/us,ko:/00:00.*B 명식에서 A 명식.*뜻하지는 않습니다/us,ja:/00:00.*BからA.*意味|00:00.*BからA.*示すものではありません/us};
+   assert.match(await note.innerText(),copy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await progress.evaluate(e=>e.open),true);
+   assert.match(await note.innerText(),copy[next]);
+   assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await compare('2024-03-20');
+   assert.equal(await note.getAttribute('data-relationship-checked-ilun-handoff-utc'),null);
+   await assertLanguage(p,next,'relationship.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship locates the checked Ilun handoff without claiming a life event in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

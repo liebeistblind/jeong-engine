@@ -9725,11 +9725,30 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
     }
     if(level.exactEndpointSideShift){
      const shift=level.exactEndpointSideShift,a=shift.first.toUpperCase(),b=shift.second.toUpperCase();
-     const note=dateWindowText('p',l=>({
+     const checked=level.checkedIlunHandoff;
+     const note=dateWindowText('p',l=>{
+      if(checked){
+       const instant=new Date(checked.utc);
+       const day=new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],
+        {timeZone:zone,year:'numeric',month:l==='en'?'short':'numeric',day:'numeric'}).format(instant);
+       const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',
+        {timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'})
+        .formatToParts(instant).map(({type,value})=>[type,value]));
+       const wallClock=parts.hour+':'+parts.minute+(parts.second==='00'?'':':'+parts.second);
+       const clock=day+' '+wallClock+' ('+parts.timeZoneName+')';
+       return {
+        en:'In the checked interval, the exact Ilun match changes from Chart '+a+' to Chart '+b+' at '+clock+'. This is a change in the chart rule, not an event in the relationship.',
+        ko:'확인한 구간에서 '+clock+'을 경계로 일운의 같은 지지 관계가 '+a+' 명식에서 '+b+' 명식으로 옮겨갑니다. 두 사람 사이에 일이 생긴 시각을 뜻하지는 않습니다.',
+        ja:'確認した区間では、日運で同じ組み合わせに当てはまる命式が'+clock+'を境に'+a+'から'+b+'に変わります。二人の関係で何かが起きた時刻を示すものではありません。',
+       }[l];
+      }
+      return ({
       en:'This sign pair and rule match only Chart '+a+' at the first observation, and only Chart '+b+' at the later observation. This does not establish when the change occurred.',
       ko:'첫 시점에는 '+a+' 명식에서만, 둘째 시점에는 '+b+' 명식에서만 같은 글자 쌍과 규칙이 확인됩니다. 두 시점 사이에 언제 달라졌는지는 알 수 없습니다.',
       ja:'同じ組み合わせと規則に当てはまるのは、一つ目の時点では'+a+'の命式、二つ目の時点では'+b+'の命式だけです。途中のいつ変わったかは分かりません。',
-     })[l],'marker-lens');
+      })[l];
+     },'marker-lens');
+     if(checked)note.dataset.relationshipCheckedIlunHandoffUtc=checked.utc;
      note.dataset.relationshipExactEndpointShift=level.level;
      note.dataset.firstSide=shift.first;note.dataset.secondSide=shift.second;
      item.append(note);

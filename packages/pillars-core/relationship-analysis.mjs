@@ -1261,9 +1261,26 @@ function contextualRelationshipPartialDecades(calendar,models){
   ...(staggered?{verifiedDecadeMilliseconds:coverage}:{verifiedPerson:active[0]})};
 }
 
+/** Only locate an Ilun handoff when every elapsed slice was checked.
+ * Other periods may also match; this checks the exact daily source alone. */
+function checkedIlunEndpointHandoff(spans,shift,firstUtc,secondUtc){
+ if(!spans?.length||spans[0].startUtc!==firstUtc||spans.at(-1).endExclusiveUtc!==secondUtc)return null;
+ let previous=firstUtc,cutoff=null;
+ for(const span of spans){
+  if(span.startUtc!==previous||Date.parse(span.endExclusiveUtc)<=Date.parse(span.startUtc))return null;
+  const sides=['a','b'].filter(person=>span.origins[person]?.includes('ilun'));
+  if(sides.length!==1)return null;
+  if(cutoff){if(sides[0]!==shift.second)return null;}
+  else if(sides[0]===shift.second)cutoff=span.startUtc;
+  else if(sides[0]!==shift.first)return null;
+  previous=span.endExclusiveUtc;
+ }
+ return cutoff&&cutoff!==firstUtc?{...shift,utc:cutoff}:null;
+}
+
 /** Revisit the selected relationship question, not just the manually
  * selected example cue. Separate each person's natal sign and running decade. */
-function relationshipQuestionProgression(lens,before,after,prepared,original){
+function relationshipQuestionProgression(lens,before,after,prepared,original,shortElapsed){
  if(lens==null)return null;
  const focus=relationshipQuestionEvidence(prepared.analysis.pairs,lens);
  const endpoints=[before,after].map((frame,i)=>{
@@ -1316,7 +1333,13 @@ function relationshipQuestionProgression(lens,before,after,prepared,original){
      if(known&&start.length===1&&end.length===1&&start[0]!==end[0])
       exactEndpointSideShift={first:start[0],second:end[0]};
     }
-    return {level,...sides,...(exactEndpointSideShift?{exactEndpointSideShift}:{})};
+    const checkedRow=axis==='branch'&&level==='ilun'&&exactEndpointSideShift?shortElapsed?.blocks.find(row=>row.id===block.id)
+     ?.rows.find(row=>row.axis===axis&&row.aPosition===aPosition&&row.bPosition===bPosition&&
+      row.left===left&&row.right===right&&row.rule.id===rule.id):null;
+    const checkedIlunHandoff=checkedRow?checkedIlunEndpointHandoff(checkedRow.sourceSpans,exactEndpointSideShift,
+     before.observation.utc,after.observation.utc):null;
+    return {level,...sides,...(exactEndpointSideShift?{exactEndpointSideShift}:{}),
+     ...(checkedIlunHandoff?{checkedIlunHandoff}:{})};
    });
    return [{axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},levels}];
   }));
@@ -1419,5 +1442,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
  return {...base,status:'compared',before:a.observation,after:b.observation,layers,cueCoverage:{before:a.cueCoverage,after:b.cueCoverage},exactScaleAlignment:{before:a.exactScaleAlignment,after:b.exactScaleAlignment},daeunBoundaries,solarIntervals,jointPeriodEvidence:relationshipJointPeriodEvidence(daeunBoundaries,solarIntervals),
   questionReadingBalance:relationshipReadingBalance(questionShortJointElapsed??questionShortElapsed,{
    a:prepared.analysis.roles.aFromB.anchor,b:prepared.analysis.roles.bFromA.anchor}),
-  jointDailyPeriodEvidence,dailyClockChanges:(daily??dailyWithoutSolar)?.clockChanges??null,solarDailyPeriodEvidence,dailyOnlyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second]),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
+  jointDailyPeriodEvidence,dailyClockChanges:(daily??dailyWithoutSolar)?.clockChanges??null,solarDailyPeriodEvidence,dailyOnlyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second],questionShortElapsed),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }

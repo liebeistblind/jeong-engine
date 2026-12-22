@@ -20,3 +20,19 @@ test('a noon fallback or two endpoint observations of the same side do not estab
  assert.equal(day(compare(a,b,{...options,second:clock('2024-03-16')})).exactEndpointSideShift,undefined);
  assert.equal(compare(a,b,{...options,contextLens:null}).questionProgression,null);
 });
+
+test('a checked short interval locates a single exact Ilun handoff without treating it as a life event',()=>{
+ const first=clock('2024-03-07'),second=clock('2024-03-08');
+ const left={...a,birthDate:'1994-03-09'},right={...b,birthDate:'1994-03-10'};
+ const opt={...options,ruleId:'six-harmony',first,second};
+ const locate=r=>r.questionProgression.blocks.find(x=>x.id==='shared-commitments').rows
+  .find(x=>x.rule.id==='six-harmony'&&x.aPosition==='day'&&x.bPosition==='day').levels.find(x=>x.level==='ilun');
+ const row=locate(compare(left,right,opt));
+ assert.deepEqual(row.exactEndpointSideShift,{first:'b',second:'a'});
+ assert.deepEqual(row.checkedIlunHandoff,{first:'b',second:'a',utc:'2024-03-07T15:00:00.000Z'});
+ assert.deepEqual(locate(compare(right,left,opt)).checkedIlunHandoff,{first:'a',second:'b',utc:row.checkedIlunHandoff.utc});
+ assert.equal(locate(compare(left,right,{...opt,first:clock('2024-03-07','')})).checkedIlunHandoff,undefined);
+ const longer=locate(compare(left,right,{...opt,second:clock('2024-03-20')}));
+ assert.deepEqual(longer.exactEndpointSideShift,{first:'b',second:'a'});
+ assert.equal(longer.checkedIlunHandoff,undefined);
+});
