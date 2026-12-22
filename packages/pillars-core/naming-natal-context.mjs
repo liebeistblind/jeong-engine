@@ -633,7 +633,9 @@ function checkedResolvedMeaningChart(view){
   if(!Array.isArray(v)||!Array.isArray(h))return null;
   const expectedVisible=positions.flatMap(p=>['stem','branch'].flatMap(axis=>p[axis].phase===phase?
    [{position:p.position,axis,sign:p[axis].sign}]:[]));
-  if(JSON.stringify(v)!==JSON.stringify(expectedVisible))return null;
+  const expectedHidden=positions.flatMap(({position,branch})=>hiddenStemsFor(branch.sign).flatMap(({stem,role,element})=>
+   element===phase?[{position,stem,role}]:[]));
+  if(JSON.stringify(v)!==JSON.stringify(expectedVisible)||JSON.stringify(h)!==JSON.stringify(expectedHidden))return null;
   states[phase]=v.length?'visible':h.length?'hidden-only':'not-found';
   locations[phase]=states[phase]==='hidden-only'?h.map(({position,stem,role})=>({
    position,axis:'hidden',sign:stem,role,branch:positions.find(p=>p.position===position)?.branch.sign})):v;
@@ -704,8 +706,13 @@ export function keptNamingMeaningClockComparison(entries){
    const meaningWitnessTies=[...tiedMeanings.values()];
    const hiddenPillarTies=hiddenMeaningPillarContrast(a.charts,b.charts,paired[0].sounds,items.map(x=>x.phase));
    if(a.basis){
-    if(hiddenPillarTies.length)out.push({options:[i,j],part,sounds:paired[0].sounds,
-     meanings:items.map(({phase,meaning})=>({phase,label:meaning})),chartScope:'resolved',hiddenPillarTies});
+    const [row]=candidates;
+    const state=row?.phasePatterns[0]?.states;
+    const resolvedContrast=broadDifference&&state?{evidence:row.evidence,
+     meaningStates:items.map(({phase})=>state[phase]),soundStates:paired[0].sounds.map(phase=>({phase,state:state[phase]}))}:null;
+    if(hiddenPillarTies.length||resolvedContrast)out.push({options:[i,j],part,sounds:paired[0].sounds,
+     meanings:items.map(({phase,meaning})=>({phase,label:meaning})),chartScope:'resolved',
+     ...(hiddenPillarTies.length?{hiddenPillarTies}:{}),...(resolvedContrast?{resolvedContrast}:{})});
     continue;
    }
    if(!broadDifference&&!meaningWitnessTies.length&&!hiddenPillarTies.length)continue;

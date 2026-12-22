@@ -72,7 +72,7 @@ test('two hidden-only meanings with identical broad scope can differ by an actua
  assert.deepEqual(keptNamingMeaningClockComparison([silver,option('Water','stream',namingNatalContext({birthDate:'1990-02-02',birthTime:'08:10',zone,dayRule}))]),[]);
 });
 
-test('resolved Naming clock keeps only the checked hidden-pillar contrast for the same birth basis',()=>{
+test('resolved Naming clock keeps the checked hidden-pillar contrast for the same birth basis',()=>{
  const make=(phase,label,birthTime,extra={})=>{
   const parts=[{kind:'given',label:'Kaya',onsets:['k'],meaning:meaning(phase,label)}];
   const natal=namingNatalContext({birthDate:'1990-02-02',birthTime,zone,dayRule,...extra});
@@ -95,4 +95,29 @@ test('resolved Naming clock keeps only the checked hidden-pillar contrast for th
  const damaged=structuredClone(b);damaged.view.resolvedMeaningChart.hidden.Water.pop();
  assert.deepEqual(keptNamingMeaningClockComparison([a,damaged]),[]);
  assert.deepEqual(keptNamingMeaningClockComparison([damaged,a]),[]);
+});
+
+test('a single resolved chart shows a changed meaning that is absent, without candidate counts',()=>{
+ const n=namingNatalContext({birthDate:'1994-02-17',birthTime:'10:10',zone,dayRule});
+ const keep=(phase,label,onsets=['k'])=>{
+  const parts=[{kind:'given',label:'Kaya',onsets,meaning:meaning(phase,label)}];
+  return {parts,view:namingComparisonToNatal(n,reviewNamingParts(parts))};
+ };
+ const a=keep('Metal','silver'),b=keep('Water','stream');
+ const [out]=keptNamingMeaningClockComparison([a,b]);
+ assert.equal(out.chartScope,'resolved');
+ assert.equal(out.totalCases,undefined);
+ assert.equal(out.candidates,undefined);
+ assert.deepEqual(out.resolvedContrast,{
+  evidence:['hidden-included','missing'],meaningStates:['hidden-only','not-found'],
+  soundStates:[{phase:'Wood',state:'visible'}],
+ });
+ assert.deepEqual(keptNamingMeaningClockComparison([b,a])[0].resolvedContrast,
+  {...out.resolvedContrast,evidence:['missing','hidden-included'],meaningStates:['not-found','hidden-only']});
+ for(const row of [keep('Metal','silver leaf'),keep('Water','stream',['m'])])assert.deepEqual(keptNamingMeaningClockComparison([a,row]),[]);
+ const damaged=structuredClone(b);damaged.view.resolvedMeaningChart.hidden.Metal=[];
+ assert.deepEqual(keptNamingMeaningClockComparison([a,damaged]),[]);
+ assert.deepEqual(keptNamingMeaningClockComparison([damaged,a]),[]);
+ const c=keep('Fire','hearth'),d=keep('Wood','woodland');
+ assert.deepEqual(keptNamingMeaningClockComparison([c,d]),[]);
 });

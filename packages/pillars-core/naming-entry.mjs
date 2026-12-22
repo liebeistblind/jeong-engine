@@ -1784,6 +1784,24 @@ function showHeldPhaseContrast(){
    };
    group.append(localizedNamingNote('p',l=>nameWords(l,'Sound: ','발음의 오행: ','発音の五行：')+
     localPhaseList(result.sounds,l)+' · '+result.meanings.map((_,i)=>pairLabel(i,l)).join(l==='ja'?'／':' / ')));
+   if(result.resolvedContrast){
+    const {evidence,meaningStates,soundStates}=result.resolvedContrast;
+    const note=el('ul');note.dataset.namingResolvedMeaningPresence=evidence.join('/');
+    const format=(state,l)=>({
+     visible:nameWords(l,'visible in stems or branches','천간·지지에서 확인','天干・地支で確認'),
+     'hidden-only':nameWords(l,'found only in hidden stems','지장간에서만 확인','蔵干のみで確認'),
+     'not-found':nameWords(l,'not found in this chart','이 명식에서 확인되지 않음','この命式には見つからない'),
+    })[state];
+    if(soundStates.length)note.append(localizedNamingNote('li',l=>nameWords(l,
+     'Unchanged pronunciation: ','그대로 둔 발음: ','発音は同じ：')+
+     soundStates.map(({phase,state})=>namingPhaseLabel(phase,l)+' ('+format(state,l)+')').join(l==='ja'?'、':', ')));
+    meaningStates.forEach((state,i)=>{
+     const item=localizedNamingNote('li',l=>pairLabel(i,l)+(l==='ja'?'：':': ')+format(state,l)+
+      (l==='ja'?'。':'. ')+nameWords(l,'Sound and meaning together: ','발음과 뜻을 함께 보면: ','発音と意味を合わせると：')+words[l][evidence[i]]);
+     item.dataset.namingResolvedMeaningState=state;note.append(item);
+    });
+    group.append(note);
+   }
    const rows=el('ul');
    for(const {evidence,cases,phasePatterns} of result.candidates??[]){
     const line=el('li');
