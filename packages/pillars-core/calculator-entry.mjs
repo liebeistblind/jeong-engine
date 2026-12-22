@@ -4954,6 +4954,33 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
     const row=node('li');
     row.append(text('span',(c,l)=>names(factor.id,l)+' · '+c.focus[i+1]+(l==='ja'?'：':': ')+c.change[state.status]));
     row.dataset.integratedCareerChange=scope;row.dataset.factor=factor.id;row.dataset.change=state.status;
+    if(state.retainedAnchorContextChanges?.length){
+     const contexts=node('ul');
+     for(const change of state.retainedAnchorContextChanges){
+      const item=text('li',(_,l)=>{
+       const labels={
+        en:{place:['Year Branch','Month Branch','Day Branch','Hour Branch'],none:'no mapped relation'},
+        ko:{place:['연지','월지','일지','시지'],none:'해당 관계 없음'},
+        ja:{place:['年支','月支','日支','時支'],none:'該当する関係なし'},
+       }[l];
+       const pos=labels.place[['year','month','day','hour'].indexOf(change.position)]+' '+branchOverlapGlyph(change.natal,l,true);
+       const side=x=>branchOverlapGlyph(x.observed,l,true)+' ('+
+        (x.rules.length?x.rules.map(rule=>relationshipOverviewRule(rule,l)).join(l==='ja'?'、':', '):
+         labels.none)+')';
+       const level=nativeTimingLevel[l][change.level];
+       const source=longSolarRoleName({id:change.roleId,label:change.roleLabel},l)+' '+longSolarStemLabel(change.stem,l);
+       return {
+        en:level+': '+source+' stays the same, but its branch meets the natal '+pos+' differently: '+side(change.before)+' → '+side(change.after)+'.',
+        ko:level+'의 십성은 그대로입니다('+source+'). 달라진 것은 원국 '+pos+'에 걸리는 지지 관계입니다. '+side(change.before)+' → '+side(change.after),
+        ja:level+'の'+source+'は同じですが、命式の'+pos+'との関係が変わります。'+side(change.before)+' → '+side(change.after),
+       }[l];
+      });
+      item.dataset.readingAnchorContextChange=change.before.state+':'+change.after.state;
+      item.dataset.readingAnchorContextLevel=change.level;
+      contexts.append(item);
+     }
+     row.append(contexts);
+    }
     if(state.rootChanges?.some(x=>x.state==='rules-changed'))row.append(' · ',text('span',(_,l)=>careerRootCopy[l].delta));
     if(state.rootGroupChanges?.length){
      const list=node('ul');

@@ -1,4 +1,5 @@
 import {natalRoleRootRoster,readingNatalRootContext} from './reading-natal-root-context.mjs';
+import {tenGodFor} from './index.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 import {compareReadingRootBranchGroups,readingRootBranchGroups} from './reading-root-branch-groups.mjs';
 
@@ -11,6 +12,26 @@ const laneFor=(lens,relation)=>lens.leads[relation]?['lead',lens.leads[relation]
 const cellKey=({position,slot})=>position+'/'+slot;
 const periodSourceKey=({level,slot,roleId,stem})=>[level,slot,roleId,stem].join('/');
 const branchSignature=context=>[context.position,context.natal,context.observed,...context.rules.map(rule=>rule.id).sort()].join('/');
+
+// Assess the context of a retained question source at its own anchor.
+// A separate position or a missing observed sign cannot substitute for it.
+function compareExactAnchorContext(before,after,anchor,dayStem){
+ const from=before.branchContext,to=after.branchContext;
+ if(!from?.observed||!to?.observed||!anchor?.branch||
+    ![from,to].every(row=>row.position===anchor.position&&row.natal===anchor.branch))return null;
+ const classify=context=>{
+  const lanes=new Set(context.rules.map(rule=>rule.lane));
+  return lanes.has('adjustment')?(lanes.has('coordination')?'both':'adjustment'):
+    lanes.has('coordination')?'coordination':'no-mapped-cue';
+ };
+ const first=classify(from),second=classify(to);
+ if(first===second||!dayStem)return null;
+ const role=tenGodFor(dayStem,before.stem);
+ if(role.id!==before.roleId)return null;
+ const explain=(row,state)=>({state,observed:row.observed,rules:row.rules.map(({id,label,lane})=>({id,label,lane}))});
+ return {level:before.level,slot:before.slot,stem:before.stem,roleId:before.roleId,roleLabel:role.label,position:anchor.position,natal:anchor.branch,
+  before:explain(from,first),after:explain(to,second)};
+}
 
 /** A baseline for the question, not a rating of the birth chart. */
 function natalQuestionBasis(reading,lens){
@@ -141,6 +162,12 @@ export function compareIntegratedQuestionReadings(first,second){
    const checked=reading=>reading.coverage.some(row=>row.level===level&&row.slotsChecked.includes(slot));
    return [{level,slot,status:checked(first)&&checked(second)?(to?'appeared':'ended'):(to?'earlier-unchecked':'later-unchecked')}];
   }));
+  const retainedAnchorContextChanges=[...a].flatMap(([key,earlier])=>{
+   const later=b.get(key);
+   if(!later)return [];
+   const change=compareExactAnchorContext(earlier,later,first.natal.questionAnchor,first.natal.dayStem);
+   return change?[change]:[];
+  });
   const rootChanges=[...a].flatMap(([key,earlier])=>{
    const later=b.get(key);
    if(!later?.rootContext||!earlier.rootContext)return [];
@@ -162,7 +189,7 @@ export function compareIntegratedQuestionReadings(first,second){
   return {status:a.size&&b.size?(same?'retained-source':'changed-sources'):
    a.size?(secondComplete?'no-longer-seen':'after-unconfirmed'):
    b.size?(firstComplete?'newly-seen':'before-unconfirmed'):(firstComplete&&secondComplete?'not-seen':'unresolved'),
-   before,after,slotChanges,anchorChanges,rootChanges,rootGroupChanges};
+   before,after,slotChanges,anchorChanges,retainedAnchorContextChanges,rootChanges,rootGroupChanges};
  };
  return {status:'comparable',id:first.id,factors:first.factors.map(a=>{
   const b=second.factors.find(row=>row.id===a.id&&row.lane===a.lane);

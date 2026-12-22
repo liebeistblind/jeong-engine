@@ -1673,6 +1673,40 @@ try{
   }finally{await ctx.close();}
  }
  console.log("The worked Timing lesson restores both scoped work observations and the changed role basis in six contexts.");
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#layered-timing-form'),later=p.locator('#personal-timing-comparison');
+   await f.locator('[name=date]').fill('2025-03-05');await f.locator('[name=time]').fill('12:00');
+   await f.locator('.timing-settings-open').click();
+   await f.locator('#timing-observation-settings [name=direction]').selectOption('reverse');
+   await f.locator('#timing-observation-settings .chart-settings-apply').click();
+   await f.locator('button[type=submit]').click();
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('[name=comparisonDate]').fill('2025-03-15');
+   await later.locator('[name=comparisonTime]').fill('12:00');
+   await later.locator('button[type=submit]').click();
+   await later.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const movement=later.locator('[data-integrated-career-comparison]');
+   await movement.locator(':scope > summary').click();
+   const factor=movement.locator('[data-integrated-career-change=nearTerm][data-factor=preparation]');
+   assert.equal(await factor.getAttribute('data-change'),'retained-source');
+   const proof=factor.locator('[data-reading-anchor-context-change="adjustment:coordination"]');
+   assert.equal(await proof.count(),1);
+   const words={en:/Direct Resource.*Month Branch Myo.*Yu.*Six clash.*Mi.*Half combination/u,
+    ko:/정인.*월지 묘.*유.*충.*미.*반합/u,ja:/印綬.*月支 卯.*酉.*冲.*未.*半会/u};
+   const read=async l=>assert.match(await proof.innerText(),words[l]);
+   await read(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await read(next);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing explains a different natal branch context for the same Ten God in all six contexts.');
+
 
 
 
