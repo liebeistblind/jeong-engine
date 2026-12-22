@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {comparePersonalTimingObservations} from './timing-analysis.mjs';
+import {recurringDailyRootTransitions} from './reading-role-recurrence.mjs';
 import {recurringRootGroupRoutes} from './reading-root-group-recurrence.mjs';
 
 const zone='Asia/Seoul',dayRule='midnight',h=3600000;
@@ -62,4 +63,38 @@ test('an already natal group is not a timely activation and an unchecked day is 
  const missingO=natal(['Sul','In','Ja','Myo']);
  const missingDay=recurringRootGroupRoutes(missingO,[root],{...periods,ilun:null});
  assert.equal(missingDay.groups.find(x=>x.rule.id==='three-harmony').dailySupply,'unconfirmed');
+});
+
+test('a checked daily alternative ends without removing the recurring role or the monthly route',()=>{
+ const input=chart('1994-02-21');
+ const a=at('2025-06-06','12:00'),b=at('2025-06-07','12:00');
+ const timed=comparePersonalTimingObservations(input,a,b,{direction:'reverse'});
+ const f=factor(timed,'career-transition','preparation');
+ const [transition]=f.dailyRootTransitions;
+ assert.equal(transition.kind,'daily-alternative-ended');
+ assert.equal(transition.utc,'2025-06-06T15:00:00.000Z');
+ assert.equal(transition.rule.id,'three-harmony');
+ assert.equal(transition.roleId,'direct-resource');
+ assert.deepEqual(transition.retained.map(x=>x.map(y=>y.level)),[['wolun']]);
+ assert.deepEqual(transition.dailyOptions.map(x=>x.map(y=>y.level)),[['ilun']]);
+ assert.equal(f.totals.exact,24*h);
+ for(const mutate of [
+  x=>{x[1].startUtc='2025-06-06T15:01:00.000Z'},
+  x=>{x[1].shared.find(r=>r.roleId==='direct-resource').rootGroups.natalComplete=false},
+  x=>{x[1].shared.find(r=>r.roleId==='direct-resource').rootGroups.uncheckedLevels.push('ilun')},
+  x=>{x[1].shared.find(r=>r.roleId==='direct-resource').rootGroups.groups.find(g=>g.rule.id==='three-harmony').anchors[0].position='month'},
+ ]){
+  const spans=structuredClone(f.intervals);mutate(spans);
+  assert.equal(recurringDailyRootTransitions(spans).find(x=>x.roleId==='direct-resource'&&x.rule.id==='three-harmony'),undefined);
+ }
+});
+
+test('the nearby entering and ending alternatives retain distinct roles and natal roots',()=>{
+ const f=factor(comparePersonalTimingObservations(chart('1994-02-21'),
+  at('2025-06-05','12:00'),at('2025-06-07','12:00'),{direction:'reverse'}),'career-transition','preparation');
+ assert.deepEqual(f.dailyRootTransitions.map(x=>[x.utc,x.kind,x.roleId,x.anchors.map(y=>y.position),x.retained,x.dailyOptions]),[
+  ['2025-06-05T15:00:00.000Z','daily-alternative-entered','indirect-resource',['month','day'],[[{level:'wolun',sign:'O'}]],[[{level:'ilun',sign:'O'}]]],
+  ['2025-06-06T15:00:00.000Z','daily-alternative-ended','direct-resource',['year'],[[{level:'wolun',sign:'O'}]],[[{level:'ilun',sign:'O'}]]],
+ ]);
+ assert.equal(Object.values(f.totals).reduce((total,ms)=>total+ms,0),48*h);
 });

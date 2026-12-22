@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.509.0
+
+- Timing identifies checked cutovers where the same root route persists as a daily alternative enters or ends, without adding elapsed time.
+
 ## 0.508.0
 
 - Relationship explains when different visible roles accompany the same verified principal hidden role on one shared pair.

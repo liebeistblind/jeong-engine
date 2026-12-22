@@ -4481,6 +4481,33 @@ function renderReadingRoleRecurrence(value,zone){
  for(const info of rows){
   const group=node('section');group.dataset.roleRecurrenceFactor=info.factor;
   group.append(t('h6',(_,l)=>longConditionalSolarCopy[l].names[info.factor]??lifeQuestionFactorNames[info.factor]??info.factor));
+  if(info.dailyRootTransitions?.length){
+   const transitions=node('ul');transitions.dataset.recurringDailyRootTransitions='';
+   for(const entry of info.dailyRootTransitions){
+    const row=node('li');row.dataset.recurringDailyRootCutover=entry.kind;
+    row.dataset.rule=entry.rule.id;row.dataset.role=entry.roleId;
+    row.dataset.anchors=entry.anchors.map(x=>x.position+':'+x.branch).join(',');
+    row.dataset.retained=entry.retained.map(path=>path.map(({level,sign})=>level+':'+sign).join('+')).join(',');
+    const lines=t('span',(_,l)=>{
+     const route=paths=>paths.map(p=>p.map(({level,sign})=>nativeTimingLevel[l][level]+' '+branchOverlapGlyph(sign,l,true)).join(' + ')).join(l==='ja'?'、':'; ');
+     const group=relationshipOverviewRule(entry.rule,l),stems=longSolarStemLabel(entry.stem,l);
+     const role=longSolarRoleName({id:entry.roleId,label:entry.roleId.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ')},l);
+     const retained=route(entry.retained),daily=route(entry.dailyOptions),enter=entry.kind==='daily-alternative-entered';
+     const root=entry.anchors.map(({position,branch})=>{
+      const place={en:{year:'Year branch',month:'Month branch',day:'Day branch',hour:'Hour branch'},
+       ko:{year:'연지',month:'월지',day:'일지',hour:'시지'},ja:{year:'年支',month:'月支',day:'日支',hour:'時支'}}[l][position];
+      return place+' '+branchOverlapGlyph(branch,l,true);
+     }).join(l==='ja'?'、':', ');
+     return {
+      en:group+' · '+stems+' '+role+' ('+root+'): '+retained+' supports the same group on both sides of this change. '+daily+(enter?' joins as an alternative.':' is no longer an alternative.'),
+      ko:group+' · '+stems+' '+role+'('+root+'): 바뀌는 시각 전후로 '+retained+'에서 같은 조합이 확인됩니다. '+daily+(enter?'도 다른 근거로 추가됩니다.':'는 더 이상 그 조합의 근거가 아닙니다.'),
+      ja:group+'・'+stems+'の'+role+'（'+root+'）：切り替わりの前後とも、'+retained+'で同じ組が確認できます。'+daily+(enter?'も別の成立経路として加わります。':'はその組の成立経路から外れます。'),
+     }[l];
+    },'marker-lens');
+    row.append(timingSolarBoundaryTime(entry.utc,zone),' · ',lines);transitions.append(row);
+   }
+   group.append(transitions);
+  }
   const matches=node('ul');
   for(const {status,startUtc,endExclusiveUtc,elapsedMs,shared,alternate} of info.intervals){
    if(!(shared.length||alternate.length))continue;

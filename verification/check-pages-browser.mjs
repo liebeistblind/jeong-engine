@@ -1934,6 +1934,51 @@ try{
    assert.match(await monthlySlot.innerText(),slotWords[next]);
    assert.equal(await time.getAttribute('lang'),next);
    assert.ok(await r.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   {
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await p.locator('#birth-date').fill('1994-02-21');await p.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const settings=birth.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2025-06-05');await form.locator('[name=time]').fill('12:00');
+   await form.locator('.timing-settings-open').click();
+   await form.locator('[name=direction]').selectOption('reverse');
+   await form.locator('#timing-observation-settings .chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const panel=p.locator('#personal-timing-comparison');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await open(panel);
+   await panel.locator('[name=comparisonDate]').fill('2025-06-07');await panel.locator('[name=comparisonTime]').fill('12:00');
+   await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const section=panel.locator('[data-integrated-question-reading=career-transition]');
+   const timeline=section.locator('[data-career-timeline=checked-evidence]');
+   const detail=timeline.locator('[data-reading-role-recurrence]');await open(detail);
+   const factor=detail.locator('[data-role-recurrence-factor=preparation]');
+   const cuts=factor.locator('[data-recurring-daily-root-cutover]');
+   const words={
+    en:[/supports the same group on both sides.*joins as an alternative/u,/supports the same group on both sides.*no longer an alternative/u],
+    ko:[/시각 전후로 월운.*같은 조합.*다른 근거로 추가/u,/시각 전후로 월운.*같은 조합.*더 이상/u],
+    ja:[/切り替わりの前後とも、月運.*同じ組.*成立経路として加わり/u,/切り替わりの前後とも、月運.*同じ組.*成立経路から外れ/u],
+   };
+   const check=async l=>{
+    assert.deepEqual(await cuts.evaluateAll(es=>es.map(e=>[
+     e.dataset.recurringDailyRootCutover,e.dataset.role,e.dataset.anchors,e.dataset.retained,e.querySelector('time').dateTime,
+    ])),[
+     ['daily-alternative-entered','indirect-resource','month:In,day:In','wolun:O','2025-06-05T15:00:00.000Z'],
+     ['daily-alternative-ended','direct-resource','year:Sul','wolun:O','2025-06-06T15:00:00.000Z'],
+    ]);
+    for(const [i,w] of words[l].entries())assert.match(await cuts.nth(i).innerText(),w);
+    assert.ok(await factor.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await open(detail);await check(next);
+   }
 
    await p.goto(base+'/timing.html');await settled(p,lang);
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
@@ -2043,6 +2088,7 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Integrated work reading retains the natal basis, traces a monthly caution change and switches languages.');
+ console.log('Timing keeps a verified root route through daily-alternative cutovers in all six contexts.');
  console.log('Timing separates conditional retained anchor changes from checked alternatives in all six contexts.');
 
 
