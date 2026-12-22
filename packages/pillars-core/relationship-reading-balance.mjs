@@ -49,6 +49,40 @@ function retainedPersonPairTransitions(intervals,natalRoutesUnconfirmed){
  return output;
 }
 
+// Explain the edge of a shared run only when one person's exact witnesses
+// stay the same and the other's checked daily evidence enters or leaves.
+function oneSidePairEdges(intervals,natalRoutesUnconfirmed){
+ if(natalRoutesUnconfirmed)return [];
+ const same=(a,b)=>originKey(a)===originKey(b)&&a.left===b.left&&a.right===b.right;
+ const pick=(row,side,pair)=>lanes.flatMap(lane=>row.witnesses[side][lane]
+  .filter(x=>same(x,pair)).map(({rule,periods})=>({lane,rule,periods:[...periods].sort()})));
+ const both=ws=>lanes.every(lane=>ws.some(w=>w.lane===lane));
+ const output=[];
+ for(let i=1;i<intervals.length;i++){
+  const a=intervals[i-1],b=intervals[i];
+  if(a.endExclusiveUtc!==b.startUtc)continue;
+  const enters=b.pairAlignment.state==='both-same-pair',ends=a.pairAlignment.state==='both-same-pair';
+  if(enters===ends)continue;
+  const outside=enters?a:b,inside=enters?b:a;
+  const state=outside.pairAlignment.state;
+  if(state!=='a-only'&&state!=='b-only')continue;
+  const steady=state[0],other=steady==='a'?'b':'a';
+  const pairs=inside.pairAlignment.sharedPairs;
+  if(pairs.length!==1||inside.sourceTrace.details.length!==1||
+    inside.sourceTrace.details[0].status!=='checked')continue;
+  const [pair]=pairs;
+  if([inside,outside].some(x=>x.pairAlignment[steady+'Pairs'].length!==1||
+   !same(x.pairAlignment[steady+'Pairs'][0],pair)))continue;
+  if(inside.pairAlignment[other+'Pairs'].length!==1||outside.pairAlignment[other+'Pairs'].length)continue;
+  const daily=pick(inside,other,pair),retain=pick(inside,steady,pair);
+  if(!both(daily)||!both(retain)||daily.some(x=>x.periods.length!==1||x.periods[0]!=='ilun')||
+    retain.some(x=>!x.periods.length||x.periods.includes('ilun'))||pick(outside,other,pair).length||
+    JSON.stringify(pick(outside,steady,pair))!==JSON.stringify(retain))continue;
+  output.push({utc:b.startUtc,kind:enters?'joins':'ends',steady,other,pair,retain,daily});
+ }
+ return output;
+}
+
 // The same verified signs may appear at one or more placements.
 // Multiple placements never multiply elapsed time; a singleton needs
 // a fully checked natal frame before a summary can be shown.
@@ -192,8 +226,9 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  if(cursor!==end||elapsedMs!==ms)return {...base,status:'unavailable'};
  const retainedPairTransitions=retainedPersonPairTransitions(intervals,unconfirmed);
  const sharedRoleReading=sharedRoleReadingRuns(intervals,unconfirmed);
+ const retainedDailyPairEdges=oneSidePairEdges(intervals,unconfirmed);
  return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),
-  ...(sharedRoleReading.length?{sharedRoleReading}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
+  ...(sharedRoleReading.length?{sharedRoleReading}:{}),...(retainedDailyPairEdges.length?{retainedDailyPairEdges}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed}),
     scopeNarrowing:relationshipExactScopeNarrowing(intervals),

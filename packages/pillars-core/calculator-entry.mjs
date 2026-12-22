@@ -10836,6 +10836,28 @@ function showRelationshipReadingBalance(view,zone){
    }
    shared.append(changes);
   }
+  if(view.retainedDailyPairEdges?.length){
+   const rows=node('ul');rows.dataset.relationshipRetainedDailyEdges='';
+   for(const edge of view.retainedDailyPairEdges){
+    const row=node('li');row.dataset.relationshipRetainedDailyEdge=edge.kind;
+    row.dataset.steady=edge.steady;row.dataset.other=edge.other;
+    row.dataset.positions=[edge.pair.axis,edge.pair.aPosition,edge.pair.bPosition].join(':');
+    const periods=[...new Set(edge.retain.flatMap(w=>w.periods))];
+    row.dataset.steadyPeriods=periods.join(' ');
+    row.append(timingSolarBoundaryTime(edge.utc,zone),' · ',native('span',(_,l)=>{
+     const a=edge.steady.toUpperCase(),b=edge.other.toUpperCase(),joined=edge.kind==='joins';
+     const base=periods.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'・':', ');
+     const pair=conditionalPairPositionText(edge.pair,l);
+     return {
+      en:pair+': '+a+' keeps the same '+base+' evidence. In the periods checked here, '+b+(joined?' gains daily evidence for this pair.':' no longer has daily evidence for this pair.'),
+      ko:pair+'에서 '+a+'의 '+base+' 근거는 그대로입니다. 확인한 운을 기준으로 '+b+'의 일운'+(joined?'에서도 같은 쌍이 나타납니다.':'에서는 이 쌍이 더 이상 나타나지 않습니다.'),
+      ja:pair+'では、'+a+'の'+base+'の根拠は変わりません。確認した運では、'+b+'の日運'+(joined?'にも同じ組み合わせが現れます。':'にこの組み合わせが見られなくなります。'),
+     }[l];
+    }));
+    rows.append(row);
+   }
+   shared.append(rows);
+  }
   if(view.sharedRoleReading?.length){
    const readings=node('ul');readings.dataset.relationshipSharedRoleReading='';
    for(const line of view.sharedRoleReading){

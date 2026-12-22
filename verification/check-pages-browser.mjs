@@ -5037,6 +5037,22 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 
    assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-same-pair]').getAttribute('data-elapsed-ms'),'86400000');
    const witness=aligned.locator('[data-relationship-shared-role-slot=principal]');
+   const edges=aligned.locator('[data-relationship-retained-daily-edge]');
+   const words={
+    en:[/keeps the same Seun evidence.*gains daily evidence/us,/keeps the same Seun evidence.*no longer has daily evidence/us],
+    ko:[/세운 근거는 그대로.*일운에서도 같은 쌍이 나타납니다/us,/세운 근거는 그대로.*일운에서는 이 쌍이 더 이상 나타나지 않습니다/us],
+    ja:[/年運の根拠は変わりません.*日運にも同じ組み合わせが現れます/us,/年運の根拠は変わりません.*日運にこの組み合わせが見られなくなります/us],
+   };
+   const checkEdges=async l=>{
+    assert.deepEqual(await edges.evaluateAll(es=>es.map(e=>[
+     e.dataset.relationshipRetainedDailyEdge,e.dataset.steady,e.dataset.other,e.dataset.positions,
+     e.dataset.steadyPeriods,e.querySelector('time').dateTime,
+    ])),[
+     ['joins','a','b','branch:hour:day','seun','2028-02-13T15:00:00.000Z'],
+     ['ends','a','b','branch:hour:day','seun','2028-02-14T15:00:00.000Z'],
+    ]);
+    for(const [i,w] of words[l].entries())assert.match(await edges.nth(i).innerText(),w);
+   };
    const labels={
     en:/A Hour Branch.*B Day Branch.*principal hidden role Peer.*Indirect Resource and Hurting Officer/us,
     ko:/A 시지.*B 일지.*지장간 본기의 십성이 비견.*편인·상관/us,
@@ -5047,6 +5063,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
     assert.deepEqual(await witness.evaluate(e=>[e.dataset.elapsedMs,e.dataset.placements,e.dataset.aOrigin,e.dataset.bOrigin,e.dataset.sharedRole,e.dataset.visibleRoles]),
      ['86400000','1','seun','ilun','peer','indirect-resource,hurting-officer']);
     assert.match(await witness.innerText(),labels[l]);
+    await checkEdges(l);
     assert.ok(await aligned.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    };
    await check(lang);
@@ -5064,6 +5081,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Relationship summarizes shared visible roles without merging individual hidden evidence in all six contexts.');
  console.log('Relationship explains the same role contrast with one fully checked position in all six contexts.');
  console.log('Relationship distinguishes an agreed principal role from differing visible roles in all six contexts.');
+ console.log('Relationship keeps one person’s exact pair when the other’s daily overlap begins or ends in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

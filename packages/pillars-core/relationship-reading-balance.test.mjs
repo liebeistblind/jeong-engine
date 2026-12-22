@@ -217,3 +217,33 @@ test('the same principal hidden role can coexist with different visible roles fr
  const unknown=compareRelationshipTimingObservations({...a,birthTime:''},b,opts);
  assert.equal(unknown.questionReadingBalance?.sharedRoleReading,undefined);
 });
+
+test('the same yearly pair remains before and after the other person’s checked daily overlap',()=>{
+ const x={birthDate:'1994-03-25',birthTime:'10:10',zone},y={...x,birthDate:'1994-05-10'};
+ const opts={first:{date:'2028-02-13',time:'12:00',zone},second:{date:'2028-02-15',time:'12:00',zone},
+  axis:'branch',aPosition:'hour',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
+ const compare=(a,b,o=opts)=>compareRelationshipTimingObservations(a,b,o).questionReadingBalance;
+ const v=compare(x,y);
+ const simplify=({utc,kind,steady,other,pair,retain,daily})=>({utc,kind,steady,other,pair,
+  retain:retain.map(w=>[w.lane,w.rule.id,w.periods]),daily:daily.map(w=>[w.lane,w.rule.id,w.periods])});
+ const pair={axis:'branch',aPosition:'hour',bPosition:'day',left:'Sa',right:'Sin'};
+ const rows=v.retainedDailyPairEdges.map(simplify);
+ assert.deepEqual(rows.map(({utc,kind,steady,other,pair})=>[utc,kind,steady,other,pair]),[
+  ['2028-02-13T15:00:00.000Z','joins','a','b',pair],['2028-02-14T15:00:00.000Z','ends','a','b',pair],
+ ]);
+ for(const row of rows){
+  assert.deepEqual(row.retain,[
+   ['coordination','six-harmony',['seun']],
+   ['adjustment','six-break',['seun']],['adjustment','punishment-pair',['seun']],
+  ]);
+  assert.deepEqual(row.daily,row.retain.map(([lane,id])=>[lane,id,['ilun']]));
+ }
+ const swapped=compare(y,x,{...opts,aPosition:'day',bPosition:'hour'});
+ assert.deepEqual(swapped.retainedDailyPairEdges.map(simplify),rows.map(row=>({...row,steady:'b',other:'a',
+  pair:{axis:'branch',aPosition:'day',bPosition:'hour',left:'Sin',right:'Sa'}})));
+ const partial=compare({...x,birthTime:''},y);
+ assert.equal(partial?.retainedDailyPairEdges,undefined);
+ const startsInside=compare(x,y,{...opts,first:{...opts.first,date:'2028-02-14'}});
+ assert.deepEqual(startsInside.retainedDailyPairEdges.map(x=>x.kind),['ends']);
+ assert.equal(v.exactPairAlignment.totals['both-same-pair'],24*3600000);
+});

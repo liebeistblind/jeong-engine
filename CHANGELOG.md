@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.513.0
+
+- Relationship shows when one person keeps the same checked pair while the other person’s daily overlap begins or ends.
+
 ## 0.512.0
 
 - Timing distinguishes a checked earlier monthly acquisition from a later daily alternative without inferring where an already-established route began.
