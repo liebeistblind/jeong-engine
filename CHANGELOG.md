@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.485.0
+
+- Manseoryeok lists only joint month and day pillar pairs that occur at a possible birth time when separate lists would imply an impossible pair.
+
 ## 0.484.0
 
 - Compatibility locates a single exact Ilun boundary where a checked short interval proves the same branch rule switches between charts. Endpoint-only comparisons remain distinct.

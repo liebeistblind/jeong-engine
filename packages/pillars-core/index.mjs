@@ -44,7 +44,7 @@ const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Br
 export const ZONES=CHART_ZONE_IDS;
 const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
 const termCache=new Map();
-export const CORE_VERSION='0.484.0';
+export const CORE_VERSION='0.485.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1165,8 +1165,16 @@ export function birthHourPossibilitiesFor(input){
   candidate.windows.push(row);
   candidates.set(hour.pillar,candidate);
  }
+ const pairs=new Map(),months=new Set(),days=new Set();
+ for(const {pillars} of hourWindows){
+  const month=pillars.month.pillar,day=pillars.day.pillar;
+  months.add(month);days.add(day);pairs.set(month+'|'+day,{month,day});
+ }
+ // Only surface the compact comparison when separate lists of possibly
+ // valid months and days would imply at least one impossible pairing.
+ const coupled=months.size>1&&days.size>1&&pairs.size<months.size*days.size;
  return {profile:'jeong-feasible-birth-hour@1',date:place.birthDate,zone:place.zone??'Asia/Seoul',
-  clockBasis,validLabels,occurrences,candidates:[...candidates.values()].map(candidate=>({
+  clockBasis,validLabels,occurrences,...(coupled?{jointMonthDayPairs:[...pairs.values()]}:{}),candidates:[...candidates.values()].map(candidate=>({
    ...candidate,
    varyingPillars:['year','month','day'].filter(level=>new Set(candidate.windows.map(row=>row.pillars[level].pillar)).size>1),
   }))};

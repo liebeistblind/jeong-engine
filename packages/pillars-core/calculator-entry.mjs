@@ -349,6 +349,11 @@ const untimedLabels={
  ko:{title:'가능한 시주 확인',count:n=>'가능한 시주는 '+n+'가지입니다. 이 가운데 하나를 시주로 확정하지 않습니다.',times:z=>'아래 시각은 '+z+' 현지 시각입니다. 각 구간의 시작 분과 끝 분을 모두 포함합니다.',skipped:n=>'시계가 앞으로 조정되면서 이 날짜에는 존재하지 않는 현지 시각이 '+n+'분 있습니다.',repeated:'시계가 뒤로 조정돼 같은 시각이 두 번 나타난 경우, 앞선 시각과 뒤 시각을 나누어 표시합니다.',mean:'입력한 경도는 아래 후보 시각을 계산할 때만 적용합니다. 출생 시각을 확정하는 것은 아닙니다.',window:n=>'시간대 '+n+'개',varies:a=>a.join('·')+'가 후보 시각에 따라 달라질 수 있습니다.',error:'가능한 시간대를 계산하지 못했습니다.'},
  ja:{title:'時柱の候補を確認',count:n=>'時柱の候補は'+n+'通りです。いずれも出生時の時柱としては確定しません。',times:z=>'以下は '+z+' の現地時刻です。各時間帯の最初と最後の分を含みます。',skipped:n=>'時計を進めたため、この日に存在しなかった現地時刻が'+n+'分あります。',repeated:'時計を戻して同じ時刻が二度現れた場合は、先の時刻と後の時刻を分けて表示します。',mean:'入力した経度は候補時刻の計算にのみ用います。出生時刻を確定するものではありません。',window:n=>n+'つの時間帯',varies:a=>a.join('・')+'は候補時刻によって変わることがあります。',error:'時刻帯の候補を計算できませんでした。'},
 };
+const jointMonthDayCopy={
+ en:{title:'Which month and day pillars can occur together?',note:'Only the pairs on this list occur together at a possible local birth time. The birth time is still unknown.'},
+ ko:{title:'함께 성립할 수 있는 월주와 일주',note:'가능한 출생 시각을 확인한 결과, 월주와 일주는 아래처럼만 짝을 이룹니다. 출생 시각을 확정한 것은 아닙니다.'},
+ ja:{title:'同時に成立する月柱と日柱',note:'出生時刻の候補で成立する組み合わせは以下のとおりです。出生時刻を確定したわけではありません。'},
+};
 function untimedPillarText(value,locale){
  if(locale==='en')return value;
  const [stem,branch]=value.split(' ');
@@ -395,6 +400,17 @@ function renderBirthHourPossibilities(chartInput){
    if(result.occurrences>result.validLabels)output.append(write('p',strings=>strings.repeated,'marker-lens'));
    if(result.clockBasis==='mean-solar')output.append(write('p',strings=>strings.mean,'marker-lens'));
    if(showKoreanWindows)output.append(write('p',(_,copy)=>copy.civilScope,'marker-lens'));
+   if(result.jointMonthDayPairs){
+    const pairs=node('div');pairs.dataset.feasibleMonthDayPairs='';
+    pairs.append(write('p',(_,__,lang)=>jointMonthDayCopy[lang].title,'marker-lens'),
+     write('p',(_,__,lang)=>jointMonthDayCopy[lang].note));
+    const list=node('ul');
+    for(const {month,day} of result.jointMonthDayPairs){
+     const item=write('li',(_,copy,lang)=>copy.month+': '+pillar(month,lang)+' · '+copy.day+': '+pillar(day,lang));
+     item.dataset.feasibleMonthDayPair=month+'|'+day;list.append(item);
+    }
+    pairs.append(list);output.append(pairs);
+   }
    for(const candidate of result.candidates){
     const group=node('details',null,'tg-trace');group.dataset.hourCandidate=candidate.hour.pillar;
     const summary=node('summary');

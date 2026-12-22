@@ -4009,6 +4009,46 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Relationship locates the checked Ilun handoff without claiming a life event in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),candidate=p.locator('#birth-hour-possibilities');
+   const rule=birth.locator('select[name=dayRule]');
+   const pairBox=candidate.locator('[data-feasible-month-day-pairs]');
+   const localized={en:/Gyeong Ja.*Eul Yu/us,ko:/경자.*을유/us,ja:/庚子.*乙酉/us};
+   await birth.locator('#birth-date').fill('2027-01-05');
+   await birth.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   await birth.locator('#birth-time-unknown').check();
+   async function run(value){
+    await rule.selectOption(value);
+    await birth.locator('button[type=submit]').click();
+    const supplements=p.locator('#calendar-natal-details');
+    if(!await supplements.evaluate(e=>e.open))await supplements.locator(':scope > summary').click();
+    if(!await candidate.evaluate(e=>e.open))await candidate.locator(':scope > summary').click();
+    await candidate.locator('[data-hour-candidate]').first().waitFor();
+   }
+   await run('late-rat');
+   const expect=['Gyeong Ja|Gap Sin','Gyeong Ja|Eul Yu','Sin Chuk|Eul Yu'];
+   const pairs=()=>pairBox.locator('[data-feasible-month-day-pair]').evaluateAll(rows=>rows.map(x=>x.dataset.feasibleMonthDayPair));
+   assert.deepEqual(await pairs(),expect);
+   const middle=pairBox.locator('[data-feasible-month-day-pair="Gyeong Ja|Eul Yu"]');
+   assert.match(await middle.innerText(),localized[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await candidate.evaluate(e=>e.open),true);
+   assert.deepEqual(await pairs(),expect);
+   assert.match(await middle.innerText(),localized[next]);
+   assert.ok(await pairBox.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await run('midnight');
+   assert.equal(await pairBox.count(),0);
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+   await assertLanguage(p,next,'calculator.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Manseoryeok shows only reachable joint month and day pillars in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
