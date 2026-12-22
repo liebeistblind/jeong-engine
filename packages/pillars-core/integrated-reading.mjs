@@ -25,12 +25,22 @@ function compareExactAnchorContext(before,after,anchor,dayStem){
     lanes.has('coordination')?'coordination':'no-mapped-cue';
  };
  const first=classify(from),second=classify(to);
- if(first===second||!dayStem)return null;
+ if(!dayStem)return null;
+ // Equal broad lanes do not mean equal evidence. An unchanged rule name
+ // with a different sign is not the same exact witness or a time interval.
+ let sameLaneChange=null;
+ if(first===second){
+  if(first==='no-mapped-cue')return null;
+  const key=row=>[...new Set(row.rules.map(rule=>rule.id))].sort().join('/');
+  sameLaneChange=key(from)!==key(to)?'rules-replaced':
+   from.observed!==to.observed?'witness-replaced':null;
+  if(!sameLaneChange)return null;
+ }
  const role=tenGodFor(dayStem,before.stem);
  if(role.id!==before.roleId)return null;
  const explain=(row,state)=>({state,observed:row.observed,rules:row.rules.map(({id,label,lane})=>({id,label,lane}))});
  return {level:before.level,slot:before.slot,stem:before.stem,roleId:before.roleId,roleLabel:role.label,position:anchor.position,natal:anchor.branch,
-  before:explain(from,first),after:explain(to,second)};
+  before:explain(from,first),after:explain(to,second),...(sameLaneChange?{sameLaneChange}:{})};
 }
 
 /** A baseline for the question, not a rating of the birth chart. */

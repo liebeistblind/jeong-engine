@@ -30,3 +30,34 @@ test('mixed lanes are both retained, and unknown or off-anchor signs cannot supp
   const changed=structuredClone(second);alter(focus(changed)[0]);assert.deepEqual(detail(first,changed),[]);
  }
 });
+
+const otherBirth={birthDate:'1994-03-08',birthTime:'16:10',zone};
+const work=(date,id='career-transition',record=otherBirth)=>analyze(record,{date,time:'12:00',zone},{direction:'reverse'}).questionReadings[id];
+
+test('identical broad work stance can be based on break versus harm, not interchangeable flags',()=>{
+ const a=work('2025-03-02'),b=work('2025-03-12'),[row]=detail(a,b);
+ assert.equal(row.sameLaneChange,'rules-replaced');
+ assert.deepEqual([row.stem,row.roleId,row.position,row.natal],['Gyeong','direct-resource','month','Myo']);
+ assert.deepEqual([row.before.state,row.after.state],['adjustment','adjustment']);
+ assert.deepEqual([row.before, row.after].map(x=>[x.observed,x.rules.map(y=>y.id)]),[['O',['six-break']],['Jin',['six-harm']]]);
+ assert.deepEqual(detail(b,a),[{...row,before:row.after,after:row.before}]);
+ assert.deepEqual(detail(a,a),[]);
+});
+
+test('same mixed branch preserves all three detected rules rather than selecting a net verdict',()=>{
+ const a=work('2025-03-28','resource-commitment'),b=work('2025-04-27','resource-commitment');
+ const row=compare(a,b).factors.find(x=>x.id==='resource-allocation').nearTerm.retainedAnchorContextChanges.find(x=>x.slot==='visible');
+ assert.deepEqual([row.natal,row.position,row.before.state,row.after.state],['Sa','day','both','adjustment']);
+ assert.deepEqual(row.before.rules.map(x=>x.id).sort(),['punishment-pair','six-break','six-harmony']);
+ assert.deepEqual(row.after.rules.map(x=>x.id).sort(),['punishment-pair','six-harm']);
+});
+
+test('the same named half-combination on both dates can come from different sign pairs',()=>{
+ const a=work('2025-03-07'),b=work('2025-03-27');
+ const detail=(a,b)=>compare(a,b).factors.find(x=>x.id==='transferable-output').nearTerm.retainedAnchorContextChanges.find(x=>x.slot==='visible');
+ const row=detail(a,b);
+ assert.deepEqual([row.sameLaneChange,row.stem,row.roleId,row.position,row.natal],['witness-replaced','Eul','eating-god','month','Myo']);
+ assert.deepEqual([row.before,row.after].map(x=>[x.state,x.observed,x.rules.map(y=>y.id)]),
+  [['coordination','Hae',['half-combination']],['coordination','Mi',['half-combination']]]);
+ assert.deepEqual(detail(b,a),{...row,before:row.after,after:row.before});
+});

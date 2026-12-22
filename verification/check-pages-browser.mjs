@@ -1706,6 +1706,46 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing explains a different natal branch context for the same Ten God in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-08');await p.locator('#birth-time').fill('16:10');
+   await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#layered-timing-form'),later=p.locator('#personal-timing-comparison');
+   await f.locator('.timing-settings-open').click();
+   await f.locator('#timing-observation-settings [name=direction]').selectOption('reverse');
+   await f.locator('#timing-observation-settings .chart-settings-apply').click();
+   async function inspect(a,b,question){
+    await f.locator('[name=date]').fill(a);await f.locator('[name=time]').fill('12:00');
+    await f.locator('button[type=submit]').click();
+    if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+    await later.locator('[name=comparisonDate]').fill(b);
+    await later.locator('[name=comparisonTime]').fill('12:00');
+    await later.locator('button[type=submit]').click();
+    await later.locator('[data-life-question-progression] > select').selectOption(question);
+    const movement=later.locator('[data-integrated-career-comparison]');
+    if(!await movement.evaluate(e=>e.open))await movement.locator(':scope > summary').click();
+    return movement;
+   }
+   const a=await inspect('2025-03-02','2025-03-12','career-transition');
+   const row=a.locator('[data-integrated-career-change=nearTerm][data-factor=preparation]');
+   assert.equal(await row.getAttribute('data-change'),'retained-source');
+   const basis=row.locator('[data-reading-anchor-same-lane=rules-replaced]');
+   const labels={en:/Six break.*Six harm/u,ko:/오.*파.*진.*해/u,ja:/午.*破.*辰.*害/u};
+   assert.match(await basis.innerText(),labels[lang]);
+   const b=await inspect('2025-03-07','2025-03-27','career-transition');
+   const pair=b.locator('[data-integrated-career-change=nearTerm][data-factor=transferable-output] [data-reading-anchor-same-lane=witness-replaced]');
+   const words={en:/Hae.*Half combination.*Mi.*Half combination/u,ko:/해.*반합.*미.*반합/u,ja:/亥.*半会.*未.*半会/u};
+   assert.match(await pair.innerText(),words[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await pair.innerText(),words[next]);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing distinguishes changed rules and changed signs within the same broad stance in all six contexts.');
+
 
 
 

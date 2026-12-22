@@ -4969,6 +4969,16 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
          labels.none)+')';
        const level=nativeTimingLevel[l][change.level];
        const source=longSolarRoleName({id:change.roleId,label:change.roleLabel},l)+' '+longSolarStemLabel(change.stem,l);
+       if(change.sameLaneChange==='rules-replaced')return {
+        en:level+' '+source+': the broad reading stays the same, but the rules connecting it to the natal '+pos+' differ: '+side(change.before)+' → '+side(change.after)+'.',
+        ko:level+'의 '+source+'에서 큰 흐름은 같습니다. 다만 원국 '+pos+'에 걸리는 지지 관계가 달라집니다. '+side(change.before)+' → '+side(change.after),
+        ja:level+'の'+source+'は大筋では同じですが、命式の'+pos+'に関わる地支の作用は異なります。'+side(change.before)+' → '+side(change.after),
+       }[l];
+       if(change.sameLaneChange==='witness-replaced')return {
+        en:level+' '+source+': the same named rules apply to the natal '+pos+' at both observations, but the sign pairs differ: '+side(change.before)+' → '+side(change.after)+'.',
+        ko:level+'의 '+source+'에서 원국 '+pos+'에 같은 이름의 관계가 성립하지만, 두 시점의 지지 조합은 다릅니다. '+side(change.before)+' → '+side(change.after),
+        ja:level+'の'+source+'では、命式の'+pos+'に同じ種類の関係が成立しますが、二つの観測時で地支の組み合わせは異なります。'+side(change.before)+' → '+side(change.after),
+       }[l];
        return {
         en:level+': '+source+' stays the same, but its branch meets the natal '+pos+' differently: '+side(change.before)+' → '+side(change.after)+'.',
         ko:level+'의 십성은 그대로입니다('+source+'). 달라진 것은 원국 '+pos+'에 걸리는 지지 관계입니다. '+side(change.before)+' → '+side(change.after),
@@ -4977,6 +4987,7 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
       });
       item.dataset.readingAnchorContextChange=change.before.state+':'+change.after.state;
       item.dataset.readingAnchorContextLevel=change.level;
+      if(change.sameLaneChange)item.dataset.readingAnchorSameLane=change.sameLaneChange;
       contexts.append(item);
      }
      row.append(contexts);

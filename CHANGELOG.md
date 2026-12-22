@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.490.0
+
+- Timing distinguishes changed rules or sign pairs even when the same Ten God and broad reading are retained.
+
 ## 0.489.0
 
 - Timing separates a retained Ten God from its changed natal branch context at the same question anchor.
