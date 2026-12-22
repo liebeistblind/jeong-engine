@@ -1751,6 +1751,7 @@ try{
 
 
 
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
@@ -1869,6 +1870,40 @@ try{
    assert.equal(await birthCaseMonthlySlot.locator('[data-birth-case-variant-count="12"] a[href="natal-interactions.html#six-harm"]').count(),1);
    assert.equal(await birthCaseMonthlySlot.locator('[data-birth-case-variant-count="1"] a[href="natal-interactions.html#six-clash"]').count(),1);
 
+   await controls.locator('#birth-date').fill('1994-03-08');
+   await controls.locator('button[type=submit]').click();
+   const openAnchor=async e=>{if(!await e.evaluate(e=>e.open))await e.locator(':scope > summary').click();};
+   async function apply(a,b,factor){
+    await untimed.locator('[name=date]').fill(a);await untimed.locator('[name=time]').fill('12:00');
+    await untimed.locator('button[type=submit]').click();await openAnchor(pair);
+    await pair.locator('[name=comparisonDate]').fill(b);await pair.locator('[name=comparisonTime]').fill('12:00');
+    await pair.locator('button[type=submit]').click();
+    await pair.locator('[data-life-question-progression] > select').selectOption('career-transition');
+    const cases=pair.locator('[data-career-birth-cases=conditional]');
+    assert.equal(await cases.getAttribute('data-birth-case-count'),'13');
+    await openAnchor(cases);
+    const group=cases.locator('[data-career-case-scope=nearTerm][data-career-case-factor='+factor+']');
+    await openAnchor(group.locator('details'));
+    return group.locator('[data-birth-case-slot="ilun:visible"]');
+   }
+   const anchorSlot=await apply('2025-03-02','2025-03-12','preparation');
+   const counts=async (slot,change)=>{
+    const line=slot.locator('[data-birth-case-anchor-context]');
+    assert.equal(await line.locator('[data-anchor-case-state='+change+']').getAttribute('data-case-count'),'12');
+    assert.equal(await line.locator('[data-anchor-case-state=role-not-retained]').getAttribute('data-case-count'),'1');
+    assert.equal(await line.locator('[data-anchor-case-state=unconfirmed]').count(),0);
+   };
+   await counts(anchorSlot,'rules-changed');
+   const labels={en:/Direct Resource/u,ko:/정인/u,ja:/印綬/u};
+   const anchorRole=anchorSlot.locator('[data-birth-case-variant-count="12"] a[href="ten-gods.html#direct-resource"]').first();
+   assert.match(await anchorRole.innerText(),labels[lang]);
+   const laterAnchorSlot=await apply('2025-03-07','2025-03-27','transferable-output');
+   await counts(laterAnchorSlot,'witness-changed');
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await counts(laterAnchorSlot,'witness-changed');
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+
+
    await p.goto(base+'/timing.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
    await p.locator('#chart-form button[type=submit]').click();
@@ -1893,6 +1928,7 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Integrated work reading retains the natal basis, traces a monthly caution change and switches languages.');
+ console.log('Timing separates conditional retained anchor changes from checked alternatives in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

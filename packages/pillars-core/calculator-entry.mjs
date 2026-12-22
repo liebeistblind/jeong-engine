@@ -4612,6 +4612,25 @@ function renderBirthCaseSlotAlternatives(cells){
  for(const cell of varying){
   const panel=node('section');panel.dataset.birthCaseSlot=[cell.level,cell.slot].join(':');
   panel.append(text('h6',(c,l)=>nativeTimingLevel[l][cell.level]+' · '+c.labels[cell.slot==='visible'?0:1]));
+  if(cell.anchorContext){
+   const line=node('p',null,'marker-lens');
+   line.dataset.birthCaseAnchorContext='';
+   const summary={
+    en:{title:'Comparing the Ten God at both observations',labels:['Different rules','Same rules, different sign pair','No checked change','Same Ten God not retained','Not fully checked']},
+    ko:{title:'두 시점의 십성을 대조한 결과',labels:['같은 십성, 다른 관계','같은 십성·관계, 다른 지지 조합','같은 십성, 확인 범위에서 변화 없음','같은 십성이 두 시점에 모두 나타나지 않음','미확인']},
+    ja:{title:'二つの時点の通変星を比べた結果',labels:['同じ通変星・異なる関係','同じ通変星と関係・異なる地支の組み合わせ','同じ通変星・確認範囲では変化なし','同じ通変星が両方の時点にそろわない','未確認']},
+   };
+   line.append(text('strong',(c,l)=>summary[l].title+(l==='ja'?'：':': ')));
+   let started=false;
+   for(const [i,[state,count]] of Object.entries(cell.anchorContext).entries()){
+    if(!count)continue;
+    if(started)line.append(' · ');
+    const label=text('span',(c,l)=>summary[l].labels[i]+(l==='ja'?'：':': ')+c.count(count));
+    label.dataset.anchorCaseState=state;label.dataset.caseCount=String(count);
+    line.append(label);started=true;
+   }
+   panel.append(line);
+  }
   const variants=node('ul');
   for(const variant of cell.variants){
    const entry=node('li');entry.dataset.birthCaseVariantCount=String(variant.cases);
@@ -4620,8 +4639,7 @@ function renderBirthCaseSlotAlternatives(cells){
     const row=node('p',null,'marker-lens');
     row.append(text('span',(c,l)=>c.sides[i]+(l==='ja'?'：':': ')+(part.state==='seen'?'':c.states[part.state])));
     if(part.state==='seen'){
-     const role=text('a',(_,l)=>longSolarRoleName(part.roleId,l),'theory-link');
-     role.href='ten-gods.html#'+part.roleId;row.append(role);
+     row.append(relationshipObservationRoleLink(part.roleId));
      if(!part.branch){row.append(' · ',text('span',c=>c.unconfirmed));}
      else{
       const {position,natal,observed,rules}=part.branch;

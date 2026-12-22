@@ -57,3 +57,34 @@ test('an unverified slot is not absence, and two different anchors may not be pa
  assert.equal(summarizeQuestionBirthCases([{before:one,after:wrongLane}],subject).status,'unavailable');
 
 });
+
+test('late-Rat candidates keep the same role on the same chart, not a majority verdict',()=>{
+ const record={birthDate:'1994-03-08',birthTime:'',zone,dayRule:'late-rat'};
+ const at=date=>({date,time:'12:00',zone});
+ function result(start,end,question){
+  const x=comparePersonalTimingObservations(record,at(start),at(end)).questionReadings['career-transition'].conditional;
+  assert.equal(x.cases,13);
+  return x.factors.find(f=>f.id===question).nearTerm.slotAgreement.find(v=>v.level==='ilun'&&v.slot==='visible');
+ }
+ const expected={ 'rules-changed':12,'witness-changed':0,'no-checked-change':0,'role-not-retained':1,unconfirmed:0};
+ const changed=result('2025-03-02','2025-03-12','preparation');
+ assert.deepEqual(changed.anchorContext,expected);
+ assert.deepEqual(changed.variants[0].before.branch.rules,['six-break']);
+ assert.deepEqual(changed.variants[0].after.branch.rules,['six-harm']);
+ assert.deepEqual(result('2025-03-07','2025-03-27','transferable-output').anchorContext,
+  {...expected,'rules-changed':0,'witness-changed':12});
+});
+
+test('a missing branch never adds to the checked changed or not-retained groups',()=>{
+ const day='Gap', id='career-transition', factorId='preparation';
+ const make=(sign,rules)=>{
+  const source={level:'ilun',slot:'visible',roleId:'direct-resource',stem:'Gye',
+    branchContext:sign?{position:'month',natal:'Myo',observed:sign,rules:rules.map(id=>({id}))}:null};
+  return {id,natal:{dayStem:day,questionAnchor:{position:'month',branch:'Myo'},coverage:[],roles:[],rootRoster:{}},
+    coverage:[{level:'ilun',status:'checked',slotsChecked:['visible','principal']}],
+    factors:[{id:factorId,lane:'lead',background:[],nearTerm:[source]}]};
+ };
+ const a=make('Yu',['six-clash']),b=make('Mi',['half-combination']),c=make(null,[]);
+ const slots=summarizeQuestionBirthCases([{before:a,after:b},{before:a,after:c},{before:a,after:a}],id).factors[0].nearTerm.slotAgreement[0];
+ assert.deepEqual(slots.anchorContext,{'rules-changed':1,'witness-changed':0,'no-checked-change':1,'role-not-retained':0,unconfirmed:1});
+});

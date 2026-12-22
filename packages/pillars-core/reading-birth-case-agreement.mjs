@@ -55,6 +55,18 @@ function slotAt(view,key,scope,level,slot){
  }
  return {state:view.coverage.find(x=>x.level===level)?.slotsChecked?.includes(slot)?'not-seen':'unconfirmed'};
 }
+function anchorContextState(before,after){
+ if(before.state==='unconfirmed'||after.state==='unconfirmed')return 'unconfirmed';
+ if(before.state!=='seen'||after.state!=='seen'||before.roleId!==after.roleId||before.stem!==after.stem)
+  return 'role-not-retained';
+ const a=before.branch,b=after.branch;
+ if(!a?.observed||!b?.observed||!a.natal||a.natal!==b.natal||a.position!==b.position)
+  return 'unconfirmed';
+ if(a.rules.join('/')!==b.rules.join('/'))return 'rules-changed';
+ if(a.rules.length&&a.observed!==b.observed)return 'witness-changed';
+ return 'no-checked-change';
+}
+
 function slotAgreement(cases,factor,scope){
  const levels=scope==='background'?['seun','wolun']:['ilun'];
  return levels.flatMap(level=>['visible','principal'].flatMap(slot=>{
@@ -66,7 +78,11 @@ function slotAgreement(cases,factor,scope){
    group.cases++;groups.set(key,group);
   }
   const variants=[...groups.values()].sort((a,b)=>b.cases-a.cases);
-  return variants.some(g=>g.before.state==='seen'||g.after.state==='seen')?[{level,slot,variants}]:[];
+  const counts={'rules-changed':0,'witness-changed':0,'no-checked-change':0,'role-not-retained':0,unconfirmed:0};
+  for(const {before,after,cases:count} of variants)counts[anchorContextState(before,after)]+=count;
+  const anchorContext=counts['rules-changed']||counts['witness-changed']?counts:null;
+  return variants.some(g=>g.before.state==='seen'||g.after.state==='seen')?
+   [{level,slot,variants,...(anchorContext?{anchorContext}:{})}]:[];
  }));
 }
 
