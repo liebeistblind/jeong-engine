@@ -13,7 +13,7 @@ import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWi
 
 import {resolvePlannerReadyClock,dateFitForClockReadiness,dateReadyThreshold} from './date-ready-clock.mjs';
 
-import {dateWindowEnd,compareDateWindow} from './date-window.mjs';
+import {dateWindowEnd,compareDateWindow,occupiedDateExtent} from './date-window.mjs';
 import {viewerEndFits,viewerEndWindowFor,viewerStartFits,viewerStartWindowFor} from './viewer-start-window.mjs';
 
 export const DATE_REVIEW_PROFILE='jeong-candidate-dates@4';
@@ -81,7 +81,7 @@ function resolvedFinishForStartOptions(date,options){
 }
 
 /** Keep checks attached to one actual UTC interval without selecting an unresolved clock. */
-function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}){
+function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate,fit}){
  if(!starts.length||!finishes.length||!(starts.length>1&&!startFold||finishes.length>1&&!endFold))return null;
  const choices=(clocks,fold)=>clocks.length===1?[[null,clocks[0]]]:fold?
   [[fold,fold==='later'?clocks.at(-1):clocks[0]]]:[['earlier',clocks[0]],['later',clocks.at(-1)]];
@@ -93,12 +93,21 @@ function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minim
    {zone:viewerZone,start:civilClockAt(start,viewerZone),end:civilClockAt(end,viewerZone)}:null;
   const viewerStartCheck=viewerClock?viewerStartFits(visitorWindow,viewerClock.start):null;
   const viewerEndCheck=viewerClock?viewerEndFits(visitorEnd,viewerClock.end):null;
+  // Readiness and duration do not say whether either extra local date is
+  // allowed. Inspect the same exact interval as the later resolved review.
+  const considerDates=elapsedMinutes!==null&&(plan.availability!=='any'||plan.unavailableDates.length>0);
+  const checkedDates=considerDates?dateFitForWindowDates(fit,plan,date,{
+   status:'checked',date:endDate,...occupiedDateExtent(date,endDate,zone,start,end,finishes),
+  }):null;
+  const dateBlocks=checkedDates?.needs.slice(fit.needs.length);
+  const occupiedDateCheck=dateBlocks?{status:dateBlocks.length?'blocked':'clear',reasons:dateBlocks.map(x=>x.id)}:null;
   return {
    start:{occurrence:startOccurrence,...civilClockAt(start,zone)},
    end:{occurrence:endOccurrence,...civilClockAt(end,zone)},
    elapsedMinutes,...(durationCheck?{durationCheck}:{}),...(readyCheck?{readyCheck}:{}),
    ...(viewerClock?{viewerClock}:{}),
    ...(viewerStartCheck?{viewerStartCheck}:{}),...(viewerEndCheck?{viewerEndCheck}:{}),
+   ...(occupiedDateCheck?{occupiedDateCheck}:{}),
   };
  }));
 }
@@ -241,7 +250,8 @@ export function reviewCandidateDates(birth,options={}){
    const finish={windowEnd,zone,endFold,endDayOffset};
    const ambiguous=clockIssue==='clock-ambiguous';
    const alternatives=ambiguous?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,
-    {endFold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}):null;
+    {endFold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,
+     endDate:new Date(civil.getTime()+endDayOffset*DAY).toISOString().slice(0,10),fit}):null;
    const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
    const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
    return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
@@ -264,7 +274,7 @@ export function reviewCandidateDates(birth,options={}){
   const finishChoices=endChoices.length?
    repeatedLocalClocks('end',endChoices,zone,Date.parse(utc)):null;
   const alternatives=endChoices.length?repeatedWindowPairs(clocks,endChoices,zone,
-   {startFold:fold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd}):null;
+   {startFold:fold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate:window.date,fit}):null;
   const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
   const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
   const dated={...base,utc,viewerClock,...(finishChoices?{repeatedLocalClocks:finishChoices}:{}),

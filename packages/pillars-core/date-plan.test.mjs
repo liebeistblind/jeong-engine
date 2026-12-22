@@ -197,3 +197,35 @@ test('A hard weekday restriction applies to every occupied date, but not the exc
  assert.equal(rollback.window.rollbackDate,'2010-11-06');
  assert.equal(rollback.fit.status,'possible');
 });
+
+test('A repeated-clock preview marks blocked days on each actual interval without selecting an occurrence',()=>{
+ const date='2010-11-07', zone='America/St_Johns';
+ const bases=[
+  {start:date,end:date,zone,time:'00:00',windowEnd:'00:30',unavailableDates:['2010-11-06']},
+  {start:'2010-11-06',end:'2010-11-06',zone,time:'23:30',windowEnd:'00:00',fold:'earlier',endFold:'',endDayOffset:1,unavailableDates:[date]},
+  {start:'2024-11-03',end:'2024-11-03',zone:'America/New_York',time:'01:10',windowEnd:'01:30',availability:'weekend'},
+ ];
+ const known=[
+  [[true,90,['unavailable-rollback-date']],[true,30,[]]],
+  [[true,30,[]],[true,90,['unavailable-end-date']]],
+  [[true,20,[]],[true,80,[]],[false,null,null],[true,20,[]]],
+ ];
+ for(const [i,options] of bases.entries()){
+  const [pending]=reviewCandidateDates(birth,options).rows;
+  assert.equal(pending.fit.status,'confirm-clock');
+  assert.equal(pending.fit.needs.some(n=>n.id.startsWith('unavailable-')),false);
+  const values=pending.repeatedWindowPairs.map(pair=>{
+   const {start,end,elapsedMinutes,occupiedDateCheck}=pair;
+   if(elapsedMinutes===null){assert.equal(occupiedDateCheck,undefined);return [false,null,null];}
+   const [resolved]=reviewCandidateDates(birth,{...options,fold:start.occurrence??'',endFold:end.occurrence??''}).rows;
+   const instant=clock=>new Date(Date.parse(clock.date+'T'+clock.time+'Z')-clock.offsetSeconds*1000).toISOString();
+   assert.equal(resolved.utc,instant(start));
+   assert.equal(resolved.window.utc,instant(end));
+   assert.equal(resolved.window.elapsedMinutes,elapsedMinutes);
+   const reasons=resolved.fit.needs.map(need=>need.id);
+   assert.deepEqual(occupiedDateCheck,{status:reasons.length?'blocked':'clear',reasons});
+   return [true,elapsedMinutes,reasons];
+  });
+  assert.deepEqual(values,known[i]);
+ }
+});

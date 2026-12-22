@@ -2672,6 +2672,42 @@ try{
  }
  console.log('Date Selection checks readiness and elapsed time on each of two start options without selecting a time.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-repeated-start');await settled(p,lang);
+   const f=p.locator('#date-review-form'),r=p.locator('#date-review-results');
+   await f.locator('[name=zone]').selectOption('America/St_Johns');
+   for(const [key,value] of [['start','2010-11-07'],['end','2010-11-07'],['time','00:00']])
+    await f.locator('[name='+key+']').fill(value);
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings'),planning=settings.locator('#date-planning-options');
+   await settings.locator('[name=windowEnd]').fill('00:30');
+   if(!await planning.evaluate(e=>e.open))await planning.locator(':scope > summary').click();
+   await planning.locator('[name=unavailableDateList]').fill('2010-11-06');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   const panel=r.locator('[data-date-repeated-pair-preview]');
+   const blocker=panel.locator('[data-date-repeated-pair=earlier-fixed] [data-date-pair-occupied-dates=blocked]');
+   await blocker.waitFor({state:'attached'});
+   await blocker.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const clear=panel.locator('[data-date-repeated-pair=later-fixed] [data-date-pair-occupied-dates=clear]');
+   assert.match(await blocker.innerText(),{
+    en:/clock moves back into a date/u,ko:/앞 날짜로 돌아가면서/u,ja:/時計が前日に戻り/u,
+   }[lang]);
+   assert.match(await clear.innerText(),{
+    en:/No extra date/u,ko:/다른 날짜도 일정 조건에 맞습니다/u,ja:/日付にも、予定の制約はありません/u,
+   }[lang]);
+   assert.equal(await r.locator('[data-date-resolve-repeated-clock]').count(),1);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection marks a blocked rollback date for only the affected unresolved clock choice in all six contexts.');
+
+
  {
   const ctx=await browser.newContext({viewport:{width:320,height:800}});
   try{

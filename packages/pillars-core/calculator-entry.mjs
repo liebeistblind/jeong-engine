@@ -12462,7 +12462,7 @@ function dateFitTrace(row){
   const caption=(clock,l)=>clock.occurrence?
    ({en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']})[l][clock.occurrence==='earlier'?0:1]+' '+dateClockLabel(clock):
    dateClockLabel(clock);
-  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck} of row.repeatedWindowPairs){
+  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck,occupiedDateCheck} of row.repeatedWindowPairs){
    const item=node('li');
    item.dataset.dateRepeatedPair=(start.occurrence??'fixed')+'-'+(end.occurrence??'fixed');
    item.append(dateWindowText('span',l=>{
@@ -12488,6 +12488,18 @@ function dateFitTrace(row){
     })[l],'marker-lens');
     readiness.dataset.datePairReadyCheck=readyCheck.status;
     item.append(readiness);
+   }
+   if(occupiedDateCheck){
+    const {status,reasons}=occupiedDateCheck;
+    const line=dateWindowText('p',l=>{
+     const labels={
+      en:{clear:'No extra date in this interval is blocked.',rollback:'The clock moves back into a date you ruled out.',end:'The interval continues into a date you ruled out.'},
+      ko:{clear:'이 시간대가 걸치는 다른 날짜도 일정 조건에 맞습니다.',rollback:'시계가 앞 날짜로 돌아가면서 일정이 불가능한 날짜에 걸칩니다.',end:'일정이 불가능한 다음 날짜까지 이어집니다.'},
+      ja:{clear:'この時間帯がまたぐ日付にも、予定の制約はありません。',rollback:'時計が前日に戻り、予定を入れられない日付にかかります。',end:'予定を入れられない翌日まで続きます。'},
+     }[l];
+     return status==='clear'?labels.clear:reasons.map(id=>labels[id.endsWith('rollback-date')?'rollback':'end']).join(l==='ja'?'':' ');
+    },'marker-lens');
+    line.dataset.datePairOccupiedDates=status;item.append(line);
    }
    if(viewerClock){
     const possible=dateWindowText('p',l=>{

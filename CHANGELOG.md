@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.519.0
+
+- Before choosing a repeated clock occurrence, show which exact Date Selection intervals enter a blocked local date, including briefly revisiting the previous date.
+
 ## 0.518.0
 
 - In Relationship, distinguish a three-branch group that can still occur at an unknown birth time from a direction that no feasible chart can support.

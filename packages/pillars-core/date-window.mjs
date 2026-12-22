@@ -5,6 +5,21 @@ const DAY=86400000;
 const levels=['seun','wolun','ilun'];
 // Combined timing checks still preserve Ilun when a solar layer cannot be compared.
 
+/** Extra civil dates visited by one exact, positive, half-open booking. */
+export function occupiedDateExtent(date,endDate,zone,start,end,candidates){
+ // An event occupies [start, end). A gap can make the date begin after 00:00.
+ // An earlier repeat inside that interval also counts if the clock left and re-entered the end date.
+ const occupiesEndDate=endDate===date||civilDateAt(end-1,zone)===endDate||
+  candidates.some(candidate=>candidate>=start&&candidate<end);
+ // A repeated midnight may re-enter the start date after a return to the day before it.
+ // Check the instant just before the later midnight, but only inside the booked interval.
+ const midnightClocks=utcOptions(date,'00:00',zone);
+ const reentry=midnightClocks.length>1?midnightClocks.at(-1):null;
+ const previousAtReentry=reentry!==null&&start<reentry&&reentry<=end?civilDateAt(reentry-1,zone):null;
+ const rollbackDate=previousAtReentry&&previousAtReentry<date?previousAtReentry:null;
+ return {occupiesEndDate,rollbackDate};
+}
+
 export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},startUtc){
  if(!windowEnd)return null;
  const endDate=new Date(readCivil(date)+endDayOffset*DAY).toISOString().slice(0,10);
@@ -16,16 +31,7 @@ export function dateWindowEnd(date,{time,windowEnd,zone,endFold,endDayOffset=0},
  const end=endFold==='later'?candidates.at(-1):candidates[0];
  const start=Date.parse(startUtc);
  if(end<=start)return {...base,clockIssue:'clock-order'};
- // An event occupies [start, end). A gap can make the date begin after 00:00.
- // An earlier repeat inside that interval also counts if the clock left and re-entered the end date.
- const occupiesEndDate=endDate===date||civilDateAt(end-1,zone)===endDate||
-  candidates.some(candidate=>candidate>=start&&candidate<end);
- // A repeated midnight may re-enter the start date after a return to the day before it.
- // Check the instant just before the later midnight, but only inside the booked interval.
- const midnightClocks=utcOptions(date,'00:00',zone);
- const reentry=midnightClocks.length>1?midnightClocks.at(-1):null;
- const previousAtReentry=reentry!==null&&start<reentry&&reentry<=end?civilDateAt(reentry-1,zone):null;
- const rollbackDate=previousAtReentry&&previousAtReentry<date?previousAtReentry:null;
+ const {occupiesEndDate,rollbackDate}=occupiedDateExtent(date,endDate,zone,start,end,candidates);
  return {...base,status:'checked',utc:new Date(end).toISOString(),selectedOccurrence:candidates.length>1?endFold:null,occupiesEndDate,rollbackDate,
   elapsedMinutes:(end-start)/60000,wallMinutes:(readCivil(endDate,windowEnd)-readCivil(date,time))/60000};
 }
