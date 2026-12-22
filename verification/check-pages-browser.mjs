@@ -1791,9 +1791,58 @@ try{
    assert.match(await pair.innerText(),words[lang]);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await pair.innerText(),words[next]);
+
+   {
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const settings=birth.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2025-04-20');await form.locator('[name=time]').fill('12:00');
+   await form.locator('.timing-settings-open').click();
+   await form.locator('[name=direction]').selectOption('skip');
+   await form.locator('#timing-observation-settings .chart-settings-apply').click();
+   await form.locator('button[type=submit]').click();
+   const panel=p.locator('#personal-timing-comparison');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await open(panel);
+   await panel.locator('[name=comparisonDate]').fill('2027-02-09');await panel.locator('[name=comparisonTime]').fill('12:00');
+   await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('resource-commitment');
+   const section=panel.locator('[data-integrated-question-reading=resource-commitment]');
+   const changes=section.locator('[data-integrated-career-comparison]');await open(changes);
+   const row=changes.locator('[data-integrated-career-change=nearTerm][data-factor=resource-allocation]');
+   const changed=row.locator('[data-root-group-observation-change=route-basis-changed]');
+   const group=changed.locator('xpath=self::*[@data-root-group-observation-rule="seasonal-meeting"][@data-root-group-observation-slot="visible"]');
+   const detail=group.locator('[data-root-group-retained-routes]').filter({has:p.locator('[data-root-group-route-change=retained][data-paths="ilun:Mi"]')});
+   const labels={
+    en:[/Confirmed at both observations: Ilun.*Mi/u,/Also confirmed at the later observation: Seun.*Mi/u],
+    ko:[/두 관측 모두 확인: 일운.*미/u,/둘째 관측에서 추가로 확인: 세운.*미/u],
+    ja:[/両方の観測で確認：日運.*未/u,/後の観測で追加で確認：年運.*未/u],
+   };
+   const check=async l=>{
+    assert.equal(await detail.count(),1,JSON.stringify(await changed.evaluateAll(es=>es.map(e=>({rule:e.dataset.rootGroupObservationRule,signs:e.dataset.rootGroupObservationSigns,slot:e.dataset.rootGroupObservationSlot,text:e.textContent.slice(0,240)})))));
+    for(const [i,kind,code] of [[0,'retained','ilun:Mi'],[1,'gained','seun:Mi']]){
+     const item=detail.locator('[data-root-group-route-change='+kind+']');
+     assert.equal(await item.getAttribute('data-paths'),code);
+     assert.match(await item.innerText(),labels[l][i]);
+    }
+    assert.equal(await detail.locator('[data-root-group-route-change=ended]').count(),0);
+    assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await open(changes);await check(next);
+   }
   }finally{await ctx.close();}
  }
  console.log('Timing distinguishes changed rules and changed signs within the same broad stance in all six contexts.');
+ console.log('Timing distinguishes an existing branch-group route from a new alternative in all six contexts.');
 
 
 

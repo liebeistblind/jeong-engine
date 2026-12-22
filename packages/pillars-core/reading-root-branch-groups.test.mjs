@@ -33,7 +33,17 @@ test('two active periods with the same sign give distinct alternatives rather th
  assert.equal(a.participation,'alternative-in-checked-routes');
  assert.deepEqual(a.routes,[[{level:'seun',sign:'Mi'}],[{level:'ilun',sign:'Mi'}]]);
  const summary=actual.changes.factors.find(f=>f.id==='resource-allocation').nearTerm;
- assert.equal(summary.rootGroupChanges.find(g=>g.rule.id==='seasonal-meeting'&&g.rule.signs.includes('Sa')).status,'route-basis-changed');
+ const group=summary.rootGroupChanges.find(g=>g.rule.id==='seasonal-meeting'&&g.rule.signs.includes('Sa'));
+ assert.equal(group.status,'route-basis-changed');
+ const daily=[{level:'ilun',sign:'Mi'}],annual=[{level:'seun',sign:'Mi'}];
+ assert.deepEqual(group.retainedRouteChange,{retained:[daily],gained:[annual],ended:[]});
+ const before=resource(actual.before).rootContext.branchGroups,after=resource(actual.after).rootContext.branchGroups;
+ const pick=rows=>rows.find(row=>row.rule.id==='seasonal-meeting'&&row.rule.signs.includes('Sa'));
+ assert.deepEqual(pick(compareReadingRootBranchGroups(after,before)).retainedRouteChange,{retained:[daily],gained:[],ended:[annual]});
+ assert.equal(pick(compareReadingRootBranchGroups({...before,checkedLevels:['ilun']},after)).retainedRouteChange,undefined);
+ const otherAnchor=structuredClone(after);
+ otherAnchor.groups.find(row=>row.rule.id==='seasonal-meeting').anchors[0].position='month';
+ assert.equal(pick(compareReadingRootBranchGroups(before,otherAnchor)).retainedRouteChange,undefined);
 
 });
 

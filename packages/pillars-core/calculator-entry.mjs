@@ -5039,9 +5039,32 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
     if(state.rootGroupChanges?.length){
      const list=node('ul');
      for(const group of state.rootGroupChanges){
-      const item=text('li',(_,l)=>nativeTimingLevel[l][group.level]+' · '+relationshipOverviewRule(group.rule,l)+
+      const item=text('li',(_,l)=>nativeTimingLevel[l][group.level]+(l==='ja'?'の':' ')+
+       resultRoleSlot(group.slot,l)+' · '+relationshipOverviewRule(group.rule,l)+
        (l==='ja'?'：':': ')+rootBranchGroupCopy[l].changes[group.status]);
-      item.dataset.rootGroupObservationChange=group.status;list.append(item);
+      item.dataset.rootGroupObservationChange=group.status;
+      item.dataset.rootGroupObservationRule=group.rule.id;
+      item.dataset.rootGroupObservationSigns=group.rule.signs.join(',');
+      item.dataset.rootGroupObservationSlot=group.slot;
+      if(group.retainedRouteChange){
+       const details=node('ul');details.dataset.rootGroupRetainedRoutes='';
+       const labels={
+        en:{retained:'Confirmed at both observations',gained:'Also confirmed at the later observation',ended:'Confirmed only at the earlier observation'},
+        ko:{retained:'두 관측 모두 확인',gained:'둘째 관측에서 추가로 확인',ended:'첫째 관측에서만 확인'},
+        ja:{retained:'両方の観測で確認',gained:'後の観測で追加で確認',ended:'先の観測のみで確認'},
+       };
+       for(const kind of ['retained','gained','ended']){
+        const paths=group.retainedRouteChange[kind];
+        if(!paths.length)continue;
+        const route=text('li',(_,l)=>labels[l][kind]+(l==='ja'?'：':': ')+
+         paths.map(path=>path.map(({level,sign})=>nativeTimingLevel[l][level]+' '+branchOverlapGlyph(sign,l,true)).join(' + ')).join(l==='ja'?'、':'; '));
+        route.dataset.rootGroupRouteChange=kind;
+        route.dataset.paths=paths.map(path=>path.map(({level,sign})=>level+':'+sign).join('+')).join(',');
+        details.append(route);
+       }
+       item.append(details);
+      }
+      list.append(item);
      }
      row.append(list);
     }

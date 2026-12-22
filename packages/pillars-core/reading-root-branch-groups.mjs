@@ -46,6 +46,19 @@ export function compareReadingRootBranchGroups(previous,later){
   if(before&&after&&signature(before)===signature(after)&&sameCoverage)return [];
   const status=!sameCoverage?'scope-unconfirmed':
    before&&after?'route-basis-changed':before?'ended-in-checked-scope':'appeared-in-checked-scope';
-  return [{rule:(before??after).rule,status,before,after,checkedLevels:sameCoverage?previous.checkedLevels:null}];
+  // Repeated routes at two observations do not prove continuity in-between.
+  // Do not merge different natal anchors or rely on an unchecked layer.
+  let retainedRouteChange=null;
+  if(sameCoverage&&before&&after&&before.anchors.length&&JSON.stringify(before.anchors)===JSON.stringify(after.anchors)&&
+     [before,after].every(group=>group.routes.every(route=>route.length))){
+   const index=group=>new Map(group.routes.map(route=>[JSON.stringify(route.map(({level,sign})=>[level,sign]).sort()),route]));
+   const prior=index(before),next=index(after);
+   const retained=[...prior.entries()].filter(([route])=>next.has(route)).map(([,route])=>route);
+   const gained=[...next.entries()].filter(([route])=>!prior.has(route)).map(([,route])=>route);
+   const ended=[...prior.entries()].filter(([route])=>!next.has(route)).map(([,route])=>route);
+   if(retained.length&&(gained.length||ended.length))retainedRouteChange={retained,gained,ended};
+  }
+  return [{rule:(before??after).rule,status,before,after,checkedLevels:sameCoverage?previous.checkedLevels:null,
+   ...(retainedRouteChange?{retainedRouteChange}:{})}];
  });
 }
