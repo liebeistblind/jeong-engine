@@ -4504,7 +4504,23 @@ function renderReadingRoleRecurrence(value,zone){
       ja:group+'・'+stems+'の'+role+'（'+root+'）：切り替わりの前後とも、'+retained+'で同じ組が確認できます。'+daily+(enter?'も別の成立経路として加わります。':'はその組の成立経路から外れます。'),
      }[l];
     },'marker-lens');
-    row.append(timingSolarBoundaryTime(entry.utc,zone),' · ',lines);transitions.append(row);
+    row.append(timingSolarBoundaryTime(entry.utc,zone),' · ',lines);
+    if(entry.monthlyAcquisition){
+     const {utc,before,after}=entry.monthlyAcquisition;
+     const acquisition=node('p',null,'marker-lens');acquisition.dataset.recurringMonthlyAcquisition=utc;
+     acquisition.dataset.before=before;acquisition.dataset.after=after;
+     acquisition.append(timingSolarBoundaryTime(utc,zone),' · ',t('span',(_,l)=>{
+      const sign=pillar=>pillar.split(' ').map((part,i)=>contextDecadeSign(part,i===0?'stem':'branch',l)).join(l==='en'?' ':'');
+      const from=sign(before),to=sign(after);
+      return {
+       en:'Earlier in this window: the monthly period changed from '+from+' to '+to+' and first supplied this route.',
+       ko:'이보다 앞선 시각에 월운이 '+from+'에서 '+to+'로 바뀌면서 이 조합의 근거가 생겼습니다.',
+       ja:'これより前に月運が'+from+'から'+to+'に切り替わり、この組み合わせが成立しました。',
+      }[l];
+     }));
+     row.append(acquisition);
+    }
+    transitions.append(row);
    }
    group.append(transitions);
   }

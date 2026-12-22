@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.512.0
+
+- Timing distinguishes a checked earlier monthly acquisition from a later daily alternative without inferring where an already-established route began.
+
 ## 0.511.0
 
 - Date Selection compares daily evidence at matching booking offsets while retaining the same checked non-daily sign pairs and rules.

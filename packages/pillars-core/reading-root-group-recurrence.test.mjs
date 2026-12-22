@@ -98,3 +98,54 @@ test('the nearby entering and ending alternatives retain distinct roles and nata
  ]);
  assert.equal(Object.values(f.totals).reduce((total,ms)=>total+ms,0),48*h);
 });
+
+test('the monthly route starts at Mangjong, independently of the daily rule and right endpoint',()=>{
+ const start=at('2025-06-05','12:00');
+ const solar='2025-06-05T09:56:40.819Z';
+ const monthly=[[{level:'wolun',sign:'O'}]],both=[...monthly,[{level:'ilun',sign:'O'}]];
+ for(const [rule,date,time,minute,daily,afterDaily,duration] of [
+  ['midnight','2025-06-06','00:00','00:01','2025-06-05T15:00:00.000Z','2025-06-05T15:01:00.000Z',12*h],
+  ['late-rat','2025-06-05','23:00','23:01','2025-06-05T14:00:00.000Z','2025-06-05T14:01:00.000Z',11*h],
+ ]){
+  const input={...chart('1994-02-21'),dayRule:rule};
+  const run=t=>comparePersonalTimingObservations(input,start,at(date,t),{direction:'reverse'});
+  const ended=run(time),extended=run(minute);
+  for(const r of [ended,extended]){
+   assert.deepEqual(r.solarPathBetween.events.map(({utc,before,after,changed})=>({utc,before,after,changed})),[
+    {utc:solar,before:{seun:'Eul Sa',wolun:'Sin Sa'},after:{seun:'Eul Sa',wolun:'Im O'},changed:['wolun']},
+   ]);
+   assert.deepEqual(r.ilunBetween.events.map(({utc,before,after})=>({utc,before,after})),[
+    {utc:daily,before:'Eul Sa',after:'Byeong O'},
+   ]);
+   const independent=r.questionReadings['career-transition'].after.factors.find(x=>x.id==='preparation')
+    .nearTerm.find(x=>x.level==='ilun'&&x.roleId==='indirect-resource');
+   assert.deepEqual(independent.rootContext.branchGroups.groups.find(g=>g.rule.id==='three-harmony').routes,both);
+  }
+  const scope=(r)=>factor(r,'career-transition','preparation');
+  const windows=(r)=>joined(scope(r),'indirect-resource','three-harmony','month').map(({span,group})=>
+   [span.startUtc,span.endExclusiveUtc,group.dailySupply,group.routes]);
+  assert.deepEqual(windows(ended),[[solar,daily,'not-a-source',monthly]]);
+  assert.equal(scope(ended).dailyRootTransitions,undefined);
+  assert.equal(scope(ended).totals.exact,duration);
+  assert.deepEqual(windows(extended),[[solar,daily,'not-a-source',monthly],[daily,afterDaily,'alternative',both]]);
+  assert.equal(scope(extended).totals.exact,duration+60000);
+  assert.deepEqual(scope(extended).dailyRootTransitions.map(x=>[x.utc,x.kind,x.roleId,x.retained,x.dailyOptions]),[
+   [daily,'daily-alternative-entered','indirect-resource',monthly,[both[1]]],
+  ]);
+ }
+});
+
+test('only an observed monthly acquisition is tied to the later daily entry',()=>{
+ const input=chart('1994-02-21'),end=at('2025-06-06','00:01');
+ const read=(start,options={direction:'reverse'})=>factor(comparePersonalTimingObservations(input,start,end,options),'career-transition','preparation');
+ const entry=f=>f.dailyRootTransitions?.find(x=>x.kind==='daily-alternative-entered'&&x.roleId==='indirect-resource');
+ assert.deepEqual(entry(read(at('2025-06-05','12:00'))).monthlyAcquisition,{
+  utc:'2025-06-05T09:56:40.819Z',before:'Sin Sa',after:'Im O',
+ });
+ const startsLate=entry(read(at('2025-06-05','20:00')));
+ assert.ok(startsLate);
+ assert.equal(startsLate.monthlyAcquisition,undefined);
+ const incomplete=entry(read(at('2025-06-05','12:00'),{}));
+ assert.ok(incomplete);
+ assert.equal(incomplete.monthlyAcquisition,undefined);
+});

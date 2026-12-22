@@ -57,11 +57,51 @@ export function recurringDailyRootTransitions(intervals){
  return cuts;
 }
 
+// Only attach a preceding acquisition when it was seen inside the same
+// checked window. A route already present at the first observation is not
+// evidence of when it began.
+function precedingMonthlyAcquisition(entry,measured){
+ if(entry.kind!=='daily-alternative-entered'||entry.uncheckedLevels.length||
+  entry.retained.length!==1||entry.retained[0].length!==1||entry.retained[0][0].level!=='wolun')return null;
+ const key=JSON.stringify(entry.anchors),sign=entry.retained[0][0].sign;
+ const unique=rows=>rows.length===1?rows[0]:null;
+ const lookup=span=>{
+  if(!span?.checked||Object.values(span.checked).some(v=>!v)||span.unchecked.length)return null;
+  const role=unique(span.shared.filter(x=>x.roleId===entry.roleId&&x.stem===entry.stem));
+  return role?.rootGroups.natalComplete&&!role.rootGroups.uncheckedLevels.length?role:null;
+ };
+ const groupOf=role=>role.rootGroups.groups.find(g=>g.rule.id===entry.rule.id&&
+  JSON.stringify(g.rule.signs)===JSON.stringify(entry.rule.signs));
+ const endIndex=measured.findIndex(x=>x.startUtc===entry.utc);
+ if(endIndex<1)return null;
+ let right=measured[endIndex],retainedPillar;
+ for(let i=endIndex-1;i>=0;i--){
+  const left=measured[i],a=lookup(left),b=lookup(right);
+  if(!a||!b||left.endExclusiveUtc!==right.startUtc||
+   JSON.stringify(a.roots)!==JSON.stringify(b.roots))return null;
+  const group=groupOf(a),later=groupOf(b);
+  if(!later||JSON.stringify(later.anchors)!==key)return null;
+  if(!retainedPillar)retainedPillar=right.checked.wolun;
+  if(right.checked.wolun!==retainedPillar||retainedPillar.split(' ')[1]!==sign)return null;
+  if(!group){
+   const onlyMonthly=Object.keys(left.checked).every(level=>level==='wolun'||left.checked[level]===right.checked[level]);
+   const checkedAcquisition=right.startUtc!==entry.utc&&onlyMonthly&&
+    left.checked.wolun.split(' ')[1]!==sign&&later.dailySupply==='not-a-source'&&
+    JSON.stringify(later.routes)===JSON.stringify(entry.retained);
+   return checkedAcquisition?{utc:right.startUtc,before:left.checked.wolun,after:right.checked.wolun}:null;
+  }
+  if(left.checked.wolun!==retainedPillar||JSON.stringify(group.anchors)!==key||
+    group.dailySupply!=='not-a-source'||JSON.stringify(group.routes)!==JSON.stringify(entry.retained))return null;
+  right=left;
+ }
+ return null;
+}
+
 export function readingRoleRecurrence(spans,lens,roster,periodSpans=null){
  const factors=[];
  for(const [lane,table] of [['relevant',lens.leads],['check',lens.checks]]){
   for(const factor of new Set(Object.values(table))){
-   const intervals=[];
+   const intervals=[],measured=[];
    const totals={exact:0,'different-roles':0,'different-with-unchecked':0,unresolved:0,'not-both-seen':0};
    for(const [index,span] of spans.entries()){
     const source=periodSpans?.[index];
@@ -92,13 +132,17 @@ export function readingRoleRecurrence(spans,lens,roster,periodSpans=null){
     const status=shared.length?'exact':alternate.length?(unchecked.length?'different-with-unchecked':'different-roles'):
      certainlyAbsent?'not-both-seen':'unresolved';
     const trace={status,shared,alternate,unchecked};
+    measured.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,checked,shared,unchecked});
     const prior=intervals.at(-1),key=JSON.stringify(trace);
     if(prior?.endExclusiveUtc===span.startUtc&&prior.key===key){
      prior.endExclusiveUtc=span.endExclusiveUtc;prior.elapsedMs+=span.elapsedMs;
     }else intervals.push({startUtc:span.startUtc,endExclusiveUtc:span.endExclusiveUtc,elapsedMs:span.elapsedMs,key,...trace});
     totals[status]+=span.elapsedMs;
    }
-   const dailyRootTransitions=recurringDailyRootTransitions(intervals);
+   const dailyRootTransitions=recurringDailyRootTransitions(intervals).map(entry=>{
+    const monthlyAcquisition=precedingMonthlyAcquisition(entry,measured);
+    return monthlyAcquisition?{...entry,monthlyAcquisition}:entry;
+   });
    factors.push({factor,lane,totals,intervals:intervals.map(({key,...row})=>row),
     ...(dailyRootTransitions.length?{dailyRootTransitions}:{})});
   }

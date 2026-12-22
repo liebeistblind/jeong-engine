@@ -1960,6 +1960,8 @@ try{
    const detail=timeline.locator('[data-reading-role-recurrence]');await open(detail);
    const factor=detail.locator('[data-role-recurrence-factor=preparation]');
    const cuts=factor.locator('[data-recurring-daily-root-cutover]');
+   const acquisition=cuts.first().locator('[data-recurring-monthly-acquisition]');
+   const earlier={en:/monthly period changed from Sin Sa to Im O/u,ko:/월운이 신사에서 임오로 바뀌면서/u,ja:/月運が辛巳から壬午に切り替わり/u};
    const words={
     en:[/supports the same group on both sides.*joins as an alternative/u,/supports the same group on both sides.*no longer an alternative/u],
     ko:[/시각 전후로 월운.*같은 조합.*다른 근거로 추가/u,/시각 전후로 월운.*같은 조합.*더 이상/u],
@@ -1973,6 +1975,11 @@ try{
      ['daily-alternative-ended','direct-resource','year:Sul','wolun:O','2025-06-06T15:00:00.000Z'],
     ]);
     for(const [i,w] of words[l].entries())assert.match(await cuts.nth(i).innerText(),w);
+    assert.equal(await acquisition.getAttribute('data-before'),'Sin Sa');
+    assert.equal(await acquisition.getAttribute('data-after'),'Im O');
+    assert.equal(await acquisition.locator('time').getAttribute('datetime'),'2025-06-05T09:56:40.819Z');
+    assert.equal(await cuts.last().locator('[data-recurring-monthly-acquisition]').count(),0);
+    assert.match(await acquisition.innerText(),earlier[l]);
     assert.ok(await factor.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    };
    await check(lang);
@@ -2089,6 +2096,7 @@ try{
  }
  console.log('Integrated work reading retains the natal basis, traces a monthly caution change and switches languages.');
  console.log('Timing keeps a verified root route through daily-alternative cutovers in all six contexts.');
+ console.log('Timing shows an observed monthly route acquisition before its daily alternative in all six contexts.');
  console.log('Timing separates conditional retained anchor changes from checked alternatives in all six contexts.');
 
 
