@@ -464,7 +464,10 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
  }
  const pairs=[...groups.values()].map(({hiddenPatterns,...row})=>hiddenPatterns.size>1?
   {...row,hiddenPatterns:[...hiddenPatterns.values()]}:row);
- if(pairs.every(row=>row.results[0]===row.results[1]))return null;
+ const sameSummaries=pairs.every(row=>row.results[0]===row.results[1]);
+ // Do not suppress a real exact-phase contrast just because every chart
+ // assigns both pronunciations the same broad visible/hidden label.
+ if(sameSummaries&&!pairs.some(row=>row.hiddenPatterns?.some(({bySide})=>bySide[0].join('/')!==bySide[1].join('/'))))return null;
  const splitSide=totals.findIndex((row,side)=>row.visible===0&&separatelyVisible[side].every(part=>part.visible>0));
  const jointSide=splitSide===-1?-1:1-splitSide;
  // A part-level witness does not prove that every part can occur visibly
@@ -473,7 +476,8 @@ export function namingWholeNamePronunciationPairs(view,alternateRows){
   {splitSide,jointSide,partCounts:separatelyVisible[splitSide],jointVisible:totals[jointSide].visible}:null;
  return {rosters,totals,pairs,totalCases:charts.size,
   equalTotals:Object.keys(totals[0]).every(status=>totals[0][status]===totals[1][status]),
-  ...(partVisibilityContrast?{partVisibilityContrast}:{})};
+  ...(partVisibilityContrast?{partVisibilityContrast}:{}),
+  ...(sameSummaries?{hiddenContrastWithSameSummaries:true}:{})};
 }
 
 /** Compare two complete declared sound paths on the same possible natal

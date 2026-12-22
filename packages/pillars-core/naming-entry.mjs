@@ -1177,7 +1177,14 @@ function showWholeNamePronunciationPairs(view,alternateRows){
  const panel=el('details');panel.dataset.namingWholeNamePronunciationPairs='';panel.className='tg-trace';
  panel.dataset.caseTotal=String(data.totalCases);panel.dataset.equalTotals=String(data.equalTotals);
  panel.append(localizedNamingNote('summary',l=>copy[l].title),localizedNamingNote('p',l=>copy[l].note,'marker-lens'));
- if(data.equalTotals)panel.append(localizedNamingNote('p',l=>copy[l].equal,'marker-lens'));
+ if(data.hiddenContrastWithSameSummaries){
+  const note=localizedNamingNote('p',l=>({
+   en:'Every chart gives both pronunciations the same summary, but some charts show different phases in hidden stems only. The difference is in the evidence, not a better or worse reading.',
+   ko:'모든 명식 후보에서 두 발음의 요약은 같습니다. 다만 일부 후보에서는 발음에 따라 지장간에만 있는 오행이 다릅니다. 발음의 우열을 뜻하지는 않습니다.',
+   ja:'どの命式候補でも二つの発音の判定は同じです。ただし、蔵干にだけ現れる五行が発音によって異なる候補があります。発音の優劣を示すものではありません。',
+  })[l],'marker-lens');
+  note.dataset.namingHiddenContrastSameSummaries='';panel.append(note);
+ }else if(data.equalTotals)panel.append(localizedNamingNote('p',l=>copy[l].equal,'marker-lens'));
  if(data.partVisibilityContrast){
   const {splitSide,jointSide,jointVisible}=data.partVisibilityContrast;
   const note=localizedNamingNote('p',l=>{

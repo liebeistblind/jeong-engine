@@ -5059,6 +5059,51 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Naming checks both complete pronunciations and splits different hidden-only phase patterns in six locale and width contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1973-02-03');
+   await birth.locator('[name=time]').fill('');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('late-rat');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [name,value] of [
+    ['given-name','Kaya'],['given-sounds','k'],['given-other','k'],['given-meaning','hearth'],
+    ['family-name','Mason'],['family-sounds','k'],['family-other','n'],['family-meaning','warmth'],
+   ])await form.locator('[name='+name+']').fill(value);
+   for(const name of ['given-phase','family-phase'])await form.locator('[name='+name+']').selectOption('Wood');
+   await form.locator('button[type=submit]').click();
+   const parent=p.locator('#naming-result [data-naming-part-sound-meaning]');
+   await parent.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const panel=parent.locator('[data-naming-whole-name-pronunciation-pairs]');
+   await panel.locator(':scope > summary').click();
+   assert.equal(await panel.getAttribute('data-case-total'),'13');
+   const summary=panel.locator('[data-naming-hidden-contrast-same-summaries]');
+   const copy={en:/Every chart gives both pronunciations the same summary/u,ko:/모든 명식 후보에서 두 발음의 요약은 같습니다/u,ja:/どの命式候補でも二つの発音の判定は同じ/u};
+   assert.match(await summary.innerText(),copy[lang]);
+   const groups=panel.locator('[data-naming-whole-name-hidden-patterns]');
+   await groups.locator(':scope > summary').click();
+   const pattern=()=>groups.locator('[data-naming-hidden-pattern]').evaluateAll(rs=>rs.map(r=>[r.dataset.namingHiddenPattern,r.dataset.caseCount]));
+   assert.deepEqual(await pattern(),[['Wood/Wood','3'],['Wood/Wood+Fire','1']]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await summary.innerText(),copy[next]);
+   assert.equal(await groups.evaluate(e=>e.open),true);
+   assert.deepEqual(await pattern(),[['Wood/Wood','3'],['Wood/Wood+Fire','1']]);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await assertLanguage(p,next,'naming.html');
+  }finally{await c.close();}
+ }
+ console.log('Naming keeps different hidden-only evidence when every chart has the same broad summary in six contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
@@ -5997,13 +6042,18 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Conditional Timing proves a common Wolun across distinct birth cases and preserves exact bounds in all three languages.');
 
- for(const width of [320,1280])for(const lang of ['en','ko','ja']){
-  const c=await browser.newContext({viewport:{width,height:850}});
+ // The guide below owns the six-context result and locale-switch matrix.
+ // Keep the different path once: a user can replace a preset with entered
+ // birth and observation values without the original preset overriding them.
+ {
+  const lang='en',c=await browser.newContext({viewport:{width:320,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();
    await p.goto(base+'/timing.html?example=timing-common-period-different-slots');await settled(p,lang);
-   await p.locator('#birth-date').fill('1994-01-31');
+   const birth=p.locator('#birth-date');
+   assert.equal(await birth.inputValue(),'1994-03-10');
+   await birth.fill('1994-01-31');
    assert.equal(await p.locator('#birth-time').inputValue(),'');
    await p.locator('#chart-form button[type=submit]').click();
    const observation=p.locator('#layered-timing-form');
@@ -6018,31 +6068,15 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const progress=compare.locator('[data-life-question-progression]');
    await progress.locator('select').first().selectOption('shared-commitments');
    const source=progress.locator('[data-conditional-question-agreement=shared-commitments] [data-conditional-pair-day-basis]');
-   await source.locator(':scope > summary').click();
    const intervals=source.locator('[data-conditional-day-basis-pair="support-available:pressure-or-boundaries"] [data-conditional-day-basis-interval]');
-   assert.equal(await intervals.count(),1);
    assert.deepEqual(await intervals.locator('time').evaluateAll(nodes=>nodes.map(x=>x.dateTime)),[
     '2024-01-19T13:00:00.000Z','2024-01-19T14:00:00.000Z',
    ]);
-   const daily=intervals.locator('[data-conditional-day-basis-stem=Mu][data-scope-status=focus-needs-day]');
-   const monthly=intervals.locator('[data-conditional-day-basis-stem=Jeong][data-scope-status=without-day]');
-   const dailyCopy={en:/needs Ilun/u,ko:/일운이 필요/u,ja:/日運が必要/u};
-   const monthlyCopy={en:/without Ilun/u,ko:/세운·월운만으로/u,ja:/年運と月運だけ/u};
-   assert.match(await daily.innerText(),dailyCopy[lang]);
-   assert.match(await monthly.innerText(),monthlyCopy[lang]);
-   const witness=daily.locator('[data-conditional-ilun-witness="support-available"][data-slot=principal][data-role=direct-resource][data-stem=Jeong]');
-   assert.equal(await witness.count(),1);
-   assert.equal(await monthly.locator('[data-conditional-ilun-witness]').count(),0);
-   const witnessCopy={en:/[Pp]rincipal hidden stem.*Direct Resource Jeong/u,ko:/지장간 본기.*정인.*정/u,ja:/蔵干の本気.*印綬.*丁/u};
-   assert.match(await witness.innerText(),witnessCopy[lang]);
-   const next={en:'ja',ko:'en',ja:'ko'}[lang];
-   await p.locator('#site-locale').selectOption(next);await settled(p,next);
-   assert.match(await daily.innerText(),dailyCopy[next]);
-   assert.match(await witness.innerText(),witnessCopy[next]);
-   assert.ok(await source.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.equal(await intervals.locator('[data-conditional-day-basis-stem=Mu] [data-conditional-ilun-witness][data-role=direct-resource]').count(),1);
   }finally{await c.close();}
  }
- console.log('Conditional Timing identifies the supplying Ilun stem, slot and role in all six contexts.');
+ console.log('Timing accepts manual edits to a preset and shows the expected daily witness.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
