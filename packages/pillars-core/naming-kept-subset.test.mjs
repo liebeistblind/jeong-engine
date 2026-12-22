@@ -105,3 +105,24 @@ test('saved names retain different phase patterns within the same coarse chart g
  const [opposite]=keptNamingClockComparison([b,a]);
  assert.deepEqual(opposite.candidates.map(x=>x.phasePatterns),out.candidates.map(x=>x.phasePatterns));
 });
+
+test('saved names with equal summaries can rely on different hidden-only phases on the same unknown-hour chart',()=>{
+ const birth={birthDate:'1986-07-01',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const natal=namingNatalContext(birth);
+ const make=(onsets,context=natal)=>({view:namingComparisonToNatal(context,reviewNamingParts([{kind:'given',onsets}]))});
+ const a=make(['s','h']), b=make(['m','s','h']);
+ const [result]=keptNamingClockComparison([a,b]);
+ assert.equal(result.sameSummaryHiddenCases,2);
+ assert.equal(result.totalCases,13);
+ assert.deepEqual(result.rosters,[['Metal','Water'],['Earth','Metal','Water']]);
+ assert.ok(result.candidates.every(({evidence:[l,r]})=>l===r));
+ const patterns=result.candidates.find(({evidence})=>evidence[0]==='hidden-included').phasePatterns;
+ const differing=patterns.filter(({states})=>states.Earth==='hidden-only');
+ assert.deepEqual(differing.map(({states,cases,example})=>[states.Metal,states.Water,cases,example.hour]),[
+  ['hidden-only','visible',1,'Gye Sa'],['visible','hidden-only',1,'Byeong Sin'],
+ ]);
+ assert.equal(keptNamingClockComparison([b,a])[0].sameSummaryHiddenCases,2);
+ assert.deepEqual(keptNamingClockComparison([a,make(['s','h'])]),[]);
+ assert.deepEqual(keptNamingClockComparison([a,make(['m','s',null])]),[]);
+ assert.deepEqual(keptNamingClockComparison([a,make(['m','s','h'],namingNatalContext({...birth,birthDate:'1986-07-02'}))]),[]);
+});

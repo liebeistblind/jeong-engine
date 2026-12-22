@@ -1941,7 +1941,7 @@ function showHeldPhaseContrast(){
    ko:{visible:'천간·지지에서 모두 확인','hidden-included':'일부는 지장간에서만 확인',missing:'확인되지 않은 오행이 있음'},
    ja:{visible:'すべて表に現れる','hidden-included':'すべて確認（一部は蔵干）',missing:'一部の五行は見つからない'},
   };
-  for(const {options,rosters,totalCases,candidates} of chartComparisons){
+  for(const {options,rosters,totalCases,candidates,sameSummaryHiddenCases} of chartComparisons){
    const group=el('section');group.dataset.namingKeptClockOptions=options.map(i=>i+1).join(',');
    group.append(localizedNamingNote('h5',l=>optionList(options,l)));
    group.append(localizedNamingNote('p',l=>rosters.map((phases,i)=>option(options[i],l)+': '+localPhaseList(phases,l)).join(l==='ja'?'／':'; ')));
@@ -1951,6 +1951,13 @@ function showHeldPhaseContrast(){
      '각 이름의 발음 오행이 천간·지지에 모두 나타나는 명식 후보는 따로 있습니다. 두 이름의 발음 오행이 한 명식에 모두 드러나는 경우는 없습니다.',
      '発音の五行がすべて表に出る命式候補は、それぞれにあります。ただし、両方の名前の五行が一つの命式ですべて表に出る候補はありません。'),'marker-lens');
     apart.dataset.namingKeptClockSeparate='';group.append(apart);
+   }
+   if(sameSummaryHiddenCases){
+    const hidden=localizedNamingNote('p',l=>nameWords(l,
+     'The summaries agree on every chart. On '+sameSummaryHiddenCases+' of '+totalCases+' possible charts, the two names rely on different hidden-only phases.',
+     '모든 명식 후보에서 요약 결과는 같습니다. 다만 '+totalCases+'가지 중 '+sameSummaryHiddenCases+'가지에서는 두 이름이 지장간에서 확인하는 오행이 서로 다릅니다.',
+     'どの命式候補でも要約結果は同じです。ただし'+totalCases+'件中'+sameSummaryHiddenCases+'件では、それぞれの名前で蔵干にしか現れない五行が異なります。'),'marker-lens');
+    hidden.dataset.namingKeptClockHiddenContrast=String(sameSummaryHiddenCases);group.append(hidden);
    }
    const rows=el('ul');
    for(const {evidence,cases,example,phasePatterns} of candidates){
@@ -1964,7 +1971,8 @@ function showHeldPhaseContrast(){
      const names=nameWords(l,'Example chart: ','명식 예시: ','命式例：');
      return names+['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; ');
     },'marker-lens'));
-    if(phasePatterns.length>1){
+    if(phasePatterns.length>1||sameSummaryHiddenCases&&evidence.every(status=>status==='hidden-included')&&phasePatterns.some(({states})=>
+      rosters[0].filter(phase=>states[phase]==='hidden-only').join('/')!==rosters[1].filter(phase=>states[phase]==='hidden-only').join('/'))){
      const detail=el('details');detail.dataset.namingKeptPhasePatterns='';
      detail.append(localizedNamingNote('summary',l=>nameWords(l,'Same summary, different phase evidence',
       '요약은 같지만 오행별 근거가 다른 경우','要約は同じでも五行ごとの根拠が異なる場合')));

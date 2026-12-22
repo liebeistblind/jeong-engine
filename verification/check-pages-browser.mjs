@@ -6755,6 +6755,46 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Naming changes only owned label text and keeps already opened sound evidence, layout and counts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/naming.html');await settled(p,lang);
+   const form=p.locator('#naming-form'),result=p.locator('#naming-result'),birth=p.locator('#naming-birth-form');
+   await birth.locator('[name=date]').fill('1986-07-01');await birth.locator('button[type=submit]').click();
+   for(const [name,sound] of [['Saha','s h'],['Maseh','m s h']]){
+    for(let i=0;i<4;i++)await form.evaluate(e=>{
+     for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+    });
+    await form.locator('[name=given-name]').fill(name);
+    await form.locator('[name=given-sounds]').fill(sound);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const chart=p.locator('[data-naming-kept-clock-options="1,2"]'),summary=chart.locator('[data-naming-kept-clock-hidden-contrast="2"]');
+   await summary.waitFor({state:'attached'});
+   await summary.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const native={en:/On 2 of 13 possible charts.*different hidden-only phases/u,
+    ko:/13가지 중 2가지.*지장간.*서로 다릅니다/u,
+    ja:/13件中2件.*蔵干.*異なります/u};
+   assert.match(await summary.innerText(),native[lang]);
+   assert.deepEqual(await chart.locator('[data-naming-kept-clock-state]').evaluateAll(rows=>
+    rows.map(el=>el.dataset.namingKeptClockState).filter(key=>{const [a,b]=key.split('/');return a!==b;})),[]);
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   const detail=chart.locator('[data-naming-kept-clock-state="hidden-included/hidden-included"] [data-naming-kept-phase-patterns]');
+   await detail.locator(':scope > summary').click();
+   assert.equal(await detail.locator('[data-naming-kept-phase-pattern="hidden-only/hidden-only/visible"][data-case-count="1"]').count(),1);
+   assert.equal(await detail.locator('[data-naming-kept-phase-pattern="hidden-only/visible/hidden-only"][data-case-count="1"]').count(),1);
+   assert.ok(await chart.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await summary.innerText(),native[next]);
+  }finally{await ctx.close();}
+ }
+ console.log('Naming shows different hidden-only phases for saved names with identical chart summaries in all six contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);

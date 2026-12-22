@@ -781,8 +781,17 @@ export function keptNamingClockComparison(entries){
     group.cases++;groups.set(key,group);
    }
    const candidates=[...groups.values()].map(({patterns,...group})=>({...group,phasePatterns:[...patterns.values()]}));
-   if(!candidates.some(row=>row.evidence[0]!==row.evidence[1]))continue;
-   out.push({options:[i,j],rosters:[a.roster,b.roster],totalCases:a.charts.size,candidates});
+   const broadDifference=candidates.some(row=>row.evidence[0]!==row.evidence[1]);
+   // Equal summaries can still require different hidden stems on the same chart.
+   // Missing or all-visible rows cannot establish that kind of reliance.
+   const hiddenCases=candidates.reduce((sum,row)=>sum+(!row.evidence.every(status=>status==='hidden-included')?0:
+    row.phasePatterns.reduce((count,{states,cases})=>{
+     const hidden=[a,b].map(({roster})=>roster.filter(phase=>states[phase]==='hidden-only').join('/'));
+     return count+(hidden[0]!==hidden[1]?cases:0);
+    },0)),0);
+   if(!broadDifference&&!hiddenCases)continue;
+   out.push({options:[i,j],rosters:[a.roster,b.roster],totalCases:a.charts.size,candidates,
+    ...(!broadDifference&&hiddenCases?{sameSummaryHiddenCases:hiddenCases}:{})});
   }
  }
  return out;
