@@ -208,27 +208,32 @@ function retainedCoexistenceSources(spans,checkedSpans){
     focus:describe(a),check:describe(b)});
    continue;
   }
-  if(!becameShared&&!changingDaily&&!(from==='same-period'&&to==='different-periods-only'))continue;
+  const annualOnly=levels=>levels.length===1&&levels[0]==='seun';
+  const annualAndMonthly=levels=>levels.length===2&&levels.includes('seun')&&levels.includes('wolun');
+  const changingMonthly=from==='same-period'&&to==='same-period'&&
+   (annualOnly(leftShared)&&annualAndMonthly(rightShared)||annualAndMonthly(leftShared)&&annualOnly(rightShared));
+  if(!becameShared&&!changingDaily&&!changingMonthly&&!(from==='same-period'&&to==='different-periods-only'))continue;
   const work=retained(earlier.focus,later.focus),check=retained(earlier.check,later.check);
   if(work.length!==1||check.length!==1||work[0][0].role.dayStem!==check[0][0].role.dayStem)continue;
   const describe=([[a,b]])=>({role:a.role,before:a.origins,after:b.origins});
-  if(changingDaily){
-   const added=rightShared.includes('ilun');
+  if(changingDaily||changingMonthly){
+   const extraLevel=changingDaily?'ilun':'wolun';
+   const added=rightShared.includes(extraLevel);
    const narrow=added?leftShared:rightShared,broad=added?rightShared:leftShared;
    // Only explain a single checked shared longer-period source that keeps
-   // the same roles and slots; the daily contact must come from that pair.
+   // the same roles and slots; the extra shared contact must come from that pair.
    if(narrow.length!==1||broad.length!==2||!broad.includes(narrow[0]))continue;
    const retainedLevel=narrow[0];
    if([checkedSpans[i-1],checkedSpans[i]].some(span=>
-    !span||span.unknown.some(({level})=>level==='ilun'||level===retainedLevel)))continue;
+    !span||span.unknown.some(({level})=>level===extraLevel||level===retainedLevel)))continue;
    const [focusRecord,checkRecord]=[work,check].map(describe);
    if([focusRecord,checkRecord].some(({before,after})=>{
     const first=before.filter(o=>o.level===retainedLevel).map(o=>o.slot);
     const second=after.filter(o=>o.level===retainedLevel).map(o=>o.slot);
-    return !first.length||JSON.stringify(first)!==JSON.stringify(second)||!(added?after:before).some(o=>o.level==='ilun');
+    return !first.length||JSON.stringify(first)!==JSON.stringify(second)||!(added?after:before).some(o=>o.level===extraLevel);
    }))continue;
-   result.push({utc:later.startUtc,level:'ilun',direction:added?'daily-added':'daily-ended',
-    retainedLevel,focus:focusRecord,check:checkRecord});
+   const direction=changingDaily?(added?'daily-added':'daily-ended'):(added?'monthly-added':'monthly-ended');
+   result.push({utc:later.startUtc,level:extraLevel,direction,retainedLevel,focus:focusRecord,check:checkRecord});
    continue;
   }
   const side=Number(becameShared);

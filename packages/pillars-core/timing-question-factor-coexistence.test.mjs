@@ -218,3 +218,33 @@ test('annual to monthly source handoff preserves both exact Ten Gods and the sam
  assert.deepEqual(reversed.map(({utc,level,priorLevel,focus,check})=>[utc,priorLevel,level,focus.role.id,check.role.id]),
   [['2033-02-03T12:42:13.707Z','wolun','seun','direct-resource','direct-wealth']]);
 });
+
+test('monthly overlap can join or leave while the same annual pair continues',()=>{
+ const born={...birth,dayRule:'midnight'};
+ const examine=(from,to)=>compare(born,at(from,'00:00'),at(to,'12:00'),{direction:'reverse'});
+ const read=r=>coexist(r,'transferable-output','resources-for-transition');
+ const question=v=>v.occupiedLifeQuestions.find(row=>row.id==='career-transition');
+ const checks=[
+  ['2027-07-07','2027-07-08','2027-07-07T07:36:49.151Z','monthly-added'],
+  ['2027-08-07','2027-08-08','2027-08-07T17:26:25.904Z','monthly-ended'],
+ ];
+ for(const [from,to,cut,direction] of checks){
+  const result=examine(from,to),report=question(result),view=read(report);
+  const atCut=data=>data.retainedSourceTransitions.find(row=>row.utc===cut);
+  const row=atCut(view);
+  assert.deepEqual([row.level,row.direction,row.retainedLevel,row.focus.role.id,row.check.role.id],
+   ['wolun',direction,'seun','hurting-officer','direct-wealth']);
+  const all=[row.focus,row.check],wide=direction==='monthly-added'?'after':'before',narrow=wide==='after'?'before':'after';
+  assert.equal(all.filter(role=>role[wide].some(o=>o.level==='wolun')).length,2);
+  assert.equal(all.filter(role=>role[narrow].some(o=>o.level==='wolun')).length,direction==='monthly-added'?1:0);
+  assert.deepEqual(view.intervals.map(({status,elapsedMs})=>[status,elapsedMs]),[['together',36*h]]);
+  assert.equal(view.totals.together,36*h);
+  const missing=structuredClone(result.jointPersonalPath);
+  missing.spans.find(span=>span.startUtc===cut).roles.wolun.visible=null;
+  assert.equal(atCut(read(recheck(missing,'career-transition'))),undefined);
+  const broken=structuredClone(report),span=broken.spans.find(s=>s.startUtc===cut);
+  const other=span.evidence.find(e=>e.role.id==='direct-wealth');
+  other.origins=other.origins.filter(o=>o.level!=='seun');
+  assert.equal(read(broken).retainedSourceTransitions.some(o=>o.utc===cut&&o.direction===direction),false);
+ }
+});

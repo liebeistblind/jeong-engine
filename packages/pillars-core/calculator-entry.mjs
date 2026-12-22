@@ -3224,7 +3224,7 @@ function renderQuestionFactorCoexistence(report,zone){
      const label=(entry,l)=>resultRole(entry.role.label,l)+' ('+resultSign(entry.role.stem,'stem',l)+')';
      item.append(timingSolarBoundaryTime(utc,zone),dateWindowText('span',l=>{
       const shared=nativeTimingLevel[l][level],joined=direction==='converged';
-      const retained=nativeTimingLevel[l][retainedLevel],extra=direction==='daily-added';
+      const retained=nativeTimingLevel[l][retainedLevel],extra=direction==='daily-added'||direction==='monthly-added';
       const prior=nativeTimingLevel[l][priorLevel];
       const intro=priorLevel?{
        en:'The same two Ten Gods remain present together. Their shared source moves from '+prior+' to '+shared+'.',

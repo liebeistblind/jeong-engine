@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.525.0
+
+- In Timing, distinguish a monthly overlap that begins or ends from the same two Ten Gods continuing in the annual period.
+
 ## 0.524.0
 
 - Compare saved names with matching birth-chart summaries when their first pronunciations rely on different hidden-only phases on the same possible charts.
