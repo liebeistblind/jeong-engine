@@ -122,6 +122,24 @@ function summarizeRepeatedPairPlan(alternatives,{minimumMinutes,ready}){
  return {usable:usable.length,ready:readyCount,duration:durationCount,both};
 }
 
+/** Test hard scheduling constraints together on each real alternative.
+ * Do not combine the longest option with a different option's open date. */
+function summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes,ready,visitorWindow,visitorEnd}){
+ const usable=alternatives?.filter(row=>row.elapsedMinutes!==null);
+ if(!usable?.some(row=>row.occupiedDateCheck?.status==='blocked'))return null;
+ const conditions=[
+  ['occupied-dates','occupiedDateCheck','clear','blocked'],
+  ...(Number.isFinite(minimumMinutes)?[['duration','durationCheck','meets-minimum','below-minimum']]:[]),
+  ...(ready?[['ready','readyCheck','at-or-after-ready','before-ready']]:[]),
+  ...(visitorWindow?[['viewer-start','viewerStartCheck','inside-start-window','outside-start-window']]:[]),
+  ...(visitorEnd?[['viewer-end','viewerEndCheck','inside-end-window','outside-end-window']]:[]),
+ ];
+ if(conditions.length<2||usable.some(row=>conditions.some(([,key,yes,no])=>![yes,no].includes(row[key]?.status))))return null;
+ const pass=(row,[,key,yes])=>row[key].status===yes;
+ const counts=Object.fromEntries(conditions.map(condition=>[condition[0],usable.filter(row=>pass(row,condition)).length]));
+ return {usable:usable.length,counts,all:usable.filter(row=>conditions.every(condition=>pass(row,condition))).length};
+}
+
 /** Compare two optional viewer windows on each single hypothetical interval, without choosing it. */
 function summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd){
  if(!alternatives||!visitorWindow||!visitorEnd)return null;
@@ -253,11 +271,12 @@ export function reviewCandidateDates(birth,options={}){
     {endFold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,
      endDate:new Date(civil.getTime()+endDayOffset*DAY).toISOString().slice(0,10),fit}):null;
    const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
+   const repeatedSchedulingFit=summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes:plan.minimumMinutes,ready,visitorWindow,visitorEnd});
    const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
    return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
     ...(ambiguous?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone,resolvedFinishForStartOptions(date,finish))}:{}),
     ...(alternatives?{repeatedWindowPairs:alternatives}:{}),...(repeatedPairPlan?{repeatedPairPlan}:{}),
-    ...(repeatedViewerWindows?{repeatedViewerWindows}:{})};
+    ...(repeatedSchedulingFit?{repeatedSchedulingFit}:{}),...(repeatedViewerWindows?{repeatedViewerWindows}:{})};
   }
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   fit=dateFitForClockReadiness(fit,ready,utc);
@@ -276,10 +295,11 @@ export function reviewCandidateDates(birth,options={}){
   const alternatives=endChoices.length?repeatedWindowPairs(clocks,endChoices,zone,
    {startFold:fold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate:window.date,fit}):null;
   const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
+  const repeatedSchedulingFit=summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes:plan.minimumMinutes,ready,visitorWindow,visitorEnd});
   const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
   const dated={...base,utc,viewerClock,...(finishChoices?{repeatedLocalClocks:finishChoices}:{}),
    ...(alternatives?{repeatedWindowPairs:alternatives}:{}),...(repeatedPairPlan?{repeatedPairPlan}:{}),
-   ...(repeatedViewerWindows?{repeatedViewerWindows}:{}),
+   ...(repeatedSchedulingFit?{repeatedSchedulingFit}:{}),...(repeatedViewerWindows?{repeatedViewerWindows}:{}),
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   if(!reading)return {...dated,status:'reviewed'};

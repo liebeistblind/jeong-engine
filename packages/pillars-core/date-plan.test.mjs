@@ -229,3 +229,27 @@ test('A repeated-clock preview marks blocked days on each actual interval withou
   assert.deepEqual(values,known[i]);
  }
 });
+
+test('the permitted date and duration must be satisfied by the same unresolved clock choice',()=>{
+ const options={start:'2010-11-07',end:'2010-11-07',zone:'America/St_Johns',time:'00:00',windowEnd:'00:30',
+  unavailableDates:['2010-11-06'],minimumMinutes:60};
+ const review=(patch={},withBirth=null)=>reviewCandidateDates(withBirth,{...options,...patch}).rows[0];
+ const pending=review();
+ assert.deepEqual(pending.repeatedSchedulingFit,{usable:2,counts:{'occupied-dates':1,duration:1},all:0});
+ assert.equal(pending.fit.status,'confirm-clock');
+ assert.deepEqual(pending.repeatedWindowPairs.map(({start,elapsedMinutes,durationCheck,occupiedDateCheck})=>
+  [start.occurrence,elapsedMinutes,durationCheck.status,occupiedDateCheck.status]),
+  [['earlier',90,'meets-minimum','blocked'],['later',30,'below-minimum','clear']]);
+ assert.deepEqual([review({fold:'earlier'}).reason,review({fold:'later'}).fit.needs[0].id],
+  [undefined,'duration-short']);
+ assert.equal(review({fold:'earlier'}).fit.needs[0].id,'unavailable-rollback-date');
+ assert.deepEqual(review({minimumMinutes:30}).repeatedSchedulingFit,{usable:2,counts:{'occupied-dates':1,duration:2},all:1});
+ assert.equal(review({minimumMinutes:30,fold:'later'}).fit.status,'possible');
+ assert.deepEqual(review({minimumMinutes:30,viewerZone:'Asia/Seoul',viewerStartFrom:'11:00',viewerStartUntil:'12:00'}).repeatedSchedulingFit,
+  {usable:2,counts:{'occupied-dates':1,duration:2,'viewer-start':1},all:0});
+ assert.deepEqual(review({readyFrom:'2010-11-07',readyTime:'00:00',readyFold:'later',minimumMinutes:30}).repeatedSchedulingFit,
+  {usable:2,counts:{'occupied-dates':1,duration:2,ready:1},all:1});
+ assert.equal(review({unavailableDates:[]}).repeatedSchedulingFit,undefined);
+ assert.equal(review({minimumMinutes:''}).repeatedSchedulingFit,undefined);
+ assert.deepEqual(review({},birth).repeatedSchedulingFit,pending.repeatedSchedulingFit);
+});

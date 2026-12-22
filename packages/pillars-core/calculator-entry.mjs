@@ -12459,6 +12459,23 @@ function dateFitTrace(row){
     ko:startIsOpen?'두 가지 시작 시각 비교':'두 가지 종료 시각 비교',
     ja:startIsOpen?'二つの開始時刻を比べる':'二つの終了時刻を比べる',
    })[l]));
+  const fit=row.repeatedSchedulingFit;
+  if(fit){
+   const {usable,all,counts}=fit;
+   const apart=!all&&Object.values(counts).every(n=>n>0);
+   const text={
+    en:all?'All scheduling conditions are met by '+all+' of '+usable+' possible intervals.':apart?
+     'Each scheduling condition can be met, but no single interval meets them all.':'No single possible interval meets every scheduling condition.',
+    ko:all?'가능한 시간대 '+usable+'개 중 '+all+'개가 일정 조건을 모두 충족합니다.':apart?
+     '조건을 하나씩 보면 충족하는 시간대가 있지만, 모든 일정 조건을 한꺼번에 충족하는 시간대는 없습니다.':'모든 일정 조건을 충족하는 시간대가 없습니다.',
+    ja:all?'候補'+usable+'件のうち、'+all+'件がすべての予定条件を満たします。':apart?
+     '条件ごとに満たす候補はありますが、すべてを同時に満たす時間帯はありません。':'すべての予定条件を満たす時間帯はありません。',
+   };
+   const summary=dateWindowText('p',l=>text[l],'marker-lens');
+   summary.dataset.dateRepeatedSchedulingFit=all?'combined':apart?'separate-only':'none';
+   summary.dataset.usableCount=String(usable);summary.dataset.fitCount=String(all);
+   options.append(summary);
+  }
   const plan=row.repeatedPairPlan;
   if(plan){
    const which=plan.both?0:!plan.usable?1:plan.ready&&plan.duration?2:!plan.ready&&!plan.duration?3:!plan.ready?4:5;
