@@ -2834,26 +2834,38 @@ try{
    const breakdown=()=>summary.locator('[data-equal-coexistence-side]').evaluateAll(rows=>rows.map(r=>[r.dataset.equalCoexistenceSide,r.dataset.sameMs,r.dataset.separateMs]));
    const known=[['first','3600000','0'],['second','0','3600000']];
    await compare(a,b);await ensureOpen(out);
+   const crossed=out.locator('[data-date-crossed-contacts=branch]');
+   const crossedWords={en:/same elapsed offsets.*same sign pair.*different pairs/u,ko:/시작점을 맞춰.*같은 글자 쌍.*서로 다른 글자 쌍/us,ja:/同じ経過|開始から同じ位置.*同じ組み合わせ.*別々の組み合わせ/us};
+   const crossRows=()=>crossed.locator('[data-date-crossed-offset]').evaluateAll(rows=>rows.map(v=>[v.dataset.dateCrossedOffset,v.dataset.firstContact,v.dataset.secondContact]));
+   const expectedCross=[['0:3600000','same-contact','different-contacts']];
+   assert.equal(await crossed.getAttribute('data-elapsed-ms'),'3600000');
+   assert.deepEqual(await crossRows(),expectedCross);
+   assert.match(await crossed.innerText(),crossedWords[lang]);
    assert.deepEqual(await breakdown(),known);
    assert.equal(await summary.getAttribute('data-elapsed-ms'),'3600000');
    const localized={en:/Both windows contain.*how long both come from the same sign pair/u,ko:/두 시간대 모두 두 관계가.*시간은 다릅니다/u,ja:/二つの関係が重なる長さは.*長さは異なります/us};
    assert.match(await summary.innerText(),localized[lang]);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await summary.innerText(),localized[next]);
+   assert.match(await crossed.innerText(),crossedWords[next]);
    assert.ok(await summary.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await compare(b,a);await ensureOpen(out);
    assert.deepEqual(await breakdown(),[['first','0','3600000'],['second','3600000','0']]);
+   assert.deepEqual(await crossRows(),[['0:3600000','different-contacts','same-contact']]);
    await ensureOpen(p.locator('#date-birth-options'));await unknown.check();
    await birth.locator('button[type=submit]').click();await f.locator('button[type=submit]').click();
    await compare(a,b);
    const conditional=pair.locator('[data-conditional-date-dual-contacts=hour]');await ensureOpen(conditional);
    assert.equal(await summary.count(),0);
+   assert.equal(await crossed.count(),0);
    await conditional.locator('[data-conditional-dual-branch]').selectOption('Sa');
    assert.deepEqual(await breakdown(),known);
    assert.equal(await birth.locator('#birth-time').inputValue(),'');
+   assert.deepEqual(await crossRows(),expectedCross);
   }finally{await c.close();}
  }
  console.log("Date Selection compares equal duration with different sign-pair evidence in six locale and width contexts.");
+ console.log("Date Selection compares crossed sign-pair evidence at the same elapsed offsets in all six contexts.");
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

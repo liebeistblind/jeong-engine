@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.492.0
+
+- Date Selection identifies shared elapsed offsets where the same two kinds of evidence arise from different sign-pair arrangements.
+
 ## 0.491.0
 
 - Timing separates candidate charts with a retained role and changed natal branch evidence from checked alternatives and unconfirmed cases.

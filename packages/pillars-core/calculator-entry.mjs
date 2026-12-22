@@ -13469,6 +13469,27 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    }
    summary.append(list);panel.append(summary);
   }
+  const crossed=view.crossedContacts?.[axis];
+  if(crossed){
+   const note=node('div');note.dataset.dateCrossedContacts=axis;note.dataset.elapsedMs=String(crossed.elapsedMs);
+   note.append(t('p',(_,l)=>{
+    const duration=dateElapsedDuration(crossed.elapsedMs,l);
+    return {en:'For '+duration+' at the same elapsed offsets, both kinds of evidence appear in both bookings, but one uses the same sign pair and the other uses different pairs.',
+     ko:'두 일정의 시작점을 맞춰 보니, 같은 '+duration+' 동안 두 종류가 모두 나타납니다. 다만 한 일정은 같은 글자 쌍, 다른 일정은 서로 다른 글자 쌍에서 성립합니다.',
+     ja:'開始から同じ位置にある'+duration+'は、どちらの予定にも二つの関係が現れます。ただし、一方は同じ組み合わせに、もう一方は別々の組み合わせに成立します。'}[l];
+   },'marker-lens'));
+   const list=node('ul');
+   for(const part of crossed.intervals){
+    const line=t('li',(c,l)=>{
+     const a=dateElapsedDuration(part.startOffsetMs,l),b=dateElapsedDuration(part.endOffsetMs,l);
+     const range={en:'From '+a+' to just before '+b+' after the start',ko:'시작 후 '+a+'부터 '+b+' 직전까지',ja:'開始から'+a+'後～'+b+'後の直前'}[l];
+     return range+' · '+sides.map(side=>pair[side].date+': '+c.states[part[side]]).join(' / ');
+    });
+    line.dataset.dateCrossedOffset=part.startOffsetMs+':'+part.endOffsetMs;
+    line.dataset.firstContact=part.first;line.dataset.secondContact=part.second;list.append(line);
+   }
+   note.append(list);panel.append(note);
+  }
   const offsets=view.coexistenceOffsets?.[axis];
   if(offsets){
    const box=node('div'),list=node('ul');

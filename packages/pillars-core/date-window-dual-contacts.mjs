@@ -43,6 +43,30 @@ function summarizeAxis(slices,axis){
  return {status:'checked-intersections',natal:anchor,totals,intervals};
 }
 
+// Pair each booking's elapsed offsets, not its calendar timestamps.
+function crossedContactOffsets(first,second){
+ const states=new Set(['same-contact','different-contacts']);
+ const byOffset=({intervals})=>{
+  const base=Date.parse(intervals[0].startUtc);
+  return intervals.filter(row=>states.has(row.state)).map(row=>({
+   start:Date.parse(row.startUtc)-base,end:Date.parse(row.endExclusiveUtc)-base,state:row.state,
+  }));
+ };
+ const a=byOffset(first),b=byOffset(second),intervals=[];
+ for(let i=0,j=0;i<a.length&&j<b.length;){
+  const x=a[i],y=b[j],startOffsetMs=Math.max(x.start,y.start),endOffsetMs=Math.min(x.end,y.end);
+  if(startOffsetMs<endOffsetMs&&x.state!==y.state){
+   const last=intervals.at(-1),elapsedMs=endOffsetMs-startOffsetMs;
+   if(last?.endOffsetMs===startOffsetMs&&last.first===x.state&&last.second===y.state){
+    last.endOffsetMs=endOffsetMs;last.elapsedMs+=elapsedMs;
+   }else intervals.push({startOffsetMs,endOffsetMs,elapsedMs,first:x.state,second:y.state});
+  }
+  if(x.end<=y.end)i++;
+  if(y.end<=x.end)j++;
+ }
+ return intervals.length?{elapsedMs:intervals.reduce((sum,row)=>sum+row.elapsedMs,0),intervals}:null;
+}
+
 /** A balanced date window and its time constraints are separate. Partition
  * actual elapsed time once for each stem/branch axis, never combining them. */
 export function compareOccupiedDateDualContacts(windows){
@@ -59,7 +83,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
- const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={};
+ const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -79,6 +103,10 @@ export function compareOccupiedDateDualContacts(windows){
   const runs=evidence.map(({intervals})=>intervals.filter(row=>['same-contact','different-contacts'].includes(row.state)));
   const bounds=evidence.map(({intervals},i)=>({startUtc:intervals[0].startUtc,
    endExclusiveUtc:intervals.at(-1).endExclusiveUtc,elapsedMs:pair[i].elapsedMs}));
+  if(firstWindowMs===secondWindowMs){
+   const crossed=crossedContactOffsets(...evidence);
+   if(crossed&&crossed.elapsedMs<=Math.min(elapsedMs,secondMs))crossedContacts[axis]=crossed;
+  }
   if(firstWindowMs!==secondWindowMs){
    const x=compareUnequalCheckedDateRuleOffsets(...bounds,...runs);
    if(x&&x.commonMs+x.firstOnlyMs+(x.longer==='first'?x.tailMatchedMs:0)===elapsedMs&&
@@ -99,7 +127,8 @@ export function compareOccupiedDateDualContacts(windows){
  return {...result,...(Object.keys(contrasts).length?{coexistenceContrast:contrasts}:{}),
   ...(Object.keys(windowShares).length?{coexistenceWindowShare:windowShares}:{}),
   ...(Object.keys(coexistenceOffsets).length?{coexistenceOffsets}:{}),
-  ...(Object.keys(coexistenceUnequalOffsets).length?{coexistenceUnequalOffsets}:{})};
+  ...(Object.keys(coexistenceUnequalOffsets).length?{coexistenceUnequalOffsets}:{}),
+  ...(Object.keys(crossedContacts).length?{crossedContacts}:{})};
 }
 
 /** Branch hypotheses look at the same branch in both verified windows. The

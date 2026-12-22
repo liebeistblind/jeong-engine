@@ -92,3 +92,20 @@ test('a checked window can show conditional branch evidence without classifying 
  const excluded=reviewCandidateDates(unknown,{...base,time:'00:30',unavailableDates:[base.end]});
  assert.equal(compareReviewedDateEvidence(excluded,base.start,base.end).conditionalDualContacts,undefined);
 });
+
+test('same elapsed start position need not use the same basis in each booking',()=>{
+ const read=(b,a,z)=>compareReviewedDateEvidence(reviewCandidateDates(b,options),a,z);
+ const result=read(birth,first,second).occupiedDualContacts;
+ const reverse=read(birth,second,first).occupiedDualContacts;
+ const part={startOffsetMs:0,endOffsetMs:hour,elapsedMs:hour,first:'same-contact',second:'different-contacts'};
+ assert.deepEqual(result.crossedContacts.branch,{elapsedMs:hour,intervals:[part]});
+ assert.deepEqual(reverse.crossedContacts.branch,{elapsedMs:hour,intervals:[{...part,first:part.second,second:part.first}]});
+ assert.equal(result.coexistenceOffsets?.branch,undefined);
+ const unknown=read({...birth,birthTime:''},first,second);
+ assert.equal(unknown.occupiedDualContacts.crossedContacts,undefined);
+ const match=unknown.conditionalDualContacts.alternatives.find(x=>x.branch==='Sa').comparison;
+ assert.deepEqual(match.crossedContacts.branch,result.crossedContacts.branch);
+ const complete=read(birth,first,second).concurrentWindowPeriods;
+ assert.equal(compareOccupiedDateDualContacts({...complete,second:{...complete.second,status:'partial'}}).crossedContacts,undefined);
+ assert.equal(compareOccupiedDateDualContacts({first:complete.first,second:complete.first}).crossedContacts,undefined);
+});
