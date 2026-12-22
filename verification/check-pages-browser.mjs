@@ -4044,8 +4044,8 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const later=panel.locator('[data-relationship-observation-delta]');
    const progress=later.locator('[data-relationship-question-progression=partners]');
    const note=progress.locator('[data-relationship-question-timing-block=shared-commitments] [data-relationship-exact-endpoint-shift=ilun][data-first-side=b][data-second-side=a]').first();
-   async function compare(second){
-    await open(later);await later.locator('[name=laterRelationshipDate]').fill(second);await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   async function compare(second,time='12:00'){
+    await open(later);await later.locator('[name=laterRelationshipDate]').fill(second);await later.locator('[name=laterRelationshipTime]').fill(time);
     await later.locator(':scope > form button[type=submit]').click();await open(progress);
     await note.waitFor();
    }
@@ -4058,12 +4058,24 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.equal(await progress.evaluate(e=>e.open),true);
    assert.match(await note.innerText(),copy[next]);
    assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
-   await compare('2024-03-20');
+   await compare('2024-03-08','00:00');
    assert.equal(await note.getAttribute('data-relationship-checked-ilun-handoff-utc'),null);
-   await assertLanguage(p,next,'relationship.html');
+   const finalCopy={en:/final observation.*Chart A.*adds no elapsed time/su,ko:/마지막 관측 시각.*A 명식.*성립 시간에 포함하지 않습니다/su,ja:/最後の時点.*Aの命式.*経過時間には加えません/su};
+   assert.equal(await note.getAttribute('data-relationship-checked-ilun-final-utc'),'2024-03-07T15:00:00.000Z');
+   assert.match(await note.innerText(),finalCopy[next]);
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   assert.match(await note.innerText(),finalCopy[lang]);
+   await compare('2024-03-08','00:01');
+   assert.equal(await note.getAttribute('data-relationship-checked-ilun-final-utc'),null);
+   assert.equal(await note.getAttribute('data-relationship-checked-ilun-handoff-utc'),'2024-03-07T15:00:00.000Z');
+   await compare('2024-03-20');
+   assert.equal(await note.getAttribute('data-relationship-checked-ilun-final-utc'),null);
+   assert.equal(await note.getAttribute('data-relationship-checked-ilun-handoff-utc'),null);
+   await assertLanguage(p,lang,'relationship.html');
   }finally{await ctx.close();}
  }
  console.log('Relationship locates the checked Ilun handoff without claiming a life event in all six contexts.');
+ console.log('Relationship distinguishes a verified final Ilun observation without adding elapsed time in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

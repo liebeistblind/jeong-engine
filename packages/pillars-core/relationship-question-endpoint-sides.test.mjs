@@ -36,3 +36,25 @@ test('a checked short interval locates a single exact Ilun handoff without treat
  assert.deepEqual(longer.exactEndpointSideShift,{first:'b',second:'a'});
  assert.equal(longer.checkedIlunHandoff,undefined);
 });
+
+test('the verified final observation can change sides without giving the new side elapsed time',()=>{
+ const left={...a,birthDate:'1994-03-09'},right={...b,birthDate:'1994-03-10'};
+ const opts={...options,ruleId:'six-harmony',first:clock('2024-03-07')};
+ const read=(r,key)=>r[key].blocks.find(x=>x.id==='shared-commitments').rows
+  .find(x=>x.rule.id==='six-harmony'&&x.aPosition==='day'&&x.bPosition==='day');
+ const day=r=>read(r,'questionProgression').levels.find(x=>x.level==='ilun');
+ const before=compare(left,right,{...opts,second:clock('2024-03-07','23:59')});
+ assert.equal(day(before).exactEndpointSideShift,undefined);
+ const at=compare(left,right,{...opts,second:clock('2024-03-08','00:00')});
+ assert.deepEqual(day(at).checkedIlunFinalObservation,{first:'b',second:'a',utc:'2024-03-07T15:00:00.000Z'});
+ assert.equal(day(at).checkedIlunHandoff,undefined);
+ assert.deepEqual(read(at,'questionShortElapsed').union,{aOnly:0,bOnly:43200000,both:0,neither:0});
+ const mirror=compare(right,left,{...opts,second:clock('2024-03-08','00:00')});
+ assert.deepEqual(day(mirror).checkedIlunFinalObservation,{first:'a',second:'b',utc:'2024-03-07T15:00:00.000Z'});
+ assert.deepEqual(read(mirror,'questionShortElapsed').union,{aOnly:43200000,bOnly:0,both:0,neither:0});
+ const after=day(compare(left,right,{...opts,second:clock('2024-03-08','00:01')}));
+ assert.equal(after.checkedIlunFinalObservation,undefined);
+ assert.deepEqual(after.checkedIlunHandoff,{first:'b',second:'a',utc:'2024-03-07T15:00:00.000Z'});
+ for(const second of [clock('2024-03-20','00:00'),clock('2024-03-08','')])
+  assert.equal(day(compare(left,right,{...opts,second})).checkedIlunFinalObservation,undefined);
+});

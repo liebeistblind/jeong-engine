@@ -9764,7 +9764,8 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
     }
     if(level.exactEndpointSideShift){
      const shift=level.exactEndpointSideShift,a=shift.first.toUpperCase(),b=shift.second.toUpperCase();
-     const checked=level.checkedIlunHandoff;
+     const finalObservation=level.checkedIlunFinalObservation;
+     const checked=level.checkedIlunHandoff??finalObservation;
      const note=dateWindowText('p',l=>{
       if(checked){
        const instant=new Date(checked.utc);
@@ -9775,6 +9776,11 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
         .formatToParts(instant).map(({type,value})=>[type,value]));
        const wallClock=parts.hour+':'+parts.minute+(parts.second==='00'?'':':'+parts.second);
        const clock=day+' '+wallClock+' ('+parts.timeZoneName+')';
+       if(finalObservation)return {
+        en:'The exact Ilun rule matches only Chart '+a+' throughout the checked interval. At the final observation ('+clock+'), it matches only Chart '+b+'. That instant adds no elapsed time for Chart '+b+'.',
+        ko:'확인한 구간 내내 같은 일운 규칙이 '+a+' 명식에서만 성립했습니다. 마지막 관측 시각('+clock+')에는 '+b+' 명식에서만 성립합니다. 이 한 시점은 '+b+'의 성립 시간에 포함하지 않습니다.',
+        ja:'確認した区間を通して、日運で同じ規則に該当したのは'+a+'の命式だけです。最後の時点（'+clock+'）では'+b+'の命式だけに該当します。この一時点は'+b+'の経過時間には加えません。',
+       }[l];
        return {
         en:'In the checked interval, the exact Ilun match changes from Chart '+a+' to Chart '+b+' at '+clock+'. This is a change in the chart rule, not an event in the relationship.',
         ko:'확인한 구간에서 '+clock+'을 경계로 일운의 같은 지지 관계가 '+a+' 명식에서 '+b+' 명식으로 옮겨갑니다. 두 사람 사이에 일이 생긴 시각을 뜻하지는 않습니다.',
@@ -9787,7 +9793,8 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
       ja:'同じ組み合わせと規則に当てはまるのは、一つ目の時点では'+a+'の命式、二つ目の時点では'+b+'の命式だけです。途中のいつ変わったかは分かりません。',
       })[l];
      },'marker-lens');
-     if(checked)note.dataset.relationshipCheckedIlunHandoffUtc=checked.utc;
+     if(finalObservation)note.dataset.relationshipCheckedIlunFinalUtc=finalObservation.utc;
+     else if(checked)note.dataset.relationshipCheckedIlunHandoffUtc=checked.utc;
      note.dataset.relationshipExactEndpointShift=level.level;
      note.dataset.firstSide=shift.first;note.dataset.secondSide=shift.second;
      item.append(note);

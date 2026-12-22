@@ -1263,7 +1263,7 @@ function contextualRelationshipPartialDecades(calendar,models){
 
 /** Only locate an Ilun handoff when every elapsed slice was checked.
  * Other periods may also match; this checks the exact daily source alone. */
-function checkedIlunEndpointHandoff(spans,shift,firstUtc,secondUtc){
+function checkedIlunSideChange(spans,shift,firstUtc,secondUtc){
  if(!spans?.length||spans[0].startUtc!==firstUtc||spans.at(-1).endExclusiveUtc!==secondUtc)return null;
  let previous=firstUtc,cutoff=null;
  for(const span of spans){
@@ -1275,7 +1275,11 @@ function checkedIlunEndpointHandoff(spans,shift,firstUtc,secondUtc){
   else if(sides[0]!==shift.first)return null;
   previous=span.endExclusiveUtc;
  }
- return cutoff&&cutoff!==firstUtc?{...shift,utc:cutoff}:null;
+ if(cutoff)return cutoff!==firstUtc?{checkedIlunHandoff:{...shift,utc:cutoff}}:null;
+ // The verified endpoint is independent of the checked half-open path.
+ // All elapsed slices still belong to the earlier side; do not add time
+ // for the second side just because it matches at the closing instant.
+ return {checkedIlunFinalObservation:{...shift,utc:secondUtc}};
 }
 
 /** Revisit the selected relationship question, not just the manually
@@ -1336,10 +1340,9 @@ function relationshipQuestionProgression(lens,before,after,prepared,original,sho
     const checkedRow=axis==='branch'&&level==='ilun'&&exactEndpointSideShift?shortElapsed?.blocks.find(row=>row.id===block.id)
      ?.rows.find(row=>row.axis===axis&&row.aPosition===aPosition&&row.bPosition===bPosition&&
       row.left===left&&row.right===right&&row.rule.id===rule.id):null;
-    const checkedIlunHandoff=checkedRow?checkedIlunEndpointHandoff(checkedRow.sourceSpans,exactEndpointSideShift,
+    const verifiedChange=checkedRow?checkedIlunSideChange(checkedRow.sourceSpans,exactEndpointSideShift,
      before.observation.utc,after.observation.utc):null;
-    return {level,...sides,...(exactEndpointSideShift?{exactEndpointSideShift}:{}),
-     ...(checkedIlunHandoff?{checkedIlunHandoff}:{})};
+    return {level,...sides,...(exactEndpointSideShift?{exactEndpointSideShift}:{}),...verifiedChange};
    });
    return [{axis,aPosition,bPosition,left,right,rule:{id:rule.id,label:rule.label},levels}];
   }));
