@@ -71,7 +71,9 @@ export function compareOccupiedDateDualContacts(windows){
   }));
   const elapsedMs=first.sameMs+first.separateMs,secondMs=second.sameMs+second.separateMs;
   const [firstWindowMs,secondWindowMs]=pair.map(data=>data.elapsedMs);
-  if(!elapsedMs||!secondMs)return [];
+  if(!elapsedMs&&!secondMs)return [];
+  // A fully checked zero still carries information in the common span.
+  // An unchecked or partial zero was rejected above; never compare it.
   // Align each booking from its own start without treating the longer
   // booking's tail as a non-match in the shorter booking.
   const runs=evidence.map(({intervals})=>intervals.filter(row=>['same-contact','different-contacts'].includes(row.state)));

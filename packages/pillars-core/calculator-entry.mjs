@@ -13413,14 +13413,17 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
   if(prefix){
    const words={
     en:{title:'Compare both kinds of evidence from each booking’s start',shared:(p,d)=>'During the first '+p+' of both bookings, both kinds of evidence appeared at the same offsets for '+d+'.',
+     noShared:p=>'Both bookings cover the first '+p+', but there is no offset in that span where both bookings show the two kinds of evidence together.',
      only:(date,d)=>'Within that shared span, both kinds appeared only in the '+date+' booking for '+d+'.',
      tail:(date,d,p)=>'Only the '+date+' booking continued. Both kinds appeared for '+d+' of its final '+p+'.',
      noTail:(date,p)=>'Only the '+date+' booking continued. The two kinds did not appear together in that extra '+p+'.'},
     ko:{title:'각 일정의 시작을 기준으로 두 관계 비교',shared:(p,d)=>'두 일정 모두 시작 후 '+p+'까지 이어지고, 그중 두 관계가 같은 구간에 함께 성립한 시간은 '+d+'입니다.',
+     noShared:p=>'두 일정 모두 시작 후 '+p+'까지 이어집니다. 그중 두 일정에서 두 관계가 함께 성립한 구간이 서로 겹치지는 않습니다.',
      only:(date,d)=>'비교 구간 중 '+date+' 일정에서만 두 관계가 함께 성립한 시간: '+d+'.',
      tail:(date,d,p)=>'이후에는 '+date+' 일정만 이어집니다. 남은 '+p+' 중 '+d+' 동안 두 관계가 함께 성립했습니다.',
      noTail:(date,p)=>date+' 일정만 '+p+' 더 이어졌고, 그 구간에서 두 관계가 함께 성립하지는 않았습니다.'},
     ja:{title:'各予定の開始を基準に二つの関係を比較',shared:(p,d)=>'どちらの予定も開始から'+p+'続きます。その間に二つの関係が同じ経過時間帯で重なったのは'+d+'です。',
+     noShared:p=>'どちらの予定も開始から'+p+'続きます。その間に二つの関係が重なる時間帯は、両方の予定に共通していません。',
      only:(date,d)=>'比較区間のうち、'+date+'の予定だけで二つの関係が重なった時間：'+d+'。',
      tail:(date,d,p)=>'その後は'+date+'の予定だけが続きます。残り'+p+'のうち'+d+'、二つの関係が重なりました。',
      noTail:(date,p)=>date+'の予定だけがさらに'+p+'続きましたが、その間に二つの関係は重なりませんでした。'},
@@ -13429,7 +13432,7 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    for(const key of ['prefixMs','commonMs','firstOnlyMs','secondOnlyMs','tailMs','tailMatchedMs'])box.dataset[key]=String(prefix[key]);
    const d=(ms,l)=>dateElapsedDuration(ms,l);
    box.append(t('h6',(_,l)=>words[l].title),
-    t('p',(_,l)=>words[l].shared(d(prefix.prefixMs,l),d(prefix.commonMs,l)),'marker-lens'));
+    t('p',(_,l)=>prefix.commonMs?words[l].shared(d(prefix.prefixMs,l),d(prefix.commonMs,l)):words[l].noShared(d(prefix.prefixMs,l)),'marker-lens'));
    for(const side of sides)if(prefix[side+'OnlyMs'])
     box.append(t('p',(_,l)=>words[l].only(pair[side].date,d(prefix[side+'OnlyMs'],l)),'marker-lens'));
    box.append(t('p',(_,l)=>{

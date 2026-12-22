@@ -48,3 +48,25 @@ test('the rollback-tail lesson loads only the fictional inputs and reproduces th
  assert.deepEqual([evidence.prefixMs,evidence.commonMs,evidence.secondOnlyMs,evidence.tailMatchedMs],
   [7*hour,5*hour,2*hour,hour]);
 });
+
+test('unequal checked bookings keep a real zero separate from evidence in the longer booking',()=>{
+ const a='2024-10-25',b='2024-11-02';
+ const r=reviewCandidateDates({...birth,birthDate:'1994-03-03'},{...options,start:a,time:'22:00',windowEnd:'05:00'});
+ const c=compareReviewedDateEvidence(r,a,b);
+ const actual=c.occupiedDualContacts;
+ const matched=axis=>axis.totals['same-contact']+axis.totals['different-contacts'];
+ assert.deepEqual([matched(actual.first.axes.branch),matched(actual.second.axes.branch)],[0,8*hour]);
+ const expected={prefixMs:7*hour,commonMs:0,firstOnlyMs:0,secondOnlyMs:7*hour,longer:'second',tailMs:hour,tailMatchedMs:hour};
+ assert.deepEqual(actual.coexistenceUnequalOffsets?.branch,expected);
+ assert.deepEqual(compareReviewedDateEvidence(r,b,a).occupiedDualContacts.coexistenceUnequalOffsets?.branch,
+  {...expected,firstOnlyMs:7*hour,secondOnlyMs:0,longer:'first'});
+ assert.equal(actual.coexistenceWindowShare?.branch,undefined);
+ const windows=c.concurrentWindowPeriods;
+ const partial=structuredClone(windows);
+ partial.first.slices[0].natalEvidence.ilun.branch=null;
+ assert.equal(compareOccupiedDateDualContacts(partial).coexistenceUnequalOffsets?.branch,undefined);
+ const bothZero=structuredClone(windows);
+ for(const window of [bothZero.first,bothZero.second])for(const slice of window.slices)
+  for(const layer of Object.values(slice.natalEvidence))layer.branch.matches=[];
+ assert.equal(compareOccupiedDateDualContacts(bothZero).coexistenceUnequalOffsets?.branch,undefined);
+});

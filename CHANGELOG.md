@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.486.0
+
+- Date Selection compares unequal booking windows when one fully checked booking has no overlapping evidence. An unchecked window remains unresolved.
+
 ## 0.485.0
 
 - Manseoryeok lists only joint month and day pillar pairs that occur at a possible birth time when separate lists would imply an impossible pair.
