@@ -1629,8 +1629,13 @@ try{
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await ctx.newPage();p.setDefaultTimeout(12000);
-   await p.goto(base+'/timing.html');await settled(p,lang);
-   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.goto(base+'/wolun.html#work-role-basis');await settled(p,lang);
+   const unit=p.locator('#work-role-basis');
+   assert.match(await unit.locator('h2').innerText(),{en:/different periods/u,ko:/풀이의 근거가 달라집니다/u,ja:/根拠となる運は変わります/u}[lang]);
+   await unit.locator('a').click();await settled(p,lang);
+   assert.equal(await p.locator('#birth-date').inputValue(),'1994-03-09');
+   assert.equal(await p.locator('#birth-time').inputValue(),'10:10');
+   assert.match(await p.locator('#worked-timing-example a').getAttribute('href'),/wolun\.html#work-role-basis$/u);
    await p.locator('#chart-form button[type=submit]').click();
    const timing=p.locator('#layered-timing-form'),compare=p.locator('#personal-timing-comparison');
    const progress=compare.locator('[data-life-question-progression]');
@@ -1643,7 +1648,14 @@ try{
    }
    const altered=progress.locator('[data-life-question-endpoint-basis-change=new-requirements]');
    const same=progress.locator('[data-life-question-endpoint-period=new-requirements]');
-   await compareDates('2025-03-23','2025-04-05');
+   assert.equal(await timing.locator('[name=date]').inputValue(),'2025-03-23');
+   assert.equal(await timing.locator('[name=time]').inputValue(),'12:00');
+   await timing.locator('button[type=submit]').click();
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   assert.equal(await compare.locator('[name=comparisonDate]').inputValue(),'2025-04-05');
+   assert.equal(await compare.locator('[name=comparisonTime]').inputValue(),'12:00');
+   await compare.locator('button[type=submit]').click();
+   await progress.locator(':scope > select').selectOption('career-transition');
    assert.equal(await same.count(),0);
    const shape=()=>altered.evaluate(e=>[e.dataset.scope,e.dataset.firstLevel,e.dataset.secondLevel,e.dataset.firstRole,e.dataset.secondRole]);
    assert.deepEqual(await shape(),['seun,wolun,ilun','ilun','wolun','direct-officer','seven-killings']);
@@ -1660,7 +1672,7 @@ try{
    assert.equal(await altered.count(),0);assert.equal(await same.count(),1);
   }finally{await ctx.close();}
  }
- console.log("Timing distinguishes different roles behind the same factor at different periods in six locale and width contexts.");
+ console.log("The worked Timing lesson restores both scoped work observations and the changed role basis in six contexts.");
 
 
 

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.483.0
+
+- Add a worked Timing lesson that replays two observations of the same work question and distinguishes the different Ten Gods and periods behind that question.
+
 ## 0.482.0
 
 - Naming retains a hidden-stem phase contrast even when it occurs in only one possible birth chart and all broad pronunciation summaries agree.

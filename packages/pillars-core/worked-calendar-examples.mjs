@@ -53,6 +53,11 @@ const timingExamples=new Map([['timing-mixed-cues',mixedCues],['timing-annual-ro
   observationDate:'2025-04-04',observationTime:'01:00',observationZone:'Asia/Seoul',
   comparisonDate:'2025-04-06',comparisonTime:'18:00',lesson:'four-periods-together',
  })],
+ ['timing-work-role-basis',Object.freeze({
+  birthDate:'1994-03-09',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',direction:'skip',
+  observationDate:'2025-03-23',observationTime:'12:00',observationZone:'Asia/Seoul',
+  comparisonDate:'2025-04-05',comparisonTime:'12:00',lesson:'work-role-basis',
+ })],
  ['timing-question-two-dates',Object.freeze({
   birthDate:'1994-03-09',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',direction:'reverse',
   observationDate:'2025-04-03',observationTime:'12:00',observationZone:'Asia/Seoul',
