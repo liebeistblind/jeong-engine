@@ -197,3 +197,23 @@ test('existing shared natal pairs can persist when a checked boundary adds other
  assert.equal(incomplete.someNatalRoutesUnconfirmed,true);
  assert.equal(incomplete.retainedPairTransitions?.some(e=>e.retainedSharedPairs?.length)??false,false);
 });
+
+test('the same principal hidden role can coexist with different visible roles from each person’s checked period',()=>{
+ const a={birthDate:'1994-03-25',birthTime:'10:10',zone},b={...a,birthDate:'1994-05-10'};
+ const opts={first:{date:'2028-02-13',time:'12:00',zone},second:{date:'2028-02-15',time:'12:00',zone},
+  axis:'branch',aPosition:'hour',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
+ const v=compareRelationshipTimingObservations(a,b,opts);
+ const expected={
+  startUtc:'2028-02-13T15:00:00.000Z',endExclusiveUtc:'2028-02-14T15:00:00.000Z',elapsedMs:86400000,
+  state:{left:'Sa',right:'Sin',sharedSlot:'principal',placements:[{aPosition:'hour',bPosition:'day'}],
+   sources:{a:{level:'seun',visible:'indirect-resource',principal:'peer'},b:{level:'ilun',visible:'hurting-officer',principal:'peer'}}},
+ };
+ assert.deepEqual(v.questionReadingBalance.sharedRoleReading,[expected]);
+ const reverse=compareRelationshipTimingObservations(b,a,{...opts,aPosition:'day',bPosition:'hour'}).questionReadingBalance;
+ assert.deepEqual(reverse.sharedRoleReading,[{...expected,state:{...expected.state,left:'Sin',right:'Sa',
+  placements:[{aPosition:'day',bPosition:'hour'}],sources:{a:expected.state.sources.b,b:expected.state.sources.a}}}]);
+ const frame=v.questionShortJointElapsed??v.questionShortElapsed;
+ assert.equal(relationshipReadingBalance({...frame,rolePeriods:[]},{a:'Im',b:'Gye'}).sharedRoleReading,undefined);
+ const unknown=compareRelationshipTimingObservations({...a,birthTime:''},b,opts);
+ assert.equal(unknown.questionReadingBalance?.sharedRoleReading,undefined);
+});

@@ -4892,6 +4892,53 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    };
    await check(lang);
    await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next);
+   {
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-25');
+   await p.locator('#birth-time').fill('10:10');
+   await p.locator('.chart-settings-open').click();
+   const settings=p.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await settings.locator('.chart-settings-apply').click();
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-05-10');
+   await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   const cue=first.locator('[data-relationship-cue="branch:hour:day:six-harmony"]');
+   await first.locator('[name=cue]').selectOption(await cue.getAttribute('value'));
+   await first.locator('[name=date]').fill('2028-02-13');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2028-02-15');
+   await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const view=later.locator('[data-relationship-reading-balance]');
+   const aligned=view.locator('[data-relationship-exact-pair-alignment]');
+
+   assert.equal(await aligned.locator('[data-relationship-pair-alignment-state=both-same-pair]').getAttribute('data-elapsed-ms'),'86400000');
+   const witness=aligned.locator('[data-relationship-shared-role-slot=principal]');
+   const labels={
+    en:/A Hour Branch.*B Day Branch.*principal hidden role Peer.*Indirect Resource and Hurting Officer/us,
+    ko:/A 시지.*B 일지.*지장간 본기의 십성이 비견.*편인·상관/us,
+    ja:/A 時支.*B 日支.*蔵干の本気が同じ比肩.*偏印と傷官/us,
+   };
+   const check=async l=>{
+    assert.equal(await witness.count(),1);
+    assert.deepEqual(await witness.evaluate(e=>[e.dataset.elapsedMs,e.dataset.placements,e.dataset.aOrigin,e.dataset.bOrigin,e.dataset.sharedRole,e.dataset.visibleRoles]),
+     ['86400000','1','seun','ilun','peer','indirect-resource,hurting-officer']);
+    assert.match(await witness.innerText(),labels[l]);
+    assert.ok(await aligned.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await check(next);
+   }
    }
    }
   }finally{await ctx.close();}
@@ -4901,6 +4948,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Relationship distinguishes retained and added or ended shared pairs in all six contexts.');
  console.log('Relationship summarizes shared visible roles without merging individual hidden evidence in all six contexts.');
  console.log('Relationship explains the same role contrast with one fully checked position in all six contexts.');
+ console.log('Relationship distinguishes an agreed principal role from differing visible roles in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

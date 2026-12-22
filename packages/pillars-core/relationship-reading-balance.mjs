@@ -68,14 +68,18 @@ function sharedRoleReadingRuns(intervals,natalRoutesUnconfirmed){
     if(source.level!==pair.checked[side].calendar[0]||!source.visible?.id||!source.principal?.id)return null;
     return {level:source.level,visible:source.visible.id,principal:source.principal.id};
    });
-   if(actual.some(x=>!x)||actual[0].level===actual[1].level||actual[0].visible!==actual[1].visible||
-      actual[0].principal===actual[1].principal)return null;
+   if(actual.some(x=>!x)||actual[0].level===actual[1].level)return null;
+   const sameVisible=actual[0].visible===actual[1].visible,samePrincipal=actual[0].principal===actual[1].principal;
+   // One slot agrees while the other changes between the two people's
+   // independently derived roles. Do not infer sameness across slots.
+   if(sameVisible===samePrincipal)return null;
    return {a:actual[0],b:actual[1]};
   };
   const sources=one(first);
   if(!sources||details.some(p=>p.left!==first.left||p.right!==first.right||JSON.stringify(one(p))!==JSON.stringify(sources)))continue;
   const placements=details.map(({aPosition,bPosition})=>({aPosition,bPosition}));
-  const state={left:first.left,right:first.right,placements,sources};
+  const state={left:first.left,right:first.right,placements,sources,
+   ...(sources.a.principal===sources.b.principal?{sharedSlot:'principal'}:{})};
   const last=result.at(-1);
   if(last?.endExclusiveUtc===interval.startUtc&&JSON.stringify(last.state)===JSON.stringify(state)){
    last.endExclusiveUtc=interval.endExclusiveUtc;last.elapsedMs+=interval.elapsedMs;

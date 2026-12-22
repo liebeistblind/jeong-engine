@@ -10800,6 +10800,16 @@ function showRelationshipReadingBalance(view,zone){
     const item=native('li',(_,l)=>{
      const signs=branchOverlapGlyph(left,l,true)+'–'+branchOverlapGlyph(right,l,true);
      const count=placements.length,d=duration(line.elapsedMs,l),a=nativeTimingLevel[l][sources.a.level],b=nativeTimingLevel[l][sources.b.level];
+     if(line.state.sharedSlot==='principal'){
+      const place=placements.map(pos=>conditionalPairPositionText({...pos,axis:'branch'},l,true)).join(l==='ja'?'、':'; ');
+      const role=id=>longSolarRoleName({id,label:id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ')},l);
+      const common=role(sources.a.principal),one=role(sources.a.visible),two=role(sources.b.visible);
+      return {
+       en:'For '+d+', both charts support '+signs+' ('+place+'). A’s '+a+' and B’s '+b+' share the principal hidden role '+common+'; their visible roles are '+one+' and '+two+', respectively.',
+       ko:d+' 동안 두 명식의 '+signs+' 조합이 확인됩니다('+place+'). A의 '+a+'과 B의 '+b+'은 지장간 본기의 십성이 '+common+'으로 같지만, 천간의 십성은 각각 '+one+'·'+two+'입니다.',
+       ja:d+'の間、二人の命式で'+signs+'の組が確認できます（'+place+'）。Aの'+a+'とBの'+b+'は蔵干の本気が同じ'+common+'ですが、天干の通変星はそれぞれ'+one+'と'+two+'です。',
+      }[l];
+     }
      if(count===1)return {
       en:'For '+d+', both charts support the '+signs+' pair. A’s '+a+' and B’s '+b+' show the same visible Ten God but different principal hidden roles.',
       ko:d+' 동안 두 명식에서 '+signs+' 조합이 확인됩니다. A의 '+a+'과 B의 '+b+'에서 천간의 십성은 같지만 지장간 본기의 십성은 다릅니다.',
@@ -10811,6 +10821,11 @@ function showRelationshipReadingBalance(view,zone){
     },'marker-lens');
     item.dataset.relationshipSharedRoleReadingRun='';item.dataset.elapsedMs=String(line.elapsedMs);
     item.dataset.placements=String(placements.length);item.dataset.aOrigin=sources.a.level;item.dataset.bOrigin=sources.b.level;
+    if(line.state.sharedSlot==='principal'){
+     item.dataset.relationshipSharedRoleSlot='principal';
+     item.dataset.sharedRole=sources.a.principal;
+     item.dataset.visibleRoles=[sources.a.visible,sources.b.visible].join(',');
+    }
     readings.append(item);
    }
    shared.append(readings);
