@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.545.0
+
+- At a Timing boundary, distinguish a newly visible role from one already found in the preceding pillar of the same timing level.
+
 ## 0.544.0
 
 - In Relationship timing, show when optional daily evidence aligns only the visible Ten God, while the exact branch pair and the different principal hidden roles remain unchanged.

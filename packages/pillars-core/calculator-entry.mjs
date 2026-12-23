@@ -3729,7 +3729,7 @@ function renderQuestionRoleHandoffs(report,zone){
  const detail=node('details',null,'tg-trace');detail.dataset.questionRoleHandoffs='';
  detail.append(dateWindowText('summary',l=>words[l].title),dateWindowText('p',l=>words[l].note,'marker-lens'));
  const rows=node('ul');
- for(const {utc,level,slot,factorId,before,after} of report.roleHandoffs){
+ for(const {utc,level,slot,factorId,lane,before,after} of report.roleHandoffs){
   const item=node('li');item.dataset.questionRoleHandoff=factorId;
   item.dataset.handoffSource=level+':'+slot;item.dataset.roleBefore=before.id;item.dataset.roleAfter=after.id;
   const caption=dateWindowText('span',l=>' · '+longConditionalSolarCopy[l].names[factorId]+' · '+nativeTimingLevel[l][level]+
@@ -3739,7 +3739,23 @@ function renderQuestionRoleHandoffs(report,zone){
    const link=dateWindowText('a',l=>resultRole(value.label,l)+' ('+resultSign(value.stem,'stem',l)+')','theory-link');
    link.href='ten-gods.html#'+value.id;return link;
   };
-  item.append(role(before),' → ',role(after));rows.append(item);
+  item.append(role(before),' → ',role(after));
+  const moved=report.roleRelocations?.find(x=>x.utc===utc&&x.level===level&&x.slot===slot&&x.factorId===factorId&&x.lane===lane);
+  if(moved){
+   const note=dateWindowText('p',l=>{
+    const from=resultRoleSlot(moved.fromSlot,l),to=resultRoleSlot(slot,l);
+    const tenGod=resultRole(after.label,l),scope=nativeTimingLevel[l][level];
+    return {
+     en:tenGod+' was already present in the previous '+scope+' ('+from+'). After the change it is found in '+to+'.',
+     ko:tenGod+'은 이전 '+scope+'의 '+from+'에 이미 있었습니다. 전환 뒤에는 '+to+'에서 확인됩니다.',
+     ja:tenGod+'は切り替え前の'+scope+'で'+from+'にあり、切り替え後は'+to+'に見られます。',
+    }[l];
+   },'marker-lens');
+   note.dataset.questionRoleRelocation=moved.fromSlot+':'+slot;
+   note.dataset.role=after.id;note.dataset.partial=String(moved.partial);
+   item.append(note);
+  }
+  rows.append(item);
  }
  detail.append(rows);return detail;
 }

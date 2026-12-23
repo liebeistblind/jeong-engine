@@ -83,6 +83,23 @@ test('a verified stem-and-role pair continues as its occupied source moves acros
  assert.deepEqual(select(recheck(unavailable,'career-transition')),[],'An unchecked recipient slot cannot supply the role');
 });
 
+test('an annual visible role can be new to the slot without being new to the annual period',()=>{
+ const a={date:'2027-02-03',time:'21:00',zone},b={date:'2027-02-05',time:'02:00',zone};
+ const v=compare(birth,a,b,{direction:'reverse'}),utc='2027-02-04T01:46:24.431Z';
+ const find=v=>v.occupiedLifeQuestions.find(q=>q.id==='career-transition');
+ const target=report=>report.roleRelocations?.find(x=>x.utc===utc&&x.factorId==='transferable-output');
+ const expected={utc,level:'seun',slot:'visible',factorId:'transferable-output',lane:'relevant',fromSlot:'principal',
+  role:{id:'hurting-officer',label:'Hurting Officer',dayStem:'Gap',stem:'Jeong'},partial:false};
+ assert.deepEqual(target(find(v)),expected);
+ assert.deepEqual(target(find(compare(birth,a,b,{}))),{...expected,partial:true});
+ const missing=structuredClone(v.jointPersonalPath);
+ missing.spans.find(row=>row.endExclusiveUtc===utc).roles.seun.principal=null;
+ const partial=recheck(missing,'career-transition');
+ assert.ok(partial.roleHandoffs.some(x=>x.utc===utc&&x.factorId==='transferable-output'&&x.slot==='visible'));
+ assert.equal(target(partial),undefined);
+ assert.equal(find(v).roleRelocations.some(x=>x.factorId==='resources-for-transition'),false);
+});
+
 test('different natal Day Stems cannot be joined by the same stem across a change',()=>{
  const a={date:'2027-02-03',time:'21:00',zone},b={date:'2027-02-05',time:'02:00',zone};
  const path=structuredClone(compare(birth,a,b,{direction:'reverse'}).jointPersonalPath);

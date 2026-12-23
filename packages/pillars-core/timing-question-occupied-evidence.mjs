@@ -78,6 +78,22 @@ function questionSourceHandoffs(spans){
  return changes;
 }
 
+// A role that looks new in one slot can already exist in the other
+// slot at the same timing level. Join the two traces at the same instant,
+// with the same chart anchor, same factor and exact incoming stem/role.
+function questionRoleRelocations(handoffs,sources){
+ const byIncoming=new Map(sources.filter(x=>x.before.length===1&&x.after.length===1&&
+  x.before[0].level===x.after[0].level&&x.before[0].slot!==x.after[0].slot
+ ).map(row=>{
+  const [to]=row.after,{utc,factorId,lane,role}=row;
+  return [JSON.stringify([utc,factorId,lane,to.level,to.slot,role.dayStem,role.id,role.stem]),row];
+ }));
+ return handoffs.flatMap(({utc,level,slot,factorId,lane,after})=>{
+  const source=byIncoming.get(JSON.stringify([utc,factorId,lane,level,slot,after.dayStem,after.id,after.stem]));
+  return source?[{utc,level,slot,factorId,lane,fromSlot:source.before[0].slot,role:after,partial:source.partial}]:[];
+ });
+}
+
 // A break (including either edge of the entered range) is not proof of
 // absence when any role slot was unchecked. Never extend it beyond that range.
 function occupiedRoleAbsence(startUtc,endExclusiveUtc,spans){
@@ -161,7 +177,10 @@ export function occupiedLifeQuestionEvidence(path,id){
  });
  if(previous!==path.endUtc)throw RangeError('Verified elapsed timing spans must end at the observation.');
  const status=spans.some(row=>row.unknown.length)?'partial':'checked';
- return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,roleHandoffs:questionRoleHandoffs(spans),sourceHandoffs:questionSourceHandoffs(spans),
+ const roleHandoffs=questionRoleHandoffs(spans),sourceHandoffs=questionSourceHandoffs(spans);
+ const roleRelocations=questionRoleRelocations(roleHandoffs,sourceHandoffs);
+ return {profile:OCCUPIED_LIFE_QUESTION_PROFILE,id,status,spans,roleHandoffs,sourceHandoffs,
+  ...(roleRelocations.length?{roleRelocations}:{}),
   retainedSourceChanges:questionRetainedSourceChanges(spans),
   factors:[...factors.values()].map(row=>{
    const gaps=occupiedRoleGaps(row.runs,spans),edges=occupiedRoleEdges(row.runs,spans);

@@ -8016,9 +8016,23 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.match(await moved.innerText(),{en:/Wolun.*Seun.*could not be checked/iu,ko:/월운.*세운.*확인하지 못한 자리/u,ja:/月運.*年運.*確認できなかった位置/u}[lang]);
    assert.equal(await moved.getAttribute('data-partial'),'true');
    assert.ok(await h.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const handoffs=occupied.locator('[data-question-role-handoffs]');
+   if(!await handoffs.evaluate(e=>e.open))await handoffs.locator(':scope > summary').click();
+   const reentry=handoffs.locator('[data-question-role-handoff=transferable-output] [data-question-role-relocation="principal:visible"][data-role=hurting-officer]');
+   assert.equal(await reentry.count(),1);
+   const link=reentry.locator('..');
+   assert.equal(await link.locator('time').getAttribute('datetime'),'2027-02-04T01:46:24.431Z');
+   assert.equal(await link.locator('a[href="ten-gods.html#hurting-officer"]').count(),1);
+   const words={en:/was already present in the previous Seun.*After the change/u,ko:/상관은 이전 세운.*이미 있었습니다.*전환 뒤에는/u,
+    ja:/傷官は切り替え前の年運.*切り替え後は/u};
+   assert.match(await reentry.innerText(),words[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await reentry.innerText(),words[next]);
+   assert.ok(await handoffs.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   }finally{await c.close();}
  }
  console.log('Timing source handoff with an unchanged stem and Ten God: all six locale/width checks');
+ console.log('Timing distinguishes a formerly hidden role moving to the visible stem at the same timing level in all six contexts.');
 
 for(const width of [320,1280]){
  for(const [chosen,stored,newChoice] of [['ko',null,'ja'],['ja','ko','en']]){
