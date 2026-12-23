@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.565.0
+
+- Compare visible and principal hidden Ten Gods when an exact mixed branch contact is supplied by different timing levels in two occupied booking windows, without equating its repeated sign pair with identical evidence.
+
 ## 0.564.0
 
 - Explain changes in a shared branch pair's dependence on personal Daeun when a calendar pillar repeats the branch and principal hidden Ten God but has a distinct visible Ten God. Keep the two forms of evidence separate.

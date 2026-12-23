@@ -146,11 +146,14 @@ test('The same mixed contact may be daily in one booking and monthly in another 
  assert.equal(actual.intervals.length,1);
  const row=actual.intervals[0];
  assert.deepEqual([row.startOffsetMs,row.endOffsetMs],[0,4*hour]);
- const [change]=row.changes,{rules,...shape}=change;
+ const [change]=row.changes,{rules,roleContrast,...shape}=change;
  assert.deepEqual(shape,expected);
+ assert.deepEqual(roleContrast,{anchor:'Gap',first:{pillar:'Mu Sin',visible:'indirect-wealth',principal:'seven-killings'},
+  second:{pillar:'Gap Sin',visible:'peer',principal:'seven-killings'}});
  assert.deepEqual(rules.map(x=>[x.lane,x.id]),[['adjustment','punishment-pair'],['adjustment','six-break'],['coordination','six-harmony']]);
  const reverse=compareReviewedDateEvidence(review,b,a).occupiedDualContacts.samePairSource.branch;
- assert.deepEqual(reverse.intervals[0].changes,[{...change,first:'wolun',second:'ilun'}]);
+ assert.deepEqual(reverse.intervals[0].changes,[{...change,first:'wolun',second:'ilun',
+  roleContrast:{...roleContrast,first:roleContrast.second,second:roleContrast.first}}]);
  const windows=pair.concurrentWindowPeriods,partial=structuredClone(windows);
  partial.second.slices[0].natalEvidence.wolun.branch=null;
  assert.equal(compareOccupiedDateDualContacts(partial).samePairSource?.branch,undefined);
@@ -160,7 +163,20 @@ test('The same mixed contact may be daily in one booking and monthly in another 
  assert.equal(compareOccupiedDateDualContacts({first:windows.first,second:windows.first}).samePairSource?.branch,undefined);
 });
 
-test('an additional period for one exact contact is not a swap',()=>{
+test('an exact period move does not imply a visible Ten God contrast without verified covering pillars and Day Stem',()=>{
+ const a='2025-08-07',b='2025-08-09',opts={...options,start:a,end:b,time:'08:00',windowEnd:'12:00',endDayOffset:0};
+ const review=reviewCandidateDates(birth,opts),v=compareReviewedDateEvidence(review,a,b);
+ const w=v.concurrentWindowPeriods,role=(windows,anchor)=>compareOccupiedDateDualContacts(windows,anchor).samePairSource.branch.intervals[0].changes[0].roleContrast;
+ assert.equal(role(w),undefined);
+ for(const badPillar of [null,'Mu Yu','Gap Sin nope','Mu Sin']){
+  const copy=structuredClone(w);copy.second.slices[0].pillars.wolun=badPillar;
+  assert.equal(role(copy,'Gap'),undefined);
+ }
+ const copy=structuredClone(w);copy.first.slices[0].pillars.ilun='Eul Sin'; // invalid sexagenary pair
+ assert.equal(role(copy,'Gap'),undefined);
+});
+
+test('an additional period for one exact contact is not a swap' ,()=>{
  const a='2024-10-23',b='2024-10-25';
  const natal={...birth,birthDate:'1994-03-09'};
  const review=reviewCandidateDates(natal,{...options,start:a,end:b,position:'month'});

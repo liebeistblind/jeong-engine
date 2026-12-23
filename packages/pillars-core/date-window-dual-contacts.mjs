@@ -194,8 +194,7 @@ function samePairSourceChanges(first,second,solarRetention=false){
 // A repeated branch need not repeat the visible role. Inspect the actual
 // cycle pillars over the entire aligned offset interval. Withhold a role
 // contrast if any covering slice is missing or changes its supplying pillar.
-function yearlyRoleContrast(retained,windows,anchor){
- if(!retained||!anchor)return retained;
+function dateWindowRoleReaders(anchor){
  const onePillar=(window,level,startOffset,endOffset)=>{
   const origin=Date.parse(window.slices[0]?.startUtc);
   const start=origin+startOffset,end=origin+endOffset;
@@ -218,6 +217,24 @@ function yearlyRoleContrast(retained,windows,anchor){
   try{return {pillar:p,visible:tenGodFor(anchor,stem).id,principal:tenGodFor(anchor,hidden).id};}
   catch{return null;}
  };
+ return {onePillar,roles};
+}
+
+function movedRoleContrast(moved,windows,anchor){
+ if(!moved||!anchor)return moved;
+ const {onePillar,roles}=dateWindowRoleReaders(anchor);
+ return {...moved,intervals:moved.intervals.map(part=>({...part,changes:part.changes.map(change=>{
+  const {startOffsetMs:s,endOffsetMs:e}=part;
+  const first=roles(onePillar(windows.first,change.first,s,e),change.observed);
+  const second=roles(onePillar(windows.second,change.second,s,e),change.observed);
+  if(!first||!second||first.visible===second.visible||first.principal!==second.principal)return change;
+  return {...change,roleContrast:{anchor,first,second}};
+ })}))};
+}
+
+function yearlyRoleContrast(retained,windows,anchor){
+ if(!retained||!anchor)return retained;
+ const {onePillar,roles}=dateWindowRoleReaders(anchor);
  return {...retained,intervals:retained.intervals.map(part=>({...part,changes:part.changes.map(change=>{
   const {startOffsetMs:s,endOffsetMs:e}=part;
   const first=onePillar(windows.first,'seun',s,e),second=onePillar(windows.second,'seun',s,e);
@@ -302,7 +319,7 @@ export function compareOccupiedDateDualContacts(windows,confirmedDayStem=null){
   if(dailySame&&dailySame.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&
      dailySame.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))dailyOnSharedPairBase[axis]=dailySame;
   const moved=samePairSourceChanges(...evidence);
-  if(moved&&moved.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&moved.intervals.every(x=>x.endOffsetMs<=sharedPrefixMs))samePairSource[axis]=moved;
+  if(moved&&moved.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&moved.intervals.every(x=>x.endOffsetMs<=sharedPrefixMs))samePairSource[axis]=axis==='branch'?movedRoleContrast(moved,windows,confirmedDayStem):moved;
   const retained=samePairSourceChanges(...evidence,true);
   if(retained&&retained.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&retained.intervals.every(x=>x.endOffsetMs<=sharedPrefixMs))retainedYearlyPair[axis]=axis==='branch'?yearlyRoleContrast(retained,windows,confirmedDayStem):retained;
   const crossed=crossedContactOffsets(...evidence);

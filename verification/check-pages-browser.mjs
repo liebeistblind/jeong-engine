@@ -9696,7 +9696,14 @@ console.log('Shared Timing example passed two locale paths and two widths withou
     const witness=detail.locator('[data-date-same-pair-witness="Sa:Sin"]');
     assert.equal(await witness.getAttribute('data-first-period'),one);
     assert.equal(await witness.getAttribute('data-second-period'),two);
-    assert.deepEqual(await witness.locator('a').evaluateAll(es=>es.map(e=>e.hash).sort()),['#punishment-pair','#six-break','#six-harmony']);
+    assert.deepEqual(await witness.locator(':scope > a').evaluateAll(es=>es.map(e=>e.hash).sort()),['#punishment-pair','#six-break','#six-harmony']);
+    const role=witness.locator('[data-date-moved-role-contrast]');
+    const expected=one==='ilun'?['indirect-wealth','peer']:['peer','indirect-wealth'];
+    assert.equal(await role.getAttribute('data-first-visible'),expected[0]);
+    assert.equal(await role.getAttribute('data-second-visible'),expected[1]);
+    assert.equal(await role.getAttribute('data-principal'),'seven-killings');
+    assert.deepEqual(await role.locator('a').evaluateAll(es=>es.map(e=>e.hash)),[...expected.map(x=>'#'+x),'#seven-killings']);
+    assert.match(await role.innerText(),{en:/visible Ten Gods differ.*principal hidden Ten God is the same/u,ko:/지장간 정기의 십성은 같지만 천간 십성은 서로 다릅니다/u,ja:/蔵干の本気の通変星は同じ.*天干の通変星は異なります/u}[l]);
     assert.match(await detail.innerText(),words[l]);
     assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    };
@@ -9708,6 +9715,7 @@ console.log('Shared Timing example passed two locale paths and two widths withou
   }finally{await ctx.close();}
  }
  console.log('Date Selection distinguishes the same precise mixed contact supplied by different levels in all six contexts.');
+ console.log('Date Selection distinguishes different visible roles on the same mixed contact as its source level changes in all six contexts.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{

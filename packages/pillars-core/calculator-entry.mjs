@@ -14181,11 +14181,23 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
      return {en:'From '+a+' to just before '+b+' after the start',ko:'시작 후 '+a+'부터 '+b+' 직전까지',ja:'開始から'+a+'後～'+b+'後の直前'}[l];
     }));
     const witnesses=node('ul');
-    for(const {natal,observed,rules,first,second} of part.changes){
+    for(const {natal,observed,rules,first,second,roleContrast} of part.changes){
      const line=node('li');line.dataset.dateSamePairWitness=natal+':'+observed;
      line.dataset.firstPeriod=first;line.dataset.secondPeriod=second;
      line.append(t('span',(_,l)=>contextDecadeSign(natal,axis,l)+' × '+contextDecadeSign(observed,axis,l)+' · '+pair.first.date+' '+nativeTimingLevel[l][first]+' → '+pair.second.date+' '+nativeTimingLevel[l][second]+' · '));
      rules.forEach((rule,i)=>{if(i)line.append(', ');line.append(pairedDateRuleLink(rule));});
+     if(roleContrast){
+      const {first:a,second:b}=roleContrast;
+      const note=node('p',null,'marker-lens');note.dataset.dateMovedRoleContrast='';
+      note.dataset.firstVisible=a.visible;note.dataset.secondVisible=b.visible;note.dataset.principal=a.principal;
+      note.append(t('span',(_,l)=>({en:'The visible Ten Gods differ even though the principal hidden Ten God is the same: ',
+       ko:'지장간 정기의 십성은 같지만 천간 십성은 서로 다릅니다: ',
+       ja:'蔵干の本気の通変星は同じですが、天干の通変星は異なります：'})[l]),
+       t('span',(_,l)=>nativeTimingLevel[l][first]+': '),relationshipObservationRoleLink(a.visible),' / ',
+       t('span',(_,l)=>nativeTimingLevel[l][second]+': '),relationshipObservationRoleLink(b.visible),
+       t('span',(_,l)=>({en:'; shared principal: ',ko:' · 공통 정기: ',ja:'・共通の本気：'})[l]),relationshipObservationRoleLink(a.principal));
+      line.append(note);
+     }
      witnesses.append(line);
     }
     row.append(witnesses);list.append(row);
