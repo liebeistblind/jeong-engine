@@ -100,7 +100,7 @@ export function compareContextualRolePairs(first,second){
  const key=row=>row.position+':'+row.slot;
  const roles=role=>[role.observed,role.natal,role.observedStem,role.natalStem].join(':');
  const signs=row=>[row.signs.natal,row.signs.observed,...row.structural.map(r=>r.id).sort()].join(':');
- return Object.fromEntries(levels.map(level=>{
+ const out=Object.fromEntries(levels.map(level=>{
   const a=first.contextualRolePairs[level],b=second.contextualRolePairs[level];
   if(!a||!b)return [level,{status:'withheld',before:a,after:b,delta:null}];
   const early=new Map(a.map(row=>[key(row),row])),later=new Map(b.map(row=>[key(row),row]));
@@ -115,4 +115,17 @@ export function compareContextualRolePairs(first,second){
   });
   return [level,{status:'compared',before:a,after:b,delta}];
  }));
+ // The same exact natal position, stem roles, signs and complete rule
+ // set may still be supported by other checked timing levels at both
+ // observations. This is endpoint evidence, not elapsed continuity.
+ const same=(a,b)=>a&&b&&a.position===b.position&&a.slot===b.slot&&a.axis===b.axis&&
+  a.basis===b.basis&&roles(a.role)===roles(b.role)&&signs(a)===signs(b);
+ for(const level of levels)for(const row of out[level].delta??[]){
+  if(!['new-paired-evidence','paired-evidence-no-longer-shared'].includes(row.status))continue;
+  const occurrence=row.before??row.after;
+  const retained=levels.filter(other=>other!==level&&out[other].delta?.some(item=>
+   item.status==='same-paired-evidence'&&same(item.before,occurrence)&&same(item.after,occurrence)));
+  if(retained.length)row.retainedOtherLevels=retained;
+ }
+ return out;
 }

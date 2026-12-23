@@ -7153,7 +7153,21 @@ function renderContextualRoleChanges(view){
     }
     dates.append(line);
    }
-   row.append(dates);list.append(row);
+   row.append(dates);
+   if(item.retainedOtherLevels?.length){
+    const retained=dateWindowText('p',l=>{
+     const periods=item.retainedOtherLevels.map(x=>nativeTimingLevel[l][x]).join(l==='ja'?'、':', ');
+     const joined=item.status==='new-paired-evidence',period=nativeTimingLevel[l][level];
+     return {
+      en:'The exact natal-position, Ten God and sign-rule evidence '+(joined?'is added in '+period:'is no longer present in '+period)+', but is present in '+periods+' at both observations.',
+      ko:period+(joined?'에서 이 단서가 새로 나타나지만':'에서는 이 단서가 사라지지만')+', 같은 원국 위치와 십성·간지 관계가 '+periods+'에서 두 시점 모두 확인됩니다.',
+      ja:period+(joined?'にこの根拠が新たに現れますが':'ではこの根拠が見られなくなりますが')+'、同じ命式の位置と通変星・干支関係は'+periods+'で両時点とも確認できます。',
+     }[l];
+    },'marker-lens');
+    retained.dataset.contextualRoleRetainedLevels=item.retainedOtherLevels.join(',');
+    row.append(retained);
+   }
+   list.append(row);
   }
   block.append(list);panel.append(block);
  }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {comparePersonalTimingObservations} from './timing-analysis.mjs';
+import {compareContextualRolePairs} from './timing-natal-role-context.mjs';
 const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const compare=(first,second,record=birth)=>comparePersonalTimingObservations(record,{date:first},{date:second},{direction:'forward'});
 
@@ -14,6 +15,28 @@ test('Two daily readings can change both the role and the rule at the same posit
  assert.equal(row.before.structural[0].id,'punishment-pair');
  assert.equal(row.after.structural[0].id,'six-clash');
  assert.equal(checked.seun.delta[0].status,'same-paired-evidence');
+});
+
+test('a daily natal role-and-rule conjunction can join two exact continuing levels',()=>{
+ const record={birthDate:'1997-01-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'};
+ const obs=date=>({date,time:'19:00',zone:record.zone});
+ const compare=(a,b,options)=>comparePersonalTimingObservations(record,obs(a),obs(b),options);
+ const v=compare('2024-06-18','2024-06-21',{direction:'forward'}).contextualRoleChanges;
+ const row=v.ilun.delta.find(x=>x.position==='month'&&x.slot==='principal');
+ assert.equal(row.status,'new-paired-evidence');
+ assert.deepEqual(row.retainedOtherLevels,['daeun','seun']);
+ assert.equal(row.after.role.observed,'indirect-resource');
+ assert.deepEqual([row.after.signs.natal,row.after.signs.observed],['Chuk','Jin']);
+ assert.deepEqual(row.after.structural.map(x=>x.id),['six-break']);
+ const omitted=compare('2024-06-18','2024-06-21',{}).contextualRoleChanges;
+ assert.deepEqual(omitted.ilun.delta.find(x=>x.position==='month'&&x.slot==='principal').retainedOtherLevels,['seun']);
+ const first={contextualRolePairs:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,x.before]))};
+ const second={contextualRolePairs:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,x.after]))};
+ const reversed=compareContextualRolePairs(second,first);
+ assert.equal(reversed.ilun.delta[0].status,'paired-evidence-no-longer-shared');
+ assert.deepEqual(reversed.ilun.delta[0].retainedOtherLevels,['daeun','seun']);
+ const damaged=structuredClone(second);damaged.contextualRolePairs.seun[0].role.observedStem='Gi';
+ assert.deepEqual(compareContextualRolePairs(first,damaged).ilun.delta[0].retainedOtherLevels,['daeun']);
 });
 
 test('Checked conjunctions can appear and end at different scales without guessing an unavailable decade',()=>{
