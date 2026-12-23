@@ -10597,21 +10597,27 @@ function showConditionalRelationshipTiming(a,b,first,second,lens,rolePair){
    pattern:n=>`${n} chart pairings with these durations`,traces:n=>`${n} distinct traces at the same duration totals`,
    unavailable:'The whole interval or the full set of possible charts could not be checked.',
    time:'Enter both observation times to compare the possible charts.',
-   span:'Use two observations less than or equal to 72 hours apart.',track:'Example chart positions for this pattern'},
+   span:'Use two observations less than or equal to 72 hours apart.',track:'Examples of shared positions at these totals',
+   examples:(shown,count)=>'Showing '+shown+' of '+count+' distinct traces of shared evidence. Each example uses one chart pairing throughout; no birth time is selected.',
+   example:n=>'Example '+n},
   ko:{title:'출생 시각을 모를 때',action:'가능한 명식으로 비교',
    note:'세운·월운·일운만 살핍니다. 각 명식 조합을 두 날짜에 똑같이 적용합니다. 경우의 수는 확률이 아닙니다.',
    summary:(a,b,n)=>`A 명식 ${a}가지 · B 명식 ${b}가지 · 총 ${n}가지 조합 확인`,
    pattern:n=>`이 시간 집계가 나온 명식 조합 ${n}가지`,traces:n=>`시간 집계는 같지만 자리나 시간대별 근거가 다른 경우 ${n}가지`,
    unavailable:'두 시점 사이의 운이나 가능한 명식 전체를 확인하지 못했습니다.',
    time:'가능한 명식을 비교하려면 두 시점의 시각을 모두 입력하세요.',
-   span:'비교할 두 시점의 간격을 72시간 이내로 설정하세요.',track:'이 결과가 나온 자리 조합 예시'},
+   span:'비교할 두 시점의 간격을 72시간 이내로 설정하세요.',track:'같은 시간 집계에서 나온 공통 근거 예시',
+   examples:(shown,count)=>'공통 근거가 나타난 '+count+'가지 흐름 중 '+shown+'가지를 보여 줍니다. 예시마다 같은 명식 조합을 끝까지 적용하며, 출생 시각을 추정하지 않습니다.',
+   example:n=>'예시 '+n},
   ja:{title:'出生時刻が分からないとき',action:'考えられる命式で比較',
    note:'年運・月運・日運だけを見ます。二つの日時には同じ命式の組み合わせを当てはめます。組み合わせの数は確率ではありません。',
    summary:(a,b,n)=>`命式 A は ${a} 通り、命式 B は ${b} 通り。計 ${n} 組を確認`,
    pattern:n=>`この時間配分になる命式の組み合わせ：${n} 組`,traces:n=>`時間配分が同じでも、位置や時間帯ごとの根拠が異なるもの：${n} 通り`,
    unavailable:'区間全体の運、または考えられる命式のすべてを確認できませんでした。',
    time:'考えられる命式で比較するには、両方の日時の時刻を入力してください。',
-   span:'二つの日時の間隔を72時間以内にしてください。',track:'この結果になる位置の組み合わせ例'},
+   span:'二つの日時の間隔を72時間以内にしてください。',track:'同じ時間配分で見つかった共通の根拠の例',
+   examples:(shown,count)=>'共通の根拠が現れた'+count+'通りのうち'+shown+'例を示します。各例では同じ命式の組み合わせを使い、出生時刻は推定しません。',
+   example:n=>'例 '+n},
  };
  const root=node('section',null,'hidden-card');root.dataset.conditionalRelationshipTiming='';
  const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(copy[l],l),cls);
@@ -10642,15 +10648,28 @@ function showConditionalRelationshipTiming(a,b,first,second,lens,rolePair){
    }
    group.append(list);
    if(pattern.distinctTraces>1)group.append(t('p',c=>c.traces(pattern.distinctTraces),'marker-lens'));
-   const example=pattern.witnesses[0]?.intervals.flatMap(r=>r.sharedPairs);
-   if(example?.length){
-    const details=node('details',null,'tg-trace');
-    details.append(t('summary',c=>c.track));
-    const pairs=node('ul');
-    for(const x of new Map(example.map(x=>[[x.axis,x.aPosition,x.bPosition].join('/'),x])).values()){
-     pairs.append(t('li',(_,l)=>conditionalPairPositionText(x,l)));
+   if(pattern.sharedWitnesses.length){
+    const details=node('details',null,'tg-trace');details.dataset.conditionalSharedExamples=String(pattern.distinctSharedTraces);
+    details.append(t('summary',c=>c.track),t('p',c=>c.examples(pattern.sharedWitnesses.length,pattern.distinctSharedTraces),'marker-lens'));
+    const witnesses=node('ol');
+    for(const [index,trace] of pattern.sharedWitnesses.entries()){
+     const example=node('li');example.dataset.conditionalSharedExample=String(index+1);
+     example.append(t('strong',c=>c.example(index+1)));
+     for(const {startUtc,endExclusiveUtc,pairs} of trace){
+      const block=node('div');block.dataset.conditionalSharedExampleSpan='';
+      const date=node('p');date.append(timingSolarBoundaryTime(startUtc,first.zone),
+       t('span',(_,l)=>({en:' to just before ',ko:'부터 ',ja:'から'})[l]),timingSolarBoundaryTime(endExclusiveUtc,first.zone),
+       t('span',(_,l)=>({en:'',ko:' 직전까지',ja:'の直前まで'})[l]));
+      const list=node('ul');
+      for(const pair of pairs){
+       const line=t('li',(_,l)=>conditionalPairPositionText(pair,l));line.dataset.conditionalExamplePair=[pair.axis,pair.aPosition,pair.bPosition].join(':');
+       list.append(line);
+      }
+      block.append(date,list);example.append(block);
+     }
+     witnesses.append(example);
     }
-    details.append(pairs);group.append(details);
+    details.append(witnesses);group.append(details);
    }
    panel.append(group);
   }

@@ -1156,6 +1156,23 @@ function checkedSharedCalendar(first,second){
  return {frame:{startUtc:solar.startUtc,endUtc:solar.endUtc,checkedMs:to-from,levels,spans}};
 }
 
+// Project a whole candidate's common evidence without importing a
+// different candidate, collapsing different signs, or bridging empty time.
+function sharedConditionalWitness(intervals){
+ const key=p=>JSON.stringify([p.axis,p.aPosition,p.bPosition,p.left,p.right]);
+ const result=[];
+ for(const {startUtc,endExclusiveUtc,sharedPairs} of intervals){
+  if(!sharedPairs.length)continue;
+  const pairs=[...new Map(sharedPairs.map(p=>[key(p),p])).entries()]
+   .sort(([a],[b])=>a<b?-1:a>b?1:0);
+  const signature=JSON.stringify(pairs.map(([k])=>k));
+  const last=result.at(-1);
+  if(last?.signature===signature&&last.endExclusiveUtc===startUtc)last.endExclusiveUtc=endExclusiveUtc;
+  else result.push({signature,startUtc,endExclusiveUtc,pairs:pairs.map(([,p])=>p)});
+ }
+ return result.map(({signature,...row})=>row);
+}
+
 /** Enumerate complete natal chart pairs only once and preserve each pair
  * across the whole calendar. A count describes feasible distinct charts,
  * not clock likelihood, a score, or a selected birth time. */
@@ -1211,14 +1228,21 @@ export function compareConditionalRelationshipTiming(birthA,birthB,{first,second
   if(!agreement.add(calendarPaths))return {...base,status:'candidate-evidence-unavailable'};
   if(roles&&!roles.add(view))return {...base,status:'candidate-evidence-unavailable'};
   const trace=JSON.stringify(intervals);
-  const record=grouped.get(key)??{totals,cases:0,traceKeys:new Set(),witnesses:[]};
+  const record=grouped.get(key)??{totals,cases:0,traceKeys:new Set(),witnesses:[],sharedKeys:new Set(),sharedWitnesses:[]};
   if(record.witnesses.length<2&&!record.traceKeys.has(trace))
    record.witnesses.push({a:chartKey(x),b:chartKey(y),intervals});
   record.traceKeys.add(trace);
+  const shared=sharedConditionalWitness(intervals);
+  if(shared.length){
+   const sharedKey=JSON.stringify(shared);
+   if(record.sharedWitnesses.length<2&&!record.sharedKeys.has(sharedKey))record.sharedWitnesses.push(shared);
+   record.sharedKeys.add(sharedKey);
+  }
   record.cases++;
   grouped.set(key,record);
  }
- const patterns=[...grouped.values()].map(({traceKeys,...row})=>({...row,distinctTraces:traceKeys.size}));
+ const patterns=[...grouped.values()].map(({traceKeys,sharedKeys,...row})=>({...row,distinctTraces:traceKeys.size,
+  distinctSharedTraces:sharedKeys.size}));
  const timeline=agreement.finish(cases);
  if(!timeline)return {...base,status:'candidate-evidence-unavailable'};
  return {...base,status:patterns.length===1?'shared-pattern':'conditional-patterns',cases,

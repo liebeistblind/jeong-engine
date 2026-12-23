@@ -30,6 +30,26 @@ test('counts feasible whole charts without crossing a scenario between the dates
  }
 });
 
+test('matching duration totals expose distinct common-evidence examples without mixing candidate charts',()=>{
+ const v=compareConditionalRelationshipTiming(withoutClock(a),b,args);
+ const [withShared,withoutShared]=v.patterns;
+ const coordinates=({axis,aPosition,bPosition,left,right})=>[axis,aPosition,bPosition,left,right].join(':');
+ assert.equal(withShared.cases,12);
+ assert.equal(withShared.distinctSharedTraces,2);
+ assert.deepEqual(withShared.sharedWitnesses.map(rows=>rows.map(r=>[
+  r.startUtc,r.endExclusiveUtc,r.pairs.map(coordinates),
+ ])),[
+  [['2028-02-13T14:00:00.000Z','2028-02-14T14:00:00.000Z',['branch:day:day:Sa:Sin']]],
+  [['2028-02-13T14:00:00.000Z','2028-02-14T14:00:00.000Z',['branch:day:day:Sa:Sin','branch:hour:day:Sa:Sin']]],
+ ]);
+ assert.equal(withoutShared.distinctSharedTraces,0);
+ assert.deepEqual(withoutShared.sharedWitnesses,[]);
+ const both=compareConditionalRelationshipTiming(withoutClock(a),withoutClock(b),args).patterns[0];
+ assert.equal(both.distinctSharedTraces,4);
+ assert.equal(both.sharedWitnesses.length,2);
+ assert.ok(!both.sharedWitnesses[0].some(row=>row.pairs.some(p=>p.aPosition==='hour'||p.bPosition==='hour')));
+});
+
 test('enumerates 169 chart pairs and swaps the known one-sided direction exactly',()=>{
  const ia=withoutClock(a),ib=withoutClock(b);
  const both=compareConditionalRelationshipTiming(ia,ib,args);

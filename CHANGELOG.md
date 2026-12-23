@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.539.0
+
+- When possible Relationship chart pairings give equal duration totals, show how the exact shared positions can differ. Each example follows one complete candidate pairing and retains its own dates and signs.
+
 ## 0.538.0
 
 - An exact-role gap or range edge identifies the unchecked fortune period when the evidence points to only one. Checked absence and mixed uncertainty stay separate.

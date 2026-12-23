@@ -5455,6 +5455,19 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const timeline=conditional.locator('[data-conditional-pair-timeline]');
    await timeline.locator(':scope > summary').click();
    assert.equal(await conditional.locator('[data-relationship-conditional-pairings]').getAttribute('data-relationship-conditional-pairings'),'169');
+   const examples=conditional.locator('[data-relationship-conditional-pattern="144"] [data-conditional-shared-examples="4"]');
+   await examples.locator(':scope > summary').click();
+   const choices=examples.locator('[data-conditional-shared-example]');
+   assert.deepEqual(await choices.evaluateAll(es=>es.map(e=>({
+    pairs:[...e.querySelectorAll('[data-conditional-example-pair]')].map(x=>x.dataset.conditionalExamplePair),
+    date:[...e.querySelectorAll('time')].map(t=>t.dateTime),
+   }))),[
+    {pairs:['branch:day:day'],date:['2028-02-13T14:00:00.000Z','2028-02-14T14:00:00.000Z']},
+    {pairs:['branch:day:day','branch:day:hour'],date:['2028-02-13T14:00:00.000Z','2028-02-14T14:00:00.000Z']},
+   ]);
+   assert.equal(await conditional.locator('[data-relationship-conditional-pattern="25"] [data-conditional-shared-examples]').count(),0);
+   const exampleCopy={en:/Showing 2 of 4 distinct traces/u,ko:/4가지 흐름 중 2가지/u,ja:/4通りのうち2例/u};
+   assert.match(await examples.innerText(),exampleCopy[lang]);
    const started=timeline.locator('[data-conditional-shared-change=gained]');
    const ended=timeline.locator('[data-conditional-shared-change=ended]');
    assert.equal(await started.getAttribute('data-case-count'),'144');
@@ -5511,6 +5524,8 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
     assert.deepEqual(await timeline.locator('time').evaluateAll(nodes=>nodes.map(e=>e.dateTime)),savedTimes);
     assert.match(await bDay.innerText(),dayCopy[next]);
     assert.match(await anchor.innerText(),anchorText[next]);
+    assert.match(await examples.innerText(),exampleCopy[next]);
+    assert.equal(await examples.evaluate(e=>e.open&&e.scrollWidth<=e.clientWidth+1),true);
     assert.equal(await label.evaluate((e,m)=>e.lastChild===m&&e.lang===document.documentElement.lang,marker),true);
     await marker.evaluate(m=>m.click());
    }
@@ -5521,6 +5536,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Relationship conditional timeline tracks gained and ended shared evidence on the same pairings.');
  console.log('Relationship identifies one chart-side Ilun required across multiple exact pairs in six locale and width checks.');
+ console.log('Relationship shows two distinct exact witness paths at the same totals in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
