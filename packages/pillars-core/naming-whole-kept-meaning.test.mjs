@@ -123,6 +123,31 @@ test('a single resolved chart shows a changed meaning that is absent, without ca
 });
 
 
+test('same sound with two absent meaning phases is a meaning contrast only where the sounds are found',()=>{
+ const make=(phase,label,birthTime,onsets=['k'])=>{
+  const basis=namingNatalContext({birthDate:'1986-07-01',birthTime,zone,dayRule:'late-rat'});
+  const parts=[{kind:'given',label:'Kaya',onsets,meaning:meaning(phase,label)}];
+  return {parts,view:namingComparisonToNatal(basis,reviewNamingParts(parts))};
+ };
+ const pair=(clock,sounds)=>[make('Metal','silver',clock,sounds),make('Water','stream',clock,sounds)];
+ const [out]=keptNamingMeaningClockComparison(pair('12:10'));
+ assert.equal(out.chartScope,'resolved');
+ assert.equal(out.totalCases,undefined);
+ assert.deepEqual(out.resolvedContrast,{evidence:['missing','missing'],meaningStates:['not-found','not-found'],
+  soundStates:[{phase:'Wood',state:'visible'}]});
+ const reverse=keptNamingMeaningClockComparison(pair('12:10').reverse())[0];
+ assert.deepEqual(reverse.meanings,[...out.meanings].reverse());
+ assert.deepEqual(keptNamingMeaningClockComparison(pair('12:10',['s'])),[],'a missing unchanged sound cannot attribute the tie to meaning');
+ const unknown=keptNamingMeaningClockComparison(pair(''))[0];
+ assert.equal(unknown.totalCases,13);
+ assert.equal(unknown.missingMeaningCases,2);
+ assert.equal(keptNamingMeaningClockComparison(pair('').reverse())[0].missingMeaningCases,2);
+ assert.deepEqual(keptNamingMeaningClockComparison(pair('12:10',['k',null])),[]);
+ assert.deepEqual(keptNamingMeaningClockComparison([pair('12:10')[0],pair('13:10')[1]]),[]);
+ const broken=pair('12:10');broken[1].view.resolvedMeaningChart.visible.Wood=[];
+ assert.deepEqual(keptNamingMeaningClockComparison(broken),[]);
+});
+
 test('entering the actual clock keeps the visible versus hidden meaning witness when both summaries agree',()=>{
  const make=(phase,label,time='21:10')=>{
   const basis=namingNatalContext({birthDate:'1990-02-02',birthTime:time,zone,dayRule});

@@ -1832,7 +1832,13 @@ function showHeldPhaseContrast(){
     const {evidence,meaningStates,soundStates}=result.resolvedContrast;
     const sameSummary=evidence[0]===evidence[1];
     const note=el('ul');note.dataset.namingResolvedMeaningPresence=evidence.join('/');
-    if(sameSummary)group.append(localizedNamingNote('p',l=>nameWords(l,
+    if(sameSummary&&evidence[0]==='missing'){
+     const missing=localizedNamingNote('p',l=>nameWords(l,
+      'The unchanged sound phases are found, but neither chosen meaning phase is found in this chart.',
+      '같은 발음의 오행은 확인되지만 두 뜻에 해당하는 오행은 각각 이 명식에 없습니다.',
+      '共通する発音の五行は確認できますが、選んだ二つの意味に対応する五行はどちらもこの命式にありません。'),'marker-lens');
+     missing.dataset.namingBothMeaningsAbsent='';group.append(missing);
+    }else if(sameSummary)group.append(localizedNamingNote('p',l=>nameWords(l,
      'Both options include phases found only in hidden stems, but the meaning phases appear in different places.',
      '두 안 모두 지장간을 포함하면 발음과 뜻의 오행을 확인할 수 있습니다. 다만 뜻에 해당하는 오행이 나타나는 자리는 다릅니다.',
      'どちらも蔵干を含めると該当する五行を確認できます。ただし、意味に対応する五行が現れる位置は異なります。'),'marker-lens'));
@@ -1880,6 +1886,13 @@ function showHeldPhaseContrast(){
     rows.append(line);
    }
    if(rows.children.length)group.append(rows);
+   if(result.missingMeaningCases){
+    const note=localizedNamingNote('p',l=>words[l].count(result.missingMeaningCases,result.totalCases)+' · '+nameWords(l,
+     'The unchanged sound phases are found, but neither selected meaning phase is found in these same charts.',
+     '같은 발음의 오행은 확인되지만, 이 명식 후보들에서는 두 뜻에 해당하는 오행이 각각 확인되지 않습니다.',
+     '同じ発音の五行は確認できますが、これらの命式では二つの意味に対応する五行はどちらも確認できません。'),'marker-lens');
+    note.dataset.namingMissingMeaningCases=String(result.missingMeaningCases);group.append(note);
+   }
    if(result.meaningWitnessTies?.length){
     const note=el('ul');note.dataset.namingTiedMeaningWitnesses='';
     for(const {states,cases} of result.meaningWitnessTies){

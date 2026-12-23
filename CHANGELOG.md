@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.558.0
+
+- Distinguish two absent chosen meaning phases when the unchanged sound phases are all found on the same verified chart. Preserve the count of matching possible charts when birth time is missing; do not treat them as probabilities.
+
 ## 0.557.0
 
 - Compare a mixed sign pair with identical yearly evidence in both bookings, and distinguish the full monthly support that exists in only one. Count the shared elapsed time once without extending evidence between bookings.

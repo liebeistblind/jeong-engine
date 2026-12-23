@@ -703,10 +703,19 @@ export function keptNamingMeaningClockComparison(entries){
    const candidates=[...groups.values()].map(({patterns,...row})=>({...row,phasePatterns:[...patterns.values()]}));
    const broadDifference=candidates.some(row=>row.evidence[0]!==row.evidence[1]);
    const tiedMeanings=new Map();
+   let missingMeaningCases=0;
    for(const {evidence,phasePatterns} of candidates){
     // A tied incomplete name part is not an established same result:
     // do not count different meaning witnesses when a required phase is missing.
-    if(evidence[0]!==evidence[1]||evidence[0]==='missing')continue;
+    if(evidence[0]!==evidence[1])continue;
+    if(evidence[0]==='missing'){
+     // A missing sound is not evidence that meaning caused the tie.
+     // Only attribute this contrast to meaning if all unchanged sounds
+     // are found and both distinct meaning phases are absent.
+     for(const pattern of phasePatterns)if(paired[0].sounds.every(p=>['visible','hidden-only'].includes(pattern.states[p]))&&
+       items.every(({phase})=>pattern.states[phase]==='not-found'))missingMeaningCases+=pattern.cases;
+     continue;
+    }
     for(const pattern of phasePatterns){
      const states=items.map(({phase})=>pattern.states[phase]);
      if(!states.every(s=>s==='visible'||s==='hidden-only')||states[0]===states[1])continue;
@@ -722,18 +731,19 @@ export function keptNamingMeaningClockComparison(entries){
     const state=row?.phasePatterns[0]?.states;
     // The entered clock can resolve the same visibility contrast that a
     // feasible chart already showed. Do not turn that chart into a count.
-    const resolvedContrast=(broadDifference||meaningWitnessTies.length)&&state?{evidence:row.evidence,
+    const resolvedContrast=(broadDifference||meaningWitnessTies.length||missingMeaningCases)&&state?{evidence:row.evidence,
      meaningStates:items.map(({phase})=>state[phase]),soundStates:paired[0].sounds.map(phase=>({phase,state:state[phase]}))}:null;
     if(hiddenPillarTies.length||resolvedContrast)out.push({options:[i,j],part,sounds:paired[0].sounds,
      meanings:items.map(({phase,meaning})=>({phase,label:meaning})),chartScope:'resolved',
      ...(hiddenPillarTies.length?{hiddenPillarTies}:{}),...(resolvedContrast?{resolvedContrast}:{})});
     continue;
    }
-   if(!broadDifference&&!meaningWitnessTies.length&&!hiddenPillarTies.length)continue;
+   if(!broadDifference&&!meaningWitnessTies.length&&!hiddenPillarTies.length&&!missingMeaningCases)continue;
    const wholeUnchanged=broadDifference?keptWholeMeaningOverlap(a,b,part):null;
    out.push({options:[i,j],part,sounds:paired[0].sounds,
     meanings:items.map(({phase,meaning})=>({phase,label:meaning})),totalCases:a.charts.size,candidates,
     ...(meaningWitnessTies.length?{meaningWitnessTies}:{}),...(hiddenPillarTies.length?{hiddenPillarTies}:{}),
+    ...(missingMeaningCases?{missingMeaningCases}:{}),
     ...(wholeUnchanged?{wholeUnchanged}:{})});
   }
  }
