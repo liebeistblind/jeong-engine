@@ -2742,6 +2742,43 @@ try{
  }
  console.log('Date Selection checks blackout and duration together on one unresolved clock interval in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-repeated-start');await settled(p,lang);
+   const f=p.locator('#date-review-form'),r=p.locator('#date-review-results');
+   await f.locator('[name=zone]').selectOption('America/New_York');
+   for(const [key,value] of [['start','2024-11-03'],['end','2024-11-03'],['time','01:10']])
+    await f.locator('[name='+key+']').fill(value);
+   const settings=f.locator('#date-review-settings'),viewer=settings.locator('#date-viewer-start-window');
+   for(const min of [60,45]){
+    await f.locator('.date-review-settings-open').click();
+    await settings.locator('[name=windowEnd]').fill('02:00');
+    await settings.locator('[name=viewerZone]').selectOption('UTC');
+    if(!await viewer.evaluate(e=>e.open))await viewer.locator(':scope > summary').click();
+    await viewer.locator('[name=viewerStartFrom]').fill('06:00');
+    await viewer.locator('[name=viewerStartUntil]').fill('06:30');
+    await settings.locator('[name=minimumMinutes]').fill(String(min));
+    await settings.locator('.chart-settings-apply').click();
+    await settings.waitFor({state:'hidden'});
+    await f.locator('button[type=submit]').click();
+    const panel=r.locator('[data-date-repeated-pair-preview]');
+    const summary=panel.locator('[data-date-repeated-scheduling-fit='+ (min===60?'separate-only':'combined')+']');
+    await summary.waitFor({state:'attached'});
+    await summary.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    assert.deepEqual(await summary.evaluate(e=>[e.dataset.usableCount,e.dataset.fitCount]),['2',min===60?'0':'1']);
+    const phrases=min===60?{en:/no single interval meets them all/u,ko:/모든 일정 조건을 한꺼번에 충족하는 시간대는 없습니다/u,ja:/すべてを同時に満たす時間帯はありません/u}:
+     {en:/All scheduling conditions are met by 1 of 2 possible intervals/u,ko:/2개 중 1개가 일정 조건을 모두 충족/u,ja:/2件のうち、1件がすべての予定条件を満たし/u};
+    assert.match(await summary.innerText(),phrases[lang]);
+    assert.equal(await r.locator('[data-date-resolve-repeated-clock]').count(),1);
+    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   }
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection checks second-zone start and duration on the same unresolved clock interval in all six contexts.');
+
 
 
  {

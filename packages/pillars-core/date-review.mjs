@@ -126,9 +126,16 @@ function summarizeRepeatedPairPlan(alternatives,{minimumMinutes,ready}){
  * Do not combine the longest option with a different option's open date. */
 function summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes,ready,visitorWindow,visitorEnd}){
  const usable=alternatives?.filter(row=>row.elapsedMinutes!==null);
- if(!usable?.some(row=>row.occupiedDateCheck?.status==='blocked'))return null;
+ if(!usable?.length)return null;
+ const blockedDates=usable.some(row=>row.occupiedDateCheck?.status==='blocked');
+ const hasPlannerLimit=Number.isFinite(minimumMinutes)||!!ready;
+ const hasViewerLimit=!!(visitorWindow||visitorEnd);
+ // Readiness with duration and the two viewer windows already have
+ // their own summaries. Add this one when it tests constraints across groups,
+ // or when an actual occupied date blocks an otherwise possible clock.
+ if(!blockedDates&&!(hasPlannerLimit&&hasViewerLimit))return null;
  const conditions=[
-  ['occupied-dates','occupiedDateCheck','clear','blocked'],
+  ...(blockedDates?[['occupied-dates','occupiedDateCheck','clear','blocked']]:[]),
   ...(Number.isFinite(minimumMinutes)?[['duration','durationCheck','meets-minimum','below-minimum']]:[]),
   ...(ready?[['ready','readyCheck','at-or-after-ready','before-ready']]:[]),
   ...(visitorWindow?[['viewer-start','viewerStartCheck','inside-start-window','outside-start-window']]:[]),

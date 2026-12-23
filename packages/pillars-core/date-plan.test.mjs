@@ -253,3 +253,21 @@ test('the permitted date and duration must be satisfied by the same unresolved c
  assert.equal(review({minimumMinutes:''}).repeatedSchedulingFit,undefined);
  assert.deepEqual(review({},birth).repeatedSchedulingFit,pending.repeatedSchedulingFit);
 });
+
+
+test('the viewer start and minimum duration must be satisfied by the same repeated-clock choice',()=>{
+ const options={start:'2024-11-03',end:'2024-11-03',zone:'America/New_York',time:'01:10',windowEnd:'02:00',
+  viewerZone:'UTC',viewerStartFrom:'06:00',viewerStartUntil:'06:30',minimumMinutes:60};
+ const review=patch=>reviewCandidateDates(null,{...options,...patch}).rows[0];
+ const result=review({});
+ assert.equal(result.status,'unavailable');
+ assert.equal(result.fit.status,'confirm-clock');
+ assert.deepEqual(result.repeatedSchedulingFit,{usable:2,counts:{duration:1,'viewer-start':1},all:0});
+ assert.deepEqual(result.repeatedWindowPairs.map(row=>[row.start.occurrence,row.elapsedMinutes,row.viewerStartCheck.status]),
+  [['earlier',110,'outside-start-window'],['later',50,'inside-start-window']]);
+ assert.deepEqual(review({minimumMinutes:45}).repeatedSchedulingFit,{usable:2,counts:{duration:2,'viewer-start':1},all:1});
+ assert.equal(review({viewerStartFrom:'',viewerStartUntil:''}).repeatedSchedulingFit,undefined);
+ assert.equal(review({minimumMinutes:''}).repeatedSchedulingFit,undefined);
+ assert.equal(review({fold:'earlier'}).viewerStartFit.status,'outside-start-window');
+ assert.equal(review({fold:'later'}).fit.needs[0].id,'duration-short');
+});
