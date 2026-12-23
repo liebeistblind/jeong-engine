@@ -53,7 +53,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.542.0';
+export const CORE_VERSION='0.543.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -189,7 +189,10 @@ function noTime(date,zone,dayRule){
   if(dayRule==='late-rat'){
     for(const at of utcOptions(date,'23:00',zone)){
       samples.push({utc:at,wall:wall+23*60*MIN});
-      changes.push({kind:'late-rat',atUtc:new Date(at).toISOString(),changesPillars:['day']});
+      // Preserve every feasible sample, but do not report a second
+      // transition when a clock rollback already took effect in this day.
+      if(dayIndex(parts(at-1,zone),dayRule)!==dayIndex(parts(at,zone),dayRule))
+        changes.push({kind:'late-rat',atUtc:new Date(at).toISOString(),changesPillars:['day']});
     }
   }
   const choices=new Map();

@@ -2485,17 +2485,26 @@ function renderIlun(info,input){
 }
 
 function unknownClockDetails(trace,zone){
- const block=node('details',null,'tg-trace');
- block.append(node('summary','Why more than one chart is possible'));
- const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+ const block=node('details',null,'tg-trace');block.dataset.unknownClockTrace='';
+ const copy={
+  en:{title:'Why more than one chart is possible',late:'Late Rat',positions:{year:'Year',month:'Month',day:'Day'},
+   changed:n=>' · '+n+(n.includes(' and ')?' pillars change':' Pillar changes'),withheld:'No birth time or Hour Pillar was selected.'},
+  ko:{title:'명식 후보가 여러 개인 이유',late:'야자시',positions:{year:'연주',month:'월주',day:'일주'},
+   changed:n=>' · '+n+'가 바뀌는 시각',withheld:'출생 시각과 시주는 정하지 않았습니다.'},
+  ja:{title:'命式の候補が複数ある理由',late:'夜子時',positions:{year:'年柱',month:'月柱',day:'日柱'},
+   changed:n=>'・'+n+'が切り替わる時刻',withheld:'出生時刻と時柱は特定していません。'},
+ };
+ block.append(dateWindowText('summary',l=>copy[l].title));
  const list=node('ul');
  for(const change of trace.changes){
-  const title=change.kind==='solar-term'?change.name:'Late Rat boundary';
-  const when=fmt.format(new Date(change.atUtc));
-  list.append(node('li',title+' · '+when+' ('+zone+') · '+change.changesPillars.join(' and ')+' can change'));
+  const row=node('li');row.dataset.unknownClockTransition=change.kind;
+  row.append(dateWindowText('span',l=>(change.kind==='solar-term'?solarTermDisplayName(change.name,l):copy[l].late)+' · '),
+   timingSolarBoundaryTime(change.atUtc,zone),
+   dateWindowText('span',l=>copy[l].changed(change.changesPillars.map(p=>copy[l].positions[p]).join(l==='en'?' and ':l==='ko'?'·':'・'))));
+  list.append(row);
  }
  if(list.childNodes.length)block.append(list);
- block.append(node('p','The calculator has not selected a birth time or an hour pillar.'));
+ block.append(dateWindowText('p',l=>copy[l].withheld));
  return block;
 }
 

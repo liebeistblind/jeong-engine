@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.543.0
+
+- In Manseoryeok with no birth time, report a Late Rat transition only if the Day Pillar changes at that exact instant. Keep all feasible chart alternatives and require a choice for ambiguous entered times.
+
 ## 0.542.0
 
 - When a local daily cutoff is repeated, distinguish the first occurrence that actually changes the day pillar from a second occurrence that leaves it unchanged. Keep ambiguous entered clock times separate.

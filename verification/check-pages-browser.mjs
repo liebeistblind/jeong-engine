@@ -2263,6 +2263,32 @@ try{
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/calculator.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-date').fill('2018-02-17');await birth.locator('#birth-time').fill('');
+   await birth.locator('[name=zone]').selectOption('America/Sao_Paulo');
+   await birth.locator('[name=dayRule]').selectOption('late-rat');
+   await birth.locator('button[type=submit]').click();
+   const trace=p.locator('[data-unknown-clock-trace]');
+   await trace.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await trace.locator(':scope > summary').click();
+   const changes=trace.locator('[data-unknown-clock-transition=late-rat]');
+   assert.deepEqual(await changes.locator('time').evaluateAll(rows=>rows.map(e=>e.dateTime)),['2018-02-18T01:00:00.000Z']);
+   const words={en:/Day Pillar changes/u,ko:/일주가 바뀌는 시각/u,ja:/日柱が切り替わる時刻/u};
+   assert.match(await changes.innerText(),words[lang]);
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await changes.innerText(),words[next]);
+   assert.ok(await trace.evaluate(e=>e.open&&e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Manseoryeok keeps an unknown birth hour and shows only the actual repeated-cutoff Day change in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
    await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
    const p=await ctx.newPage();await p.goto(base+'/date-selection.html?example=date-selection-day-window-shares');await settled(p,lang);
    await p.locator('#chart-form button[type=submit]').click();
