@@ -121,3 +121,22 @@ test('a single resolved chart shows a changed meaning that is absent, without ca
  const c=keep('Fire','hearth'),d=keep('Wood','woodland');
  assert.deepEqual(keptNamingMeaningClockComparison([c,d]),[]);
 });
+
+
+test('entering the actual clock keeps the visible versus hidden meaning witness when both summaries agree',()=>{
+ const make=(phase,label,time='21:10')=>{
+  const basis=namingNatalContext({birthDate:'1990-02-02',birthTime:time,zone,dayRule});
+  const parts=[{kind:'given',label:'Kaya',onsets:['k'],meaning:meaning(phase,label)}];
+  return {parts,view:namingComparisonToNatal(basis,reviewNamingParts(parts))};
+ };
+ const a=make('Metal','silver'),b=make('Water','stream'),[x]=keptNamingMeaningClockComparison([a,b]);
+ assert.equal(x.chartScope,'resolved');
+ assert.deepEqual(x.resolvedContrast,{evidence:['hidden-included','hidden-included'],
+  meaningStates:['hidden-only','visible'],soundStates:[{phase:'Wood',state:'hidden-only'}]});
+ assert.equal(x.totalCases,undefined);
+ assert.equal(x.meaningWitnessTies,undefined);
+ assert.deepEqual(keptNamingMeaningClockComparison([b,a])[0].resolvedContrast.meaningStates,['visible','hidden-only']);
+ assert.deepEqual(keptNamingMeaningClockComparison([a,make('Water','stream','22:10')]),[]);
+ assert.deepEqual(keptNamingMeaningClockComparison([a,make('Metal','argent')]),[]);
+ assert.deepEqual(keptNamingMeaningClockComparison([a,make('Water','stream','')])[0],undefined);
+});

@@ -1810,7 +1810,12 @@ function showHeldPhaseContrast(){
     localPhaseList(result.sounds,l)+' · '+result.meanings.map((_,i)=>pairLabel(i,l)).join(l==='ja'?'／':' / ')));
    if(result.resolvedContrast){
     const {evidence,meaningStates,soundStates}=result.resolvedContrast;
+    const sameSummary=evidence[0]===evidence[1];
     const note=el('ul');note.dataset.namingResolvedMeaningPresence=evidence.join('/');
+    if(sameSummary)group.append(localizedNamingNote('p',l=>nameWords(l,
+     'Both options include phases found only in hidden stems, but the meaning phases appear in different places.',
+     '두 안 모두 지장간을 포함하면 발음과 뜻의 오행을 확인할 수 있습니다. 다만 뜻에 해당하는 오행이 나타나는 자리는 다릅니다.',
+     'どちらも蔵干を含めると該当する五行を確認できます。ただし、意味に対応する五行が現れる位置は異なります。'),'marker-lens'));
     const format=(state,l)=>({
      visible:nameWords(l,'visible in stems or branches','천간·지지에서 확인','天干・地支で確認'),
      'hidden-only':nameWords(l,'found only in hidden stems','지장간에서만 확인','蔵干のみで確認'),
@@ -1821,7 +1826,7 @@ function showHeldPhaseContrast(){
      soundStates.map(({phase,state})=>namingPhaseLabel(phase,l)+' ('+format(state,l)+')').join(l==='ja'?'、':', ')));
     meaningStates.forEach((state,i)=>{
      const item=localizedNamingNote('li',l=>pairLabel(i,l)+(l==='ja'?'：':': ')+format(state,l)+
-      (l==='ja'?'。':'. ')+nameWords(l,'Sound and meaning together: ','발음과 뜻을 함께 보면: ','発音と意味を合わせると：')+words[l][evidence[i]]);
+      (sameSummary?(l==='ja'?'。':'.'):(l==='ja'?'。':'. ')+nameWords(l,'Sound and meaning together: ','발음과 뜻을 함께 보면: ','発音と意味を合わせると：')+words[l][evidence[i]]));
      item.dataset.namingResolvedMeaningState=state;note.append(item);
     });
     group.append(note);

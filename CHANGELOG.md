@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.531.0
+
+- Keep an exact birth chart’s visible-versus-hidden meaning contrast even when both saved names have the same overall evidence category.
+
 ## 0.530.0
 
 - In Date Selection, compare planning and second-zone time limits on the same unresolved clock choices even without a blocked calendar date.

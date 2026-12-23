@@ -719,7 +719,9 @@ export function keptNamingMeaningClockComparison(entries){
    if(a.basis){
     const [row]=candidates;
     const state=row?.phasePatterns[0]?.states;
-    const resolvedContrast=broadDifference&&state?{evidence:row.evidence,
+    // The entered clock can resolve the same visibility contrast that a
+    // feasible chart already showed. Do not turn that chart into a count.
+    const resolvedContrast=(broadDifference||meaningWitnessTies.length)&&state?{evidence:row.evidence,
      meaningStates:items.map(({phase})=>state[phase]),soundStates:paired[0].sounds.map(phase=>({phase,state:state[phase]}))}:null;
     if(hiddenPillarTies.length||resolvedContrast)out.push({options:[i,j],part,sounds:paired[0].sounds,
      meanings:items.map(({phase,meaning})=>({phase,label:meaning})),chartScope:'resolved',

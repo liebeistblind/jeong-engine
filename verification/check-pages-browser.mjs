@@ -8561,6 +8561,56 @@ console.log('Shared Timing example passed two locale paths and two widths withou
  }
  console.log('Naming distinguishes hidden and absent chosen meanings on the same resolved chart in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   await birth.locator('[name=date]').fill('1990-02-02');
+   await birth.locator('[name=time]').fill('22:10');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   await form.locator('[name=given-name]').fill('Kaya');
+   await form.locator('[name=given-sounds]').fill('k');
+   for(const [meaning,phase] of [['silver','Metal'],['stream','Water']]){
+    await form.locator('[name=given-meaning]').fill(meaning);
+    await form.locator('[name=given-phase]').selectOption(phase);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const held=p.locator('#naming-held-comparisons');
+   const detail=held.locator('[data-naming-held-contrast]');
+   if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();
+   const section=detail.locator('[data-naming-kept-meaning-options="1,2"]');
+   const list=section.locator('[data-naming-resolved-meaning-presence]');
+   const check=async l=>{
+    assert.equal(await section.getAttribute('data-naming-meaning-chart-scope'),'resolved');
+    assert.equal(await list.getAttribute('data-naming-resolved-meaning-presence'),'hidden-included/hidden-included');
+    assert.deepEqual(await list.locator('[data-naming-resolved-meaning-state]').evaluateAll(es=>es.map(e=>e.dataset.namingResolvedMeaningState)),
+     ['hidden-only','visible']);
+    assert.equal(await section.locator('[data-case-count]').count(),0);
+    assert.match(await list.innerText(),{en:/silver.*found only in hidden stems[\s\S]*stream.*visible in stems or branches/u,
+     ko:/silver.*지장간에서만 확인[\s\S]*stream.*천간·지지에서 확인/u,ja:/silver.*蔵干のみで確認[\s\S]*stream.*天干・地支で確認/u}[l]);
+    assert.doesNotMatch(await list.innerText(),/possible charts|명식 후보|命式候補/u);
+    assert.ok(await list.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await check(next);
+   assert.equal(await birth.locator('[name=time]').inputValue(),'22:10');
+   await held.locator('[data-naming-held-name]').last().locator('button').last().click();
+   assert.equal(await list.count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Naming retains a visible-versus-hidden meaning contrast on one resolved chart with the same overall summary in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
