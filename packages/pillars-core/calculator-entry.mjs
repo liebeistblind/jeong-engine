@@ -11163,6 +11163,25 @@ function showRelationshipReadingBalance(view,zone){
    }
    shared.append(rows);
   }
+  if(view.dailyPrincipalAgreement?.length){
+   const rows=node('ul');rows.dataset.relationshipDailyPrincipalAgreement='';
+   for(const {utc,kind,steady,other,stable,usual,daily,placements,left,right} of view.dailyPrincipalAgreement){
+    const row=node('li');row.dataset.dailyPrincipalAgreementEdge=kind;row.dataset.steady=steady;row.dataset.other=other;
+    row.dataset.sharedRole=stable.principal;row.dataset.visibleRoles=[stable.visible,usual.visible,daily.visible].join(',');
+    row.append(timingSolarBoundaryTime(utc,zone),' · ',native('span',(_,l)=>{
+     const a=steady.toUpperCase(),b=other.toUpperCase(),sa=nativeTimingLevel[l][stable.level],sb=nativeTimingLevel[l][usual.level];
+     const pairs=placements.map(p=>conditionalPairPositionText({...p,axis:'branch',left,right},l)).join(l==='ja'?'、':'; ');
+     const joined=kind==='joins';
+     return {
+      en:pairs+': '+a+'’s '+sa+' and '+b+'’s '+sb+' continue to share a principal hidden Ten God. '+b+'’s Ilun '+(joined?'adds another distinct visible role':'no longer adds that distinct visible role')+' without changing this hidden agreement.',
+      ko:pairs+'에서 '+a+'의 '+sa+'와 '+b+'의 '+sb+'에 같은 지장간 본기 십성이 유지됩니다. '+b+'의 일운'+(joined?'에 또 다른 천간 십성이 더해져도':'에서 추가 천간 십성이 사라져도')+' 본기의 공통점은 달라지지 않습니다.',
+      ja:pairs+'では'+a+'の'+sa+'と'+b+'の'+sb+'で蔵干の本気の通変星が共通しています。'+b+'の日運'+(joined?'で別の天干の通変星が加わっても':'で追加の天干の通変星がなくなっても')+'、本気の共通点は変わりません。',
+     }[l];
+    }),' ',relationshipObservationRoleLink(stable.principal),' / ',relationshipObservationRoleLink(stable.visible),' · ',relationshipObservationRoleLink(usual.visible),' · ',relationshipObservationRoleLink(daily.visible));
+    rows.append(row);
+   }
+   shared.append(rows);
+  }
   if(view.sharedRoleReading?.length){
    const readings=node('ul');readings.dataset.relationshipSharedRoleReading='';
    for(const line of view.sharedRoleReading){

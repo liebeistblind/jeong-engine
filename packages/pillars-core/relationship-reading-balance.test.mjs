@@ -266,6 +266,32 @@ test('A different daily role can enter without erasing the checked monthly and a
  assert.equal(relationshipReadingBalance({...frame,rolePeriods:[]},{a:'Mu',b:'Byeong'}).dailyVisibleContrast,undefined);
 });
 
+test('a new distinct daily visible role does not erase the same principal hidden role in both longer periods',()=>{
+ const a={birthDate:'1997-01-02',birthTime:'10:10',zone,dayRule:'midnight'},b={...a,birthDate:'1997-01-18'};
+ const at=date=>({date,time:'12:00',zone,dayRule:'late-rat'});
+ const opts={first:at('2025-08-15'),second:at('2025-08-17'),axis:'branch',aPosition:'hour',bPosition:'day',
+  ruleId:'six-harmony',contextLens:'partners-commitment'};
+ const run=(x,y,extra={})=>compareRelationshipTimingObservations(x,y,{...opts,...extra}).questionReadingBalance;
+ const full=run(a,b),rows=full.dailyPrincipalAgreement;
+ assert.equal(full.exactPairAlignment.totals['both-same-pair'],48*3600000);
+ assert.equal(full.dailyVisibleAgreement,undefined);
+ assert.equal(full.dailyVisibleContrast,undefined);
+ const base={left:'Sa',right:'Sin',placements:[{aPosition:'hour',bPosition:'day'}],
+  steady:'a',other:'b',stable:{level:'wolun',visible:'peer',principal:'seven-killings'},
+  usual:{level:'seun',visible:'direct-wealth',principal:'seven-killings'},
+  daily:{level:'ilun',visible:'direct-officer',principal:'seven-killings'}};
+ assert.deepEqual(rows,[
+  {utc:'2025-08-15T14:00:00.000Z',kind:'joins',...base},{utc:'2025-08-16T14:00:00.000Z',kind:'ends',...base},
+ ]);
+ assert.deepEqual(run(b,a,{aPosition:'day',bPosition:'hour'}).dailyPrincipalAgreement.map(x=>[x.utc,x.kind,x.steady,x.other]),
+  rows.map(x=>[x.utc,x.kind,'b','a']));
+ assert.equal(run({...a,birthTime:''},b)?.dailyPrincipalAgreement,undefined);
+ assert.equal(run(a,{...b,birthDate:'1997-02-23'})?.dailyPrincipalAgreement,undefined);
+ const frame=compareRelationshipTimingObservations(a,b,opts).questionShortElapsed;
+ assert.equal(relationshipReadingBalance({...frame,rolePeriods:[]},{a:'Gap',b:'Gyeong'}).dailyPrincipalAgreement,undefined);
+ assert.deepEqual(run(a,b,{first:at('2025-08-16')}).dailyPrincipalAgreement.map(x=>x.kind),['ends']);
+});
+
 test('the same yearly pair remains before and after the other person’s checked daily overlap',()=>{
  const x={birthDate:'1994-03-25',birthTime:'10:10',zone},y={...x,birthDate:'1994-05-10'};
  const opts={first:{date:'2028-02-13',time:'12:00',zone},second:{date:'2028-02-15',time:'12:00',zone},

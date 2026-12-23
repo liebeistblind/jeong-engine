@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.556.0
+
+- Distinguish a new daily visible Ten God from the shared principal hidden role that remains supported in both people's longer periods, even when the three visible roles differ.
+
 ## 0.555.0
 
 - When a Ten God changes at a timing boundary, distinguish an outgoing role still supplied by another checked level from a role no longer supplied there. An incoming role and an outgoing role can both remain in different levels.
