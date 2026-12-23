@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.528.0
+
+- Initialize a civil-clock formatter only when its supported zone is used, keeping the same chart and clock conventions.
+
 ## 0.527.0
 
 - In Relationship, show a verified gap when neither chart repeats the same Ilun cue between the two observations.

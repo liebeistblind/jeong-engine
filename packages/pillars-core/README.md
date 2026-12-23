@@ -62,7 +62,7 @@ const example = chart({ birthDate: '1994-03-18', birthTime: '10:10', zone: 'Asia
 console.log(example.pillars.day.pillar, example.pillars.day.characters);
 ```
 
-Supported `chart()` inputs: Gregorian civil date, 1901–2099; ten named time zones, including Kolkata, Kathmandu and Adelaide; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld. If a boundary changes the possible chart, the engine returns alternatives rather than guessing; `unknownClock` lists the in-date solar term or chosen Late Rat boundary that can change a pillar. For a recorded Korean lunar date, run the separate [Korean lunar date converter](#korean-lunar-date-converter) first, then pass the converted Gregorian date to `chart()`. Apparent solar time correction is not applied. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
+Supported `chart()` inputs: Gregorian civil date, 1901–2099; the [supported IANA time zones](chart-zones.mjs), including Kolkata, Kathmandu and Adelaide; optional 24-hour birth time; midnight and late Rat day boundaries. A repeated clock time requires an explicit offset choice. An unknown hour is withheld. If a boundary changes the possible chart, the engine returns alternatives rather than guessing; `unknownClock` lists the in-date solar term or chosen Late Rat boundary that can change a pillar. For a recorded Korean lunar date, run the separate [Korean lunar date converter](#korean-lunar-date-converter) first, then pass the converted Gregorian date to `chart()`. With a recorded birth time and explicit longitude, the optional mean-solar clock convention may adjust the Day and Hour pillars only. Year and Month still use the recorded instant. This is a longitude correction, not apparent solar time. The phase counts cover the known visible stem and branch positions, not Hidden Stems or seasonal strength.
 
 ### Calendar sources and checks
 
@@ -74,7 +74,7 @@ Supported `chart()` inputs: Gregorian civil date, 1901–2099; ten named time zo
 
 Package is kept private in npm metadata only to prevent accidental registry publication; the code is publicly available in this repository under MIT. Use Node 22 or newer.
 
-Run `npm run build` here to regenerate both browser bundles; Astronomy Engine's license notice is retained. The test suite checks reproducibility of the Lab bundle and includes actual calendar dates for positive, competing, absent and unknown evidence. The Lab's `studyClashContext(pillars, first, second)` is defined in [clash-context.mjs](clash-context.mjs). It does not alter a calculated chart, assigns no score and returns a separate prompt only when its narrow structural profile allows it.
+Run `npm run build` here to regenerate the Calculator, Clash Context and Naming bundles along with their generated site assets; Astronomy Engine's license notice is retained. The test suite checks reproducibility of the Lab bundle and includes actual calendar dates for positive, competing, absent and unknown evidence. The Lab's `studyClashContext(pillars, first, second)` is defined in [clash-context.mjs](clash-context.mjs). It does not alter a calculated chart, assigns no score and returns a separate prompt only when its narrow structural profile allows it.
 
 ### Korean lunar date converter
 

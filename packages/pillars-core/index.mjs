@@ -42,9 +42,18 @@ const STEMS=[['Gap','甲','Wood'],['Eul','乙','Wood'],['Byeong','丙','Fire'],[
 const BRANCHES=[['Ja','子','Water'],['Chuk','丑','Earth'],['In','寅','Wood'],['Myo','卯','Wood'],['Jin','辰','Earth'],['Sa','巳','Fire'],['O','午','Fire'],['Mi','未','Earth'],['Sin','申','Metal'],['Yu','酉','Metal'],['Sul','戌','Earth'],['Hae','亥','Water']];
 const TERMS=['Minor Cold','Start of Spring','Awakening of Insects','Clear and Bright','Start of Summer','Grain in Ear','Minor Heat','Start of Autumn','White Dew','Cold Dew','Start of Winter','Major Snow'];
 export const ZONES=CHART_ZONE_IDS;
-const TZ=new Map(ZONES.map(z=>[z,new Intl.DateTimeFormat('en-GB',{timeZone:z,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})]));
+const SUPPORTED_ZONES=new Set(ZONES);
+const wallFormatters=new Map();
+function wallFormatter(zone){
+ let formatter=wallFormatters.get(zone);
+ if(formatter===undefined){
+  formatter=new Intl.DateTimeFormat('en-GB',{timeZone:zone,calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  wallFormatters.set(zone,formatter);
+ }
+ return formatter;
+}
 const termCache=new Map();
-export const CORE_VERSION='0.527.0';
+export const CORE_VERSION='0.528.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -62,12 +71,12 @@ export function readCivil(date,time='00:00'){
   return ms;
 }
 function parts(ms,zone){
-  return civilWallMilliseconds(TZ.get(zone),ms);
+  return civilWallMilliseconds(wallFormatter(zone),ms);
 }
 /** Display the same instant using a supported local clock without reinterpreting the notation. */
 export function civilClockAt(instantMs,zone='Asia/Seoul'){
  if(!Number.isFinite(instantMs)||Math.abs(instantMs)>8.64e15-DAY)fail('Use a valid recorded instant.');
- if(!TZ.has(zone))fail('Select a supported time zone.');
+ if(!SUPPORTED_ZONES.has(zone))fail('Select a supported time zone.');
  const second=Math.floor(instantMs/1000)*1000,wall=parts(second,zone);
  const [date,time]=new Date(wall).toISOString().split('T');
  return {date,time:time.slice(0,8),offsetSeconds:(wall-second)/1000};
@@ -76,13 +85,13 @@ export function civilClockAt(instantMs,zone='Asia/Seoul'){
 /** Read the Gregorian calendar date in the selected chart zone at a known instant. */
 export function civilDateAt(instantMs,zone='Asia/Seoul'){
  if(!Number.isFinite(instantMs)||Math.abs(instantMs)>8.64e15)fail('Use a valid recorded instant.');
- if(!TZ.has(zone))fail('Select a supported time zone.');
+ if(!SUPPORTED_ZONES.has(zone))fail('Select a supported time zone.');
  const date=new Date(parts(instantMs,zone)).toISOString().slice(0,10);
  readCivil(date);
  return date;
 }
 export function utcOptions(date,time,zone){
-  if(!TZ.has(zone)) fail('Select a supported time zone.');
+  if(!SUPPORTED_ZONES.has(zone)) fail('Select a supported time zone.');
   const target=readCivil(date,time), offsets=new Set();
   for(let i=-2;i<=2;i++){const t=target+i*DAY; offsets.add(parts(t,zone)-t);}
   return [...offsets].map(o=>target-o).filter(t=>parts(t,zone)===target).sort((a,b)=>a-b);
@@ -686,7 +695,7 @@ export function chartAtSolarMonth(chartInput,annual,ordinal){
 
 /** The Gregorian months touched by a solar month in the selected civil time zone. */
 export function civilMonthsForWolun(cycleYear,ordinal,zone='Asia/Seoul'){
- if(!TZ.has(zone))fail('Select a supported time zone.');
+ if(!SUPPORTED_ZONES.has(zone))fail('Select a supported time zone.');
  const {startUtc,endExclusiveUtc}=wolunFor(cycleYear,ordinal);
  const start=new Date(parts(Date.parse(startUtc),zone)).toISOString().slice(0,10);
  const last=new Date(parts(Date.parse(endExclusiveUtc)-1,zone)).toISOString().slice(0,10);
@@ -781,7 +790,7 @@ export function dailyCalendarFor({year,month,zone='Asia/Seoul',dayRule='midnight
  if(!Number.isInteger(year)||year<1901||year>2099||!Number.isInteger(month)||month<1||month>12){
   fail('Choose a Gregorian calendar month from 1901 through 2099.');
  }
- if(!TZ.has(zone))fail('Select a supported time zone.');
+ if(!SUPPORTED_ZONES.has(zone))fail('Select a supported time zone.');
  if(!['midnight','late-rat'].includes(dayRule))fail('Choose a supported day boundary.');
  if(natalDayStem!==null)stemDetails(natalDayStem);
  const count=new Date(Date.UTC(year,month,0)).getUTCDate();
@@ -1102,7 +1111,7 @@ function birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc,longitud
 const feasibleCivilClockGrids=new Map();
 const civilClockGridLimit=4;
 function feasibleCivilClockGrid(date,zone){
- if(!TZ.has(zone))fail('Select a supported time zone.');
+ if(!SUPPORTED_ZONES.has(zone))fail('Select a supported time zone.');
  const key=zone+'|'+date;
  if(feasibleCivilClockGrids.has(key)){
   const cached=feasibleCivilClockGrids.get(key);

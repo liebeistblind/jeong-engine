@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,4 +46,32 @@ test('Multi-zone country selections are not collapsed into one capital rule',()=
  assert.deepEqual(mexico.locations.map(l=>utc(l.value)),['2024-07-01T18:00:00.000Z','2024-07-01T17:00:00.000Z','2024-07-01T19:00:00.000Z']);
  const indonesia=CHART_ZONE_GROUPS.find(g=>g.label==='Indonesia');
  assert.deepEqual(indonesia.locations.map(l=>utc(l.value)),['2024-07-01T05:00:00.000Z','2024-07-01T04:00:00.000Z','2024-07-01T03:00:00.000Z']);
+});
+
+
+test('Civil-clock formatters are initialized only for supported zones actually used and then reused',()=>{
+ const code=`
+  import assert from 'node:assert/strict';
+  const original=Intl.DateTimeFormat;
+  const seen=[];
+  Intl.DateTimeFormat=new Proxy(original,{construct(target,args,newTarget){
+   const opts=args[1];
+   if(opts?.calendar==='gregory'&&opts.numberingSystem==='latn'&&opts.hourCycle==='h23'&&opts.second==='2-digit')seen.push(opts.timeZone);
+   return Reflect.construct(target,args,newTarget);
+  }});
+  const {utcOptions,civilClockAt,civilDateAt,ChartInputError}=await import(${JSON.stringify(new URL('./index.mjs',import.meta.url).href)});
+  const at=Date.parse('2024-04-06T16:00:00Z');
+  assert.deepEqual(seen,[]);
+  for(const f of [()=>utcOptions('2024-04-07','02:30','Asia/Narnia'),()=>civilClockAt(at,'Asia/Narnia'),()=>civilDateAt(at,'Asia/Narnia')])
+   assert.throws(f,e=>e instanceof ChartInputError&&e.message==='Select a supported time zone.');
+  assert.deepEqual(seen,[]);
+  assert.deepEqual(utcOptions('2024-04-07','02:30','Australia/Adelaide').map(x=>new Date(x).toISOString()),[
+   '2024-04-06T16:00:00.000Z','2024-04-06T17:00:00.000Z']);
+  assert.equal(civilClockAt(at,'Australia/Adelaide').offsetSeconds,37800);
+  assert.equal(civilDateAt(at,'Australia/Adelaide'),'2024-04-07');
+  assert.equal(civilClockAt(at,'Asia/Kathmandu').offsetSeconds,20700);
+  assert.equal(civilClockAt(at,'Australia/Adelaide').offsetSeconds,37800);
+  assert.deepEqual(seen,['Australia/Adelaide','Asia/Kathmandu']);
+ `;
+ execFileSync(process.execPath,['--input-type=module','-e',code],{stdio:'pipe'});
 });
