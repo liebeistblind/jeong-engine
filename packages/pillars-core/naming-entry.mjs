@@ -165,6 +165,25 @@ function chartSign(sign,lang){
  if(lang==='ja')return sign.character+'（'+localNamingPhase(sign.phase,lang)+'）';
  return sign.sign+' '+sign.character+' ('+sign.phase+')';
 }
+function renderNamingSolarMinute(context){
+ const edge=context.solarMinuteBoundary;
+ if(!edge)return null;
+ const clock=context.birthClock,instant=new Date(edge.utc);
+ const changesYear=edge.before.year!==edge.after.year;
+ const basis=clock.civilTime+':00';
+ const note=localizedNamingNote('p',lang=>({
+  en:'This chart uses '+basis+'. The solar term changes during that minute. If the birth record has no seconds, the '+(changesYear?'year and month pillars':'month pillar')+' and the name comparison may differ. Calculated boundary: ',
+  ko:'출생 시각은 '+basis+'으로 계산했습니다. 그 1분 사이에 절기가 바뀌므로, 출생 기록에 초가 없으면 '+(changesYear?'연주와 월주':'월주')+'가 달라져 이름과의 비교 결과도 달라질 수 있습니다. 계산된 절입 시각: ',
+  ja:'この命式は'+basis+'で計算しています。その1分の間に節入りがあります。出生記録に秒の記載がない場合、'+(changesYear?'年柱と月柱':'月柱')+'が変わり、名前との比較結果も変わる可能性があります。計算上の節入り：',
+ })[lang],'marker-lens');
+ note.dataset.namingSolarMinute=changesYear?'year-month':'month';
+ const time=localizedNamingNote('time',lang=>new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[lang],{
+  timeZone:clock.zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset',
+  ...(instant.getUTCMilliseconds()?{fractionalSecondDigits:3}:{}),
+ }).format(instant));
+ time.dateTime=edge.utc;note.append(time);
+ return note;
+}
 function renderNamingBirthChart(){
  const heading=el('h2','Your birth chart');heading.tabIndex=-1;
  chartResult.replaceChildren(heading);
@@ -173,6 +192,7 @@ function renderNamingBirthChart(){
   list.append(localizedNamingNote('dt',lang=>({ko:{year:'연주',month:'월주',day:'일주',hour:'시주'},ja:{year:'年柱',month:'月柱',day:'日柱',hour:'時柱'}})[lang]?.[item.position]??positionLabel(item.position)),
    localizedNamingNote('dd',lang=>chartSign(item.stem,lang)+' / '+chartSign(item.branch,lang)));
  }
+ const edgeNote=renderNamingSolarMinute(natal);if(edgeNote)chartResult.append(edgeNote);
  chartResult.append(list,el('p',natal.confirmedSigns+' of '+natal.totalSigns+' visible signs confirmed. This is not a strength count.'));
  const record=details('Check which birth details were used');
  record.id='naming-birth-record';

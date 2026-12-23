@@ -4,6 +4,27 @@ import {chart,natalBasicsFor,koreanLunarToGregorian} from './index.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
 import {keptNamePhaseContrast,namingComparisonToNatal,namingNatalContext,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 
+test('Naming preserves the applied chart while flagging a solar boundary within its recorded minute',()=>{
+ const make=(birthDate,birthTime)=>namingNatalContext({birthDate,birthTime,zone:'Asia/Seoul'});
+ for(const [date,first,later,instant,emerges,recedes] of [
+  ['2024-02-04','17:26','17:27','2024-02-04T08:26:49.630Z','Fire','Water'],
+  ['2027-02-04','10:46','10:47','2027-02-04T01:46:24.431Z','Water','Metal'],
+ ]){
+  const a=make(date,first),b=make(date,later);
+  assert.equal(a.solarMinuteBoundary.utc,instant);
+  assert.equal(b.solarMinuteBoundary,null);
+  assert.deepEqual(a.positions.slice(2),b.positions.slice(2));
+  assert.equal(a.visibleLocations[emerges].length,0);
+  assert.ok(a.hiddenLocations[emerges].length>0&&b.visibleLocations[emerges].length>0);
+  assert.ok(a.visibleLocations[recedes].length>0&&b.hiddenLocations[recedes].length>0);
+  assert.equal(b.visibleLocations[recedes].length,0);
+ }
+ const month=make('2024-03-05','11:22').solarMinuteBoundary;
+ assert.equal(month.before.year,month.after.year);
+ assert.notEqual(month.before.month,month.after.month);
+ assert.equal(make('2024-02-04','').solarMinuteBoundary,null);
+});
+
 const seoul={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
 const review=reviewNamingParts([{kind:'given',onsets:['m','f',null],meaning:{label:'Quiet care',phase:'Wood'}}]);
 

@@ -1,4 +1,4 @@
-import {BRANCH_LABELS,chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor} from './index.mjs';
+import {BRANCH_LABELS,birthSolarMinuteBoundary,chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor} from './index.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
 
 export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@3';
@@ -84,6 +84,7 @@ export function namingNatalContext(input){
  const confirmedSigns=Object.values(visibleLocations).reduce((total,entries)=>total+entries.length,0);
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',
   dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked,birthClock:reading.birthClock,
+  solarMinuteBoundary:birthSolarMinuteBoundary(reading.birthClock),
   ...(input.birthTime?{}:{phaseClockCoverage:namingPhaseClockCoverage(input,positions)})};
 }
 

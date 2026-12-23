@@ -7150,6 +7150,50 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Naming distinguishes different missing phases on the same two saved-name charts in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),step=p.locator('#naming-birth-step'),out=p.locator('#naming-chart-result');
+   const submit=async(date,time)=>{
+    if(!await step.evaluate(e=>e.open))await step.locator(':scope > summary').click();
+    await birth.locator('[name=date]').fill(date);
+    await birth.locator('[name=time]').fill(time);
+    await birth.locator('button[type=submit]').click();
+    assert.equal(await step.evaluate(e=>e.open),false);
+    await out.waitFor();
+   };
+   const note=out.locator('[data-naming-solar-minute]');
+   const label={en:/year and month pillars.*name comparison/u,ko:/연주와 월주.*이름과의 비교/u,ja:/年柱と月柱.*名前との比較/u};
+   await submit('2024-02-04','17:26');
+   assert.equal(await note.getAttribute('data-naming-solar-minute'),'year-month');
+   assert.equal(await note.locator('time').getAttribute('datetime'),'2024-02-04T08:26:49.630Z');
+   assert.match(await note.innerText(),label[lang]);
+   assert.match(await note.innerText(),/17:26:00/u);
+   assert.match(await note.locator('time').innerText(),lang==='ko'?/17시 26분 49[.,]630초/u:lang==='ja'?/17時26分49[.,]630秒/u:/17:26:49[.,]630/u);
+   assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const first=await out.locator('dl dd').allTextContents();
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await note.getAttribute('lang'),next);assert.match(await note.innerText(),label[next]);
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   await submit('2024-02-04','17:27');
+   assert.equal(await note.count(),0);
+   const later=await out.locator('dl dd').allTextContents();
+   assert.notDeepEqual(first.slice(0,2),later.slice(0,2));
+   assert.deepEqual(first.slice(2),later.slice(2));
+   await submit('2024-03-05','11:22');
+   assert.equal(await note.getAttribute('data-naming-solar-minute'),'month');
+   assert.equal(await note.locator('time').getAttribute('datetime'),'2024-03-05T02:22:28.877Z');
+   assert.doesNotMatch(await note.innerText(),label[lang]);
+   await submit('2024-02-04','');
+   assert.equal(await note.count(),0);
+   await assertLanguage(p,lang,'naming.html');
+  }finally{await c.close();}
+ }
+ console.log('Naming surfaces the recorded-minute solar boundary without changing the applied birth chart in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
