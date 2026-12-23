@@ -248,3 +248,27 @@ test('monthly overlap can join or leave while the same annual pair continues',()
   assert.equal(read(broken).retainedSourceTransitions.some(o=>o.utc===cut&&o.direction===direction),false);
  }
 });
+
+
+test('Ilun can briefly join the same two exact roles already present in both Seun and Wolun',()=>{
+ const v=compare({...birth,dayRule:'midnight'},at('2027-07-26','12:00'),at('2027-07-28','12:00'),{direction:'reverse'});
+ const q=v.occupiedLifeQuestions.find(x=>x.id==='career-transition');
+ const read=r=>coexist(r,'transferable-output','resources-for-transition');
+ const a='2027-07-26T15:00:00.000Z',b='2027-07-27T15:00:00.000Z';
+ const expected=[[a,'daily-added'],[b,'daily-ended']];
+ assert.deepEqual(read(q).retainedSourceTransitions.map(({utc,direction,retainedLevels,focus,check})=>
+  [utc,direction,retainedLevels,focus.role.id,check.role.id]),expected.map(([utc,direction])=>
+   [utc,direction,['seun','wolun'],'hurting-officer','direct-wealth']));
+ assert.equal(read(q).totals.together,48*h);
+ assert.deepEqual(read(q).sourceIntervals.map(row=>[row.commonPeriods,row.elapsedMs/h]),[
+  [['seun','wolun'],12],[['seun','wolun','ilun'],24],[['seun','wolun'],12]]);
+ const unknown=structuredClone(v.jointPersonalPath);
+ unknown.spans.find(x=>x.startUtc===a).roles.wolun.visible=null;
+ const narrowed=read(recheck(unknown,'career-transition')).retainedSourceTransitions.find(x=>x.utc===a);
+ assert.equal(narrowed?.retainedLevel,'seun');
+ assert.equal(narrowed?.retainedLevels,undefined);
+ const slotChanged=structuredClone(q);
+ const role=slotChanged.spans.find(x=>x.startUtc===a).evidence.find(x=>x.role.id==='hurting-officer');
+ role.origins.find(o=>o.level==='wolun').slot='principal';
+ assert.ok(!read(slotChanged).retainedSourceTransitions.some(x=>x.utc===a));
+});

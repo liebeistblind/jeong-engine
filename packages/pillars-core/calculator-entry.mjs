@@ -3211,10 +3211,11 @@ function renderQuestionFactorCoexistence(report,zone){
    source.append(ranges);
    if(evidence.retainedSourceTransitions.length){
     const notes=node('ul');notes.dataset.questionRetainedPairSourceChanges='';
-    for(const {utc,level,direction,retainedLevel,priorLevel,focus,check} of evidence.retainedSourceTransitions){
+    for(const {utc,level,direction,retainedLevel,retainedLevels,priorLevel,focus,check} of evidence.retainedSourceTransitions){
      const item=node('li');item.dataset.questionRetainedPairSourceChange=direction;
      item.dataset.sharedLevel=level;item.dataset.roles=[focus.role.id,check.role.id].join(',');
      if(retainedLevel)item.dataset.retainedLevel=retainedLevel;
+     if(retainedLevels)item.dataset.retainedLevels=retainedLevels.join(',');
      if(priorLevel)item.dataset.priorSharedLevel=priorLevel;
      const positions=({before,after},l)=>{
       const locations=origins=>origins.map(({level,slot})=>nativeTimingLevel[l][level]+
@@ -3224,13 +3225,15 @@ function renderQuestionFactorCoexistence(report,zone){
      const label=(entry,l)=>resultRole(entry.role.label,l)+' ('+resultSign(entry.role.stem,'stem',l)+')';
      item.append(timingSolarBoundaryTime(utc,zone),dateWindowText('span',l=>{
       const shared=nativeTimingLevel[l][level],joined=direction==='converged';
-      const retained=nativeTimingLevel[l][retainedLevel],extra=direction==='daily-added'||direction==='monthly-added';
+      const retained=retainedLevels?retainedLevels.map(x=>nativeTimingLevel[l][x]).join({en:' and ',ko:'과 ',ja:'と'}[l]):
+       nativeTimingLevel[l][retainedLevel];
+      const extra=direction==='daily-added'||direction==='monthly-added';
       const prior=nativeTimingLevel[l][priorLevel];
       const intro=priorLevel?{
        en:'The same two Ten Gods remain present together. Their shared source moves from '+prior+' to '+shared+'.',
        ko:'두 십성이 계속 함께 나타납니다. 두 십성이 함께 확인되는 운만 '+prior+'에서 '+shared+'으로 바뀝니다.',
        ja:'同じ二つの通変星が引き続きそろいます。両方がそろう運だけが'+prior+'から'+shared+'に変わります。',
-      }[l]:retainedLevel?{
+      }[l]:retained?{
        en:extra?'The same two Ten Gods are still present together in '+retained+' and now also in '+shared+'.':'The same two Ten Gods are no longer together in '+shared+', but both remain in '+retained+'.',
        ko:extra?'같은 두 십성이 '+retained+'에 계속 함께 나타나고, '+shared+'에도 함께 나타나기 시작합니다.':'두 십성이 '+shared+'에서 더는 함께 나타나지 않지만, '+retained+'에는 둘 다 남아 있습니다.',
        ja:extra?'同じ二つの通変星は'+retained+'に引き続きそろい、ここから'+shared+'にもそろいます。':shared+'では二つがそろわなくなりますが、'+retained+'にはどちらも残ります。',

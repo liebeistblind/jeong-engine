@@ -220,20 +220,23 @@ function retainedCoexistenceSources(spans,checkedSpans){
    const extraLevel=changingDaily?'ilun':'wolun';
    const added=rightShared.includes(extraLevel);
    const narrow=added?leftShared:rightShared,broad=added?rightShared:leftShared;
-   // Only explain a single checked shared longer-period source that keeps
-   // the same roles and slots; the extra shared contact must come from that pair.
-   if(narrow.length!==1||broad.length!==2||!broad.includes(narrow[0]))continue;
-   const retainedLevel=narrow[0];
+   // Each retained period must independently supply this same exact pair,
+   // in the same slots. A broader interval can have more than one such period.
+   if(!narrow.length||broad.length!==narrow.length+1||!narrow.every(level=>broad.includes(level)))continue;
    if([checkedSpans[i-1],checkedSpans[i]].some(span=>
-    !span||span.unknown.some(({level})=>level===extraLevel||level===retainedLevel)))continue;
+    !span||span.unknown.some(({level})=>level===extraLevel||narrow.includes(level))))continue;
    const [focusRecord,checkRecord]=[work,check].map(describe);
    if([focusRecord,checkRecord].some(({before,after})=>{
-    const first=before.filter(o=>o.level===retainedLevel).map(o=>o.slot);
-    const second=after.filter(o=>o.level===retainedLevel).map(o=>o.slot);
-    return !first.length||JSON.stringify(first)!==JSON.stringify(second)||!(added?after:before).some(o=>o.level===extraLevel);
+    if(!(added?after:before).some(o=>o.level===extraLevel))return true;
+    return narrow.some(level=>{
+     const first=before.filter(o=>o.level===level).map(o=>o.slot);
+     const second=after.filter(o=>o.level===level).map(o=>o.slot);
+     return !first.length||JSON.stringify(first)!==JSON.stringify(second);
+    });
    }))continue;
    const direction=changingDaily?(added?'daily-added':'daily-ended'):(added?'monthly-added':'monthly-ended');
-   result.push({utc:later.startUtc,level:extraLevel,direction,retainedLevel,focus:focusRecord,check:checkRecord});
+   const retention=narrow.length===1?{retainedLevel:narrow[0]}:{retainedLevels:[...narrow]};
+   result.push({utc:later.startUtc,level:extraLevel,direction,...retention,focus:focusRecord,check:checkRecord});
    continue;
   }
   const side=Number(becameShared);
