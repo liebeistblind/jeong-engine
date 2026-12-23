@@ -1,3 +1,5 @@
+import {hiddenStemsFor,tenGodFor,ChartInputError} from './index.mjs';
+
 const levels=['daeun','seun','wolun','ilun'];
 const calendar=levels.slice(1);
 const sides=['a','b'];
@@ -82,13 +84,22 @@ export function relationshipDaeunScopeWindows(intervals,{someNatalRoutesUnconfir
  return rows.some(row=>row.kind!=='calendar')?rows:[];
 }
 
-/** A shared pair can require a Daeun only after an identical calendar
- * pillar ceases to reinforce it. Hold both personal pillars and both
- * directional Day Stem readings fixed before describing that change. */
+/** A shared pair may require a Daeun after a calendar branch stops
+ * reinforcing it. Separate a repeat of the entire pillar from a repeat
+ * of its principal hidden role with a distinct visible role. */
 export function relationshipDecadeRoleTransitions(intervals,{someNatalRoutesUnconfirmed=false}={}){
  if(someNatalRoutesUnconfirmed)return [];
  const result=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const signature=source=>source&&[source.pillar,source.visible,source.principal];
+ const valid=(s,anchor,branch)=>{
+  if(s?.branch!==branch||s.pillar!==s.visible?.stem+' '+branch)return false;
+  try{
+   const principal=hiddenStemsFor(branch).find(x=>x.role==='principal')?.stem;
+   if(!principal)return false;
+   const role=stem=>{const {id,relation}=tenGodFor(anchor,stem);return {id,relation,stem};};
+   return eq(role(s.visible.stem),s.visible)&&eq(role(principal),s.principal);
+  }catch(err){if(!(err instanceof ChartInputError))throw err;return false;}
+ };
  for(let i=1;i<intervals.length;i++){
   const a=intervals[i-1],b=intervals[i];
   if(a.endExclusiveUtc!==b.startUtc)continue;
@@ -107,11 +118,16 @@ export function relationshipDecadeRoleTransitions(intervals,{someNatalRoutesUnco
     const d0=short.sources.find(x=>x.level==='daeun'),d1=long.sources.find(x=>x.level==='daeun');
     const extra=long.sources.find(x=>x.level===level);
     if(short.sources.length!==1||long.sources.length!==2||!d0||!d1||!extra||
-      !eq(signature(d0),signature(d1))||!eq(signature(d0),signature(extra)))continue;
+      !eq(signature(d0),signature(d1)))continue;
+    const expected=side==='a'?first.right:first.left;
+    if(![d0,d1,extra].every(s=>valid(s,r0.anchor,expected))||!eq(d0.principal,extra.principal))continue;
+    const identical=eq(signature(d0),signature(extra));
+    if(!identical&&(d0.pillar===extra.pillar||d0.visible.id===extra.visible.id))continue;
     if((joins?first:second).decadeDependency!=='a-b'||(joins?second:first).decadeDependency!==other)continue;
     const {axis,aPosition,bPosition,left,right}=first;
     result.push({utc:b.startUtc,kind:joins?'joins':'ends',side,level,pair:{axis,aPosition,bPosition,left,right},
-     before:first.decadeDependency,after:second.decadeDependency,role:{pillar:d0.pillar,visible:d0.visible.id,principal:d0.principal.id}});
+     before:first.decadeDependency,after:second.decadeDependency,role:{pillar:d0.pillar,visible:d0.visible.id,principal:d0.principal.id},
+     ...(!identical?{calendarRole:{pillar:extra.pillar,visible:extra.visible.id,principal:extra.principal.id}}:{})});
    }
   }
  }

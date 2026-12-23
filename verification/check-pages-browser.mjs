@@ -5672,6 +5672,50 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();p.setDefaultTimeout(14000);
    await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-02-12');await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-11-18');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   const a=first.locator('[name=observationDaeunA]'),bd=first.locator('[name=observationDaeunB]');
+   if(!await a.isVisible())await a.locator('xpath=ancestor::details[1]/summary').click();
+   await a.selectOption('reverse');await bd.selectOption('forward');
+   await first.locator('[name=date]').fill('2024-03-03');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   if(!await later.evaluate(e=>e.open))await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2024-03-06');await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const sources=later.locator('[data-shared-pair-sources]');
+   await sources.locator(':scope > summary').click();
+   const proof=sources.locator('[data-relationship-decade-role-edge=ends][data-pair-key="branch:month:month:In:Hae"]');
+   assert.equal(await proof.getAttribute('data-before-dependency'),'a');
+   assert.equal(await proof.getAttribute('data-after-dependency'),'a-b');
+   assert.equal(await proof.getAttribute('data-side'),'b');
+   assert.equal(await proof.getAttribute('data-level'),'wolun');
+   assert.equal(await proof.getAttribute('data-pillar'),'Mu In');
+   assert.equal(await proof.getAttribute('data-calendar-pillar'),'Byeong In');
+   assert.equal(await proof.getAttribute('data-calendar-visible'),'indirect-resource');
+   assert.equal(await proof.locator('time').getAttribute('datetime'),'2024-03-05T02:22:28.877Z');
+   assert.deepEqual(await proof.locator('a').evaluateAll(es=>es.map(e=>e.hash)),['#peer','#seven-killings','#indirect-resource','#seven-killings']);
+   const words={en:/B’s Daeun stays the same.*Wolun stops supplying.*Requires A’s Daeun.*Requires both Daeun/u,
+    ko:/B의 대운은 그대로.*월운에서 지지는 같지만 천간 십성이 달랐던.*A의 대운이 있어야.*두 사람의 대운이 모두/u,
+    ja:/Bの大運は変わりません.*月運から同じ地支で天干の通変星が異なる.*Aの大運が必要.*二人の大運が必要/u};
+   assert.match(await proof.innerText(),words[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await proof.innerText(),words[next]);
+   assert.ok(await proof.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship separates a distinct monthly visible role from continuing personal decade evidence in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(14000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-02-24');await p.locator('#birth-time').fill('10:10');
    const b=p.locator('#relationship-form');
    await b.locator('[name=date]').fill('1994-11-18');await b.locator('[name=time]').fill('10:10');

@@ -164,6 +164,25 @@ test('the exact shared pair can require both Daeun once the same monthly pillar 
  assert.deepEqual(relationshipDecadeRoleTransitions(v.intervals,{someNatalRoutesUnconfirmed:true}),[]);
 });
 
+test('a different monthly visible role can end while the exact pair, personal decades and principal role remain',()=>{
+ const a=birth('1994-02-12'),b=birth('1994-11-18');
+ const opt={...cue,first:time('2024-03-03'),second:time('2024-03-06'),daeunDirections:{a:'reverse',b:'forward'}};
+ const read=(x=a,y=b,o=opt)=>compareRelationshipTimingObservations(x,y,o).questionReadingBalance;
+ const v=read(),utc='2024-03-05T02:22:28.877Z';
+ const pair={axis:'branch',aPosition:'month',bPosition:'month',left:'In',right:'Hae'};
+ const expected={utc,kind:'ends',side:'b',level:'wolun',pair,before:'a',after:'a-b',
+  role:{pillar:'Mu In',visible:'peer',principal:'seven-killings'},
+  calendarRole:{pillar:'Byeong In',visible:'indirect-resource',principal:'seven-killings'}};
+ assert.deepEqual(v.exactPairSources.decadeRoleTransitions,[expected]);
+ assert.deepEqual(read(b,a,{...opt,daeunDirections:{a:'forward',b:'reverse'}}).exactPairSources.decadeRoleTransitions,
+  [{...expected,side:'a',before:'b',pair:{...pair,left:'Hae',right:'In'}}]);
+ assert.equal(read(a,b,{...opt,daeunDirections:null}).exactPairSources.decadeRoleTransitions,undefined);
+ assert.equal(read({...a,birthTime:''},b).exactPairSources.decadeRoleTransitions,undefined);
+ const bad=structuredClone(v.intervals);
+ bad.find(x=>x.endExclusiveUtc===utc).sourceTrace.details.find(x=>x.aPosition==='month'&&x.bPosition==='month').roleSources.b.sources.find(s=>s.level==='wolun').visible.id='direct-resource';
+ assert.deepEqual(relationshipDecadeRoleTransitions(bad),[]);
+});
+
 test('scope narrowing deduplicates exact pairs and never bridges unavailable evidence',()=>{
  const selected={axis:'branch',aPosition:'day',bPosition:'day',left:'Sa',right:'Sin',status:'checked',decadeDependency:'neither'};
  const omitted={axis:'branch',aPosition:'month',bPosition:'month',left:'In',right:'Hae',status:'checked',decadeDependency:'a'};

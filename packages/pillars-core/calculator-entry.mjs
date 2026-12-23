@@ -11029,20 +11029,27 @@ function showSharedPairSources(view,zone){
  }
  if(result.decadeRoleTransitions?.length){
   const rows=node('ul');rows.dataset.relationshipDecadeRoleTransitions='';
-  for(const {utc,kind,side,level,pair,before,after,role} of result.decadeRoleTransitions){
+  for(const {utc,kind,side,level,pair,before,after,role,calendarRole} of result.decadeRoleTransitions){
    const row=node('li');row.dataset.relationshipDecadeRoleEdge=kind;row.dataset.side=side;row.dataset.level=level;
    row.dataset.beforeDependency=before;row.dataset.afterDependency=after;
    row.dataset.pairKey=[pair.axis,pair.aPosition,pair.bPosition,pair.left,pair.right].join(':');
    row.dataset.pillar=role.pillar;
+   if(calendarRole){row.dataset.calendarPillar=calendarRole.pillar;row.dataset.calendarVisible=calendarRole.visible;}
    row.append(timingSolarBoundaryTime(utc,zone),' · ',t('span',(c,l)=>{
     const who=side.toUpperCase(),period=nativeTimingLevel[l][level],name=conditionalPairPositionText(pair,l);
     const joined=kind==='joins';
+    if(calendarRole)return {
+     en:name+': '+who+'’s Daeun stays the same. '+period+(joined?' adds the same branch with a different visible Ten God':' stops supplying the same branch with a different visible Ten God')+'. The principal hidden Ten God is unchanged in Daeun. For this pair only, '+c.dependency[before]+' → '+c.dependency[after]+'.',
+     ko:name+': '+who+'의 대운은 그대로입니다. '+period+(joined?'에서 지지는 같지만 천간 십성이 다른 간지가 더해집니다':'에서 지지는 같지만 천간 십성이 달랐던 간지가 사라집니다')+'. 대운의 지장간 정기 십성은 그대로입니다. 이 조합이 성립하는 조건: '+c.dependency[before]+' → '+c.dependency[after]+'.',
+     ja:name+'：'+who+'の大運は変わりません。'+period+(joined?'に同じ地支で天干の通変星が異なる干支が加わります':'から同じ地支で天干の通変星が異なる干支が外れます')+'。大運の蔵干本気の通変星は変わりません。この組み合わせの成立条件：'+c.dependency[before]+' → '+c.dependency[after]+'。',
+    }[l];
     return {
      en:name+': '+who+'’s Daeun stays the same. '+period+(joined?' adds the identical pillar and Ten Gods':' no longer supplies that identical pillar and Ten Gods')+'. For this pair only, '+c.dependency[before]+' → '+c.dependency[after]+'.',
      ko:name+': '+who+'의 대운 간지와 십성은 유지됩니다. '+period+(joined?'에서 같은 간지·십성이 더해집니다':'에서는 같은 간지·십성이 더 이상 나타나지 않습니다')+'. 이 조합이 성립하는 조건: '+c.dependency[before]+' → '+c.dependency[after]+'.',
      ja:name+'：'+who+'の大運の干支と通変星は変わりません。'+period+(joined?'に同じ干支と通変星が加わります':'に同じ干支と通変星が見られなくなります')+'。この組み合わせの成立条件：'+c.dependency[before]+' → '+c.dependency[after]+'。',
     }[l];
    }),' ',relationshipObservationRoleLink(role.visible),' / ',relationshipObservationRoleLink(role.principal));
+   if(calendarRole)row.append(' · ',t('span',(c,l)=>nativeTimingLevel[l][level]+': '),relationshipObservationRoleLink(calendarRole.visible),' / ',relationshipObservationRoleLink(calendarRole.principal));
    rows.append(row);
   }
   detail.append(rows);

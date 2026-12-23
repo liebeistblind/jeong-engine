@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.564.0
+
+- Explain changes in a shared branch pair's dependence on personal Daeun when a calendar pillar repeats the branch and principal hidden Ten God but has a distinct visible Ten God. Keep the two forms of evidence separate.
+
 ## 0.563.0
 
 - Distinguish a newly appearing or disappearing natal role-and-sign-rule conjunction in one timing period from the identical evidence that remains in other verified periods at both observations.
