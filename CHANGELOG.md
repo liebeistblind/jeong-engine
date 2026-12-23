@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.567.0
+
+- Explain unchanged whole-name phase composition when two saved meaning alternatives have the same broad part summary but different verified visible or hidden-stem evidence.
+
 ## 0.566.0
 
 - Relate the verified disappearance of an exact natal-role and structural-rule conjunction in one timing level to its new appearance in another at a later observation, without asserting uninterrupted presence between the two dates.

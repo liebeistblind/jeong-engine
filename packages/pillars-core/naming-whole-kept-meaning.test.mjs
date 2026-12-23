@@ -75,6 +75,32 @@ test('the same complete result can hide a visible versus hidden witness for one 
  assert.deepEqual(keptNamingMeaningClockComparison([a,make('Water','stream',['m'])]),[]);
 });
 
+test('a tied part summary with different meaning visibility can still retain whole-name composition through unchanged parts',()=>{
+ const make=(phase,label,time='22:10',sounds=['m','s'],familyPhase='Water')=>{
+  const basis=namingNatalContext({birthDate:'1990-02-02',birthTime:time,zone,dayRule,birthLongitude:time?127.5:undefined});
+  const parts=[{kind:'given',label:'Kaya',onsets:['k'],meaning:meaning(phase,label)},
+   {kind:'family',label:'Mason',onsets:sounds,meaning:meaning(familyPhase,'stream')}];
+  return {parts,view:namingComparisonToNatal(basis,reviewNamingParts(parts))};
+ };
+ const a=make('Metal','silver'),b=make('Water','river'),[v]=keptNamingMeaningClockComparison([a,b]);
+ assert.deepEqual(v.resolvedContrast.evidence,['hidden-included','hidden-included']);
+ assert.deepEqual(v.resolvedContrast.meaningStates,['hidden-only','visible']);
+ const expected={roster:['Wood','Earth','Metal','Water'],phaseSources:[
+  {phase:'Metal',sources:[{part:1,channel:'sound'}]},{phase:'Water',sources:[{part:1,channel:'meaning'}]},
+ ],state:'hidden-included'};
+ assert.deepEqual(v.wholeUnchanged,expected);
+ assert.equal(v.totalCases,undefined);
+ assert.deepEqual(keptNamingMeaningClockComparison([b,a])[0].wholeUnchanged,{...expected,phaseSources:expected.phaseSources.toReversed()});
+ const unknown=keptNamingMeaningClockComparison([make('Metal','silver',''),make('Water','river','')])[0];
+ assert.deepEqual(unknown.wholeUnchanged.phaseSources,expected.phaseSources);
+ assert.equal(Object.values(unknown.wholeUnchanged.totals).reduce((n,x)=>n+x,0),unknown.totalCases);
+ for(const [sounds,phase] of [[['m'],'Water'],[['m',null],'Water'],[['m','s'],'Fire']]){
+  const [x]=keptNamingMeaningClockComparison([make('Metal','silver','22:10',sounds,phase),make('Water','river','22:10',sounds,phase)]);
+  assert.equal(x.wholeUnchanged,undefined);
+ }
+ assert.deepEqual(keptNamingMeaningClockComparison([a,make('Water','river','23:10')]),[]);
+});
+
 test('two hidden-only meanings with identical broad scope can differ by an actual common natal pillar',()=>{
  const natal=namingNatalContext({birthDate:'1990-02-02',birthTime:'',zone,dayRule});
  const option=(phase,label,basis=natal)=>{

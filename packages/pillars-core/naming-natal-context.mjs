@@ -730,7 +730,11 @@ export function keptNamingMeaningClockComparison(entries){
    }
    const meaningWitnessTies=[...tiedMeanings.values()];
    const hiddenPillarTies=hiddenMeaningPillarContrast(a.charts,b.charts,paired[0].sounds,items.map(x=>x.phase));
-   const wholeUnchanged=broadDifference?keptWholeMeaningOverlap(a,b,part):null;
+   // A tied part summary can conceal distinct visible/hidden evidence or
+   // a different natal location. Whole-name composition can remain fixed
+   // in either case, provided the two phases have unchanged name sources.
+   const wholeUnchanged=(broadDifference||meaningWitnessTies.length||hiddenPillarTies.length)
+    ?keptWholeMeaningOverlap(a,b,part):null;
    if(a.basis){
     const [row]=candidates;
     const state=row?.phasePatterns[0]?.states;
