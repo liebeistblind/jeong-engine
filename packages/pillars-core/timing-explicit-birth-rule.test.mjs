@@ -71,6 +71,35 @@ test('The birth-rule direction flips at the same Ipchun instant in Seoul and New
 });
 
 
+test('An apparently stable decade can depend on the birth minute while all observation pillars remain fixed',()=>{
+ const zone='Asia/Seoul',a={date:'2040-02-10',time:'10:00',zone},b={...a,date:'2040-02-11'};
+ const get=(time,sex,direction)=>analyze(chart('2024-02-04',time,sex),a,{direction});
+ for(const [sex,before,after] of [['male','reverse','forward'],['female','forward','reverse']]){
+  const early=get('17:26',sex,'birth-rule'),late=get('17:27',sex,'birth-rule');
+  assert.equal(early.natalSolarMinute.directionMayDiffer,true);
+  assert.equal(early.natalSolarMinute.daeunMode,'birth-rule');
+  assert.equal(early.natalSolarMinute.utc,'2024-02-04T08:26:49.630Z');
+  assert.equal(early.layers.daeun.direction,before);assert.equal(late.layers.daeun.direction,after);
+  assert.equal(late.natalSolarMinute,undefined);
+  assert.equal(get('17:25',sex,'birth-rule').natalSolarMinute,undefined);
+ }
+ const previous=compare(chart('2024-02-04','17:26'),a,b,{direction:'birth-rule'});
+ const next=compare(chart('2024-02-04','17:27'),a,b,{direction:'birth-rule'});
+ assert.deepEqual([previous.layers.daeun.beforePillar,previous.layers.daeun.afterPillar],['Gap Ja','Gap Ja']);
+ assert.deepEqual([next.layers.daeun.beforePillar,next.layers.daeun.afterPillar],['Jeong Myo','Jeong Myo']);
+ for(const level of ['seun','wolun','ilun'])for(const side of ['beforePillar','afterPillar'])assert.equal(previous.layers[level][side],next.layers[level][side]);
+ const manual=get('17:26','male','forward');
+ assert.equal(manual.natalSolarMinute.directionMayDiffer,false);assert.equal(manual.natalSolarMinute.daeunMode,'manual');
+ assert.equal(manual.layers.daeun.direction,get('17:27','male','forward').layers.daeun.direction);
+ const skip=get('17:26','male','');
+ assert.equal(skip.natalSolarMinute.daeunMode,'none');assert.equal(skip.natalSolarMinute.directionMayDiffer,false);
+ assert.equal(skip.layers.daeun.observationPeriod,null);
+ const month=analyze(chart('2024-03-05','11:22'),a,{direction:'birth-rule'});
+ assert.equal(month.natalSolarMinute.directionMayDiffer,false);
+ assert.equal(month.natalSolarMinute.before.year,month.natalSolarMinute.after.year);
+ assert.equal(get('','male','birth-rule').natalSolarMinute,undefined);
+});
+
 test('An observation can check both birth-rule possibilities without confirming either one in Timing',()=>{
  const birth=chart('2024-02-04','');
  const options={direction:'birth-rule'};

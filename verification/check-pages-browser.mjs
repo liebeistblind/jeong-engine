@@ -8257,6 +8257,62 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Timing distinguishes a new slot from the same incoming role still carried by another level in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   const chart=p.locator('#chart-form'),f=p.locator('#layered-timing-form'),out=p.locator('#layered-timing-results');
+   const sex=chart.locator('#daeun-sex');
+   await chart.locator('[name=zone]').selectOption('Asia/Seoul');
+   const enter=async(date,time,selected)=>{
+    await chart.locator('#birth-date').fill(date);await chart.locator('#birth-time').fill(time);
+    if(await sex.isVisible())await sex.selectOption(selected);
+    await chart.locator('.chart-settings-open').click();const bs=chart.locator('#chart-settings');
+    if(await sex.isVisible())await sex.selectOption(selected);
+    await bs.locator('[name=dayRule]').selectOption('midnight');await bs.locator('.chart-settings-apply').click();
+    const apply=chart.locator('button[type=submit]');if(await apply.isVisible())await apply.click();
+    assert.equal(await sex.inputValue(),selected);
+   };
+   const observe=async(mode)=>{
+    await f.locator('[name=date]').fill('2040-02-10');await f.locator('[name=time]').fill('10:00');
+    await f.locator('[name=observationZone]').selectOption('Asia/Seoul');
+    await f.locator('.timing-settings-open').click();const settings=f.locator('#timing-observation-settings');
+    await settings.locator('[name=direction]').selectOption(mode);
+    await settings.locator('.chart-settings-apply').click();await f.locator('button[type=submit]').click();
+   };
+   const note=out.locator('[data-timing-natal-solar-minute]');
+   await enter('2024-02-04','17:26','male');await observe('');
+   assert.equal(await note.getAttribute('data-direction-may-differ'),'true');
+   assert.equal(await note.getAttribute('data-daeun-mode'),'birth-rule');
+   assert.equal(await note.locator('time').getAttribute('datetime'),'2024-02-04T08:26:49.630Z');
+   const words={en:/opposite Daeun direction.*stable across two observations/u,ko:/대운의 순행·역행도 바뀔 수 있습니다.*두 조회 시점/u,ja:/大運の順行・逆行も変わる可能性.*二つの照会時点/u};
+   assert.match(await note.innerText(),words[lang]);
+   const want={en:/Gap Ja/u,ko:/갑자/u,ja:/甲子/u};
+   const observed=out.locator('[data-daeun-observation-period=active]').first();
+   assert.match(await observed.innerText(),want[lang]);
+   const compare=p.locator('#personal-timing-comparison');
+   if(!await compare.evaluate(e=>e.open))await compare.locator(':scope > summary').click();
+   await compare.locator('[name=comparisonDate]').fill('2040-02-11');await compare.locator('[name=comparisonTime]').fill('10:00');
+   await compare.locator('form button[type=submit]').click();
+   const decade=compare.locator('[data-personal-timing-horizon=daeun]');
+   assert.equal(await decade.getAttribute('data-change'),'same-signs');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),words[next]);assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await observe('forward');assert.equal(await note.getAttribute('data-daeun-mode'),'manual');assert.equal(await note.getAttribute('data-direction-may-differ'),'false');assert.doesNotMatch(await note.innerText(),words[next]);
+   await observe('skip');assert.equal(await note.getAttribute('data-daeun-mode'),'none');assert.equal(await observed.count(),0);
+   await enter('2024-02-04','17:27','male');await observe('');
+   assert.equal(await note.count(),0);
+   const changed={en:/Jeong Myo/u,ko:/정묘/u,ja:/丁卯/u};
+   assert.match(await observed.innerText(),changed[next]);
+   await enter('2024-03-05','11:22','female');await observe('');
+   assert.equal(await note.getAttribute('data-timing-natal-solar-minute'),'month');assert.equal(await note.getAttribute('data-direction-may-differ'),'false');
+   await assertLanguage(p,next,'timing.html');
+  }finally{await c.close();}
+ }
+ console.log('Timing distinguishes the birth-minute caveat for traditional, manual and omitted Daeun in all six contexts.');
+
 for(const width of [320,1280]){
  for(const [chosen,stored,newChoice] of [['ko',null,'ja'],['ja','ko','en']]){
   const c=await browser.newContext({viewport:{width,height:850}});

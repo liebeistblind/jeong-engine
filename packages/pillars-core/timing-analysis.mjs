@@ -12,7 +12,7 @@ import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-b
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
 import {compareContextualRolePairs,compareTimingNatalRoleContexts,timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
-import {chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt,utcOptions,wolunFor} from './index.mjs';
+import {birthSolarMinuteBoundary,chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt,utcOptions,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
@@ -606,6 +606,9 @@ function prepareTimingBirth(birth,requestedDirection,order){
  }
  const directionBasis=birthRule?daeunBirthRuleBasis(reading,daeunSex):null;
  const branchAnchors=timingBranchAnchors(reading);
+ const edge=birthSolarMinuteBoundary(reading.birthClock);
+ const natalSolarMinute=edge?{...edge,zone:reading.birthClock.zone,civilTime:reading.birthClock.civilTime,
+  daeunMode:birthRule?'birth-rule':manual?'manual':'none',directionMayDiffer:birthRule&&edge.before.year!==edge.after.year}:null;
  // Lazy and shared by the current-observation comparisons only. The untimed chart
  // does not apply longitude correction, so do not mix it with corrected candidates.
  let civilCoverage;
@@ -619,7 +622,7 @@ function prepareTimingBirth(birth,requestedDirection,order){
  // timing comparisons still use only the civil candidates matching their anchors.
  const getDailyClockCoverage=()=>birthTime?null:
   birthLongitude!=null&&birthLongitude!==''?natalClockCoverageFor(input):getCivilCoverage();
- return {input,reading,order,direction,directed,directionUnavailable,directionBasis,branchAnchors,getCandidates,getDailyClockCoverage};
+ return {input,reading,order,direction,directed,directionUnavailable,directionBasis,natalSolarMinute,branchAnchors,getCandidates,getDailyClockCoverage};
 }
 
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
@@ -630,7 +633,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
 
 function analyzePreparedTimingLayers(prepared,observation){
  if(!observation?.date)throw RangeError('Choose an observation date.');
- const {input,reading,order,direction,directed,directionUnavailable,directionBasis,branchAnchors,getCandidates}=prepared;
+ const {input,reading,order,direction,directed,directionUnavailable,directionBasis,natalSolarMinute,branchAnchors,getCandidates}=prepared;
  const observationZone=observation.zone||reading.zone;
  const timing=timingAt({date:observation.date,time:observation.time??'',zone:observationZone,dayRule:reading.dayRule,fold:observation.fold??'',allowPartialSolarRange:true});
  const solarAvailable=!!timing.seun;
@@ -698,7 +701,8 @@ function analyzePreparedTimingLayers(prepared,observation){
   id,integratedQuestionReading(reading,lifeQuestions.find(q=>q.id===id),activeDaeun,layers),
  ]));
  const careerReading=questionReadings['career-transition'];
- return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
+ return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,
+  ...(natalSolarMinute?{natalSolarMinute}:{}),observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
  },layers,byPosition,lifeQuestions,careerReading,questionReadings,
  natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),classicalOfficerCase:observedClassicalOfficerCase(reading,observationPeriod),classicalNatalPlacement:compareClassicalOfficerPlacement(reading),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:civilIlun,daeunTransitions,boundaryTimeline,

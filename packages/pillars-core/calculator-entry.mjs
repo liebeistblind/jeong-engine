@@ -7813,6 +7813,37 @@ function renderPersonalTimingComparison(birth,baseline,direction){
  return box;
 }
 
+function timingNatalSolarMinuteNote(edge){
+ if(!edge)return null;
+ const note=node('aside',null,'marker-lens');
+ note.dataset.timingNatalSolarMinute=edge.before.year!==edge.after.year?'year-month':'month';
+ note.dataset.daeunMode=edge.daeunMode;
+ note.dataset.directionMayDiffer=String(edge.directionMayDiffer);
+ const basis=edge.civilTime+':00',year=edge.before.year!==edge.after.year;
+ const line=node('p');
+ line.append(dateWindowText('span',l=>({
+  en:'The birth chart uses '+basis+'. Without recorded seconds, its '+(year?'year and month pillars':'month pillar')+' may differ. Calculated solar-term boundary: ',
+  ko:'출생 시각은 '+basis+'으로 계산했습니다. 출생 기록에 초가 없으면 '+(year?'연주와 월주':'월주')+'가 달라질 수 있습니다. 절입 시각: ',
+  ja:'出生時刻は'+basis+'で計算しています。記録に秒の記載がない場合、'+(year?'年柱と月柱':'月柱')+'が異なることがあります。節入り：',
+ })[l]),timingSolarBoundaryTime(edge.utc,edge.zone));
+ note.append(line);
+ if(edge.daeunMode!=='none')note.append(dateWindowText('p',l=>{
+  if(edge.directionMayDiffer)return {
+   en:'The selected traditional birth rule can also give the opposite Daeun direction. A decade that is stable across two observations may still depend on the birth minute.',
+   ko:'선택한 전통 규칙에 따라 대운의 순행·역행도 바뀔 수 있습니다. 두 조회 시점의 대운이 같더라도 실제 출생 초에 따라 달라질 수 있습니다.',
+   ja:'選択した伝統的な規則では大運の順行・逆行も変わる可能性があります。二つの照会時点で同じ大運でも、出生時刻の秒によって結果は異なり得ます。',
+  }[l];
+  if(edge.daeunMode==='manual')return {
+   en:'The manually selected direction stays fixed; the birth month and the modeled Daeun sequence may differ.',
+   ko:'직접 선택한 순행·역행은 유지되지만, 월주와 대운의 배열이 달라질 수 있습니다.',
+   ja:'手動で選んだ順行・逆行は変わりませんが、月柱や大運の並びが異なる可能性があります。',
+  }[l];
+  return {en:'The traditional direction stays the same, but the birth month and the modeled Daeun sequence may differ.',
+   ko:'전통 규칙에 따른 순행·역행은 같지만, 월주와 대운의 배열이 달라질 수 있습니다.',
+   ja:'伝統的な規則で求めた順行・逆行は同じですが、月柱や大運の並びが異なる可能性があります。'}[l];
+ }));
+ return note;
+}
 analysisForm.addEventListener('submit',event=>{
  event.preventDefault();
  if(timingBirthDraft){paintTimingBirthDraft();return;}
@@ -7895,6 +7926,8 @@ analysisForm.addEventListener('submit',event=>{
    const note=node('p','Daily timing is available. The year and solar month are outside the supported range, so comparisons that need them are withheld.','marker-lens');
    note.id='timing-solar-coverage';analysisResults.append(note);
   }
+  const natalMinute=timingNatalSolarMinuteNote(reading.natalSolarMinute);
+  if(natalMinute)analysisResults.append(natalMinute);
   analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderLongFlow(reading.longFlow));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
