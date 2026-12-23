@@ -14481,6 +14481,18 @@ function readDateReviewResult(){
  const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
  return reviewCandidateDates(a,{...candidateFields,endDayOffset:Number(endDayOffset),endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)});
 }
+function dateNatalSolarMinuteNote(edge){
+ if(!edge)return null;
+ const note=node('p',null,'marker-lens');
+ const basis=edge.civilTime+':00',year=edge.before.year!==edge.after.year;
+ note.dataset.dateNatalSolarMinute=year?'year-month':'month';
+ note.append(dateWindowText('span',lang=>({
+  en:'The attached birth chart uses '+basis+'. If the birth record has no seconds, the '+(year?'year and month pillars':'month pillar')+' and the chart comparison may differ. This does not change the scheduling checks. Calculated boundary: ',
+  ko:'출생 시각은 '+basis+'으로 계산했습니다. 출생 기록에 초가 없으면 '+(year?'연주와 월주':'월주')+'가 달라져 사주 비교 결과도 달라질 수 있습니다. 일정 조건에는 영향을 주지 않습니다. 절입 시각: ',
+  ja:'命式は出生時刻'+basis+'で計算しています。出生記録に秒の記載がない場合、'+(year?'年柱と月柱':'月柱')+'が変わり、照合結果が異なる可能性があります。日程条件の確認には影響しません。節入り：',
+ })[lang]),timingSolarBoundaryTime(edge.utc,edge.zone));
+ return note;
+}
 function paintDateReviewResult(r){
  if(!r)return;
  clearDateReview();
@@ -14517,6 +14529,10 @@ function paintDateReviewResult(r){
    dateReviewResults.append(dateWindowText('h3',l=>({en:'Candidate dates and your chart',ko:'후보일과 내 사주',ja:'候補日と自分の命式'})[l]),summary);
   }
   else dateReviewResults.append(datePlanSummary(r),prompt);
+  if(personal){
+   const boundary=dateNatalSolarMinuteNote(r.natalSolarMinute);
+   if(boundary)dateReviewResults.append(boundary);
+  }
   if(dedicated&&dateReviewSettings){
    const start=r.rows.some(row=>row.reason==='clock-ambiguous');
    const finish=r.rows.some(row=>row.window?.clockIssue==='end-clock-ambiguous');

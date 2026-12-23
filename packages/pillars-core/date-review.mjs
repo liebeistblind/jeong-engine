@@ -4,7 +4,7 @@ import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-dura
 import {exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
-import {chart,civilClockAt,natalClockCoverageFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
+import {birthSolarMinuteBoundary,chart,civilClockAt,natalClockCoverageFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
@@ -339,6 +339,7 @@ export function reviewCandidateDates(birth,options={}){
  const candidateStem=reading?.candidateAgreement?.signs?.day?.stem;
  const dayCoverage=windowEnd&&position==='day'&&!birthTime&&candidateStem?.status==='ambiguous'?natalClockCoverageFor(birthInput):null;
  const dayStemCases=dayCoverage?possibleDateStemCases(reading,dayCoverage):null;
+ const edge=birthSolarMinuteBoundary(reading?.birthClock);
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
  for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);
  return {profile:DATE_REVIEW_PROFILE,shortlist,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
@@ -346,6 +347,7 @@ export function reviewCandidateDates(birth,options={}){
   ...(reading&&position==='day'&&reading.candidateAgreement?.signs?.day?.branch?.status==='ambiguous'?
    {dayBranches:possibleBirthBranches(reading,birthInput,'day',dayCoverage)}:{}),
   ...(dayStemCases?{dayStemCases}:{}),
+  ...(edge?{natalSolarMinute:{...edge,zone:reading.birthClock.zone,civilTime:reading.birthClock.civilTime}}:{}),
   clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),...(visitorEnd?{viewerEndWindow:visitorEnd}:{}),timeMode:time?'entered':'local-noon'},rows};
 }
 

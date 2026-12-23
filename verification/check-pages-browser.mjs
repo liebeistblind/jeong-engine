@@ -9249,6 +9249,61 @@ console.log('Shared Timing example passed two locale paths and two widths withou
  }
  console.log('Date Selection distinguishes the same precise mixed contact supplied by different levels in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),r=p.locator('#date-review-results');
+   const open=async e=>{if(!await e.evaluate(x=>x.open))await e.locator(':scope > summary').click();};
+   await birth.locator('#birth-date').fill('2024-02-04');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const enter=async time=>{
+    await open(p.locator('#date-birth-options'));
+    if(await birth.locator('#birth-time-unknown').isChecked())await birth.locator('#birth-time-unknown').uncheck();
+    await birth.locator('#birth-time').fill(time);
+    await birth.locator('button[type=submit]').click();
+    assert.equal(await p.locator('#date-chart-mode').getAttribute('data-date-basis'),'ready');
+   };
+   await enter('17:26');
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=start]').fill('2027-02-10');await f.locator('[name=end]').fill('2027-02-10');
+   await f.locator('[name=time]').fill('10:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings');
+   await open(settings.locator('#date-time-options'));await open(settings.locator('#date-position-options'));
+   await settings.locator('[name=position]').selectOption('month');
+   await settings.locator('[name=windowEnd]').fill('11:00');await settings.locator('[name=endDayOffset]').selectOption('0');
+   await open(settings.locator('#date-planning-options'));
+   await settings.locator('[name=minimumMinutes]').fill('60');
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+   const submit=f.locator('button[type=submit]');await submit.click();
+   const caveat=r.locator('[data-date-natal-solar-minute]'),day=r.locator('#date-plan-2027-02-10');
+   const words={en:/year and month pillars.*does not change the scheduling checks/u,ko:/연주와 월주.*일정 조건에는 영향을 주지 않습니다/u,ja:/年柱と月柱.*日程条件の確認には影響しません/u};
+   assert.equal(await caveat.getAttribute('data-date-natal-solar-minute'),'year-month');
+   assert.equal(await caveat.locator('time').getAttribute('datetime'),'2024-02-04T08:26:49.630Z');
+   assert.match(await caveat.innerText(),words[lang]);
+   assert.equal(await caveat.evaluate(e=>Boolean(e.closest('[data-date-result-schedule]'))),false);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await caveat.innerText(),words[next]);assert.ok(await caveat.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const clash=async level=>{
+    await day.locator(':scope > details').evaluateAll(es=>es.forEach(e=>e.open=true));
+    return day.locator('[data-level="'+level+'"] .date-review-axis').nth(1).locator('a[href$="#six-clash"]').count();
+   };
+   const schedule=async()=>({summary:await day.locator(':scope > summary').innerText(),fit:await day.locator('.date-fit-trace').innerText()});
+   const practical=await schedule();
+   assert.equal(await clash('seun'),1);assert.equal(await clash('ilun'),0);
+   await enter('17:25');await submit.click();assert.equal(await caveat.count(),0);
+   assert.deepEqual(await schedule(),practical);assert.equal(await clash('seun'),1);
+   await enter('17:27');await submit.click();assert.equal(await caveat.count(),0);
+   assert.deepEqual(await schedule(),practical);assert.equal(await clash('seun'),0);assert.equal(await clash('ilun'),1);
+   await p.locator('#clear-date-birth').click();await f.locator('#date-schedule-only').click();
+   assert.equal(await caveat.count(),0);assert.deepEqual(await schedule(),practical);
+   await assertLanguage(p,next,'date-selection.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection keeps the natal minute caveat separate from unchanged scheduling eligibility in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
