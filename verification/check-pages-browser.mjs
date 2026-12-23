@@ -4346,6 +4346,50 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await c.close();}
  }
  console.log('Date Selection same total but different continuous runs: all six locale/width checks');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/date-selection.html?example=date-selection-rule-across-signs');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await p.locator('#chart-form button[type=submit]').click();
+   const f=p.locator('#date-review-form'),settings=f.locator('#date-review-settings');
+   await f.locator('[name=zone]').selectOption('America/St_Johns');
+   for(const [key,value] of [['start','2004-10-30'],['end','2004-10-30'],['time','23:59']])
+    await f.locator('[name='+key+']').fill(value);
+   const proof=p.locator('#date-review-results [data-date-occupied-day-spans]');
+   const summary=proof.locator('[data-date-day-visit-totals]');
+   const title={en:/longest uninterrupted span/u,ko:/가장 길게 이어진 시간/u,ja:/最長の連続時間/u};
+   for(const end of ['00:01','00:00']){
+    await f.locator('.date-review-settings-open').click();
+    const time=settings.locator('#date-time-options');
+    if(!await time.evaluate(e=>e.open))await time.locator(':scope > summary').click();
+    await settings.locator('[name=windowEnd]').fill(end);
+    await settings.locator('[name=endDayOffset]').selectOption('1');
+    await settings.locator('[name=fold]').selectOption('earlier');
+    await settings.locator('[name=endFold]').selectOption('later');
+    await settings.locator('.chart-settings-apply').click();
+    await f.locator('button[type=submit]').click();
+    await proof.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    assert.deepEqual(await summary.locator('[data-date-day-visit-pillar]').evaluateAll(rows=>rows.map(e=>
+     [e.dataset.dateDayVisitPillar,e.dataset.elapsedMs,e.dataset.visits,e.dataset.longestMs])),
+     [['Im O','3600000','2','3540000'],['Gye Mi',end==='00:01'?'120000':'60000',end==='00:01'?'2':'1','60000']]);
+    assert.equal(await proof.locator('[data-date-day-span]').count(),end==='00:01'?4:3);
+    assert.match(await summary.innerText(),title[lang]);
+   }
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await summary.innerText(),title[next]);
+   assert.ok(await summary.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Date Selection shows total and longest occupied visits with an excluded finish in all six contexts.');
  // At the edge of the supported solar table, each booking has one
  // checked run. Only the earlier booking may continue beyond that run.
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

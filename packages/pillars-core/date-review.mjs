@@ -322,7 +322,7 @@ export function reviewCandidateDates(birth,options={}){
   const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc,contextualWindow?.changed,contextualWindow?.dayBoundaries);
   const daySpans=checkedOccupiedPillarSpans(occupiedContext);
   const reviewedWindow=occupiedContext?{...contextualWindow,occupiedContext,
-   ...(daySpans?.spans.length>1?{occupiedDaySpans:daySpans}:{})}:contextualWindow;
+   ...(daySpans?.spans.length>1?{occupiedDaySpans:{...daySpans,visitTotals:occupiedPillarVisits(daySpans.spans)}}:{})}:contextualWindow;
   if(!timing.seun){
    const {layer,outlook}=readLevel('ilun',timing.ilun.pillar);
    return {...dated,status:'partial-timing',reason:'solar-cycle-range',
@@ -410,12 +410,21 @@ function checkedOccupiedPillarSpans(snapshot,level='ilun'){
  add(end);
  return {elapsedMs:end-first,spans};
 }
+function occupiedPillarVisits(spans){
+ const ledger=new Map();
+ for(const {pillar,elapsedMs} of spans){
+  const item=ledger.get(pillar)??{pillar,elapsedMs:0,visits:0,longestMs:0};
+  item.elapsedMs+=elapsedMs;
+  item.visits++;
+  item.longestMs=Math.max(item.longestMs,elapsedMs);
+  ledger.set(pillar,item);
+ }
+ return [...ledger.values()];
+}
 function occupiedElapsedByPillar(snapshot,level='ilun'){
  const checked=checkedOccupiedPillarSpans(snapshot,level);
  if(!checked)return null;
- const elapsed=new Map();
- for(const {pillar,elapsedMs} of checked.spans)elapsed.set(pillar,(elapsed.get(pillar)??0)+elapsedMs);
- return {elapsedMs:checked.elapsedMs,byPillar:[...elapsed].map(([pillar,elapsedMs])=>({pillar,elapsedMs}))};
+ return {elapsedMs:checked.elapsedMs,byPillar:occupiedPillarVisits(checked.spans).map(({pillar,elapsedMs})=>({pillar,elapsedMs}))};
 }
 
 /** Compare witnessed time inside two scheduled windows, not their excluded finishes. */

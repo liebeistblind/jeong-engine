@@ -12272,17 +12272,33 @@ function renderDateWindowLocalCutovers(section,zone){
 
 const occupiedDateDayCopy={
  en:{title:'Time spent under each day pillar',intro:'Separate visits to a day pillar are shown as separate intervals. The exact finish is not counted.',
-  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+' to before '+b,lesson:'See a day pillar that returns within a window'},
+  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+' to before '+b,lesson:'See a day pillar that returns within a window',
+  totalTitle:'Total time and longest uninterrupted span',
+  total:(pillar,elapsed,visits,longest)=>pillar+' · '+elapsed+' total in '+visits+(visits===1?' span':' separate spans')+' · longest uninterrupted span '+longest},
  ko:{title:'이 구간에서 일진이 이어진 시간',intro:'같은 일진이 다시 나타나도 앞뒤 구간을 나누어 표시합니다. 종료 시각 자체는 포함하지 않습니다.',
-  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+'부터 '+b+' 직전까지',lesson:'구간 중간에 일진이 바뀌었다 돌아오는 예시'},
+  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+'부터 '+b+' 직전까지',lesson:'구간 중간에 일진이 바뀌었다 돌아오는 예시',
+  totalTitle:'일진별 합계와 가장 길게 이어진 시간',
+  total:(pillar,elapsed,visits,longest)=>pillar+' · '+visits+'개 구간 합계 '+elapsed+' · 가장 길게 이어진 시간 '+longest},
  ja:{title:'日柱ごとの経過時間',intro:'同じ日柱に戻った場合も、別々の区間として示します。終了時刻そのものは含めません。',
-  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+'から'+b+'の直前まで',lesson:'区間内で元の日柱に戻る例'},
+  row:(pillar,elapsed)=>pillar+' · '+elapsed,span:(a,b)=>a+'から'+b+'の直前まで',lesson:'区間内で元の日柱に戻る例',
+  totalTitle:'日柱ごとの合計時間と最長の連続時間',
+  total:(pillar,elapsed,visits,longest)=>pillar+'・'+visits+'区間で合計'+elapsed+'・最長の連続時間'+longest},
 };
 function showOccupiedDateDaySpans(checked,zone){
  if(!checked?.spans?.length)return null;
  const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(occupiedDateDayCopy[l],l),klass);
  const box=node('details',null,'tg-trace');box.dataset.dateOccupiedDaySpans='';
  box.append(word('summary',t=>t.title),word('p',t=>t.intro,'marker-lens'));
+ if(checked.visitTotals?.some(r=>r.visits>1)){
+  const totals=node('ul');totals.dataset.dateDayVisitTotals='';
+  box.append(word('p',t=>t.totalTitle));
+  for(const {pillar,elapsedMs,visits,longestMs} of checked.visitTotals){
+   const line=word('li',(t,l)=>t.total(untimedPillarText(pillar,l),dateElapsedDuration(elapsedMs,l),visits,dateElapsedDuration(longestMs,l)));
+   line.dataset.dateDayVisitPillar=pillar;line.dataset.elapsedMs=elapsedMs;line.dataset.visits=visits;line.dataset.longestMs=longestMs;
+   totals.append(line);
+  }
+  box.append(totals);
+ }
  const list=node('ol');
  for(const span of checked.spans){
   const row=node('li');row.dataset.dateDaySpan=span.pillar;row.dataset.elapsedMs=span.elapsedMs;

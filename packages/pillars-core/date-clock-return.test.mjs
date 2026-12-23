@@ -34,6 +34,25 @@ test('Equal endpoint day pillars can conceal two checked Ilun changes inside the
  assert.deepEqual(midnight.fit,reviewCandidateDates(null,base).rows[0].fit);
 });
 
+test('A single overnight window distinguishes separated visits from uninterrupted time and excludes the finish',()=>{
+ const settings={...base,start:'2004-10-30',end:'2004-10-30',time:'23:59',windowEnd:'00:01',dayRule:'midnight',endDayOffset:1};
+ const long=compare(settings).window;
+ const exact=compare({...settings,windowEnd:'00:00'}).window;
+ const minutes=view=>view.occupiedDaySpans.spans.map(row=>[row.pillar,row.elapsedMs/60000]);
+ assert.deepEqual(minutes(long),[['Im O',1],['Gye Mi',1],['Im O',59],['Gye Mi',1]]);
+ assert.deepEqual(minutes(exact),minutes(long).slice(0,3));
+ const totals=view=>view.occupiedDaySpans.visitTotals.map(({pillar,elapsedMs,visits,longestMs})=>
+  [pillar,elapsedMs/60000,visits,longestMs/60000]);
+ assert.deepEqual(totals(long),[['Im O',60,2,59],['Gye Mi',2,2,1]]);
+ assert.deepEqual(totals(exact),[['Im O',60,2,59],['Gye Mi',1,1,1]]);
+ assert.equal(exact.occupiedContext.lastOccupied.pillars.ilun,'Im O');
+ assert.equal(exact.occupiedContext.finish.pillars.ilun,'Gye Mi');
+ assert.deepEqual(long.occupiedContext.cutovers.map(x=>x.utc),[
+  '2004-10-31T02:30:00.000Z','2004-10-31T02:31:00.000Z','2004-10-31T03:30:00.000Z',
+ ]);
+ assert.deepEqual(exact.occupiedContext.cutovers.map(x=>x.utc),long.occupiedContext.cutovers.slice(0,2).map(x=>x.utc));
+});
+
 test('Exact finish excludes a re-entry while a skipped midnight can still change the day',()=>{
  const exact=compare({...base,windowEnd:'00:00'});
  assert.equal(exact.window.occupiedContext.cutovers.length,1);
