@@ -12,7 +12,7 @@ import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-b
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
 import {compareContextualRolePairs,compareTimingNatalRoleContexts,timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
-import {chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt,wolunFor} from './index.mjs';
+import {chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt,utcOptions,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
@@ -539,7 +539,7 @@ function ilunOutlookTransitions(reading,observation,zone,dayRule){
 
 /** Keep the nominal convention separate from witnessed clock changes near
  * an actual observation. No wall-clock occurrence is selected here. */
-function ilunCivilObservation(reading,timing,zone,dayRule){
+function ilunCivilObservation(reading,timing,zone,dayRule,nominal){
  const at=Date.parse(timing.observationUtc),radius=36*60*60*1000;
  const clock={zone,dayRule};
  const first=at-radius,last=at+radius;
@@ -552,15 +552,29 @@ function ilunCivilObservation(reading,timing,zone,dayRule){
   const before=ilunPillarAtInstant(ms-1,clock),after=ilunPillarAtInstant(ms,clock);
   return {...mark,before,after,roleTransition:periodRoleTransition(reading,before,after)};
  };
- const changedOffset=marks.filter(mark=>mark.kind==='clock-change');
- if(!changedOffset.length)return null;
+ // A local cutoff can appear twice without a daily change at both
+ // occurrences. Check each exact instant independently of its label.
+ const repeatedCutoffs=timing.timeMode==='entered'?Object.values(nominal).flatMap(row=>{
+  if(row.status!=='clock-repeated')return [];
+  const choices=utcOptions(row.date,row.time,zone);
+  if(choices.length!==2||choices.some(ms=>!(ms>first&&ms<=last)))return [];
+  const occurrences=choices.map(ms=>{
+   const before=ilunPillarAtInstant(ms-1,clock).pillar,after=ilunPillarAtInstant(ms,clock).pillar;
+   return {utc:new Date(ms).toISOString(),changed:before!==after};
+  });
+  if(occurrences.filter(x=>x.changed).length!==1||
+   !occurrences.every(x=>marks.some(mark=>mark.utc===x.utc)===x.changed))return [];
+  return [{date:row.date,time:row.time,occurrences}];
+ }):[];
+ if(!repeatedCutoffs.length&&!marks.some(mark=>mark.kind==='clock-change'))return null;
  const prior=checkpoint(marks.findLast(mark=>Date.parse(mark.utc)<=at));
  const next=checkpoint(marks.find(mark=>Date.parse(mark.utc)>at));
  const current=timing.ilun.pillar.pillar;
  const entered=prior?.after.pillar===current?prior:null;
  const departure=next?.before.pillar===current?next:null;
  return {current,entered,next:departure,status:entered&&departure?'bracketed':'partially-witnessed',
-  elapsedMs:entered&&departure?Date.parse(departure.utc)-Date.parse(entered.utc):null};
+  elapsedMs:entered&&departure?Date.parse(departure.utc)-Date.parse(entered.utc):null,
+  ...(repeatedCutoffs.length?{repeatedCutoffs}:{})};
 }
 
 function resolvedIlunWindow(transitions){
@@ -670,7 +684,7 @@ function analyzePreparedTimingLayers(prepared,observation){
  const solar=solarAvailable?
   {next:nextSolarTransitions(input,reading,timing,branchAnchors),entered:enteredSolarTransitions(input,reading,timing,branchAnchors)}:
   {next:unavailable,entered:unavailable};
- const civilIlun=ilunCivilObservation(reading,timing,observationZone,reading.dayRule);
+ const civilIlun=ilunCivilObservation(reading,timing,observationZone,reading.dayRule,ilunTransitions);
  const witnessedIlun=timing.timeMode==='entered'&&civilIlun?Object.fromEntries(['entered','next'].flatMap(side=>{
   const row=civilIlun[side];
   if(!row)return [];

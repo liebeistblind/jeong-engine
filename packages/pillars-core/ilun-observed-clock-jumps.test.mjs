@@ -28,6 +28,28 @@ test('An actual rollback ends an earlier Ilun occurrence before the next nominal
  assert.equal(b.ilunCivilObservation.elapsedMs,86400000);
 });
 
+test('A repeated late-Rat label can change the day only at its first occurrence',()=>{
+ const zone='America/Sao_Paulo',date='2018-02-17',record={...birth,dayRule:'late-rat'};
+ const inspect=(time,fold)=>analyzeTimingLayers(record,{zone,date,time,fold});
+ const first='2018-02-18T01:00:00.000Z',second='2018-02-18T02:00:00.000Z',finish='2018-02-19T02:00:00.000Z';
+ const before=inspect('12:00'),earlier=inspect('23:30','earlier'),later=inspect('23:30','later');
+ const expected=[{date,time:'23:00',occurrences:[{utc:first,changed:true},{utc:second,changed:false}]}];
+ assert.equal(before.ilunTransitions.next.status,'clock-repeated');
+ assert.equal(before.ilunCivilObservation.next.utc,first);
+ assert.deepEqual(before.ilunCivilObservation.repeatedCutoffs,expected);
+ for(const result of [earlier,later]){
+  assert.deepEqual(result.ilunCivilObservation.repeatedCutoffs,expected);
+  assert.equal(result.ilunTransitions.entered.status,'clock-repeated');
+  assert.equal(result.ilunCivilObservation.entered.utc,first);
+  assert.equal(result.ilunCivilObservation.next.utc,finish);
+  assert.equal(result.ilunCivilObservation.elapsedMs,25*3600000);
+  const daily=result.boundaryTimeline.groups.filter(x=>x.events.some(e=>e.level==='ilun'));
+  assert.deepEqual(daily.map(e=>e.utc),[first,finish]);
+ }
+ assert.equal(inspect(undefined).ilunCivilObservation,null);
+ assert.throws(()=>inspect('23:30'),/occurred twice/u);
+});
+
 test('A skipped midnight can have an actual day transition but not a nominal 00:00 interpretation',()=>{
  const obs={date:'2018-11-04',time:'01:30',zone:'America/Sao_Paulo'};
  const r=analyzeTimingLayers(birth,obs);

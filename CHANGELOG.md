@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.542.0
+
+- When a local daily cutoff is repeated, distinguish the first occurrence that actually changes the day pillar from a second occurrence that leaves it unchanged. Keep ambiguous entered clock times separate.
+
 ## 0.541.0
 
 - When both saved pronunciations lack a phase on the same feasible chart, show whether the missing phases are different. Do not treat a matching summary as identical evidence.

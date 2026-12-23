@@ -2230,6 +2230,39 @@ try{
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-date').fill('1994-03-18');await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   const settings=birth.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('late-rat');
+   await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   const form=p.locator('#layered-timing-form');
+   await form.locator('[name=date]').fill('2018-02-17');await form.locator('[name=time]').fill('12:00');
+   await form.locator('[name=observationZone]').selectOption('America/Sao_Paulo');
+   await form.locator('button[type=submit]').click();
+   const receipt=p.locator('[data-ilun-repeated-cutoff]');
+   await receipt.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   assert.deepEqual(await receipt.locator('[data-ilun-repeated-cutoff-changed]').evaluateAll(rows=>rows.map(e=>[
+    e.querySelector('time').dateTime,e.dataset.ilunRepeatedCutoffChanged,
+   ])),[['2018-02-18T01:00:00.000Z','true'],['2018-02-18T02:00:00.000Z','false']]);
+   const note={en:/appeared twice.*changed only once/u,ko:/두 번 나타났지만.*한 번만 바뀌었습니다/u,ja:/二度ありましたが.*一度だけ/u};
+   assert.match(await receipt.innerText(),note[lang]);
+   const timeline=p.locator('#timing-boundary-timeline [data-timing-boundary-side=next] [data-timeline-levels~=ilun]');
+   assert.equal(await timeline.locator('time').getAttribute('datetime'),'2018-02-18T01:00:00.000Z');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await receipt.innerText(),note[next]);
+   assert.ok(await receipt.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Timing distinguishes a repeated cutoff whose day pillar changes only once in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
    await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
    const p=await ctx.newPage();await p.goto(base+'/date-selection.html?example=date-selection-day-window-shares');await settled(p,lang);
    await p.locator('#chart-form button[type=submit]').click();

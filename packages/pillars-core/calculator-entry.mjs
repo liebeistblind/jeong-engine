@@ -6035,6 +6035,25 @@ function renderObservedIlunClockChange(view,zone){
  const section=node('section',null,'hidden-card');section.dataset.ilunCivilObservation=view.status;
  const word=(tag,fn,klass)=>dateWindowText(tag,l=>fn(observedIlunCopy[l],l),klass);
  section.append(word('h4',t=>t.title),word('p',(t,l)=>t.basis(untimedPillarText(view.current,l)),'marker-lens'));
+ for(const {occurrences} of view.repeatedCutoffs??[]){
+  const block=node('div',null,'marker-lens');block.dataset.ilunRepeatedCutoff='';
+  block.append(word('p',(_,l)=>({
+   en:'This local cutoff appeared twice, but the day pillar changed only once.',
+   ko:'현지 교체 시각은 두 번 나타났지만, 일진은 한 번만 바뀌었습니다.',
+   ja:'現地の切り替え時刻は二度ありましたが、日柱が変わったのは一度だけです。',
+  })[l]));
+  const list=node('ul');
+  for(const {utc,changed} of occurrences){
+   const item=node('li');item.dataset.ilunRepeatedCutoffChanged=String(changed);
+   item.append(timingSolarBoundaryTime(utc,zone),word('span',(_,l)=>({
+    en:changed?' · Day pillar changed':' · Day pillar stayed the same',
+    ko:changed?' · 일진이 바뀜':' · 일진이 그대로임',
+    ja:changed?'・日柱が変わった':'・日柱は変わらなかった',
+   })[l]));
+   list.append(item);
+  }
+  block.append(list);section.append(block);
+ }
  const list=node('ul');
  for(const key of ['entered','next']){
   const actual=view[key],item=node('li');item.dataset.actualIlunEndpoint=key;

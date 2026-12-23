@@ -42,8 +42,8 @@ test('Only exact simultaneity combines Ipchun year and month; nearby same-date I
  assert.deepEqual(before.withheld,[]);
 });
 
-test('Missing direction and a repeated cutoff without verified civil changes stay withheld',()=>{
- const cover=timing({...birth,zone:'America/Sao_Paulo',dayRule:'late-rat'},{date:'2018-02-17',time:'12:00'});
+test('A date-only observation keeps nominal repeated cutoffs and missing direction withheld',()=>{
+ const cover=timing({...birth,zone:'America/Sao_Paulo',dayRule:'late-rat'},{date:'2018-02-17'});
  assert.ok(!cover.groups.some(group=>group.events.some(r=>r.level==='daeun')));
  assert.ok(!cover.groups.some(group=>group.side==='next'&&group.events.some(r=>r.level==='ilun')));
  assert.deepEqual(cover.withheld.find(row=>row.level==='ilun'&&row.side==='next'),{
