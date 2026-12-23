@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {namingNatalContext,namingComparisonToNatal,keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison} from './naming-natal-context.mjs';
+import {namingNatalContext,namingComparisonToNatal,keptNamePhaseContrast,keptSoundPhasePlacements,keptResolvedNamingSoundComparison,keptNamingClockComparison} from './naming-natal-context.mjs';
 import {reviewNamingParts} from './naming-review.mjs';
 const option=(sounds,meanings=[],otherRows=[])=>({view:{sounds:sounds.map(phase=>({phase})),meanings:meanings.map(phase=>({phase}))},otherRows});
 test('kept names distinguish subset overlap from universal and unique phases',()=>{
@@ -147,4 +147,24 @@ test('saved names with equal summaries can rely on different hidden-only phases 
  assert.deepEqual(keptNamingClockComparison([a,make(['s','h'])]),[]);
  assert.deepEqual(keptNamingClockComparison([a,make(['m','s',null])]),[]);
  assert.deepEqual(keptNamingClockComparison([a,make(['m','s','h'],namingNatalContext({...birth,birthDate:'1986-07-02'}))]),[]);
+});
+
+test('Resolved saved names distinguish differing hidden and missing phases without candidate counts',()=>{
+ const birth={birthDate:'1986-07-01',zone:'Asia/Seoul',dayRule:'late-rat'};
+ const make=(onsets,time='10:10')=>({view:namingComparisonToNatal(namingNatalContext({...birth,birthTime:time}),reviewNamingParts([{kind:'given',onsets}]))});
+ const a=make(['s','h']),b=make(['m','s','h']);
+ const [out]=keptResolvedNamingSoundComparison([a,b]);
+ assert.equal(out.reason,'different-hidden');
+ assert.deepEqual(out.summaries,['hidden-included','hidden-included']);
+ assert.deepEqual(out.sides.map(s=>s.hidden),[['Metal'],['Earth','Metal']]);
+ assert.equal(Object.hasOwn(out,'totalCases'),false);
+ assert.deepEqual(keptResolvedNamingSoundComparison([b,a])[0].sides,[...out.sides].reverse());
+ const [absent]=keptResolvedNamingSoundComparison([make(['s'],'12:10'),make(['h'],'12:10')]);
+ assert.equal(absent.reason,'different-missing');assert.deepEqual(absent.sides.map(x=>x.missing),[['Metal'],['Water']]);
+ assert.equal(keptResolvedNamingSoundComparison([a,make(['k'])])[0].reason,'different-summary');
+ assert.deepEqual(keptResolvedNamingSoundComparison([a,make(['m','s',null])]),[]);
+ assert.deepEqual(keptResolvedNamingSoundComparison([a,make(['m','s','h'],'09:10')]),[]);
+ assert.deepEqual(keptResolvedNamingSoundComparison([a,make(['s','h'])]),[]);
+ const bad=structuredClone(b);bad.view.resolvedMeaningChart.hidden.Earth=[];
+ assert.deepEqual(keptResolvedNamingSoundComparison([a,bad]),[]);
 });

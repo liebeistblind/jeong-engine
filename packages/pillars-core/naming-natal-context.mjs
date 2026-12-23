@@ -740,6 +740,38 @@ export function keptNamingMeaningClockComparison(entries){
  return out;
 }
 
+/** Compare saved first pronunciations on one independently validated
+ * applied chart. Do not present the recorded clock as a candidate count. */
+export function keptResolvedNamingSoundComparison(entries){
+ const prepare=entry=>{
+  const view=entry.view,rows=view?.sounds??[];
+  if(!rows.length||rows.some(row=>!phases.includes(row.phase)&&row.sourceStatus!=='no-consonant-onset'))return null;
+  const roster=phases.filter(phase=>rows.some(row=>row.phase===phase));
+  if(!roster.length)return null;
+  const resolved=checkedResolvedMeaningChart(view);
+  if(!resolved)return null;
+  const [[key,chart]]=resolved.charts;
+  return {basis:resolved.basis,key,signature:chart.signature,roster,states:chart.states};
+ };
+ const profiles=entries.map(prepare),out=[];
+ for(const [i,a] of profiles.entries()){
+  if(!a)continue;
+  for(let j=i+1;j<profiles.length;j++){
+   const b=profiles[j];
+   if(!b||a.basis!==b.basis||a.key!==b.key||a.signature!==b.signature||a.roster.join()===b.roster.join())continue;
+   const read=p=>({phases:p.roster.map(phase=>({phase,state:p.states[phase]})),hidden:p.roster.filter(x=>p.states[x]==='hidden-only'),
+    missing:p.roster.filter(x=>p.states[x]==='not-found')});
+   const sides=[read(a),read(b)];
+   const summaries=sides.map(x=>x.missing.length?'missing':x.hidden.length?'hidden-included':'visible');
+   const reason=summaries[0]!==summaries[1]?'different-summary':
+    summaries[0]==='missing'&&sides[0].missing.join()!==sides[1].missing.join()?'different-missing':
+    summaries[0]==='hidden-included'&&sides[0].hidden.join()!==sides[1].hidden.join()?'different-hidden':null;
+   if(reason)out.push({options:[i,j],reason,summaries,sides});
+  }
+ }
+ return out;
+}
+
 /** Compare saved first pronunciations on the same whole-chart candidates.
  * No alternate pronunciation, spelling, meaning or unknown sound may complete
  * a phonetic roster. The two names do not have to be the same length. */

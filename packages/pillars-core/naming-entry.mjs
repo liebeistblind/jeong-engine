@@ -8,7 +8,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptSoundPhasePlacements,keptNamingClockComparison,keptNamingMeaningClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingWholeNamePronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptSoundPhasePlacements,keptResolvedNamingSoundComparison,keptNamingClockComparison,keptNamingMeaningClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingWholeNamePronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -1951,6 +1951,36 @@ function showHeldPhaseContrast(){
    section.append(group);
   }
   detail.append(section);
+ }
+ const resolvedSounds=keptResolvedNamingSoundComparison(heldNames);
+ if(resolvedSounds.length){
+  const resolved=el('details');resolved.dataset.namingResolvedKeptSounds='';resolved.className='tg-trace';
+  resolved.append(localizedNamingNote('summary',l=>nameWords(l,'Compare the names on the applied chart','입력한 명식에서 두 이름 비교','入力した命式で名前を比較')));
+  const captions={en:{visible:'visible', 'hidden-only':'hidden stems only','not-found':'not found'},
+   ko:{visible:'천간·지지에서 확인','hidden-only':'지장간에서만 확인','not-found':'확인되지 않음'},
+   ja:{visible:'天干・地支に現れる','hidden-only':'蔵干のみ','not-found':'見つからない'}};
+  const words={
+   en:{'different-summary':'The two first pronunciations have different chart coverage.','different-missing':'Both have a missing phase, but the missing phases differ.','different-hidden':'Both include hidden-only phases, but rely on different hidden phases.'},
+   ko:{'different-summary':'두 이름의 첫 번째 발음에서 확인되는 오행이 다릅니다.','different-missing':'두 이름 모두 원국에 확인되지 않는 오행이 있지만, 그 오행은 서로 다릅니다.','different-hidden':'두 이름 모두 지장간에서만 확인되는 오행이 있지만, 해당 오행은 서로 다릅니다.'},
+   ja:{'different-summary':'二つの名前の最初の発音では、命式で確認できる五行が異なります。','different-missing':'どちらも命式にない五行がありますが、その五行は異なります。','different-hidden':'どちらも蔵干にしか現れない五行がありますが、その五行は異なります。'},
+  };
+  for(const {options,sides,reason} of resolvedSounds){
+   const group=el('section');group.dataset.namingResolvedSoundOptions=options.map(i=>i+1).join(',');group.dataset.reason=reason;
+   group.append(localizedNamingNote('h5',l=>optionList(options,l)),localizedNamingNote('p',l=>words[l][reason],'marker-lens'));
+   const rows=el('ul');
+   for(const [i,side] of sides.entries()){
+    const line=el('li');line.dataset.namingResolvedSoundSide=String(i);
+    line.append(localizedNamingNote('strong',l=>option(options[i],l)));
+    const list=el('ul');
+    for(const {phase,state} of side.phases){
+     const item=localizedNamingNote('li',l=>namingPhaseLabel(phase,l)+' · '+captions[l][state]);
+     item.dataset.phase=phase;item.dataset.state=state;list.append(item);
+    }
+    line.append(list);rows.append(line);
+   }
+   group.append(rows);resolved.append(group);
+  }
+  detail.append(resolved);
  }
  const chartComparisons=keptNamingClockComparison(heldNames);
  if(chartComparisons.length){
