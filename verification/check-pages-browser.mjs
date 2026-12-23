@@ -8334,6 +8334,23 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.match(await outgoing.innerText(),outgoingProse[next]);
    assert.equal(await both.locator('[data-question-role-retained-at="seun:visible"]').count(),1);
    assert.ok(await outgoing.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const occupied=progress.locator('[data-occupied-question-evidence="shared-commitments"]');
+   const branch=occupied.locator('details[data-question-branch-overlap]').first();await open(branch);
+   const inputs=branch.locator('.analysis-controls select');
+   await inputs.nth(0).selectOption('shared-pace');await inputs.nth(1).selectOption('daeun:Ja:six-clash');
+   const edge=branch.locator('[data-question-branch-role-edge="2025-03-05T08:07:17.119Z"]');
+   assert.equal(await edge.getAttribute('data-changed-slot'),'wolun:principal');
+   assert.equal(await edge.getAttribute('data-outgoing'),'daeun:visible');
+   assert.equal(await edge.getAttribute('data-incoming'),'seun:visible');
+   const words={en:/Daeun.*clash.*remains.*Wolun.*Peer.*Rival/u,ko:/대운.*충.*계속 성립.*월운.*비견.*겁재/u,ja:/大運.*冲.*引き続き.*月運.*比肩.*劫財/u};
+   assert.match(await edge.innerText(),words[next]);
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   assert.match(await edge.innerText(),words[lang]);
+   await inputs.nth(2).selectOption('year-month-day');
+   assert.equal(await edge.count(),0);
+   await inputs.nth(2).selectOption('all-periods');
+   assert.equal(await edge.count(),1);
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
    await compare('skip');
    assert.equal(await (await row('career-transition','preparation','ilun:visible','direct-resource')).locator('[data-question-role-retained-at]').count(),0);
    const monthly=await row('shared-commitments','shared-pace','wolun:principal','rival');
@@ -8346,6 +8363,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Timing distinguishes a new slot from the same incoming role still carried by another level in all six contexts.');
  console.log('Timing distinguishes both same-boundary retained roles at separate longer levels in all six contexts.');
+ console.log('Timing links a retained branch clash to the exact continuing roles around a monthly handoff in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

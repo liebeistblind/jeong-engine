@@ -151,6 +151,32 @@ test('a checked absent role rules out overlap even if the branch is unavailable'
  assert.equal(Object.values(result.overlapCoverage).reduce((a,b)=>a+b,0),result.elapsedMs);
 });
 
+test('the retained Daeun clash can coexist with a monthly role handoff without erasing either retained role',()=>{
+ const b={birthDate:'1994-03-09',birthTime:'10:10',zone,dayRule:'midnight'};
+ const review=options=>compare(b,at('2025-03-03','21:00'),at('2025-03-06','02:00'),options).occupiedLifeQuestions.find(x=>x.id==='shared-commitments');
+ const q=review({direction:'reverse'}),key='daeun:Ja:six-clash';
+ const get=(report=q,scope='all-periods')=>overlap(report,'shared-pace',key,scope);
+ const utc='2025-03-05T08:07:17.119Z',actual=get();
+ assert.deepEqual([actual.position,actual.natal,actual.relation.observed],['day','O','Ja']);
+ const [row]=actual.retainedRoleHandoffs;
+ assert.equal(actual.retainedRoleHandoffs.length,1);
+ assert.deepEqual([row.utc,row.level,row.slot,row.before.id,row.after.id,row.outgoing,row.incoming],
+  [utc,'wolun','principal','peer','rival',[{level:'daeun',slot:'visible'}],[{level:'seun',slot:'visible'}]]);
+ assert.equal(get(q,'year-month-day'),null);
+ assert.equal(get(review({})),null);
+ assert.equal(overlap(q,'support-available',key).retainedRoleHandoffs,undefined);
+ for(const edge of ['startUtc','endExclusiveUtc']){
+  const damaged=structuredClone(q);
+  const span=damaged.spans.find(x=>x[edge]===utc);
+  span.evidence.find(x=>x.id==='shared-pace'&&x.role.id==='peer').origins=
+   span.evidence.find(x=>x.id==='shared-pace'&&x.role.id==='peer').origins.filter(o=>o.level!=='daeun');
+  assert.equal(get(damaged).retainedRoleHandoffs,undefined);
+ }
+ const noRule=structuredClone(q);
+ noRule.branchEvidence.spans.find(x=>x.startUtc===utc).levels.daeun.rules=[];
+ assert.equal(get(noRule).retainedRoleHandoffs,undefined);
+});
+
 test('all nine independent evidence states agree with the overlap truth table',()=>{
  const start=at('2027-02-01','21:00'),end=at('2027-02-02','02:00');
  const q=compare(birth,start,end,{}).occupiedLifeQuestions.find(q=>q.id==='shared-commitments');

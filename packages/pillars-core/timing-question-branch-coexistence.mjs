@@ -36,6 +36,33 @@ export function questionBranchFactorChoices(questionId){
  return [...new Set([...Object.values(leads),...Object.values(checks)])];
 }
 
+// A branch relation can remain exactly the same while the role in one
+// slot changes. Identify the two retained roles using the scoped evidence,
+// not only the precomputed unscoped handoff or the broad factor name.
+function branchRoleHandoffs(spans,handoffs,relation,included,factorId){
+ const identity=(item,role)=>item.role?.id===role.id&&item.role.stem===role.stem&&item.role.dayStem===role.dayStem;
+ const has=(item,origin)=>item?.origins.some(o=>o.level===origin.level&&o.slot===origin.slot);
+ const results=[];
+ for(let i=1;i<spans.length;i++){
+  const a=spans[i-1],b=spans[i];
+  if(a.endExclusiveUtc!==b.startUtc||a.overlapState!=='observed'||b.overlapState!=='observed'||
+     a.observed!==relation.observed||b.observed!==relation.observed)continue;
+  for(const change of handoffs??[]){
+   const {utc,level,slot,before,after,lane}=change;
+   if(utc!==b.startUtc||change.factorId!==factorId||!included.includes(level)||
+     level===relation.level||before.dayStem!==after.dayStem||before.id===after.id)continue;
+   const locate=(span,role)=>span.evidence.find(x=>x.lane===lane&&identity(x,role));
+   const first=locate(a,before),second=locate(b,after);
+   if(!has(first,{level,slot})||!has(second,{level,slot}))continue;
+   const retained=(start,end)=>start.origins.filter(o=>o.level!==level&&has(end,o));
+   const outgoing=retained(first,locate(b,before)),incoming=retained(second,locate(a,after));
+   if(!outgoing.length||!incoming.length||![...outgoing,...incoming].some(o=>o.level===relation.level))continue;
+   results.push({utc,level,slot,before,after,outgoing,incoming});
+  }
+ }
+ return results;
+}
+
 /** Overlap is elapsed time on one verified chart, not evidence that one rule causes the other. */
 export function coexistingQuestionBranchRule(report,factorId,branchKey,scope='all-periods'){
  const included=scopes.get(scope);
@@ -79,6 +106,7 @@ export function coexistingQuestionBranchRule(report,factorId,branchKey,scope='al
    status,relationState,factorState,overlapState,evidence,observed:observed.branch,otherRules:observed.rules.filter(x=>x.key!==branchKey),
    ...(unresolvedOrigins?{unresolvedOrigins}:{})});
  }
+ const retainedRoleHandoffs=branchRoleHandoffs(spans,report.roleHandoffs,relation,included,factorId);
  return {position:b.position,natal:b.natal,factorId,relation,scope,levels:[...included],totals,overlapCoverage,elapsedMs,spans,
-  ...(originUnresolvedMs?{originUnresolvedMs}:{})};
+  ...(originUnresolvedMs?{originUnresolvedMs}:{}),...(retainedRoleHandoffs.length?{retainedRoleHandoffs}:{})};
 }

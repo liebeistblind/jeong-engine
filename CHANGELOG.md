@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.559.0
+
+- Link a retained branch relation to a verified role change in another timing period when the exact outgoing and incoming Ten Gods both remain in the selected evidence scope.
+
 ## 0.558.0
 
 - Distinguish two absent chosen meaning phases when the unchanged sound phases are all found on the same verified chart. Preserve the count of matching possible charts when birth time is missing; do not treat them as probabilities.

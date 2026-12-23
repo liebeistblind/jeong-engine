@@ -3515,6 +3515,26 @@ function renderQuestionBranchOverlap(report){
    const coverage=node('p',copy.originCoverage(occupiedTimingDuration(view.originUnresolvedMs,locale)),'marker-lens');
    coverage.dataset.questionBranchOriginUnresolved=String(view.originUnresolvedMs);result.append(coverage);
   }
+  if(view.retainedRoleHandoffs?.length){
+   const list=node('ul');list.dataset.questionBranchRetainedRoles='';
+   for(const {utc,level:changed,slot,before,after,outgoing,incoming} of view.retainedRoleHandoffs){
+    const item=node('li');item.dataset.questionBranchRoleEdge=utc;item.dataset.changedSlot=changed+':'+slot;
+    item.dataset.outgoing=outgoing.map(o=>o.level+':'+o.slot).join(',');
+    item.dataset.incoming=incoming.map(o=>o.level+':'+o.slot).join(',');
+    const roles=value=>word(branchOverlapRoles,value.label,locale)+' '+branchOverlapGlyph(value.stem,locale,false);
+    const places=origins=>origins.map(o=>level(o.level,locale)+' '+(o.slot==='visible'?longConditionalSolarCopy[locale].visible:longConditionalSolarCopy[locale].principal)).join(locale==='ja'?'、':', ');
+    const source=level(changed,locale)+' '+(slot==='visible'?longConditionalSolarCopy[locale].visible:longConditionalSolarCopy[locale].principal);
+    const branchBasis=level(view.relation.level,locale)+' '+word(branchOverlapRules,view.relation.label,locale);
+    const stamp=node('time',utc.replace('T',' ').replace(/\.000Z$/,'Z').replace('Z',' UTC'));stamp.dateTime=utc;item.append(stamp,' · ');
+    item.append(node('span',({
+     en:branchBasis+' remains. '+source+' changes from '+roles(before)+' to '+roles(after)+', while '+roles(before)+' continues in '+places(outgoing)+' and '+roles(after)+' in '+places(incoming)+'.',
+     ko:branchBasis+' 관계는 계속 성립합니다. '+source+'의 십성은 '+roles(before)+'에서 '+roles(after)+'로 바뀌지만, '+places(outgoing)+'의 '+roles(before)+' 및 '+places(incoming)+'의 '+roles(after)+'는 유지됩니다.',
+     ja:branchBasis+'は引き続き成立します。'+source+'は'+roles(before)+'から'+roles(after)+'に変わりますが、'+places(outgoing)+'の'+roles(before)+'と'+places(incoming)+'の'+roles(after)+'は残ります。',
+    })[locale]));
+    list.append(item);
+   }
+   result.append(list);
+  }
   const provenance=node('details');provenance.open=previous;
   provenance.append(node('summary',copy.trace));
   const list=node('ul');
