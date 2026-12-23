@@ -308,6 +308,29 @@ test('the same mixed pair has retained yearly support even when the monthly sour
  assert.equal(compareOccupiedDateDualContacts(partial).retainedYearlyPair?.branch,undefined);
 });
 
+test('the exact annual and additional monthly mixed branch contact can supply different visible roles and the same principal',()=>{
+ const a='2025-06-04',b='2025-06-06',natal={birthDate:'1997-01-18',birthTime:'10:10',zone};
+ const opts={start:a,end:b,time:'08:00',windowEnd:'12:00',zone,position:'day'};
+ const r=reviewCandidateDates(natal,opts),v=compareReviewedDateEvidence(r,a,b);
+ const result=v.occupiedDualContacts.retainedYearlyPair.branch;
+ const [span]=result.intervals;
+ const expected={anchor:'Gyeong',year:{pillar:'Eul Sa',visible:'direct-wealth',principal:'seven-killings'},
+  month:{pillar:'Sin Sa',visible:'rival',principal:'seven-killings'}};
+ assert.deepEqual(span.changes[0].roleContrast,expected);
+ assert.deepEqual(compareReviewedDateEvidence(r,b,a).occupiedDualContacts.retainedYearlyPair.branch.intervals[0].changes[0].roleContrast,expected);
+ const w=v.concurrentWindowPeriods;
+ const contrast=(windows,stem)=>compareOccupiedDateDualContacts(windows,stem).retainedYearlyPair.branch.intervals[0].changes[0].roleContrast;
+ assert.equal(contrast(w),undefined);
+ const inconsistent=structuredClone(w);inconsistent.second.slices[0].pillars.seun='Jeong Sa';
+ assert.equal(contrast(inconsistent,'Gyeong'),undefined);
+ const wrongBranch=structuredClone(w);wrongBranch.first.slices[0].pillars.wolun='Im O';
+ assert.equal(contrast(wrongBranch,'Gyeong'),undefined);
+ const sameStem=structuredClone(w);sameStem.first.slices[0].pillars.wolun='Eul Sa';
+ assert.equal(contrast(sameStem,'Gyeong'),undefined);
+ const unknown=reviewCandidateDates({...natal,birthTime:'',dayRule:'late-rat'},opts);
+ assert.equal(unknown.confirmedDayStem,undefined);
+});
+
 test('a yearly and monthly base can persist while the two bookings differ only in their daily evidence',()=>{
  const a='2024-10-23',b='2024-10-25',natal={...birth,birthDate:'1994-03-09'};
  const review=reviewCandidateDates(natal,{...options,start:a,end:b,position:'month'});

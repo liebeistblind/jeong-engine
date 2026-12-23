@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.561.0
+
+- Read the visible and principal hidden Ten Gods from the actual annual and additional monthly pillars supporting an identical mixed branch relation in two booking windows, when the natal Day Stem is confirmed.
+
 ## 0.560.0
 
 - Connect changes in a shared pair's personal-decade requirements to the verified loss or gain of an identical calendar pillar and its directional Ten Gods, without claiming a change in the relationship itself.

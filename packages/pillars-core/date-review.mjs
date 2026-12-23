@@ -339,6 +339,7 @@ export function reviewCandidateDates(birth,options={}){
  const candidateStem=reading?.candidateAgreement?.signs?.day?.stem;
  const dayCoverage=windowEnd&&position==='day'&&!birthTime&&candidateStem?.status==='ambiguous'?natalClockCoverageFor(birthInput):null;
  const dayStemCases=dayCoverage?possibleDateStemCases(reading,dayCoverage):null;
+ const confirmedDayStem=reading?.pillars?.day?.stem??(candidateStem?.status==='confirmed'?candidateStem.value:null);
  const edge=birthSolarMinuteBoundary(reading?.birthClock);
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
  for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);
@@ -347,6 +348,7 @@ export function reviewCandidateDates(birth,options={}){
   ...(reading&&position==='day'&&reading.candidateAgreement?.signs?.day?.branch?.status==='ambiguous'?
    {dayBranches:possibleBirthBranches(reading,birthInput,'day',dayCoverage)}:{}),
   ...(dayStemCases?{dayStemCases}:{}),
+  ...(confirmedDayStem?{confirmedDayStem}:{}),
   ...(edge?{natalSolarMinute:{...edge,zone:reading.birthClock.zone,civilTime:reading.birthClock.civilTime}}:{}),
   clock:{zone,dayRule,fold,reference,windowEnd:windowEnd||null,endDayOffset,viewerZone:viewerZone||null,...(visitorWindow?{viewerStartWindow:visitorWindow}:{}),...(visitorEnd?{viewerEndWindow:visitorEnd}:{}),timeMode:time?'entered':'local-noon'},rows};
 }
@@ -696,7 +698,7 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
  const concurrentWindowPeriods=compareConcurrentWindowPeriods(first,second);
  const conditionalDualContacts=compareConditionalDateDualContacts(concurrentWindowPeriods,review.position==='hour'?review.hourBranches:review.dayBranches);
  const conditionalStemSwaps=compareConditionalDateStemSwaps(concurrentWindowPeriods,review.dayStemCases);
- return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods,occupiedDateRuleDurations:compareOccupiedDateRuleDurations(concurrentWindowPeriods),occupiedDualContacts:compareOccupiedDateDualContacts(concurrentWindowPeriods),possibleHourBranchRules:comparePossibleBirthBranchRules(review.hourBranches,first,second,'hour'),
+ return {...base,status:checked===6?'compared':checked?'partial':'withheld',layers,cueCoverage:compareDateCueCoverage(first,second),occupiedDays:compareOccupiedDays(first,second),occupiedSolarPeriods:compareOccupiedSolarPeriods(first,second),concurrentWindowPeriods,occupiedDateRuleDurations:compareOccupiedDateRuleDurations(concurrentWindowPeriods),occupiedDualContacts:compareOccupiedDateDualContacts(concurrentWindowPeriods,review.confirmedDayStem),possibleHourBranchRules:comparePossibleBirthBranchRules(review.hourBranches,first,second,'hour'),
   ...(review.dayBranches?{possibleDayBranchRules:comparePossibleBirthBranchRules(review.dayBranches,first,second,'day'),possibleDayBranchWindowEvidence:comparePossibleBranchWindows(review.dayBranches,first,second)}:{}),
   ...(review.hourBranches?{possibleHourBranchWindowEvidence:comparePossibleBranchWindows(review.hourBranches,first,second)}:{}),
   ...(conditionalDualContacts?{conditionalDualContacts}:{}),...(conditionalStemSwaps?{conditionalStemSwaps}:{})};

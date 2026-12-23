@@ -14188,11 +14188,23 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
      return {en:'From '+a+' to just before '+b+' after the start',ko:'시작 후 '+a+'부터 '+b+' 직전까지',ja:'開始から'+a+'後～'+b+'後の直前'}[l];
     }));
     const witnesses=node('ul');
-    for(const {natal,observed,rules,retained,monthlyOn} of part.changes){
+    for(const {natal,observed,rules,retained,monthlyOn,roleContrast} of part.changes){
      const line=node('li');line.dataset.dateRetainedYearlyWitness=natal+':'+observed;
      line.dataset.retainedPeriod=retained;line.dataset.monthlyOn=monthlyOn;
      line.append(t('span',(_,l)=>contextDecadeSign(natal,axis,l)+' × '+contextDecadeSign(observed,axis,l)+' · '+pair.first.date+' '+nativeTimingLevel[l].seun+(monthlyOn==='first'?' + '+nativeTimingLevel[l].wolun:'')+' / '+pair.second.date+' '+nativeTimingLevel[l].seun+(monthlyOn==='second'?' + '+nativeTimingLevel[l].wolun:'')+' · '));
      rules.forEach((rule,i)=>{if(i)line.append(', ');line.append(pairedDateRuleLink(rule));});
+     if(roleContrast){
+      const {year,month}=roleContrast;
+      const note=node('p',null,'marker-lens');note.dataset.dateYearlyRoleContrast='';
+      note.dataset.yearVisible=year.visible;note.dataset.monthVisible=month.visible;note.dataset.principal=year.principal;
+      note.append(t('span',(_,l)=>({
+       en:'The Seun and the additional Wolun share the principal hidden Ten God, but their visible Ten Gods differ: ',
+       ko:'세운과 추가 월운에서 지장간 본기의 십성은 같지만 천간 십성은 다릅니다: ',
+       ja:'年運と追加の月運の蔵干の本気は同じですが、天干の通変星は異なります：',
+      })[l]),relationshipObservationRoleLink(year.visible),' / ',relationshipObservationRoleLink(month.visible),
+       t('span',(_,l)=>({en:'; shared principal: ',ko:' · 공통 본기: ',ja:'・共通の本気：'})[l]),relationshipObservationRoleLink(year.principal));
+      line.append(note);
+     }
      witnesses.append(line);
     }
     row.append(witnesses);list.append(row);

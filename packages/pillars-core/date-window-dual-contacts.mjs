@@ -1,4 +1,4 @@
-import {tenGodFor} from './index.mjs';
+import {tenGodFor,hiddenStemsFor,dayPillarReferenceFor} from './index.mjs';
 import {DATE_WINDOW_LEVELS,compareEqualCheckedDateRuleOffsets,compareUnequalCheckedDateRuleOffsets} from './date-occupied-rule-duration.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
@@ -191,6 +191,44 @@ function samePairSourceChanges(first,second,solarRetention=false){
  return intervals.length?{elapsedMs:intervals.reduce((n,x)=>n+x.elapsedMs,0),intervals}:null;
 }
 
+// A repeated branch need not repeat the visible role. Inspect the actual
+// cycle pillars over the entire aligned offset interval. Withhold a role
+// contrast if any covering slice is missing or changes its supplying pillar.
+function yearlyRoleContrast(retained,windows,anchor){
+ if(!retained||!anchor)return retained;
+ const onePillar=(window,level,startOffset,endOffset)=>{
+  const origin=Date.parse(window.slices[0]?.startUtc);
+  const start=origin+startOffset,end=origin+endOffset;
+  let covered=0,value=null;
+  for(const slice of window.slices){
+   const amount=Math.min(end,Date.parse(slice.endExclusiveUtc))-Math.max(start,Date.parse(slice.startUtc));
+   if(amount<=0)continue;
+   const p=slice.pillars?.[level];
+   if(typeof p!=='string'||value!==null&&p!==value)return null;
+   value=p;covered+=amount;
+  }
+  return covered===end-start?value:null;
+ };
+ const roles=(p,branch)=>{
+  const [stem,sign,extra]=String(p??'').split(' ');
+  const verified=dayPillarReferenceFor(stem,sign);
+  if(!verified||extra||branch!==sign)return null;
+  const hidden=hiddenStemsFor(sign).find(x=>x.role==='principal')?.stem;
+  if(!hidden)return null;
+  try{return {pillar:p,visible:tenGodFor(anchor,stem).id,principal:tenGodFor(anchor,hidden).id};}
+  catch{return null;}
+ };
+ return {...retained,intervals:retained.intervals.map(part=>({...part,changes:part.changes.map(change=>{
+  const {startOffsetMs:s,endOffsetMs:e}=part;
+  const first=onePillar(windows.first,'seun',s,e),second=onePillar(windows.second,'seun',s,e);
+  if(!first||first!==second)return change;
+  const monthly=onePillar(windows[change.monthlyOn],'wolun',s,e);
+  const year=roles(first,change.observed),month=roles(monthly,change.observed);
+  if(!year||!month||year.visible===month.visible||year.principal!==month.principal)return change;
+  return {...change,roleContrast:{anchor,year,month}};
+ })}))};
+}
+
 // Explain the longer booking's own confirmed evidence without manufacturing
 // a companion interval or counting a rule twice. Input is the existing
 // fully checked pairwise prefix calculation for a single axis.
@@ -218,7 +256,7 @@ function checkedLongerTailWitnesses(evidence,prefix){
 
 /** A balanced date window and its time constraints are separate. Partition
  * actual elapsed time once for each stem/branch axis, never combining them. */
-export function compareOccupiedDateDualContacts(windows){
+export function compareOccupiedDateDualContacts(windows,confirmedDayStem=null){
  if(!windows)return null;
  const read=window=>{
   if(!window?.slices?.length)return {status:window?.status??'not-checked',elapsedMs:null,axes:null};
@@ -266,7 +304,7 @@ export function compareOccupiedDateDualContacts(windows){
   const moved=samePairSourceChanges(...evidence);
   if(moved&&moved.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&moved.intervals.every(x=>x.endOffsetMs<=sharedPrefixMs))samePairSource[axis]=moved;
   const retained=samePairSourceChanges(...evidence,true);
-  if(retained&&retained.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&retained.intervals.every(x=>x.endOffsetMs<=sharedPrefixMs))retainedYearlyPair[axis]=retained;
+  if(retained&&retained.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&retained.intervals.every(x=>x.endOffsetMs<=sharedPrefixMs))retainedYearlyPair[axis]=axis==='branch'?yearlyRoleContrast(retained,windows,confirmedDayStem):retained;
   const crossed=crossedContactOffsets(...evidence);
   if(crossed&&crossed.elapsedMs<=Math.min(elapsedMs,secondMs)&&
      crossed.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))

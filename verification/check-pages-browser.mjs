@@ -9617,7 +9617,14 @@ console.log('Shared Timing example passed two locale paths and two widths withou
     const witness=detail.locator('[data-date-retained-yearly-witness="Sin:Sa"]');
     assert.equal(await witness.getAttribute('data-retained-period'),'seun');
     assert.equal(await witness.getAttribute('data-monthly-on'),monthlyOn);
-    assert.deepEqual(await witness.locator('a').evaluateAll(es=>es.map(e=>e.hash).sort()),['#punishment-pair','#six-break','#six-harmony']);
+    assert.deepEqual(await witness.locator(':scope > a').evaluateAll(es=>es.map(e=>e.hash).sort()),['#punishment-pair','#six-break','#six-harmony']);
+    const role=witness.locator('[data-date-yearly-role-contrast]');
+    assert.equal(await role.getAttribute('data-year-visible'),'direct-wealth');
+    assert.equal(await role.getAttribute('data-month-visible'),'rival');
+    assert.equal(await role.getAttribute('data-principal'),'seven-killings');
+    assert.deepEqual(await role.locator('a').evaluateAll(es=>es.map(e=>e.hash)),['#direct-wealth','#rival','#seven-killings']);
+    assert.match(await role.innerText(),{en:/share the principal hidden Ten God.*visible Ten Gods differ/u,
+     ko:/본기의 십성은 같지만 천간 십성은 다릅니다/u,ja:/蔵干の本気は同じ.*天干の通変星は異なります/u}[l]);
     assert.match(await detail.innerText(),words[l]);
     assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    };
@@ -9629,6 +9636,7 @@ console.log('Shared Timing example passed two locale paths and two widths withou
   }finally{await ctx.close();}
  }
  console.log('Date Selection retains the full yearly mixed contact while monthly support differs in all six contexts.');
+ console.log('Date Selection distinguishes different visible roles on a retained mixed yearly and monthly branch contact in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
