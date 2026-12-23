@@ -53,7 +53,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.535.0';
+export const CORE_VERSION='0.536.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -90,6 +90,13 @@ export function civilDateAt(instantMs,zone='Asia/Seoul'){
  readCivil(date);
  return date;
 }
+// Resolve a validated civil minute against the selected zone. Exact and
+// whole-day callers deliberately share the same timezone calculation.
+function resolveCivilOptions(target,zone){
+  const offsets=new Set();
+  for(let i=-2;i<=2;i++){const t=target+i*DAY; offsets.add(parts(t,zone)-t);}
+  return [...offsets].map(o=>target-o).filter(t=>parts(t,zone)===target).sort((a,b)=>a-b);
+}
 // Keep only a small in-memory set of exact civil-clock lookups. Caller
 // changes to the alternatives cannot affect any later comparison.
 const CIVIL_CLOCK_CACHE_LIMIT=512;
@@ -103,9 +110,7 @@ export function utcOptions(date,time,zone){
    civilClockAlternatives.set(key,previous);
    return previous.slice();
   }
-  const offsets=new Set();
-  for(let i=-2;i<=2;i++){const t=target+i*DAY; offsets.add(parts(t,zone)-t);}
-  const candidates=[...offsets].map(o=>target-o).filter(t=>parts(t,zone)===target).sort((a,b)=>a-b);
+  const candidates=resolveCivilOptions(target,zone);
   if(civilClockAlternatives.size>=CIVIL_CLOCK_CACHE_LIMIT)
    civilClockAlternatives.delete(civilClockAlternatives.keys().next().value);
   civilClockAlternatives.set(key,candidates);
@@ -1125,7 +1130,7 @@ function birthClockTrace(birthDate,birthTime,zone,dayRule,fold,birthUtc,longitud
 // each call still recalculates the chart from its boundary and longitude.
 const feasibleCivilClockGrids=new Map();
 const civilClockGridLimit=4;
-function feasibleCivilClockGrid(date,zone){
+function feasibleCivilClockGrid(date,zone,wall){
  if(!SUPPORTED_ZONES.has(zone))fail('Select a supported time zone.');
  const key=zone+'|'+date;
  if(feasibleCivilClockGrids.has(key)){
@@ -1135,7 +1140,9 @@ function feasibleCivilClockGrid(date,zone){
  }
  const grid=Array.from({length:1440},(_,minute)=>{
   const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
-  return {time,options:utcOptions(date,time,zone)};
+  // The caller validated midnight. Keep all 1,440 values only in the grid
+  // cache instead of evicting unrelated exact lookups from their own cache.
+  return {time,options:resolveCivilOptions(wall+minute*MIN,zone)};
  });
  feasibleCivilClockGrids.set(key,grid);
  if(feasibleCivilClockGrids.size>civilClockGridLimit)feasibleCivilClockGrids.delete(feasibleCivilClockGrids.keys().next().value);
@@ -1151,7 +1158,7 @@ export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midn
  const windows=[],lastWindowByClock=new Map();
  let validLabels=0,occurrences=0;
  let termBounds=null;
- for(const [minute,{time,options}] of feasibleCivilClockGrid(birthDate,zone).entries()){
+ for(const [minute,{time,options}] of feasibleCivilClockGrid(birthDate,zone,wall).entries()){
   if(options.length)validLabels++;
   for(const utc of options){
    occurrences++;

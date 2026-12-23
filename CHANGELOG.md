@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.536.0
+
+- Enumerate possible birth clocks without displacing recent exact time-zone lookups. Both paths still use the same civil-clock resolver.
+
 ## 0.535.0
 
 - In Timing, distinguish checked absence from missing evidence at both ends of the entered range, before and after an exact role matches.

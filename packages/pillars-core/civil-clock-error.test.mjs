@@ -59,3 +59,37 @@ test('exact civil-clock lookup reuses checked offsets, isolates zones and evicts
  `;
  execFileSync(process.execPath,['--input-type=module','-e',code],{stdio:'pipe'});
 });
+
+
+test('enumerating a cold birth-date grid does not displace a warm repeated-time lookup',()=>{
+ const code=`
+  import assert from 'node:assert/strict';
+  let reads=0;
+  const F=Intl.DateTimeFormat;
+  Intl.DateTimeFormat=new Proxy(F,{construct(target,args,newTarget){
+   const format=Reflect.construct(target,args,newTarget);
+   if(args[1]?.timeZone==='America/New_York'&&args[1]?.hourCycle==='h23'){
+    const original=format.format;
+    Object.defineProperty(format,'format',{value(ms){reads++;return original(ms);}});
+   }
+   return format;
+  }});
+  const {utcOptions,natalClockCoverageFor}=await import(${JSON.stringify(new URL('./index.mjs',import.meta.url).href)});
+  const t=()=>utcOptions('2024-11-03','01:30','America/New_York');
+  const repeated=t(),initial=reads;
+  assert.equal(repeated.length,2);assert.ok(initial>0);
+  const normal=natalClockCoverageFor({birthDate:'1990-04-14',zone:'Asia/Seoul'});
+  assert.equal(normal.validLabels,1440);
+  assert.equal(normal.occurrences,1440);
+  assert.equal(reads,initial);
+  assert.deepEqual(t(),repeated);
+  assert.equal(reads,initial);
+  const ambiguous=natalClockCoverageFor({birthDate:'2024-11-03',zone:'America/New_York'});
+  assert.equal(ambiguous.validLabels,1440);
+  assert.equal(ambiguous.occurrences,1500);
+  const after=reads;assert.deepEqual(t(),repeated);
+  assert.equal(reads,after);
+  repeated.reverse();assert.notDeepEqual(t(),repeated);
+ `;
+ execFileSync(process.execPath,['--input-type=module','-e',code],{stdio:'pipe'});
+});
