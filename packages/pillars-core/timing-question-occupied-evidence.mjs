@@ -15,6 +15,7 @@ function questionRoleHandoffs(spans){
   const before=spans[i-1],after=spans[i];
   if(before.endExclusiveUtc!==after.startUtc)continue;
   const next=index(after),previousByRole=new Map(before.evidence.map(item=>[occupiedRoleIdentity(item),item]));
+  const nextByRole=new Map(after.evidence.map(item=>[occupiedRoleIdentity(item),item]));
   for(const [position,{level,slot,item:left}] of index(before)){
    const right=next.get(position)?.item;
    if(!right||left.lane!==right.lane||left.id!==right.id||
@@ -24,8 +25,13 @@ function questionRoleHandoffs(spans){
    const incoming=occupiedRoleIdentity(right);
    const prior=new Set((previousByRole.get(incoming)?.origins??[]).map(occupiedOriginKey));
    const retainedOtherLevels=right.origins.filter(origin=>origin.level!==level&&prior.has(occupiedOriginKey(origin)));
+   // Losing a position does not erase the outgoing role if the same
+   // exact stem and role still occupy a checked position in another level.
+   const later=new Set((nextByRole.get(occupiedRoleIdentity(left))?.origins??[]).map(occupiedOriginKey));
+   const outgoingRetainedOtherLevels=left.origins.filter(origin=>origin.level!==level&&later.has(occupiedOriginKey(origin)));
    changes.push({utc:after.startUtc,level,slot,factorId:left.id,lane:left.lane,before:left.role,after:right.role,
-    ...(retainedOtherLevels.length?{retainedOtherLevels}:{})});
+    ...(retainedOtherLevels.length?{retainedOtherLevels}:{}),
+    ...(outgoingRetainedOtherLevels.length?{outgoingRetainedOtherLevels}:{})});
   }
  }
  return changes;

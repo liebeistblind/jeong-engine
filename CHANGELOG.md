@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.555.0
+
+- When a Ten God changes at a timing boundary, distinguish an outgoing role still supplied by another checked level from a role no longer supplied there. An incoming role and an outgoing role can both remain in different levels.
+
 ## 0.554.0
 
 - Compare saved first pronunciations on the same applied birth chart. Distinguish different hidden-only or missing phases even when the broad summaries agree.

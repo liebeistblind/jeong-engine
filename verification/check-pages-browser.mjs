@@ -8286,16 +8286,24 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.ok(await dayNote.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await dayNote.innerText(),prose[next]);
+   const both=await row('shared-commitments','shared-pace','wolun:principal','rival');
+   const outgoing=both.locator('[data-question-role-outgoing-at="daeun:visible"]');
+   const outgoingProse={en:/Peer.*Wolun.*Daeun/u,ko:/월운.*비견.*대운.*남아/u,ja:/月運.*比肩.*大運.*残り/u};
+   assert.match(await outgoing.innerText(),outgoingProse[next]);
+   assert.equal(await both.locator('[data-question-role-retained-at="seun:visible"]').count(),1);
+   assert.ok(await outgoing.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await compare('skip');
    assert.equal(await (await row('career-transition','preparation','ilun:visible','direct-resource')).locator('[data-question-role-retained-at]').count(),0);
    const monthly=await row('shared-commitments','shared-pace','wolun:principal','rival');
    assert.equal(await monthly.locator('time').getAttribute('datetime'),'2025-03-05T08:07:17.119Z');
    const year=monthly.locator('[data-question-role-retained-at="seun:visible"]');
    assert.equal(await year.count(),1);assert.ok(await year.isVisible());
+   assert.equal(await monthly.locator('[data-question-role-outgoing-at]').count(),0);
    await assertLanguage(p,next,'timing.html');
   }finally{await c.close();}
  }
  console.log('Timing distinguishes a new slot from the same incoming role still carried by another level in all six contexts.');
+ console.log('Timing distinguishes both same-boundary retained roles at separate longer levels in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

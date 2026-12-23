@@ -124,6 +124,27 @@ test('A new role in one slot retains the exact incoming stem and Ten God in anot
  assert.equal(day(read(changed)).retainedOtherLevels,undefined,'Same broad resource factor is not the exact incoming role');
 });
 
+test('a monthly handoff retains both the outgoing and incoming exact roles at distinct longer levels',()=>{
+ const a={date:'2025-03-03',time:'21:00',zone},b={date:'2025-03-06',time:'02:00',zone};
+ const v=compare(birth,a,b,{direction:'reverse'}),utc='2025-03-05T08:07:17.119Z';
+ const row=path=>recheck(path,'shared-commitments').roleHandoffs.find(x=>x.utc===utc&&x.factorId==='shared-pace');
+ const actual=row(v.jointPersonalPath);
+ assert.deepEqual([actual.before.id,actual.after.id,actual.level,actual.slot],['peer','rival','wolun','principal']);
+ assert.deepEqual(actual.outgoingRetainedOtherLevels,[{level:'daeun',slot:'visible'}]);
+ assert.deepEqual(actual.retainedOtherLevels,[{level:'seun',slot:'visible'}]);
+ assert.equal(compare(birth,a,b,{}).occupiedLifeQuestions.find(q=>q.id==='shared-commitments').roleHandoffs.find(x=>x.utc===utc&&x.factorId==='shared-pace').outgoingRetainedOtherLevels,undefined);
+ for(const edge of ['startUtc','endExclusiveUtc']){
+  const changed=structuredClone(v.jointPersonalPath);
+  changed.spans.find(x=>x[edge]===utc).roles.daeun.visible=null;
+  const evidence=row(changed);
+  assert.equal(evidence.outgoingRetainedOtherLevels,undefined);
+  assert.deepEqual(evidence.retainedOtherLevels,actual.retainedOtherLevels);
+ }
+ const broad=structuredClone(v.jointPersonalPath);
+ broad.spans.find(x=>x.startUtc===utc).roles.daeun.visible={stem:'Eul',id:'rival',label:'Rival'};
+ assert.equal(row(broad).outgoingRetainedOtherLevels,undefined,'same broad factor cannot preserve the outgoing exact role');
+});
+
 test('different natal Day Stems cannot be joined by the same stem across a change',()=>{
  const a={date:'2027-02-03',time:'21:00',zone},b={date:'2027-02-05',time:'02:00',zone};
  const path=structuredClone(compare(birth,a,b,{direction:'reverse'}).jointPersonalPath);

@@ -3731,7 +3731,7 @@ function renderQuestionRoleHandoffs(report,zone){
  const detail=node('details',null,'tg-trace');detail.dataset.questionRoleHandoffs='';
  detail.append(dateWindowText('summary',l=>words[l].title),dateWindowText('p',l=>words[l].note,'marker-lens'));
  const rows=node('ul');
- for(const {utc,level,slot,factorId,lane,before,after,retainedOtherLevels} of report.roleHandoffs){
+ for(const {utc,level,slot,factorId,lane,before,after,retainedOtherLevels,outgoingRetainedOtherLevels} of report.roleHandoffs){
   const item=node('li');item.dataset.questionRoleHandoff=factorId;
   item.dataset.handoffSource=level+':'+slot;item.dataset.roleBefore=before.id;item.dataset.roleAfter=after.id;
   const caption=dateWindowText('span',l=>' · '+longConditionalSolarCopy[l].names[factorId]+' · '+nativeTimingLevel[l][level]+
@@ -3753,6 +3753,19 @@ function renderQuestionRoleHandoffs(report,zone){
     }[l];
    },'marker-lens');
    note.dataset.questionRoleRetainedAt=retainedOtherLevels.map(o=>o.level+':'+o.slot).join(',');
+   item.append(note);
+  }
+  if(outgoingRetainedOtherLevels?.length){
+   const note=dateWindowText('p',l=>{
+    const where=outgoingRetainedOtherLevels.map(o=>nativeTimingLevel[l][o.level]+(l==='ja'?'の':l==='ko'?'의 ':' ')+resultRoleSlot(o.slot,l)).join(l==='ja'?'、':', ');
+    const previous=resultRole(before.label,l),scope=nativeTimingLevel[l][level];
+    return {
+     en:previous+' leaves this '+scope+' slot, but the same stem and Ten God remain in '+where+'.',
+     ko:scope+'의 이 자리는 '+previous+'에서 다른 십성으로 바뀌지만, 같은 천간과 십성이 '+where+'에 남아 있습니다.',
+     ja:scope+'のこの位置では'+previous+'がなくなりますが、同じ干と通変星は'+where+'に残ります。',
+    }[l];
+   },'marker-lens');
+   note.dataset.questionRoleOutgoingAt=outgoingRetainedOtherLevels.map(o=>o.level+':'+o.slot).join(',');
    item.append(note);
   }
   const moved=report.roleRelocations?.find(x=>x.utc===utc&&x.level===level&&x.slot===slot&&x.factorId===factorId&&x.lane===lane);
