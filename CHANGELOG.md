@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.535.0
+
+- In Timing, distinguish checked absence from missing evidence at both ends of the entered range, before and after an exact role matches.
+
 ## 0.534.0
 
 - Reuse recent exact civil-clock lookups in memory without selecting repeated occurrences, changing nonexistent times, or sharing mutable results.

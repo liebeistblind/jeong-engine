@@ -108,3 +108,26 @@ test('a gap in verified exact evidence distinguishes checked absence from unchec
  withheld.spans[1].roles.ilun=null;
  assert.deepEqual(target(recheck(withheld,'creative-project')).gaps,[{...r.gaps[0],checkedWithoutRoleMs:0,unresolvedMs:24*h}]);
 });
+
+
+test('a single exact daily role distinguishes checked null evidence at each observation edge',()=>{
+ const a={date:'2025-03-04',time:'01:00',zone},b={date:'2025-03-06',time:'23:00',zone};
+ const chart={...birth,dayRule:'midnight'};
+ const get=direction=>compare(chart,a,b,{direction});
+ const row=target(question(get('reverse')));
+ assert.equal(row.runs.length,1);
+ const edges={
+  before:{startUtc:'2025-03-03T16:00:00.000Z',endExclusiveUtc:'2025-03-04T15:00:00.000Z',
+   elapsedMs:23*h,checkedWithoutRoleMs:23*h,unresolvedMs:0},
+  after:{startUtc:'2025-03-05T15:00:00.000Z',endExclusiveUtc:'2025-03-06T14:00:00.000Z',
+   elapsedMs:23*h,checkedWithoutRoleMs:23*h,unresolvedMs:0},
+ };
+ assert.deepEqual(row.edges,edges);
+ assert.equal(row.elapsedMs,24*h);
+ assert.equal(row.gaps,undefined);
+ assert.equal(target(question(view())).edges,undefined);
+ const partial=target(question(get(undefined)));
+ assert.deepEqual(partial.runs,row.runs);
+ assert.deepEqual(partial.edges,Object.fromEntries(Object.entries(edges).map(([which,x])=>
+  [which,{...x,checkedWithoutRoleMs:0,unresolvedMs:23*h}])));
+});

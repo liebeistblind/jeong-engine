@@ -3592,6 +3592,18 @@ function renderOccupiedQuestionEvidence(report,zone){
   if(branchOverlap)details.append(branchOverlap);
   return details;
  }
+ const roleAbsenceCopy=(gap,l)=>{
+  const d=ms=>dateElapsedDuration(ms,l);
+  const copy={
+   en:{checked:t=>t+' checked without this exact Ten God and stem',unknown:t=>t+' not fully checked'},
+   ko:{checked:t=>t+' 동안 확인한 자리에는 같은 천간·십성이 없었습니다',unknown:t=>t+' 동안은 확인하지 못한 자리가 있었습니다'},
+   ja:{checked:t=>t+'の確認済み区間では同じ干・通変星はありませんでした',unknown:t=>t+'は未確認の位置があります'},
+  }[l];
+  const text=[];
+  if(gap.checkedWithoutRoleMs)text.push(copy.checked(d(gap.checkedWithoutRoleMs)));
+  if(gap.unresolvedMs)text.push(copy.unknown(d(gap.unresolvedMs)));
+  return text.join(l==='ja'?'。':' · ')+(l==='ja'?'。':'.');
+ };
  const list=node('ul');
  for(const row of report.factors){
   const label=dateWindowText('strong',l=>{
@@ -3631,23 +3643,32 @@ function renderOccupiedQuestionEvidence(report,zone){
      const line=node('li');line.dataset.occupiedQuestionGap='';
      line.dataset.checkedWithoutRoleMs=String(gap.checkedWithoutRoleMs);line.dataset.unresolvedMs=String(gap.unresolvedMs);
      appendInterval(line,gap.startUtc,gap.endExclusiveUtc);
-     line.append(dateWindowText('p',l=>{
-      const d=ms=>dateElapsedDuration(ms,l);
-      const copy={
-       en:{checked:t=>t+' checked without this exact Ten God and stem',unknown:t=>t+' not fully checked'},
-       ko:{checked:t=>t+' 동안 확인한 자리에는 같은 천간·십성이 없었습니다',unknown:t=>t+' 동안은 확인하지 못한 자리가 있었습니다'},
-       ja:{checked:t=>t+'の確認済み区間では同じ干・通変星はありませんでした',unknown:t=>t+'は未確認の位置があります'},
-      }[l];
-      const text=[];
-      if(gap.checkedWithoutRoleMs)text.push(copy.checked(d(gap.checkedWithoutRoleMs)));
-      if(gap.unresolvedMs)text.push(copy.unknown(d(gap.unresolvedMs)));
-      return text.join(l==='ja'?'。':' · ')+ (l==='ja'?'。':'.');
-     },'marker-lens'));
+     line.append(dateWindowText('p',l=>roleAbsenceCopy(gap,l),'marker-lens'));
      gaps.append(line);
     }
     runs.append(gaps);
    }
    item.append(runs);
+  }
+  if(row.edges){
+   const border=node('details');border.dataset.occupiedQuestionEdges='';
+   border.append(dateWindowText('summary',l=>({
+    en:'Before and after the confirmed matches',ko:'성립이 확인되기 전과 그 이후',ja:'成立が確認できた区間の前後',
+   })[l]));
+   const list=node('ul');
+   for(const [which,edge] of Object.entries(row.edges)){
+    const line=node('li');line.dataset.occupiedQuestionEdge=which;
+    line.dataset.checkedWithoutRoleMs=String(edge.checkedWithoutRoleMs);
+    line.dataset.unresolvedMs=String(edge.unresolvedMs);
+    line.append(dateWindowText('strong',l=>({
+     en:which==='before'?'Before the first confirmed match: ':'After the last confirmed match: ',
+     ko:which==='before'?'처음 성립이 확인된 시각 전: ':'마지막 성립 구간 이후: ',
+     ja:which==='before'?'最初に成立する前：':'最後の成立区間の後：',
+    })[l]));
+    appendInterval(line,edge.startUtc,edge.endExclusiveUtc);
+    line.append(dateWindowText('p',l=>roleAbsenceCopy(edge,l),'marker-lens'));list.append(line);
+   }
+   border.append(list);item.append(border);
   }
   if(row.originIntervals?.length>row.runs?.length){
    const changes=node('details');changes.dataset.occupiedQuestionOrigins=String(row.originIntervals.length);
