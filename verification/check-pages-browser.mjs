@@ -4820,6 +4820,50 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time').fill('10:10');
+   await a.locator('[name=zone]').selectOption('Asia/Seoul');
+   await b.locator('[name=date]').fill('1994-03-10');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');
+   await b.locator('[name=lens]').selectOption('partners');
+   await b.locator('button[type=submit]').click();
+   const panel=p.locator('#relationship-timing-context');
+   const open=async e=>{if(!await e.evaluate(x=>x.open))await e.locator(':scope > summary').click();};
+   await open(panel);
+   const f=panel.locator(':scope > form'),cue=f.locator('[name=cue]');
+   await cue.selectOption(await cue.locator('[data-relationship-cue="branch:day:day:six-harmony"]').getAttribute('value'));
+   await f.locator('[name=zone]').selectOption('America/St_Johns');
+   await f.locator('[name=observationDayRule]').selectOption('midnight');
+   await f.locator('[name=date]').fill('2004-10-30');await f.locator('[name=time]').fill('23:59');
+   await f.locator('[name=fold]').selectOption('earlier');
+   await f.locator(':scope > button[type=submit]').click();
+   const later=panel.locator('[data-relationship-observation-delta]');
+   const progress=later.locator('[data-relationship-question-progression=partners]');
+   const note=progress.locator('[data-relationship-question-timing-block=shared-commitments] [data-relationship-exact-endpoint-shift=ilun][data-first-side=b][data-second-side=a]').first();
+   await open(later);
+   await later.locator('[name=laterRelationshipDate]').fill('2004-10-31');
+   await later.locator('[name=laterRelationshipTime]').fill('00:01');
+   await later.locator(':scope > form button[type=submit]').click();
+   await open(progress);
+   const list=progress.locator('[data-relationship-question-timing-block=shared-commitments] [data-relationship-ilun-switches="3"]');
+   await list.waitFor();
+   assert.deepEqual(await list.locator('li').evaluateAll(rows=>rows.map(e=>[e.dataset.firstSide,e.dataset.secondSide,e.dataset.relationshipIlunSwitchUtc])),[
+    ['b','a','2004-10-31T02:30:00.000Z'],['a','b','2004-10-31T02:31:00.000Z'],['b','a','2004-10-31T03:30:00.000Z']]);
+   const copy={en:/matches 3 times.*not events/u,ko:/3번 바뀝니다.*뜻하지는 않습니다/u,ja:/3回変わります.*示すものではありません/u};
+   assert.match(await note.innerText(),copy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),copy[next]);
+   assert.ok(await list.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship replays three exact Ilun switches across a checked clock rollback in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/calculator.html');await settled(p,lang);
    const birth=p.locator('#chart-form'),candidate=p.locator('#birth-hour-possibilities');
    const rule=birth.locator('select[name=dayRule]');

@@ -82,3 +82,27 @@ test('an exact Ilun pair can stop on one chart two days before it starts on the 
  for(const second of [clock('2024-03-05','23:59'),clock('2024-03-06',''),clock('2024-03-18')])
   assert.equal(row(compare(left,right,{...opt,second})).checkedIlunGap,undefined);
 });
+
+
+test('a rollback can produce three checked Ilun switches rather than one endpoint-based handoff',()=>{
+ const left={...a,birthDate:'1994-03-09'},right={...b,birthDate:'1994-03-10'},zone='America/St_Johns';
+ const at=(date,time,fold)=>({date,time,fold,zone,dayRule});
+ const first=at('2004-10-30','23:59','earlier'),second=at('2004-10-31','00:01','later');
+ const opt={...options,ruleId:'six-harmony',first,second};
+ const pick=r=>r.questionProgression.blocks.find(x=>x.id==='shared-commitments').rows
+  .find(x=>x.rule.id==='six-harmony'&&x.aPosition==='day'&&x.bPosition==='day').levels.find(x=>x.level==='ilun');
+ const row=pick(compare(left,right,opt)),expected=[
+  {first:'b',second:'a',utc:'2004-10-31T02:30:00.000Z'},
+  {first:'a',second:'b',utc:'2004-10-31T02:31:00.000Z'},
+  {first:'b',second:'a',utc:'2004-10-31T03:30:00.000Z'},
+ ];
+ assert.deepEqual(row.checkedIlunSwitches,expected);
+ assert.equal(row.checkedIlunHandoff,undefined);
+ assert.equal(row.checkedIlunGap,undefined);
+ assert.deepEqual(pick(compare(right,left,opt)).checkedIlunSwitches,
+  expected.map(({first,second,utc})=>({first:second,second:first,utc})));
+ assert.equal(pick(compare(left,right,{...opt,second:at('2004-11-13','00:01')})).checkedIlunSwitches,undefined);
+ const atFirstCut=pick(compare(left,right,{...opt,second:at('2004-10-31','00:00','earlier')}));
+ assert.deepEqual(atFirstCut.checkedIlunFinalObservation,expected[0]);
+ assert.equal(atFirstCut.checkedIlunSwitches,undefined);
+});

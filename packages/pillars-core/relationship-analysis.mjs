@@ -1302,17 +1302,28 @@ function contextualRelationshipPartialDecades(calendar,models){
 // A gap is specific to this exact Ilun cue, not to other running periods.
 function checkedIlunSideChange(spans,shift,firstUtc,secondUtc){
  if(!spans?.length||spans[0].startUtc!==firstUtc||spans.at(-1).endExclusiveUtc!==secondUtc)return null;
- let previous=firstUtc,cutoff=null,gapStart=null;
+ let previous=firstUtc;
+ const pieces=[];
  for(const span of spans){
   if(span.startUtc!==previous||Date.parse(span.endExclusiveUtc)<=Date.parse(span.startUtc))return null;
   const sides=['a','b'].filter(person=>span.origins[person]?.includes('ilun'));
   if(sides.length>1)return null;
-  const side=sides[0];
-  if(cutoff){if(side!==shift.second)return null;}
-  else if(side===shift.second){if(span.startUtc===firstUtc)return null;cutoff=span.startUtc;}
-  else if(!side){if(span.startUtc===firstUtc)return null;gapStart??=span.startUtc;}
-  else if(side!==shift.first||gapStart)return null;
+  pieces.push({side:sides[0]??null,utc:span.startUtc});
   previous=span.endExclusiveUtc;
+ }
+ // A clock rollback can create more than one verified switch. Establish
+ // each from adjacent fully checked slices, never from the endpoints alone.
+ if(pieces[0].side===shift.first&&pieces.at(-1).side===shift.second&&pieces.every(p=>p.side)){
+  const switches=pieces.flatMap(({side,utc},i)=>i&&side!==pieces[i-1].side?
+   [{first:pieces[i-1].side,second:side,utc}]:[]);
+  if(switches.length>1)return {checkedIlunSwitches:switches};
+ }
+ let cutoff=null,gapStart=null;
+ for(const {side,utc} of pieces){
+  if(cutoff){if(side!==shift.second)return null;}
+  else if(side===shift.second){if(utc===firstUtc)return null;cutoff=utc;}
+  else if(!side){if(utc===firstUtc)return null;gapStart??=utc;}
+  else if(side!==shift.first||gapStart)return null;
  }
  if(gapStart){
   const endUtc=cutoff??secondUtc;

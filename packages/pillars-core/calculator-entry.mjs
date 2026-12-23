@@ -9962,7 +9962,7 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
      const shift=level.exactEndpointSideShift,a=shift.first.toUpperCase(),b=shift.second.toUpperCase();
      const finalObservation=level.checkedIlunFinalObservation;
      const checked=level.checkedIlunHandoff??finalObservation;
-     const gap=level.checkedIlunGap;
+     const gap=level.checkedIlunGap,switches=level.checkedIlunSwitches;
      const note=dateWindowText('p',l=>{
       const formatClock=utc=>{
        const instant=new Date(utc);
@@ -9974,6 +9974,11 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
        const wallClock=parts.hour+':'+parts.minute+(parts.second==='00'?'':':'+parts.second);
        return day+' '+wallClock+' ('+parts.timeZoneName+')';
       };
+      if(switches)return {
+       en:'The same Ilun rule changes which chart it matches '+switches.length+' times in the checked interval. These are changes in the rule, not events in the relationship.',
+       ko:'확인한 구간에서 같은 일운 규칙이 성립하는 명식이 '+switches.length+'번 바뀝니다. 두 사람 사이에 일이 생긴 시각을 뜻하지는 않습니다.',
+       ja:'確認した区間では、同じ日運の規則に該当する命式が'+switches.length+'回変わります。二人の関係で何かが起きた時刻を示すものではありません。',
+      }[l];
       if(gap){
        const from=formatClock(gap.startUtc),to=formatClock(gap.endUtc);
        return {
@@ -10011,6 +10016,21 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
      note.dataset.relationshipExactEndpointShift=level.level;
      note.dataset.firstSide=shift.first;note.dataset.secondSide=shift.second;
      item.append(note);
+     if(switches){
+      const list=node('ul');
+      list.dataset.relationshipIlunSwitches=String(switches.length);
+      for(const {first,second,utc} of switches){
+       const line=node('li'),from=first.toUpperCase(),to=second.toUpperCase();
+       line.dataset.relationshipIlunSwitchUtc=utc;line.dataset.firstSide=first;line.dataset.secondSide=second;
+       line.append(dateWindowText('span',l=>{
+        const when=dateConcurrentClock(utc,zone,l,{includeYear:true});
+        return {en:when+': Chart '+from+' → Chart '+to,ko:when+': '+from+' 명식에서 '+to+' 명식으로',
+         ja:when+'：'+from+'の命式から'+to+'の命式へ'}[l];
+       }));
+       list.append(line);
+      }
+      item.append(list);
+     }
     }
     evidence.append(item);
    }

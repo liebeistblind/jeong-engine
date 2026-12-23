@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.533.0
+
+- In Relationship, show multiple verified changes in which chart matches an exact Ilun rule when a local clock rolls back.
+
 ## 0.532.0
 
 - Show the exact time a repeated-clock option falls short of the minimum duration, without changing eligibility or picking an occurrence.
