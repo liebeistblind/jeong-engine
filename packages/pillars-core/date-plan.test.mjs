@@ -271,3 +271,16 @@ test('the viewer start and minimum duration must be satisfied by the same repeat
  assert.equal(review({fold:'earlier'}).viewerStartFit.status,'outside-start-window');
  assert.equal(review({fold:'later'}).fit.needs[0].id,'duration-short');
 });
+
+
+test('duration shortfall follows the checked clock choice and equality is enough',()=>{
+ const options={start:'2024-11-03',end:'2024-11-03',zone:'America/New_York',time:'01:10',windowEnd:'02:00',
+  viewerZone:'UTC',viewerStartFrom:'06:00',viewerStartUntil:'06:30'};
+ const review=minimumMinutes=>reviewCandidateDates(null,{...options,minimumMinutes}).rows[0];
+ const [early,late]=review(60).repeatedWindowPairs;
+ assert.equal(early.durationCheck.shortfallMs,undefined);
+ assert.equal(late.durationCheck.shortfallMs,600000);
+ assert.equal(review(60).repeatedSchedulingFit.all,0);
+ assert.equal(review(50).repeatedSchedulingFit.all,1);
+ assert.equal(review(50).repeatedWindowPairs[1].durationCheck.shortfallMs,undefined);
+});

@@ -99,7 +99,10 @@ export function dateFitForWindowDates(fit,plan,date,window){
 /** Check only elapsed duration, independently of clock selection or other requirements. */
 export function dateDurationThreshold(required,elapsed){
  if(!Number.isFinite(required)||!Number.isFinite(elapsed))return null;
- return {requiredMinutes:required,status:elapsed>=required?'meets-minimum':'below-minimum'};
+ const status=elapsed>=required?'meets-minimum':'below-minimum';
+ // Windows are measured in UTC milliseconds; recover that exact unit from
+ // elapsed minutes instead of rounding a historical offset to whole minutes.
+ return {requiredMinutes:required,status,...(status==='below-minimum'?{shortfallMs:Math.round((required-elapsed)*60000)}:{})};
 }
 
 export function dateFitForDuration(fit,required,elapsed){

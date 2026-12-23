@@ -1,3 +1,4 @@
+import {dateDurationThreshold} from './date-plan.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dateConcurrentClock,dateElapsedDuration} from './date-concurrent-clock.mjs';
@@ -37,4 +38,15 @@ test('Elapsed timing comparison can express total localized hours across calenda
  assert.equal(dateElapsedDuration(ms,'en',{includeDays:false}),'44 hr 11 min');
  assert.equal(dateElapsedDuration(ms,'ko',{includeDays:false}),'44시간 11분');
  assert.equal(dateElapsedDuration(ms,'ja',{includeDays:false}),'44時間11分');
+});
+
+
+test('a numeric duration deficit retains historical seconds instead of rounding to the minute',()=>{
+ const x=dateDurationThreshold(60,60-23/60);
+ assert.deepEqual(x,{requiredMinutes:60,status:'below-minimum',shortfallMs:23000});
+ assert.match(dateElapsedDuration(x.shortfallMs,'en'),/23.*sec/u);
+ assert.match(dateElapsedDuration(x.shortfallMs,'ko'),/23.*초/u);
+ assert.match(dateElapsedDuration(x.shortfallMs,'ja'),/23秒/u);
+ assert.equal(dateDurationThreshold(60,null),null);
+ assert.equal(dateDurationThreshold(60,60).shortfallMs,undefined);
 });

@@ -2753,7 +2753,7 @@ try{
    for(const [key,value] of [['start','2024-11-03'],['end','2024-11-03'],['time','01:10']])
     await f.locator('[name='+key+']').fill(value);
    const settings=f.locator('#date-review-settings'),viewer=settings.locator('#date-viewer-start-window');
-   for(const min of [60,45]){
+   for(const min of [60,50]){
     await f.locator('.date-review-settings-open').click();
     await settings.locator('[name=windowEnd]').fill('02:00');
     await settings.locator('[name=viewerZone]').selectOption('UTC');
@@ -2772,12 +2772,17 @@ try{
     const phrases=min===60?{en:/no single interval meets them all/u,ko:/모든 일정 조건을 한꺼번에 충족하는 시간대는 없습니다/u,ja:/すべてを同時に満たす時間帯はありません/u}:
      {en:/All scheduling conditions are met by 1 of 2 possible intervals/u,ko:/2개 중 1개가 일정 조건을 모두 충족/u,ja:/2件のうち、1件がすべての予定条件を満たし/u};
     assert.match(await summary.innerText(),phrases[lang]);
+    const late=panel.locator('[data-date-repeated-pair=later-fixed] [data-date-pair-duration-check]');
+    assert.equal(await late.getAttribute('data-shortfall-ms'),min===60?'600000':null);
+    assert.equal(await late.getAttribute('data-date-pair-duration-check'),min===60?'below-minimum':'meets-minimum');
+    if(min===60)assert.match(await late.innerText(),{en:/10\s*min.*short/u,ko:/10분.*짧습니다/u,ja:/あと10分足りません/u}[lang]);
     assert.equal(await r.locator('[data-date-resolve-repeated-clock]').count(),1);
     assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    }
   }finally{await ctx.close();}
  }
  console.log('Date Selection checks second-zone start and duration on the same unresolved clock interval in all six contexts.');
+ console.log('Date Selection shows the exact repeated-clock duration shortfall and checks equality in all six contexts.');
 
 
 

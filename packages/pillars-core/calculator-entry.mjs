@@ -12536,10 +12536,16 @@ function dateFitTrace(row){
    }));
    if(durationCheck){
     const meets=durationCheck.status==='meets-minimum',n=durationCheck.requiredMinutes;
-    const threshold=dateResultText('p',(meets?'Meets':'Below')+' the minimum of '+n+' elapsed minutes.',
-     '최소 '+n+'분 조건'+(meets?'을 충족합니다.':'에 못 미칩니다.'),
-     '最短'+n+'分の条件を'+(meets?'満たします。':'満たしません。'),'marker-lens');
+    const threshold=dateWindowText('p',l=>{
+     const gap=!meets&&durationCheck.shortfallMs>0?dateElapsedDuration(durationCheck.shortfallMs,l):null;
+     return ({
+      en:meets?'Meets the minimum of '+n+' elapsed minutes.':gap?gap+' short of the '+n+'-minute minimum.':'Below the minimum of '+n+' elapsed minutes.',
+      ko:meets?'최소 '+n+'분 조건을 충족합니다.':gap?'최소 '+n+'분보다 '+gap+' 짧습니다.':'최소 '+n+'분 조건에 못 미칩니다.',
+      ja:meets?'最短'+n+'分の条件を満たします。':gap?'最短'+n+'分まで、あと'+gap+'足りません。':'最短'+n+'分の条件を満たしません。',
+     })[l];
+    },'marker-lens');
     threshold.dataset.datePairDurationCheck=durationCheck.status;
+    if(!meets&&durationCheck.shortfallMs>0)threshold.dataset.shortfallMs=String(durationCheck.shortfallMs);
     item.append(threshold);
    }
    if(readyCheck){
