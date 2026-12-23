@@ -1,4 +1,4 @@
-import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipDaeunScopeWindows,relationshipExactScopeNarrowing} from './relationship-pair-source-evidence.mjs';
+import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipDaeunScopeWindows,relationshipExactScopeNarrowing,relationshipDecadeRoleTransitions} from './relationship-pair-source-evidence.mjs';
 import {relationshipTimedSourceRoles} from './relationship-timed-source-roles.mjs';
 import {timingCueLane} from './timing-outlook.mjs';
 
@@ -281,6 +281,7 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  const retainedPairTransitions=retainedPersonPairTransitions(intervals,unconfirmed);
  const sharedRoleReading=sharedRoleReadingRuns(intervals,unconfirmed);
  const retainedDailyPairEdges=oneSidePairEdges(intervals,unconfirmed);
+ const decadeRoleTransitions=frame.scales.includes('daeun')?relationshipDecadeRoleTransitions(intervals,{someNatalRoutesUnconfirmed:unconfirmed}):[];
  const daily=dailyRoleAgreementTransitions(intervals,unconfirmed);
  const dailyVisibleAgreement=daily.filter(row=>!row.retainedAgreement&&!row.retainedPrincipal);
  const dailyVisibleContrast=daily.filter(row=>row.retainedAgreement).map(({retainedAgreement,...row})=>row);
@@ -294,5 +295,6 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
    ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed}),
     scopeNarrowing:relationshipExactScopeNarrowing(intervals),
     scopeWindows:relationshipDaeunScopeWindows(intervals,{someNatalRoutesUnconfirmed:unconfirmed})}:{}),
+   ...(decadeRoleTransitions.length?{decadeRoleTransitions}:{}),
    personalDecadeScope:frame.scales.includes('daeun')?'both-personal-decades-checked':'not-in-checked-frame'},someNatalRoutesUnconfirmed:unconfirmed};
 }

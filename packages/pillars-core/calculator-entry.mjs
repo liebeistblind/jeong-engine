@@ -11013,6 +11013,26 @@ function showSharedPairSources(view,zone){
   }
   detail.append(comparison);
  }
+ if(result.decadeRoleTransitions?.length){
+  const rows=node('ul');rows.dataset.relationshipDecadeRoleTransitions='';
+  for(const {utc,kind,side,level,pair,before,after,role} of result.decadeRoleTransitions){
+   const row=node('li');row.dataset.relationshipDecadeRoleEdge=kind;row.dataset.side=side;row.dataset.level=level;
+   row.dataset.beforeDependency=before;row.dataset.afterDependency=after;
+   row.dataset.pairKey=[pair.axis,pair.aPosition,pair.bPosition,pair.left,pair.right].join(':');
+   row.dataset.pillar=role.pillar;
+   row.append(timingSolarBoundaryTime(utc,zone),' · ',t('span',(c,l)=>{
+    const who=side.toUpperCase(),period=nativeTimingLevel[l][level],name=conditionalPairPositionText(pair,l);
+    const joined=kind==='joins';
+    return {
+     en:name+': '+who+'’s Daeun stays the same. '+period+(joined?' adds the identical pillar and Ten Gods':' no longer supplies that identical pillar and Ten Gods')+'. For this pair only, '+c.dependency[before]+' → '+c.dependency[after]+'.',
+     ko:name+': '+who+'의 대운 간지와 십성은 유지됩니다. '+period+(joined?'에서 같은 간지·십성이 더해집니다':'에서는 같은 간지·십성이 더 이상 나타나지 않습니다')+'. 이 조합이 성립하는 조건: '+c.dependency[before]+' → '+c.dependency[after]+'.',
+     ja:name+'：'+who+'の大運の干支と通変星は変わりません。'+period+(joined?'に同じ干支と通変星が加わります':'に同じ干支と通変星が見られなくなります')+'。この組み合わせの成立条件：'+c.dependency[before]+' → '+c.dependency[after]+'。',
+    }[l];
+   }),' ',relationshipObservationRoleLink(role.visible),' / ',relationshipObservationRoleLink(role.principal));
+   rows.append(row);
+  }
+  detail.append(rows);
+ }
  const intervals=node('ul');
  for(const interval of view.intervals){
   if(!interval.sourceTrace?.details.length)continue;

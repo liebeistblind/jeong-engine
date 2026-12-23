@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.560.0
+
+- Connect changes in a shared pair's personal-decade requirements to the verified loss or gain of an identical calendar pillar and its directional Ten Gods, without claiming a change in the relationship itself.
+
 ## 0.559.0
 
 - Link a retained branch relation to a verified role change in another timing period when the exact outgoing and incoming Ten Gods both remain in the selected evidence scope.

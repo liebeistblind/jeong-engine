@@ -82,6 +82,42 @@ export function relationshipDaeunScopeWindows(intervals,{someNatalRoutesUnconfir
  return rows.some(row=>row.kind!=='calendar')?rows:[];
 }
 
+/** A shared pair can require a Daeun only after an identical calendar
+ * pillar ceases to reinforce it. Hold both personal pillars and both
+ * directional Day Stem readings fixed before describing that change. */
+export function relationshipDecadeRoleTransitions(intervals,{someNatalRoutesUnconfirmed=false}={}){
+ if(someNatalRoutesUnconfirmed)return [];
+ const result=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const signature=source=>source&&[source.pillar,source.visible,source.principal];
+ for(let i=1;i<intervals.length;i++){
+  const a=intervals[i-1],b=intervals[i];
+  if(a.endExclusiveUtc!==b.startUtc)continue;
+  for(const first of a.sourceTrace.details){
+   const second=b.sourceTrace.details.find(p=>same(first,p));
+   if(!second||!checkedDependency(first)||!checkedDependency(second)||!first.bothPersonalDecades||!second.bothPersonalDecades||
+      first.decadeDependency===second.decadeDependency||first.axis!=='branch')continue;
+   for(const side of sides){
+    const other=side==='a'?'b':'a';
+    const fd=first.checked[side],sd=second.checked[side];
+    if(!eq(first.checked[other],second.checked[other])||fd.calendar.length+sd.calendar.length!==1)continue;
+    const joins=sd.calendar.length===1,level=(joins?sd:fd).calendar[0];
+    const r0=first.roleSources?.[side],r1=second.roleSources?.[side],o0=first.roleSources?.[other],o1=second.roleSources?.[other];
+    if([r0,r1,o0,o1].some(x=>x?.status!=='checked')||r0.anchor!==r1.anchor||!eq(o0,o1))continue;
+    const short=joins?r0:r1,long=joins?r1:r0;
+    const d0=short.sources.find(x=>x.level==='daeun'),d1=long.sources.find(x=>x.level==='daeun');
+    const extra=long.sources.find(x=>x.level===level);
+    if(short.sources.length!==1||long.sources.length!==2||!d0||!d1||!extra||
+      !eq(signature(d0),signature(d1))||!eq(signature(d0),signature(extra)))continue;
+    if((joins?first:second).decadeDependency!=='a-b'||(joins?second:first).decadeDependency!==other)continue;
+    const {axis,aPosition,bPosition,left,right}=first;
+    result.push({utc:b.startUtc,kind:joins?'joins':'ends',side,level,pair:{axis,aPosition,bPosition,left,right},
+     before:first.decadeDependency,after:second.decadeDependency,role:{pillar:d0.pillar,visible:d0.visible.id,principal:d0.principal.id}});
+   }
+  }
+ }
+ return result;
+}
+
 /** Some checked witness pairs may be removed without reducing the elapsed
  * time that still has another witness. Compare physical coordinates and signs,
  * never promote an unconfirmed route to a removed or retained pair. */

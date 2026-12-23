@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipExactScopeNarrowing,relationshipDaeunScopeWindows} from './relationship-pair-source-evidence.mjs';
+import {sharedRelationshipPairSources,relationshipSharedPairScopeComparison,relationshipExactScopeNarrowing,relationshipDaeunScopeWindows,relationshipDecadeRoleTransitions} from './relationship-pair-source-evidence.mjs';
 import {compareRelationshipTimingObservations} from './relationship-analysis.mjs';
 
 const zone='Asia/Seoul',h=3600000,cue={axis:'branch',aPosition:'day',bPosition:'day',ruleId:'six-harmony',contextLens:'partners-commitment'};
@@ -143,6 +143,25 @@ test('necessary decade may change during a single checked comparison and unresol
  assert.deepEqual(windows.map(({kind,startUtc,endExclusiveUtc})=>[kind,startUtc,endExclusiveUtc]),
   [['either',at(0),at(1)],['both',at(1),at(2)],['both',at(3),at(4)],['calendar',at(4),at(5)],['b-only',at(5),at(6)]]);
  assert.deepEqual(relationshipDaeunScopeWindows([row(0,['a'])],{someNatalRoutesUnconfirmed:true}),[]);
+});
+
+test('the exact shared pair can require both Daeun once the same monthly pillar ceases to reinforce one side',()=>{
+ const a=birth('1994-02-12'),b=birth('1994-11-18');
+ const opt={...cue,first:time('2025-03-03'),second:time('2025-03-06'),daeunDirections:{a:'reverse',b:'forward'}};
+ const read=(x=a,y=b,o=opt)=>compareRelationshipTimingObservations(x,y,o).questionReadingBalance;
+ const v=read(),utc='2025-03-05T08:07:17.119Z';
+ const pair={axis:'branch',aPosition:'month',bPosition:'month',left:'In',right:'Hae'};
+ const records=v.exactPairSources.decadeRoleTransitions;
+ assert.deepEqual(records,[{utc,kind:'ends',side:'b',level:'wolun',pair,before:'a',after:'a-b',
+  role:{pillar:'Mu In',visible:'peer',principal:'seven-killings'}}]);
+ const reverse=read(b,a,{...opt,daeunDirections:{a:'forward',b:'reverse'}}).exactPairSources.decadeRoleTransitions;
+ assert.deepEqual(reverse,[{...records[0],side:'a',before:'b',pair:{...pair,left:'Hae',right:'In'}}]);
+ assert.equal(read(a,b,{...opt,daeunDirections:null}).exactPairSources.decadeRoleTransitions,undefined);
+ assert.equal(read({...a,birthTime:''},b).exactPairSources.decadeRoleTransitions,undefined);
+ const bad=structuredClone(v.intervals);
+ bad.find(x=>x.endExclusiveUtc===utc).sourceTrace.details.find(x=>x.aPosition==='month'&&x.bPosition==='month').roleSources.b.sources.find(s=>s.level==='wolun').pillar='Gyeong In';
+ assert.deepEqual(relationshipDecadeRoleTransitions(bad),[]);
+ assert.deepEqual(relationshipDecadeRoleTransitions(v.intervals,{someNatalRoutesUnconfirmed:true}),[]);
 });
 
 test('scope narrowing deduplicates exact pairs and never bridges unavailable evidence',()=>{
