@@ -5372,6 +5372,47 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Relationship locates a change in shared pairs while one person retains their own evidence in all six contexts.');
  console.log('Relationship distinguishes retained and added or ended shared pairs in all six contexts.');
  console.log('Relationship summarizes shared visible roles without merging individual hidden evidence in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1997-01-15');await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1997-01-06');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   await first.locator('[name=observationDayRule]').selectOption('late-rat');
+   const cue=first.locator('[data-relationship-cue="branch:day:day:six-harmony"]');
+   await first.locator('[name=cue]').selectOption(await cue.getAttribute('value'));
+   await first.locator('[name=date]').fill('2025-08-15');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2025-08-17');await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const section=later.locator('[data-relationship-daily-visible-agreement]');
+   await section.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   assert.deepEqual(await section.locator('[data-daily-visible-agreement-edge]').evaluateAll(es=>es.map(e=>[
+    e.dataset.dailyVisibleAgreementEdge,e.querySelector('time').dateTime,e.dataset.steady,e.dataset.other,e.dataset.role,e.dataset.principalRoles,
+   ])),[['joins','2025-08-15T14:00:00.000Z','a','b','direct-resource','direct-wealth,indirect-resource'],
+        ['ends','2025-08-16T14:00:00.000Z','a','b','direct-resource','direct-wealth,indirect-resource']]);
+   assert.equal(await section.locator('a[href="ten-gods.html#direct-resource"]').count(),2);
+   const copy={en:/adds a matching visible Ten God.*principal hidden roles remain different/u,
+    ko:/일운에서만 두 사람의 천간 십성이 같아집니다.*본기의 십성은 계속 다릅니다/u,
+    ja:/日運で同じ天干の通変星が加わります.*本気の通変星は異なるまま/u};
+   assert.match(await section.innerText(),copy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await section.innerText(),copy[next]);
+   assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship separates daily visible agreement from an unchanged hidden contrast in all six contexts.');
  console.log('Relationship explains the same role contrast with one fully checked position in all six contexts.');
  console.log('Relationship distinguishes an agreed principal role from differing visible roles in all six contexts.');
  console.log('Relationship keeps one person’s exact pair when the other’s daily overlap begins or ends in all six contexts.');

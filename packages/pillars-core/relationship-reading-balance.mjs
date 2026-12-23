@@ -122,6 +122,50 @@ function sharedRoleReadingRuns(intervals,natalRoutesUnconfirmed){
  return result;
 }
 
+// An optional daily source can establish only the visible role agreement.
+// Compare the full exact-pair roster on both sides of a real boundary.
+function dailyVisibleAgreementTransitions(intervals,natalRoutesUnconfirmed){
+ if(natalRoutesUnconfirmed)return [];
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const rows=span=>{
+  const {details}=span.sourceTrace;
+  return details.length&&details.length===span.pairAlignment.sharedPairs.length&&
+   details.every(p=>p.status==='checked'&&p.axis==='branch'&&!p.sharedCalendar.length&&p.differentCalendarOrigins&&
+    people.every(k=>!p.checked[k].personalDecade&&p.roleSources?.[k]?.status==='checked'))?details:null;
+ };
+ const compact=s=>({level:s.level,visible:s.visible.id,principal:s.principal.id});
+ const explain=(base,withDaily,steady,other)=>{
+  const stable=base.roleSources[steady].sources.map(compact);
+  const usual=base.roleSources[other].sources.map(compact);
+  const added=withDaily.roleSources[other].sources.map(compact);
+  if(stable.length!==1||usual.length!==1||[stable[0],usual[0]].some(r=>r.level==='ilun'||r.level==='daeun')||
+    !eq(stable,withDaily.roleSources[steady].sources.map(compact))||
+    added.length!==2||!eq(usual,added.filter(r=>r.level!=='ilun')))return null;
+  const daily=added.find(r=>r.level==='ilun');
+  if(!daily||stable[0].visible!==daily.visible||usual[0].visible===daily.visible||
+     daily.principal!==usual[0].principal||stable[0].principal===daily.principal)return null;
+  return {steady,other,stable:stable[0],usual:usual[0],daily};
+ };
+ const out=[];
+ for(let i=1;i<intervals.length;i++){
+  const from=intervals[i-1],to=intervals[i];
+  if(from.endExclusiveUtc!==to.startUtc)continue;
+  const a=rows(from),b=rows(to);
+  if(!a||!b||a.length!==b.length)continue;
+  const id=p=>JSON.stringify([p.axis,p.aPosition,p.bPosition,p.left,p.right]);
+  const at=new Map(b.map(p=>[id(p),p]));
+  if(at.size!==a.length||a.some(p=>!at.has(id(p))||p.left!==a[0].left||p.right!==a[0].right))continue;
+  for(const kind of ['joins','ends'])for(const steady of people){
+   const other=steady==='a'?'b':'a';
+   const parts=a.map(p=>kind==='joins'?explain(p,at.get(id(p)),steady,other):explain(at.get(id(p)),p,steady,other));
+   if(!parts[0]||parts.some(p=>!eq(p,parts[0])))continue;
+   out.push({utc:to.startUtc,kind,left:a[0].left,right:a[0].right,
+    placements:a.map(({aPosition,bPosition})=>({aPosition,bPosition})),...parts[0]});
+  }
+ }
+ return out;
+}
+
 /** Join aligned exact-repeat traces for a stated relationship lens.
  * A checked simultaneous pair never becomes a unit of compatibility. */
 export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null){
@@ -227,7 +271,9 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  const retainedPairTransitions=retainedPersonPairTransitions(intervals,unconfirmed);
  const sharedRoleReading=sharedRoleReadingRuns(intervals,unconfirmed);
  const retainedDailyPairEdges=oneSidePairEdges(intervals,unconfirmed);
+ const dailyVisibleAgreement=dailyVisibleAgreementTransitions(intervals,unconfirmed);
  return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),
+  ...(dailyVisibleAgreement.length?{dailyVisibleAgreement}:{}),
   ...(sharedRoleReading.length?{sharedRoleReading}:{}),...(retainedDailyPairEdges.length?{retainedDailyPairEdges}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed}),

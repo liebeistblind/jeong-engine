@@ -218,6 +218,30 @@ test('the same principal hidden role can coexist with different visible roles fr
  assert.equal(unknown.questionReadingBalance?.sharedRoleReading,undefined);
 });
 
+test('only the visible role agrees while a daily source joins a still-shared exact pair',()=>{
+ const a={birthDate:'1997-01-15',birthTime:'10:10',zone,dayRule:'midnight'},b={...a,birthDate:'1997-01-06'};
+ const at=date=>({date,time:'12:00',zone,dayRule:'late-rat'});
+ const opts={first:at('2025-08-15'),second:at('2025-08-17'),axis:'branch',aPosition:'day',bPosition:'day',
+  ruleId:'six-harmony',contextLens:'partners-commitment'};
+ const run=(x,y,extra={})=>compareRelationshipTimingObservations(x,y,{...opts,...extra}).questionReadingBalance;
+ const found=run(a,b);
+ const base={left:'Sa',right:'Sin',placements:[{aPosition:'day',bPosition:'day'},{aPosition:'hour',bPosition:'day'}],
+  steady:'a',other:'b',stable:{level:'wolun',visible:'direct-resource',principal:'direct-wealth'},
+  usual:{level:'seun',visible:'direct-officer',principal:'indirect-resource'},
+  daily:{level:'ilun',visible:'direct-resource',principal:'indirect-resource'}};
+ assert.equal(found.exactPairAlignment.totals['both-same-pair'],48*3600000);
+ assert.deepEqual(found.dailyVisibleAgreement,[
+  {utc:'2025-08-15T14:00:00.000Z',kind:'joins',...base},{utc:'2025-08-16T14:00:00.000Z',kind:'ends',...base},
+ ]);
+ const reverse=run(b,a).dailyVisibleAgreement;
+ assert.deepEqual(reverse.map(({utc,kind,steady,other,daily})=>[utc,kind,steady,other,daily]),
+  found.dailyVisibleAgreement.map(r=>[r.utc,r.kind,'b','a',r.daily]));
+ assert.equal(run({...a,birthTime:''},b)?.dailyVisibleAgreement,undefined);
+ const frame=compareRelationshipTimingObservations(a,b,opts).questionShortElapsed;
+ assert.equal(relationshipReadingBalance({...frame,rolePeriods:[]},{a:'Mu',b:'Byeong'}).dailyVisibleAgreement,undefined);
+ assert.deepEqual(run(a,b,{first:at('2025-08-16')}).dailyVisibleAgreement.map(r=>r.kind),['ends']);
+});
+
 test('the same yearly pair remains before and after the other person’s checked daily overlap',()=>{
  const x={birthDate:'1994-03-25',birthTime:'10:10',zone},y={...x,birthDate:'1994-05-10'};
  const opts={first:{date:'2028-02-13',time:'12:00',zone},second:{date:'2028-02-15',time:'12:00',zone},
