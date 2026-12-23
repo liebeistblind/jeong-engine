@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.541.0
+
+- When both saved pronunciations lack a phase on the same feasible chart, show whether the missing phases are different. Do not treat a matching summary as identical evidence.
+
 ## 0.540.0
 
 - When a day pillar returns during a single Date Selection window, show its total occupied time and longest continuous visit. The exact finish remains excluded.

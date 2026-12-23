@@ -7010,6 +7010,46 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Naming keeps different summaries separate from matching summaries with different hidden-only support in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/naming.html');await settled(p,lang);
+   const form=p.locator('#naming-form'),result=p.locator('#naming-result'),birth=p.locator('#naming-birth-form');
+   await birth.locator('[name=date]').fill('1986-07-01');await birth.locator('button[type=submit]').click();
+   for(const [name,sound] of [['Sam','s'],['Hugh','h']]){
+    for(let i=0;i<4;i++)await form.evaluate(e=>{
+     for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+    });
+    await form.locator('[name=given-name]').fill(name);
+    await form.locator('[name=given-sounds]').fill(sound);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const chart=p.locator('[data-naming-kept-clock-options="1,2"]');
+   const summary=chart.locator('[data-naming-kept-clock-missing-contrast="2"]');
+   await summary.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const native={en:/On 2 of 13 possible charts.*missing phases differ/u,ko:/13가지 중 2가지.*확인되지 않은 오행도 서로 다릅니다/u,
+    ja:/13件中2件.*見つからない五行は名前によって異なります/u};
+   assert.match(await summary.innerText(),native[lang]);
+   const group=chart.locator('[data-naming-kept-clock-state="missing/missing"][data-case-count="2"]');
+   const detail=group.locator('[data-naming-kept-phase-patterns]');
+   await detail.locator(':scope > summary').click();
+   const pattern=detail.locator('[data-naming-kept-phase-pattern="not-found/not-found"][data-case-count="2"]');
+   const fields={en:/Sam.*Metal.*not found.*Hugh.*Water.*not found/su,ko:/Sam.*금.*없음.*Hugh.*수.*없음/su,
+    ja:/Sam.*金.*見つからない.*Hugh.*水.*見つからない/su};
+   assert.match(await pattern.innerText(),fields[lang]);
+   assert.equal(await birth.locator('[name=time]').inputValue(),'');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await summary.innerText(),native[next]);
+   assert.match(await pattern.innerText(),fields[next]);
+   assert.ok(await chart.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Naming distinguishes different missing phases on the same two saved-name charts in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

@@ -791,9 +791,17 @@ export function keptNamingClockComparison(entries){
      const hidden=[a,b].map(({roster})=>roster.filter(phase=>states[phase]==='hidden-only').join('/'));
      return count+(hidden[0]!==hidden[1]?cases:0);
     },0)),0);
-   if(!differentSummaryCases&&!hiddenCases)continue;
+   // Both names may lack a required phase on the very same chart, but
+   // not lack the same phase. Count the chart once, not each missing phase.
+   const missingCases=candidates.reduce((sum,row)=>sum+(!row.evidence.every(status=>status==='missing')?0:
+    row.phasePatterns.reduce((count,{states,cases})=>{
+     const missing=[a,b].map(({roster})=>roster.filter(phase=>states[phase]==='not-found').join('/'));
+     return count+(missing[0]!==missing[1]?cases:0);
+    },0)),0);
+   if(!differentSummaryCases&&!hiddenCases&&!missingCases)continue;
    out.push({options:[i,j],rosters:[a.roster,b.roster],totalCases:a.charts.size,candidates,
-    ...(hiddenCases?{sameSummaryHiddenCases:hiddenCases,differentSummaryCases}:{})});
+    ...(hiddenCases?{sameSummaryHiddenCases:hiddenCases,differentSummaryCases}:{}),
+    ...(missingCases?{sameSummaryMissingCases:missingCases}:{})});
   }
  }
  return out;

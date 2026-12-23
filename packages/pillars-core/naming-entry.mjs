@@ -1946,7 +1946,7 @@ function showHeldPhaseContrast(){
    ko:{visible:'천간·지지에서 모두 확인','hidden-included':'일부는 지장간에서만 확인',missing:'확인되지 않은 오행이 있음'},
    ja:{visible:'すべて表に現れる','hidden-included':'すべて確認（一部は蔵干）',missing:'一部の五行は見つからない'},
   };
-  for(const {options,rosters,totalCases,candidates,sameSummaryHiddenCases,differentSummaryCases} of chartComparisons){
+  for(const {options,rosters,totalCases,candidates,sameSummaryHiddenCases,sameSummaryMissingCases,differentSummaryCases} of chartComparisons){
    const group=el('section');group.dataset.namingKeptClockOptions=options.map(i=>i+1).join(',');
    group.append(localizedNamingNote('h5',l=>optionList(options,l)));
    group.append(localizedNamingNote('p',l=>rosters.map((phases,i)=>option(options[i],l)+': '+localPhaseList(phases,l)).join(l==='ja'?'／':'; ')));
@@ -1968,6 +1968,14 @@ function showHeldPhaseContrast(){
     hidden.dataset.namingKeptClockHiddenContrast=String(sameSummaryHiddenCases);
     hidden.dataset.differentSummaryCases=String(differentSummaryCases);group.append(hidden);
    }
+   if(sameSummaryMissingCases){
+    const note=localizedNamingNote('p',l=>nameWords(l,
+     'On '+sameSummaryMissingCases+' of '+totalCases+' possible charts, both names have a sound phase not found in the chart, but the missing phases differ.',
+     '명식 후보 '+totalCases+'가지 중 '+sameSummaryMissingCases+'가지에서는 두 이름의 발음 오행이 각각 일부 확인되지 않으며, 확인되지 않은 오행도 서로 다릅니다.',
+     '命式候補'+totalCases+'件中'+sameSummaryMissingCases+'件では、どちらの名前も発音の五行が一部見つかりませんが、見つからない五行は名前によって異なります。'),'marker-lens');
+    note.dataset.namingKeptClockMissingContrast=String(sameSummaryMissingCases);
+    group.append(note);
+   }
    const rows=el('ul');
    for(const {evidence,cases,example,phasePatterns} of candidates){
     const li=localizedNamingNote('li',l=>{
@@ -1980,8 +1988,10 @@ function showHeldPhaseContrast(){
      const names=nameWords(l,'Example chart: ','명식 예시: ','命式例：');
      return names+['year','month','day','hour'].map(pos=>namingJointWitnessCopy[l][pos]+' '+namingPillarToken(example[pos],l)).join(l==='ja'?'、':'; ');
     },'marker-lens'));
-    if(phasePatterns.length>1||sameSummaryHiddenCases&&evidence.every(status=>status==='hidden-included')&&phasePatterns.some(({states})=>
-      rosters[0].filter(phase=>states[phase]==='hidden-only').join('/')!==rosters[1].filter(phase=>states[phase]==='hidden-only').join('/'))){
+    const different=(states,key)=>rosters[0].filter(phase=>states[phase]===key).join('/')!==rosters[1].filter(phase=>states[phase]===key).join('/');
+    const hiddenTie=sameSummaryHiddenCases&&evidence.every(status=>status==='hidden-included')&&phasePatterns.some(({states})=>different(states,'hidden-only'));
+    const missingTie=sameSummaryMissingCases&&evidence.every(status=>status==='missing')&&phasePatterns.some(({states})=>different(states,'not-found'));
+    if(phasePatterns.length>1||hiddenTie||missingTie){
      const detail=el('details');detail.dataset.namingKeptPhasePatterns='';
      detail.append(localizedNamingNote('summary',l=>nameWords(l,'Same summary, different phase evidence',
       '요약은 같지만 오행별 근거가 다른 경우','要約は同じでも五行ごとの根拠が異なる場合')));

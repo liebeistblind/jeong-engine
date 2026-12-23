@@ -110,6 +110,24 @@ test('saved names retain different phase patterns within the same coarse chart g
  assert.deepEqual(opposite.candidates.map(x=>x.phasePatterns),out.candidates.map(x=>x.phasePatterns));
 });
 
+test('saved names on the same feasible chart can both lack a phase, but lack different phases',()=>{
+ const natal=namingNatalContext({birthDate:'1986-07-01',zone:'Asia/Seoul',dayRule:'late-rat'});
+ const make=(...onsets)=>({view:namingComparisonToNatal(natal,reviewNamingParts([{kind:'given',onsets}]))});
+ const a=make('s'),b=make('h');
+ const [result]=keptNamingClockComparison([a,b]);
+ assert.equal(result.totalCases,13);
+ assert.equal(result.sameSummaryMissingCases,2);
+ assert.deepEqual(result.rosters,[['Metal'],['Water']]);
+ const tied=result.candidates.find(({evidence})=>evidence.every(key=>key==='missing'));
+ assert.equal(tied.cases,2);
+ assert.deepEqual(tied.phasePatterns.map(p=>[p.states,p.cases]),[[{Metal:'not-found',Water:'not-found'},2]]);
+ const [reverse]=keptNamingClockComparison([b,a]);
+ assert.equal(reverse.sameSummaryMissingCases,2);
+ assert.deepEqual(reverse.rosters,[['Water'],['Metal']]);
+ assert.equal(keptNamingClockComparison([make('s','h'),make('s','h','m')])[0].sameSummaryMissingCases,undefined);
+ assert.deepEqual(keptNamingClockComparison([a,make('h',null)]),[]);
+});
+
 test('saved names with equal summaries can rely on different hidden-only phases on the same unknown-hour chart',()=>{
  const birth={birthDate:'1986-07-01',zone:'Asia/Seoul',dayRule:'late-rat'};
  const natal=namingNatalContext(birth);
