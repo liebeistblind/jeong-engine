@@ -2486,6 +2486,7 @@ function renderIlun(info,input){
 
 function unknownClockDetails(trace,zone){
  const block=node('details',null,'tg-trace');block.dataset.unknownClockTrace='';
+ block.style.overflowWrap='anywhere';
  const copy={
   en:{title:'Why more than one chart is possible',late:'Late Rat',positions:{year:'Year',month:'Month',day:'Day'},
    changed:n=>' · '+n+(n.includes(' and ')?' pillars change':' Pillar changes'),withheld:'No birth time or Hour Pillar was selected.'},
@@ -2498,7 +2499,8 @@ function unknownClockDetails(trace,zone){
  const list=node('ul');
  for(const change of trace.changes){
   const row=node('li');row.dataset.unknownClockTransition=change.kind;
-  row.append(dateWindowText('span',l=>(change.kind==='solar-term'?solarTermDisplayName(change.name,l):copy[l].late)+' · '),
+  row.append(dateWindowText('span',l=>(change.kind==='solar-term'?solarTermDisplayName(change.name,l):
+   change.kind==='clock-change'?observedIlunCopy[l][change.name==='Local clock rolls back'?'back':'ahead']:copy[l].late)+' · '),
    timingSolarBoundaryTime(change.atUtc,zone),
    dateWindowText('span',l=>copy[l].changed(change.changesPillars.map(p=>copy[l].positions[p]).join(l==='en'?' and ':l==='ko'?'·':'・'))));
   list.append(row);

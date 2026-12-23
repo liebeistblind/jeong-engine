@@ -1,3 +1,4 @@
+import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {civilWallMilliseconds} from './civil-wall-readout.mjs';
 import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {CHART_ZONE_IDS} from './chart-zones.mjs';
@@ -53,7 +54,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.548.0';
+export const CORE_VERSION='0.549.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -193,6 +194,17 @@ function noTime(date,zone,dayRule){
       // transition when a clock rollback already took effect in this day.
       if(dayIndex(parts(at-1,zone),dayRule)!==dayIndex(parts(at,zone),dayRule))
         changes.push({kind:'late-rat',atUtc:new Date(at).toISOString(),changesPillars:['day']});
+    }
+    // A historical offset change can cross 23:00 backwards (or forwards)
+    // without leaving the birth date. A nominal clock label alone misses it.
+    for(const event of observedIlunCutovers({zone,dayRule},start,end)){
+      if(event.kind!=='clock-change')continue;
+      const at=Date.parse(event.utc);
+      if(civilDateAt(at-1,zone)!==date||civilDateAt(at,zone)!==date)continue;
+      const row={kind:'clock-change',name:event.name,atUtc:event.utc,changesPillars:['day']};
+      const duplicate=changes.findIndex(x=>x.kind==='late-rat'&&x.atUtc===event.utc);
+      if(duplicate>=0)changes[duplicate]=row;
+      else changes.push(row);
     }
   }
   const choices=new Map();

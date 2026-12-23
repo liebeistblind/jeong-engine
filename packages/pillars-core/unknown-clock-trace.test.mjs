@@ -33,6 +33,22 @@ test('A repeated late-Rat label keeps both chart candidates but does not invent 
  assert.deepEqual(midnight.unknownClock,{hasAlternatives:false,changes:[]});
 });
 
+test('A rollback within the birth date can reverse the Day Pillar before the second actual Late Rat transition',()=>{
+ const input={birthDate:'1945-09-11',birthTime:'',zone:'Asia/Singapore',dayRule:'late-rat'};
+ const r=chart(input);
+ assert.deepEqual(r.unknownClock.changes,[
+  {kind:'late-rat',atUtc:'1945-09-11T14:00:00.000Z',changesPillars:['day']},
+  {kind:'clock-change',name:'Local clock rolls back',atUtc:'1945-09-11T15:00:00.000Z',changesPillars:['day']},
+  {kind:'late-rat',atUtc:'1945-09-11T15:30:00.000Z',changesPillars:['day']},
+ ]);
+ assert.deepEqual(r.alternatives.map(c=>c.day),['Gye Mi','Gap Sin']);
+ assert.ok(r.alternatives.every(c=>!Object.hasOwn(c,'hour')));
+ for(const [birthTime,fold,pillar] of [['23:59','earlier','Gap Sin'],['22:30','later','Gye Mi'],['23:00','later','Gap Sin']]){
+  const timed=chart({...input,birthTime,fold});assert.equal(timed.pillars.day.pillar,pillar);
+ }
+ assert.deepEqual(chart({...input,dayRule:'midnight'}).unknownClock,{hasAlternatives:false,changes:[]});
+});
+
 test('Unknown clock does not add fictional changes to a resolved date, and timed charts have no unknown trace',()=>{
  const r=chart({birthDate:'1998-03-18',birthTime:'',zone:'Asia/Seoul'});
  assert.deepEqual(r.unknownClock,{hasAlternatives:false,changes:[]});

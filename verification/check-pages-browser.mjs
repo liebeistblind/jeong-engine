@@ -2287,6 +2287,40 @@ try{
  console.log('Manseoryeok keeps an unknown birth hour and shows only the actual repeated-cutoff Day change in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   const birth=p.locator('#chart-form');
+   await birth.locator('#birth-date').fill('1945-09-11');await birth.locator('#birth-time').fill('');
+   await birth.locator('[name=zone]').selectOption('Asia/Singapore');
+   await birth.locator('[name=dayRule]').selectOption('late-rat');
+   await birth.locator('button[type=submit]').click();
+   const trace=p.locator('[data-unknown-clock-trace]');
+   await trace.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   await trace.locator(':scope > summary').click();
+   const rows=trace.locator('[data-unknown-clock-transition]');
+   assert.deepEqual(await rows.evaluateAll(es=>es.map(e=>[e.dataset.unknownClockTransition,e.querySelector('time').dateTime])),[
+    ['late-rat','1945-09-11T14:00:00.000Z'],['clock-change','1945-09-11T15:00:00.000Z'],['late-rat','1945-09-11T15:30:00.000Z'],
+   ]);
+   const middle=rows.nth(1),words={en:/Clock moved back.*Day Pillar changes/u,ko:/시계를 뒤로 돌림.*일주가 바뀌는 시각/u,ja:/時計を戻した.*日柱が切り替わる時刻/u};
+   assert.match(await middle.innerText(),words[lang]);
+   const shown=await rows.locator('time').allTextContents();
+   assert.match(shown[0],/GMT\+9/u);
+   assert.match(shown[1],/GMT\+7:30/u);
+   assert.match(shown[2],/GMT\+7:30/u);
+   assert.match(shown[1],lang==='ko'?/22시 30분/u:lang==='ja'?/22時30分/u:/22:30/u);
+   assert.equal(await birth.locator('#birth-time').inputValue(),'');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await middle.innerText(),words[next]);assert.ok(await trace.evaluate(e=>e.open&&e.scrollWidth<=e.clientWidth+1));
+   await birth.locator('[name=dayRule]').selectOption('midnight');await birth.locator('button[type=submit]').click();
+   assert.equal(await trace.count(),0);assert.equal(await birth.locator('#birth-time').inputValue(),'');
+   await assertLanguage(p,next,'calculator.html');
+  }finally{await c.close();}
+ }
+ console.log('Manseoryeok shows the actual same-date rollback between two Late Rat transitions in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);
