@@ -53,7 +53,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.533.0';
+export const CORE_VERSION='0.534.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -90,11 +90,26 @@ export function civilDateAt(instantMs,zone='Asia/Seoul'){
  readCivil(date);
  return date;
 }
+// Keep only a small in-memory set of exact civil-clock lookups. Caller
+// changes to the alternatives cannot affect any later comparison.
+const CIVIL_CLOCK_CACHE_LIMIT=512;
+const civilClockAlternatives=new Map();
 export function utcOptions(date,time,zone){
   if(!SUPPORTED_ZONES.has(zone)) fail('Select a supported time zone.');
-  const target=readCivil(date,time), offsets=new Set();
+  const target=readCivil(date,time), key=zone+'|'+target;
+  const previous=civilClockAlternatives.get(key);
+  if(previous!==undefined){
+   civilClockAlternatives.delete(key);
+   civilClockAlternatives.set(key,previous);
+   return previous.slice();
+  }
+  const offsets=new Set();
   for(let i=-2;i<=2;i++){const t=target+i*DAY; offsets.add(parts(t,zone)-t);}
-  return [...offsets].map(o=>target-o).filter(t=>parts(t,zone)===target).sort((a,b)=>a-b);
+  const candidates=[...offsets].map(o=>target-o).filter(t=>parts(t,zone)===target).sort((a,b)=>a-b);
+  if(civilClockAlternatives.size>=CIVIL_CLOCK_CACHE_LIMIT)
+   civilClockAlternatives.delete(civilClockAlternatives.keys().next().value);
+  civilClockAlternatives.set(key,candidates);
+  return candidates.slice();
 }
 function instant(date,time,zone,fold=''){
   const options=utcOptions(date,time,zone);

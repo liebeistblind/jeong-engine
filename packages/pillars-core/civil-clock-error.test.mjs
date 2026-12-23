@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ChartInputError,CivilClockError,compareTimingEndpoints} from './index.mjs';
@@ -21,4 +22,40 @@ test('A repeated time asks which occurrence to use and does not infer one from i
  const later=compareTimingEndpoints(birth,a,opts('2024-11-03','01:30','later'));
  assert.equal(Date.parse(later.b.utc)-Date.parse(first.b.utc),3600000);
  assert.equal(first.a.utc,later.a.utc);
+});
+
+
+test('exact civil-clock lookup reuses checked offsets, isolates zones and evicts old lookups',()=>{
+ const code=`
+  import assert from 'node:assert/strict';
+  let reads=0;
+  const F=Intl.DateTimeFormat;
+  Intl.DateTimeFormat=new Proxy(F,{construct(target,args,newTarget){
+   const format=Reflect.construct(target,args,newTarget);
+   if(args[1]?.hourCycle==='h23'&&args[1]?.numberingSystem==='latn'){
+    const original=format.format;
+    Object.defineProperty(format,'format',{value(ms){reads++;return original(ms);}});
+   }
+   return format;
+  }});
+  const {utcOptions}=await import(${JSON.stringify(new URL('./index.mjs',import.meta.url).href)});
+  const t=(date,time,zone='America/New_York')=>utcOptions(date,time,zone);
+  const rollback=t('2024-11-03','01:30'),before=reads;
+  assert.equal(rollback.length,2);
+  const expected=rollback.slice();rollback.reverse().push(123);
+  assert.deepEqual(t('2024-11-03','01:30'),expected);
+  assert.equal(reads,before);
+  assert.deepEqual(t('2024-11-03','01:30','UTC'),[Date.parse('2024-11-03T01:30:00Z')]);
+  assert.ok(reads>before);
+  const gap=t('2024-03-10','02:30'),after=reads;
+  assert.deepEqual(gap,[]);gap.push(1);
+  assert.deepEqual(t('2024-03-10','02:30'),[]);assert.equal(reads,after);
+  assert.throws(()=>t('2024-02-30','00:00'),/does not exist/);assert.equal(reads,after);
+  for(let minute=0;minute<520;minute++){
+   const time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+   t('2024-02-01',time,'UTC');
+  }
+  const prior=reads;assert.deepEqual(t('2024-11-03','01:30'),expected);assert.ok(reads>prior);
+ `;
+ execFileSync(process.execPath,['--input-type=module','-e',code],{stdio:'pipe'});
 });

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.534.0
+
+- Reuse recent exact civil-clock lookups in memory without selecting repeated occurrences, changing nonexistent times, or sharing mutable results.
+
 ## 0.533.0
 
 - In Relationship, show multiple verified changes in which chart matches an exact Ilun rule when a local clock rolls back.
