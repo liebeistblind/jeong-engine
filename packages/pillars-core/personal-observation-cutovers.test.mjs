@@ -24,12 +24,14 @@ test('An interval ending at a boundary includes it, but one starting there does 
  assert.deepEqual(compare(birth,at,{...at,time:'00:01'}).cutovers.groups,[]);
 });
 
-test('A skipped local cutover stays withheld rather than inventing a midnight transition',()=>{
- const zone='America/Sao_Paulo';
- const v=compare(birth,{date:'2018-11-03',time:'23:30',zone},{date:'2018-11-04',time:'01:30',zone});
- assert.equal(v.cutovers.status.ilun.firstNext.reason,'clock-gap');
- assert.equal(v.cutovers.status.ilun.secondEntered.reason,'clock-gap');
- assert.equal(v.cutovers.groups.some(row=>row.events.some(event=>event.level==='ilun')),false);
+test('Both observations identify the actual Ilun change when local midnight was skipped',()=>{
+ const zone='America/Sao_Paulo',utc='2018-11-04T03:00:00.000Z';
+ const v=compare({...birth,dayRule:'midnight'},{date:'2018-11-03',time:'23:30',zone},{date:'2018-11-04',time:'01:30',zone});
+ assert.deepEqual(v.cutovers.status.ilun,{firstNext:{status:'in-interval',utc},secondEntered:{status:'in-interval',utc}});
+ const event=v.cutovers.groups.find(row=>row.utc===utc).events.find(row=>row.level==='ilun');
+ assert.deepEqual(event.witnessedBy,['firstNext','secondEntered']);
+ assert.deepEqual(event.local,{date:'2018-11-04',time:'01:00:00',zone});
+ assert.equal(event.clockChange,'ahead');
  assert.equal(v.layers.ilun.periodStatus,'changed-signs');
 });
 

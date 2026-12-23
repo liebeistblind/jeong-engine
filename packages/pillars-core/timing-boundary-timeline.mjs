@@ -4,7 +4,13 @@ const sides=['entered','next'];
 
 function scopedRow(input,level,side){
  if(level==='daeun')return input.daeun?.[side]??{status:input.daeun?.status==='compared'?'no-adjacent-decade':input.daeun?.status};
- if(level==='ilun')return input.ilun?.[side];
+ if(level==='ilun'){
+  const nominal=input.ilun?.[side],actual=input.witnessedIlun?.[side];
+  // Prefer the verified adjacent change, not a skipped or repeated label
+  // or a nominal cutoff beyond an intervening rollback.
+  if(actual&&(nominal?.atUtc!==actual.atUtc||actual.clockChange))return actual;
+  return nominal;
+ }
  return input.solar?.[side]?.[level];
 }
 
@@ -32,7 +38,7 @@ export function timingBoundaryTimeline(input={}){
   const group=groups.get(when)??{utc:new Date(when).toISOString(),side,events:[]};
   const before=level==='daeun'?row.before.pillar:row.before;
   const after=level==='daeun'?row.after.pillar:row.after;
-  group.events.push({level,before,after,local});
+  group.events.push({level,before,after,local,...(row.clockChange?{clockChange:row.clockChange}:{})});
   groups.set(when,group);
  }
  return {profile:TIMING_BOUNDARY_TIMELINE_PROFILE,observationUtc:new Date(value).toISOString(),

@@ -2189,6 +2189,14 @@ try{
    const panel=p.locator('#personal-timing-comparison');await panel.locator(':scope > summary').click();
    const start=panel.locator('[data-timing-comparison-clock=first]');
    assert.match(await start.innerText(),/2010-11-07 00:00 \(UTC-02:30\)/u);
+   const boundary=p.locator('#timing-boundary-timeline');
+   await boundary.locator(':scope > summary').click();
+   const nextDay=boundary.locator('[data-timing-boundary-side=next] [data-timeline-levels~=ilun]');
+   assert.equal(await nextDay.locator('time').getAttribute('datetime'),'2010-11-07T02:31:00.000Z');
+   await nextDay.locator(':scope > summary').click();
+   const clockChange=nextDay.locator('[data-timing-clock-change=back]');
+   const boundaryNames={en:/Clock moved back/u,ko:/시계를 뒤로 돌림/u,ja:/時計を戻した/u};
+   assert.match(await clockChange.innerText(),boundaryNames[lang]);
    const date=panel.locator('[name=comparisonDate]'),time=panel.locator('[name=comparisonTime]'),
     fold=panel.locator('[name=comparisonFold]'),submit=panel.locator('button[type=submit]');
    await date.fill('2010-11-06');await time.fill('23:35');
@@ -2213,9 +2221,11 @@ try{
    await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await note.innerText(),labels[next]);
    assert.match(await change.innerText(),names[next]);
+   assert.match(await clockChange.innerText(),boundaryNames[next]);
   }finally{await ctx.close();}
  }
  console.log('Timing permits a later UTC instant on the previous local date after clock rollback in six language and width contexts.');
+ console.log('Timing shows the witnessed adjacent Ilun rollback in all six language and width contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

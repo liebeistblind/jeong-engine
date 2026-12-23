@@ -670,7 +670,15 @@ function analyzePreparedTimingLayers(prepared,observation){
  const solar=solarAvailable?
   {next:nextSolarTransitions(input,reading,timing,branchAnchors),entered:enteredSolarTransitions(input,reading,timing,branchAnchors)}:
   {next:unavailable,entered:unavailable};
- const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,solar});
+ const civilIlun=ilunCivilObservation(reading,timing,observationZone,reading.dayRule);
+ const witnessedIlun=timing.timeMode==='entered'&&civilIlun?Object.fromEntries(['entered','next'].flatMap(side=>{
+  const row=civilIlun[side];
+  if(!row)return [];
+  const {date,time}=civilClockAt(Date.parse(row.utc),observationZone);
+  return [[side,{status:'resolved',atUtc:row.utc,before:row.before,after:row.after,date,time,zone:observationZone,
+   ...(row.kind==='clock-change'?{clockChange:row.name==='Local clock rolls back'?'back':'ahead'}:{})}]];
+ })):null;
+ const boundaryTimeline=timingBoundaryTimeline({observationUtc:timing.observationUtc,daeun:daeunTransitions,ilun:ilunTransitions,witnessedIlun,solar});
  const lifeQuestions=Object.keys(LIFE_QUESTIONS).map(id=>lifeQuestionAtObservation(layers,activeDaeun,id));
  const questionReadings=Object.fromEntries(integratedQuestionIds.map(id=>[
   id,integratedQuestionReading(reading,lifeQuestions.find(q=>q.id===id),activeDaeun,layers),
@@ -679,7 +687,7 @@ function analyzePreparedTimingLayers(prepared,observation){
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
  },layers,byPosition,lifeQuestions,careerReading,questionReadings,
- natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),classicalOfficerCase:observedClassicalOfficerCase(reading,observationPeriod),classicalNatalPlacement:compareClassicalOfficerPlacement(reading),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:ilunCivilObservation(reading,timing,observationZone,reading.dayRule),daeunTransitions,boundaryTimeline,
+ natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),classicalOfficerCase:observedClassicalOfficerCase(reading,observationPeriod),classicalNatalPlacement:compareClassicalOfficerPlacement(reading),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:civilIlun,daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,

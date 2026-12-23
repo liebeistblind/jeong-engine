@@ -2953,7 +2953,12 @@ function renderTimingBoundaryTimeline(view,zone){
    const summary=node('summary'),stamp=timingSolarBoundaryTime(group.utc,zone);
    summary.append(dateWindowText('span',l=>group.events.map(({level})=>nativeTimingLevel[l][level]).join(' · ')+' · '),stamp);
    const list=node('ul');
-   for(const row of group.events)list.append(dateWindowText('li',l=>nativeTimingLevel[l][row.level]+': '+timingBoundaryPillars(row.before.pillar,row.after.pillar,l)));
+   for(const row of group.events){
+    const item=dateWindowText('li',l=>nativeTimingLevel[l][row.level]+': '+timingBoundaryPillars(row.before.pillar,row.after.pillar,l)
+     +(row.clockChange?' · '+observedIlunCopy[l][row.clockChange]:''));
+    if(row.clockChange)item.dataset.timingClockChange=row.clockChange;
+    list.append(item);
+   }
    detail.append(summary,list,node('p','Computed instant: '+group.utc,'marker-lens'));block.append(detail);
   }
   section.append(block);
@@ -6789,7 +6794,8 @@ function renderPersonalTimingCutovers(view,zone){
   const changes=node('ul');
   for(const source of event.events){
    const row=node('li');row.dataset.personalCutoverLevel=source.level;
-   row.append(dateWindowText('span',l=>nativeTimingLevel[l][source.level]+': '+timingBoundaryPillars(source.before.pillar,source.after.pillar,l)),
+   row.append(dateWindowText('span',l=>nativeTimingLevel[l][source.level]+': '+timingBoundaryPillars(source.before.pillar,source.after.pillar,l)
+    +(source.clockChange?' · '+observedIlunCopy[l][source.clockChange]:'')),
     dateWindowText('small',l=>{
      const witnesses={
       en:{firstNext:'First change after the first observation',secondEntered:'Last change by the second observation',both:'Same change verified from both observations'},
