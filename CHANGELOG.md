@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.538.0
+
+- An exact-role gap or range edge identifies the unchecked fortune period when the evidence points to only one. Checked absence and mixed uncertainty stay separate.
+
 ## 0.537.0
 
 - At a verified clock change, show the actual adjacent Ilun transition rather than the next nominal cutoff. A repeated midnight can start a one-minute interval; a skipped midnight can change the pillar when the clock jumps.

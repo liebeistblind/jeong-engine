@@ -103,10 +103,16 @@ test('a gap in verified exact evidence distinguishes checked absence from unchec
   {...mid,startUtc:cut,elapsedMs:12*h,roles:{...mid.roles,ilun:null}});
  const mixed=target(recheck(path,'creative-project'));
  assert.deepEqual(mixed.runs,r.runs);
- assert.deepEqual(mixed.gaps,[{...r.gaps[0],checkedWithoutRoleMs:12*h,unresolvedMs:12*h}]);
+ assert.deepEqual(mixed.gaps,[{...r.gaps[0],checkedWithoutRoleMs:12*h,unresolvedMs:12*h,unresolvedLevel:'ilun'}]);
+ const alternating=structuredClone(path);
+ alternating.spans[1].roles.wolun=null;
+ const multi=target(recheck(alternating,'creative-project'));
+ assert.deepEqual(multi.runs,r.runs);
+ assert.deepEqual(multi.gaps,[{...r.gaps[0],checkedWithoutRoleMs:0,unresolvedMs:24*h}]);
+
  const withheld=structuredClone(view().jointPersonalPath);
  withheld.spans[1].roles.ilun=null;
- assert.deepEqual(target(recheck(withheld,'creative-project')).gaps,[{...r.gaps[0],checkedWithoutRoleMs:0,unresolvedMs:24*h}]);
+ assert.deepEqual(target(recheck(withheld,'creative-project')).gaps,[{...r.gaps[0],checkedWithoutRoleMs:0,unresolvedMs:24*h,unresolvedLevel:'ilun'}]);
 });
 
 
@@ -129,5 +135,5 @@ test('a single exact daily role distinguishes checked null evidence at each obse
  const partial=target(question(get(undefined)));
  assert.deepEqual(partial.runs,row.runs);
  assert.deepEqual(partial.edges,Object.fromEntries(Object.entries(edges).map(([which,x])=>
-  [which,{...x,checkedWithoutRoleMs:0,unresolvedMs:23*h}])));
+  [which,{...x,checkedWithoutRoleMs:0,unresolvedMs:23*h,unresolvedLevel:'daeun'}])));
 });

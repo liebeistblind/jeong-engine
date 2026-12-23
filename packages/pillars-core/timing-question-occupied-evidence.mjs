@@ -84,12 +84,19 @@ function occupiedRoleAbsence(startUtc,endExclusiveUtc,spans){
  const elapsedMs=Date.parse(endExclusiveUtc)-Date.parse(startUtc);
  if(elapsedMs<=0)return null;
  let checkedWithoutRoleMs=0,unresolvedMs=0;
+ const uncheckedLevels=new Set();
  for(const span of spans){
   if(span.startUtc<startUtc||span.endExclusiveUtc>endExclusiveUtc)continue;
-  if(span.unknown.length)unresolvedMs+=span.elapsedMs;
-  else checkedWithoutRoleMs+=span.elapsedMs;
+  if(span.unknown.length){
+   unresolvedMs+=span.elapsedMs;
+   for(const {level} of span.unknown)uncheckedLevels.add(level);
+  }else checkedWithoutRoleMs+=span.elapsedMs;
  }
- return checkedWithoutRoleMs+unresolvedMs===elapsedMs?{startUtc,endExclusiveUtc,elapsedMs,checkedWithoutRoleMs,unresolvedMs}:null;
+ // Name the period only if all unchecked slots on the unresolved part
+ // belong to one level. Sharing the label never establishes a match.
+ const soleLevel=uncheckedLevels.size===1?[...uncheckedLevels][0]:null;
+ return checkedWithoutRoleMs+unresolvedMs===elapsedMs?{startUtc,endExclusiveUtc,elapsedMs,checkedWithoutRoleMs,unresolvedMs,
+  ...(soleLevel?{unresolvedLevel:soleLevel}:{})}:null;
 }
 function occupiedRoleGaps(runs,spans){
  return runs.slice(1).flatMap((run,i)=>{

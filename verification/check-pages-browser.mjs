@@ -7716,13 +7716,14 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const coverage=()=>gap.evaluate(e=>[e.dataset.checkedWithoutRoleMs,e.dataset.unresolvedMs]);
    assert.deepEqual(await coverage(),['86400000','0']);
    const yes={en:/checked without this exact Ten God/u,ko:/같은 천간·십성이 없었습니다/u,ja:/同じ干・通変星はありませんでした/u};
-   const no={en:/not fully checked/u,ko:/확인하지 못한 자리가 있었습니다/u,ja:/未確認の位置があります/u};
+   const no={en:/evidence from Daeun is incomplete/u,ko:/대운 근거가 부족해 일치 여부를 확인하지 못했습니다/u,ja:/大運の根拠がそろわず、該当するか確認できませんでした/u};
    assert.match(await gap.innerText(),yes[lang]);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await gap.innerText(),yes[next]);assert.equal(await runs.evaluate(e=>e.open),true);
    await compare('skip');
    assert.deepEqual(await coverage(),['0','86400000']);
    assert.match(await gap.innerText(),no[next]);
+   assert.equal(await gap.getAttribute('data-unresolved-level'),'daeun');
    assert.doesNotMatch(await gap.innerText(),yes[next]);
    assert.ok(await runs.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await assertLanguage(p,next,'timing.html');
@@ -7767,19 +7768,22 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const coverage=()=>gap.evaluateAll(rows=>rows.map(e=>[e.dataset.occupiedQuestionEdge,e.dataset.checkedWithoutRoleMs,e.dataset.unresolvedMs]));
    assert.deepEqual(await coverage(),[['before','82800000','0'],['after','82800000','0']]);
    const yes={en:/checked without this exact Ten God/u,ko:/같은 천간·십성이 없었습니다/u,ja:/同じ干・通変星はありませんでした/u};
-   const no={en:/not fully checked/u,ko:/확인하지 못한 자리가 있었습니다/u,ja:/未確認の位置があります/u};
+   const no={en:/evidence from Daeun is incomplete/u,ko:/대운 근거가 부족해 일치 여부를 확인하지 못했습니다/u,ja:/大運の根拠がそろわず、該当するか確認できませんでした/u};
    assert.match(await gap.first().innerText(),yes[lang]);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.match(await gap.first().innerText(),yes[next]);assert.equal(await runs.evaluate(e=>e.open),true);
    await compare('skip');
    assert.deepEqual(await coverage(),[['before','0','82800000'],['after','0','82800000']]);
    assert.match(await gap.first().innerText(),no[next]);
+   assert.match(await gap.last().innerText(),no[next]);
+   assert.deepEqual(await gap.evaluateAll(rows=>rows.map(e=>e.dataset.unresolvedLevel)),['daeun','daeun']);
    assert.doesNotMatch(await gap.first().innerText(),yes[next]);
    assert.ok(await runs.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await assertLanguage(p,next,'timing.html');
   }finally{await ctx.close();}
  }
  console.log('Timing separates checked absence from unavailable evidence at both observation edges in all six contexts.');
+ console.log('Timing names the sole unchecked period in exact-role edges and gaps in all six contexts.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{
