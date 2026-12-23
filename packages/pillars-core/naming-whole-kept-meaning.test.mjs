@@ -25,6 +25,32 @@ test('the edited part has different evidence while the whole name retains both p
  const reversed=keptNamingMeaningClockComparison([option('Metal','silver'),option('Fire','hearth')])[0];
  assert.deepEqual(reversed.wholeUnchanged,{...info.wholeUnchanged,phaseSources:info.wholeUnchanged.phaseSources.toReversed()});
 });
+test('a resolved birth retains the complete name roster despite changed meaning evidence in one part',()=>{
+ const make=(phase,label,time='04:10',familyOnsets=['m','s'],familyMeaning=meaning('Fire','warmth'))=>{
+  const parts=[{kind:'given',label:'Kaya',onsets:['k'],meaning:meaning(phase,label)},
+   {kind:'family',label:'Mason',onsets:familyOnsets,meaning:familyMeaning}];
+  const basis=namingNatalContext({birthDate:'1990-01-18',birthTime:time,zone,dayRule});
+  return {parts,view:namingComparisonToNatal(basis,reviewNamingParts(parts))};
+ };
+ const a=make('Fire','hearth'),b=make('Metal','silver');
+ const [v]=keptNamingMeaningClockComparison([a,b]);
+ assert.equal(v.chartScope,'resolved');
+ assert.equal(v.totalCases,undefined);
+ assert.deepEqual(v.resolvedContrast.evidence,['visible','hidden-included']);
+ const expected={roster:['Wood','Fire','Earth','Metal'],phaseSources:[
+  {phase:'Fire',sources:[{part:1,channel:'meaning'}]},{phase:'Metal',sources:[{part:1,channel:'sound'}]},
+ ],state:'hidden-included'};
+ assert.deepEqual(v.wholeUnchanged,expected);
+ assert.deepEqual(keptNamingMeaningClockComparison([b,a])[0].wholeUnchanged,{...expected,phaseSources:expected.phaseSources.toReversed()});
+ for(const [sounds,chosen] of [[['m'],meaning('Fire','warmth')],[['m','s'],null],[['m',null],meaning('Fire','warmth')]]){
+  const result=keptNamingMeaningClockComparison([make('Fire','hearth','04:10',sounds,chosen),make('Metal','silver','04:10',sounds,chosen)]);
+  assert.equal(result[0]?.wholeUnchanged,undefined);
+ }
+ assert.deepEqual(keptNamingMeaningClockComparison([a,make('Metal','silver','06:10')]),[]);
+ const corrupt=structuredClone(b);corrupt.view.resolvedMeaningChart.hidden.Metal=[];
+ assert.deepEqual(keptNamingMeaningClockComparison([a,corrupt]),[]);
+});
+
 test('do not make a whole-name claim with a missing phase, unknown pronunciation, or missing meaning',()=>{
  for(const item of [compare(['m']),compare(['m','f']),compare(['m',null]),compare(['m','s'],null),compare(['m','s'],meaning('Water','stream'))]){
   assert.ok(item.candidates.some(r=>r.evidence[0]!==r.evidence[1]));

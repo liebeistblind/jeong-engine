@@ -9085,6 +9085,54 @@ console.log('Shared Timing example passed two locale paths and two widths withou
   }finally{await ctx.close();}
  }
  console.log("Naming distinguishes the edited meaning from unchanged whole-name phase evidence in six locale and width contexts.");
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   await birth.locator('[name=date]').fill('1990-01-18');
+   await birth.locator('[name=time]').fill('04:10');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   for(let i=0;i<4;i++)await form.evaluate(e=>{
+    for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;
+   });
+   for(const [name,value] of [['given-name','Kaya'],['given-sounds','k'],['family-name','Mason'],['family-sounds','m s'],['family-meaning','warmth']])
+    await form.locator('[name='+name+']').fill(value);
+   await form.locator('[name=family-phase]').selectOption('Fire');
+   for(const [meaning,phase] of [['hearth','Fire'],['silver','Metal']]){
+    await form.locator('[name=given-meaning]').fill(meaning);
+    await form.locator('[name=given-phase]').selectOption(phase);
+    await form.locator('button[type=submit]').click();
+    await result.locator('[data-keep-naming-comparison]').click();
+   }
+   const detail=p.locator('#naming-held-comparisons [data-naming-held-contrast]');
+   if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();
+   const section=detail.locator('[data-naming-kept-meaning-options="1,2"]');
+   assert.equal(await section.getAttribute('data-naming-meaning-chart-scope'),'resolved');
+   const actual=section.locator('[data-naming-resolved-meaning-presence]');
+   assert.equal(await actual.getAttribute('data-naming-resolved-meaning-presence'),'visible/hidden-included');
+   const note=section.locator('[data-naming-whole-meaning-unchanged]');
+   assert.equal(await note.getAttribute('data-whole-roster'),'Wood/Fire/Earth/Metal');
+   assert.deepEqual(await note.locator('[data-whole-meaning-phase]').evaluateAll(rows=>
+    rows.map(el=>[el.dataset.wholeMeaningPhase,el.dataset.wholeMeaningSources])),[['Fire','1:meaning'],['Metal','1:sound']]);
+   const coverage=note.locator('[data-whole-meaning-state=hidden-included]');
+   assert.equal(await coverage.count(),1);
+   assert.equal(await section.locator('[data-case-count]').count(),0);
+   const title={en:/whole name keeps the same phases/u,ko:/이름 전체의 오행 구성은 그대로/u,ja:/名前全体の五行の構成は変わりません/u};
+   assert.match(await note.locator('h6').innerText(),title[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.locator('h6').innerText(),title[next]);
+   assert.match(await coverage.innerText(),{en:/On this birth chart:.*hidden stems/u,ko:/이 명식에서 이름 전체는:.*지장간/u,ja:/この命式では名前全体が.*蔵干/u}[next]);
+   assert.equal(await birth.locator('[name=time]').inputValue(),'04:10');
+   assert.ok(await note.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }finally{await ctx.close();}
+ }
+ console.log('Naming retains whole-name phase composition on one resolved chart when a chosen meaning changes in all six contexts.');
  console.log('Naming retains different meaning witnesses even when the complete part reads alike in all six contexts.');
  console.log('Naming locates the sound and meaning in one hidden-stem pillar without blending possible charts in all six contexts.');
  console.log('Naming keeps the checked hidden-pillar contrast after entering the exact birth clock in all six contexts.');

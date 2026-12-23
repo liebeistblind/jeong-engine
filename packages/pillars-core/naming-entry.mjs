@@ -1933,7 +1933,8 @@ function showHeldPhaseContrast(){
    const whole=result.wholeUnchanged;
    if(whole){
     const note=el('section');note.dataset.namingWholeMeaningUnchanged='';
-    note.dataset.wholeRoster=whole.roster.join('/');note.dataset.caseCount=String(result.totalCases);
+    note.dataset.wholeRoster=whole.roster.join('/');
+    if(!resolved)note.dataset.caseCount=String(result.totalCases);
     note.append(localizedNamingNote('h6',l=>nameWords(l,'The whole name keeps the same phases',
      '이름 전체의 오행 구성은 그대로입니다','名前全体の五行の構成は変わりません')));
     note.append(localizedNamingNote('p',l=>nameWords(l,
@@ -1955,7 +1956,10 @@ function showHeldPhaseContrast(){
     }
     note.append(sources);
     const totals=el('ul');
-    for(const [state,count] of Object.entries(whole.totals))if(count){
+    if(resolved&&whole.state){
+     const item=localizedNamingNote('li',l=>nameWords(l,'On this birth chart: ','이 명식에서 이름 전체는: ','この命式では名前全体が：')+words[l][whole.state]);
+     item.dataset.wholeMeaningState=whole.state;totals.append(item);
+    }else for(const [state,count] of Object.entries(whole.totals??{}))if(count){
      const item=localizedNamingNote('li',l=>words[l].count(count,result.totalCases)+' · '+words[l][state]);
      item.dataset.wholeMeaningState=state;item.dataset.caseCount=String(count);totals.append(item);
     }

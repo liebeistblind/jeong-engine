@@ -585,6 +585,10 @@ function keptWholeMeaningOverlap(first,second,edit){
   return sources;
  })}));
  if(phaseSources.some(row=>!row.sources.length))return null;
+ if(first.basis&&second.basis&&first.charts.size===1&&second.charts.size===1){
+  const [chart]=first.charts.values();
+  return {roster:rosters[0],phaseSources,state:namingWholePartPresence(rosters[0],chart.states)};
+ }
  const totals={visible:0,'hidden-included':0,missing:0};
  for(const {states} of first.charts.values())totals[namingWholePartPresence(rosters[0],states)]++;
  return {roster:rosters[0],phaseSources,totals};
@@ -726,6 +730,7 @@ export function keptNamingMeaningClockComparison(entries){
    }
    const meaningWitnessTies=[...tiedMeanings.values()];
    const hiddenPillarTies=hiddenMeaningPillarContrast(a.charts,b.charts,paired[0].sounds,items.map(x=>x.phase));
+   const wholeUnchanged=broadDifference?keptWholeMeaningOverlap(a,b,part):null;
    if(a.basis){
     const [row]=candidates;
     const state=row?.phasePatterns[0]?.states;
@@ -735,11 +740,11 @@ export function keptNamingMeaningClockComparison(entries){
      meaningStates:items.map(({phase})=>state[phase]),soundStates:paired[0].sounds.map(phase=>({phase,state:state[phase]}))}:null;
     if(hiddenPillarTies.length||resolvedContrast)out.push({options:[i,j],part,sounds:paired[0].sounds,
      meanings:items.map(({phase,meaning})=>({phase,label:meaning})),chartScope:'resolved',
-     ...(hiddenPillarTies.length?{hiddenPillarTies}:{}),...(resolvedContrast?{resolvedContrast}:{})});
+     ...(hiddenPillarTies.length?{hiddenPillarTies}:{}),...(resolvedContrast?{resolvedContrast}:{}),
+     ...(wholeUnchanged?{wholeUnchanged}:{})});
     continue;
    }
    if(!broadDifference&&!meaningWitnessTies.length&&!hiddenPillarTies.length&&!missingMeaningCases)continue;
-   const wholeUnchanged=broadDifference?keptWholeMeaningOverlap(a,b,part):null;
    out.push({options:[i,j],part,sounds:paired[0].sounds,
     meanings:items.map(({phase,meaning})=>({phase,label:meaning})),totalCases:a.charts.size,candidates,
     ...(meaningWitnessTies.length?{meaningWitnessTies}:{}),...(hiddenPillarTies.length?{hiddenPillarTies}:{}),

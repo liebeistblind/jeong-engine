@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.562.0
+
+- Keep the verified whole-name Five Phase composition when a chosen meaning changes one name part's evidence on the same resolved birth chart. Identify the unchanged name parts supplying those phases without counting a resolved chart as a candidate.
+
 ## 0.561.0
 
 - Read the visible and principal hidden Ten Gods from the actual annual and additional monthly pillars supporting an identical mixed branch relation in two booking windows, when the natal Day Stem is confirmed.
