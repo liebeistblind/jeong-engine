@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.548.0
+
+- When a Ten God changes in one Timing slot, distinguish a genuinely new source from the same stem and role already present on both sides in another timing level.
+
 ## 0.547.0
 
 - In Relationship, identify which applied birth record crosses a solar term within the entered minute. Distinguish a change to the month pillar from one that also changes the year pillar.

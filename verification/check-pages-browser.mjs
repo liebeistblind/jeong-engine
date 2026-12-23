@@ -8124,6 +8124,62 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Timing source handoff with an unchanged stem and Ten God: all six locale/width checks');
  console.log('Timing distinguishes a formerly hidden role moving to the visible stem at the same timing level in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   const apply=p.locator('#chart-form button[type=submit]');if(await apply.isVisible())await apply.click();
+   const f=p.locator('#layered-timing-form'),comp=p.locator('#personal-timing-comparison');
+   const progress=comp.locator('[data-life-question-progression]');
+   const open=async e=>{if(!await e.evaluate(x=>x.open))await e.locator(':scope > summary').click();};
+   const compare=async direction=>{
+    await f.locator('[name=date]').fill('2025-03-03');await f.locator('[name=time]').fill('21:00');
+    await f.locator('.timing-settings-open').click();
+    const settings=f.locator('#timing-observation-settings');
+    await settings.locator('[name=direction]').selectOption(direction);
+    await settings.locator('.chart-settings-apply').click();
+    await f.locator('button[type=submit]').click();
+    await open(comp);
+    await comp.locator('[name=comparisonDate]').fill('2025-03-06');
+    await comp.locator('[name=comparisonTime]').fill('02:00');
+    await comp.locator('form button[type=submit]').click();
+   };
+   const row=async(question,factor,where,role)=>{
+    await progress.locator('select').first().selectOption(question);
+    const occupied=progress.locator('[data-occupied-question-evidence="'+question+'"]');
+    await occupied.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    const panel=occupied.locator('[data-question-role-handoffs]');await open(panel);
+    const entry=panel.locator('[data-question-role-handoff="'+factor+'"][data-handoff-source="'+where+'"][data-role-after="'+role+'"]');
+    assert.equal(await entry.count(),1);
+    return entry;
+   };
+   await compare('reverse');
+   const day=await row('career-transition','preparation','ilun:visible','direct-resource');
+   assert.equal(await day.locator('time').getAttribute('datetime'),'2025-03-04T15:00:00.000Z');
+   assert.equal(await day.getAttribute('data-role-before'),'indirect-resource');
+   const dayNote=day.locator('[data-question-role-retained-at="daeun:principal"]');
+   const prose={en:/Direct Resource.*Ilun.*Daeun.*before and after/u,ko:/일운.*정인.*대운.*전후 모두/u,ja:/印綬.*日運.*前後とも大運/u};
+   assert.match(await dayNote.innerText(),prose[lang]);
+   assert.ok(await dayNote.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await dayNote.innerText(),prose[next]);
+   await compare('skip');
+   assert.equal(await (await row('career-transition','preparation','ilun:visible','direct-resource')).locator('[data-question-role-retained-at]').count(),0);
+   const monthly=await row('shared-commitments','shared-pace','wolun:principal','rival');
+   assert.equal(await monthly.locator('time').getAttribute('datetime'),'2025-03-05T08:07:17.119Z');
+   const year=monthly.locator('[data-question-role-retained-at="seun:visible"]');
+   assert.equal(await year.count(),1);assert.ok(await year.isVisible());
+   await assertLanguage(p,next,'timing.html');
+  }finally{await c.close();}
+ }
+ console.log('Timing distinguishes a new slot from the same incoming role still carried by another level in all six contexts.');
+
 for(const width of [320,1280]){
  for(const [chosen,stored,newChoice] of [['ko',null,'ja'],['ja','ko','en']]){
   const c=await browser.newContext({viewport:{width,height:850}});

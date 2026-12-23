@@ -100,6 +100,30 @@ test('an annual visible role can be new to the slot without being new to the ann
  assert.equal(find(v).roleRelocations.some(x=>x.factorId==='resources-for-transition'),false);
 });
 
+test('A new role in one slot retains the exact incoming stem and Ten God in another timing level only when both sides agree',()=>{
+ const a={date:'2025-03-03',time:'21:00',zone},b={date:'2025-03-06',time:'02:00',zone};
+ const v=compare(birth,a,b,{direction:'reverse'}),utc='2025-03-04T15:00:00.000Z';
+ const find=(report,name,at)=>report.roleHandoffs.find(x=>x.utc===at&&x.factorId===name);
+ const read=(path,name='career-transition')=>recheck(path,name);
+ const day=report=>find(report,'preparation',utc);
+ assert.deepEqual(day(read(v.jointPersonalPath)).retainedOtherLevels,[{level:'daeun',slot:'principal'}]);
+ const solar='2025-03-05T08:07:17.119Z';
+ const month=report=>find(report,'shared-pace',solar);
+ const skip=compare(birth,a,b,{});
+ assert.deepEqual(month(skip.occupiedLifeQuestions.find(x=>x.id==='shared-commitments')).retainedOtherLevels,[{level:'seun',slot:'visible'}]);
+ assert.equal(day(skip.occupiedLifeQuestions.find(x=>x.id==='career-transition')).retainedOtherLevels,undefined);
+ for(const before of [true,false]){
+  const changed=structuredClone(v.jointPersonalPath);
+  const side=changed.spans.find(x=>x[before?'endExclusiveUtc':'startUtc']===utc);
+  side.roles.daeun.principal=null;
+  assert.equal(day(read(changed)).retainedOtherLevels,undefined,'No inferred support if either side was unchecked');
+ }
+ const changed=structuredClone(v.jointPersonalPath);
+ const side=changed.spans.find(x=>x.endExclusiveUtc===utc);
+ side.roles.daeun.principal={stem:'Im',id:'indirect-resource',label:'Indirect Resource'};
+ assert.equal(day(read(changed)).retainedOtherLevels,undefined,'Same broad resource factor is not the exact incoming role');
+});
+
 test('different natal Day Stems cannot be joined by the same stem across a change',()=>{
  const a={date:'2027-02-03',time:'21:00',zone},b={date:'2027-02-05',time:'02:00',zone};
  const path=structuredClone(compare(birth,a,b,{direction:'reverse'}).jointPersonalPath);

@@ -3729,7 +3729,7 @@ function renderQuestionRoleHandoffs(report,zone){
  const detail=node('details',null,'tg-trace');detail.dataset.questionRoleHandoffs='';
  detail.append(dateWindowText('summary',l=>words[l].title),dateWindowText('p',l=>words[l].note,'marker-lens'));
  const rows=node('ul');
- for(const {utc,level,slot,factorId,lane,before,after} of report.roleHandoffs){
+ for(const {utc,level,slot,factorId,lane,before,after,retainedOtherLevels} of report.roleHandoffs){
   const item=node('li');item.dataset.questionRoleHandoff=factorId;
   item.dataset.handoffSource=level+':'+slot;item.dataset.roleBefore=before.id;item.dataset.roleAfter=after.id;
   const caption=dateWindowText('span',l=>' · '+longConditionalSolarCopy[l].names[factorId]+' · '+nativeTimingLevel[l][level]+
@@ -3740,6 +3740,19 @@ function renderQuestionRoleHandoffs(report,zone){
    link.href='ten-gods.html#'+value.id;return link;
   };
   item.append(role(before),' → ',role(after));
+  if(retainedOtherLevels?.length){
+   const note=dateWindowText('p',l=>{
+    const where=retainedOtherLevels.map(o=>nativeTimingLevel[l][o.level]+(l==='ja'?'の':l==='ko'?'의 ':' ')+resultRoleSlot(o.slot,l)).join(l==='ja'?'、':', ');
+    const received=nativeTimingLevel[l][level],tenGod=resultRole(after.label,l);
+    return {
+     en:tenGod+' is new to this '+received+' slot, but the same stem and Ten God were present in '+where+' both before and after the change.',
+     ko:'이 '+received+' 자리에 새로 나타난 십성은 '+tenGod+'입니다. 같은 천간과 십성은 '+where+'에서 전후 모두 확인됩니다.',
+     ja:tenGod+'はこの'+received+'の位置に新たに現れましたが、同じ干と通変星は切り替えの前後とも'+where+'にあります。',
+    }[l];
+   },'marker-lens');
+   note.dataset.questionRoleRetainedAt=retainedOtherLevels.map(o=>o.level+':'+o.slot).join(',');
+   item.append(note);
+  }
   const moved=report.roleRelocations?.find(x=>x.utc===utc&&x.level===level&&x.slot===slot&&x.factorId===factorId&&x.lane===lane);
   if(moved){
    const note=dateWindowText('p',l=>{

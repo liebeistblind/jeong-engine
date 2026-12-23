@@ -14,12 +14,18 @@ function questionRoleHandoffs(spans){
  for(let i=1;i<spans.length;i++){
   const before=spans[i-1],after=spans[i];
   if(before.endExclusiveUtc!==after.startUtc)continue;
-  const next=index(after);
+  const next=index(after),previousByRole=new Map(before.evidence.map(item=>[occupiedRoleIdentity(item),item]));
   for(const [position,{level,slot,item:left}] of index(before)){
    const right=next.get(position)?.item;
    if(!right||left.lane!==right.lane||left.id!==right.id||
     left.role.dayStem!==right.role.dayStem||left.role.id===right.role.id)continue;
-   changes.push({utc:after.startUtc,level,slot,factorId:left.id,lane:left.lane,before:left.role,after:right.role});
+   // The receiving slot changes; the incoming stem and role may still
+   // have been carried by the same checked slot at a different level.
+   const incoming=occupiedRoleIdentity(right);
+   const prior=new Set((previousByRole.get(incoming)?.origins??[]).map(occupiedOriginKey));
+   const retainedOtherLevels=right.origins.filter(origin=>origin.level!==level&&prior.has(occupiedOriginKey(origin)));
+   changes.push({utc:after.startUtc,level,slot,factorId:left.id,lane:left.lane,before:left.role,after:right.role,
+    ...(retainedOtherLevels.length?{retainedOtherLevels}:{})});
   }
  }
  return changes;
