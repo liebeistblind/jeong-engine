@@ -183,6 +183,32 @@ test('a different monthly visible role can end while the exact pair, personal de
  assert.deepEqual(relationshipDecadeRoleTransitions(bad),[]);
 });
 
+test('a checked daily route can first remove the need for either Daeun, then loss of monthly support requires only the other Daeun',()=>{
+ const a=birth('1994-02-12'),b=birth('1994-11-18');
+ const opt={...cue,first:time('2023-03-03'),second:time('2023-03-06'),daeunDirections:{a:'reverse',b:'forward'}};
+ const read=(x=a,y=b,o=opt)=>compareRelationshipTimingObservations(x,y,o).questionReadingBalance;
+ const v=read(),pair={axis:'branch',aPosition:'month',bPosition:'month',left:'In',right:'Hae'};
+ const expected=[
+  {utc:'2023-03-05T15:00:00.000Z',kind:'joins',side:'a',level:'ilun',pair,before:'a',after:'neither',
+   role:{pillar:'Gye Hae',visible:'indirect-wealth',principal:'direct-wealth'},
+   otherCalendar:[{level:'wolun',pillar:'Gap In',visible:'seven-killings',principal:'seven-killings'}]},
+  {utc:'2023-03-05T20:36:20.289Z',kind:'ends',side:'b',level:'wolun',pair,before:'neither',after:'b',
+   role:{pillar:'Mu In',visible:'peer',principal:'seven-killings'},
+   calendarRole:{pillar:'Gap In',visible:'seven-killings',principal:'seven-killings'},
+   otherCalendar:[{level:'ilun',pillar:'Gye Hae',visible:'indirect-wealth',principal:'direct-wealth'}]},
+ ];
+ assert.deepEqual(v.exactPairSources.decadeRoleTransitions,expected);
+ const flip=k=>({a:'b',b:'a',neither:'neither'})[k];
+ const reversed=read(b,a,{...opt,daeunDirections:{a:'forward',b:'reverse'}}).exactPairSources.decadeRoleTransitions;
+ assert.deepEqual(reversed,expected.map(x=>({...x,side:flip(x.side),before:flip(x.before),after:flip(x.after),pair:{...pair,left:'Hae',right:'In'}})));
+ assert.equal(read(a,b,{...opt,daeunDirections:null}).exactPairSources.decadeRoleTransitions,undefined);
+ const bad=structuredClone(v.intervals);
+ for(const span of bad)for(const p of span.sourceTrace.details)for(const source of p.roleSources?.a?.sources??[])
+  if(source.level==='ilun')source.principal.id='peer';
+ assert.deepEqual(relationshipDecadeRoleTransitions(bad),[]);
+ assert.deepEqual(relationshipDecadeRoleTransitions(v.intervals,{someNatalRoutesUnconfirmed:true}),[]);
+});
+
 test('scope narrowing deduplicates exact pairs and never bridges unavailable evidence',()=>{
  const selected={axis:'branch',aPosition:'day',bPosition:'day',left:'Sa',right:'Sin',status:'checked',decadeDependency:'neither'};
  const omitted={axis:'branch',aPosition:'month',bPosition:'month',left:'In',right:'Hae',status:'checked',decadeDependency:'a'};

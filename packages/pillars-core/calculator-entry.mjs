@@ -11042,7 +11042,7 @@ function showSharedPairSources(view,zone){
  }
  if(result.decadeRoleTransitions?.length){
   const rows=node('ul');rows.dataset.relationshipDecadeRoleTransitions='';
-  for(const {utc,kind,side,level,pair,before,after,role,calendarRole} of result.decadeRoleTransitions){
+  for(const {utc,kind,side,level,pair,before,after,role,calendarRole,otherCalendar} of result.decadeRoleTransitions){
    const row=node('li');row.dataset.relationshipDecadeRoleEdge=kind;row.dataset.side=side;row.dataset.level=level;
    row.dataset.beforeDependency=before;row.dataset.afterDependency=after;
    row.dataset.pairKey=[pair.axis,pair.aPosition,pair.bPosition,pair.left,pair.right].join(':');
@@ -11063,6 +11063,17 @@ function showSharedPairSources(view,zone){
     }[l];
    }),' ',relationshipObservationRoleLink(role.visible),' / ',relationshipObservationRoleLink(role.principal));
    if(calendarRole)row.append(' · ',t('span',(c,l)=>nativeTimingLevel[l][level]+': '),relationshipObservationRoleLink(calendarRole.visible),' / ',relationshipObservationRoleLink(calendarRole.principal));
+   if(otherCalendar?.length){
+    const note=node('p',null,'marker-lens');note.dataset.relationshipDecadeOtherCalendar=otherCalendar.map(x=>x.level).join(',');
+    const other=side==='a'?'B':'A';
+    note.append(t('span',(_,l)=>{
+     const period=otherCalendar.map(x=>nativeTimingLevel[l][x.level]).join(l==='ja'?'、':', ');
+     return {en:other+' retains the same checked calendar evidence in '+period+' on both sides of this boundary.',
+      ko:other+'의 '+period+'에서도 동일한 근거가 전환 전후 모두 확인됩니다.',
+      ja:other+'の'+period+'では切り替えの前後とも同じ根拠が確認できます。'}[l];
+    }));
+    row.append(note);
+   }
    rows.append(row);
   }
   detail.append(rows);

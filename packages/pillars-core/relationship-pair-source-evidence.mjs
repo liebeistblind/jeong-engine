@@ -123,11 +123,20 @@ export function relationshipDecadeRoleTransitions(intervals,{someNatalRoutesUnco
     if(![d0,d1,extra].every(s=>valid(s,r0.anchor,expected))||!eq(d0.principal,extra.principal))continue;
     const identical=eq(signature(d0),signature(extra));
     if(!identical&&(d0.pillar===extra.pillar||d0.visible.id===extra.visible.id))continue;
-    if((joins?first:second).decadeDependency!=='a-b'||(joins?second:first).decadeDependency!==other)continue;
+    // The other side can retain a checked calendar route, so the
+    // departing period may make just one personal decade necessary.
+    const otherLevels=first.checked[other].calendar;
+    const withBoth=otherLevels.length===0;
+    if((joins?first:second).decadeDependency!==(withBoth?'a-b':side)||
+       (joins?second:first).decadeDependency!==(withBoth?other:'neither'))continue;
+    const otherCalendar=otherLevels.map(k=>o0.sources.find(x=>x.level===k));
+    const otherBranch=other==='a'?first.right:first.left;
+    if(otherCalendar.some(x=>!x||!valid(x,o0.anchor,otherBranch)))continue;
     const {axis,aPosition,bPosition,left,right}=first;
     result.push({utc:b.startUtc,kind:joins?'joins':'ends',side,level,pair:{axis,aPosition,bPosition,left,right},
      before:first.decadeDependency,after:second.decadeDependency,role:{pillar:d0.pillar,visible:d0.visible.id,principal:d0.principal.id},
-     ...(!identical?{calendarRole:{pillar:extra.pillar,visible:extra.visible.id,principal:extra.principal.id}}:{})});
+     ...(!identical?{calendarRole:{pillar:extra.pillar,visible:extra.visible.id,principal:extra.principal.id}}:{}),
+     ...(otherCalendar.length?{otherCalendar:otherCalendar.map(x=>({level:x.level,pillar:x.pillar,visible:x.visible.id,principal:x.principal.id}))}:{})});
    }
   }
  }
