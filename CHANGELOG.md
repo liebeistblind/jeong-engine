@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.550.0
+
+- In Date Selection, identify the same exact mixed sign pair and rule set when it comes from a different timing level in each booking. Compare only matching elapsed offsets.
+
 ## 0.549.0
 
 - In Manseoryeok, include actual Day Pillar reversals caused by a local clock change within the entered birth date. Preserve the feasible charts and leave an unknown birth hour unset.

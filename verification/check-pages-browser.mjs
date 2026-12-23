@@ -9189,6 +9189,66 @@ console.log('Shared Timing example passed two locale paths and two widths withou
  }
  console.log('Date Selection keeps both kinds of evidence on one shared non-daily pair in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1998-03-18');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const ensureOpen=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   await ensureOpen(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#chart-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#chart-settings .chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2025-08-07',b='2025-08-09';
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('08:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings');
+   await ensureOpen(settings.locator('#date-time-options'));
+   const anchor=settings.locator('#date-position-options');await ensureOpen(anchor);
+   await anchor.locator('[name=position]').selectOption('hour');
+   await settings.locator('[name=windowEnd]').fill('12:00');
+   await settings.locator('[name=endDayOffset]').selectOption('0');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   await compare(a,b);await ensureOpen(out);
+   const detail=out.locator('[data-date-same-pair-source=branch]');
+   const words={en:/same sign pair has the same rules.*different timing level/u,ko:/같은 글자 쌍에서 같은 관계들이 성립하지만.*근거가 되는 운은 서로 다릅니다/u,ja:/同じ干支の組み合わせに同じ関係.*根拠となる運は異なります/u};
+   const check=async(l,one,two)=>{
+    assert.equal(await detail.getAttribute('data-elapsed-ms'),'14400000');
+    assert.equal(await detail.locator('[data-date-same-pair-offset]').getAttribute('data-date-same-pair-offset'),'0:14400000');
+    const witness=detail.locator('[data-date-same-pair-witness="Sa:Sin"]');
+    assert.equal(await witness.getAttribute('data-first-period'),one);
+    assert.equal(await witness.getAttribute('data-second-period'),two);
+    assert.deepEqual(await witness.locator('a').evaluateAll(es=>es.map(e=>e.hash).sort()),['#punishment-pair','#six-break','#six-harmony']);
+    assert.match(await detail.innerText(),words[l]);
+    assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang,'ilun','wolun');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await ensureOpen(out);await check(next,'ilun','wolun');
+   await compare(b,a);await ensureOpen(out);await check(next,'wolun','ilun');
+   await assertLanguage(p,next,'date-selection.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection distinguishes the same precise mixed contact supplied by different levels in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});

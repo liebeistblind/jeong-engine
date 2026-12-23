@@ -136,6 +136,30 @@ test('identical exact stems and rules can trade their Wolun and Ilun sources at 
  assert.equal(broad.occupiedDualContacts.swappedPeriods.stem.elapsedMs,4*hour);
 });
 
+test('The same mixed contact may be daily in one booking and monthly in another without a new rule',()=>{
+ const a='2025-08-07',b='2025-08-09';
+ const opts={...options,start:a,end:b,time:'08:00',windowEnd:'12:00',endDayOffset:0};
+ const review=reviewCandidateDates(birth,opts),pair=compareReviewedDateEvidence(review,a,b);
+ const v=pair.occupiedDualContacts,actual=v.samePairSource.branch;
+ const expected={natal:'Sa',observed:'Sin',first:'ilun',second:'wolun'};
+ assert.equal(actual.elapsedMs,4*hour);
+ assert.equal(actual.intervals.length,1);
+ const row=actual.intervals[0];
+ assert.deepEqual([row.startOffsetMs,row.endOffsetMs],[0,4*hour]);
+ const [change]=row.changes,{rules,...shape}=change;
+ assert.deepEqual(shape,expected);
+ assert.deepEqual(rules.map(x=>[x.lane,x.id]),[['adjustment','punishment-pair'],['adjustment','six-break'],['coordination','six-harmony']]);
+ const reverse=compareReviewedDateEvidence(review,b,a).occupiedDualContacts.samePairSource.branch;
+ assert.deepEqual(reverse.intervals[0].changes,[{...change,first:'wolun',second:'ilun'}]);
+ const windows=pair.concurrentWindowPeriods,partial=structuredClone(windows);
+ partial.second.slices[0].natalEvidence.wolun.branch=null;
+ assert.equal(compareOccupiedDateDualContacts(partial).samePairSource?.branch,undefined);
+ const changed=structuredClone(windows);
+ for(const slice of changed.second.slices)slice.natalEvidence.wolun.branch.matches=slice.natalEvidence.wolun.branch.matches.filter(w=>w.id!=='punishment-pair');
+ assert.equal(compareOccupiedDateDualContacts(changed).samePairSource?.branch,undefined);
+ assert.equal(compareOccupiedDateDualContacts({first:windows.first,second:windows.first}).samePairSource?.branch,undefined);
+});
+
 test('an additional period for one exact contact is not a swap',()=>{
  const a='2024-10-23',b='2024-10-25';
  const natal={...birth,birthDate:'1994-03-09'};

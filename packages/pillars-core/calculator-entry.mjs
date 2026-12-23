@@ -14019,6 +14019,34 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    }
    summary.append(list);panel.append(summary);
   }
+  const source=view.samePairSource?.[axis];
+  if(source){
+   const box=node('div');box.dataset.dateSamePairSource=axis;box.dataset.elapsedMs=String(source.elapsedMs);
+   box.append(t('p',(_,l)=>{
+    const duration=dateElapsedDuration(source.elapsedMs,l);
+    return {en:'For '+duration+' at matching offsets, the same sign pair has the same rules from both categories but is supplied by a different timing level in each booking.',
+     ko:'각 일정의 시작을 맞춰 보면 '+duration+' 동안 같은 글자 쌍에서 같은 관계들이 성립하지만, 그 근거가 되는 운은 서로 다릅니다.',
+     ja:'開始から同じ位置にある'+duration+'は、同じ干支の組み合わせに同じ関係が成立していますが、根拠となる運は異なります。'}[l];
+   },'marker-lens'));
+   const list=node('ul');
+   for(const part of source.intervals){
+    const row=node('li');row.dataset.dateSamePairOffset=part.startOffsetMs+':'+part.endOffsetMs;
+    row.append(t('span',(_,l)=>{
+     const [a,b]=[part.startOffsetMs,part.endOffsetMs].map(x=>dateElapsedDuration(x,l));
+     return {en:'From '+a+' to just before '+b+' after the start',ko:'시작 후 '+a+'부터 '+b+' 직전까지',ja:'開始から'+a+'後～'+b+'後の直前'}[l];
+    }));
+    const witnesses=node('ul');
+    for(const {natal,observed,rules,first,second} of part.changes){
+     const line=node('li');line.dataset.dateSamePairWitness=natal+':'+observed;
+     line.dataset.firstPeriod=first;line.dataset.secondPeriod=second;
+     line.append(t('span',(_,l)=>contextDecadeSign(natal,axis,l)+' × '+contextDecadeSign(observed,axis,l)+' · '+pair.first.date+' '+nativeTimingLevel[l][first]+' → '+pair.second.date+' '+nativeTimingLevel[l][second]+' · '));
+     rules.forEach((rule,i)=>{if(i)line.append(', ');line.append(pairedDateRuleLink(rule));});
+     witnesses.append(line);
+    }
+    row.append(witnesses);list.append(row);
+   }
+   box.append(list);panel.append(box);
+  }
   const exchanged=view.swappedPeriods?.[axis];
   if(exchanged){
    const box=node('div');box.dataset.dateSwappedDualPeriods=axis;box.dataset.elapsedMs=String(exchanged.elapsedMs);
