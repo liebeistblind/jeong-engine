@@ -1298,24 +1298,30 @@ function contextualRelationshipPartialDecades(calendar,models){
   ...(staggered?{verifiedDecadeMilliseconds:coverage}:{verifiedPerson:active[0]})};
 }
 
-/** Only locate an Ilun handoff when every elapsed slice was checked.
- * Other periods may also match; this checks the exact daily source alone. */
+// Classify a single checked path from the first side to the second.
+// A gap is specific to this exact Ilun cue, not to other running periods.
 function checkedIlunSideChange(spans,shift,firstUtc,secondUtc){
  if(!spans?.length||spans[0].startUtc!==firstUtc||spans.at(-1).endExclusiveUtc!==secondUtc)return null;
- let previous=firstUtc,cutoff=null;
+ let previous=firstUtc,cutoff=null,gapStart=null;
  for(const span of spans){
   if(span.startUtc!==previous||Date.parse(span.endExclusiveUtc)<=Date.parse(span.startUtc))return null;
   const sides=['a','b'].filter(person=>span.origins[person]?.includes('ilun'));
-  if(sides.length!==1)return null;
-  if(cutoff){if(sides[0]!==shift.second)return null;}
-  else if(sides[0]===shift.second)cutoff=span.startUtc;
-  else if(sides[0]!==shift.first)return null;
+  if(sides.length>1)return null;
+  const side=sides[0];
+  if(cutoff){if(side!==shift.second)return null;}
+  else if(side===shift.second){if(span.startUtc===firstUtc)return null;cutoff=span.startUtc;}
+  else if(!side){if(span.startUtc===firstUtc)return null;gapStart??=span.startUtc;}
+  else if(side!==shift.first||gapStart)return null;
   previous=span.endExclusiveUtc;
  }
- if(cutoff)return cutoff!==firstUtc?{checkedIlunHandoff:{...shift,utc:cutoff}}:null;
- // The verified endpoint is independent of the checked half-open path.
- // All elapsed slices still belong to the earlier side; do not add time
- // for the second side just because it matches at the closing instant.
+ if(gapStart){
+  const endUtc=cutoff??secondUtc;
+  return {checkedIlunGap:{...shift,startUtc:gapStart,endUtc,elapsedMs:Date.parse(endUtc)-Date.parse(gapStart),
+   resumesAtFinalObservation:cutoff===null}};
+ }
+ if(cutoff)return {checkedIlunHandoff:{...shift,utc:cutoff}};
+ // The checked path is half-open. A new match at its closing instant
+ // does not contribute elapsed time for the second side.
  return {checkedIlunFinalObservation:{...shift,utc:secondUtc}};
 }
 

@@ -4746,9 +4746,31 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    await compare('2024-03-20');
    assert.equal(await note.getAttribute('data-relationship-checked-ilun-final-utc'),null);
    assert.equal(await note.getAttribute('data-relationship-checked-ilun-handoff-utc'),null);
+   await a.locator('#birth-date').fill('1994-03-17');await b.locator('[name=date]').fill('1994-03-20');
+   await b.locator('button[type=submit]').click();await open(panel);
+   await cue.selectOption(await cue.locator('[data-relationship-cue="branch:day:day:six-harm"]').getAttribute('value'));
+   await f.locator('[name=observationDayRule]').selectOption('midnight');
+   await f.locator('[name=date]').fill('2024-03-03');await f.locator('[name=time]').fill('12:00');
+   await f.locator(':scope > button[type=submit]').click();
+   await compare('2024-03-06');
+   const gapCopy={en:/Chart B stops matching.*Neither chart matches until.*Chart A/su,
+    ko:/B 명식에서 이 일운 관계가 끝납니다.*두 명식 모두에서 성립하지 않다가.*A 명식에서 성립합니다/su,
+    ja:/Bの命式でこの日運の組み合わせが途切れます.*どちらの命式にも当てはまらず.*Aの命式で該当します/su};
+   assert.equal(await note.getAttribute('data-relationship-ilun-gap-start'),'2024-03-03T15:00:00.000Z');
+   assert.equal(await note.getAttribute('data-relationship-ilun-gap-end'),'2024-03-05T15:00:00.000Z');
+   assert.equal(await note.getAttribute('data-relationship-ilun-gap-ms'),'172800000');
+   assert.match(await note.innerText(),gapCopy[lang]);
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),gapCopy[next]);
+   assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await compare('2024-03-06','00:00');
+   assert.equal(await note.getAttribute('data-relationship-ilun-gap-ms'),'172800000');
+   assert.match(await note.innerText(),{en:/adds no elapsed time for Chart A/su,ko:/A의 성립 시간에는 포함하지 않습니다/su,ja:/Aの経過時間には加えません/su}[next]);
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
    await assertLanguage(p,lang,'relationship.html');
   }finally{await ctx.close();}
  }
+ console.log('Relationship shows a fully checked gap between exact Ilun matches in all six contexts.');
  console.log('Relationship locates the checked Ilun handoff without claiming a life event in all six contexts.');
  console.log('Relationship distinguishes a verified final Ilun observation without adding elapsed time in all six contexts.');
 

@@ -9959,16 +9959,28 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
      const shift=level.exactEndpointSideShift,a=shift.first.toUpperCase(),b=shift.second.toUpperCase();
      const finalObservation=level.checkedIlunFinalObservation;
      const checked=level.checkedIlunHandoff??finalObservation;
+     const gap=level.checkedIlunGap;
      const note=dateWindowText('p',l=>{
-      if(checked){
-       const instant=new Date(checked.utc);
+      const formatClock=utc=>{
+       const instant=new Date(utc);
        const day=new Intl.DateTimeFormat({en:'en-GB',ko:'ko-KR',ja:'ja-JP'}[l],
         {timeZone:zone,year:'numeric',month:l==='en'?'short':'numeric',day:'numeric'}).format(instant);
        const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',
         {timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'})
         .formatToParts(instant).map(({type,value})=>[type,value]));
        const wallClock=parts.hour+':'+parts.minute+(parts.second==='00'?'':':'+parts.second);
-       const clock=day+' '+wallClock+' ('+parts.timeZoneName+')';
+       return day+' '+wallClock+' ('+parts.timeZoneName+')';
+      };
+      if(gap){
+       const from=formatClock(gap.startUtc),to=formatClock(gap.endUtc);
+       return {
+        en:'Chart '+a+' stops matching this exact Ilun rule at '+from+'. Neither chart matches until '+to+', when Chart '+b+' first matches in the checked interval.'+(gap.resumesAtFinalObservation?' That closing instant adds no elapsed time for Chart '+b+'.':''),
+        ko:from+'에 '+a+' 명식에서 이 일운 관계가 끝납니다. 그 뒤 두 명식 모두에서 성립하지 않다가 '+to+'에 '+b+' 명식에서 성립합니다.'+(gap.resumesAtFinalObservation?' 마지막 시점에 처음 성립하므로 '+b+'의 성립 시간에는 포함하지 않습니다.':''),
+        ja:from+'に'+a+'の命式でこの日運の組み合わせが途切れます。その後はどちらの命式にも当てはまらず、'+to+'に'+b+'の命式で該当します。'+(gap.resumesAtFinalObservation?'この最後の時点は'+b+'の経過時間には加えません。':''),
+       }[l];
+      }
+      if(checked){
+       const clock=formatClock(checked.utc);
        if(finalObservation)return {
         en:'The exact Ilun rule matches only Chart '+a+' throughout the checked interval. At the final observation ('+clock+'), it matches only Chart '+b+'. That instant adds no elapsed time for Chart '+b+'.',
         ko:'확인한 구간 내내 같은 일운 규칙이 '+a+' 명식에서만 성립했습니다. 마지막 관측 시각('+clock+')에는 '+b+' 명식에서만 성립합니다. 이 한 시점은 '+b+'의 성립 시간에 포함하지 않습니다.',
@@ -9986,6 +9998,11 @@ function showRelationshipQuestionProgression(view,elapsed,zone,shortElapsed=null
       ja:'同じ組み合わせと規則に当てはまるのは、一つ目の時点では'+a+'の命式、二つ目の時点では'+b+'の命式だけです。途中のいつ変わったかは分かりません。',
       })[l];
      },'marker-lens');
+     if(gap){
+      note.dataset.relationshipIlunGapStart=gap.startUtc;
+      note.dataset.relationshipIlunGapEnd=gap.endUtc;
+      note.dataset.relationshipIlunGapMs=String(gap.elapsedMs);
+     }
      if(finalObservation)note.dataset.relationshipCheckedIlunFinalUtc=finalObservation.utc;
      else if(checked)note.dataset.relationshipCheckedIlunHandoffUtc=checked.utc;
      note.dataset.relationshipExactEndpointShift=level.level;

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.527.0
+
+- In Relationship, show a verified gap when neither chart repeats the same Ilun cue between the two observations.
+
 ## 0.526.0
 
 - In saved Naming comparisons, keep the count of charts with different summaries separate from those with a matching summary but different hidden-only phases.

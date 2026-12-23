@@ -58,3 +58,27 @@ test('the verified final observation can change sides without giving the new sid
  for(const second of [clock('2024-03-20','00:00'),clock('2024-03-08','')])
   assert.equal(day(compare(left,right,{...opts,second})).checkedIlunFinalObservation,undefined);
 });
+
+
+test('an exact Ilun pair can stop on one chart two days before it starts on the other',()=>{
+ const left={...a,birthDate:'1994-03-17'},right={...b,birthDate:'1994-03-20'};
+ const opt={...options,ruleId:'six-harm',first:clock('2024-03-03'),second:clock('2024-03-06')};
+ const row=r=>r.questionProgression.blocks.find(x=>x.id==='shared-commitments').rows
+  .find(x=>x.rule.id==='six-harm'&&x.aPosition==='day'&&x.bPosition==='day').levels.find(x=>x.level==='ilun');
+ const gap={first:'b',second:'a',startUtc:'2024-03-03T15:00:00.000Z',endUtc:'2024-03-05T15:00:00.000Z',
+  elapsedMs:172800000,resumesAtFinalObservation:false};
+ const full=compare(left,right,opt);
+ assert.deepEqual(row(full).checkedIlunGap,gap);
+ assert.deepEqual(row(compare(right,left,opt)).checkedIlunGap,{...gap,first:'a',second:'b'});
+ assert.equal(row(full).checkedIlunHandoff,undefined);
+ const exact=compare(left,right,{...opt,second:clock('2024-03-06','00:00')});
+ assert.deepEqual(row(exact).checkedIlunGap,{...gap,resumesAtFinalObservation:true});
+ assert.equal(row(exact).checkedIlunFinalObservation,undefined);
+ const source=full.questionShortElapsed.blocks.find(x=>x.id==='shared-commitments').rows
+  .find(x=>x.rule.id==='six-harm'&&x.aPosition==='day'&&x.bPosition==='day').sourceSpans;
+ assert.equal(source.filter(x=>x.startUtc>=gap.startUtc&&x.endExclusiveUtc<=gap.endUtc).length,2);
+ assert.ok(source.filter(x=>x.startUtc>=gap.startUtc&&x.endExclusiveUtc<=gap.endUtc)
+  .every(x=>!x.origins.a.includes('ilun')&&!x.origins.b.includes('ilun')));
+ for(const second of [clock('2024-03-05','23:59'),clock('2024-03-06',''),clock('2024-03-18')])
+  assert.equal(row(compare(left,right,{...opt,second})).checkedIlunGap,undefined);
+});
