@@ -122,7 +122,8 @@ function sharedRoleReadingRuns(intervals,natalRoutesUnconfirmed){
  return result;
 }
 
-// An optional daily source can establish only the visible role agreement.
+// An optional daily source can establish visible agreement or add a
+// different role without erasing the existing longer-period agreement.
 // Compare the full exact-pair roster on both sides of a real boundary.
 function dailyVisibleAgreementTransitions(intervals,natalRoutesUnconfirmed){
  if(natalRoutesUnconfirmed)return [];
@@ -142,9 +143,12 @@ function dailyVisibleAgreementTransitions(intervals,natalRoutesUnconfirmed){
     !eq(stable,withDaily.roleSources[steady].sources.map(compact))||
     added.length!==2||!eq(usual,added.filter(r=>r.level!=='ilun')))return null;
   const daily=added.find(r=>r.level==='ilun');
-  if(!daily||stable[0].visible!==daily.visible||usual[0].visible===daily.visible||
+  if(!daily||usual[0].visible===daily.visible||
      daily.principal!==usual[0].principal||stable[0].principal===daily.principal)return null;
-  return {steady,other,stable:stable[0],usual:usual[0],daily};
+  const joiningAgreement=stable[0].visible===daily.visible;
+  const retainingAgreement=stable[0].visible===usual[0].visible;
+  if(!joiningAgreement&&!retainingAgreement)return null;
+  return {steady,other,stable:stable[0],usual:usual[0],daily,...(retainingAgreement?{retainedAgreement:true}:{})};
  };
  const out=[];
  for(let i=1;i<intervals.length;i++){
@@ -271,9 +275,12 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  const retainedPairTransitions=retainedPersonPairTransitions(intervals,unconfirmed);
  const sharedRoleReading=sharedRoleReadingRuns(intervals,unconfirmed);
  const retainedDailyPairEdges=oneSidePairEdges(intervals,unconfirmed);
- const dailyVisibleAgreement=dailyVisibleAgreementTransitions(intervals,unconfirmed);
+ const daily=dailyVisibleAgreementTransitions(intervals,unconfirmed);
+ const dailyVisibleAgreement=daily.filter(row=>!row.retainedAgreement);
+ const dailyVisibleContrast=daily.filter(row=>row.retainedAgreement).map(({retainedAgreement,...row})=>row);
  return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),
   ...(dailyVisibleAgreement.length?{dailyVisibleAgreement}:{}),
+  ...(dailyVisibleContrast.length?{dailyVisibleContrast}:{}),
   ...(sharedRoleReading.length?{sharedRoleReading}:{}),...(retainedDailyPairEdges.length?{retainedDailyPairEdges}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed}),

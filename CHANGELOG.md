@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.552.0
+
+- In Relationship timing, distinguish an additional daily visible role from an unchanged shared monthly and annual role on the same exact pair.
+
 ## 0.551.0
 
 - In Date Selection, flag a solar-term boundary within the attached birth minute as a caveat for natal evidence, separately from the verified scheduling conditions.
