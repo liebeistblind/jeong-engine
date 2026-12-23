@@ -14131,6 +14131,34 @@ function showOccupiedDateDualContacts(pair,zone,conditional=false){
    }
    box.append(list);panel.append(box);
   }
+  const retainedYear=view.retainedYearlyPair?.[axis];
+  if(retainedYear){
+   const box=node('div');box.dataset.dateRetainedYearlyPair=axis;box.dataset.elapsedMs=String(retainedYear.elapsedMs);
+   box.append(t('p',(_,l)=>{
+    const duration=dateElapsedDuration(retainedYear.elapsedMs,l);
+    return {en:'For '+duration+' at matching offsets, the same sign pair and full mixed rule set are supported by Seun in both bookings. Only one booking also has the same complete support from Wolun.',
+     ko:'각 일정의 시작을 맞춰 보면 '+duration+' 동안 세운에서 같은 글자 쌍과 관계가 모두 확인됩니다. 월운에서도 같은 관계가 모두 성립하는 일정은 하나뿐입니다.',
+     ja:'両方とも開始から同じ位置にある'+duration+'は、年運で同じ干支の組み合わせとすべての関係が成立しています。月運でもすべてが成立するのは一方の日程だけです。'}[l];
+   },'marker-lens'));
+   const list=node('ul');
+   for(const part of retainedYear.intervals){
+    const row=node('li');row.dataset.dateRetainedYearlyOffset=part.startOffsetMs+':'+part.endOffsetMs;
+    row.append(t('span',(_,l)=>{
+     const [a,b]=[part.startOffsetMs,part.endOffsetMs].map(x=>dateElapsedDuration(x,l));
+     return {en:'From '+a+' to just before '+b+' after the start',ko:'시작 후 '+a+'부터 '+b+' 직전까지',ja:'開始から'+a+'後～'+b+'後の直前'}[l];
+    }));
+    const witnesses=node('ul');
+    for(const {natal,observed,rules,retained,monthlyOn} of part.changes){
+     const line=node('li');line.dataset.dateRetainedYearlyWitness=natal+':'+observed;
+     line.dataset.retainedPeriod=retained;line.dataset.monthlyOn=monthlyOn;
+     line.append(t('span',(_,l)=>contextDecadeSign(natal,axis,l)+' × '+contextDecadeSign(observed,axis,l)+' · '+pair.first.date+' '+nativeTimingLevel[l].seun+(monthlyOn==='first'?' + '+nativeTimingLevel[l].wolun:'')+' / '+pair.second.date+' '+nativeTimingLevel[l].seun+(monthlyOn==='second'?' + '+nativeTimingLevel[l].wolun:'')+' · '));
+     rules.forEach((rule,i)=>{if(i)line.append(', ');line.append(pairedDateRuleLink(rule));});
+     witnesses.append(line);
+    }
+    row.append(witnesses);list.append(row);
+   }
+   box.append(list);panel.append(box);
+  }
   const exchanged=view.swappedPeriods?.[axis];
   if(exchanged){
    const box=node('div');box.dataset.dateSwappedDualPeriods=axis;box.dataset.elapsedMs=String(exchanged.elapsedMs);

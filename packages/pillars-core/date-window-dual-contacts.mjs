@@ -141,7 +141,7 @@ function compareDailyOnSharedBase(first,second,sharedPair=false){
 
 // Compare a specific mixed contact, not the whole booking. Equal sign
 // pair and complete rule set may be supplied by different sole levels.
-function samePairSourceChanges(first,second){
+function samePairSourceChanges(first,second,solarRetention=false){
  const offsets=({intervals})=>{
   const base=Date.parse(intervals[0].startUtc);
   return intervals.flatMap(row=>{
@@ -150,9 +150,19 @@ function samePairSourceChanges(first,second){
     if(!c.coordination.length||!c.adjustment.length)return [];
     const all=['coordination','adjustment'].flatMap(lane=>c[lane].map(w=>({lane,...w})));
     const levels=new Set(all.map(x=>x.level));
+    const sorted=items=>items.map(({level,...w})=>w).sort((a,b)=>(a.lane+':'+a.id).localeCompare(b.lane+':'+b.id,'en'));
+    if(solarRetention){
+     // Each contributing period itself must support the full mixed
+     // contact. A partial extra rule cannot stand in for the whole pair.
+     if(!levels.has('seun')||[...levels].some(x=>x!=='seun'&&x!=='wolun'))return [];
+     const rules=sorted(all.filter(w=>w.level==='seun'));
+     if(!['coordination','adjustment'].every(lane=>rules.some(w=>w.lane===lane)))return [];
+     const monthly=levels.has('wolun');
+     if(monthly&&JSON.stringify(sorted(all.filter(w=>w.level==='wolun'))) !== JSON.stringify(rules))return [];
+     return [{natal:c.natal,observed:c.observed,level:monthly?'wolun':'seun',rules}];
+    }
     if(levels.size!==1)return [];
-    const rules=all.map(({level,...w})=>w).sort((a,b)=>(a.lane+':'+a.id).localeCompare(b.lane+':'+b.id,'en'));
-    return [{natal:c.natal,observed:c.observed,level:[...levels][0],rules}];
+    return [{natal:c.natal,observed:c.observed,level:[...levels][0],rules:sorted(all)}];
    });
    return pairs.length?[{start:Date.parse(row.startUtc)-base,end:Date.parse(row.endExclusiveUtc)-base,pairs}]:[];
   });
@@ -165,7 +175,8 @@ function samePairSourceChanges(first,second){
    const byIdentity=new Map(y.pairs.map(p=>[key(p),p]));
    const changes=x.pairs.flatMap(({level,...p})=>{
     const later=byIdentity.get(key(p));
-    return later&&later.level!==level?[{...p,first:level,second:later.level}]:[];
+    return later&&later.level!==level?[solarRetention?{...p,retained:'seun',monthlyOn:level==='wolun'?'first':'second'}:
+     {...p,first:level,second:later.level}]:[];
    }).sort((a,b)=>key(a).localeCompare(key(b),'en'));
    if(changes.length){
     const last=intervals.at(-1),elapsedMs=endOffsetMs-startOffsetMs;
@@ -221,7 +232,7 @@ export function compareOccupiedDateDualContacts(windows){
   return {status:window.status,elapsedMs:measured,axes:Object.fromEntries(axes.map(axis=>[axis,summarizeAxis(window.slices,axis)]))};
  };
  const result={first:read(windows.first),second:read(windows.second)};
- const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={},longerTailWitnesses={},dailyOnSharedBase={},dailyOnSharedPairBase={},samePairSource={};
+ const windowShares={},coexistenceOffsets={},coexistenceUnequalOffsets={},crossedContacts={},swappedPeriods={},longerTailWitnesses={},dailyOnSharedBase={},dailyOnSharedPairBase={},samePairSource={},retainedYearlyPair={};
  const contrasts=Object.fromEntries(axes.flatMap(axis=>{
   const pair=[result.first,result.second];
   const evidence=pair.map(data=>data.axes?.[axis]);
@@ -254,6 +265,8 @@ export function compareOccupiedDateDualContacts(windows){
      dailySame.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))dailyOnSharedPairBase[axis]=dailySame;
   const moved=samePairSourceChanges(...evidence);
   if(moved&&moved.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&moved.intervals.every(x=>x.endOffsetMs<=sharedPrefixMs))samePairSource[axis]=moved;
+  const retained=samePairSourceChanges(...evidence,true);
+  if(retained&&retained.elapsedMs<=Math.min(first.sameMs,second.sameMs)&&retained.intervals.every(x=>x.endOffsetMs<=sharedPrefixMs))retainedYearlyPair[axis]=retained;
   const crossed=crossedContactOffsets(...evidence);
   if(crossed&&crossed.elapsedMs<=Math.min(elapsedMs,secondMs)&&
      crossed.intervals.every(interval=>interval.endOffsetMs<=sharedPrefixMs))
@@ -288,6 +301,7 @@ export function compareOccupiedDateDualContacts(windows){
   ...(Object.keys(dailyOnSharedBase).length?{dailyOnSharedBase}:{}),
   ...(Object.keys(dailyOnSharedPairBase).length?{dailyOnSharedPairBase}:{}),
   ...(Object.keys(samePairSource).length?{samePairSource}:{}),
+  ...(Object.keys(retainedYearlyPair).length?{retainedYearlyPair}:{}),
   ...(Object.keys(swappedPeriods).length?{swappedPeriods}:{})};
 }
 

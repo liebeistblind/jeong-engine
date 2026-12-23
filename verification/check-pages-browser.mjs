@@ -9437,6 +9437,65 @@ console.log('Shared Timing example passed two locale paths and two widths withou
   }finally{await ctx.close();}
  }
  console.log('Date Selection distinguishes the same precise mixed contact supplied by different levels in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pair=p.locator('#paired-date-rules');
+   await birth.locator('#birth-date').fill('1997-01-18');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const ensureOpen=async el=>{if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();};
+   await ensureOpen(p.locator('#date-birth-options'));
+   const unknown=birth.locator('#birth-time-unknown');
+   if(await unknown.isChecked())await unknown.uncheck();
+   await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('.chart-settings-open').click();
+   await p.locator('#chart-settings [name=dayRule]').selectOption('midnight');
+   await p.locator('#chart-settings .chart-settings-apply').click();
+   if((await p.locator('#date-chart-mode').getAttribute('data-date-basis'))!=='ready')await birth.locator('button[type=submit]').click();
+   const a='2025-06-04',b='2025-06-06';
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');
+   await f.locator('[name=start]').fill(a);await f.locator('[name=end]').fill(b);
+   await f.locator('[name=time]').fill('08:00');
+   await f.locator('.date-review-settings-open').click();
+   const settings=f.locator('#date-review-settings');
+   await ensureOpen(settings.locator('#date-time-options'));
+   const anchor=settings.locator('#date-position-options');await ensureOpen(anchor);
+   await anchor.locator('[name=position]').selectOption('day');
+   await settings.locator('[name=windowEnd]').fill('12:00');
+   await settings.locator('[name=endDayOffset]').selectOption('0');
+   await settings.locator('.chart-settings-apply').click();
+   await settings.waitFor({state:'hidden'});
+   await f.locator('button[type=submit]').click();
+   async function compare(first,second){
+    await pair.locator('[name=pairDateFirst]').evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+    await pair.locator('[name=pairDateFirst]').selectOption(first);
+    await pair.locator('[name=pairDateSecond]').selectOption(second);
+    await pair.locator('button[type=submit]').click();
+   }
+   const out=pair.locator('[data-date-dual-contacts]');
+   await compare(a,b);await ensureOpen(out);
+   const detail=out.locator('[data-date-retained-yearly-pair=branch]');
+   const words={en:/supported by Seun in both bookings.*same complete support from Wolun/u,ko:/세운에서 같은 글자 쌍과 관계가 모두 확인됩니다.*월운에서도 같은 관계가 모두 성립하는 일정은 하나뿐/u,ja:/年運で同じ干支の組み合わせ.*月運でもすべてが成立するのは一方/u};
+   const check=async(l,monthlyOn)=>{
+    assert.equal(await detail.getAttribute('data-elapsed-ms'),'14400000');
+    assert.equal(await detail.locator('[data-date-retained-yearly-offset]').getAttribute('data-date-retained-yearly-offset'),'0:14400000');
+    const witness=detail.locator('[data-date-retained-yearly-witness="Sin:Sa"]');
+    assert.equal(await witness.getAttribute('data-retained-period'),'seun');
+    assert.equal(await witness.getAttribute('data-monthly-on'),monthlyOn);
+    assert.deepEqual(await witness.locator('a').evaluateAll(es=>es.map(e=>e.hash).sort()),['#punishment-pair','#six-break','#six-harmony']);
+    assert.match(await detail.innerText(),words[l]);
+    assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   };
+   await check(lang,'first');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await ensureOpen(out);await check(next,'first');
+   await compare(b,a);await ensureOpen(out);await check(next,'second');
+   await assertLanguage(p,next,'date-selection.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection retains the full yearly mixed contact while monthly support differs in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});

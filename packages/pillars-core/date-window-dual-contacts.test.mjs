@@ -285,6 +285,29 @@ test('a half-hour spring transition preserves the longer booking’s own verifie
  assert.equal(gap.longerTailWitnesses,undefined);
 });
 
+test('the same mixed pair has retained yearly support even when the monthly source is absent in the other booking',()=>{
+ const a='2025-06-04',b='2025-06-06',natal={birthDate:'1997-01-18',birthTime:'10:10',zone};
+ const opts={start:a,end:b,time:'08:00',windowEnd:'12:00',zone,position:'day'};
+ const review=reviewCandidateDates(natal,opts);
+ const compare=(x,y)=>compareReviewedDateEvidence(review,x,y);
+ const v=compare(a,b),c=v.occupiedDualContacts;
+ assert.equal(c.first.axes.branch.totals['same-contact'],4*hour);
+ assert.equal(c.second.axes.branch.totals['same-contact'],4*hour);
+ const [span]=c.retainedYearlyPair.branch.intervals;
+ assert.deepEqual([span.startOffsetMs,span.endOffsetMs,span.elapsedMs],[0,4*hour,4*hour]);
+ assert.deepEqual(span.changes.map(({natal,observed,retained,monthlyOn,rules})=>[natal,observed,retained,monthlyOn,rules.map(x=>x.id).sort()]),
+  [['Sin','Sa','seun','first',['punishment-pair','six-break','six-harmony']]]);
+ assert.deepEqual(compare(b,a).occupiedDualContacts.retainedYearlyPair.branch.intervals,[{...span,changes:span.changes.map(x=>({...x,monthlyOn:'second'}))}]);
+ assert.equal(c.samePairSource?.branch,undefined);
+ const w=v.concurrentWindowPeriods;
+ assert.equal(compareOccupiedDateDualContacts({first:w.first,second:w.first}).retainedYearlyPair?.branch,undefined);
+ const unknown=structuredClone(w);unknown.second.slices[0].natalEvidence.wolun.branch=null;
+ assert.equal(compareOccupiedDateDualContacts(unknown).retainedYearlyPair?.branch,undefined);
+ const partial=structuredClone(w);
+ partial.first.slices[0].natalEvidence.wolun.branch.matches=partial.first.slices[0].natalEvidence.wolun.branch.matches.filter(x=>x.id!=='six-harmony');
+ assert.equal(compareOccupiedDateDualContacts(partial).retainedYearlyPair?.branch,undefined);
+});
+
 test('a yearly and monthly base can persist while the two bookings differ only in their daily evidence',()=>{
  const a='2024-10-23',b='2024-10-25',natal={...birth,birthDate:'1994-03-09'};
  const review=reviewCandidateDates(natal,{...options,start:a,end:b,position:'month'});

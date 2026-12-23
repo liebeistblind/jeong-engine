@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.557.0
+
+- Compare a mixed sign pair with identical yearly evidence in both bookings, and distinguish the full monthly support that exists in only one. Count the shared elapsed time once without extending evidence between bookings.
+
 ## 0.556.0
 
 - Distinguish a new daily visible Ten God from the shared principal hidden role that remains supported in both people's longer periods, even when the three visible roles differ.
