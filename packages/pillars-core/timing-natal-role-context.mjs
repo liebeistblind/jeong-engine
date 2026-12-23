@@ -126,6 +126,14 @@ export function compareContextualRolePairs(first,second){
   const retained=levels.filter(other=>other!==level&&out[other].delta?.some(item=>
    item.status==='same-paired-evidence'&&same(item.before,occurrence)&&same(item.after,occurrence)));
   if(retained.length)row.retainedOtherLevels=retained;
+  // Compare the two verified endpoints. The earlier level can lose the
+  // same complete conjunction that the later level gains, even when no
+  // period retains it. Do not infer a continuous interval between dates.
+  if(row.status==='new-paired-evidence'){
+   const earlier=levels.filter(other=>other!==level&&out[other].delta?.some(item=>
+    item.status==='paired-evidence-no-longer-shared'&&same(item.before,occurrence)));
+   if(earlier.length)row.earlierOtherLevels=earlier;
+  }
  }
  return out;
 }

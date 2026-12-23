@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.566.0
+
+- Relate the verified disappearance of an exact natal-role and structural-rule conjunction in one timing level to its new appearance in another at a later observation, without asserting uninterrupted presence between the two dates.
+
 ## 0.565.0
 
 - Compare visible and principal hidden Ten Gods when an exact mixed branch contact is supplied by different timing levels in two occupied booking windows, without equating its repeated sign pair with identical evidence.

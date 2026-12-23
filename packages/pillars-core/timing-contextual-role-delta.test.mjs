@@ -39,6 +39,29 @@ test('a daily natal role-and-rule conjunction can join two exact continuing leve
  assert.deepEqual(compareContextualRolePairs(first,damaged).ilun.delta[0].retainedOtherLevels,['daeun']);
 });
 
+test('the same natal-role and complete structural conjunction can appear in another period at the second endpoint',()=>{
+ const record={...birth,dayRule:'midnight'};
+ const obs=date=>({date,time:'19:00',zone:record.zone});
+ const v=comparePersonalTimingObservations(record,obs('2024-08-01'),obs('2024-08-11'),{direction:'forward'}).contextualRoleChanges;
+ const lost=v.wolun.delta.find(x=>x.position==='year'&&x.slot==='principal');
+ const gained=v.ilun.delta.find(x=>x.position==='year'&&x.slot==='principal');
+ assert.equal(lost.status,'paired-evidence-no-longer-shared');
+ assert.equal(gained.status,'new-paired-evidence');
+ assert.deepEqual(gained.after,lost.before);
+ assert.deepEqual(gained.earlierOtherLevels,['wolun']);
+ assert.equal(gained.retainedOtherLevels,undefined);
+ assert.equal(gained.after.role.observed,'seven-killings');
+ assert.deepEqual(gained.after.structural.map(x=>x.id).sort(),['punishment-pair','six-break']);
+ const first={contextualRolePairs:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,x.before]))};
+ const second={contextualRolePairs:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,x.after]))};
+ const reversed=compareContextualRolePairs(second,first);
+ assert.deepEqual(reversed.wolun.delta.find(x=>x.position==='year').earlierOtherLevels,['ilun']);
+ const damaged=structuredClone(first);damaged.contextualRolePairs.wolun[0].structural.pop();
+ assert.equal(compareContextualRolePairs(damaged,second).ilun.delta[0].earlierOtherLevels,undefined);
+ const missing=structuredClone(first);missing.contextualRolePairs.wolun=null;
+ assert.equal(compareContextualRolePairs(missing,second).ilun.delta[0].earlierOtherLevels,undefined);
+});
+
 test('Checked conjunctions can appear and end at different scales without guessing an unavailable decade',()=>{
  const r=compare('2024-07-07','2024-08-08',{...birth,birthTime:''}).contextualRoleChanges;
  assert.equal(r.daeun.status,'withheld');

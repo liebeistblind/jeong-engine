@@ -7167,6 +7167,19 @@ function renderContextualRoleChanges(view){
     retained.dataset.contextualRoleRetainedLevels=item.retainedOtherLevels.join(',');
     row.append(retained);
    }
+   if(item.earlierOtherLevels?.length){
+    const moved=dateWindowText('p',l=>{
+     const previous=item.earlierOtherLevels.map(x=>nativeTimingLevel[l][x]).join(l==='ja'?'、':', ');
+     const current=nativeTimingLevel[l][level];
+     return {
+      en:'The first observation has this exact natal-position, Ten God and sign-rule evidence in '+previous+'. At the later observation it is absent there and is newly present in '+current+'. The interval between the dates is not established.',
+      ko:'첫 조회에서는 같은 원국 위치의 십성·간지 관계가 '+previous+'에 있었으나, 두 번째 조회에서는 그 운에서 사라지고 '+current+'에서 새로 확인됩니다. 두 시점 사이에 계속 유지됐는지는 알 수 없습니다.',
+      ja:'最初の照会では同じ命式の位置・通変星・干支関係が'+previous+'にありました。二回目ではその運からなくなり、'+current+'で新たに確認できます。両時点の間で続いていたかは確認していません。',
+     }[l];
+    },'marker-lens');
+    moved.dataset.contextualRoleEarlierLevels=item.earlierOtherLevels.join(',');
+    row.append(moved);
+   }
    list.append(row);
   }
   block.append(list);panel.append(block);
