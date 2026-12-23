@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.547.0
+
+- In Relationship, identify which applied birth record crosses a solar term within the entered minute. Distinguish a change to the month pillar from one that also changes the year pillar.
+
 ## 0.546.0
 
 - In Naming, note when a solar term crosses the recorded birth minute and may change the chart behind the comparison. Keep the calculated result tied to the start of the recorded minute.

@@ -5,6 +5,23 @@ const birth=(birthDate,birthTime='10:10',dayRule='midnight')=>({birthDate,birthT
 const a=birth('1994-03-09'),b=birth('1994-03-25');
 const pick=(r,l='day',s='day')=>r.pairs.find(p=>p.aPosition===l&&p.bPosition===s);
 
+test('Relationship reports a solar-term crossing only for the affected person and keeps the applied pair evidence',()=>{
+ const edge=birth('2024-02-04','17:26'),later=birth('2024-02-04','17:27');
+ const before=analyzeRelationship(a,edge),after=analyzeRelationship(a,later);
+ assert.deepEqual(before.solarMinuteBoundaries,{a:null,b:{utc:'2024-02-04T08:26:49.630Z',
+  before:{year:'Gye Myo',month:'Eul Chuk'},after:{year:'Gap Jin',month:'Byeong In'}}});
+ assert.deepEqual(after.solarMinuteBoundaries,{a:null,b:null});
+ const swapped=analyzeRelationship(edge,a);
+ assert.deepEqual(swapped.solarMinuteBoundaries,{a:before.solarMinuteBoundaries.b,b:null});
+ assert.deepEqual(before.roles,after.roles);
+ assert.deepEqual(pick(before),pick(after));
+ assert.notEqual(pick(before,'day','month').branch.right,pick(after,'day','month').branch.right);
+ const both=analyzeRelationship(edge,birth('2024-03-05','11:22'));
+ assert.equal(both.solarMinuteBoundaries.a.utc,'2024-02-04T08:26:49.630Z');
+ assert.equal(both.solarMinuteBoundaries.b.before.year,both.solarMinuteBoundaries.b.after.year);
+ assert.equal(analyzeRelationship(birth('2024-02-04',''),a).solarMinuteBoundaries.a,null);
+});
+
 test('The two directional day roles differ while the two structural checks survive swapping',()=>{
  const r=analyzeRelationship(a,b),s=analyzeRelationship(b,a);
  assert.equal(r.pairs.length,16);

@@ -4742,6 +4742,52 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Relationship: verified Chart B Enter-to-Apply, longitude error and repeated birth time in three languages.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form');
+   const out=p.locator('#relationship-results'),notes=out.locator('[data-relationship-solar-minute]');
+   await a.locator('#birth-date').fill('1994-03-09');
+   await a.locator('#birth-time').fill('10:10');
+   await a.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   await b.locator('[name=date]').fill('2024-02-04');
+   await b.locator('[name=time]').fill('17:26');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');
+   const submit=b.locator('button[type=submit]');await submit.click();
+   const only=async(side,utc,scope)=>{
+    const n=notes.filter({has:p.locator('time[datetime="'+utc+'"]')});
+    assert.equal(await n.count(),1);
+    assert.equal(await n.getAttribute('data-relationship-solar-minute'),side);
+    assert.equal(await n.getAttribute('data-pillar-scope'),scope);
+    assert.ok(await n.isVisible());
+    assert.ok(await n.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    return n;
+   };
+   const label={en:/Chart B.*year and month pillars/u,ko:/사주 B.*연주와 월주/u,ja:/命式 B.*年柱と月柱/u};
+   const observed=await only('b','2024-02-04T08:26:49.630Z','year-month');
+   assert.equal(await notes.count(),1);assert.match(await observed.innerText(),label[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await observed.innerText(),label[next]);
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   await b.locator('#relationship-swap').click();
+   await only('a','2024-02-04T08:26:49.630Z','year-month');assert.equal(await notes.count(),1);
+   await a.locator('#birth-time').fill('17:27');
+   assert.equal(await notes.count(),1,'An unsubmitted edit must not change applied clock evidence');
+   await submit.click();assert.equal(await notes.count(),0);
+   await a.locator('#birth-time').fill('17:26');
+   await b.locator('[name=date]').fill('2024-03-05');await b.locator('[name=time]').fill('11:22');
+   await submit.click();assert.equal(await notes.count(),2);
+   await only('a','2024-02-04T08:26:49.630Z','year-month');
+   const month=await only('b','2024-03-05T02:22:28.877Z','month');
+   assert.doesNotMatch(await month.innerText(),label[lang]);
+   await assertLanguage(p,lang,'relationship.html');
+  }finally{await c.close();}
+ }
+ console.log('Relationship keeps each recorded-minute solar boundary attached to the applied chart in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);

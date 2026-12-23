@@ -8071,6 +8071,24 @@ function displayRelationshipRoles(roles){
  return block;
 }
 
+function showRelationshipSolarMinutes(boundaries,clocks){
+ const lines=[];
+ for(const side of ['a','b']){
+  const edge=boundaries[side];
+  if(!edge)continue;
+  const clock=clocks[side],slot=side.toUpperCase(),basis=clock.civilTime+':00';
+  const year=edge.before.year!==edge.after.year;
+  const line=node('p',null,'marker-lens');
+  line.dataset.relationshipSolarMinute=side;line.dataset.pillarScope=year?'year-month':'month';
+  line.append(dateWindowText('span',lang=>({
+   en:'Chart '+slot+' uses '+basis+'. If the birth record has no seconds, its '+(year?'year and month pillars':'month pillar')+' may differ and change the comparison. Calculated boundary: ',
+   ko:'사주 '+slot+'의 출생 시각은 '+basis+'으로 계산했습니다. 출생 기록에 초가 없으면 '+(year?'연주와 월주':'월주')+'가 달라져 두 사주의 비교 결과도 달라질 수 있습니다. 절입 시각: ',
+   ja:'命式 '+slot+' は'+basis+'で計算しています。出生記録に秒の記載がない場合、'+(year?'年柱と月柱':'月柱')+'が変わり、比較結果も変わる可能性があります。節入り：',
+  })[lang]),timingSolarBoundaryTime(edge.utc,clock.zone));
+  lines.push(line);
+ }
+ return lines;
+}
 function showRelationshipBirthClocks(clocks){
  const details=node('details',null,'tg-trace');details.id='relationship-clock-traces';
  details.append(node('summary','Check the birth clock for each chart'),
@@ -11979,7 +11997,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible));
+   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);
