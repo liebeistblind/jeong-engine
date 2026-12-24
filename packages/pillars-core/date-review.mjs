@@ -83,7 +83,7 @@ function resolvedFinishForStartOptions(date,options){
 }
 
 /** Keep checks attached to one actual UTC interval without selecting an unresolved clock. */
-function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate,fit,personalDaeunPath=null}){
+function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate,fit,personalDaeunPath=null,calendarWindowPath=null}){
  if(!starts.length||!finishes.length||!(starts.length>1&&!startFold||finishes.length>1&&!endFold))return null;
  const choices=(clocks,fold)=>clocks.length===1?[[null,clocks[0]]]:fold?
   [[fold,fold==='later'?clocks.at(-1):clocks[0]]]:[['earlier',clocks[0]],['later',clocks.at(-1)]];
@@ -105,6 +105,9 @@ function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minim
   const occupiedDateCheck=dateBlocks?{status:dateBlocks.length?'blocked':'clear',reasons:dateBlocks.map(x=>x.id)}:null;
   // Every positive real pairing has its own conditional occupied Daeun; never infer the fold.
   const conditionalPersonalDaeun=elapsedMinutes!==null&&personalDaeunPath?personalDaeunPath(new Date(start).toISOString(),new Date(end).toISOString()):null;
+  const conditionalCalendarWindow=elapsedMinutes!==null&&calendarWindowPath?
+   readyCheck?.status==='before-ready'?{status:'excluded-before-ready',reason:'readiness-before-time'}:
+   calendarWindowPath(date,startOccurrence,endOccurrence,start,end):null;
   return {
    start:{occurrence:startOccurrence,...civilClockAt(start,zone)},
    end:{occurrence:endOccurrence,...civilClockAt(end,zone)},
@@ -112,6 +115,7 @@ function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minim
    ...(viewerClock?{viewerClock}:{}),
    ...(viewerStartCheck?{viewerStartCheck}:{}),...(viewerEndCheck?{viewerEndCheck}:{}),
    ...(occupiedDateCheck?{occupiedDateCheck}:{}),...(conditionalPersonalDaeun?{conditionalPersonalDaeun}:{}),
+   ...(conditionalCalendarWindow?{conditionalCalendarWindow}:{}),
   };
  }));
 }
@@ -229,6 +233,17 @@ function occupiedTimingContext(reading,position,clock,startUtc,endUtc,checkedCha
  return {start:sample(start),lastOccupied:sample(finish-1),finish:sample(finish),cutovers};
 }
 
+// Shared checked calendar evidence for a resolved booking and a conditional
+// real clock pairing. Neither its end instant nor its local clock label is
+// taken as a continuous match over the occupied half-open interval.
+function checkedCalendarWindow(reading,position,date,clock,timing,utc,window){
+ const contextualWindow=compareDateWindow(date,clock,timing,window);
+ const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc,contextualWindow?.changed,contextualWindow?.dayBoundaries);
+ const daySpans=checkedOccupiedPillarSpans(occupiedContext);
+ return occupiedContext?{...contextualWindow,occupiedContext,
+  ...(daySpans?.spans.length>1?{occupiedDaySpans:{...daySpans,visitTotals:occupiedPillarVisits(daySpans.spans)}}:{})}:contextualWindow;
+}
+
 export function reviewCandidateDates(birth,options={}){
  const {start,end,time='',zone=birth?.zone??'Asia/Seoul',dayRule=birth?.dayRule??'midnight',
   fold='',position='day',purpose='meeting',availability='any',readyFrom='',readyTime='',readyFold='',preferredWeekdays=[],unavailableDates=[],windowEnd='',endFold=fold,minimumMinutes='',endDayOffset=0,viewerZone='',viewerStartFrom='',viewerStartUntil='',viewerEndFrom='',viewerEndUntil=''}=options;
@@ -285,6 +300,16 @@ export function reviewCandidateDates(birth,options={}){
    return {...span,layer,outlook};
   })}:null;
  }:null;
+ const calendarWindowPath=reading?(date,startOccurrence,endOccurrence,start,end)=>{
+  const appliedFold=startOccurrence??'',appliedEndFold=endOccurrence??'';
+  const utc=new Date(start).toISOString(),expectedEnd=new Date(end).toISOString();
+  const clock={time:reference,windowEnd,zone,dayRule,endFold:appliedEndFold,endDayOffset};
+  const window=dateWindowEnd(date,clock,utc);
+  if(window?.status!=='checked'||window.utc!==expectedEnd)return {status:'unconfirmed'};
+  const timing=timingAt({date,time:reference,zone,dayRule,fold:appliedFold,allowPartialSolarRange:true});
+  if(timing?.observationUtc!==utc)return {status:'unconfirmed'};
+  return checkedCalendarWindow(reading,position,date,clock,timing,utc,window);
+ }:null;
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
   let fit=assessDateFit(plan,date,weekday);
@@ -299,7 +324,7 @@ export function reviewCandidateDates(birth,options={}){
    const ambiguous=clockIssue==='clock-ambiguous';
    const alternatives=ambiguous?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,
     {endFold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,
-     endDate:new Date(civil.getTime()+endDayOffset*DAY).toISOString().slice(0,10),fit,personalDaeunPath}):null;
+     endDate:new Date(civil.getTime()+endDayOffset*DAY).toISOString().slice(0,10),fit,personalDaeunPath,calendarWindowPath}):null;
    const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
    const repeatedSchedulingFit=summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes:plan.minimumMinutes,ready,visitorWindow,visitorEnd});
    const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
@@ -323,7 +348,7 @@ export function reviewCandidateDates(birth,options={}){
   const finishChoices=endChoices.length?
    repeatedLocalClocks('end',endChoices,zone,Date.parse(utc)):null;
   const alternatives=endChoices.length?repeatedWindowPairs(clocks,endChoices,zone,
-   {startFold:fold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate:window.date,fit,personalDaeunPath}):null;
+   {startFold:fold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate:window.date,fit,personalDaeunPath,calendarWindowPath}):null;
   const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
   const repeatedSchedulingFit=summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes:plan.minimumMinutes,ready,visitorWindow,visitorEnd});
   const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
@@ -348,11 +373,7 @@ export function reviewCandidateDates(birth,options={}){
   const personalDaeunWindow=usePersonalDaeun&&window?.utc&&!window.clockIssue?personalDaeunPath(utc,window.utc):null;
   const personalContext=personalDaeun?{personalDaeun,...(personalDaeunWindow?{personalDaeunWindow}:{})}:{};
   const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
-  const contextualWindow=compareDateWindow(date,clock,timing,window);
-  const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc,contextualWindow?.changed,contextualWindow?.dayBoundaries);
-  const daySpans=checkedOccupiedPillarSpans(occupiedContext);
-  const reviewedWindow=occupiedContext?{...contextualWindow,occupiedContext,
-   ...(daySpans?.spans.length>1?{occupiedDaySpans:{...daySpans,visitTotals:occupiedPillarVisits(daySpans.spans)}}:{})}:contextualWindow;
+  const reviewedWindow=checkedCalendarWindow(reading,position,date,clock,timing,utc,window);
   if(!timing.seun){
    const {layer,outlook}=readLevel('ilun',timing.ilun.pillar);
    return {...dated,...personalContext,status:'partial-timing',reason:'solar-cycle-range',

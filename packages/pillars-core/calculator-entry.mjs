@@ -12905,6 +12905,73 @@ function endOfDateTrace(clock,row){
  return p;
 }
 
+// A repeated clock is still an unselected possibility: show only that
+// pair's observed calendar evidence in its existing comparison disclosure.
+function dateConditionalCalendarWindow(window,zone){
+ const view=node('section',null,'marker-lens');view.dataset.datePairCalendarWindow=window.status;
+ const t=(tag,fn,klass)=>dateWindowText(tag,l=>fn(l),klass);
+ const levels=['seun','wolun','ilun'],labels={en:{seun:'Seun',wolun:'Wolun',ilun:'Ilun'},ko:{seun:'세운',wolun:'월운',ilun:'일운'},ja:{seun:'年運',wolun:'月運',ilun:'日運'}};
+ view.append(dateResultText('b','Timing within this possible window','이 후보 시간대의 운 흐름','この候補時間帯の運の流れ'));
+ const context=window.occupiedContext;
+ if(!context){
+  view.append(window.status==='excluded-before-ready'?
+   dateResultText('p','Not reviewed: this start precedes your ready time.','준비 가능 시각보다 이른 시작이라 운 흐름을 분석하지 않았습니다.','準備時刻より前の開始なので、運の流れは確認していません。'):
+   dateResultText('p','The occupied timing could not be confirmed.','이 시간대의 운 흐름을 확인할 수 없습니다.','この時間帯の運の流れを確認できません。'));
+  return view;
+ }
+ const {start,lastOccupied,finish,cutovers}=context;
+ const list=node('ul');
+ for(const level of levels){
+  const a=start.pillars[level],b=lastOccupied.pillars[level],c=finish.pillars[level];
+  const n=cutovers.filter(x=>x.levels.includes(level)).length;
+  const line=t('li',l=>{
+   const label=labels[l][level]+': ';
+   if(!a||!b)return label+({en:'not confirmed',ko:'확인되지 않음',ja:'未確認'})[l];
+   const pillar=x=>untimedPillarText(x,l);
+   const range=a===b?pillar(a):pillar(a)+' → '+pillar(b);
+   const transitions=n?({en:' · '+n+' checked changes inside',ko:' · 구간 중 '+n+'회 변화',ja:'・区間内で'+n+'回変化'})[l]:
+    ({en:' · no checked change inside',ko:' · 구간 중 확인된 변화 없음',ja:'・区間内の変化は確認されず'})[l];
+   const end=c&&c!==b?({en:' · finish only: ',ko:' · 종료 시각에만: ',ja:'・終了時刻のみ：'})[l]+pillar(c):'';
+   return label+range+transitions+end;
+  });
+  line.dataset.datePairCalendarLevel=level;line.dataset.cutovers=String(n);line.dataset.startPillar=a??'';line.dataset.lastPillar=b??'';line.dataset.finishPillar=c??'';list.append(line);
+ }
+ view.append(list);
+ if(window.occupiedDaySpans?.spans?.length){
+  const spans=node('ul');spans.dataset.datePairCalendarDaySpans='';
+  for(const span of window.occupiedDaySpans.spans){
+   const line=t('li',l=>untimedPillarText(span.pillar,l)+' · '+dateElapsedDuration(span.elapsedMs,l));
+   line.dataset.datePairCalendarDaySpan=span.pillar;line.dataset.elapsedMs=String(span.elapsedMs);spans.append(line);
+  }
+  view.append(spans);
+ }
+ for(const cut of cutovers){
+  const line=node('div');line.dataset.datePairCalendarCutover=cut.utc;
+  const stamp=t('time',l=>dateConcurrentClock(cut.utc,zone,l,{includeYear:true}));stamp.dateTime=cut.utc;line.append(stamp);
+  for(const level of cut.levels){
+   const detail=t('p',l=>labels[l][level]+': '+untimedPillarText(cut.before.pillars[level],l)+' → '+untimedPillarText(cut.after.pillars[level],l));
+   detail.dataset.datePairCalendarCutoverLevel=level;line.append(detail);
+   for(const [side,point] of [['before',cut.before],['after',cut.after]]){
+    const pair=point.periodEvidence[level],axes=Object.values(pair??{}),matches=axes.flatMap(x=>x?.matches??[]);
+    const rule=node('p',null,'marker-lens');rule.dataset.datePairCalendarRuleSide=side;
+    rule.append(t('span',l=>({en:['Before: ','After: '],ko:['변화 전: ','변화 후: '],ja:['変化前：','変化後：']})[l][side==='before'?0:1]));
+    const unknown=!axes.length||axes.some(x=>['unknown','ambiguous'].includes(x?.status));
+    for(const [i,m] of matches.entries()){
+     if(i)rule.append(' / ');
+     const link=t('a',l=>l==='en'?m.label:(chartRelationNames[m.id]??contextualPairNames[m.id])?.[l==='ko'?0:1]??resultRule(m.label,l),'theory-link');
+     link.href='natal-interactions.html#'+m.id;link.dataset.datePairCalendarRule=m.id;rule.append(link);
+    }
+    if(unknown)rule.append(dateResultText('span',' Some natal evidence is unconfirmed.',' 원국 근거 중 미확정 정보가 있습니다.',' 命式の一部の根拠は未確認です。'));
+    else if(!matches.length)rule.append(dateResultText('span','No matching rule at the selected position.','선택한 원국 자리에 해당하는 관계가 없습니다.','指定した命式の位置に該当する関係はありません。'));
+    line.append(rule);
+   }
+  }
+  view.append(line);
+ }
+ view.append(dateResultText('p','The finish is excluded from occupied time.','종료 시각 자체는 실제 경과 시간에 포함하지 않습니다.','終了時刻そのものは経過時間に含めません。'));
+ return view;
+}
+
 function dateOccupiedTimingEvidence(samples,zone){
  if(!samples)return null;
  const rows=[['start','Start',samples.start],['last','Last included instant',samples.lastOccupied],['finish','Finish (not included)',samples.finish]];
@@ -13347,7 +13414,7 @@ function dateFitTrace(row,clock){
   const caption=(clock,l)=>clock.occurrence?
    ({en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']})[l][clock.occurrence==='earlier'?0:1]+' '+dateClockLabel(clock):
    dateClockLabel(clock);
-  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck,occupiedDateCheck,conditionalPersonalDaeun} of row.repeatedWindowPairs){
+  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck,occupiedDateCheck,conditionalPersonalDaeun,conditionalCalendarWindow} of row.repeatedWindowPairs){
    const item=node('li');
    item.dataset.dateRepeatedPair=(start.occurrence??'fixed')+'-'+(end.occurrence??'fixed');
    item.append(dateWindowText('span',l=>{
@@ -13411,6 +13478,7 @@ function dateFitTrace(row,clock){
      line.dataset.datePairViewerCheck=endpoint;line.dataset.windowFit=check.status;item.append(line);
     }
    }
+   if(conditionalCalendarWindow)item.append(dateConditionalCalendarWindow(conditionalCalendarWindow,clock.zone));
    if(conditionalPersonalDaeun){
     const context=datePersonalDaeunWindow(conditionalPersonalDaeun,clock,{conditional:true});
     context.dataset.datePairPersonalDaeun=conditionalPersonalDaeun.status;item.append(context);
@@ -13418,7 +13486,11 @@ function dateFitTrace(row,clock){
    list.append(item);
   }
   const hasDaeun=row.repeatedWindowPairs.some(pair=>pair.conditionalPersonalDaeun);
-  options.append(list,hasDaeun?dateWindowText('p',l=>({
+  const hasCalendar=row.repeatedWindowPairs.some(pair=>pair.conditionalCalendarWindow);
+  options.append(list,hasCalendar?dateResultText('p',
+   'The timing evidence applies only to its possible interval. No occurrence was selected; scheduling checks remain separate.',
+   '운 흐름은 해당 후보 시간대에만 적용됩니다. 아직 어느 시간대도 선택하지 않았으며 일정 조건은 별도로 확인합니다.',
+   '運の流れは該当する候補時間帯だけに当てはまります。時刻は未選択で、日程条件は別に確認します。','marker-lens'):hasDaeun?dateWindowText('p',l=>({
    en:'Each personal Daeun applies only if its clock pairing is chosen. No occurrence was selected. Scheduling conditions are checked separately.',
    ko:'각 개인 대운은 해당 시작·종료 시각을 선택했을 때만 적용됩니다. 아직 어느 시간대도 선택하지 않았으며 일정 조건은 별도로 확인합니다.',
    ja:'各大運は該当する開始・終了時刻を選んだ場合のものです。どちらの時刻もまだ選んでいません。日程条件は別に確認します。',

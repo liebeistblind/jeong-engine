@@ -11421,6 +11421,59 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  }
  console.log('Manse shows exact year and month signs before and at a local solar-month boundary in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),birthOptions=p.locator('#date-birth-options'),f=p.locator('#date-review-form'),submit=f.locator('button[type=submit]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   const row=p.locator('[data-date-review="2010-11-07"]'),preview=row.locator('[data-date-repeated-pair-preview]');
+   async function applyBirth(time){
+    await open(birthOptions);await birth.locator('#birth-date').fill('1994-03-18');await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+    const unknown=birth.locator('#birth-time-unknown');
+    if(time){await unknown.uncheck();await birth.locator('#birth-time').fill(time);}else await unknown.check();
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+    if(await birth.locator('button[type=submit]').isVisible())await birth.locator('button[type=submit]').click();
+   }
+   async function applyFolds(fold='',position='day'){
+    await f.locator('.date-review-settings-open').click();const dialog=f.locator('#date-review-settings');
+    await open(dialog.locator('#date-time-options'));await dialog.locator('[name=windowEnd]').fill('00:05');await dialog.locator('[name=endDayOffset]').selectOption('0');await dialog.locator('[name=minimumMinutes]').fill('10');
+    await dialog.locator('[name=fold]').selectOption(fold);await dialog.locator('[name=endFold]').selectOption('');
+    await open(dialog.locator('#date-position-options'));await dialog.locator('[name=position]').selectOption(position);
+    await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});await submit.click();await open(row);
+    if(await preview.count())await open(preview);
+   }
+   await applyBirth('10:10');
+   await f.locator('[name=zone]').selectOption('America/St_Johns');await f.locator('[name=start]').fill('2010-11-07');await f.locator('[name=end]').fill('2010-11-07');await f.locator('[name=time]').fill('00:00');
+   await applyFolds();
+   const early=preview.locator('[data-date-repeated-pair=earlier-fixed]'),late=preview.locator('[data-date-repeated-pair=later-fixed]'),conditional=x=>x.locator('[data-date-pair-calendar-window]');
+   const spans=x=>x.locator('[data-date-pair-calendar-day-span]').evaluateAll(es=>es.map(e=>[e.dataset.datePairCalendarDaySpan,e.dataset.elapsedMs]));
+   const cuts=x=>x.locator('[data-date-pair-calendar-cutover]').evaluateAll(es=>es.map(e=>e.dataset.datePairCalendarCutover));
+   const phase=x=>x.locator('[data-date-pair-calendar-level=ilun]').evaluate(e=>[e.dataset.startPillar,e.dataset.lastPillar,e.dataset.finishPillar,e.dataset.cutovers]);
+   const copy={en:/Timing within this possible window/u,ko:/이 후보 시간대의 운 흐름/u,ja:/この候補時間帯の運の流れ/u};
+   assert.equal(await p.locator('[data-date-resolve-repeated-clock]').count(),1);
+   assert.equal(await row.locator('[data-date-saju-reading]').count(),0);
+   assert.match(await conditional(early).innerText(),copy[lang]);
+   assert.deepEqual(await spans(conditional(early)),[['Sin Yu','60000'],['Gyeong Sin','3540000'],['Sin Yu','300000']]);
+   assert.deepEqual(await cuts(conditional(early)),['2010-11-07T02:31:00.000Z','2010-11-07T03:30:00.000Z']);
+   assert.deepEqual(await cuts(conditional(late)),[]);assert.deepEqual(await phase(conditional(late)),['Sin Yu','Sin Yu','Sin Yu','0']);
+   assert.deepEqual(await conditional(early).locator('[data-date-pair-calendar-cutover]').first().locator('[data-date-pair-calendar-rule]').evaluateAll(es=>es.map(e=>e.dataset.datePairCalendarRule)),['six-clash','wonjin','gwimun']);
+   assert.equal(await early.locator('[data-date-pair-duration-check=meets-minimum]').count(),1);
+   assert.equal(await late.locator('[data-date-pair-duration-check=below-minimum]').count(),1);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(row);await open(preview);
+   assert.match(await conditional(early).innerText(),copy[next]);assert.deepEqual(await cuts(conditional(early)),['2010-11-07T02:31:00.000Z','2010-11-07T03:30:00.000Z']);
+   assert.ok(await preview.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'date-selection.html');
+   await applyFolds('earlier');assert.equal(await preview.count(),0);
+   await applyBirth('');await applyFolds('','hour');
+   assert.equal(await conditional(early).locator('[data-date-pair-calendar-rule]').count(),0);
+   assert.match(await conditional(early).innerText(),{en:/natal evidence is unconfirmed/u,ko:/원국 근거 중 미확정/u,ja:/命式の一部の根拠は未確認/u}[next]);
+   await assertLanguage(p,next,'date-selection.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection preserves conditional occupied calendar evidence for each repeated clock in all six contexts.');
+
+
  for(const width of [320,1280]){
   for(const language of ['en','ko','ja']){
    const ctx=await browser.newContext({viewport:{width,height:900}});
