@@ -10,6 +10,8 @@ import {hiddenStemVisibility} from './hidden-stem-visibility.mjs';
 import {dayStemRootEvidence} from './day-stem-roots.mjs';
 import {seasonalPhaseState,SEASONAL_PHASE_PROFILE} from './seasonal-phase.mjs';
 export {seasonalPhaseState,SEASONAL_PHASE_PROFILE};
+import {visibleSupportComponentsFromBasics,NATAL_SUPPORT_PROFILE,surroundingSupportBounds} from './natal-support-components.mjs';
+export {NATAL_SUPPORT_PROFILE,surroundingSupportBounds};
 import {commonNatalPositions} from './natal-confirmation.mjs';
 export {koreanLunarToGregorian,gregorianToKoreanLunar,KOREAN_LUNAR_PROFILE} from './korean-lunar.mjs';
 import {SearchSunLongitude} from 'astronomy-engine';
@@ -56,7 +58,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.600.0';
+export const CORE_VERSION='0.601.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -360,6 +362,17 @@ export function natalBasicsFor(reading){
  });
 }
 
+/** A narrow visible-evidence contract for strength research; not a strength grade.
+ * A recorded solar-term minute withholds the affected month/year positions. */
+export function natalStrengthComponentsFor(reading){
+ const rows=natalBasicsFor(reading),withheldSlots=[];
+ if(reading.seasonalPhase?.status==='minute-conditional'){
+  const edge=birthSolarMinuteBoundary(reading.birthClock);
+  withheldSlots.push('month/stem','month/branch');
+  if(!edge||edge.before.year!==edge.after.year)withheldSlots.push('year/stem','year/branch');
+ }
+ return visibleSupportComponentsFromBasics(rows,{withheldSlots});
+}
 function summarize(pillars){
   const list=Object.values(pillars).filter(Boolean);
   const phases=Object.fromEntries(['Wood','Fire','Earth','Metal','Water'].map(x=>[x,0]));

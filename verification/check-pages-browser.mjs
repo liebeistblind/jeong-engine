@@ -11498,23 +11498,36 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    const label={en:/Seasonal phase state:/u,ko:/월지와 일간 오행 관계/u,ja:/月支と日干の五行関係/u};
    await calculate('09:30');assert.deepEqual(await read(),['su','compared']);assert.match(await root.innerText(),label[lang]);
    const detail=root.locator('..');await root.click();assert.ok(await detail.evaluate(e=>e.open));
-   assert.match(await detail.locator('p').innerText(),{en:/does not establish overall Day Stem strength/u,ko:/강약이나 용신을 판정한 것은 아닙니다/u,ja:/強弱や用神を判定するものではありません/u}[lang]);
+   const support=detail.locator('[data-natal-support-components]');await support.locator(':scope > summary').click();
+   assert.deepEqual(await support.locator('[data-natal-support-part]').evaluateAll(es=>es.map(e=>[e.dataset.natalSupportPart,e.dataset.supportState])),[['month','not-support'],['day','supports']]);
+   const bounds=support.locator('[data-natal-surrounding-support]');
+   assert.deepEqual(await bounds.evaluate(e=>[e.dataset.natalSurroundingSupport,e.dataset.minimum,e.dataset.maximum]),['one','1','1']);
+   assert.equal(await support.locator('[data-natal-support-slot]').count(),5);
+   assert.match(await detail.locator(':scope > p').innerText(),{en:/does not establish overall Day Stem strength/u,ko:/강약이나 용신을 판정한 것은 아닙니다/u,ja:/強弱や用神を判定するものではありません/u}[lang]);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
    assert.deepEqual(await read(),['su','compared']);assert.match(await root.innerText(),label[next]);
+   assert.match(await support.locator(':scope > summary').innerText(),{en:/Visible strength components/u,ko:/강약의 천간·지지 근거/u,ja:/表面の強弱要素/u}[next]);
    await calculate('09:31');assert.deepEqual(await read(),['withheld','minute-conditional']);
+   assert.equal(await support.locator('[data-natal-support-part=month]').getAttribute('data-support-state'),'withheld');
+   assert.equal(await support.locator('[data-natal-support-slot="month/stem"]').getAttribute('data-support-state'),'withheld');
+   assert.deepEqual(await bounds.evaluate(e=>[e.dataset.natalSurroundingSupport,e.dataset.minimum,e.dataset.maximum]),['unresolved','1','2']);
    assert.match(await root.innerText(),{en:/solar term falls within the recorded birth minute/u,ko:/1분 안에 절입이 있어/u,ja:/1分以内に節入り/u}[next]);
    await calculate('09:32');assert.deepEqual(await read(),['sang','compared']);assert.match(await root.innerText(),label[next]);
    await calculate('');assert.deepEqual(await read(),['withheld','withheld']);assert.match(await root.innerText(),{en:/is unresolved/u,ko:/미확정/u,ja:/未確定/u}[next]);
    assert.equal(await p.locator('.natal-basics-table td[data-position=hour][data-field=stem] a').count(),0);
    await p.locator('#birth-date').fill('1994-03-18');await calculate('');
    assert.deepEqual(await read(),['withheld','withheld']); // default late-rat convention can leave the Day Stem unresolved
+   assert.equal(await bounds.getAttribute('data-natal-surrounding-support'),'withheld');
    await form.locator('select[name=dayRule]').selectOption('midnight');await calculate('');
    assert.deepEqual(await read(),['hyu','compared']);
+   assert.deepEqual(await bounds.evaluate(e=>[e.dataset.natalSurroundingSupport,e.dataset.minimum,e.dataset.maximum]),['unresolved','0','2']);
+   assert.ok(await support.locator('[data-natal-support-slot^=hour]').evaluateAll(es=>es.every(e=>e.dataset.supportState==='withheld')));
    assert.equal(await p.locator('.natal-basics-table td[data-position=hour][data-field=stem] a').count(),0);
    assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'calculator.html');
   }finally{await ctx.close();}
  }
  console.log('Manse separates the seasonal phase observation from full strength, recorded-minute and unknown anchor cases in all six contexts.');
+ console.log('Manse separates visible month and day support, five surrounding slots and conservative unknown bounds in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
