@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.603.0
+
+- Compare the climate memberships of the four observed timing pillars against the same confirmed birth Month Branch and visible signs. Distinguish unassigned climate categories, unavailable natal evidence, and an actual sign replacement with the same category. Keep the visible and principal hidden-stem Ten God roles separate and never substitute a selected reference decade for the modeled observed Daeun.
+
 ## 0.602.0
 
 - Separate the qualitative thermal and moisture memberships of confirmed visible natal signs. Preserve the solar Month Branch independently, distinguish unassigned categories from withheld positions, and verify a pair of real calendar charts whose Five-Phase totals agree but climate evidence differs. No climate grade, weights or useful-element ranking is inferred.

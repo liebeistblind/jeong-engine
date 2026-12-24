@@ -7451,6 +7451,87 @@ function renderPersonalDaeunPath(view,zone){
  return details;
 }
 
+const timingClimateCopy={
+ en:{title:'Climate context of the active periods (Johu)',comparison:'Climate evidence at both observations',confirmed:'Confirmed',monthUnassigned:'Birth month has no assigned category',scope:'Each sign is compared with the birth Month Branch and the confirmed birth positions. This is not a rating of favorable periods.',month:'Birth Month Branch',thermal:'Thermal',moisture:'Moisture',cold:'Cold',warm:'Warm',dry:'Dry',moist:'Moist',unassigned:'No assigned category',withheld:'Unconfirmed',same:'Same as birth month',opposite:'Opposite to birth month',present:'Already present',absent:'No confirmed match',unresolved:'Possible in unconfirmed positions',stem:'stem',branch:'branch',visibleRole:'Visible Ten God',principalRole:'Principal hidden-stem Ten God',omitted:'Decade not selected',minute:'Decade withheld at recorded birth-minute boundary',bothUnassigned:'Both unassigned',sameMembership:'Same category',changedMembership:'Category changed',membershipAdded:'Category appears',membershipEnded:'No longer assigned'},
+ ko:{title:'현재 운의 조후 근거',comparison:'두 시점의 조후 근거 비교',confirmed:'확인됨',monthUnassigned:'원국 월지에 해당 분류 없음',scope:'운의 각 간지를 원국 월지 및 확인된 원국의 자리와 비교합니다. 길흉이나 유리한 운을 판정한 것은 아닙니다.',month:'원국 월지',thermal:'한난',moisture:'조습',cold:'한(寒)',warm:'열(熱)',dry:'조(燥)',moist:'습(濕)',unassigned:'해당 분류 없음',withheld:'미확정',same:'원국 월지와 같은 분류',opposite:'원국 월지와 반대 분류',present:'원국에도 있음',absent:'확인된 원국에 없음',unresolved:'미확정 자리에 있을 수 있음',stem:'천간',branch:'지지',visibleRole:'천간 십성',principalRole:'지장간 본기 십성',omitted:'대운 미선택',minute:'출생 시각의 절입 경계로 대운 보류',bothUnassigned:'두 시점 모두 분류 없음',sameMembership:'같은 분류',changedMembership:'분류 변화',membershipAdded:'분류 추가',membershipEnded:'분류 없음으로 변경'},
+ ja:{title:'現在の運の調候の根拠',comparison:'二つの観測時点の調候の比較',confirmed:'確定',monthUnassigned:'命式の月支に該当分類なし',scope:'運の各干支を命式の月支および確定した各位置と比較します。吉凶や有利な運を判定するものではありません。',month:'命式の月支',thermal:'寒暖',moisture:'燥湿',cold:'寒',warm:'熱',dry:'燥',moist:'湿',unassigned:'該当分類なし',withheld:'未確定',same:'命式の月支と同じ分類',opposite:'命式の月支と反対の分類',present:'命式にもあり',absent:'確定した命式に該当なし',unresolved:'未確定の位置にある可能性',stem:'天干',branch:'地支',visibleRole:'天干の通変星',principalRole:'蔵干の本気の通変星',omitted:'大運未選択',minute:'出生時の節入りにより大運を保留',bothUnassigned:'両時点とも分類なし',sameMembership:'同じ分類',changedMembership:'分類が変化',membershipAdded:'分類が加わる',membershipEnded:'分類なしに変化'}
+};
+function timingClimateRole(role,l){
+ if(!role)return null;
+ const label=role.id.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+ return timingClimateCopy[l][role.basis==='visible-stem'?'visibleRole':'principalRole']+': '+resultRole(label,l);
+}
+function timingClimateAxisText(axis,row,l){
+ const t=timingClimateCopy[l],kind=t[row.category??'unassigned'];
+ const unknown=row.withheld.length?' · '+t.withheld+' '+row.withheld.length:'';
+ if(row.category===null)return t[axis]+': '+kind+unknown;
+ const relative=t[row.monthRelation==='unassigned'?'monthUnassigned':row.monthRelation];
+ const state=t[{'present':'present','checked-absent':'absent','unresolved':'unresolved','unassigned':'unassigned'}[row.sameStatus]];
+ const places=row.same.map(k=>resultPlace(...k.split('/'),l)).join(', ');
+ return t[axis]+': '+kind+' · '+relative+' · '+state+(places?' ('+places+')':'')+unknown;
+}
+function timingClimateLevelStatus(status,l){
+ const t=timingClimateCopy[l];
+ return t[status==='at-observation'?'confirmed':status==='not-selected'?'omitted':status==='birth-minute-conditional'?'minute':'withheld'];
+}
+function renderTimingClimateContext(view){
+ const panel=node('details',null,'tg-trace');panel.dataset.timingClimateContext='';
+ panel.append(dateWindowText('summary',l=>timingClimateCopy[l].title),dateWindowText('p',l=>{
+  const t=timingClimateCopy[l],m=view.natalMonth;return t.month+': '+(m.status==='checked'?resultSign(m.sign,'branch',l)+' · '+t[m.thermal??'unassigned']+' / '+t[m.moisture??'unassigned']:t.withheld);
+ },'marker-lens'),dateWindowText('p',l=>timingClimateCopy[l].scope,'marker-lens'));
+ for(const [level,v] of Object.entries(view.at)){
+  const block=node('div');block.dataset.timingClimatePeriod=level;block.dataset.status=v.status;
+  block.append(dateWindowText('h5',l=>nativeTimingLevel[l][level]+': '+(v.pillar?untimedPillarText(v.pillar,l):timingClimateLevelStatus(v.status,l))));
+  if(v.slots){
+   const list=node('ul');
+   for(const [axis,row] of Object.entries(v.slots)){
+    if(!row)continue;
+    const line=dateWindowText('li',l=>timingClimateCopy[l][axis]+' '+resultSign(row.sign,axis,l)+' · '+(timingClimateRole(row.role,l)??timingClimateCopy[l].withheld)+'.');
+    line.dataset.timingClimateSlot=axis;
+    const axes=node('ul');
+    for(const [climateAxis,e] of Object.entries(row.axes)){
+     const item=dateWindowText('li',l=>timingClimateAxisText(climateAxis,e,l));item.dataset.timingClimateAxis=climateAxis;item.dataset.category=e.category??'unassigned';item.dataset.monthRelation=e.monthRelation;item.dataset.sameStatus=e.sameStatus;axes.append(item);
+    }
+    line.append(axes);list.append(line);
+   }
+   block.append(list);
+  }
+  panel.append(block);
+ }
+ return panel;
+}
+function renderTimingClimateChanges(view){
+ if(!view?.at)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.timingClimateChanges='';
+ panel.append(dateWindowText('summary',l=>timingClimateCopy[l].comparison),dateWindowText('p',l=>timingClimateCopy[l].scope,'marker-lens'));
+ const textKey={'same-membership':'sameMembership','both-unassigned':'bothUnassigned','changed-membership':'changedMembership','membership-added':'membershipAdded','membership-ended':'membershipEnded'};
+ for(const [level,layer] of Object.entries(view.at)){
+  const block=node('div');block.dataset.timingClimateChangePeriod=level;block.dataset.status=layer.status;
+  block.append(dateWindowText('h5',l=>nativeTimingLevel[l][level]));
+  if(layer.slots){
+   const list=node('ul');
+   for(const [axis,row] of Object.entries(layer.slots)){
+    if(!row.axes)continue;
+    const line=dateWindowText('li',l=>{
+     const t=timingClimateCopy[l],roles=[row.beforeRole,row.afterRole].map(r=>timingClimateRole(r,l)??t.withheld);
+     return t[axis]+' '+resultSign(row.before,axis,l)+' → '+resultSign(row.after,axis,l)+' · '+(roles[0]===roles[1]?roles[0]:roles.join(' → '));
+    });line.dataset.timingClimateChangeSlot=axis;
+    const byAxis=node('ul');
+    for(const [k,change] of Object.entries(row.axes)){
+     if(!change)continue;
+     const item=dateWindowText('li',l=>{
+      const t=timingClimateCopy[l];return t[k]+': '+t[change.before.category??'unassigned']+' → '+t[change.after.category??'unassigned']+' · '+t[textKey[change.status]];
+     });item.dataset.timingClimateChangeAxis=k;item.dataset.change=change.status;byAxis.append(item);
+    }
+    line.append(byAxis);list.append(line);
+   }
+   block.append(list);
+  }else block.append(dateWindowText('p',l=>timingClimateLevelStatus(layer.beforeStatus,l)+' / '+timingClimateLevelStatus(layer.afterStatus,l),'marker-lens'));
+  panel.append(block);
+ }
+ return panel;
+}
+
 function renderNatalRoleChanges(view){
  const items=[];
  const hiddenPositions=new Set(),unavailable=new Set();
@@ -8228,6 +8309,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    }
    const roleChanges=renderNatalRoleChanges(view.natalRoleChanges);
    if(roleChanges)themes.append(roleChanges);
+   const climateChanges=renderTimingClimateChanges(view.climateChanges);if(climateChanges)themes.append(climateChanges);
    const structural=node('section',null,'hidden-card');
    structural.classList.add('timing-structural-card');
    structural.append(personalTimingStructuralPanel(view.structural));
@@ -8375,7 +8457,7 @@ analysisForm.addEventListener('submit',event=>{
   }
   const natalMinute=timingNatalSolarMinuteNote(reading.natalSolarMinute);
   if(natalMinute)analysisResults.append(natalMinute);
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderLongFlow(reading.longFlow));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderLongFlow(reading.longFlow));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);

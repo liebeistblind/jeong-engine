@@ -141,5 +141,6 @@ The parity script checks all 120 ordered Day Stem / Month Branch pairs. JavaScri
 
     node verification/check-natal-support-bounds.mjs
     node verification/check-natal-climate-membership.mjs
+    node verification/check-timing-climate-comparison.mjs
 
 The reference checks combinatorial uncertainty for the five specified positions only. It does not estimate the probability of a birth time or the likelihood of any actual chart configuration. The API returns Month and Day visible support separately; hidden stems, root strength, competing interactions and full strength are not substituted for the visible-slot count.

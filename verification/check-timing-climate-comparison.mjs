@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {compareClimateAxisMembership,TIMING_CLIMATE_CONTEXT_PROFILE} from '../packages/pillars-core/timing-climate-context.mjs';
+const cwd=fileURLToPath(new URL('.',import.meta.url));
+const oracle=spawnSync('lean',['--run','TimingClimateComparison.lean'],{cwd,encoding:'utf8'});
+if(oracle.error)throw oracle.error;assert.equal(oracle.status,0,oracle.stderr||oracle.stdout);
+assert.equal(TIMING_CLIMATE_CONTEXT_PROFILE,'jeong-observed-climate-context@1');
+const answers=['withheld','unassigned','same','opposite'];
+const codes=values=>values.flatMap((a,i)=>values.map((b,j)=>[i,j,answers.indexOf(compareClimateAxisMembership(values[2]==='cold'?'thermal':'moisture',a,b))].join(',')));
+const lines=oracle.stdout.trim().split(/\r?\n/);
+assert.deepEqual(codes([undefined,null,'cold','warm']),lines);
+assert.deepEqual(codes([undefined,null,'dry','moist']),lines);
+assert.equal(compareClimateAxisMembership('thermal','dry','cold'),'withheld');
+console.log('Lean and Pillars Core agree on all 32 axis comparison cases, with unassigned and withheld kept separate.');
