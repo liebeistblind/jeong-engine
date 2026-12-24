@@ -107,11 +107,17 @@ export function namingComparisonToNatal(natal,review){
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align)};
 }
 
+// Canonical Hangul syllables and conjoining jamo represent the same
+// spelling. Normalize only the Hangul runs in the identity key: full NFC
+// can also fold registered Hanja glyph variants. Keep every display label.
+const namingPartIdentity=parts=>parts.map(({kind,label})=>[kind,
+ typeof label==='string'?label.replace(/\p{Script=Hangul}+/gu,run=>run.normalize('NFC')):label]);
+
 /** Distinguish actual declared inputs, even when their derived phase rows match. */
 export function keptNamingEvidenceKey(parts,view,otherRows){
  const source=rows=>rows.map(({part,syllable,phase,sourceStatus,declaredOnset,declaredMeaning})=>
   [part,syllable??null,phase,sourceStatus,declaredOnset??null,declaredMeaning??null]);
- return JSON.stringify([parts.map(({kind,label})=>[kind,label]),source(view.sounds),source(view.meanings),
+ return JSON.stringify([namingPartIdentity(parts),source(view.sounds),source(view.meanings),
   otherRows?source(otherRows):null]);
 }
 
@@ -675,7 +681,7 @@ export function keptNamingMeaningClockComparison(entries){
   const resolved=checkedResolvedMeaningChart(view);
   const charts=resolved?.charts??checkedWholePartCharts(view);
   if(!charts)return null;
-  const keys=[JSON.stringify(parts.map(({kind,label})=>[kind,label])),soundKey(view.sounds),soundKey(entry.otherRows)];
+  const keys=[JSON.stringify(namingPartIdentity(parts)),soundKey(view.sounds),soundKey(entry.otherRows)];
   const byPart=new Map(namingPartSoundMeaning(view).map(row=>[row.part,row]));
   return {key:JSON.stringify(keys),charts,byPart,basis:resolved?.basis,meanings:view.meanings};
  });

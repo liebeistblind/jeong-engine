@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.569.0
+
+- Treat canonically equivalent Hangul name encodings as the same spelling for saved-option deduplication and same-name meaning comparisons. Preserve the entered spelling, Hanja variants, and declared readings.
+
 ## 0.568.0
 
 - Explain when an exact shared relationship pair changes from calendar-only support to needing just one person's personal decade, while the other person's checked calendar source remains unchanged.
