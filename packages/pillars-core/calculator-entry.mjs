@@ -5047,6 +5047,15 @@ const additionalIntegratedReadingCopy={
  },
 };
 const integratedReadingStates=['support-and-caution','support-only-seen','caution-only-seen'];
+const secondaryNatalCopy={
+ en:{title:'Natal carryover and middle stems',lead:'Additional supporting themes',caution:'Additional points to consider',
+  partial:'Some natal hidden stems are unconfirmed.',intro:'These roles add context without counting them again as visible or main stems.'},
+ ko:{title:'원국 지장간의 여기·중기',lead:'추가로 살펴볼 도움 요인',caution:'추가로 살펴볼 주의점',
+  partial:'아직 확인하지 못한 지장간이 있습니다.',intro:'여기·중기의 십성도 풀이에 참고하되, 천간·본기와 합산하지 않습니다.'},
+ ja:{title:'命式の蔵干の余気・中気',lead:'補足：後押しとなる要素',caution:'補足：注意したい点',
+  partial:'未確認の蔵干があります。',intro:'余気・中気の通変星も解釈に用いますが、天干や本気とは別に扱います。'},
+};
+
 function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone='UTC',career=null){
  const section=node('section',null,'hidden-card');
  section.dataset.integratedQuestionReading=reading.id;
@@ -5074,6 +5083,18 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
   for(const [n,ids] of [frame.supporting,frame.cautions].entries())if(ids.length)
    block.append(text('p',(c,l)=>c.lanes[n]+(l==='ja'?'：':': ')+ids.map(id=>names(id,l)).join(l==='ja'?'、':', '),'marker-lens'));
   if(!frame.complete)block.append(text('p',c=>c.limit,'marker-lens'));
+  if(key==='natal'&&reading.secondarySummary){
+   const secondary=reading.secondarySummary;
+   if(secondary.supporting.length||secondary.cautions.length){
+    const extra=node('div',null,'marker-lens');extra.dataset.secondaryNatalSummary='';
+    for(const [lane,ids] of [['lead',secondary.supporting],['caution',secondary.cautions]])if(ids.length){
+     const line=text('p',(_,l)=>secondaryNatalCopy[l][lane]+(l==='ja'?'：':': ')+ids.map(id=>names(id,l)).join(l==='ja'?'、':', '));
+     line.dataset.secondaryNatalLane=lane;extra.append(line);
+    }
+    if(!secondary.complete)extra.append(text('p',(_,l)=>secondaryNatalCopy[l].partial));
+    block.append(extra);
+   }
+  }
   grid.append(block);
  }
  section.append(grid);
@@ -5099,7 +5120,7 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
  const list=node('ul');
  const kinds=['exact-role-in-natal','same-theme-other-role','not-in-checked-natal','unconfirmed-natal-precedent'];
  for(const factor of reading.factors){
-  if(!factor.natal.length&&!factor.background.length&&!factor.nearTerm.length)continue;
+  if(!factor.natal.length&&!factor.background.length&&!factor.nearTerm.length&&!factor.secondaryNatal?.length)continue;
   const item=node('li');item.dataset.integratedCareerFactor=factor.id;
   item.append(text('strong',(c,l)=>names(factor.id,l)));
   const lines=node('ul');
@@ -5111,6 +5132,7 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
     const slot=longConditionalSolarCopy[l][row.slot==='visible'?'visible':'principal'];
     return longSolarStemLabel(row.stem,l)+(l==='ja'?'（':' (')+slot+(l==='ja'?'）':')');
    }));
+   if(row.level&&row.secondaryContext)line.dataset.secondaryNatalConnection=row.secondaryContext.status;
    if(row.level)line.append(' · ',text('span',(c,l)=>row.natalConnection==='hidden-natal-root'?careerRootCopy[l].hidden:row.natalConnection==='hidden-phase-other-role'?careerRootCopy[l].phase:c.connections[kinds.indexOf(row.natalConnection)]));
    if(row.rootContext){
     const root=row.rootContext,rootProof=node('ul');
@@ -5165,9 +5187,29 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
    }
    lines.append(line);
   }
+  if(factor.secondaryNatal?.length){
+   const detail=node('li');detail.dataset.secondaryNatalFactor=factor.id;
+   detail.append(text('strong',(_,l)=>secondaryNatalCopy[l].title));
+   const rows=node('ul');
+   for(const origin of factor.secondaryNatal){
+    const line=node('li');
+    line.dataset.secondaryNatalPosition=origin.position;line.dataset.secondaryNatalRole=origin.hiddenRole;
+    line.dataset.secondaryNatalStem=origin.stem;line.dataset.secondaryNatalTenGod=origin.roleId;
+    const label=text('span',(_,l)=>chartPositionName(origin.position,l)+' · '+longSolarStemLabel(origin.stem,l)+' ('+careerRootCopy[l].slots[origin.hiddenRole]+')');
+    const link=text('a',(_,l)=>longSolarRoleName(origin.roleId,l),'theory-link');link.href='ten-gods.html#'+origin.roleId;
+    line.append(label,' · ',link);rows.append(line);
+   }
+   detail.append(rows);lines.append(detail);
+  }
   item.append(lines);list.append(item);
  }
- if(list.childElementCount){source.append(list);section.append(source);}
+ if(list.childElementCount){
+  if(reading.natal.secondary?.roles.some(row=>row.factor)){
+   source.append(text('p',(_,l)=>secondaryNatalCopy[l].intro,'marker-lens'));
+   if(!reading.natal.secondary.complete)source.append(text('p',(_,l)=>secondaryNatalCopy[l].partial,'marker-lens'));
+  }
+  source.append(list);section.append(source);
+ }
  if(changes){
   const comparison=node('details',null,'tg-trace');
   comparison.dataset.integratedCareerComparison='';
@@ -5447,10 +5489,13 @@ function renderLifeQuestions(questions,questionReadings={}){
  const output=node('div');output.setAttribute('aria-live','polite');panel.append(output);
 
  const states={
-  'period-unavailable':'Running period not verified.','birth-day-stem-unresolved':'The birth Day Stem is not confirmed; roles are not inferred.',
-  partial:'Part of the selected evidence is missing.',mixed:'A relevant factor and a separate point to check are both present.',
-  'focus-evidence':'Relevant evidence is present.','checks-only':'The checked evidence here points to a constraint or question to examine.',
-  'no-focused-match':'No evidence for this question matched at this checked level.',
+  'period-unavailable':{en:'Running period not verified.',ko:'이 시각에 적용되는 운을 확인하지 못했습니다.',ja:'この時刻に適用される運を確認できません。'},
+  'birth-day-stem-unresolved':{en:'The birth Day Stem is not confirmed; roles are not inferred.',ko:'원국의 일간이 확정되지 않아 십성 해석을 보류합니다.',ja:'命式の日干が確定していないため、通変星の解釈は保留します。'},
+  partial:{en:'Part of the selected evidence is missing.',ko:'일부 근거를 확인하지 못했습니다.',ja:'一部の根拠を確認できません。'},
+  mixed:{en:'A relevant factor and a separate point to check are both present.',ko:'도움이 되는 요소와 별도로 살펴볼 요소가 함께 확인됩니다.',ja:'後押しとなる要素と、別に注意したい点の両方があります。'},
+  'focus-evidence':{en:'Relevant evidence is present.',ko:'선택한 질문과 관련된 근거가 확인됩니다.',ja:'選んだ質問に関わる根拠があります。'},
+  'checks-only':{en:'The checked evidence here points to a constraint or question to examine.',ko:'확인한 근거에서 추가로 살펴볼 제약이나 쟁점이 나타납니다.',ja:'確認した根拠には、さらに検討したい制約や論点があります。'},
+  'no-focused-match':{en:'No evidence for this question matched at this checked level.',ko:'확인한 운에서는 이 질문에 해당하는 근거가 나타나지 않습니다.',ja:'確認した運には、この質問に該当する根拠がありません。'},
  };
  const link=(label,page,id)=>{const a=node('a',label,'theory-link');a.href=page+'#'+id;return a;};
  select.addEventListener('change',()=>{
@@ -5462,7 +5507,7 @@ function renderLifeQuestions(questions,questionReadings={}){
   if(questionReadings[view.id])output.append(renderIntegratedQuestionReading(questionReadings[view.id]));
   for(const row of view.byLevel){
    const card=node('section');card.dataset.lifeQuestionPeriod=row.level;card.dataset.lifeQuestionStatus=row.status;
-   card.append(node('h5',timingLabels[row.level]+(row.pillar?' '+row.pillar:'')),node('p',states[row.status],'marker-lens'));
+   card.append(node('h5',timingLabels[row.level]+(row.pillar?' '+row.pillar:'')),dateWindowText('p',l=>states[row.status][l],'marker-lens'));
    for(const [key,title] of [['leads','Relevant roles'],['checks','Things to check']]){
     if(!row[key].length)continue;
     const list=node('ul');
@@ -5476,14 +5521,14 @@ function renderLifeQuestions(questions,questionReadings={}){
    if(row.anchor){
     const anchor=node('p',positionName(row.anchor.position)+' branch '+row.anchor.natal+' with '+row.anchor.observed+': ','marker-lens');
     anchor.dataset.lifeQuestionAnchor=row.anchor.position;
-    if(!row.anchor.rules.length)anchor.append('No structural match.');
+    if(!row.anchor.rules.length)anchor.append(dateWindowText('span',l=>({en:'No structural match.',ko:'해당 지지 관계 없음.',ja:'該当する地支の関係なし。'})[l]));
     for(const [i,rule] of row.anchor.rules.entries()){
      if(i)anchor.append('; ');
      anchor.append(link(rule.label,'natal-interactions.html',rule.id));
     }
     card.append(anchor);
    }else if(row.pillar){
-    const missing=node('p',positionName(row.anchorPosition)+' birth branch not confirmed; this branch check is not counted.','marker-lens');
+    const missing=dateWindowText('p',l=>l==='en'?positionName(row.anchorPosition)+' birth branch not confirmed; this branch check is not counted.':l==='ko'?careerCaseCopy[l].positions[row.anchorPosition]+'가 확정되지 않아 이 관계는 보류합니다.' : careerCaseCopy[l].positions[row.anchorPosition]+'が確定していないため、この関係は保留します。','marker-lens');
     missing.dataset.lifeQuestionUnconfirmedAnchor=row.anchorPosition;card.append(missing);
    }
    output.append(card);

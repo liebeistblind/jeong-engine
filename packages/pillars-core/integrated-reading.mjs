@@ -43,6 +43,35 @@ function compareExactAnchorContext(before,after,anchor,dayStem){
   before:explain(from,first),after:explain(to,second),...(sameLaneChange?{sameLaneChange}:{})};
 }
 
+// Secondary hidden stems are part of the natal basis, but not additional
+// visible or principal slots. Retain their actual position and roster grade.
+function secondaryNatalBasis(roster,dayStem,lens){
+ const coverage=[],roles=[];
+ for(const {position,branch,stems} of roster.positions){
+  const checked=Boolean(roster.profile&&dayStem&&branch&&Array.isArray(stems)&&stems.length);
+  coverage.push({position,branch,status:checked?'checked':'unconfirmed'});
+  if(!checked)continue;
+  for(const row of stems){
+   if(!['carryover','intermediate'].includes(row.role))continue;
+   const role=tenGodFor(dayStem,row.stem),bucket=laneFor(lens,role.relation);
+   roles.push({position,branch,hiddenRole:row.role,stem:row.stem,roleId:role.id,
+    lane:bucket?.[0]??null,factor:bucket?.[1]??null});
+  }
+ }
+ return {coverage,roles,complete:coverage.every(row=>row.status==='checked')};
+}
+
+// Use the confirmed secondary roster to identify an exact or different
+// Ten God under the same question factor. The outcome is a source trace,
+// not an extra occurrence in the primary interpretation.
+function secondaryRoleConnection(row,secondary,complete){
+ const exact=secondary.filter(origin=>origin.stem===row.stem&&origin.roleId===row.roleId);
+ const other=secondary.filter(origin=>origin.stem!==row.stem||origin.roleId!==row.roleId);
+ return {status:exact.length?(other.length?'exact-and-other':'exact'):
+  other.length?'different-role':complete?'not-in-checked-roster':'unconfirmed',
+  exact,other,complete};
+}
+
 /** A baseline for the question, not a rating of the birth chart. */
 function natalQuestionBasis(reading,lens){
  const table=reading.tenGods??reading.confirmedTenGods;
@@ -57,7 +86,8 @@ function natalQuestionBasis(reading,lens){
   const bucket=laneFor(lens,role.relation);
   if(bucket)roles.push({...source,roleId:role.id,stem:role.target.stem,lane:bucket[0],factor:bucket[1]});
  }
- return {dayStem:table?.anchor?.stem??null,questionAnchor:{position:lens.anchor,branch:shape?.[lens.anchor]?.branch??reading.candidateAgreement?.signs?.[lens.anchor]?.branch?.value??null},coverage,roles,rootRoster};
+ const dayStem=table?.anchor?.stem??null;
+ return {dayStem,questionAnchor:{position:lens.anchor,branch:shape?.[lens.anchor]?.branch??reading.candidateAgreement?.signs?.[lens.anchor]?.branch?.value??null},coverage,roles,rootRoster,secondary:secondaryNatalBasis(rootRoster,dayStem,lens)};
 }
 
 function factorDefinitions(lens){
@@ -65,19 +95,20 @@ function factorDefinitions(lens){
   .concat([...new Set(Object.values(lens.checks))].map(id=>({id,lane:'caution'})));
 }
 
-function groupedEvidence(defs,precedents,sources,coverage){
+function groupedEvidence(defs,precedents,sources,coverage,secondary){
  const complete=coverage.every(cell=>cell.status==='checked');
  return defs.map(def=>{
   const natal=precedents.filter(row=>row.lane===def.lane&&row.factor===def.id);
+  const secondaryNatal=secondary.roles.filter(row=>row.lane===def.lane&&row.factor===def.id);
   const at=sources.filter(row=>row.lane===def.lane&&row.factor===def.id).map(row=>{
    const same=natal.filter(x=>x.roleId===row.roleId&&x.stem===row.stem);
    const rooted=row.rootContext?.status==='root-confirmed';
    const absentExactRoot=row.rootContext?.status==='no-exact-root-in-checked-chart';
    const phaseOnly=row.rootContext?.phaseCounterparts?.length>0;
    return {...row,natalConnection:same.length?'exact-role-in-natal':rooted?'hidden-natal-root':natal.length?'same-theme-other-role':phaseOnly?'hidden-phase-other-role':
-    complete&&absentExactRoot?'not-in-checked-natal':'unconfirmed-natal-precedent',natalSources:same.length?same:natal};
+    complete&&absentExactRoot?'not-in-checked-natal':'unconfirmed-natal-precedent',natalSources:same.length?same:natal,secondaryContext:secondaryRoleConnection(row,secondaryNatal,secondary.complete)};
   });
-  return {...def,natal,background:at.filter(row=>row.level!=='ilun'),nearTerm:at.filter(row=>row.level==='ilun')};
+  return {...def,natal,secondaryNatal,background:at.filter(row=>row.level!=='ilun'),nearTerm:at.filter(row=>row.level==='ilun')};
  });
 }
 
@@ -112,7 +143,7 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
     ...(branchContext?{branchContext}:{}),...(rootContext?{rootContext}:{})});
   }
  }
- const factors=groupedEvidence(defs,natal.roles,sources,natal.coverage);
+ const factors=groupedEvidence(defs,natal.roles,sources,natal.coverage,natal.secondary);
  const summarize=(key,complete)=>{
   const supporting=factors.filter(x=>x.lane==='lead'&&x[key].length).map(x=>x.id);
   const cautions=factors.filter(x=>x.lane==='caution'&&x[key].length).map(x=>x.id);
@@ -122,6 +153,11 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
  const interpretation={natal:summarize('natal',natal.coverage.every(x=>x.status==='checked')),
   background:summarize('background',coverage.slice(0,3).every(x=>x.status==='checked')),
   nearTerm:summarize('nearTerm',coverage[3].status==='checked')};
+ const secondarySummary={
+  supporting:factors.filter(x=>x.lane==='lead'&&x.secondaryNatal.length&&!x.natal.length).map(x=>x.id),
+  cautions:factors.filter(x=>x.lane==='caution'&&x.secondaryNatal.length&&!x.natal.length).map(x=>x.id),
+  complete:natal.secondary.complete,
+ };
  const threads=factors.map(({id,lane,natal,background,nearTerm})=>{
   const exactNatalEcho=background.some(source=>source.natalConnection==='exact-role-in-natal');
   const hiddenNatalEcho=background.some(source=>source.natalConnection==='hidden-natal-root');
@@ -146,7 +182,7 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
   return support.length&&caution.length?{level,support,caution}:null;
  };
  return {profile:INTEGRATED_READING_PROFILE,id:observedQuestion.id,natal,coverage,factors,interpretation,threads,
-  concurrentCautions:levels.map(concurrentCaution).filter(Boolean)};
+  secondarySummary,concurrentCautions:levels.map(concurrentCaution).filter(Boolean)};
 }
 
 /** Only call a change absent on a side whose relevant periods were checked. */
@@ -207,7 +243,7 @@ export function compareIntegratedQuestionReadings(first,second){
  };
  return {status:'comparable',id:first.id,factors:first.factors.map(a=>{
   const b=second.factors.find(row=>row.id===a.id&&row.lane===a.lane);
-  return {id:a.id,lane:a.lane,natal:a.natal,
+  return {id:a.id,lane:a.lane,natal:a.natal,secondaryNatal:a.secondaryNatal,
    background:delta(a.background,b.background,'background'),nearTerm:delta(a.nearTerm,b.nearTerm,'nearTerm')};
  })};
 }

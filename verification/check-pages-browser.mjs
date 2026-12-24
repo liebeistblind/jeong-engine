@@ -1628,6 +1628,71 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing distinguishes different-polarity hidden evidence from exact roots in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form');
+   const question=p.locator('[data-life-questions]'),section=question.locator('[data-integrated-career-reading]');
+   const trace=section.locator('details').first(),summary=section.locator('[data-secondary-natal-summary]');
+   const prep=trace.locator('[data-secondary-natal-factor=preparation] [data-secondary-natal-position=hour]');
+   const requirements=trace.locator('[data-integrated-career-factor=new-requirements]');
+   const role=requirements.locator('[data-integrated-career-source=wolun][data-reading-evidence-slot=visible]');
+   const exact=requirements.locator('[data-secondary-natal-role=intermediate][data-secondary-natal-position=hour]');
+   const other=requirements.locator('[data-secondary-natal-role=carryover][data-secondary-natal-position=year]');
+   const prepRole={en:/Gye.*carryover.*Direct Resource/u,ko:/계.*여기.*정인/u,ja:/癸.*余気.*印綬/u};
+   const exactRole={en:/Gyeong.*middle.*Seven Killings/u,ko:/경.*중기.*편관/u,ja:/庚.*中気.*偏官/u};
+   const otherRole={en:/Sin.*carryover.*Direct Officer/u,ko:/신.*여기.*정관/u,ja:/辛.*余気.*正官/u};
+   const leadTitle={en:/Additional supporting themes/u,ko:/추가로 살펴볼 도움 요인/u,ja:/補足：後押しとなる要素/u};
+   async function apply(hour){
+    await p.locator('#birth-date').fill('1994-03-09');
+    const unknown=p.locator('#birth-time-unknown');
+    if(hour){await unknown.uncheck();await p.locator('#birth-time').fill(hour);}else await unknown.check();
+    await birth.locator('button[type=submit]').click();
+    await timing.locator('[name=date]').fill('2025-04-05');await timing.locator('[name=time]').fill('12:00');
+    await timing.locator('.timing-settings-open').click();
+    const settings=timing.locator('#timing-observation-settings');
+    await settings.locator('[name=direction]').selectOption('reverse');
+    await settings.locator('.chart-settings-apply').click();
+    await timing.locator('button[type=submit]').click();
+    await question.locator('select').selectOption('career-transition');
+    if(hour)await trace.evaluate(e=>e.open=true);
+   }
+   const checkPrep=async l=>{
+    assert.match(await prep.innerText(),prepRole[l]);
+    assert.equal(await prep.locator('a').getAttribute('href'),'ten-gods.html#direct-resource');
+    assert.match(await summary.locator('[data-secondary-natal-lane=lead]').innerText(),leadTitle[l]);
+    assert.equal(await trace.locator('[data-integrated-career-factor=preparation] [data-integrated-career-source=daeun][data-reading-evidence-slot=visible]').getAttribute('data-secondary-natal-connection'),'exact');
+    await assertLanguage(p,l,'timing.html');
+   };
+   await apply('02:10');await checkPrep(lang);
+   const primary=section.locator('[data-integrated-career-basis=natal] > p').first();
+   const initialText=await primary.innerText();
+   await apply('04:10');
+   assert.equal(await primary.innerText(),initialText);
+   assert.equal(await prep.count(),0);assert.equal(await summary.locator('[data-secondary-natal-lane=lead]').count(),0);
+   assert.equal(await role.getAttribute('data-secondary-natal-connection'),'different-role');
+   assert.equal(await exact.count(),0);assert.match(await other.innerText(),otherRole[lang]);
+   await apply('10:10');
+   assert.equal(await role.getAttribute('data-secondary-natal-connection'),'exact-and-other');
+   assert.match(await exact.innerText(),exactRole[lang]);assert.match(await other.innerText(),otherRole[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await exact.innerText(),exactRole[next]);assert.match(await other.innerText(),otherRole[next]);
+   await assertLanguage(p,next,'timing.html');
+   await apply('');
+   assert.equal(await section.count(),1);
+   assert.equal(await section.locator('[data-secondary-natal-position=hour]').count(),0);
+   assert.equal(await section.locator('[data-secondary-natal-summary]').count(),0);
+   const withheld=question.locator('[data-life-question-status=birth-day-stem-unresolved]').first();
+   assert.match(await withheld.innerText(),{en:/Day Stem is not confirmed/u,ko:/일간이 확정되지 않아/u,ja:/日干が確定していない/u}[next]);
+   if(next!=='en')assert.doesNotMatch(await question.innerText(),/Running period not verified|The birth Day Stem is not confirmed|No structural match\./u);
+   await assertLanguage(p,next,'timing.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Timing adds question-specific secondary natal roles without changing primary counts or filling an unknown Hour in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

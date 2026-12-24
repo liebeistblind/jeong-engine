@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.579.0
+
+- In question-based Fortune readings, retain each real secondary natal hidden-stem role, including cases where the primary theme does not change. Separate exact stem repetition from a different Ten God under the same question, preserve unknown positions and keep this context out of the primary summary counts.
+
 ## 0.578.0
 
 - Extend the experimental declared-onset map to labiodental and postalveolar sibilant fricatives, with corresponding selectable sound examples. The symbolic extension does not turn spelling, clusters, affricates or other unresolved sounds into a guessed phase.
