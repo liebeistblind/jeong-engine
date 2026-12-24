@@ -82,3 +82,20 @@ test('deployment records must refer to exact repository and correct environment'
 test('the last successful deployment must be bound to the exact previous publisher run and job',async()=>{const f=fixture({badJob:true});assert.equal((await readReleaseGate(f.args)).reason,'prior-publisher-job-unverified');});
 
 test("a different publisher attempt cannot be silently approved",async()=>{const f=fixture({self:run(5,"in_progress",soon,"schedule")});assert.equal((await readReleaseGate({...f.args,runAttempt:2})).reason,"current-publisher-unverified");});
+
+test('frequent scheduled eligibility checks do not consume deployment slots or weaken the actual rolling-hour guard',async()=>{
+ const self=run(100,'in_progress','2026-12-24T03:47:00Z','schedule');
+ const recent=[self,run(99,'completed','2026-12-24T03:32:00Z','schedule'),run(98,'completed','2026-12-24T03:17:00Z','schedule')];
+ const ready=fixture({self,recent});
+ assert.equal((await readReleaseGate(ready.args)).decision,'ready');
+ const lastDeployment=deploy(1,'2026-12-24T03:17:00Z');
+ const held=fixture({self,recent,deployments:[lastDeployment]});
+ const result=await readReleaseGate(held.args);
+ assert.equal(result.reason,'rolling-hour');
+ assert.equal(result.eligibleAt,'2026-12-24T04:17:00.000Z');
+ const next=run(101,'in_progress','2026-12-24T04:17:00Z','schedule');
+ const after=fixture({self:next,recent:[next],deployments:[lastDeployment]});
+ assert.equal((await readReleaseGate({...after.args,now:'2026-12-24T04:17:00Z'})).decision,'ready');
+ const queued=fixture({self,recent,other:run(102,'queued','2026-12-24T03:47:00Z','schedule')});
+ assert.equal((await readReleaseGate(queued.args)).reason,'other-publisher-active');
+});
