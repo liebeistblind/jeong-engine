@@ -1790,6 +1790,63 @@ try{
  }
  console.log('Timing distinguishes exact cross-period secondary echoes while primary interpretation is unchanged in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form'),question=p.locator('[data-life-questions]');
+   const section=question.locator('[data-integrated-career-reading]'),detail=section.locator('[data-secondary-timing-context]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await p.locator('#birth-date').fill('1994-03-09');await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await settings.locator('.chart-settings-apply').click();
+   async function applyBirth(time){
+    const unknown=p.locator('#birth-time-unknown');
+    if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}
+    else await unknown.check();
+    await birth.locator('button[type=submit]').click();
+   }
+   await applyBirth('04:10');
+   await timing.locator('.timing-settings-open').click();await timing.locator('[name=direction]').selectOption('reverse');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+   async function applyDate(date){
+    await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill('12:00');await timing.locator('button[type=submit]').click();
+    await question.locator('select').selectOption('career-transition');await open(detail);
+   }
+   const annual=detail.locator('[data-secondary-timing-level=seun] [data-secondary-timing-stem=Gyeong]'),annualRoot=annual.locator('[data-secondary-timing-natal-root]'),other=annual.locator('[data-secondary-timing-phase-counterpart=year]');
+   const daily=detail.locator('[data-secondary-timing-level=ilun] [data-secondary-timing-stem=Mu]'),hour=daily.locator('[data-secondary-timing-root-position=hour]');
+   async function checkOther(){
+    assert.equal(await other.getAttribute('data-secondary-timing-counterpart-stem'),'Sin');assert.equal(await other.locator('a').getAttribute('href'),'ten-gods.html#direct-officer');
+   }
+   await applyDate('2025-04-01');assert.equal(await annualRoot.getAttribute('data-secondary-timing-natal-root'),'no-exact-root-in-checked-chart');await checkOther();
+   const primary=section.locator('[data-integrated-career-basis=background]'),before=await primary.innerText();
+   await applyBirth('10:10');await applyDate('2025-04-01');
+   assert.equal(await annualRoot.getAttribute('data-secondary-timing-natal-root'),'root-confirmed');await checkOther();assert.equal(await primary.innerText(),before);
+   assert.equal(await annual.locator('[data-secondary-timing-root-position=hour]').getAttribute('data-secondary-timing-root-contact'),'checked-no-rule');
+   await applyBirth('');await applyDate('2025-04-01');assert.equal(await annualRoot.getAttribute('data-secondary-timing-natal-root'),'root-unconfirmed');await checkOther();
+   assert.equal(await annual.locator('[data-secondary-timing-root-position=hour]').count(),0);
+   await applyBirth('10:10');await applyDate('2025-04-03');
+   assert.equal(await hour.getAttribute('data-secondary-timing-root-observed'),'In');
+   assert.deepEqual(await hour.locator('a').evaluateAll(es=>es.map(e=>e.getAttribute('href'))),['natal-interactions.html#six-harm','natal-interactions.html#punishment-pair']);
+   await applyDate('2025-04-06');assert.equal(await hour.getAttribute('data-secondary-timing-root-contact'),'checked-no-rule');assert.equal(await hour.getAttribute('data-secondary-timing-root-observed'),'Sa');
+   await applyDate('2025-04-03');
+   const panel=p.locator('#personal-timing-comparison');await open(panel);
+   await panel.locator('[name=comparisonDate]').fill('2025-04-06');await panel.locator('[name=comparisonTime]').fill('12:00');await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const compared=panel.locator('[data-integrated-career-reading] [data-secondary-timing-context]');await open(compared);
+   const change=compared.locator('[data-secondary-timing-compare-level=ilun] [data-secondary-timing-root-contact-change=hour][data-secondary-timing-root-contact-grade=carryover]');
+   const previous=change.locator('[data-secondary-timing-root-endpoint=before]'),later=change.locator('[data-secondary-timing-root-endpoint=after]');
+   const titles={en:/Retained natal root/u,ko:/유지된 원국 통근/u,ja:/維持された命式の通根/u};
+   async function check(l){
+    assert.match(await change.innerText(),titles[l]);assert.equal(await previous.getAttribute('data-secondary-timing-root-contact'),'matched');assert.equal(await later.getAttribute('data-secondary-timing-root-contact'),'checked-no-rule');
+    assert.deepEqual(await previous.locator('a').evaluateAll(es=>es.map(e=>e.getAttribute('href'))),['natal-interactions.html#six-harm','natal-interactions.html#punishment-pair']);
+    assert.equal(await later.locator('a').count(),0);assert.ok(await compared.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,l,'timing.html');
+   }
+   await check(lang);const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(compared);await check(next);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing distinguishes a secondary exact natal root from its opposite polarity and changes in observed contact in all six contexts.');
+
+
 
 
 

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.591.0
+
+- In Fortune, trace exact natal roots and opposite-polarity phase evidence for secondary timing stems. Compare observed structural contacts at the same retained root, without treating absent or unconfirmed contacts as a lost natal root.
+
 ## 0.590.0
 
 - In Naming, each hypothetical affricate phase now carries its own feasible spoken-sequence flow types and generation bounds, preserving the unresolved primary sound, independent natal witnesses and unknown neighbors.

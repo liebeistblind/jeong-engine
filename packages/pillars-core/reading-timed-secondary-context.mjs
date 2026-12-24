@@ -1,4 +1,5 @@
 import {hiddenStemsFor,tenGodFor} from './index.mjs';
+import {readingNatalRootContext} from './reading-natal-root-context.mjs';
 
 const levels=['daeun','seun','wolun','ilun'];
 const grades=['carryover','intermediate'];
@@ -82,7 +83,12 @@ export function timedSecondaryContext({lens,natal,observedQuestion,observedDecad
    const different=matches.filter(row=>row.stem!==item.stem||row.roleId!==role.id).map(identity);
    const roots=roster.profile?roster.positions.flatMap(row=>(row.stems??[]).filter(stem=>stem.stem===item.stem)
     .map(stem=>({position:row.position,branch:row.branch,grade:stem.role}))):[];
+   // Use the same confirmed hidden-stem roster as the primary context.
+   // A related phase of the other polarity is not an exact root.
+   const natalRootContext=roster.profile?readingNatalRootContext(roster,item.stem,period):null;
+   if(natalRootContext)natalRootContext.phaseCounterparts=natalRootContext.phaseCounterparts.map(row=>({...row,roleId:tenGodFor(dayStem,row.stem).id}));
    return {grade:item.role,stem:item.stem,roleId:role.id,lane,factor,
+    ...(natalRootContext?{natalRootContext}:{}),
     primaryConnection:!factor?'not-a-question-factor':exact.length?(different.length?'exact-and-different':'exact'):
      different.length?'different-role':primaryComplete?'supplemental-factor':'primary-unconfirmed',
     primaryExact:exact,primaryDifferent:different,
@@ -93,6 +99,23 @@ export function timedSecondaryContext({lens,natal,observedQuestion,observedDecad
  });
  const roleGroups=crossLevelSecondaryRoles(byLevel,primarySources);
  return {byLevel,complete:byLevel.every(row=>row.status==='checked'),roleGroups,crossLevelRoles:roleGroups.filter(x=>x.crossLevel)};
+}
+
+// Only a retained exact role at the same actual root may be compared.
+// A checked empty relation list is distinct from an unconfirmed anchor;
+// neither endpoint alone establishes what happened between observations.
+function retainedSecondaryRootContacts(before,after){
+ if(!before||!after||roleKey(before)!==roleKey(after))return [];
+ const a=before.natalRootContext?.sources??[],b=after.natalRootContext?.sources??[];
+ return a.flatMap(x=>{
+  const y=b.find(other=>other.position===x.position&&other.branch===x.branch&&JSON.stringify(other.roles)===JSON.stringify(x.roles));
+  if(!y||!x.observed||!y.observed||!Array.isArray(x.rules)||!Array.isArray(y.rules))return [];
+  if(!x.rules.length&&!y.rules.length)return [];
+  const key=row=>JSON.stringify([row.observed,[...new Set(row.rules.map(rule=>rule.id))].sort()]);
+  if(key(x)===key(y))return [];
+  const side=row=>({observed:row.observed,status:row.rules.length?'matched':'checked-no-rule',rules:row.rules});
+  return [{position:x.position,branch:x.branch,roles:x.roles,before:side(x),after:side(y)}];
+ });
 }
 
 /** A changed hidden grade is meaningful only on checked endpoints.
@@ -114,12 +137,14 @@ export function compareTimedSecondaryContext(first,second){
    let status=!before?'grade-added':!after?'grade-removed':roleKey(before)===roleKey(after)?
     a.branch===b.branch?'retained-role':'retained-role-different-branch':
     before.factor!==after.factor||before.lane!==after.lane?'changed-factor':'changed-role';
+   const rootContactChanges=retainedSecondaryRootContacts(before,after);
    if(status==='retained-role'){
     const context=row=>JSON.stringify([row.primaryConnection,row.primaryExact,row.primaryDifferent]);
-    if(context(before)===context(after))return [];
-    status='retained-role-primary-context-changed';
+    if(context(before)!==context(after))status='retained-role-primary-context-changed';
+    else if(rootContactChanges.length)status='retained-role-root-context-changed';
+    else return [];
    }
-   return [{grade,status,before,after}];
+   return [{grade,status,before,after,...(rootContactChanges.length?{rootContactChanges}:{})}];
   });
   return changes.length?[{level:a.level,status:'checked',beforePillar:a.pillar,afterPillar:b.pillar,changes}]:[];
  });

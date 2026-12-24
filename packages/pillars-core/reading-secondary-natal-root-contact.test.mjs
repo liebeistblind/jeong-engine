@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeTimingLayers,comparePersonalTimingObservations} from './timing-analysis.mjs';
+import {compareTimedSecondaryContext} from './reading-timed-secondary-context.mjs';
+const zone='Asia/Seoul',natal={birthDate:'1994-03-09',birthTime:'10:10',zone,dayRule:'midnight'},cfg={direction:'reverse'},obs=date=>({date,time:'12:00',zone});
+const read=(date,b=natal,c=cfg)=>analyzeTimingLayers(b,obs(date),c).careerReading;
+const role=(r,level,stem)=>r.secondaryTiming.byLevel.find(x=>x.level===level).roles.find(x=>x.stem===stem);
+const counter=[{position:'year',branch:'Sul',stem:'Sin',hiddenRole:'carryover',roleId:'direct-officer'}];
+test('same-phase other polarity does not establish an exact natal root for a secondary timing role',()=>{
+ const a=read('2025-04-01',{...natal,birthTime:'04:10'}),b=read('2025-04-01');
+ assert.deepEqual(a.interpretation.background,b.interpretation.background);
+ const first=role(a,'seun','Gyeong'),second=role(b,'seun','Gyeong');
+ assert.equal(first.roleId,'seven-killings');assert.equal(first.natalRootStatus,'no-exact-root-in-checked-chart');
+ assert.deepEqual(first.natalRootContext.sources,[]);assert.deepEqual(first.natalRootContext.phaseCounterparts,counter);
+ assert.equal(second.natalRootStatus,'root-confirmed');assert.deepEqual(second.natalRootContext.phaseCounterparts,counter);
+ assert.deepEqual(second.natalRoots,[{position:'hour',branch:'Sa',grade:'intermediate'}]);
+ assert.deepEqual(second.natalRootContext.sources,[{position:'hour',branch:'Sa',roles:['intermediate'],observed:'Sa',rules:[]}]);
+});
+test('unknown natal hour with a fixed Day Stem preserves the known counterpart without inventing an exact root',()=>{
+ const a=read('2025-04-01',{...natal,birthTime:''}),r=role(a,'seun','Gyeong');
+ assert.equal(a.natal.dayStem,'Gap');assert.equal(r.natalRootStatus,'root-unconfirmed');
+ assert.deepEqual(r.natalRootContext.unresolved,['hour']);assert.deepEqual(r.natalRootContext.sources,[]);
+ assert.deepEqual(r.natalRootContext.phaseCounterparts,counter);
+ const noDay=read('2025-04-01',{...natal,birthTime:'',dayRule:'late-rat'});
+ assert.equal(noDay.natal.dayStem,null);assert.equal(noDay.secondaryTiming.byLevel.find(x=>x.level==='seun').status,'day-stem-unconfirmed');
+ assert.deepEqual(noDay.secondaryTiming.byLevel.find(x=>x.level==='seun').roles,[]);
+ const noDecade=read('2025-04-01',natal,{direction:''});
+ assert.deepEqual(noDecade.secondaryTiming.byLevel.find(x=>x.level==='daeun').roles,[]);
+});
+test('a retained actual root can lose its observed branch contact without losing the secondary role or root',()=>{
+ const a=read('2025-04-03'),b=read('2025-04-06'),first=role(a,'ilun','Mu'),second=role(b,'ilun','Mu');
+ assert.equal(first.roleId,'indirect-wealth');assert.equal(second.roleId,first.roleId);assert.equal(first.grade,'carryover');assert.equal(second.grade,first.grade);
+ assert.deepEqual(first.natalRoots,second.natalRoots);
+ const hour=x=>x.natalRootContext.sources.find(r=>r.position==='hour');
+ assert.deepEqual([hour(first).observed,hour(first).rules.map(x=>x.id)],['In',['six-harm','punishment-pair']]);
+ assert.deepEqual([hour(second).observed,hour(second).rules],['Sa',[]]);
+ const delta=comparePersonalTimingObservations(natal,obs('2025-04-03'),obs('2025-04-06'),cfg).careerReading.changes.secondaryTimingChanges;
+ const change=delta.find(x=>x.level==='ilun').changes.find(x=>x.grade==='carryover');
+ assert.equal(change.status,'retained-role-different-branch');const [contact]=change.rootContactChanges;
+ assert.equal(change.rootContactChanges.length,1);assert.deepEqual([contact.position,contact.branch,contact.roles],['hour','Sa',['carryover']]);
+ assert.deepEqual([contact.before.observed,contact.before.status,contact.before.rules.map(x=>x.id)],['In','matched',['six-harm','punishment-pair']]);
+ assert.deepEqual(contact.after,{observed:'Sa',status:'checked-no-rule',rules:[]});
+ const backwards=compareTimedSecondaryContext(b.secondaryTiming,a.secondaryTiming).find(x=>x.level==='ilun').changes.find(x=>x.grade==='carryover');
+ assert.deepEqual(backwards.rootContactChanges[0].before,contact.after);assert.deepEqual(backwards.rootContactChanges[0].after,contact.before);
+});
+test('an unchecked endpoint cannot count as a lost contact, and an unchanged root contact is not a change',()=>{
+ const a=read('2025-04-03'),b=read('2025-04-06'),unset=structuredClone(b.secondaryTiming);
+ const r=unset.byLevel.find(x=>x.level==='ilun').roles.find(x=>x.stem==='Mu');
+ const source=r.natalRootContext.sources.find(x=>x.position==='hour');source.observed=null;source.rules=null;
+ const delta=compareTimedSecondaryContext(a.secondaryTiming,unset).find(x=>x.level==='ilun').changes.find(x=>x.grade==='carryover');
+ assert.equal(delta.rootContactChanges,undefined);
+ assert.deepEqual(compareTimedSecondaryContext(a.secondaryTiming,a.secondaryTiming),[]);
+});
