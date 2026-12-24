@@ -124,3 +124,12 @@ In the `jeong-candidate-dates@4` profile, `partial-timing` means the selected cl
 **Paired dates.** `PairedDateRule.lean` proves that a shared hit needs one candidate branch satisfying both checks. The JavaScript parity check evaluates all four outcomes. It verifies the rule partition, not the validity of date-selection predictions.
 
 The rendered worked-example audit includes Naming links and their localized return controls alongside the calendar, Timing, Relationship, and Date Selection.
+
+
+## Seasonal Five-Phase state
+
+[SeasonalPhase.lean](SeasonalPhase.lean) and the separate JavaScript comparison check the baseline relationship between the Month Branch phase and the Day Stem phase (`kr-seasonal-five-state@1`). The five categories are wang, sang, hyu, su and sa. The reference enumerates each target phase for every monthly phase; the production calculation derives it from the phase cycle. Lean checks that all five categories occur for every month branch and that matching phases give wang.
+
+    node verification/check-seasonal-phase.mjs
+
+The parity script checks all 120 ordered Day Stem / Month Branch pairs. JavaScript regression tests separately check known, withheld and minute-sensitive calendar anchors. These observations are not a full strength rating: rooting, hidden stems, month command, other supporting or limiting evidence and conditional interactions require separate reasoning.
