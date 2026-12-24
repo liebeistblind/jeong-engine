@@ -750,6 +750,43 @@ function showConditionalAffricateContext(sounds,view,parts,index=0){
   }
   panel.append(row);
  }
+ for(const segment of context.segments??[]){
+  const card=el('div');card.dataset.namingConditionalSegment=segment.first+'-'+segment.last;
+  const caption=(i,l)=>{const r=sounds.entries[i];return namePartCaption(r.kind,r.syllable,l,parts[r.part].label);};
+  const words={
+   en:{title:'Consistent combinations',types:{mixed:'mixed generation and restraint',generation:'generation without restraint',restraint:'restraint without generation',phase:'same phase only'},possible:'Possible flow: ',families:{generation:'Generation',restraint:'Restraint',same:'Same phase'},limit:(n,m)=>n+' pairs can show this separately, but only '+m+' at most in a single consistent assignment.'},
+   ko:{title:'이어지는 발음의 오행 조합',types:{mixed:'상생과 상극 혼합',generation:'상생 중심',restraint:'상극 중심',phase:'같은 오행만'},possible:'가능한 순환: ',families:{generation:'상생',restraint:'상극',same:'같은 오행'},limit:(n,m)=>'개별 비교에서는 '+n+'쌍이 가능하지만, 하나의 일관된 오행 조합에서는 최대 '+m+'쌍입니다.'},
+   ja:{title:'連続する発音の五行の組み合わせ',types:{mixed:'相生と相剋の混在',generation:'相生のみ',restraint:'相剋のみ',phase:'同じ五行のみ'},possible:'成立し得る流れ：',families:{generation:'相生',restraint:'相剋',same:'同じ五行'},limit:(n,m)=>'各組を個別に見ると'+n+'組が可能ですが、一つの整合した割り当てでは最大'+m+'組です。'}
+  };
+  card.append(localizedNamingNote('strong',l=>words[l].title+' · '+caption(segment.first,l)+' → '+caption(segment.last,l)),
+   localizedNamingNote('p',l=>nameWords(l,'One occurrence must keep the same hypothetical phase in both neighboring pairs. These are feasible outcomes, not a score.','하나의 소리에 가정한 오행은 앞뒤 관계에서 일관되어야 합니다. 가능한 조합을 비교하며 이름의 점수로 쓰지 않습니다.','一つの音に仮定した五行は前後の組で共通です。成り立ち得る組み合わせを比較するもので、点数ではありません。'),'marker-lens'));
+  const type=localizedNamingNote('p',l=>words[l].possible+segment.possibleTypes.map(x=>words[l].types[x]).join(l==='ja'?'、':', '),'marker-lens');
+  type.dataset.namingConditionalTypes=segment.possibleTypes.join(' ');card.append(type);
+  const list=el('ul');
+  for(const [key,bounds] of Object.entries(segment.bounds)){
+   const row=localizedNamingNote('li',l=>words[l].families[key]+(l==='ja'?'：':': ')+bounds.min+(bounds.max===bounds.min?'':'–'+bounds.max)+(l==='ko'?'쌍':l==='ja'?'組':bounds.max===1?' pair':' pairs'));
+   row.dataset.namingConditionalFamily=key;row.dataset.namingConditionalMin=String(bounds.min);row.dataset.namingConditionalMax=String(bounds.max);row.dataset.namingConditionalPairwise=String(bounds.pairwisePossible);
+   if(bounds.pairwisePossible>bounds.max)row.append(localizedNamingNote('p',l=>words[l].limit(bounds.pairwisePossible,bounds.max),'marker-lens'));
+   list.append(row);
+  }
+  card.append(list);
+  const directions=el('ul');
+  directions.dataset.namingConditionalDirections='';
+  const directionWords={
+   en:{heading:'Direction of the spoken sequence', 'forward-generation':'Generation in spoken order','reverse-generation':'Generation against spoken order','forward-restraint':'Restraint in spoken order','reverse-restraint':'Restraint against spoken order'},
+   ko:{heading:'발음 순서와 오행의 방향','forward-generation':'발음 순서대로 상생','reverse-generation':'발음의 역순으로 상생','forward-restraint':'발음 순서대로 상극','reverse-restraint':'발음의 역순으로 상극'},
+   ja:{heading:'発音順と五行の方向','forward-generation':'発音順の相生','reverse-generation':'逆順の相生','forward-restraint':'発音順の相剋','reverse-restraint':'逆順の相剋'}
+  };
+  for(const [key,bounds] of Object.entries(segment.directionBounds??{})){
+   if(!bounds.pairwisePossible)continue;
+   const row=localizedNamingNote('li',l=>directionWords[l][key]+(l==='ja'?'：':': ')+bounds.min+(bounds.max===bounds.min?'':'–'+bounds.max)+(l==='ko'?'쌍':l==='ja'?'組':bounds.max===1?' pair':' pairs'));
+   row.dataset.namingConditionalDirection=key;row.dataset.namingConditionalMin=String(bounds.min);row.dataset.namingConditionalMax=String(bounds.max);row.dataset.namingConditionalPairwise=String(bounds.pairwisePossible);
+   if(bounds.pairwisePossible>bounds.max)row.append(localizedNamingNote('p',l=>words[l].limit(bounds.pairwisePossible,bounds.max),'marker-lens'));
+   directions.append(row);
+  }
+  if(directions.childElementCount)card.append(localizedNamingNote('strong',l=>directionWords[l].heading),directions);
+  panel.append(card);
+ }
  return panel;
 }
 
@@ -1204,6 +1241,13 @@ const affricateWorkedExample=localizedNamingNote('p',l=>({
 })[l],'marker-lens');
 affricateWorkedExample.dataset.namingAffricateWorkedExample='';
 soundGuide.insertBefore(affricateWorkedExample,dictionary);
+const jointAffricateExample=localizedNamingNote('p',l=>({
+ en:'Compare Ben Charles Bell (/b/, /tʃ/, /b/) with Ben Charles Hill (the last onset is /h/). For Bell, both neighboring links are generation, but one always runs against the spoken order. For Hill, the Metal assumption allows Earth → Metal → Water in spoken order. This compares consistent possibilities; it does not rank names.',
+ ko:'벤 찰스 벨(Ben Charles Bell)의 /b/, /tʃ/, /b/와 마지막 발음만 /h/로 바꾼 벤 찰스 힐(Ben Charles Hill)을 비교해 보세요. 벨은 어느 가정을 택해도 두 관계가 상생이지만 하나는 발음 순서의 반대 방향입니다. 힐은 금을 가정하면 토생금·금생수로 이어집니다. 이름의 우열이 아니라 가능한 오행의 흐름을 비교하는 예시입니다.',
+ ja:'ベン・チャールズ・ベル（Ben Charles Bell：/b/・/tʃ/・/b/）と、最後の音だけを /h/ にしたベン・チャールズ・ヒルを比べます。ベルはどちらの仮定でも二つとも相生ですが、一方は発音順と逆向きです。ヒルで金を仮定すると、土生金・金生水が発音順に続きます。名前の優劣ではなく、成り立ち得る五行の流れを比べる例です。'
+})[l],'marker-lens');
+jointAffricateExample.dataset.namingJointAffricateWorkedExample='';
+soundGuide.insertBefore(jointAffricateExample,dictionary);
 
 function namingRelationWithMeaning(sound,meaning,relation,lang){
  const a=localNamingPhase(sound,lang),b=localNamingPhase(meaning,lang);

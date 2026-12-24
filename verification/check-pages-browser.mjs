@@ -7252,6 +7252,60 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Naming compares conditional affricate hypotheses without classifying the primary sound or connecting a missing neighbor in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1994-02-17');await birth.locator('[name=time]').fill('10:10');await birth.locator('button[type=submit]').click();
+   const given=form.locator('fieldset:has([name=given-name])'),additional=form.locator('#naming-additional-part'),family=form.locator('#naming-family-part');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   const guide=p.locator('#naming-sound-guide');await open(guide);
+   const example=guide.locator('[data-naming-joint-affricate-worked-example]');
+   const guideCopy={en:/Ben Charles Bell.*Ben Charles Hill.*Earth → Metal → Water/u,ko:/벤 찰스 벨.*벤 찰스 힐.*토생금·금생수/u,ja:/ベン・チャールズ・ベル.*ベン・チャールズ・ヒル.*土生金・金生水/u};
+   assert.match(await example.innerText(),guideCopy[lang]);
+   await open(additional);await open(family);
+   await form.locator('[name=given-name]').fill('Kai');await given.locator('[data-naming-syllable="1"] select').selectOption('k');
+   await additional.locator('[name=additional-name]').fill('Chad');await additional.locator('[data-naming-syllable="1"] select').selectOption('tʃ');
+   await family.locator('[name=family-name]').fill('Hall');await family.locator('[data-naming-syllable="1"] select').selectOption('h');
+   const submit=form.locator('button[type=submit]');await submit.click();
+   const result=p.locator('#naming-result'),panel=result.locator('[data-naming-affricate-hypotheses="0"]'),segment=panel.locator('[data-naming-conditional-segment="0-2"]');
+   const copies={en:/2 pairs can show this separately, but only 1 at most in a single consistent assignment/u,ko:/개별 비교에서는 2쌍이 가능하지만, 하나의 일관된 오행 조합에서는 최대 1쌍/u,ja:/各組を個別に見ると2組が可能ですが、一つの整合した割り当てでは最大1組/u};
+   async function check(l){
+    assert.equal(await segment.locator('[data-naming-conditional-types]').getAttribute('data-naming-conditional-types'),'mixed');
+    assert.deepEqual(await segment.locator('[data-naming-conditional-family]').evaluateAll(es=>es.map(e=>[e.dataset.namingConditionalFamily,e.dataset.namingConditionalMin,e.dataset.namingConditionalMax,e.dataset.namingConditionalPairwise])),[['generation','1','1','2'],['restraint','1','1','2'],['same','0','0','0']]);
+    assert.match(await segment.locator('[data-naming-conditional-family=generation]').innerText(),copies[l]);
+    assert.equal(await result.locator('[data-naming-declared-symbol="tʃ"]').getAttribute('data-naming-declared-phase'),'');
+    assert.deepEqual(await panel.locator('[data-naming-affricate-relation=forward-generation]').count(),2);
+    assert.ok(await segment.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,l,'naming.html');
+   }
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next);await open(guide);assert.match(await example.innerText(),guideCopy[next]);
+   await family.locator('[data-naming-syllable="1"] select').selectOption('w');await submit.click();
+   assert.equal(await segment.count(),0);
+   assert.equal(await panel.locator('[data-naming-affricate-pair="1-2"]').getAttribute('data-naming-affricate-pair-status'),'unconfirmed-neighbor');
+   await family.locator('[data-naming-syllable="1"] select').selectOption('h');await submit.click();await check(next);
+   await form.locator('[name=given-name]').fill('Ben');await given.locator('[data-naming-syllable="1"] select').selectOption('b');
+   await additional.locator('[name=additional-name]').fill('Charles');
+   await family.locator('[name=family-name]').fill('Bell');await family.locator('[data-naming-syllable="1"] select').selectOption('b');await submit.click();
+   const generation=segment.locator('[data-naming-conditional-family=generation]'),forward=segment.locator('[data-naming-conditional-direction=forward-generation]');
+   const counts=async el=>el.evaluate(e=>[e.dataset.namingConditionalMin,e.dataset.namingConditionalMax,e.dataset.namingConditionalPairwise]);
+   assert.deepEqual(await counts(generation),['2','2','2']);assert.deepEqual(await counts(forward),['1','1','2']);
+   assert.match(await forward.innerText(),copies[next]);assert.equal(await segment.locator('[data-naming-conditional-types]').getAttribute('data-naming-conditional-types'),'generation');
+   await family.locator('[name=family-name]').fill('Hill');await family.locator('[data-naming-syllable="1"] select').selectOption('h');await submit.click();
+   assert.deepEqual(await counts(generation),['1','2','2']);assert.deepEqual(await counts(forward),['0','2','2']);
+   assert.equal(await segment.locator('[data-naming-conditional-types]').getAttribute('data-naming-conditional-types'),'generation mixed');
+   await family.locator('[data-naming-syllable="1"] select').selectOption('w');await submit.click();
+   assert.equal(await segment.count(),0);assert.equal(await panel.locator('[data-naming-affricate-pair="1-2"]').getAttribute('data-naming-affricate-pair-status'),'unconfirmed-neighbor');
+   await assertLanguage(p,next,'naming.html');
+
+  }finally{await ctx.close();}
+ }
+ console.log('Naming combines adjacent affricate hypotheses consistently without joining unresolved sounds in all six contexts.');
+ console.log('Naming distinguishes all generation from generation in spoken order under one consistent affricate assignment in all six contexts.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

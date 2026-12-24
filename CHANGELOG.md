@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.586.0
+
+- Use a consistent hypothetical phase at each declared affricate across adjoining Naming pairs. For contiguous confirmed or conditional sounds, derive feasible broad flow types and independent relation-count bounds, distinguish independently possible pairs from a jointly feasible combination, and leave gaps and unclassified primary sounds unresolved.
+
 ## 0.585.0
 
 - In Date Selection, distinguish a same-term recorded birth minute whose unrecorded seconds could change the modeled occupied Daeun split from one whose interval remains stable. Keep the nominal partition and scheduling fit, separate finish-only sensitivity, and distinguish the end of modeled coverage from a new period.

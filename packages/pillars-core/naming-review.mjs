@@ -114,6 +114,56 @@ function conditionalAffricate(symbol){
  return match?{symbol:entered.replace(/[͜͡]/gu,''),phases:['Fire','Metal']}:null;
 }
 
+const conditionalFlowFamilies=['generation','restraint','same'];
+const conditionalDirectionalFamilies=['forward-generation','reverse-generation','forward-restraint','reverse-restraint'];
+const conditionalMetrics=[...conditionalFlowFamilies,...conditionalDirectionalFamilies];
+const flowFamily=relation=>relation==='same-phase'?2:relation.endsWith('generation')?0:1;
+const flowType=mask=>mask&1?(mask&2?'mixed':'generation'):mask&2?'restraint':'phase';
+
+/** A contiguous run of confirmed or explicitly conditional sounds can be
+ * read with one consistent phase at each occurrence. Adjacent pair options
+ * share that occurrence, so independently possible edges may not coexist.
+ * Track feasible flow families with eight masks, not an exponential list
+ * of whole-name assignments. Marginal count bounds are not a joint score. */
+function conditionalSoundSegments(entries,byIndex,options){
+ const runs=[];
+ for(let first=0;first<entries.length;){
+  if(!options(first).length){first++;continue;}
+  let end=first+1;
+  while(end<entries.length&&options(end).length)end++;
+  if(end-first>=3&&Array.from({length:end-first},(_,i)=>first+i).some(i=>byIndex.has(i))){
+   const zero=()=>conditionalMetrics.map(()=>0);
+   let states=options(first).map(phase=>({phase,mask:0,min:zero(),max:zero()}));
+   const independent=zero();
+   for(let i=first+1;i<end;i++){
+    const possible=new Set(options(i-1).flatMap(left=>options(i).flatMap(right=>{
+     const relation=namingPhaseRelation(left,right),family=flowFamily(relation),direction=conditionalDirectionalFamilies.indexOf(relation);
+     return direction<0?[family]:[family,3+direction];
+    })));
+    for(const metric of possible)independent[metric]++;
+    const next=new Map();
+    for(const state of states)for(const phase of options(i)){
+     const relation=namingPhaseRelation(state.phase,phase),family=flowFamily(relation),mask=state.mask|(1<<family);
+     const direction=conditionalDirectionalFamilies.indexOf(relation);
+     const key=phase+'/'+mask;
+     const inc=j=>Number(j===family||(direction>=0&&j===3+direction));
+     const min=state.min.map((n,j)=>n+inc(j)),max=state.max.map((n,j)=>n+inc(j));
+     const old=next.get(key);
+     next.set(key,{phase,mask,min:old?min.map((n,j)=>Math.min(n,old.min[j])):min,max:old?max.map((n,j)=>Math.max(n,old.max[j])):max});
+    }
+    states=[...next.values()];
+   }
+   const metric=i=>({min:Math.min(...states.map(x=>x.min[i])),max:Math.max(...states.map(x=>x.max[i])),pairwisePossible:independent[i]});
+   const bounds=Object.fromEntries(conditionalFlowFamilies.map((family,i)=>[family,metric(i)]));
+   const directionBounds=Object.fromEntries(conditionalDirectionalFamilies.map((family,i)=>[family,metric(i+3)]));
+   runs.push({first,last:end-1,edges:end-first-1,conditional:entries.slice(first,end).flatMap((_,i)=>byIndex.has(first+i)?[first+i]:[]),
+    possibleTypes:[...new Set(states.map(x=>flowType(x.mask)))].sort(),bounds,directionBounds});
+  }
+  first=end;
+ }
+ return runs;
+}
+
 /** Per-adjacent-pair hypotheses, not a whole-name assignment or a score.
  * Preserve the original unresolved result; never bridge an unknown neighbor. */
 function conditionalNamingSoundContext(entries){
@@ -131,7 +181,8 @@ function conditionalNamingSoundContext(entries){
   const relations=[...new Set(assignments.map(x=>x.relation))];
   return [{from,to,status:!assignments.length?'unconfirmed-neighbor':relations.length===1?'same-relation':'different-relations',assignments,relations}];
  });
- return {profile:'jeong-naming-affricate-hypotheses@1',onsets,pairs};
+ const segments=conditionalSoundSegments(entries,byIndex,options);
+ return {profile:'jeong-naming-affricate-hypotheses@1',onsets,pairs,...(segments.length?{segments}:{})};
 }
 
 /** Sound and chosen meaning are independent evidence. Input order is the declared spoken order. */
