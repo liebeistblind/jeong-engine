@@ -5239,6 +5239,59 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Relationship questions compare each target’s directional roles independently from structural evidence in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('family');await b.locator('[name=date]').fill('1997-06-01');
+   const question=p.locator('[data-relationship-question=family] [data-relationship-question-block=family-background]');
+   const direction=question.locator('[data-question-role-reference=A]'),detail=question.locator('[data-question-role-natal-echo-reference=A]');
+   const gye=detail.locator('[data-question-natal-echo-stem=Gye]'),sin=detail.locator('[data-question-natal-echo-stem=Sin]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   const apply=async(time)=>{await a.locator('#birth-time').fill(time);await submit.click();};
+   const roles=()=>direction.locator('[data-question-role-slot]').evaluateAll(es=>es.map(e=>[e.dataset.questionRoleSlot,e.dataset.questionRoleStem,e.querySelector('a')?.dataset.questionRoleId]));
+   const exactCopy={en:/Exact stem also occurs/u,ko:/자신의 원국에 같은 글자가 있습니다/u,ja:/基準となる命式に同じ干があり/u};
+   const absentCopy={en:/No exact stem or phase counterpart/u,ko:/같은 글자나 같은 오행의 다른 음양이 없습니다/u,ja:/同じ干も同じ五行で陰陽の異なる干もありません/u};
+   await apply('02:10');await open(detail);
+   assert.equal(await gye.getAttribute('data-question-natal-echo-status'),'exact');
+   assert.match(await gye.innerText(),exactCopy[lang]);
+   const source=gye.locator('[data-question-natal-echo-witness=exact]');
+   assert.deepEqual(await source.evaluateAll(es=>es.map(e=>[e.dataset.questionNatalEchoPosition,e.dataset.questionNatalEchoGrade,e.dataset.questionNatalEchoWitnessStem,e.querySelector('a')?.getAttribute('href')])),[['hour','carryover','Gye','ten-gods.html#direct-resource']]);
+   const old=await roles();
+   await apply('04:10');await open(detail);
+   assert.deepEqual(await roles(),old);assert.equal(await gye.getAttribute('data-question-natal-echo-status'),'not-in-checked-natal');assert.equal(await source.count(),0);
+   assert.match(await gye.innerText(),absentCopy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(detail);
+   assert.match(await gye.innerText(),absentCopy[next]);assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'relationship.html');
+   await a.locator('#birth-time-zone').selectOption('UTC');await apply('');await open(detail);
+   assert.equal(await gye.getAttribute('data-question-natal-echo-status'),'reference-unconfirmed');assert.equal(await source.count(),0);
+   assert.equal(await sin.getAttribute('data-question-natal-echo-status'),'exact');
+   assert.equal(await detail.locator('[data-question-natal-echo-position=hour]').count(),0);
+   await a.locator('#birth-time-zone').selectOption('Asia/Seoul');await apply('04:10');
+   await b.locator('[name=date]').fill('1967-06-01');await submit.click();
+   const other=question.locator('[data-question-role-natal-echo-reference=B]');await open(other);
+   const samePhase=other.locator('[data-question-natal-echo-stem=Sin]');
+   assert.equal(await samePhase.getAttribute('data-question-natal-echo-status'),'phase-counterpart');
+   assert.equal(await samePhase.locator('[data-question-natal-echo-witness=exact]').count(),0);
+   assert.deepEqual(await samePhase.locator('[data-question-natal-echo-witness=other]').evaluateAll(es=>es.map(e=>[e.dataset.questionNatalEchoPosition,e.dataset.questionNatalEchoGrade,e.dataset.questionNatalEchoWitnessStem,e.querySelector('a')?.getAttribute('href')])),[['month','intermediate','Gyeong','ten-gods.html#indirect-wealth'],['day','principal','Gyeong','ten-gods.html#indirect-wealth'],['hour','intermediate','Gyeong','ten-gods.html#indirect-wealth']]);
+   await b.locator('.comparison-settings-open').click();const settings=b.locator('#comparison-birth-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await b.locator('[name=time]').fill('');await submit.click();await open(other);
+   assert.equal(await samePhase.getAttribute('data-question-natal-echo-status'),'phase-counterpart-reference-unconfirmed');
+   assert.equal(await samePhase.locator('[data-question-natal-echo-witness=exact]').count(),0);
+   assert.equal(await samePhase.locator('[data-question-natal-echo-witness=other]').count(),2);
+   assert.match(await samePhase.innerText(),{en:/an exact stem in unresolved positions is still possible/u,ko:/같은 천간이 있을 가능성은 남아 있습니다/u,ja:/同じ干がある可能性が残ります/u}[next]);
+   await b.locator('[name=time]').fill('02:10');await submit.click();await open(other);
+   assert.equal(await samePhase.getAttribute('data-question-natal-echo-status'),'exact-and-counterpart');
+   assert.deepEqual(await samePhase.locator('[data-question-natal-echo-witness=exact]').evaluateAll(es=>es.map(e=>[e.dataset.questionNatalEchoPosition,e.dataset.questionNatalEchoGrade,e.dataset.questionNatalEchoWitnessStem])),[['hour','intermediate','Sin']]);
+   await assertLanguage(p,next,'relationship.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship traces incoming question roles to each reference chart without confusing same-phase counterparts or unknown positions in all six contexts.');
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

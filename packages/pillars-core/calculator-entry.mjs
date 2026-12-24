@@ -12122,6 +12122,43 @@ const relationshipQuestionRoleCopy={
   withheld:{'anchor-unconfirmed':'基準の日干は未確認','target-unconfirmed':'相手の干支は未確認','role-unconfirmed':'通変星は未確認'}},
 };
 
+const relationshipNatalEchoCopy={
+ en:{heading:'natal chart comparison',intro:'The same incoming role may have an exact natal counterpart, a different-polarity phase counterpart, or neither. This is a separate source of context, not a change to temperature.',
+  states:{'exact':'Exact stem also occurs in the reference chart.','exact-and-counterpart':'Exact stem and different-polarity phase counterpart both occur.','phase-counterpart':'Same phase, other polarity only.','phase-counterpart-reference-unconfirmed':'A different-polarity stem is confirmed; an exact stem in unresolved positions is still possible.','reference-unconfirmed':'No exact stem in confirmed positions; other positions are unresolved.','not-in-checked-natal':'No exact stem or phase counterpart in the checked chart.'},
+  exact:'Exact stem',other:'Other polarity, same phase',unchecked:'Unconfirmed positions'},
+ ko:{heading:'원국과 비교',intro:'상대의 십성을 읽을 때 자신의 원국에도 같은 글자나 같은 오행의 다른 음양이 있는지 함께 확인합니다. 궁합 온도에는 합산하지 않습니다.',
+  states:{'exact':'자신의 원국에 같은 글자가 있습니다.','exact-and-counterpart':'같은 글자와 같은 오행의 다른 음양이 모두 있습니다.','phase-counterpart':'같은 오행에 음양이 다른 천간만 있습니다.','phase-counterpart-reference-unconfirmed':'같은 오행에 음양이 다른 천간은 확인됩니다. 생시 등 미확인 위치에 같은 천간이 있을 가능성은 남아 있습니다.','reference-unconfirmed':'확정된 위치에는 같은 글자가 없지만 아직 확인하지 못한 위치가 있습니다.','not-in-checked-natal':'확인한 원국에 같은 글자나 같은 오행의 다른 음양이 없습니다.'},
+  exact:'같은 글자',other:'같은 오행·다른 음양',unchecked:'미확인 위치'},
+ ja:{heading:'基準となる命式との比較',intro:'相手の通変星に対応する同じ干、または同じ五行で陰陽の異なる干を命式で確認します。相性の温度には加算しません。',
+  states:{'exact':'基準となる命式に同じ干があります。','exact-and-counterpart':'同じ干と同じ五行で陰陽の異なる干がともにあります。','phase-counterpart':'同じ五行で陰陽の異なる干のみ確認できます。','phase-counterpart-reference-unconfirmed':'同じ五行で陰陽の異なる干は確認できましたが、未確認の位置に同じ干がある可能性が残ります。','reference-unconfirmed':'確定した位置に同じ干がなく、未確認の位置があります。','not-in-checked-natal':'確認した命式に同じ干も同じ五行で陰陽の異なる干もありません。'},
+  exact:'同じ干',other:'同じ五行・異なる陰陽',unchecked:'未確認の位置'},
+};
+function renderRelationshipNatalEcho(side){
+ if(!side.natalEcho?.length)return null;
+ const detail=node('details',null,'tg-trace');detail.dataset.questionRoleNatalEchoReference=side.reference;
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(relationshipNatalEchoCopy[l],l),cls);
+ detail.append(text('summary',(c,l)=>side.reference+(l==='ja'?'の':' ')+c.heading),text('p',c=>c.intro,'marker-lens'));
+ const list=node('ul');
+ for(const echo of side.natalEcho){
+  const item=node('li');item.dataset.questionNatalEchoStem=echo.targetStem;item.dataset.questionNatalEchoSlot=echo.targetSlot;item.dataset.questionNatalEchoStatus=echo.status;
+  const grade=(slot,l)=>slot==='visible'?longConditionalSolarCopy[l].visible:careerRootCopy[l].slots[slot];
+  item.append(text('strong',(_,l)=>longSolarStemLabel(echo.targetStem,l)+' ('+grade(echo.targetSlot,l)+') · '+longSolarRoleName(echo.targetRoleId,l)),text('p',c=>c.states[echo.status],'marker-lens'));
+  for(const [kind,entries] of [['exact',echo.exact],['other',echo.counterparts]])if(entries.length){
+   const line=node('p',null,'marker-lens');line.append(text('span',(c,l)=>c[kind]+(l==='ja'?'：':': ')));
+   for(const [i,e] of entries.entries()){
+    if(i)line.append(' · ');
+    const bit=node('span');bit.dataset.questionNatalEchoWitness=kind;bit.dataset.questionNatalEchoPosition=e.position;bit.dataset.questionNatalEchoGrade=e.slot;bit.dataset.questionNatalEchoWitnessStem=e.stem;
+    bit.append(text('span',(_,l)=>chartPositionName(e.position,l)+' '+longSolarStemLabel(e.stem,l)+' ('+grade(e.slot,l)+') '));
+    const link=text('a',(_,l)=>longSolarRoleName(e.roleId,l),'theory-link');link.href='ten-gods.html#'+e.roleId;bit.append(link);line.append(bit);
+   }
+   item.append(line);
+  }
+  if(echo.unchecked.length)item.append(text('p',(c,l)=>c.unchecked+(l==='ja'?'：':': ')+echo.unchecked.map(x=>relationshipQuestionRoleCopy[l].positions[x.position][x.axis==='stem'?0:1]).join(l==='ja'?'、':', '),'marker-lens'));
+  list.append(item);
+ }
+ detail.append(list);return detail;
+}
+
 function renderQuestionRoleContext(context){
  const area=node('div',null,'marker-lens');area.dataset.relationshipQuestionRoles='';
  for(const side of context){
@@ -12145,6 +12182,7 @@ function renderQuestionRoleContext(context){
    span.append(role);row.append(span);
   }
   area.append(row);
+  const natalEcho=renderRelationshipNatalEcho(side);if(natalEcho)area.append(natalEcho);
  }
  return area;
 }

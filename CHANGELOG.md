@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.584.0
+
+- Compare the incoming Ten Gods in each relationship question with the reference person’s confirmed natal stem witnesses. Separate exact matches from same-phase different-polarity stems and distinguish an unresolved possible exact match from confirmed absence. Keep both directions independent without changing the relationship temperature.
+
 ## 0.583.0
 
 - In question-based Fortune readings, derive each actual secondary hidden-stem role in Daeun, Seun, Wolun and Ilun. Link it to exact natal roots and primary role evidence, preserve the separate primary summary, and distinguish changed hidden roles or primary connections at compared endpoints without asserting continuity.

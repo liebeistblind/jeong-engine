@@ -1,4 +1,5 @@
 import {timingCueLane} from './timing-outlook.mjs';
+import {relationshipNatalRoleEcho} from './relationship-natal-role-echo.mjs';
 
 export const RELATIONSHIP_QUESTION_PROFILE='jeong-relationship-question-reading@3';
 
@@ -52,31 +53,33 @@ const routes={
 // Directional roles answer a different question from the selected pair's
 // structural relation: a person's Day Stem is compared with the other's
 // selected target. One missing target does not invalidate the other direction.
-function targetRoleContext(row,axis,reference,targetChart,targetPosition){
+function targetRoleContext(row,axis,reference,targetChart,targetPosition,referenceRoster=null){
  const anchor=row?.anchor??null;
  const sign=axis==='stem'?row?.target??null:row?.hiddenRoster?.branch??null;
  const entries=axis==='stem'?(row?.role?[{slot:'visible',stem:row.target,roleId:row.role.id}]:[]):
   (row?.hiddenRoster?.slots??[]).filter(x=>x.role).map(x=>({slot:x.slot,stem:x.stem,roleId:x.role.id}));
  const derived=Boolean(anchor&&sign&&entries.length&&(axis==='stem'||row?.hiddenRoster?.status==='derived'));
- return {reference,targetChart,targetPosition,axis,anchor,sign,entries:derived?entries:[],
+ return {reference,targetChart,targetPosition,axis,anchor,sign,
+  entries:derived?entries:[],
+  ...(derived&&referenceRoster?{natalEcho:entries.map(entry=>({targetSlot:entry.slot,targetStem:entry.stem,targetRoleId:entry.roleId,...relationshipNatalRoleEcho(anchor,entry,referenceRoster)}))}:{}),
   status:derived?'derived':!anchor?'anchor-unconfirmed':!sign?'target-unconfirmed':'role-unconfirmed'};
 }
 
-function directionalQuestionContext(rolePositions,aPosition,bPosition,axis){
+function directionalQuestionContext(rolePositions,aPosition,bPosition,axis,natalRosters){
  return [
-  targetRoleContext(rolePositions.aFromB?.[bPosition],axis,'A','B',bPosition),
-  targetRoleContext(rolePositions.bFromA?.[aPosition],axis,'B','A',aPosition),
+  targetRoleContext(rolePositions.aFromB?.[bPosition],axis,'A','B',bPosition,natalRosters?.a),
+  targetRoleContext(rolePositions.bFromA?.[aPosition],axis,'B','A',aPosition,natalRosters?.b),
  ];
 }
 
-export function relationshipQuestionEvidence(pairs,lens,rolePositions=null){
+export function relationshipQuestionEvidence(pairs,lens,rolePositions=null,natalRosters=null){
  const profile=Object.hasOwn(routes,lens)?routes[lens]:null;
  if(!profile)throw RangeError('Choose a relationship question.');
  const blocks=profile.map(([a,b,axis,id,label])=>{
   const coordinates=a===b?[[a,b]]:[[a,b],[b,a]];
   const evidence=coordinates.map(([aPosition,bPosition])=>{
    const pair=pairs.find(row=>row.aPosition===aPosition&&row.bPosition===bPosition)?.[axis];
-   const roleContext=rolePositions?{roleContext:directionalQuestionContext(rolePositions,aPosition,bPosition,axis)}:{};
+   const roleContext=rolePositions?{roleContext:directionalQuestionContext(rolePositions,aPosition,bPosition,axis,natalRosters)}:{};
    if(!pair||pair.status==='withheld')return {aPosition,bPosition,axis,status:'unconfirmed',left:pair?.left??null,right:pair?.right??null,rules:[],...roleContext};
    const rules=pair.structural.map(({id,label})=>({id,label,lane:timingCueLane(id)}));
    const coordination=rules.some(rule=>rule.lane==='coordination'),adjustment=rules.some(rule=>rule.lane==='adjustment');
