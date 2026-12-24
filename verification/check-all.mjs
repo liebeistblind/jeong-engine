@@ -2,7 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const cwd=fileURLToPath(new URL('.',import.meta.url));
-const checks=['calendar-cycle','ten-gods','branch-clash','branch-relations','branch-trios','daily-activation-bounds','paired-date-rule','twelve-stages', 'branch-markers','void-branches','hidden-stem-roster','cross-chart-hidden-slots','seasonal-phase'];
+const checks=['calendar-cycle','ten-gods','branch-clash','branch-relations','branch-trios','daily-activation-bounds','paired-date-rule','twelve-stages', 'branch-markers','void-branches','hidden-stem-roster','cross-chart-hidden-slots','seasonal-phase','natal-support-bounds'];
 const flags=process.argv.slice(2);
 if(flags.some(flag=>flag!=='--json')||flags.length>1){
  console.error('Usage: node verification/check-all.mjs [--json]');

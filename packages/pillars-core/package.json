@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.600.0",
+  "version": "0.601.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -80,6 +80,7 @@
     "month-branch-markers.mjs",
     "naming-review.mjs",
     "seasonal-phase.mjs",
+    "natal-support-components.mjs",
     "natal-confirmation.mjs",
     "natal-interactions.mjs",
     "parallel-root-study.mjs",

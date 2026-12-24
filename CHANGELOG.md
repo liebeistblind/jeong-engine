@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.601.0
+
+- Separate visible Month and Day support from surrounding support for the Day Stem. Account for each of five surrounding positions, distinguish a single supporting location from none or multiple, and preserve uncertainty bounds without promoting them to a whole-chart strength grade. Withhold solar-month/year positions where the recorded birth minute straddles a solar term.
+
 ## 0.600.0
 
 - Add a separate seasonal Five-Phase state for the confirmed Day Stem and solar Month Branch (wang, sang, hyu, su, sa). Withhold it when either anchor is unresolved; retain the natal chart and existing root evidence. This is a seasonal observation, not a numerical strength grade or useful-element selection.

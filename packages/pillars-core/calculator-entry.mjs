@@ -13,7 +13,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalStrengthComponentsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -148,7 +148,37 @@ function natalMarkerLink(match){
  return link;
 }
 
-function seasonalPhaseDetails(seasonal){
+function visibleSupportDetail(evidence){
+ const copy={
+  en:{title:'Visible strength components (not a full rating)',month:'Month support',day:'Day branch support',surrounding:'Surrounding support',none:'No supporting position',one:'One supporting position',multiple:'Two or more supporting positions',unresolved:'Not settled',supports:'Supports the Day Stem',not:'No direct visible support',withheld:'Withheld',same:'Same phase',generate:'Generates the Day Stem',year:'Year',monthPosition:'Month',hour:'Hour',stem:'stem',branch:'branch',scope:'The five surrounding positions exclude the Day Stem and Month and Day branches. Hidden roots are separate; these counts do not determine full strength.'},
+  ko:{title:'강약의 천간·지지 근거(전체 강약 판정 아님)',month:'월지의 도움(득령)',day:'일지의 도움(득지)',surrounding:'주변의 도움(득세)',none:'도움 없음',one:'한 자리에서 도움',multiple:'두 자리 이상에서 도움',unresolved:'미확정',supports:'일간을 도움',not:'직접적인 도움 없음',withheld:'보류',same:'같은 오행',generate:'일간을 생하는 오행',year:'연주',monthPosition:'월주',hour:'시주',stem:'천간',branch:'지지',scope:'주변 다섯 자리에는 일간 자신과 월지·일지를 포함하지 않습니다. 지장간의 통근은 별도로 확인하며 이 수치만으로 강약을 판정하지 않습니다.'},
+  ja:{title:'表面の強弱要素（命式全体の判定ではありません）',month:'月支の助け（得令）',day:'日支の助け（得地）',surrounding:'周囲の助け（得勢）',none:'助けなし',one:'一か所に助けあり',multiple:'二か所以上に助けあり',unresolved:'未確定',supports:'日干を助ける',not:'直接の助けなし',withheld:'保留',same:'同じ五行',generate:'日干を生じる五行',year:'年柱',monthPosition:'月柱',hour:'時柱',stem:'天干',branch:'地支',scope:'周囲の五か所に日干自身と月支・日支は含めません。蔵干の通根は別の根拠であり、この数だけで強弱を判定しません。'}
+ };
+ const detail=node('details',null,'calendar-trace');detail.dataset.natalSupportComponents='';
+ detail.append(dateWindowText('summary',l=>copy[l].title));
+ const status=(row,t)=>row.state==='supports'?t.supports+' ('+(row.relation==='same-phase'?t.same:t.generate)+')':row.state==='not-support'?t.not:t.withheld;
+ for(const [key,row] of [['month',evidence.month],['day',evidence.day]]){
+  const line=dateWindowText('p',l=>copy[l][key]+': '+status(row,copy[l]));
+  line.dataset.natalSupportPart=key;line.dataset.supportState=row.state;detail.append(line);
+ }
+ const b=evidence.bounds;
+ const summary=dateWindowText('p',l=>copy[l].surrounding+': '+(b
+  ?copy[l][b.category]+' · '+b.minimum+(b.maximum!==b.minimum?'–'+b.maximum:'')+(l==='en'?' of 5':l==='ko'?' / 5자리':' / 5か所')
+  :copy[l].withheld),'marker-lens');
+ summary.dataset.natalSurroundingSupport=b?.category??'withheld';
+ if(b){summary.dataset.minimum=String(b.minimum);summary.dataset.maximum=String(b.maximum);}
+ detail.append(summary);
+ const list=node('ul');
+ for(const row of evidence.surrounding){
+  const item=dateWindowText('li',l=>{const t=copy[l],place=row.position==='month'?t.monthPosition:t[row.position];return place+' '+t[row.axis]+': '+status(row,t)});
+  item.dataset.natalSupportSlot=row.position+'/'+row.axis;item.dataset.supportState=row.state;
+  list.append(item);
+ }
+ detail.append(list,dateWindowText('p',l=>copy[l].scope,'marker-lens'));
+ return detail;
+}
+
+function seasonalPhaseDetails(seasonal,support){
  if(!seasonal)return null;
  const detail=node('details',null,'calendar-trace');
   const labels={en:{wang:'Flourishing',sang:'Supported by the season',hyu:'Resting',su:'Constrained',sa:'Out of season'},
@@ -161,6 +191,7 @@ function seasonalPhaseDetails(seasonal){
    :({en:'Seasonal phase state is withheld: the Day Stem or solar Month Branch is unresolved.',ko:'일간 또는 월지가 미확정이어서 왕상휴수사를 보류합니다.',ja:'日干または月支が未確定のため、旺相休囚死の判定を保留します。'})[l],'marker-lens');
   line.dataset.seasonalPhaseState=seasonal.state??'withheld';line.dataset.seasonalPhaseStatus=seasonal.status;
   detail.append(line,dateWindowText('p',l=>({en:'This is the seasonal phase comparison only; it does not establish overall Day Stem strength or a useful element.',ko:'월지와 일간의 계절적인 오행 관계만 나타냅니다. 원국 전체의 강약이나 용신을 판정한 것은 아닙니다.',ja:'季節による五行関係のみを示します。命式全体の日干の強弱や用神を判定するものではありません。'})[l],'marker-lens'));
+ if(support)detail.append(visibleSupportDetail(support));
  return detail;
 }
 
@@ -287,7 +318,7 @@ function renderNatalBasics(reading){
  const note=node('p','Symbolic matches list confirmed evidence only. Links lead to the original rule checks; several labels may share one sign or pair.');
  if(toolView==='calendar'){
   more.id='natal-extra-rows';table.append(more);
-  const seasonal=seasonalPhaseDetails(reading.seasonalPhase);if(seasonal)mount.append(seasonal);
+  const seasonal=seasonalPhaseDetails(reading.seasonalPhase,natalStrengthComponentsFor(reading));if(seasonal)mount.append(seasonal);
   const panel=get('calendar-natal-actions');
   const prior=panel.querySelector('details')?.open??false;
   const settings=node('details',null,'calendar-natal-display');settings.open=prior;
