@@ -2935,6 +2935,13 @@ try{
    const window=row.locator('[data-date-personal-daeun-window]'),spans=window.locator('[data-date-daeun-window-order]');
    const title={en:/Personal Daeun during the booking/u,ko:/예약 구간의 개인 대운/u,ja:/予定の時間内に適用される大運/u};
    const stable={en:/same modeled Daeun covers/u,ko:/예약 구간 내내 같은 대운/u,ja:/予定の全時間帯に同じ大運/u};
+   const caveat=window.locator('[data-date-daeun-minute-sensitivity]');
+   const caveatCopy={en:/Unrecorded birth seconds could change which Daeun covers this booking or the split/u,ko:/기록되지 않은 초 단위 차이로 예약에 적용되는 대운이나 경계 시각이 달라질 수 있습니다/u,ja:/記録されていない秒の違いにより、予定に適用される大運や切り替わりの時刻が変わる可能性/u};
+   async function checkCaveat(locale){
+    assert.equal(await caveat.getAttribute('data-date-daeun-minute-sensitivity'),'occupied');
+    assert.match(await caveat.innerText(),caveatCopy[locale]);assert.ok(await caveat.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    assert.equal(await p.locator('[data-date-natal-solar-minute]').count(),0);
+   }
    const setupEnd=async(time,end)=>{
     await f.locator('[name=time]').fill(time);await f.locator('.date-review-settings-open').click();
     const d=f.locator('#date-review-settings'),timeOptions=d.locator('#date-time-options');
@@ -2958,18 +2965,22 @@ try{
     assert.ok(await window.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await assertLanguage(p,l,'date-selection.html');
    };
-   await setupEnd('14:54','14:55');await check(lang);
+   await setupEnd('14:54','14:55');await check(lang);await checkCaveat(lang);
    const shorter=row.locator('[data-date-saju-reading] > h4');
    const sameDay=await shorter.innerText();
-   await setupEnd('14:55','14:56');assert.equal(await spans.count(),0);assert.match(await window.innerText(),stable[lang]);assert.equal(await shorter.innerText(),sameDay);
+   await setupEnd('14:55','14:56');assert.equal(await spans.count(),0);assert.match(await window.innerText(),stable[lang]);assert.equal(await shorter.innerText(),sameDay);await checkCaveat(lang);
+   await setupEnd('18:00','18:01');assert.equal(await caveat.count(),0);assert.equal(await spans.count(),0);
    await setupEnd('14:54','14:55');
-   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next);await checkCaveat(next);
+   const translatedFit=await row.locator('.date-fit-trace').innerText();
    await openBirth();await birth.locator('#birth-time-unknown').check();await birth.locator('button[type=submit]').click();await submit.click();
    assert.equal(await window.getAttribute('data-date-personal-daeun-window'),'unconfirmed');
    assert.equal(await window.locator('[data-date-saju-roles]').count(),0);
+   assert.equal(await caveat.count(),0);assert.equal(await row.locator('.date-fit-trace').innerText(),translatedFit);
   }finally{await ctx.close();}
  }
  console.log('Date Selection partitions a booking at the exact personal Daeun boundary without guessing unconfirmed time in all six contexts.');
+ console.log('Date Selection labels same-term birth-minute sensitivity without changing the nominal occupied split or scheduling fit in all six contexts.');
 
 
 

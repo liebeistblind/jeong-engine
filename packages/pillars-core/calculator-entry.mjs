@@ -13335,19 +13335,23 @@ function datePersonalDaeunReading(decade,clock){
 const occupiedDaeunCopy={
  en:{title:'Personal Daeun during the booking',same:'The same modeled Daeun covers the whole booking.',partial:'Only part of the booking has a checked active Daeun.',unknown:'An active Daeun could not be established for this booking.',
   states:{'before-birth':'Before birth','before-first':'Before the first modeled Daeun','after-coverage':'Beyond modeled Daeun coverage','birth-time-required':'Birth time unconfirmed','birth-month-unresolved':'Birth Month Pillar unconfirmed','direction-not-selected':'Direction unconfirmed'},
-  end:'The next modeled period begins at the finish and has no occupied time in this booking.'},
- ko:{title:'예약 구간의 개인 대운',same:'예약 구간 내내 같은 대운이 적용됩니다.',partial:'예약 구간 중 일부에서만 대운을 확인했습니다.',unknown:'이 예약 구간에 적용되는 대운을 확인할 수 없습니다.',
+  end:'The next modeled period begins at the finish and has no occupied time in this booking.',coverageEnd:'The modeled Daeun coverage ends at the finish; no additional period is included.',birthEnd:'The finish is the birth boundary, before the first modeled Daeun.',unresolvedEnd:'The finish boundary changes the status, but an active Daeun is not confirmed.',minuteSplit:'The calculation uses the start of the recorded birth minute. Unrecorded birth seconds could change which Daeun covers this booking or the split. The scheduling fit is unchanged.',minuteFinish:'Unrecorded birth seconds could change the Daeun at the finish, but not the occupied interval or its scheduling fit.'},
+ ko:{title:'예약 구간의 개인 대운',same:'입력한 출생 시각의 계산값에서는 예약 구간 내내 같은 대운이 적용됩니다.',partial:'예약 구간 중 일부에서만 대운을 확인했습니다.',unknown:'이 예약 구간에 적용되는 대운을 확인할 수 없습니다.',
   states:{'before-birth':'출생 전','before-first':'첫 대운 시작 전','after-coverage':'대운 계산 범위 밖','birth-time-required':'생시 미확인','birth-month-unresolved':'월주 미확인','direction-not-selected':'순행·역행 미확인'},
-  end:'예약 종료 시각에 새 대운이 시작되므로 실제 예약 시간에는 포함하지 않습니다.'},
- ja:{title:'予定の時間内に適用される大運',same:'予定の全時間帯に同じ大運が適用されます。',partial:'予定の一部でのみ大運を確認できました。',unknown:'この予定に適用される大運は確認できません。',
+  end:'예약 종료 시각에 새 대운이 시작되므로 실제 예약 시간에는 포함하지 않습니다.',coverageEnd:'예약 종료 시각에 계산 가능한 대운 범위가 끝납니다. 그 이후의 대운은 포함하지 않습니다.',birthEnd:'예약 종료 시각이 출생 시점이며 첫 대운 시작 전입니다.',unresolvedEnd:'종료 시각에 계산 상태가 바뀌지만 적용되는 대운을 확정할 수 없습니다.',minuteSplit:'입력한 출생 시각의 00초를 기준으로 계산했습니다. 기록되지 않은 초 단위 차이로 예약에 적용되는 대운이나 경계 시각이 달라질 수 있습니다. 일정 조건에는 영향이 없습니다.',minuteFinish:'기록되지 않은 출생 시각의 초 단위 차이로 예약 종료 시점의 대운은 달라질 수 있지만 실제 예약 구간과 일정 조건은 그대로입니다.'},
+ ja:{title:'予定の時間内に適用される大運',same:'入力した出生時刻の計算では、予定の全時間帯に同じ大運が適用されます。',partial:'予定の一部でのみ大運を確認できました。',unknown:'この予定に適用される大運は確認できません。',
   states:{'before-birth':'出生前','before-first':'最初の大運の開始前','after-coverage':'大運の計算範囲外','birth-time-required':'出生時刻未確認','birth-month-unresolved':'月柱未確認','direction-not-selected':'順行・逆行未確認'},
-  end:'予定の終了時刻に新しい大運が始まるため、実際の予定時間には含めません。'},
+  end:'予定の終了時刻に新しい大運が始まるため、実際の予定時間には含めません。',coverageEnd:'予定の終了時刻に計算対象の大運が終わります。それ以降の大運は含めません。',birthEnd:'予定の終了時刻は出生時刻に当たり、最初の大運はまだ始まっていません。',unresolvedEnd:'終了時刻に計算状態が変わりますが、適用される大運は確定できません。',minuteSplit:'入力した出生時刻の00秒を基準に計算しています。記録されていない秒の違いにより、予定に適用される大運や切り替わりの時刻が変わる可能性があります。日程条件には影響しません。',minuteFinish:'記録されていない出生時刻の秒の違いにより終了時刻の大運が変わる可能性はありますが、予定の時間帯や日程条件には影響しません。'},
 };
 
 function datePersonalDaeunWindow(path,clock){
  if(!path)return null;
  const panel=node('section',null,'date-personal-daeun');panel.dataset.datePersonalDaeunWindow=path.status;
  panel.append(dateWindowText('h5',l=>occupiedDaeunCopy[l].title));
+ if(path.minuteSensitivity){
+  const note=dateWindowText('p',l=>occupiedDaeunCopy[l][path.minuteSensitivity.occupiedMayDiffer?'minuteSplit':'minuteFinish'],'marker-lens');
+  note.dataset.dateDaeunMinuteSensitivity=path.minuteSensitivity.occupiedMayDiffer?'occupied':'finish-only';panel.append(note);
+ }
  if(path.status==='checked'&&path.spans.length===1&&!path.boundaries.length){
   panel.append(dateWindowText('p',l=>occupiedDaeunCopy[l].same,'marker-lens'));return panel;
  }
@@ -13366,8 +13370,10 @@ function datePersonalDaeunWindow(path,clock){
   list.append(row);
  }
  panel.append(list);
- if(path.boundaries.some(row=>row.atEnd)){
-  const end=dateWindowText('p',l=>occupiedDaeunCopy[l].end,'marker-lens');end.dataset.dateDaeunFinishBoundary='';panel.append(end);
+ const finishBoundary=path.boundaries.find(row=>row.atEnd);
+ if(finishBoundary){
+  const endKey={'current':'end','after-coverage':'coverageEnd','before-first':'birthEnd'}[finishBoundary.after.status]??'unresolvedEnd';
+  const end=dateWindowText('p',l=>occupiedDaeunCopy[l][endKey],'marker-lens');end.dataset.dateDaeunFinishBoundary='';panel.append(end);
  }
  return panel;
 }

@@ -9,7 +9,7 @@ import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
 import {currentDaeun} from './current-calendar-periods.mjs';
-import {checkedDateDaeunWindow} from './date-daeun-window.mjs';
+import {checkedDateDaeunWindow,dateDaeunMinuteModel,dateDaeunMinuteSensitivity} from './date-daeun-window.mjs';
 
 import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWindowDates,checklistForDatePurpose,dateDurationThreshold} from './date-plan.mjs';
 
@@ -265,6 +265,7 @@ export function reviewCandidateDates(birth,options={}){
  const {birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude,daeunDirection='',daeunSex=''}=birth??{};
  const reading=birth?chart({birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude,daeunDirection,daeunSex}):null;
  const usePersonalDaeun=!!(reading&&(daeunDirection||daeunSex));
+ const daeunMinute=usePersonalDaeun&&windowEnd?dateDaeunMinuteModel(reading.daeun,reading.birthClock):null;
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
   let fit=assessDateFit(plan,date,weekday);
@@ -333,7 +334,8 @@ export function reviewCandidateDates(birth,options={}){
    }
   }
   const occupiedDaeun=usePersonalDaeun&&window?.utc&&!window.clockIssue?checkedDateDaeunWindow(reading.daeun,reading.birthClock,utc,window.utc):null;
-  const personalDaeunWindow=occupiedDaeun?{...occupiedDaeun,spans:occupiedDaeun.spans.map(span=>{
+  const minuteSensitivity=dateDaeunMinuteSensitivity(daeunMinute,occupiedDaeun);
+  const personalDaeunWindow=occupiedDaeun?{...occupiedDaeun,...(minuteSensitivity?{minuteSensitivity}:{}),spans:occupiedDaeun.spans.map(span=>{
    const period=span.period;
    if(period.status!=='current')return span;
    const {layer,outlook}=readLevel('daeun',period.pillar,{kind:'modeled-elapsed-window',startUtc:period.startUtc,endExclusiveUtc:period.endExclusiveUtc});
