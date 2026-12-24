@@ -1,5 +1,12 @@
 const DAY=86_400_000;
-export const KOREAN_LUNAR_PROFILE='intl-dangi-civil-date@1';
+export const KOREAN_LUNAR_PROFILE='intl-dangi-civil-date@2';
+ // KASI's promulgated 2017 almanac lists ordinary month 2 as beginning
+ // on Feb 26 (new Moon 23:58 KST), with 30 days; month 3 begins Mar 28.
+ // https://astro.kasi.re.kr/kor/life/post/almanac?search_year=2017
+ // Resolve the verified civil-date span before indexing either direction.
+ // Do not apply a global one-day shift or derive the birth clock here.
+const KASI_2017_MONTH_TWO_START=Date.UTC(2017,1,26,12);
+const KASI_2017_MONTH_TWO_END=Date.UTC(2017,2,28,12);
 let formatter;
 const YEAR_INDEX_LIMIT=8;
 const yearIndexes=new Map();
@@ -18,6 +25,9 @@ function calendar(){
 }
 
 function lunarPartsOn(day){
+ if(day>=KASI_2017_MONTH_TWO_START&&day<KASI_2017_MONTH_TWO_END){
+  return {year:2017,month:2,day:(day-KASI_2017_MONTH_TWO_START)/DAY+1,leap:false};
+ }
  const parts=Object.fromEntries(calendar().formatToParts(day).map(({type,value})=>[type,value]));
  const month=/^(\d{1,2})(bis)?$/.exec(parts.month??'');
  if(!month||!/^\d{4}$/.test(parts.relatedYear??'')||!/^\d{1,2}$/.test(parts.day??'')){
@@ -60,7 +70,7 @@ export function koreanLunarToGregorian(date,{leap=false}={}){
  // is only used later, when the Gregorian birth date and local clock are combined.
  const ms=yearIndex(year).get(lunarKey(month,day,leap));
  if(ms===null)throw new Error('The lunar date was not uniquely resolved.');
- if(ms===undefined)throw new Error('That day does not exist in the selected regular or leap lunar month.');
+ if(ms===undefined)throw Object.assign(new Error('That day does not exist in the selected regular or leap lunar month.'),{code:'lunar-date-not-found'});
  return {profile:KOREAN_LUNAR_PROFILE,lunar:{year,month,day,leap},gregorian:new Date(ms).toISOString().slice(0,10)};
 }
 

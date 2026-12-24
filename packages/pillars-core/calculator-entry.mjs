@@ -15724,7 +15724,14 @@ function update({skipBirth=false,prepared=null}={}){
   renderIlun(result.ilun,chartInput);
   showCurrentCalendar(currentPeriods,chartInput,result);
  }catch(e){
-  status.textContent=e.message||'Chart could not be calculated.';
+  if(e.code==='lunar-date-not-found'){
+   const alert=dateWindowText('span',l=>({
+    en:'That day does not exist in the selected lunar month. Check the date and leap-month setting.',
+    ko:'선택한 음력 월에는 해당 날짜가 없습니다. 생년월일과 윤달 여부를 확인해 주세요.',
+    ja:'選択した旧暦の月にその日はありません。生年月日と閏月の設定を確認してください。',
+   })[l]);
+   alert.setAttribute('role','alert');status.replaceChildren(alert);
+  }else status.textContent=e.message||'Chart could not be calculated.';
   if(toolView==='relationship'){
    get('relationship-chart-a').textContent='Chart A could not be calculated. Check the birth details and try again.';
   }

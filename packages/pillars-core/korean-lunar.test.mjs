@@ -61,6 +61,34 @@ test('all 383 civil date labels of the 2028 Korean lunar year round-trip, includ
  assert.deepEqual(['2028-01-26','2028-01-27'].map(birthDate=>chart({birthDate,birthTime:'12:00',zone:'Asia/Seoul'}).pillars.day.pillar),['Gyeong Sul','Sin Hae']);
 });
 
+// Published 2017 almanac: independently verified month starts and lengths.
+ // https://astro.kasi.re.kr/kor/life/post/almanac?search_year=2017
+test('the 2017 Korean almanac labels round-trip, including the 30-day second month and leap fifth month',()=>{
+ const months=[
+  [1,false,'2017-01-28',29],[2,false,'2017-02-26',30],[3,false,'2017-03-28',29],
+  [4,false,'2017-04-26',30],[5,false,'2017-05-26',29],[5,true,'2017-06-24',29],
+  [6,false,'2017-07-23',30],[7,false,'2017-08-22',29],[8,false,'2017-09-20',30],
+  [9,false,'2017-10-20',29],[10,false,'2017-11-18',30],[11,false,'2017-12-18',30],[12,false,'2018-01-17',30],
+ ];
+ let count=0;
+ for(const [month,leap,start,days] of months){
+  for(let day=1;day<=days;day++){
+   const civil=new Date(Date.parse(start)+(day-1)*86400000).toISOString().slice(0,10);
+   const lunar=['2017',String(month).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
+   assert.equal(koreanLunarToGregorian(lunar,{leap}).gregorian,civil);
+   assert.deepEqual(gregorianToKoreanLunar(civil).lunar,{year:2017,month,day,leap});
+   count++;
+  }
+  if(days===29)assert.throws(()=>koreanLunarToGregorian('2017-'+String(month).padStart(2,'0')+'-30',{leap}),/does not exist/);
+ }
+ assert.equal(count,384);
+ assert.throws(()=>koreanLunarToGregorian('2017-02-01',{leap:true}),/does not exist/);
+ const chartAt=birthDate=>chart({birthDate,birthTime:'12:00',zone:'Asia/Seoul',dayRule:'midnight'}).pillars;
+ const corrected=chartAt(koreanLunarToGregorian('2017-02-01').gregorian);
+ assert.equal(corrected.day.pillar,'Gap Sin');assert.equal(corrected.hour.pillar,'Gyeong O');
+ const next=chartAt('2017-02-27');assert.equal(next.day.pillar,'Eul Yu');assert.equal(next.hour.pillar,'Im O');
+});
+
 test('a warm yearly date-label index avoids repeated formatter scans and remains bounded',()=>{
  const original=Intl.DateTimeFormat.prototype.formatToParts;
  let calls=0;

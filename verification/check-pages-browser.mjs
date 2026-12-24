@@ -2353,6 +2353,49 @@ try{
   }finally{await c.close();}
  }
  console.log('Manseoryeok preserves Korean lunar year and leap month conversions through repeated lookups in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),leap=birth.locator('#birth-lunar-leap');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('[name=dayRule]').selectOption('midnight');
+   await birth.locator('#birth-calendar').selectOption('korean-lunar');
+   await birth.locator('#birth-time').fill('12:00');
+   const dates=p.locator('.birth-date-pair dd');
+   const stem=p.locator('.natal-basics-table td[data-field=stem][data-position=day] a');
+   const branch=p.locator('.natal-basics-table td[data-field=branch][data-position=day] a').first();
+   const lookup=async(date,leapOn,expected)=>{
+    await birth.locator('#birth-date').fill(date);
+    await leap.setChecked(leapOn);
+    await birth.locator('button[type=submit]').click();
+    assert.equal(await dates.first().innerText(),expected);
+   };
+   await lookup('2017-02-01',false,'2017-02-26');
+   assert.equal(await stem.getAttribute('href'),'stems.html#stem-gap');
+   assert.equal(await branch.getAttribute('href'),'branches.html#branch-sin');
+   const hour=p.locator('.natal-basics-table td[data-field=stem][data-position=hour] a');
+   assert.equal(await hour.getAttribute('href'),'stems.html#stem-gyeong');
+   await lookup('2017-02-29',false,'2017-03-26');
+   await lookup('2017-02-30',false,'2017-03-27');
+   await lookup('2017-03-01',false,'2017-03-28');
+   await lookup('2017-01-29',false,'2017-02-25');
+   await birth.locator('#birth-date').fill('2017-01-30');
+   await birth.locator('button[type=submit]').click();
+   const alert=p.locator('#calc-status [role=alert]');await alert.waitFor({state:'visible'});
+   assert.equal(await alert.innerText(),{en:'That day does not exist in the selected lunar month. Check the date and leap-month setting.',ko:'선택한 음력 월에는 해당 날짜가 없습니다. 생년월일과 윤달 여부를 확인해 주세요.',ja:'選択した旧暦の月にその日はありません。生年月日と閏月の設定を確認してください。'}[lang]);
+   await birth.locator('#birth-calendar').selectOption('gregorian');
+   await birth.locator('#birth-date').fill('2017-02-26');
+   await birth.locator('button[type=submit]').click();
+   assert.equal(await dates.first().innerText(),'2017-02-26');
+   assert.equal(await dates.nth(1).innerText(),'2017-02-01');
+   assert.equal(await stem.getAttribute('href'),'stems.html#stem-gap');
+   await assertLanguage(p,lang,'calculator.html');
+  }finally{await c.close();}
+ }
+ console.log('Manseoryeok uses the Korean almanac for the complete 2017 lunar second month in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
