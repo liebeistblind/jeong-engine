@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.605.0
+
+- Separate four conditional Five-Phase mechanisms using actual visible and hidden Ten God witnesses. Preserve the named physical roots, distinguish hidden-only evidence and checked absence from withheld positions, and retain multiple independently supported paths without inferring strength, ranking a useful element or selecting a birth candidate.
+
 ## 0.604.0
 
 - Relocalize expanded possible-chart witnesses for experimental affricates without recalculating their cohorts or closing the open details.
