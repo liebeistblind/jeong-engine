@@ -11506,17 +11506,39 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    assert.deepEqual(await conditional(early).locator('[data-date-pair-calendar-cutover]').first().locator('[data-date-pair-calendar-rule]').evaluateAll(es=>es.map(e=>e.dataset.datePairCalendarRule)),['six-clash','wonjin','gwimun']);
    assert.equal(await early.locator('[data-date-pair-duration-check=meets-minimum]').count(),1);
    assert.equal(await late.locator('[data-date-pair-duration-check=below-minimum]').count(),1);
+   const ruleSummary=preview.locator('[data-date-repeated-calendar-rule-summary]');await open(ruleSummary);
+   assert.equal(await ruleSummary.getAttribute('data-date-repeated-calendar-rule-summary'),'checked');
+   const clash=ruleSummary.locator('[data-date-repeated-calendar-rule="structural-relation/branch/Myo/Yu/six-clash"]');
+   const wonjin=ruleSummary.locator('[data-date-repeated-calendar-rule="symbolic-marker/branch/Myo/Sin/wonjin"]');
+   const gwimun=ruleSummary.locator('[data-date-repeated-calendar-rule="symbolic-marker/branch/Myo/Sin/gwimun"]');
+   const witness=el=>el.locator('[data-date-repeated-calendar-rule-case]').evaluateAll(es=>es.map(e=>[e.dataset.dateRepeatedCalendarRuleCase,e.dataset.matchedMs,e.dataset.windowMs,e.dataset.caseStatus]));
+   assert.equal(await clash.getAttribute('data-date-repeated-calendar-rule-status'),'observed-in-all');
+   assert.deepEqual(await witness(clash),[['earlier-fixed','360000','3900000','observed'],['later-fixed','300000','300000','observed']]);
+   for(const row of [wonjin,gwimun]){
+    assert.equal(await row.getAttribute('data-date-repeated-calendar-rule-status'),'varies-by-candidate');
+    assert.deepEqual(await witness(row),[['earlier-fixed','3540000','3900000','observed'],['later-fixed','0','300000','checked-no-match']]);
+   }
+
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(row);await open(preview);
    assert.match(await conditional(early).innerText(),copy[next]);assert.deepEqual(await cuts(conditional(early)),['2010-11-07T02:31:00.000Z','2010-11-07T03:30:00.000Z']);
+   await open(ruleSummary);
+   assert.match(await ruleSummary.innerText(),{en:/Compare rule durations across possible intervals/u,ko:/후보 시간대별 사주 관계의 지속 시간/u,ja:/候補時間帯ごとの命式との関係の継続時間/u}[next]);
+   assert.equal(await wonjin.locator('a').getAttribute('href'),'natal-interactions.html#wonjin');
+   assert.ok(await ruleSummary.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
    assert.ok(await preview.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'date-selection.html');
    await applyFolds('earlier');assert.equal(await preview.count(),0);
    await applyBirth('');await applyFolds('','hour');
    assert.equal(await conditional(early).locator('[data-date-pair-calendar-rule]').count(),0);
+   await open(ruleSummary);assert.equal(await ruleSummary.getAttribute('data-date-repeated-calendar-rule-summary'),'partial');
+   assert.equal(await ruleSummary.locator('[data-date-repeated-calendar-rule]').count(),0);
+
    assert.match(await conditional(early).innerText(),{en:/natal evidence is unconfirmed/u,ko:/원국 근거 중 미확정/u,ja:/命式の一部の根拠は未確認/u}[next]);
    await assertLanguage(p,next,'date-selection.html');
   }finally{await ctx.close();}
  }
  console.log('Date Selection preserves conditional occupied calendar evidence for each repeated clock in all six contexts.');
+ console.log('Date Selection compares each unresolved clock interval’s exact structural and separate symbolic rule durations without adding or selecting alternatives in all six contexts.');
 
 
  for(const width of [320,1280]){

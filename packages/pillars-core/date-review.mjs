@@ -120,6 +120,49 @@ function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minim
  }));
 }
 
+/** Each unresolved clock pairing has its own elapsed denominator. Compare
+ * exact structural sign witnesses across the real positive intervals without
+ * adding their durations, assigning probabilities or selecting an occurrence.
+ * A missing birth sign or unverified period is not a negative match. */
+function summarizeRepeatedCalendarRuleEvidence(alternatives){
+ if(!alternatives?.some(pair=>pair.conditionalCalendarWindow?.occupiedContext))return null;
+ const empty={status:'not-checked',withheld:DATE_WINDOW_LEVELS,slices:[],changed:[]};
+ const checked=alternatives.map(pair=>{
+  const id=(pair.start.occurrence??'fixed')+'-'+(pair.end.occurrence??'fixed');
+  const elapsedMs=pair.elapsedMinutes===null?null:Math.round(pair.elapsedMinutes*60000);
+  const calendar=pair.conditionalCalendarWindow;
+  const base={id,elapsedMs};
+  if(elapsedMs===null)return {...base,status:'nonpositive-interval',rows:[],unresolved:null};
+  if(calendar?.status==='excluded-before-ready')return {...base,status:'excluded-before-ready',rows:[],unresolved:null};
+  const window=calendar?.occupiedContext?concurrentWindowSnapshot(calendar.occupiedContext):empty;
+  const comparison={first:window,second:empty};
+  const summary=compareOccupiedDateRuleDurations(comparison);
+  const symbolic=compareOccupiedDateRuleDurations(comparison,{category:'symbolic-marker'});
+  if(!summary?.first||summary.first.elapsedMs!==elapsedMs)return {...base,status:'unconfirmed',rows:[],unresolved:null};
+  const {unresolved}=summary.first;
+  return {...base,status:summary.first.status==='checked'&&!Object.values(unresolved).some(x=>x>0)?'checked':'partial',unresolved,
+   rows:[['structural-relation',summary.rules],['symbolic-marker',symbolic?.rules??[]]].flatMap(([category,rules])=>rules.map(rule=>({category,axis:rule.axis,natal:rule.natal,observed:rule.observed,id:rule.id,label:rule.label,
+    matchedMs:rule.first.elapsedMs,unresolvedMs:rule.first.unresolvedMs})))};
+ });
+ const key=(r)=>JSON.stringify([r.category,r.axis,r.natal,r.observed,r.id]);
+ const identities=new Map();
+ for(const candidate of checked)for(const r of candidate.rows){const {matchedMs,unresolvedMs,...identity}=r;identities.set(key(r),identity);}
+ const included=checked.filter(x=>!['nonpositive-interval','excluded-before-ready'].includes(x.status));
+ const rules=[...identities.values()].map(rule=>{
+  const cases=checked.map(c=>{
+   const base={pair:c.id,windowMs:c.elapsedMs};
+   if(['nonpositive-interval','excluded-before-ready','unconfirmed'].includes(c.status))return {...base,status:c.status,matchedMs:null,unresolvedMs:null};
+   const r=c.rows.find(x=>key(x)===key(rule)),matchedMs=r?.matchedMs??0,unresolvedMs=r?.unresolvedMs??c.unresolved[rule.axis];
+   return {...base,matchedMs,unresolvedMs,status:matchedMs?'observed':unresolvedMs?'unconfirmed':'checked-no-match'};
+  });
+  const active=cases.filter(c=>!['nonpositive-interval','excluded-before-ready'].includes(c.status));
+  const all=active.every(c=>c.status==='observed'),some=active.some(c=>c.status==='checked-no-match');
+  return {...rule,status:active.length<2?'one-candidate':all?'observed-in-all':some?'varies-by-candidate':'unconfirmed-in-other-candidates',cases};
+ });
+ return {status:included.length<2?'one-candidate':included.every(x=>x.status==='checked')?'checked':'partial',
+  candidates:checked.map(({rows,...item})=>item),rules};
+}
+
 /** Summarize declared readiness and duration together, not the full plan or the Saju reading. */
 function summarizeRepeatedPairPlan(alternatives,{minimumMinutes,ready}){
  if(!alternatives||minimumMinutes===null||!ready)return null;
@@ -328,10 +371,11 @@ export function reviewCandidateDates(birth,options={}){
    const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
    const repeatedSchedulingFit=summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes:plan.minimumMinutes,ready,visitorWindow,visitorEnd});
    const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
+   const repeatedCalendarRules=summarizeRepeatedCalendarRuleEvidence(alternatives);
    return {...base,status:'unavailable',reason:clockIssue,fit:dateFitAtClock(fit,clockIssue),
     ...(ambiguous?{repeatedLocalClocks:repeatedLocalClocks('start',clocks,zone,resolvedFinishForStartOptions(date,finish))}:{}),
     ...(alternatives?{repeatedWindowPairs:alternatives}:{}),...(repeatedPairPlan?{repeatedPairPlan}:{}),
-    ...(repeatedSchedulingFit?{repeatedSchedulingFit}:{}),...(repeatedViewerWindows?{repeatedViewerWindows}:{})};
+    ...(repeatedSchedulingFit?{repeatedSchedulingFit}:{}),...(repeatedViewerWindows?{repeatedViewerWindows}:{}),...(repeatedCalendarRules?{repeatedCalendarRules}:{})};
   }
   const utc=new Date(fold==='later'?clocks.at(-1):clocks[0]).toISOString();
   fit=dateFitForClockReadiness(fit,ready,utc);
@@ -352,9 +396,10 @@ export function reviewCandidateDates(birth,options={}){
   const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
   const repeatedSchedulingFit=summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes:plan.minimumMinutes,ready,visitorWindow,visitorEnd});
   const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
+   const repeatedCalendarRules=summarizeRepeatedCalendarRuleEvidence(alternatives);
   const dated={...base,utc,viewerClock,...(finishChoices?{repeatedLocalClocks:finishChoices}:{}),
    ...(alternatives?{repeatedWindowPairs:alternatives}:{}),...(repeatedPairPlan?{repeatedPairPlan}:{}),
-   ...(repeatedSchedulingFit?{repeatedSchedulingFit}:{}),...(repeatedViewerWindows?{repeatedViewerWindows}:{}),
+   ...(repeatedSchedulingFit?{repeatedSchedulingFit}:{}),...(repeatedViewerWindows?{repeatedViewerWindows}:{}),...(repeatedCalendarRules?{repeatedCalendarRules}:{}),
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   if(!reading)return {...dated,status:'reviewed'};
@@ -552,6 +597,10 @@ function concurrentWindowPeriods(row){
  if(!snapshot)return {status:row.status==='excluded'?'outside-plan':
   row.window?.clockIssue?'finish-clock-unresolved':row.reason==='clock-gap'||row.reason==='clock-ambiguous'?'start-clock-unresolved':'not-checked',
   withheld:DATE_WINDOW_LEVELS,slices:[],changed:[]};
+ return concurrentWindowSnapshot(snapshot);
+}
+
+function concurrentWindowSnapshot(snapshot){
  const start=Date.parse(snapshot.start.utc),end=Date.parse(snapshot.finish.utc);
  if(!(end>start)||Date.parse(snapshot.lastOccupied.utc)!==end-1)
   return {status:'not-checked',withheld:DATE_WINDOW_LEVELS,slices:[],changed:[]};

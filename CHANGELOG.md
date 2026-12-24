@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.598.0
+
+- In Date Selection, compare confirmed exact-sign structural relationships and separate symbolic markers by elapsed duration within each possible repeated-clock booking. Distinguish shared evidence from alternative-specific, unconfirmed, excluded and finish-only evidence; never sum possibilities or select a clock. Practical schedule conditions remain separate.
+
 ## 0.597.0
 
 - In Compatibility, compare the actual stems in the two selected pillars rather than merging echoes from elsewhere in either chart. Distinguish identical stems from opposite polarities of one phase, and read both directional Ten Gods independently even when their names are the same. Leave the pair comparison unconfirmed when either direction is unavailable.
