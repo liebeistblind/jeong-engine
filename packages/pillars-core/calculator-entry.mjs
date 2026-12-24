@@ -13218,13 +13218,54 @@ function datePersonalDaeunReading(decade,clock){
  section.append(dateSajuRoleList(decade.outlook));
  return section;
 }
-function dateSajuReading(value,clock,personalDaeun=null){
+const occupiedDaeunCopy={
+ en:{title:'Personal Daeun during the booking',same:'The same modeled Daeun covers the whole booking.',partial:'Only part of the booking has a checked active Daeun.',unknown:'An active Daeun could not be established for this booking.',
+  states:{'before-birth':'Before birth','before-first':'Before the first modeled Daeun','after-coverage':'Beyond modeled Daeun coverage','birth-time-required':'Birth time unconfirmed','birth-month-unresolved':'Birth Month Pillar unconfirmed','direction-not-selected':'Direction unconfirmed'},
+  end:'The next modeled period begins at the finish and has no occupied time in this booking.'},
+ ko:{title:'예약 구간의 개인 대운',same:'예약 구간 내내 같은 대운이 적용됩니다.',partial:'예약 구간 중 일부에서만 대운을 확인했습니다.',unknown:'이 예약 구간에 적용되는 대운을 확인할 수 없습니다.',
+  states:{'before-birth':'출생 전','before-first':'첫 대운 시작 전','after-coverage':'대운 계산 범위 밖','birth-time-required':'생시 미확인','birth-month-unresolved':'월주 미확인','direction-not-selected':'순행·역행 미확인'},
+  end:'예약 종료 시각에 새 대운이 시작되므로 실제 예약 시간에는 포함하지 않습니다.'},
+ ja:{title:'予定の時間内に適用される大運',same:'予定の全時間帯に同じ大運が適用されます。',partial:'予定の一部でのみ大運を確認できました。',unknown:'この予定に適用される大運は確認できません。',
+  states:{'before-birth':'出生前','before-first':'最初の大運の開始前','after-coverage':'大運の計算範囲外','birth-time-required':'出生時刻未確認','birth-month-unresolved':'月柱未確認','direction-not-selected':'順行・逆行未確認'},
+  end:'予定の終了時刻に新しい大運が始まるため、実際の予定時間には含めません。'},
+};
+
+function datePersonalDaeunWindow(path,clock){
+ if(!path)return null;
+ const panel=node('section',null,'date-personal-daeun');panel.dataset.datePersonalDaeunWindow=path.status;
+ panel.append(dateWindowText('h5',l=>occupiedDaeunCopy[l].title));
+ if(path.status==='checked'&&path.spans.length===1&&!path.boundaries.length){
+  panel.append(dateWindowText('p',l=>occupiedDaeunCopy[l].same,'marker-lens'));return panel;
+ }
+ if(path.status!=='checked')panel.append(dateWindowText('p',l=>occupiedDaeunCopy[l][path.status==='partial'?'partial':'unknown'],'marker-lens'));
+ if(path.status==='unconfirmed'&&path.spans.length===1)return panel;
+ const list=node('ol');
+ for(const span of path.spans){
+  const row=node('li'),period=span.period;
+  row.dataset.dateDaeunWindowStatus=period.status;row.dataset.dateDaeunWindowElapsed=String(span.elapsedMs);
+  if(period.status==='current')row.dataset.dateDaeunWindowOrder=String(period.order);
+  row.append(dateWindowText('strong',l=>period.status==='current'?dateResultPillar(period.pillar.pillar,l):
+   occupiedDaeunCopy[l].states[period.status]??occupiedDaeunCopy[l].unknown),
+   ' · ',dateWindowText('span',l=>dateElapsedCaption(span.elapsedMs,l)));
+  const range=node('p',null,'marker-lens');range.append(timingSolarBoundaryTime(span.startUtc,clock.zone),' → ',timingSolarBoundaryTime(span.endExclusiveUtc,clock.zone));row.append(range);
+  if(span.outlook)row.append(dateSajuRoleList(span.outlook));
+  list.append(row);
+ }
+ panel.append(list);
+ if(path.boundaries.some(row=>row.atEnd)){
+  const end=dateWindowText('p',l=>occupiedDaeunCopy[l].end,'marker-lens');end.dataset.dateDaeunFinishBoundary='';panel.append(end);
+ }
+ return panel;
+}
+
+function dateSajuReading(value,clock,personalDaeun=null,personalDaeunWindow=null){
  const box=node('section',null,'date-saju-reading');box.dataset.dateSajuReading='true';
  const day=value.day,checks=day.structure;
  box.append(node('h4','Birth chart × '+day.pillar.pillar+' day'),
   node('p','Checked at '+clock.reference+' local time in '+clock.zone+'. The reading applies to this observation, not the entire day.','marker-lens'));
  const decade=datePersonalDaeunReading(personalDaeun,clock);
  if(decade)box.append(decade);
+ const occupied=datePersonalDaeunWindow(personalDaeunWindow,clock);if(occupied)box.append(occupied);
  const roleList=dateSajuRoleList(day);
  const anchor=day.emphases.flatMap(item=>item.basis).find(row=>row.dayStem)?.dayStem;
  if(anchor){
@@ -14910,6 +14951,23 @@ function dateNatalSolarMinuteNote(edge){
   ko:'출생 시각은 '+basis+'으로 계산했습니다. 출생 기록에 초가 없으면 '+(year?'연주와 월주':'월주')+'가 달라져 사주 비교 결과도 달라질 수 있습니다. 일정 조건에는 영향을 주지 않습니다. 절입 시각: ',
   ja:'命式は出生時刻'+basis+'で計算しています。出生記録に秒の記載がない場合、'+(year?'年柱と月柱':'月柱')+'が変わり、照合結果が異なる可能性があります。日程条件の確認には影響しません。節入り：',
  })[lang]),timingSolarBoundaryTime(edge.utc,edge.zone));
+ if(edge.daeunMode){
+  note.dataset.dateDaeunMode=edge.daeunMode;
+  note.dataset.directionMayDiffer=String(edge.directionMayDiffer);
+  note.append(dateWindowText('span',lang=>{
+   if(edge.directionMayDiffer)return {
+    en:' The traditional direction and the personal Daeun in effect, including whether the first period has started, may differ.',
+    ko:' 전통 규칙에 따른 순행·역행과 해당 시기의 대운, 첫 대운의 시작 여부도 달라질 수 있습니다.',
+    ja:' 伝統的な規則による順行・逆行や、その時点の大運、最初の大運が始まっているかどうかも変わる可能性があります。',
+   }[lang];
+   const manual=edge.daeunMode==='manual';
+   return {
+    en:(manual?' The manually selected direction stays fixed.':' The traditional direction stays the same.')+' The personal Daeun in effect, including whether the first period has started, may differ.',
+    ko:(manual?' 직접 선택한 순행·역행은 그대로 유지됩니다.':' 전통 규칙에 따른 순행·역행은 유지됩니다.')+' 해당 시기의 대운이나 첫 대운의 시작 여부는 달라질 수 있습니다.',
+    ja:(manual?' 手動で選んだ順行・逆行は変わりません。':' 伝統的な規則による順行・逆行は変わりません。')+' その時点の大運や、最初の大運が始まっているかどうかは異なる可能性があります。',
+   }[lang];
+  }));
+ }
  return note;
 }
 function paintDateReviewResult(r){
@@ -15002,7 +15060,7 @@ function paintDateReviewResult(r){
    const label=dateShortlistLabel(row);
    const suffix=' · '+label;
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
-   if(dedicated&&row.saju)detail.append(dateSajuReading(row.saju,clock,row.personalDaeun));
+   if(dedicated&&row.saju)detail.append(dateSajuReading(row.saju,clock,row.personalDaeun,row.personalDaeunWindow));
    detail.append(dateFitTrace(row));
    if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));

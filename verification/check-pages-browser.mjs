@@ -2870,6 +2870,52 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Date Selection evaluates personal Daeun at the exact candidate reference, preserving shorter timing and scheduling in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),birthOptions=p.locator('#date-birth-options'),f=p.locator('#date-review-form');
+   const submit=f.locator('button[type=submit]'),row=p.locator('[data-date-review="2015-04-06"]');
+   const window=row.locator('[data-date-personal-daeun-window]'),spans=window.locator('[data-date-daeun-window-order]');
+   const title={en:/Personal Daeun during the booking/u,ko:/예약 구간의 개인 대운/u,ja:/予定の時間内に適用される大運/u};
+   const stable={en:/same modeled Daeun covers/u,ko:/예약 구간 내내 같은 대운/u,ja:/予定の全時間帯に同じ大運/u};
+   const setupEnd=async(time,end)=>{
+    await f.locator('[name=time]').fill(time);await f.locator('.date-review-settings-open').click();
+    const d=f.locator('#date-review-settings'),timeOptions=d.locator('#date-time-options');
+    if(!await timeOptions.evaluate(e=>e.open))await timeOptions.locator(':scope > summary').click();
+    await d.locator('[name=windowEnd]').fill(end);await d.locator('[name=endDayOffset]').selectOption('0');
+    await d.locator('.chart-settings-apply').click();await submit.click();
+   };
+   async function openBirth(){if(!await birthOptions.evaluate(e=>e.open))await birthOptions.locator(':scope > summary').click();}
+   await openBirth();await birth.locator('#birth-date').fill('1994-03-09');await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');await birth.locator('#daeun-sex').selectOption('female');
+   await birth.locator('button[type=submit]').click();
+   await f.locator('[name=start]').fill('2015-04-06');await f.locator('[name=end]').fill('2015-04-06');
+   const check=async l=>{
+    assert.equal(await window.getAttribute('data-date-personal-daeun-window'),'checked');
+    assert.match(await window.locator('h5').innerText(),title[l]);
+    assert.deepEqual(await spans.evaluateAll(es=>es.map(e=>[e.dataset.dateDaeunWindowOrder,e.dataset.dateDaeunWindowElapsed])),[['2','41317'],['3','18683']]);
+    assert.deepEqual(await spans.nth(0).locator('[data-date-saju-roles] a').evaluateAll(es=>es.map(x=>x.getAttribute('href'))),['ten-gods.html#rival','ten-gods.html#direct-wealth']);
+    assert.deepEqual(await spans.nth(1).locator('[data-date-saju-roles] a').evaluateAll(es=>es.map(x=>x.getAttribute('href'))),['ten-gods.html#peer','ten-gods.html#direct-resource']);
+    assert.equal(await spans.nth(0).locator('time').last().getAttribute('datetime'),'2015-04-06T05:54:41.317Z');
+    assert.equal(await spans.nth(1).locator('time').first().getAttribute('datetime'),'2015-04-06T05:54:41.317Z');
+    assert.ok(await window.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await assertLanguage(p,l,'date-selection.html');
+   };
+   await setupEnd('14:54','14:55');await check(lang);
+   const shorter=row.locator('[data-date-saju-reading] > h4');
+   const sameDay=await shorter.innerText();
+   await setupEnd('14:55','14:56');assert.equal(await spans.count(),0);assert.match(await window.innerText(),stable[lang]);assert.equal(await shorter.innerText(),sameDay);
+   await setupEnd('14:54','14:55');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next);
+   await openBirth();await birth.locator('#birth-time-unknown').check();await birth.locator('button[type=submit]').click();await submit.click();
+   assert.equal(await window.getAttribute('data-date-personal-daeun-window'),'unconfirmed');
+   assert.equal(await window.locator('[data-date-saju-roles]').count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection partitions a booking at the exact personal Daeun boundary without guessing unconfirmed time in all six contexts.');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
@@ -10512,6 +10558,7 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    const caveat=r.locator('[data-date-natal-solar-minute]'),day=r.locator('#date-plan-2027-02-10');
    const words={en:/year and month pillars.*does not change the scheduling checks/u,ko:/연주와 월주.*일정 조건에는 영향을 주지 않습니다/u,ja:/年柱と月柱.*日程条件の確認には影響しません/u};
    assert.equal(await caveat.getAttribute('data-date-natal-solar-minute'),'year-month');
+   assert.equal(await caveat.getAttribute('data-date-daeun-mode'),null);
    assert.equal(await caveat.locator('time').getAttribute('datetime'),'2024-02-04T08:26:49.630Z');
    assert.match(await caveat.innerText(),words[lang]);
    assert.equal(await caveat.evaluate(e=>Boolean(e.closest('[data-date-result-schedule]'))),false);
@@ -10528,12 +10575,31 @@ console.log('Shared Timing example passed two locale paths and two widths withou
    assert.deepEqual(await schedule(),practical);assert.equal(await clash('seun'),1);
    await enter('17:27');await submit.click();assert.equal(await caveat.count(),0);
    assert.deepEqual(await schedule(),practical);assert.equal(await clash('seun'),0);assert.equal(await clash('ilun'),1);
+   const direction=async(value,sex='')=>{
+    await open(p.locator('#date-birth-options'));await birth.locator('#daeun-sex').selectOption(sex);
+    await birth.locator('.chart-settings-open').click();
+    const dialog=birth.locator('#chart-settings');await open(dialog.locator('#daeun-options'));
+    await dialog.locator('[name=daeunDirection]').selectOption(value);
+    await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});
+   };
+   const personal=day.locator('[data-date-personal-daeun]');
+   const manualCopy={en:/manually selected direction stays fixed.*first period has started/u,ko:/직접 선택한 순행·역행은 그대로 유지됩니다.*첫 대운의 시작 여부/u,ja:/手動で選んだ順行・逆行は変わりません.*最初の大運が始まっているか/u};
+   const autoCopy={en:/traditional direction.*first period has started/u,ko:/전통 규칙에 따른 순행·역행.*첫 대운의 시작 여부/u,ja:/伝統的な規則による順行・逆行.*最初の大運が始まっているか/u};
+   await direction('forward');await enter('17:26');await submit.click();
+   assert.equal(await caveat.getAttribute('data-date-daeun-mode'),'manual');assert.equal(await caveat.getAttribute('data-direction-may-differ'),'false');
+   assert.match(await caveat.innerText(),manualCopy[next]);assert.equal(await personal.getAttribute('data-date-personal-daeun'),'current');
+   assert.equal(await personal.getAttribute('data-date-daeun-order'),'1');assert.deepEqual(await schedule(),practical);
+   await enter('17:27');await submit.click();
+   assert.equal(await caveat.count(),0);assert.equal(await personal.getAttribute('data-date-personal-daeun'),'before-first');assert.deepEqual(await schedule(),practical);
+   await direction('','male');await enter('17:26');await submit.click();
+   assert.equal(await caveat.getAttribute('data-date-daeun-mode'),'birth-rule');assert.equal(await caveat.getAttribute('data-direction-may-differ'),'true');
+   assert.match(await caveat.innerText(),autoCopy[next]);assert.deepEqual(await schedule(),practical);
    await p.locator('#clear-date-birth').click();await f.locator('#date-schedule-only').click();
    assert.equal(await caveat.count(),0);assert.deepEqual(await schedule(),practical);
    await assertLanguage(p,next,'date-selection.html');
   }finally{await ctx.close();}
  }
- console.log('Date Selection keeps the natal minute caveat separate from unchanged scheduling eligibility in all six contexts.');
+ console.log('Date Selection keeps the natal minute and mode-specific Daeun caveats separate from unchanged scheduling eligibility in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

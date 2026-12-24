@@ -44,3 +44,29 @@ test('The birth minute can change chart evidence without changing a fixed practi
  }
  for(const r of [prior,after])assert.deepEqual(Object.values(r.rows[0].layers).map(x=>x.pillar),Object.values(m.layers).map(x=>x.pillar));
 });
+
+test('Date Selection distinguishes recorded birth-minute uncertainty in manual and traditional Daeun without changing the booking',()=>{
+ const zone='Asia/Seoul',birth={birthDate:'2024-02-04',zone,dayRule:'midnight'};
+ const opts={start:'2027-02-10',end:'2027-02-10',zone,time:'10:00',windowEnd:'11:00',minimumMinutes:60,position:'month'};
+ const read=(birthTime,custom={},options=opts)=>reviewCandidateDates({...birth,birthTime,...custom},options);
+ const plain=read('17:26'),a=read('17:26',{daeunDirection:'forward'}),b=read('17:27',{daeunDirection:'forward'});
+ assert.equal(plain.natalSolarMinute.daeunMode,undefined);
+ assert.equal(a.natalSolarMinute.daeunMode,'manual');assert.equal(a.natalSolarMinute.directionMayDiffer,false);
+ assert.equal(b.natalSolarMinute,undefined);assert.equal(read('17:25',{daeunDirection:'forward'}).natalSolarMinute,undefined);
+ assert.equal(a.rows[0].personalDaeun.status,'current');assert.equal(a.rows[0].personalDaeun.direction,'forward');
+ assert.equal(a.rows[0].personalDaeun.pillar.pillar,'Byeong In');assert.equal(b.rows[0].personalDaeun.status,'before-first');
+ assert.equal(a.rows[0].personalDaeunWindow.status,'checked');assert.equal(b.rows[0].personalDaeunWindow.status,'unconfirmed');
+ assert.equal(a.rows[0].personalDaeunWindow.activeMs,3600000);assert.equal(b.rows[0].personalDaeunWindow.activeMs,0);
+ assert.deepEqual(a.rows[0].fit,b.rows[0].fit);assert.equal(a.rows[0].window.elapsedMinutes,60);assert.equal(b.rows[0].window.elapsedMinutes,60);
+ assert.deepEqual(Object.values(a.rows[0].layers).map(x=>x.pillar),Object.values(b.rows[0].layers).map(x=>x.pillar));
+ const later={...opts,start:'2040-02-10',end:'2040-02-10'};
+ for(const sex of ['male','female']){
+  const early=read('17:26',{daeunSex:sex},later),late=read('17:27',{daeunSex:sex},later);
+  assert.equal(early.natalSolarMinute.daeunMode,'birth-rule');assert.equal(early.natalSolarMinute.directionMayDiffer,true);
+  assert.equal(late.natalSolarMinute,undefined);
+  assert.deepEqual([early.rows[0].personalDaeun.direction,late.rows[0].personalDaeun.direction],sex==='male'?['reverse','forward']:['forward','reverse']);
+  assert.deepEqual(early.rows[0].fit,late.rows[0].fit);
+ }
+ assert.equal(read('',{daeunSex:'male'}).natalSolarMinute,undefined);
+ assert.equal(reviewCandidateDates(null,opts).natalSolarMinute,undefined);
+});

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.581.0
+
+- For a resolved Date Selection booking, follow the personal Daeun across its exact occupied interval. Split at modeled boundaries, keep nonactive or unresolved time separate and exclude the finish instant from elapsed evidence. Preserve scheduling conditions and shorter calendar layers. Keep the active and first-period result conditional when unrecorded birth seconds straddle a solar-term boundary; distinguish a fixed manual direction from a traditional direction that may change at the year boundary.
+
 ## 0.580.0
 
 - In each relationship question, connect the selected target positions to independently derived directional Ten Gods from each person’s Day Stem. Distinguish visible stems from every actual hidden-stem grade at branch targets, including one-sided unresolved evidence, without changing structural contacts or the overall temperature.
