@@ -37,13 +37,13 @@ function fixture(options={}){
   }
   throw Error('unexpected-path:'+path);
  };
- const args={candidate,now,readApi:get,readMarker:async()=>{markers.push(1);return options.markerChange&&markers.length>1?sha('e'):live;},...(self?{runId:self.id,event:self.event}:{})};
+ const args={candidate,now,readApi:get,readMarker:async()=>{markers.push(1);return options.markerChange&&markers.length>1?sha('e'):live;},...(self?{runId:self.id,runAttempt:self.run_attempt,event:self.event}:{})};
  return {args,requests};
 }
 test('read-only rehearsal cannot produce publish-ready; publisher checks exact current run',async()=>{
  const f=fixture();assert.equal((await readReleaseGate(f.args)).decision,'ready-preview');
  const s=fixture({self:run(100,'in_progress',soon,'schedule')});const result=await readReleaseGate(s.args);
- assert.equal(result.decision,'ready');assert.equal(result.currentRunId,100);assert.equal(result.previous.sha,live);
+ assert.equal(result.decision,'ready');assert.equal(result.currentRunId,100);assert.equal(result.currentRunAttempt,1);assert.equal(result.previous.sha,live);
 });
 test('identical live docs are skipped and source advancement is skipped before history hydration',async()=>{
  for(const [options,reason] of [[{sameDocs:true},'public-files-unchanged'],[{main:sha('c')},'main-advanced']]){
@@ -80,3 +80,5 @@ test('deployment records must refer to exact repository and correct environment'
 });
 
 test('the last successful deployment must be bound to the exact previous publisher run and job',async()=>{const f=fixture({badJob:true});assert.equal((await readReleaseGate(f.args)).reason,'prior-publisher-job-unverified');});
+
+test("a different publisher attempt cannot be silently approved",async()=>{const f=fixture({self:run(5,"in_progress",soon,"schedule")});assert.equal((await readReleaseGate({...f.args,runAttempt:2})).reason,"current-publisher-unverified");});

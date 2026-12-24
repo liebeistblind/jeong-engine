@@ -2,6 +2,8 @@ name: Publish Pages snapshot
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
 
 permissions:
   contents: read
@@ -18,6 +20,9 @@ jobs:
     permissions:
       contents: read
       actions: read
+      deployments: read
+    outputs:
+      publish: ${{ steps.release-final.outputs.eligible }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -25,7 +30,26 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: packages/pillars-core/package-lock.json
+      - name: Verify release eligibility policy
+        run: node --test verification/pages-release-gate.test.mjs verification/pages-release-readiness.test.mjs verification/pages-release-publisher-gate.test.mjs
+      - name: Verify initial release eligibility
+        id: release-initial
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node verification/pages-release-publisher-gate.mjs
+      - name: Find trusted browser proof for this exact commit
+        if: steps.release-initial.outputs.eligible == 'true'
+        id: browser-proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node verification/pages-render-proof.mjs
+      - name: Skip automatic publication when exact browser proof is pending
+        if: steps.release-initial.outputs.eligible == 'true' && github.event_name == 'schedule' && steps.browser-proof.outputs.reuse != 'true'
+        run: echo "Exact browser proof is not ready; a later scheduled run will reconsider."
       - name: Verify engine and browser bundle
+        if: steps.release-initial.outputs.eligible == 'true' && (github.event_name == 'workflow_dispatch' || steps.browser-proof.outputs.reuse == 'true')
         working-directory: packages/pillars-core
         run: |
           npm ci
@@ -33,19 +57,16 @@ jobs:
           npm run build
           git diff --exit-code -- ../../docs
       - name: Verify Timing localization coverage
+        if: steps.release-initial.outputs.eligible == 'true' && (github.event_name == 'workflow_dispatch' || steps.browser-proof.outputs.reuse == 'true')
         run: node verification/check-timing-locales.mjs
       - name: Verify full-site localization coverage
+        if: steps.release-initial.outputs.eligible == 'true' && (github.event_name == 'workflow_dispatch' || steps.browser-proof.outputs.reuse == 'true')
         run: python3 verification/check-site-localization.py docs /tmp/site-localization-audit.json --strict
       - name: Verify the browser reuse policy
+        if: steps.release-initial.outputs.eligible == 'true' && (github.event_name == 'workflow_dispatch' || steps.browser-proof.outputs.reuse == 'true')
         run: node --test verification/pages-render-proof.test.mjs
-      - name: Find trusted browser proof for this exact commit
-        id: browser-proof
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          node verification/pages-render-proof.mjs
       - name: Verify rendered pages and expanded results
+        if: steps.release-initial.outputs.eligible == 'true' && (github.event_name == 'workflow_dispatch' || steps.browser-proof.outputs.reuse == 'true')
         env:
           REUSE_PROVEN_RENDER: ${{ steps.browser-proof.outputs.reuse }}
         run: |
@@ -56,7 +77,16 @@ jobs:
             npx --prefix verification playwright install --with-deps chromium
             node verification/check-pages-browser.mjs
           fi
+      - name: Recheck release eligibility before staging
+        if: steps.release-initial.outputs.eligible == 'true' && (github.event_name == 'workflow_dispatch' || steps.browser-proof.outputs.reuse == 'true')
+        id: release-final
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node verification/pages-release-publisher-gate.mjs
       - name: Stage tracked site files only
+        if: steps.release-final.outputs.eligible == 'true'
         run: |
           mkdir -p _site
           git archive HEAD:docs | tar -xf - -C _site
@@ -64,11 +94,13 @@ jobs:
           test -f _site/calculator.html
           printf '%s\n' "$GITHUB_SHA" > _site/site-commit.txt
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.release-final.outputs.eligible == 'true'
         with:
           path: _site
 
   publish:
     needs: verify
+    if: needs.verify.result == 'success' && needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

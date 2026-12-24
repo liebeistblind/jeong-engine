@@ -8,6 +8,7 @@ on:
       - '.github/workflows/check-pages-candidate.yml'
       - '.github/workflows/publish-pages.yml'
       - 'verification/pages-render-proof*.mjs'
+      - 'verification/pages-release-*.mjs'
       - 'docs/*.html'
       - 'docs/*.css'
       - 'docs/*.bundle.js'

@@ -22,10 +22,10 @@ const deployFingerprint=r=>[r.id,r.sha,r.environment,r.created_at,r.updated_at];
 /** The caller supplies only GET operations and exact authenticated workflow
  * evidence. A preview cannot authorize publishing; the publisher must supply
  * its own current run identity and serialize under its single concurrency group. */
-export async function readReleaseGate({candidate,runId=null,event=null,now=new Date().toISOString(),readApi,readMarker}={}){
+export async function readReleaseGate({candidate,runId=null,runAttempt=null,event=null,now=new Date().toISOString(),readApi,readMarker}={}){
  const time=date(now),preview=runId===null;
  if(!sha(candidate)||!Number.isFinite(time)||typeof readApi!=='function'||typeof readMarker!=='function'||
-  (!preview&&(!id(runId)||!['workflow_dispatch','schedule'].includes(event))))return decision('blocked','invalid-context');
+  (!preview&&(!id(runId)||!id(runAttempt)||!['workflow_dispatch','schedule'].includes(event))))return decision('blocked','invalid-context');
  try{
   const [repository,workflow,ref,raw]=await Promise.all([readApi(''),readApi('/actions/workflows/'+publisher),readApi('/git/ref/heads/main'),readMarker()]);
   require(repository?.full_name===repo&&id(repository.id),'wrong-repository');
@@ -49,7 +49,7 @@ export async function readReleaseGate({candidate,runId=null,event=null,now=new D
    r.head_repository?.id===repository.id&&r.head_branch==='main'&&sha(r.head_sha)&&['schedule','workflow_dispatch'].includes(r.event);
   if(!preview){
    const own=await readApi('/actions/runs/'+runId);
-   require(runMatches(own)&&own.id===runId&&own.event===event&&own.head_sha===candidate&&own.status==='in_progress','current-publisher-unverified');
+   require(runMatches(own)&&own.id===runId&&own.run_attempt===runAttempt&&own.event===event&&own.head_sha===candidate&&own.status==='in_progress','current-publisher-unverified');
   }
   const listPath='/actions/workflows/'+publisher+'/runs?per_page=100&';
   const since=new Date(time-hour).toISOString();
@@ -133,6 +133,6 @@ export async function readReleaseGate({candidate,runId=null,event=null,now=new D
   require(recheckedRef?.ref===ref.ref&&recheckedRef.object?.sha===candidate&&typeof recheckedMarker==='string'&&recheckedMarker.trim()===live,'source-or-marker-changed');
   const eligibleAt=new Date(latest+hour).toISOString();
   if(time<latest+hour)return decision('skip','rolling-hour',{eligibleAt,previous:success});
-  return decision(preview?'ready-preview':'ready','checked',{eligibleAt,previous:success,candidate,currentRunId:runId});
+  return decision(preview?'ready-preview':'ready','checked',{eligibleAt,previous:success,candidate,currentRunId:runId,currentRunAttempt:runAttempt});
  }catch(e){return decision('blocked',e?.message||'evidence-unavailable');}
 }

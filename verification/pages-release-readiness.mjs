@@ -5,7 +5,7 @@ const api=apiRoot+'/repos/'+repository;
 const marker='https://liebeistblind.github.io/jeong-engine/site-commit.txt';
 /** Hosted GET-only adapter. Credentials are attached exclusively to GitHub's
  * exact repository API, never to the site marker or response-provided URLs. */
-export async function hostedReleaseGate({candidate,runId=null,event=null,now=new Date().toISOString(),repositoryName,apiUrl,token,fetcher=fetch}={}){
+export async function hostedReleaseGate({candidate,runId=null,runAttempt=null,event=null,now=new Date().toISOString(),repositoryName,apiUrl,token,fetcher=fetch}={}){
  if(repositoryName!==repository||apiUrl!==apiRoot||!token) return {decision:'blocked',reason:'runner-context-unverified'};
  const signal=AbortSignal.timeout(90000);
  async function readApi(path){
@@ -22,5 +22,5 @@ export async function hostedReleaseGate({candidate,runId=null,event=null,now=new
   if(!response.ok)throw Error('site marker unavailable');
   return response.text();
  }
- return readReleaseGate({candidate,runId,event,now,readApi,readMarker});
+ return readReleaseGate({candidate,runId,runAttempt,event,now,readApi,readMarker});
 }
