@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.606.0
+
+- Correct the Korean affricate hypothesis label so Metal uses the appropriate Korean particle without changing the selected language, chart witnesses or outcomes.
+
+- Trace conditional elemental mechanisms from natal positions into the actual observed Daeun, Seun, Wolun and Ilun. Separate a route already supported in the birth chart from a previously absent or unresolved prerequisite now observed; retain full named hidden-stem witnesses, distinct single-period and cross-period source pairs, and changes in the exact witnesses across two observations. Never substitute the selected reference decade or infer a favorable outcome.
+
 ## 0.605.0
 
 - Separate four conditional Five-Phase mechanisms using actual visible and hidden Ten God witnesses. Preserve the named physical roots, distinguish hidden-only evidence and checked absence from withheld positions, and retain multiple independently supported paths without inferring strength, ranking a useful element or selecting a birth candidate.

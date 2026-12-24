@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {timingRouteSourceScope,timingRouteGroupChange} from '../packages/pillars-core/timing-balance-routes.mjs';
+const cwd=fileURLToPath(new URL('.',import.meta.url));
+const oracle=spawnSync('lean',['--run','TimingBalanceRoutes.lean'],{cwd,encoding:'utf8'});if(oracle.error)throw oracle.error;assert.equal(oracle.status,0,oracle.stderr||oracle.stdout);
+const src=['natal','daeun','seun','wolun','ilun'],codes=[null,'natal-period','one-period','cross-period'],changes=['no-observation','withheld','appeared','ended','retained-exact','retained-changed-witness'];
+const expected=src.flatMap((a,i)=>src.map((b,j)=>['scope',i,j,codes.indexOf(timingRouteSourceScope(a,b))].join(',')));
+for(const known of [false,true])for(const a of [false,true])for(const b of [false,true])for(const same of [false,true])expected.push(['change',known,a,b,same,changes.indexOf(timingRouteGroupChange(known,a,b,same))].join(','));
+assert.deepEqual(oracle.stdout.trim().split(/\r?\n/),expected);
+console.log('Lean and Pillars Core agree on 25 directed sources and 16 endpoint evidence states.');
