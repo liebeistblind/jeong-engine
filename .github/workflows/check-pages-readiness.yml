@@ -1,0 +1,34 @@
+name: Rehearse Pages eligibility without publishing
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-pages-readiness.yml'
+      - 'verification/pages-release-gate.mjs'
+      - 'verification/pages-release-gate.test.mjs'
+      - 'verification/pages-release-readiness*.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+
+jobs:
+  rehearse:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify the release prerequisite
+        run: node --test verification/pages-release-gate.test.mjs verification/pages-release-readiness.test.mjs
+      - name: Inspect current release eligibility (read only)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node verification/pages-release-readiness-cli.mjs
