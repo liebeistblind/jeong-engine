@@ -4948,6 +4948,45 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time').fill('10:10');await a.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=time]').fill('10:10');
+   const trace=p.locator('#relationship-position-roles');
+   const year=trace.locator('[data-role-position-direction=aFromB] [data-role-target-position=year]');
+   const hidden=year.locator('[data-position-hidden-slot]');
+   const names={en:[/Carryover hidden stem/u,/Intermediate hidden stem/u],ko:[/지장간 여기/u,/지장간 중기/u],ja:[/蔵干の余気/u,/蔵干の中気/u]};
+   async function open(){await trace.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});}
+   async function check(l,old){
+    await open();
+    const pairs=await hidden.evaluateAll(es=>es.map(e=>[e.dataset.positionHiddenSlot,e.dataset.positionHiddenStem,e.querySelector('a')?.dataset.positionHiddenRole]));
+    assert.deepEqual(pairs,old?[['carryover','Jeong','hurting-officer'],['intermediate','Eul','rival']]:
+     [['carryover','Gye','direct-resource'],['intermediate','Sin','direct-officer']]);
+    for(let i=0;i<2;i++){
+     assert.match(await hidden.nth(i).innerText(),names[l][i]);
+     assert.equal(await hidden.nth(i).locator('a').getAttribute('href'),'ten-gods.html#'+pairs[i][2]);
+    }
+    assert.equal(await year.locator('[data-position-role-slot=visible] a').getAttribute('href'),'ten-gods.html#hurting-officer');
+    assert.equal(await year.locator('[data-position-role-slot=principal] a').getAttribute('href'),'ten-gods.html#direct-wealth');
+    const geometry=await trace.locator(':scope > .hidden-pillars').evaluate(e=>[e.clientWidth,getComputedStyle(e).gridTemplateColumns.split(' ').filter(track=>parseFloat(track)>1).length]);
+    assert.equal(geometry[1],geometry[0]>=586?2:1);
+    assert.ok(await trace.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await assertLanguage(p,l,'relationship.html');
+   }
+   await b.locator('[name=date]').fill('1997-06-01');await submit.click();await check(lang,false);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next,false);
+   await b.locator('[name=date]').fill('1967-06-01');await submit.click();await check(next,true);
+   await b.locator('[name=time]').fill('');await submit.click();await check(next,true);
+   assert.equal(await trace.locator('[data-role-position-direction=aFromB] [data-role-target-position=hour] [data-position-hidden-slot]').count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship compares all real directional hidden-stem roles without filling an unknown Hour in all six contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
    await ctx.addInitScript(x=>localStorage.setItem('jeong.site.locale',x),lang);
    const p=await ctx.newPage();await p.goto(base+'/relationship.html');await settled(p,lang);
    const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');

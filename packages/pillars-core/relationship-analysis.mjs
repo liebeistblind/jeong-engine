@@ -49,11 +49,15 @@ function rolesFromDayTo(a,b){
  const from=a.stem?.stem??null,target=b.stem?.stem??null;
  const role=from&&target?tenGodFor(from,target):null;
  const branch=b.branch?.branch??null;
- const stem=branch?hiddenStemsFor(branch).find(entry=>entry.role==='principal')?.stem??null:null;
- const hiddenRole=from&&stem?tenGodFor(from,stem):null;
+ // Each named hidden slot is a separate directional source; the target's
+ // own Ten God must not be reused with the other person's Day Stem.
+ const slots=branch?hiddenStemsFor(branch).map(entry=>({slot:entry.role,stem:entry.stem,
+  role:from?tenGodFor(from,entry.stem):null})):null;
+ const main=slots?.find(entry=>entry.slot==='principal')??null;
  return {status:role?'derived':'withheld',anchor:from,anchorStatus:a.stemStatus,
   target,targetStatus:b.stemStatus,role,
-  principal:{status:hiddenRole?'derived':'withheld',branch,branchStatus:b.branchStatus,stem,role:hiddenRole}};
+  principal:{status:main?.role?'derived':'withheld',branch,branchStatus:b.branchStatus,stem:main?.stem??null,role:main?.role??null},
+  hiddenRoster:{status:from&&slots?'derived':'withheld',branch,branchStatus:b.branchStatus,slots}};
 }
 
 function directionalRoles(anchor,targets){

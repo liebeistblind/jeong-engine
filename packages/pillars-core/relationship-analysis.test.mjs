@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyzeRelationship} from './relationship-analysis.mjs';
+import {hiddenStemsFor,tenGodFor} from './index.mjs';
 const birth=(birthDate,birthTime='10:10',dayRule='midnight')=>({birthDate,birthTime,dayRule,zone:'Asia/Seoul'});
 const a=birth('1994-03-09'),b=birth('1994-03-25');
 const pick=(r,l='day',s='day')=>r.pairs.find(p=>p.aPosition===l&&p.bPosition===s);
@@ -313,4 +314,38 @@ test('Historical seconds remain on the chart concerned without changing the othe
  assert.equal(b.utcOffsetSeconds,19270);
  assert.equal(b.utc,'1901-06-01T06:38:50.000Z');
  assert.equal(b.selectedOccurrence,null);
+});
+
+test('Directional Ten Gods derive every real hidden slot from the other chart’s Day Stem, preserving uncertainty',()=>{
+ const known=analyzeRelationship(a,b),swapped=analyzeRelationship(b,a);
+ for(const direction of ['aFromB','bFromA']){
+  for(const [position,row] of Object.entries(known.rolePositions[direction])){
+   const roster=row.hiddenRoster;
+   assert.equal(roster.status,'derived');
+   assert.deepEqual(roster.slots.map(s=>[s.slot,s.stem]),hiddenStemsFor(roster.branch).map(s=>[s.role,s.stem]));
+   for(const slot of roster.slots)assert.deepEqual(slot.role,tenGodFor(row.anchor,slot.stem));
+   assert.deepEqual(row.principal.role,roster.slots.find(s=>s.slot==='principal').role);
+   assert.deepEqual(roster,swapped.rolePositions[direction==='aFromB'?'bFromA':'aFromB'][position].hiddenRoster);
+  }
+ }
+ const partial=analyzeRelationship({...a,birthTime:''},b);
+ assert.equal(partial.rolePositions.bFromA.hour.hiddenRoster.slots,null);
+ assert.equal(partial.rolePositions.bFromA.hour.hiddenRoster.status,'withheld');
+ assert.deepEqual(partial.rolePositions.bFromA.month.hiddenRoster,known.rolePositions.bFromA.month.hiddenRoster);
+ const ambiguous=analyzeRelationship(birth('1994-03-18','','late-rat'),b);
+ for(const row of Object.values(ambiguous.rolePositions.aFromB)){
+  assert.equal(row.hiddenRoster.status,'withheld');
+  assert.ok(row.hiddenRoster.slots.every(slot=>slot.role===null));
+ }
+});
+
+test('Identical visible and principal directional roles can conceal different real hidden-stem roles',()=>{
+ const first=analyzeRelationship(a,birth('1997-06-01')).rolePositions.aFromB.year;
+ const second=analyzeRelationship(a,birth('1967-06-01')).rolePositions.aFromB.year;
+ assert.equal(first.target,'Jeong');assert.equal(second.target,'Jeong');assert.deepEqual(first.role,second.role);
+ assert.equal(first.principal.stem,'Gi');assert.equal(second.principal.stem,'Gi');assert.deepEqual(first.principal.role,second.principal.role);
+ assert.equal(first.hiddenRoster.branch,'Chuk');assert.equal(second.hiddenRoster.branch,'Mi');
+ assert.deepEqual(first.hiddenRoster.slots.map(s=>s.stem),['Gye','Sin','Gi']);
+ assert.deepEqual(second.hiddenRoster.slots.map(s=>s.stem),['Jeong','Eul','Gi']);
+ assert.notDeepEqual(first.hiddenRoster.slots.slice(0,2).map(s=>s.role.id),second.hiddenRoster.slots.slice(0,2).map(s=>s.role.id));
 });

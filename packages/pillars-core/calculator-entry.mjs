@@ -8325,7 +8325,11 @@ function showConditionalRoleOptions(positions,birthA,birthB){
 function showRelationshipPositionRoles(positions,birthA,birthB){
  const box=node('details',null,'tg-trace');box.id='relationship-position-roles';
  box.append(node('summary','Trace Ten Gods across all four positions'),
-  node('p','Hold one chart’s Day Stem fixed. Compare it with the other chart’s visible stem and principal hidden stem at each position. Switching direction changes the reference, not the relationship temperature.','marker-lens'));
+  dateWindowText('p',l=>({
+   en:'Hold one chart’s Day Stem fixed and read the other chart’s visible stem and all known hidden stems at each position. Each hidden slot is a distinct source. Switching direction changes the reference, not the relationship temperature.',
+   ko:'한 사람의 일간을 기준으로 상대 명식의 각 천간과 지장간을 살핍니다. 지장간의 여기·중기·본기를 구분하며, 기준이 바뀐다고 궁합 온도가 달라지는 것은 아닙니다.',
+   ja:'一人の日干を基準に、もう一人の命式の天干と確認できたすべての蔵干を読みます。余気・中気・本気を区別し、基準を変えても相性の温度は変わりません。'
+  })[l],'marker-lens'));
  const lessonLine=node('p');
  const lesson=node('a','Work through the four target positions','theory-link');
  lesson.href='relationship-temperature.html#position-role-sources';lessonLine.append(lesson);box.append(lessonLine);
@@ -8357,6 +8361,21 @@ function showRelationshipPositionRoles(positions,birthA,birthB){
    const principal=row.principal;
    appendSlot('principal','Principal hidden stem',principal.stem+' in '+principal.branch,principal.role,
     principal.branch?'Withheld: no principal stem is listed.':'Withheld: target branch is '+missing(principal.branchStatus)+'.');
+   // The main slot stays where it was in the compact trace. Show only
+   // existing nonprincipal slots below it; do not fill structural blanks.
+   for(const entry of row.hiddenRoster?.slots??[]){
+    if(entry.slot==='principal'||!entry.role)continue;
+    const p=dateWindowText('p',l=>{
+     const title={en:{carryover:'Carryover hidden stem',intermediate:'Intermediate hidden stem'},
+      ko:{carryover:'지장간 여기',intermediate:'지장간 중기'},ja:{carryover:'蔵干の余気',intermediate:'蔵干の中気'}}[l][entry.slot];
+     const branch=resultSign(row.hiddenRoster.branch,'branch',l),stem=longSolarStemLabel(entry.stem,l);
+     return title+(l==='ja'?'：':': ')+branch+' · '+stem+' / ';
+    },'marker-lens');
+    p.dataset.positionHiddenSlot=entry.slot;p.dataset.positionHiddenStem=entry.stem;
+    const link=dateWindowText('a',l=>longSolarRoleName(entry.role,l),'theory-link');
+    link.href='ten-gods.html#'+entry.role.id;link.dataset.positionHiddenRole=entry.role.id;p.append(link);
+    li.append(p);
+   }
    list.append(li);
   }
   card.append(list);columns.append(card);

@@ -712,3 +712,9 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 [data-conditional-pair-day-basis] > ul { list-style:none; padding-inline-start:0; }
 [data-conditional-pair-day-basis] :is(ol,ul ul) { margin-block:.25rem .55rem; padding-inline-start:1.05rem; }
 [data-conditional-pair-day-basis] li { min-inline-size:0; overflow-wrap:anywhere; }
+
+/* The two directional traces share space when it is available, but each
+   must retain room for legible hidden-stem and Ten God evidence. */
+#relationship-position-roles>.hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));}
+#relationship-position-roles [data-role-position-direction] ol{padding-inline-start:1.3rem;}
+#relationship-position-roles [data-role-position-direction]{overflow-wrap:anywhere;}
