@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.597.0
+
+- In Compatibility, compare the actual stems in the two selected pillars rather than merging echoes from elsewhere in either chart. Distinguish identical stems from opposite polarities of one phase, and read both directional Ten Gods independently even when their names are the same. Leave the pair comparison unconfirmed when either direction is unavailable.
+
 ## 0.596.0
 
 - In Fortune, group repeated exact timing roles by their physical natal root and distinct observed branch contact. A visible and hidden occurrence in one period does not duplicate a contact, and matching rule names on different observed branches stay separate. Between observations, distinguish a missing exact role source from an unconfirmed or checked nonmatching root contact.

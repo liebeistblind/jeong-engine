@@ -5552,9 +5552,30 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const visible=right.locator('[data-reference-summary-witness="year/visible/Jeong"]'),hidden=right.locator('[data-reference-summary-witness="year/carryover/Jeong"]');
    assert.equal(await visible.count(),1);assert.equal(await hidden.count(),1);assert.deepEqual(await links(visible),await links(hidden));
    await assertLanguage(p,next,'relationship.html');
+   await a.locator('#birth-time').fill('02:10');await b.locator('[name=date]').fill('1997-06-01');await submit.click();
+   const box=p.locator('[data-relationship-question=family] [data-relationship-question-block=family-background] [data-relationship-pair-role-correspondence]');
+   const openBox=async()=>{if(!await box.evaluate(e=>e.open))await box.locator(':scope > summary').click();};
+   const pairLinks=()=>box.locator('[data-relationship-pair-role-link]').evaluateAll(es=>es.map(e=>[
+    e.dataset.relationshipPairRoleLink,e.dataset.relationshipPairRoleAlignment,e.dataset.relationshipPairRoleSlots,
+    ...Array.from(e.querySelectorAll('[data-relationship-pair-role-source]')).map(row=>[row.dataset.relationshipPairRoleSource,row.dataset.relationshipPairRoleStem,row.dataset.relationshipPairRoleObserver,row.querySelector('a')?.getAttribute('href')])]));
+   await openBox();assert.deepEqual(await pairLinks(),[
+    ['same-stem','same-role','carryover/intermediate',['A','Sin','B','ten-gods.html#direct-officer'],['B','Sin','A','ten-gods.html#direct-officer']],
+    ['opposite-polarity','different-role','principal/principal',['A','Mu','B','ten-gods.html#indirect-wealth'],['B','Gi','A','ten-gods.html#direct-wealth']]]);
+   const pairTitle={en:/Compare the stems in these two pillars/u,ko:/두 기둥의 천간·지장간 직접 비교/u,ja:/二つの柱の干・蔵干を直接比較/u};
+   assert.match(await box.innerText(),pairTitle[next]);assert.ok(await box.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await b.locator('[name=date]').fill('1997-06-02');await submit.click();await openBox();
+   assert.deepEqual(await pairLinks(),[
+    ['same-stem','different-role','carryover/intermediate',['A','Sin','B','ten-gods.html#seven-killings'],['B','Sin','A','ten-gods.html#direct-officer']],
+    ['opposite-polarity','same-role','principal/principal',['A','Mu','B','ten-gods.html#direct-wealth'],['B','Gi','A','ten-gods.html#direct-wealth']]]);
+   await b.locator('[name=lens]').selectOption('partners');await b.locator('[name=time]').fill('');await submit.click();
+   const unknown=p.locator('[data-relationship-question=partners] [data-relationship-question-pair=day-hour-branch] [data-relationship-pair-role-correspondence]');
+   assert.equal(await unknown.getAttribute('data-relationship-pair-role-correspondence'),'partial');assert.equal(await unknown.locator('[data-relationship-pair-role-link]').count(),0);
+   await assertLanguage(p,next,'relationship.html');
+
   }finally{await ctx.close();}
  }
  console.log('Relationship preserves physical reference slots while separating exact and counterpart target links in all six contexts.');
+ console.log('Relationship distinguishes the same actual stem from opposite polarity at the selected pair and reads both Day Stem perspectives independently in all six contexts.');
 
 
 

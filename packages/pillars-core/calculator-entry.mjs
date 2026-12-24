@@ -12421,6 +12421,39 @@ function renderDirectionalQuestionSummary(view){
  return detail;
 }
 
+const relationshipPairRoleCopy={
+ en:{title:'Compare the stems in these two pillars',intro:'Compare the actual stems in this pair, not echoes elsewhere in either chart. Each role is read from the other person’s Day Stem.',
+  same:'Same stem',other:'Same phase, opposite polarity',sameRole:'Same Ten God label',differentRole:'Different Ten God labels',
+  none:'No exact stem or opposite-polarity phase match in this checked pair.',partial:'The two directions are not both confirmed. Any checked directional role remains above.'},
+ ko:{title:'두 기둥의 천간·지장간 직접 비교',intro:'다른 위치의 원국 근거와 섞지 않고, 선택된 두 기둥의 실제 글자를 비교합니다. 십성은 각각 상대방의 일간을 기준으로 읽습니다.',
+  same:'같은 글자',other:'같은 오행·다른 음양',sameRole:'십성 명칭 같음',differentRole:'십성 명칭 다름',
+  none:'확인한 두 기둥에서는 같은 글자나 같은 오행의 다른 음양이 없습니다.',partial:'두 방향을 모두 확인하지 못했습니다. 확인한 방향의 십성은 위에 따로 표시했습니다.'},
+ ja:{title:'二つの柱の干・蔵干を直接比較',intro:'命式の他の位置と混同せず、この二つの柱にある実際の干を比べます。通変星はそれぞれ相手の日干を基準に読みます。',
+  same:'同じ干',other:'同じ五行・異なる陰陽',sameRole:'通変星の名称は同じ',differentRole:'通変星の名称が異なる',
+  none:'確認した二つの柱に同じ干、または同じ五行で陰陽の異なる干はありません。',partial:'両方向を確認できていません。確認できた方向の通変星は上に示しています。'},
+};
+function renderRelationshipPairRoleCorrespondence(model){
+ if(!model)return null;
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(relationshipPairRoleCopy[l],l),cls);
+ const detail=node('details',null,'tg-trace');detail.dataset.relationshipPairRoleCorrespondence=model.status;
+ detail.append(text('summary',c=>c.title),text('p',c=>c.intro,'marker-lens'));
+ if(model.status!=='checked'){detail.append(text('p',c=>c.partial,'marker-lens'));return detail;}
+ if(!model.links.length){detail.append(text('p',c=>c.none,'marker-lens'));return detail;}
+ const list=node('ul');
+ for(const link of model.links){
+  const item=node('li');item.dataset.relationshipPairRoleLink=link.kind;item.dataset.relationshipPairRoleAlignment=link.roleAlignment;
+  item.dataset.relationshipPairRoleSlots=link.a.slot+'/'+link.b.slot;
+  item.append(text('strong',c=>c[link.kind==='same-stem'?'same':'other']+' · '+c[link.roleAlignment==='same-role'?'sameRole':'differentRole']));
+  for(const [person,side,roleId,position,observer] of [['A',link.a,link.a.roleInB,model.aPosition,'B'],['B',link.b,link.b.roleInA,model.bPosition,'A']]){
+   const row=node('p',null,'marker-lens');row.dataset.relationshipPairRoleSource=person;row.dataset.relationshipPairRoleStem=side.stem;row.dataset.relationshipPairRoleObserver=observer;
+   row.append(text('span',(_,l)=>person+' '+chartPositionName(position,l)+' '+longSolarStemLabel(side.stem,l)+' ('+(side.slot==='visible'?longConditionalSolarCopy[l].visible:careerRootCopy[l].slots[side.slot])+') → '+observer+(l==='ja'?'：':': ')));
+   const role=text('a',(_,l)=>longSolarRoleName(roleId,l),'theory-link');role.href='ten-gods.html#'+roleId;row.append(role);item.append(row);
+  }
+  list.append(item);
+ }
+ detail.append(list);return detail;
+}
+
 function renderRelationshipQuestionEvidence(view,reflection,conditionalPair){
  const panel=node('section',null,'hidden-card');panel.dataset.relationshipQuestion=view.lens;
  panel.append(node('h3',reflection.label+': which chart evidence matters here?'),
@@ -12447,6 +12480,7 @@ function renderRelationshipQuestionEvidence(view,reflection,conditionalPair){
     item.append(detail);
    }
    if(entry.roleContext)item.append(renderQuestionRoleContext(entry.roleContext));
+   if(entry.pairRoleCorrespondence)item.append(renderRelationshipPairRoleCorrespondence(entry.pairRoleCorrespondence));
    if(entry.status==='unconfirmed'&&conditionalPair){
     const action=resultNative('button',{en:'Check possible rules for this pair',ko:'이 두 기둥에서 가능한 관계 보기',ja:'この二つの柱で考えられる関係を見る'},'relationship-pair-action');
     action.type='button';
