@@ -9721,6 +9721,47 @@ console.log('Shared Timing example passed two locale paths and two widths withou
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await ctx.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),step=p.locator('#naming-birth-step'),chart=p.locator('#naming-chart-result');
+   const form=p.locator('#naming-form'),result=p.locator('#naming-result'),cards=p.locator('#naming-held-comparisons [data-naming-held-name]');
+   const warning=p.locator('#naming-birth-status [role=alert]');
+   const copies={en:'That day does not exist in the selected lunar month. Check the date and leap-month setting.',ko:'선택한 음력 월에는 해당 날짜가 없습니다. 생년월일과 윤달 여부를 확인해 주세요.',ja:'選択した旧暦の月にその日はありません。生年月日と閏月の設定を確認してください。'};
+   await birth.locator('[name=date]').fill('2017-01-30');await birth.locator('[name=time]').fill('12:00');
+   await birth.locator('.chart-settings-open').click();await p.locator('#naming-settings [name=calendar]').selectOption('korean-lunar');await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   await warning.waitFor({state:'visible'});assert.equal(await warning.innerText(),copies[lang]);
+   await birth.locator('[name=date]').fill('2051-01-01');await birth.locator('button[type=submit]').click();
+   assert.match(await warning.innerText(),{en:/1901–2050/u,ko:/1901년부터 2050년/u,ja:/1901年から2050年/u}[lang]);
+   await birth.locator('[name=date]').fill('2017-02-01');await birth.locator('button[type=submit]').click();
+   assert.equal(await warning.count(),0);
+   const original=await chart.locator('dd').allTextContents();assert.equal(original.length,4);
+   for(let i=0;i<4;i++)await form.evaluate(e=>{for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;});
+   await form.locator('[name=given-name]').fill('Mina');await form.locator('[name=given-sounds]').fill('m n');await form.locator('button[type=submit]').click();
+   await result.locator('[data-keep-naming-comparison]').click();assert.equal(await cards.count(),1);
+   await step.locator(':scope > summary').click();await birth.locator('[name=date]').fill('2017-01-30');await birth.locator('button[type=submit]').click();
+   await warning.waitFor({state:'visible'});assert.equal(await warning.innerText(),copies[lang]);
+   assert.deepEqual(await chart.locator('dd').allTextContents(),original);assert.equal(await cards.count(),1);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await warning.innerText(),copies[next]);assert.equal(await cards.count(),1);
+   await birth.locator('[name=date]').fill('2017-02-01');await birth.locator('button[type=submit]').click();assert.equal(await warning.count(),0);assert.equal(await cards.count(),1);
+   await step.locator(':scope > summary').click();await birth.locator('[name=date]').fill('2017-01-30');
+   await birth.locator('.chart-settings-open').click();await p.locator('#naming-settings [name=calendar]').selectOption('gregorian');await p.locator('#naming-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();const applied=await chart.locator('dd').allTextContents();
+   await step.locator(':scope > summary').click();await birth.locator('.chart-settings-open').click();
+   await p.locator('#naming-settings [name=calendar]').selectOption('korean-lunar');await p.locator('#naming-settings .chart-settings-apply').click();
+   const dialogWarning=p.locator('#naming-settings-alert');await dialogWarning.waitFor({state:'visible'});
+   assert.equal(await dialogWarning.innerText(),copies[next]);assert.deepEqual(await chart.locator('dd').allTextContents(),applied);
+   await p.locator('#naming-settings .chart-settings-cancel').click();
+   assert.deepEqual(await chart.locator('dd').allTextContents(),applied);
+
+  }finally{await ctx.close();}
+ }
+ console.log('Naming localizes invalid lunar input while preserving the applied chart and kept name in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();await p.goto(base+'/naming.html');await settled(p,lang);
    const birth=p.locator('#naming-birth-form');
    await birth.locator('[name=date]').fill('1988-03-05');
    assert.equal(await birth.locator('[name=time]').inputValue(),'');

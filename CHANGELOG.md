@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.574.0
+
+- Preserve distinct Korean lunar input error reasons and render localized warnings in Manseoryeok and Naming, without replacing an applied name comparison with an invalid birth date.
+
 ## 0.573.0
 
 - Explain a retained exact relationship branch contact even when neither visible nor principal hidden Ten God agrees across the charts. Distinguish a short-lived additional daily role from the continuing annual/monthly evidence.

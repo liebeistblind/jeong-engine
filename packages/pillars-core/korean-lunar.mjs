@@ -1,3 +1,4 @@
+import {koreanLunarInputError} from './korean-lunar-errors.mjs';
 const DAY=86_400_000;
 export const KOREAN_LUNAR_PROFILE='intl-dangi-civil-date@2';
  // KASI's promulgated 2017 almanac lists ordinary month 2 as beginning
@@ -18,7 +19,7 @@ function calendar(){
    timeZone:'UTC',year:'numeric',month:'numeric',day:'numeric'});
   if(formatter.resolvedOptions().calendar!=='dangi'){
    formatter=undefined;
-   throw new Error('This runtime does not support the Korean lunar calendar.');
+   throw koreanLunarInputError('lunar-calendar-unsupported','This runtime does not support the Korean lunar calendar.');
   }
  }
  return formatter;
@@ -31,7 +32,7 @@ function lunarPartsOn(day){
  const parts=Object.fromEntries(calendar().formatToParts(day).map(({type,value})=>[type,value]));
  const month=/^(\d{1,2})(bis)?$/.exec(parts.month??'');
  if(!month||!/^\d{4}$/.test(parts.relatedYear??'')||!/^\d{1,2}$/.test(parts.day??'')){
-  throw new Error('This runtime cannot identify Korean lunar date fields safely.');
+  throw koreanLunarInputError('lunar-calendar-fields-unverified','This runtime cannot identify Korean lunar date fields safely.');
  }
  return {year:Number(parts.relatedYear),month:Number(month[1]),day:Number(parts.day),leap:!!month[2]};
 }
@@ -59,18 +60,18 @@ function yearIndex(year){
 }
 
 export function koreanLunarToGregorian(date,{leap=false}={}){
- if(typeof leap!=='boolean')throw TypeError('Choose a regular or leap lunar month.');
+ if(typeof leap!=='boolean')throw koreanLunarInputError('lunar-leap-choice','Choose a regular or leap lunar month.',TypeError);
  const match=typeof date==='string'&&/^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
- if(!match)throw new Error('Use a Korean lunar date in YYYY-MM-DD form.');
+ if(!match)throw koreanLunarInputError('lunar-date-format','Use a Korean lunar date in YYYY-MM-DD form.');
  const [year,month,day]=match.slice(1).map(Number);
  if(year<1901||year>2050||month<1||month>12||day<1||day>30){
-  throw new Error('Use Korean lunar years 1901–2050, months 01–12, and days 01–30.');
+  throw koreanLunarInputError('lunar-date-range','Use Korean lunar years 1901–2050, months 01–12, and days 01–30.');
  }
  // Scan calendar date labels, not birth instants. The selected birth zone
  // is only used later, when the Gregorian birth date and local clock are combined.
  const ms=yearIndex(year).get(lunarKey(month,day,leap));
- if(ms===null)throw new Error('The lunar date was not uniquely resolved.');
- if(ms===undefined)throw Object.assign(new Error('That day does not exist in the selected regular or leap lunar month.'),{code:'lunar-date-not-found'});
+ if(ms===null)throw koreanLunarInputError('lunar-date-ambiguous','The lunar date was not uniquely resolved.');
+ if(ms===undefined)throw koreanLunarInputError('lunar-date-not-found','That day does not exist in the selected regular or leap lunar month.');
  return {profile:KOREAN_LUNAR_PROFILE,lunar:{year,month,day,leap},gregorian:new Date(ms).toISOString().slice(0,10)};
 }
 

@@ -1,3 +1,4 @@
+import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
 import {namingJointWitnessCopy} from './naming-joint-witness-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleLocale} from './relationship-scale-copy.mjs';
@@ -275,7 +276,10 @@ birthForm.addEventListener('submit',event=>{
  }
  try{commitNamingBirth(data,calculateNamingBirth(data));}
  catch(error){
-  birthStatus.textContent=error.message;
+  if(koreanLunarErrorText(error.code)){
+   const warning=localizedNamingNote('span',l=>koreanLunarErrorText(error.code,l));
+   warning.setAttribute('role','alert');birthStatus.replaceChildren(warning);
+  }else birthStatus.textContent=error.message;
   if(error.code==='clock-ambiguous'){
    if(namingSettings)namingSettings.open(true);
    else{foldField.closest('details').open=true;foldField.focus();}
@@ -308,16 +312,16 @@ function mountNamingSettings(){
  options.open=true;body.append(options,hint);dialog.append(header,body,footer);
  bindSettingsSubmit(dialog,birthForm,apply);
  const fields=[...options.querySelectorAll('input,select')],read=e=>e.type==='checkbox'?e.checked:e.value;
- let before=null,foldTexts=null,messageIndex=null,retry=false;
+ let before=null,foldTexts=null,messageIndex=null,messageCode=null,retry=false;
  const leapRow=document.getElementById('naming-leap-option');
  const paint=()=>{
   const l=relationshipScaleLocale(document.documentElement.lang);
   [trigger,title,cancel,apply].forEach((n,i)=>{n.textContent=copy[l][i];});
-  hint.textContent=messageIndex===null?'':copy[l][messageIndex];hint.hidden=messageIndex===null;
+  hint.textContent=messageIndex===null?'':(koreanLunarErrorText(messageCode,l)??copy[l][messageIndex]);hint.hidden=messageIndex===null;
  };
- function clear(){messageIndex=null;foldField.removeAttribute('aria-invalid');foldField.removeAttribute('aria-describedby');paint();}
- function report(index){
-  messageIndex=index;paint();
+ function clear(){messageIndex=null;messageCode=null;foldField.removeAttribute('aria-invalid');foldField.removeAttribute('aria-describedby');paint();}
+ function report(index,code=null){
+  messageIndex=index;messageCode=code;paint();
   if(index===4){foldField.setAttribute('aria-invalid','true');foldField.setAttribute('aria-describedby',hint.id);foldField.focus();}
   else cancel.focus();
  }
@@ -355,7 +359,7 @@ function mountNamingSettings(){
    try{
     const calculated=calculateNamingBirth(data);
     settle(true);commitNamingBirth(data,calculated);
-   }catch(error){report(error.code==='clock-ambiguous'?4:5);}
+   }catch(error){report(error.code==='clock-ambiguous'?4:5,error.code);}
   }else{settle(true);if(changed)changeBirthEntry();}
  });
  dialog.addEventListener('cancel',event=>{event.preventDefault();settle(false);});

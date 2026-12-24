@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {koreanLunarToGregorian,gregorianToKoreanLunar,KOREAN_LUNAR_PROFILE,chart} from './index.mjs';
 
 test('Korean lunar conversion distinguishes a regular month from the leap month',()=>{
@@ -128,6 +129,18 @@ test('a duplicate runtime date stays ambiguous, and a failed scan cannot cache i
  }finally{Intl.DateTimeFormat.prototype.formatToParts=original;}
 });
 
+test('lunar input errors keep API reasons and provide distinct native warnings without guessing a date',()=>{
+ for(const [date,options,code] of [['2017-01-30',{},'lunar-date-not-found'],['2051-01-01',{},'lunar-date-range'],['2017-02',{},'lunar-date-format'],['2017-02-01',{leap:'false'},'lunar-leap-choice']]){
+  assert.throws(()=>koreanLunarToGregorian(date,options),error=>{
+   assert.equal(error.code,code);return true;
+  });
+  const warnings=['en','ko','ja'].map(l=>koreanLunarErrorText(code,l));
+  assert.equal(new Set(warnings).size,3);assert.ok(warnings.every(Boolean));
+ }
+ assert.equal(koreanLunarErrorText('unknown'),null);
+ assert.equal(koreanLunarErrorText('lunar-date-not-found','ko'),'선택한 음력 월에는 해당 날짜가 없습니다. 생년월일과 윤달 여부를 확인해 주세요.');
+ assert.equal(koreanLunarToGregorian('2017-02-30').gregorian,'2017-03-27');
+});
 test('Missing Korean lunar coverage is not a bad birth date, and rollover is never silent',()=>{
  for(const gregorian of ['1901-01-01','2099-12-31']){
   assert.deepEqual(gregorianToKoreanLunar(gregorian),
