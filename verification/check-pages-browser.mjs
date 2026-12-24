@@ -7443,6 +7443,55 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  console.log('Naming combines adjacent affricate hypotheses consistently without joining unresolved sounds in all six contexts.');
  console.log('Naming distinguishes all generation from generation in spoken order under one consistent affricate assignment in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),submit=form.locator('button[type=submit]'),birthStep=p.locator('#naming-birth-step');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await birth.locator('[name=date]').fill('2000-09-02');await birth.locator('[name=time]').fill('01:10');await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('.chart-settings-open').click();const settings=p.locator('#naming-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   const given=form.locator('fieldset:has([name=given-name])'),additional=form.locator('#naming-additional-part'),family=form.locator('#naming-family-part');
+   await open(additional);await open(family);
+   await form.locator('[name=given-name]').fill('Ben');await given.locator('[data-naming-syllable="1"] select').selectOption('b');
+   await additional.locator('[name=additional-name]').fill('Charles');await additional.locator('[data-naming-syllable="1"] select').selectOption('tʃ');
+   await family.locator('[name=family-name]').fill('Hill');await family.locator('[data-naming-syllable="1"] select').selectOption('h');await submit.click();
+   const result=p.locator('#naming-result'),panel=result.locator('[data-naming-affricate-hypotheses="0"]'),onset=panel.locator('[data-naming-affricate-onset="1"]');
+   const fire=onset.locator('[data-naming-affricate-phase=Fire]'),metal=onset.locator('[data-naming-affricate-phase=Metal]');
+   const trace=(r,phase)=>r.locator('[data-naming-hypothesis-flow='+phase+']');
+   const bounds=async el=>el.evaluate(e=>[e.dataset.namingHypothesisTypes,e.dataset.namingHypothesisGenerationMin,e.dataset.namingHypothesisGenerationMax,e.dataset.namingHypothesisForwardMin,e.dataset.namingHypothesisForwardMax]);
+   const text={en:/With this phase fixed/u,ko:/이 오행을 고정했을 때/u,ja:/この五行に固定した場合/u};
+   async function check(l,presence){
+    assert.equal(await fire.getAttribute('data-naming-affricate-natal-presence'),presence);
+    assert.equal(await metal.getAttribute('data-naming-affricate-natal-presence'),'visible');
+    assert.deepEqual(await bounds(trace(fire,'Fire')),['mixed','1','1','0','0']);
+    assert.deepEqual(await bounds(trace(metal,'Metal')),['generation','2','2','2','2']);
+    assert.equal(await trace(fire,'Fire').getAttribute('data-naming-hypothesis-run'),'0-2');
+    assert.match(await trace(fire,'Fire').innerText(),text[l]);assert.match(await trace(metal,'Metal').innerText(),text[l]);
+    assert.equal(await result.locator('[data-naming-declared-symbol="tʃ"]').getAttribute('data-naming-declared-phase'),'');
+    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,l,'naming.html');
+   }
+   await check(lang,'not-found');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next,'not-found');
+   await open(birthStep);await birth.locator('[name=time]').fill('');await birth.locator('button[type=submit]').click();await submit.click();
+   await check(next,'unconfirmed');
+   await family.locator('[data-naming-syllable="1"] select').selectOption('w');await submit.click();
+   assert.equal(await panel.locator('[data-naming-hypothesis-flow]').count(),0);
+   assert.equal(await panel.locator('[data-naming-affricate-pair="1-2"]').getAttribute('data-naming-affricate-pair-status'),'unconfirmed-neighbor');
+   await form.locator('[name=given-name]').fill('Chase');await given.locator('[data-naming-syllable="1"] select').selectOption('tʃ');
+   await family.locator('[name=family-name]').fill('Bell');await family.locator('[data-naming-syllable="1"] select').selectOption('b');await submit.click();
+   const repeated=panel.locator('[data-naming-repeated-affricate-scope]');
+   assert.match(await repeated.innerText(),{en:/same sound occurs at another position/u,ko:/같은 발음이 다른 위치에 반복/u,ja:/同じ発音が別の位置に現れる/u}[next]);
+   assert.equal(await panel.locator('[data-naming-hypothesis-flow]').count(),4);
+
+   await assertLanguage(p,next,'naming.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Naming links each fixed affricate phase to its own feasible spoken flow and natal evidence in all six contexts.');
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

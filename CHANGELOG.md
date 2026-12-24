@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.590.0
+
+- In Naming, each hypothetical affricate phase now carries its own feasible spoken-sequence flow types and generation bounds, preserving the unresolved primary sound, independent natal witnesses and unknown neighbors.
+
 ## 0.589.0
 
 - In Date Selection, keep conditional occupied personal Daeun and Ten God traces with each feasible repeated-clock pairing, without selecting a fold or changing scheduling conditions. Retain birth-minute sensitivity and unknown birth anchors independently.

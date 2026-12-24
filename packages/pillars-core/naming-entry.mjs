@@ -706,10 +706,19 @@ function showConditionalAffricateContext(sounds,view,parts,index=0){
    'A declared affricate is one sound. Fire and Metal are separate experimental hypotheses; neither is counted as a confirmed phase.',
    '파찰음은 하나의 소리입니다. 화와 금을 각각 가정해 비교할 뿐, 어느 쪽도 확정된 오행으로 집계하지 않습니다.',
    '破擦音は一つの音です。火と金を別々に仮定して比較し、どちらも確定した五行には数えません。'),'marker-lens'));
+ const repeatedSymbols=new Set(context.onsets.map(onset=>onset.symbol)).size<context.onsets.length;
+ if(repeatedSymbols){
+  const note=localizedNamingNote('p',l=>nameWords(l,
+   'A phase is held fixed at each spoken position across both adjacent links. When the same sound occurs at another position, its hypotheses are considered separately.',
+   '같은 음절 위치에서는 앞뒤 관계에 같은 오행을 적용합니다. 같은 발음이 다른 위치에 반복되면 오행 가정을 각각 비교합니다.',
+   '同じ音節の位置では前後の関係に同じ五行を用います。同じ発音が別の位置に現れる場合は、それぞれの仮定を別に比べます。'),'marker-lens');
+  note.dataset.namingRepeatedAffricateScope='';panel.append(note);
+ }
  for(const onset of context.onsets){
   const block=el('div');block.dataset.namingAffricateOnset=String(onset.index);block.dataset.namingAffricateSymbol=onset.symbol;
   block.append(localizedNamingNote('strong',l=>namePartCaption(onset.kind,onset.syllable,l,parts[onset.part].label)+' · /'+onset.symbol+'/'));
   const natal=view?.conditionalSounds?.find(row=>row.index===onset.index);
+  const flow=context.hypothesisFlow?.find(row=>row.index===onset.index);
   const options=el('ul');
   for(const phase of onset.phases){
    const row=el('li');row.dataset.namingAffricatePhase=phase;
@@ -728,6 +737,19 @@ function showConditionalAffricateContext(sounds,view,parts,index=0){
        ja:{visible:'確定した干支に見つかります。','hidden-only':'確認した蔵干のみに現れます。','not-found':'確定した命式に見つかりません。',unconfirmed:'確定した位置には見つからず、未確認の位置があります。'}})[l][p.status];
      }));
     row.append(evidence);
+   }
+   const fixed=flow?.options.find(x=>x.phase===phase);
+   if(fixed){
+    const ranges={en:{generation:'Generation',forward:'In spoken order',scope:'With this phase fixed, for the same contiguous run: ',types:{mixed:'mixed generation and restraint',generation:'generation without restraint',restraint:'restraint without generation',phase:'same phase only'}},
+     ko:{generation:'상생',forward:'발음 순서대로 상생',scope:'이 오행을 고정했을 때 이어지는 발음의 관계: ',types:{mixed:'상생·상극 혼합',generation:'상생만 포함',restraint:'상극만 포함',phase:'같은 오행만'}},
+     ja:{generation:'相生',forward:'発音順の相生',scope:'この五行に固定した場合の連続する発音の関係：',types:{mixed:'相生と相剋の混在',generation:'相生のみ',restraint:'相剋のみ',phase:'同じ五行のみ'}}};
+    const count=(n,l)=>n.min+(n.max===n.min?'':'–'+n.max)+(l==='ko'?'쌍':l==='ja'?'組':n.max===1?' pair':' pairs');
+    const trace=localizedNamingNote('p',l=>ranges[l].scope+fixed.possibleTypes.map(t=>ranges[l].types[t]).join(l==='ja'?'、':', ')+(l==='ja'?'。':'. ')+ranges[l].generation+(l==='ja'?'：':': ')+count(fixed.generation,l)+' · '+ranges[l].forward+(l==='ja'?'：':': ')+count(fixed.forwardGeneration,l),'marker-lens');
+    trace.dataset.namingHypothesisFlow=phase;trace.dataset.namingHypothesisRun=flow.first+'-'+flow.last;
+    trace.dataset.namingHypothesisTypes=fixed.possibleTypes.join(' ');
+    trace.dataset.namingHypothesisGenerationMin=String(fixed.generation.min);trace.dataset.namingHypothesisGenerationMax=String(fixed.generation.max);
+    trace.dataset.namingHypothesisForwardMin=String(fixed.forwardGeneration.min);trace.dataset.namingHypothesisForwardMax=String(fixed.forwardGeneration.max);
+    row.append(trace);
    }
    options.append(row);
   }

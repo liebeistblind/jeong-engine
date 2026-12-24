@@ -164,6 +164,44 @@ function conditionalSoundSegments(entries,byIndex,options){
  return runs;
 }
 
+// Fix a particular occurrence to one phase. Its left and right paths
+// are then independent; their extrema can be combined without choosing a
+// whole-name assignment. Masks retain all attainable broad flow types.
+// Both reported count ranges remain separate marginal quantities.
+function conditionalOccurrenceFlows(segments,options){
+ const empty=()=>({masks:new Set([0]),min:[0,0],max:[0,0]});
+ const extend=(states,current,reverse=false)=>{
+  const result=new Map();
+  for(const phase of current)for(const [other,state] of states){
+   const relation=reverse?namingPhaseRelation(phase,other):namingPhaseRelation(other,phase);
+   const family=flowFamily(relation),inc=[Number(family===0),Number(relation==='forward-generation')];
+   const min=state.min.map((n,j)=>n+inc[j]),max=state.max.map((n,j)=>n+inc[j]);
+   const masks=[...state.masks].map(mask=>mask|(1<<family));
+   const old=result.get(phase);
+   if(!old)result.set(phase,{masks:new Set(masks),min,max});
+   else{
+    for(const mask of masks)old.masks.add(mask);
+    old.min=old.min.map((n,j)=>Math.min(n,min[j]));
+    old.max=old.max.map((n,j)=>Math.max(n,max[j]));
+   }
+  }
+  return result;
+ };
+ return segments.flatMap(({first,last,conditional})=>{
+  const prefix=[],suffix=[];
+  prefix[first]=new Map(options(first).map(p=>[p,empty()]));
+  for(let i=first+1;i<=last;i++)prefix[i]=extend(prefix[i-1],options(i));
+  suffix[last]=new Map(options(last).map(p=>[p,empty()]));
+  for(let i=last-1;i>=first;i--)suffix[i]=extend(suffix[i+1],options(i),true);
+  return conditional.map(index=>({index,first,last,options:options(index).map(phase=>{
+   const left=prefix[index].get(phase),right=suffix[index].get(phase);
+   const masks=[...left.masks].flatMap(a=>[...right.masks].map(b=>a|b));
+   const range=i=>({min:left.min[i]+right.min[i],max:left.max[i]+right.max[i]});
+   return {phase,possibleTypes:[...new Set(masks.map(flowType))].sort(),generation:range(0),forwardGeneration:range(1)};
+  })}));
+ });
+}
+
 /** Per-adjacent-pair hypotheses, not a whole-name assignment or a score.
  * Preserve the original unresolved result; never bridge an unknown neighbor. */
 function conditionalNamingSoundContext(entries){
@@ -182,7 +220,7 @@ function conditionalNamingSoundContext(entries){
   return [{from,to,status:!assignments.length?'unconfirmed-neighbor':relations.length===1?'same-relation':'different-relations',assignments,relations}];
  });
  const segments=conditionalSoundSegments(entries,byIndex,options);
- return {profile:'jeong-naming-affricate-hypotheses@1',onsets,pairs,...(segments.length?{segments}:{})};
+ return {profile:'jeong-naming-affricate-hypotheses@1',onsets,pairs,...(segments.length?{segments,hypothesisFlow:conditionalOccurrenceFlows(segments,options)}:{})};
 }
 
 /** Sound and chosen meaning are independent evidence. Input order is the declared spoken order. */
