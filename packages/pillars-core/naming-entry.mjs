@@ -698,6 +698,61 @@ function namingFlowSentence({type,counts,directions},lang='en',meaning=false){
  return en[type]+'. Among adjacent pairs, '+counts.generation+' generate, '+counts.restraint+' restrain, '+counts.same+' share a phase and '+counts.unresolved+' remain unclassified.'+(directions?namingDirectionSentence(directions,lang,meaning):'');
 }
 
+function showConditionalAffricateContext(sounds,view,parts,index=0){
+ const context=sounds.conditional;if(!context)return null;
+ const panel=el('section');panel.className='hidden-card';panel.dataset.namingAffricateHypotheses=String(index);
+ panel.append(localizedNamingNote('h4',l=>nameWords(l,'Affricate phase hypotheses','파찰음의 오행 가정 비교','破擦音の五行を仮定して比較')),
+  localizedNamingNote('p',l=>nameWords(l,
+   'A declared affricate is one sound. Fire and Metal are separate experimental hypotheses; neither is counted as a confirmed phase.',
+   '파찰음은 하나의 소리입니다. 화와 금을 각각 가정해 비교할 뿐, 어느 쪽도 확정된 오행으로 집계하지 않습니다.',
+   '破擦音は一つの音です。火と金を別々に仮定して比較し、どちらも確定した五行には数えません。'),'marker-lens'));
+ for(const onset of context.onsets){
+  const block=el('div');block.dataset.namingAffricateOnset=String(onset.index);block.dataset.namingAffricateSymbol=onset.symbol;
+  block.append(localizedNamingNote('strong',l=>namePartCaption(onset.kind,onset.syllable,l,parts[onset.part].label)+' · /'+onset.symbol+'/'));
+  const natal=view?.conditionalSounds?.find(row=>row.index===onset.index);
+  const options=el('ul');
+  for(const phase of onset.phases){
+   const row=el('li');row.dataset.namingAffricatePhase=phase;
+   row.append(localizedNamingNote('span',l=>nameWords(l,'Assuming '+namingPhaseLabel(phase,l),namingPhaseLabel(phase,l)+'로 가정',namingPhaseLabel(phase,l)+'と仮定')));
+   const option=natal?.options.find(x=>x.phase===phase);
+   if(option){
+    const presence=summarizeNamingPhasePresence(view,[option])[0];
+    row.dataset.namingAffricateNatalPresence=presence.status;
+    const evidence=el('ul');
+    evidence.append(localizedNamingNote('li',l=>describeNativeNamingLink(phase,view.dayStem,option.dayStemRelation,l,'name-to-day','With the Day Stem: ')),
+     localizedNamingNote('li',l=>describeNativeNamingLink(phase,view.monthBranch,option.monthBranchRelation,l,'name-to-month','With the Month Branch: ')),
+     localizedNamingNote('li',l=>{
+      const p=presence;
+      return ({en:{visible:'Present in confirmed visible signs.', 'hidden-only':'Present only in checked hidden stems.', 'not-found':'Not found in the checked chart.',unconfirmed:'Not found in confirmed positions; other positions are unresolved.'},
+       ko:{visible:'확정된 간지에서 확인됩니다.','hidden-only':'확인한 지장간에서만 나타납니다.','not-found':'확정된 명식에서는 확인되지 않습니다.',unconfirmed:'확정된 위치에서 확인되지 않으며, 아직 모르는 위치가 있습니다.'},
+       ja:{visible:'確定した干支に見つかります。','hidden-only':'確認した蔵干のみに現れます。','not-found':'確定した命式に見つかりません。',unconfirmed:'確定した位置には見つからず、未確認の位置があります。'}})[l][p.status];
+     }));
+    row.append(evidence);
+   }
+   options.append(row);
+  }
+  block.append(options);panel.append(block);
+ }
+ for(const pair of context.pairs){
+  const row=el('div');row.dataset.namingAffricatePair=pair.from+'-'+pair.to;row.dataset.namingAffricatePairStatus=pair.status;
+  row.append(localizedNamingNote('strong',l=>{
+   const caption=i=>{const r=sounds.entries[i];return namePartCaption(r.kind,r.syllable,l,parts[r.part].label);};
+   return caption(pair.from)+' → '+caption(pair.to);
+  }));
+  if(!pair.assignments.length)row.append(localizedNamingNote('p',l=>nameWords(l,'The neighboring sound is unresolved, so the pair is not compared.','인접한 소리의 오행이 미확정이므로 이 짝은 비교하지 않습니다.','隣の音が未確定のため、この組は比較しません。'),'marker-lens'));
+  else{
+   const list=el('ul');
+   for(const item of pair.assignments){
+    const line=localizedNamingNote('li',l=>namingPhaseLabel(item.fromPhase,l)+' → '+namingPhaseLabel(item.toPhase,l)+': '+nameFlowLabel(item.relation,l));
+    line.dataset.namingAffricateAssignment=item.fromPhase+'-'+item.toPhase;line.dataset.namingAffricateRelation=item.relation;list.append(line);
+   }
+   row.append(list);
+  }
+  panel.append(row);
+ }
+ return panel;
+}
+
 function listRows(section,label,rows,adjacent,parts){
  section.append(el('h3',label));
  const list=el('ul');
@@ -1142,6 +1197,14 @@ const newSoundMapNote=localizedNamingNote('p',l=>({
 })[l],'marker-lens');
 newSoundMapNote.dataset.namingArticulationExtension='';
 soundGuide.insertBefore(newSoundMapNote,dictionary);
+const affricateWorkedExample=localizedNamingNote('p',l=>({
+ en:'Example: Charlie Bell. Declare /tʃ/ and /l/ for Charlie, and /b/ for Bell. Assuming Fire for the first sound gives Fire–Fire within Charlie; assuming Metal gives Fire restraining Metal in the opposite direction. The link to Bell remains Fire generating Earth. Neither assumption is a confirmed name phase.',
+ ko:'예시: 찰리 벨(Charlie Bell). 찰리는 /tʃ/, /l/, 벨은 /b/를 입력합니다. 첫소리를 화로 가정하면 찰리의 두 음절은 같은 오행이고, 금으로 가정하면 둘째 음절의 화가 첫째 음절의 금을 극합니다. 두 가정 모두 성으로 이어지는 화생토의 흐름은 같습니다. 어느 가정도 확정된 오행이 아닙니다.',
+ ja:'例：チャーリー・ベル（Charlie Bell）。チャーリーは /tʃ/・/l/、ベルは /b/ と入力します。最初の音を火と仮定すると二つの音節は同じ五行に、金と仮定すると二つ目の火が最初の金を剋します。どちらも姓につながる火生土は変わりません。いずれも確定した五行ではありません。'
+})[l],'marker-lens');
+affricateWorkedExample.dataset.namingAffricateWorkedExample='';
+soundGuide.insertBefore(affricateWorkedExample,dictionary);
+
 function namingRelationWithMeaning(sound,meaning,relation,lang){
  const a=localNamingPhase(sound,lang),b=localNamingPhase(meaning,lang);
  if(lang==='ko'){
@@ -2283,19 +2346,21 @@ form.addEventListener('submit',event=>{
   });
   card.append(firstLook,sources);
   const alternatives=hasAlternative?compareNamingPronunciations(parts,[primary,alternate]):null;
-  let chartView=null,otherRows=null;
+  let chartView=null,otherRows=null,alternateView=null;
   if(!practiceMode&&natal){
    chartView=namingComparisonToNatal(natal,review);
-   const alternateView=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}):null;
+   alternateView=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}):null;
    otherRows=alternateView?.sounds??null;
    card.append(renderNamingChartComparison(chartView,parts,alternateView));
   }
   if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
+  const conditionalPrimary=showConditionalAffricateContext(review.sounds,chartView,parts);if(conditionalPrimary)card.append(conditionalPrimary);
   if(parts.some(part=>part.meaning))listRows(card,'Chosen meanings',review.meanings.entries,review.meanings.adjacent,parts);
   if(!hasPrimary)card.append(el('p','No first sounds entered. This result uses meaning only.'));
   if(!parts.some(part=>part.meaning))card.append(el('p','No meaning selected. This result uses sounds only.'));
   if(alternatives){
    listRows(card,'Other declared pronunciation',alternatives.variants[1].entries,alternatives.variants[1].adjacent,parts);
+   const conditionalAlternate=showConditionalAffricateContext(alternatives.variants[1],alternateView,parts,1);if(conditionalAlternate)card.append(conditionalAlternate);
    const boundaries=el('ul');boundaries.dataset.namingPronunciationBoundaries='';
    const variants=alternatives.variants.map(({entries,adjacent})=>({
     entries,edges:adjacent.filter(edge=>edge.acrossNameParts),

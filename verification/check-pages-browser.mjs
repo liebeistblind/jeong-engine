@@ -7086,6 +7086,53 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await ctx.close();}
  }
  console.log('Naming extends declared articulation examples without guessing unresolved sounds in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1994-02-17');await birth.locator('[name=time]').fill('10:10');
+   await birth.locator('button[type=submit]').click();
+   const part=form.locator('fieldset:has([name=given-name])');
+   await form.locator('[name=given-name]').fill('Chaha');
+   const first=part.locator('[data-naming-syllable="1"] select');
+   await first.selectOption('tʃ');await part.locator('.naming-sound-actions button').first().click();
+   const second=part.locator('[data-naming-syllable="2"] select');
+   await second.selectOption('h');const submit=form.locator('button[type=submit]');await submit.click();
+   const result=p.locator('#naming-result'),panel=result.locator('[data-naming-affricate-hypotheses="0"]');
+   const titles={en:/Affricate phase hypotheses/u,ko:/파찰음의 오행 가정 비교/u,ja:/破擦音の五行を仮定して比較/u};
+   async function check(l){
+    assert.match(await panel.locator('h4').innerText(),titles[l]);
+    assert.deepEqual(await panel.locator('[data-naming-affricate-phase]').evaluateAll(es=>es.map(e=>[e.dataset.namingAffricatePhase,e.dataset.namingAffricateNatalPresence])),[['Fire','visible'],['Metal','hidden-only']]);
+    assert.deepEqual(await panel.locator('[data-naming-affricate-assignment]').evaluateAll(es=>es.map(e=>[e.dataset.namingAffricateAssignment,e.dataset.namingAffricateRelation])),[['Fire-Water','reverse-restraint'],['Metal-Water','forward-generation']]);
+    assert.equal(await result.locator('[data-naming-declared-symbol="tʃ"]').getAttribute('data-naming-declared-phase'),'');
+    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,l,'naming.html');
+   }
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next);
+   await second.selectOption('w');await submit.click();
+   assert.equal(await panel.locator('[data-naming-affricate-pair]').getAttribute('data-naming-affricate-pair-status'),'unconfirmed-neighbor');
+   assert.equal(await panel.locator('[data-naming-affricate-assignment]').count(),0);
+   await first.selectOption('θ');await submit.click();assert.equal(await panel.count(),0);await assertLanguage(p,next,'naming.html');
+   const guide=p.locator('#naming-sound-guide');if(!await guide.evaluate(e=>e.open))await guide.locator(':scope > summary').click();
+   const example=guide.locator('[data-naming-affricate-worked-example]');
+   const sampleCopy={en:/Charlie Bell.*Fire generating Earth/u,ko:/찰리 벨.*화생토/u,ja:/チャーリー・ベル.*火生土/u};
+   assert.match(await example.innerText(),sampleCopy[next]);
+   await form.locator('[name=given-name]').fill('Charlie');await first.selectOption('tʃ');await second.selectOption('l');
+   const family=form.locator('#naming-family-part');if(!await family.evaluate(e=>e.open))await family.locator(':scope > summary').click();
+   await family.locator('[name=family-name]').fill('Bell');await family.locator('[data-naming-syllable="1"] select').selectOption('b');await submit.click();
+   assert.deepEqual(await panel.locator('[data-naming-affricate-assignment]').evaluateAll(es=>es.map(e=>[e.dataset.namingAffricateAssignment,e.dataset.namingAffricateRelation])),[['Fire-Fire','same-phase'],['Metal-Fire','reverse-restraint']]);
+   assert.deepEqual(await result.locator('[data-naming-declared-symbol]').evaluateAll(es=>es.map(e=>[e.dataset.namingDeclaredSymbol,e.dataset.namingDeclaredPhase])),[['tʃ',''],['l','Fire'],['b','Earth']]);
+   const boundary=result.locator('[data-naming-sequence="Declared sounds"] li').nth(1);
+   const boundaryCopy={en:/Fire generates Earth in this order/u,ko:/화가 토를 생합니다/u,ja:/火が土を生じます/u};
+   assert.match(await boundary.innerText(),boundaryCopy[next]);
+   await assertLanguage(p,next,'naming.html');
+
+  }finally{await ctx.close();}
+ }
+ console.log('Naming compares conditional affricate hypotheses without classifying the primary sound or connecting a missing neighbor in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

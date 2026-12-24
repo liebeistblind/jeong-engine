@@ -104,6 +104,36 @@ export function namingFlowDirections(items){
  return result;
 }
 
+// A declared affricate is one onset, not two syllables. The two symbolic
+// hypotheses below are deliberately NOT additions to the fixed onset map.
+function conditionalAffricate(symbol){
+ if(typeof symbol!=='string')return null;
+ const wrapper=/^\/([^/\[\]\s]+)\/$|^\[([^/\[\]\s]+)\]$/u.exec(symbol);
+ const entered=wrapper?.[1]??wrapper?.[2]??symbol;
+ const match=/^(?:t[͜͡]?ʃ|d[͜͡]?ʒ)$/u.exec(entered);
+ return match?{symbol:entered.replace(/[͜͡]/gu,''),phases:['Fire','Metal']}:null;
+}
+
+/** Per-adjacent-pair hypotheses, not a whole-name assignment or a score.
+ * Preserve the original unresolved result; never bridge an unknown neighbor. */
+function conditionalNamingSoundContext(entries){
+ const onsets=entries.flatMap((row,index)=>{
+  const candidate=row.status==='outside-profile'?conditionalAffricate(row.symbol):null;
+  return candidate?[{index,part:row.part,kind:row.kind,syllable:row.syllable,...candidate}]:[];
+ });
+ if(!onsets.length)return null;
+ const byIndex=new Map(onsets.map(row=>[row.index,row]));
+ const options=index=>byIndex.get(index)?.phases??(entries[index].phase?[entries[index].phase]:[]);
+ const pairs=entries.slice(1).flatMap((_,from)=>{
+  const to=from+1;
+  if(!byIndex.has(from)&&!byIndex.has(to))return [];
+  const assignments=options(from).flatMap(left=>options(to).map(right=>({fromPhase:left,toPhase:right,relation:namingPhaseRelation(left,right)})));
+  const relations=[...new Set(assignments.map(x=>x.relation))];
+  return [{from,to,status:!assignments.length?'unconfirmed-neighbor':relations.length===1?'same-relation':'different-relations',assignments,relations}];
+ });
+ return {profile:'jeong-naming-affricate-hypotheses@1',onsets,pairs};
+}
+
 /** Sound and chosen meaning are independent evidence. Input order is the declared spoken order. */
 export function reviewNamingParts(parts){
  if(!Array.isArray(parts)||!parts.length||parts.length>12)throw RangeError('Review one to twelve parts in spoken order.');
@@ -115,8 +145,9 @@ export function reviewNamingParts(parts){
   onsets.forEach((onset,j)=>sounds.push({part:i,kind:entry.kind,syllable:j,...reviewDeclaredOnset(onset)}));
   meanings.push({part:i,kind:entry.kind,...meaningNote(entry.meaning)});
  });
+ const conditional=conditionalNamingSoundContext(sounds);
  return {profile:NAMING_REVIEW_PROFILE,experimental:true,
-  sounds:{entries:sounds,adjacent:adjacent(sounds)},meanings:{entries:meanings,adjacent:adjacent(meanings)}};
+  sounds:{entries:sounds,adjacent:adjacent(sounds),...(conditional?{conditional}:{})},meanings:{entries:meanings,adjacent:adjacent(meanings)}};
 }
 
 /** Compare independently declared pronunciations without selecting a canonical one. */

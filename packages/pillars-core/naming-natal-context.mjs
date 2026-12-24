@@ -104,7 +104,11 @@ export function namingComparisonToNatal(natal,review){
   ...(natal.phaseClockCoverage?{phaseClockCoverage:natal.phaseClockCoverage}:{}),
   ...(natal.birthClock?.status==='resolved'&&natal.status==='complete'&&natal.hiddenPositionsChecked===4?{resolvedMeaningChart:{
    clock:natal.birthClock,positions:natal.positions,visible:natal.visibleLocations,hidden:natal.hiddenLocations}}:{}),
-  sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align)};
+  sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align),
+  ...(review.sounds.conditional?{conditionalSounds:review.sounds.conditional.onsets.map(row=>({
+   index:row.index,part:row.part,kind:row.kind,syllable:row.syllable,symbol:row.symbol,
+   options:row.phases.map(phase=>align({...row,phase,status:'experimental-alternative'})),
+  }))}:{})};
 }
 
 // Canonical Hangul syllables and conjoining jamo represent the same

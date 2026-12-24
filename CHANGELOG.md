@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.582.0
+
+- Allow explicitly declared /tʃ/ and /dʒ/ to be examined under two conditional symbolic hypotheses, without classifying the sound or counting it twice. Show how adjacent name flow and birth-chart evidence would differ under those hypotheses; unknown neighboring sounds remain unresolved.
+
 ## 0.581.0
 
 - For a resolved Date Selection booking, follow the personal Daeun across its exact occupied interval. Split at modeled boundaries, keep nonactive or unresolved time separate and exclude the finish instant from elapsed evidence. Preserve scheduling conditions and shorter calendar layers. Keep the active and first-period result conditional when unrecorded birth seconds straddle a solar-term boundary; distinguish a fixed manual direction from a traditional direction that may change at the year boundary.
