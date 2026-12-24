@@ -1,6 +1,9 @@
 const DAY=86_400_000;
 export const KOREAN_LUNAR_PROFILE='intl-dangi-civil-date@1';
 let formatter;
+const YEAR_INDEX_LIMIT=8;
+const yearIndexes=new Map();
+const lunarKey=(month,day,leap)=>(month*32+day)*2+Number(leap);
 
 function calendar(){
  if(!formatter){
@@ -23,6 +26,28 @@ function lunarPartsOn(day){
  return {year:Number(parts.relatedYear),month:Number(month[1]),day:Number(parts.day),leap:!!month[2]};
 }
 
+// Preserve the exhaustive runtime scan, including duplicate detection and
+// missing dates. Reuse its immutable date-label index for subsequent
+// requests in the same year, without retaining every year indefinitely.
+function yearIndex(year){
+ const saved=yearIndexes.get(year);
+ if(saved){
+  yearIndexes.delete(year);yearIndexes.set(year,saved);
+  return saved;
+ }
+ const dates=new Map();
+ for(let ms=Date.UTC(year,0,1,12);ms<Date.UTC(year+1,2,1,12);ms+=DAY){
+  const l=lunarPartsOn(ms);
+  if(l.year!==year)continue;
+  const key=lunarKey(l.month,l.day,l.leap);
+  dates.set(key,dates.has(key)?null:ms);
+ }
+ // A failed scan never leaves a partly populated index behind.
+ yearIndexes.set(year,dates);
+ while(yearIndexes.size>YEAR_INDEX_LIMIT)yearIndexes.delete(yearIndexes.keys().next().value);
+ return dates;
+}
+
 export function koreanLunarToGregorian(date,{leap=false}={}){
  if(typeof leap!=='boolean')throw TypeError('Choose a regular or leap lunar month.');
  const match=typeof date==='string'&&/^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
@@ -33,16 +58,10 @@ export function koreanLunarToGregorian(date,{leap=false}={}){
  }
  // Scan calendar date labels, not birth instants. The selected birth zone
  // is only used later, when the Gregorian birth date and local clock are combined.
- let iso=null;
- for(let ms=Date.UTC(year,0,1,12);ms<Date.UTC(year+1,2,1,12);ms+=DAY){
-  const l=lunarPartsOn(ms);
-  if(l.year!==year||l.month!==month||l.day!==day||l.leap!==leap)continue;
-  const next=new Date(ms).toISOString().slice(0,10);
-  if(iso!==null)throw new Error('The lunar date was not uniquely resolved.');
-  iso=next;
- }
- if(iso===null)throw new Error('That day does not exist in the selected regular or leap lunar month.');
- return {profile:KOREAN_LUNAR_PROFILE,lunar:{year,month,day,leap},gregorian:iso};
+ const ms=yearIndex(year).get(lunarKey(month,day,leap));
+ if(ms===null)throw new Error('The lunar date was not uniquely resolved.');
+ if(ms===undefined)throw new Error('That day does not exist in the selected regular or leap lunar month.');
+ return {profile:KOREAN_LUNAR_PROFILE,lunar:{year,month,day,leap},gregorian:new Date(ms).toISOString().slice(0,10)};
 }
 
 /** Convert a Gregorian civil date label, not a birth instant or adjusted clock. */

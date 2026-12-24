@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {koreanLunarToGregorian,gregorianToKoreanLunar,KOREAN_LUNAR_PROFILE} from './index.mjs';
+import {koreanLunarToGregorian,gregorianToKoreanLunar,KOREAN_LUNAR_PROFILE,chart} from './index.mjs';
 
 test('Korean lunar conversion distinguishes a regular month from the leap month',()=>{
  const regular=koreanLunarToGregorian('2020-04-01');
@@ -36,6 +36,68 @@ test('Gregorian labels return both lunar year and regular/leap month explicitly'
    lunar:{year:Number(expected.slice(0,4)),month:Number(expected.slice(5,7)),day:Number(expected.slice(8)),leap},status:'converted'});
   assert.equal(koreanLunarToGregorian(expected,{leap}).gregorian,civil);
  }
+});
+
+// KASI's preliminary 2028 calendar, not the formally promulgated almanac:
+// https://astro.kasi.re.kr/kor/life/post/calendarData?search_year=2028
+test('all 383 civil date labels of the 2028 Korean lunar year round-trip, including leap month five',()=>{
+ const months=[
+  [1,false,'2028-01-27',29],[2,false,'2028-02-25',30],[3,false,'2028-03-26',30],
+  [4,false,'2028-04-25',29],[5,false,'2028-05-24',30],[5,true,'2028-06-23',29],
+  [6,false,'2028-07-22',29],[7,false,'2028-08-20',30],[8,false,'2028-09-19',29],
+  [9,false,'2028-10-18',29],[10,false,'2028-11-16',30],[11,false,'2028-12-16',30],[12,false,'2029-01-15',29],
+ ];
+ let count=0;
+ for(const [month,leap,start,days] of months)for(let day=1;day<=days;day++){
+  const civil=new Date(Date.parse(start)+(day-1)*86400000).toISOString().slice(0,10);
+  const lunar=['2028',String(month).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
+  assert.equal(koreanLunarToGregorian(lunar,{leap}).gregorian,civil);
+  assert.deepEqual(gregorianToKoreanLunar(civil).lunar,{year:2028,month,day,leap});
+  count++;
+ }
+ assert.equal(count,383);
+ assert.throws(()=>koreanLunarToGregorian('2028-05-30',{leap:true}),/does not exist/);
+ // Korean Lunar New Year is the 27th, not the 26th (a distinct Day Pillar).
+ assert.deepEqual(['2028-01-26','2028-01-27'].map(birthDate=>chart({birthDate,birthTime:'12:00',zone:'Asia/Seoul'}).pillars.day.pillar),['Gyeong Sul','Sin Hae']);
+});
+
+test('a warm yearly date-label index avoids repeated formatter scans and remains bounded',()=>{
+ const original=Intl.DateTimeFormat.prototype.formatToParts;
+ let calls=0;
+ Intl.DateTimeFormat.prototype.formatToParts=function(...args){calls++;return original.apply(this,args);};
+ try{
+  const one=koreanLunarToGregorian('1980-01-01'),cold=calls;
+  assert.ok(cold>=365);
+  assert.equal(koreanLunarToGregorian('1980-01-01').gregorian,one.gregorian);
+  koreanLunarToGregorian('1980-02-01');
+  assert.equal(calls,cold);
+  assert.throws(()=>koreanLunarToGregorian('1980-01-01',{leap:true}),/does not exist/);
+  assert.equal(calls,cold);
+  for(let year=1981;year<=1988;year++)koreanLunarToGregorian(year+'-01-01');
+  const before=calls;
+  assert.equal(koreanLunarToGregorian('1980-01-01').gregorian,one.gregorian);
+  assert.ok(calls-before>=365);
+ }finally{Intl.DateTimeFormat.prototype.formatToParts=original;}
+});
+
+test('a duplicate runtime date stays ambiguous, and a failed scan cannot cache incomplete data',()=>{
+ const original=Intl.DateTimeFormat.prototype.formatToParts;
+ try{
+  const duplicate=Date.UTC(1989,1,7,12);
+  const previous=duplicate-86400000;
+  const expected=gregorianToKoreanLunar('1989-02-06').lunar;
+  Intl.DateTimeFormat.prototype.formatToParts=function(ms){return original.call(this,ms===duplicate?previous:ms);};
+  const iso='1989-'+String(expected.month).padStart(2,'0')+'-'+String(expected.day).padStart(2,'0');
+  assert.throws(()=>koreanLunarToGregorian(iso,{leap:expected.leap}),/not uniquely resolved/);
+  Intl.DateTimeFormat.prototype.formatToParts=function(ms){
+   if(ms===Date.UTC(1991,2,1,12))throw Error('synthetic runtime failure');
+   return original.call(this,ms);
+  };
+  assert.throws(()=>koreanLunarToGregorian('1991-01-01'),/synthetic runtime failure/);
+  Intl.DateTimeFormat.prototype.formatToParts=original;
+  const fresh=koreanLunarToGregorian('1991-01-01').gregorian;
+  assert.deepEqual(gregorianToKoreanLunar(fresh).lunar,{year:1991,month:1,day:1,leap:false});
+ }finally{Intl.DateTimeFormat.prototype.formatToParts=original;}
 });
 
 test('Missing Korean lunar coverage is not a bad birth date, and rollover is never silent',()=>{

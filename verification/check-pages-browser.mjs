@@ -2321,6 +2321,40 @@ try{
  console.log('Manseoryeok shows the actual same-date rollback between two Late Rat transitions in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/calculator.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),leap=birth.locator('#birth-lunar-leap');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('[name=dayRule]').selectOption('midnight');
+   await birth.locator('#birth-calendar').selectOption('korean-lunar');
+   await birth.locator('#birth-time').fill('12:00');
+   const dates=p.locator('.birth-date-pair dd');
+   const stem=p.locator('.natal-basics-table td[data-field=stem][data-position=day] a');
+   const branch=p.locator('.natal-basics-table td[data-field=branch][data-position=day] a').first();
+   const lookup=async(date,leapOn,expected)=>{
+    await birth.locator('#birth-date').fill(date);
+    await leap.setChecked(leapOn);
+    await birth.locator('button[type=submit]').click();
+    assert.equal(await dates.first().innerText(),expected);
+   };
+   await lookup('2028-01-01',false,'2028-01-27');
+   assert.equal(await stem.getAttribute('href'),'stems.html#stem-sin');
+   assert.equal(await branch.getAttribute('href'),'branches.html#branch-hae');
+   await lookup('2028-05-01',false,'2028-05-24');
+   await lookup('2028-05-01',true,'2028-06-23');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await lookup('2028-01-01',false,'2028-01-27');
+   assert.equal(await stem.getAttribute('href'),'stems.html#stem-sin');
+   assert.equal(await branch.getAttribute('href'),'branches.html#branch-hae');
+   assert.equal(await leap.isChecked(),false);
+   await assertLanguage(p,next,'calculator.html');
+  }finally{await c.close();}
+ }
+ console.log('Manseoryeok preserves Korean lunar year and leap month conversions through repeated lookups in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(locale=>localStorage.setItem('jeong.site.locale',locale),lang);

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.570.0
+
+- Reuse a bounded, exhaustive Korean lunar-year date index across repeated conversion requests while retaining duplicate and invalid-date checks. Verify the 383 dates of the preliminary 2028 Korean calendar, including its leap month.
+
 ## 0.569.0
 
 - Treat canonically equivalent Hangul name encodings as the same spelling for saved-option deduplication and same-name meaning comparisons. Preserve the entered spelling, Hanja variants, and declared readings.
