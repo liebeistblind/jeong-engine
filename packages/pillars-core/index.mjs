@@ -12,6 +12,8 @@ import {seasonalPhaseState,SEASONAL_PHASE_PROFILE} from './seasonal-phase.mjs';
 export {seasonalPhaseState,SEASONAL_PHASE_PROFILE};
 import {visibleSupportComponentsFromBasics,NATAL_SUPPORT_PROFILE,surroundingSupportBounds} from './natal-support-components.mjs';
 export {NATAL_SUPPORT_PROFILE,surroundingSupportBounds};
+import {climateObservationsFromBasics,climateSignMembership,NATAL_CLIMATE_PROFILE} from './natal-climate-observation.mjs';
+export {climateSignMembership,NATAL_CLIMATE_PROFILE};
 import {commonNatalPositions} from './natal-confirmation.mjs';
 export {koreanLunarToGregorian,gregorianToKoreanLunar,KOREAN_LUNAR_PROFILE} from './korean-lunar.mjs';
 import {SearchSunLongitude} from 'astronomy-engine';
@@ -58,7 +60,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.601.0';
+export const CORE_VERSION='0.602.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -364,14 +366,21 @@ export function natalBasicsFor(reading){
 
 /** A narrow visible-evidence contract for strength research; not a strength grade.
  * A recorded solar-term minute withholds the affected month/year positions. */
-export function natalStrengthComponentsFor(reading){
- const rows=natalBasicsFor(reading),withheldSlots=[];
+function natalConditionalVisibleSlots(reading){
+ const withheldSlots=[];
  if(reading.seasonalPhase?.status==='minute-conditional'){
   const edge=birthSolarMinuteBoundary(reading.birthClock);
   withheldSlots.push('month/stem','month/branch');
   if(!edge||edge.before.year!==edge.after.year)withheldSlots.push('year/stem','year/branch');
  }
- return visibleSupportComponentsFromBasics(rows,{withheldSlots});
+ return withheldSlots;
+}
+export function natalStrengthComponentsFor(reading){
+ return visibleSupportComponentsFromBasics(natalBasicsFor(reading),{withheldSlots:natalConditionalVisibleSlots(reading)});
+}
+/** Qualitative thermal and moisture membership of confirmed visible natal signs only. */
+export function natalClimateObservationsFor(reading){
+ return climateObservationsFromBasics(natalBasicsFor(reading),{withheldSlots:natalConditionalVisibleSlots(reading)});
 }
 function summarize(pillars){
   const list=Object.values(pillars).filter(Boolean);

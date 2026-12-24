@@ -140,5 +140,6 @@ The parity script checks all 120 ordered Day Stem / Month Branch pairs. JavaScri
 [NatalSupportBounds.lean](NatalSupportBounds.lean) checks all 243 patterns of five supporting, non-supporting or withheld visible positions. It verifies that the reported minimum and maximum are both attained among possible completions of each abstract pattern, that every completion is within the bounds, and that the category (none, one, multiple, unresolved) follows the same possible counts.
 
     node verification/check-natal-support-bounds.mjs
+    node verification/check-natal-climate-membership.mjs
 
 The reference checks combinatorial uncertainty for the five specified positions only. It does not estimate the probability of a birth time or the likelihood of any actual chart configuration. The API returns Month and Day visible support separately; hidden stems, root strength, competing interactions and full strength are not substituted for the visible-slot count.

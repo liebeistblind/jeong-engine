@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.602.0
+
+- Separate the qualitative thermal and moisture memberships of confirmed visible natal signs. Preserve the solar Month Branch independently, distinguish unassigned categories from withheld positions, and verify a pair of real calendar charts whose Five-Phase totals agree but climate evidence differs. No climate grade, weights or useful-element ranking is inferred.
+
 ## 0.601.0
 
 - Separate visible Month and Day support from surrounding support for the Day Stem. Account for each of five surrounding positions, distinguish a single supporting location from none or multiple, and preserve uncertainty bounds without promoting them to a whole-chart strength grade. Withhold solar-month/year positions where the recorded birth minute straddles a solar term.

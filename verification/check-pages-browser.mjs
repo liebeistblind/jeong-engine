@@ -11495,8 +11495,19 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
     await form.locator('button[type=submit]').click();await root.waitFor({state:'visible'});
    }
    const read=()=>root.evaluate(e=>[e.dataset.seasonalPhaseState,e.dataset.seasonalPhaseStatus]);
+   const climate=p.locator('[data-natal-climate-observation]'),monthClimate=climate.locator('[data-climate-month-status]');
+   const climateLabels={en:/Thermal and moisture evidence/u,ko:/조후의 한난·조습 근거/u,ja:/調候の寒暖・燥湿の根拠/u};
+   const getMonthClimate=()=>monthClimate.evaluate(e=>[e.dataset.climateMonthStatus,e.dataset.thermal,e.dataset.moisture]);
+   const readCounts=async axis=>climate.locator('[data-climate-axis='+axis+']').evaluate(e=>e.dataset.climateAxis==='thermal'?[e.dataset.cold,e.dataset.warm,e.dataset.unclassified]:[e.dataset.dry,e.dataset.moist,e.dataset.unclassified]);
+
    const label={en:/Seasonal phase state:/u,ko:/월지와 일간 오행 관계/u,ja:/月支と日干の五行関係/u};
    await calculate('09:30');assert.deepEqual(await read(),['su','compared']);assert.match(await root.innerText(),label[lang]);
+   assert.deepEqual(await getMonthClimate(),['checked','warm','unassigned']);
+   assert.match(await climate.locator(':scope > summary').innerText(),climateLabels[lang]);
+   await climate.locator(':scope > summary').click();
+   assert.equal(await climate.locator('[data-climate-slot]').count(),8);
+   assert.ok(await climate.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+
    const detail=root.locator('..');await root.click();assert.ok(await detail.evaluate(e=>e.open));
    const support=detail.locator('[data-natal-support-components]');await support.locator(':scope > summary').click();
    assert.deepEqual(await support.locator('[data-natal-support-part]').evaluateAll(es=>es.map(e=>[e.dataset.natalSupportPart,e.dataset.supportState])),[['month','not-support'],['day','supports']]);
@@ -11508,6 +11519,10 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    assert.deepEqual(await read(),['su','compared']);assert.match(await root.innerText(),label[next]);
    assert.match(await support.locator(':scope > summary').innerText(),{en:/Visible strength components/u,ko:/강약의 천간·지지 근거/u,ja:/表面の強弱要素/u}[next]);
    await calculate('09:31');assert.deepEqual(await read(),['withheld','minute-conditional']);
+   assert.deepEqual(await getMonthClimate(),['withheld','unassigned','unassigned']);
+   assert.equal(await climate.locator('[data-climate-slot="month/stem"]').getAttribute('data-climate-status'),'withheld');
+   assert.match(await climate.locator(':scope > summary').innerText(),climateLabels[next]);
+
    assert.equal(await support.locator('[data-natal-support-part=month]').getAttribute('data-support-state'),'withheld');
    assert.equal(await support.locator('[data-natal-support-slot="month/stem"]').getAttribute('data-support-state'),'withheld');
    assert.deepEqual(await bounds.evaluate(e=>[e.dataset.natalSurroundingSupport,e.dataset.minimum,e.dataset.maximum]),['unresolved','1','2']);
@@ -11524,10 +11539,23 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    assert.ok(await support.locator('[data-natal-support-slot^=hour]').evaluateAll(es=>es.every(e=>e.dataset.supportState==='withheld')));
    assert.equal(await p.locator('.natal-basics-table td[data-position=hour][data-field=stem] a').count(),0);
    assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'calculator.html');
+   assert.ok(await climate.locator('[data-climate-slot^=hour]').evaluateAll(es=>es.every(e=>e.dataset.climateStatus==='withheld')));
+   await p.locator('#birth-date').fill('2000-01-11');await calculate('10:10');
+   assert.deepEqual(await getMonthClimate(),['checked','cold','moist']);
+   assert.deepEqual(await readCounts('thermal'),['2','5','1']);assert.deepEqual(await readCounts('moisture'),['4','3','1']);
+   await p.locator('#birth-date').fill('2000-01-12');await calculate('10:10');
+   assert.deepEqual(await getMonthClimate(),['checked','cold','moist']);
+   assert.deepEqual(await readCounts('thermal'),['4','4','0']);assert.deepEqual(await readCounts('moisture'),['3','4','1']);
+   if(!await climate.evaluate(e=>e.open))await climate.locator(':scope > summary').click();
+   assert.equal(await climate.locator('[data-climate-slot]').count(),8);
+   assert.ok(await climate.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await assertLanguage(p,next,'calculator.html');
+
   }finally{await ctx.close();}
  }
  console.log('Manse separates the seasonal phase observation from full strength, recorded-minute and unknown anchor cases in all six contexts.');
  console.log('Manse separates visible month and day support, five surrounding slots and conservative unknown bounds in all six contexts.');
+ console.log('Manse distinguishes month and visible thermal/moisture evidence on equal-phase charts and withholds unknown slots in all six contexts.');
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
