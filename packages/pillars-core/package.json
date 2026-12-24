@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.602.0",
+  "version": "0.603.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -109,6 +109,7 @@
     "shared-position-study.mjs",
     "ten-gods.mjs",
     "timing-analysis.mjs",
+    "timing-climate-context.mjs",
     "timing-boundary-timeline.mjs",
     "timing-branch-group-comparison.mjs",
     "timing-branch-route-change.mjs",

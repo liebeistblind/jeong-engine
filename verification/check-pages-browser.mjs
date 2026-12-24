@@ -1746,6 +1746,48 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing distinguishes secondary period roles under identical primary readings, comparison dates and withheld birth anchors in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form');
+   const context=p.locator('[data-timing-climate-context]'),comparison=p.locator('#personal-timing-comparison');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   const labels={en:/Climate context of the active periods/u,ko:/현재 운의 조후 근거/u,ja:/現在の運の調候の根拠/u};
+   const comparedLabels={en:/Climate evidence at both observations/u,ko:/두 시점의 조후 근거 비교/u,ja:/二つの観測時点の調候の比較/u};
+   await p.locator('#birth-date').fill('2000-01-11');await p.locator('#birth-time').fill('10:10');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('button[type=submit]').click();
+   await timing.locator('.timing-settings-open').click();
+   await timing.locator('[name=direction]').selectOption('forward');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+   async function apply(date){
+    await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill('12:00');
+    await timing.locator('button[type=submit]').click();await context.waitFor({state:'visible'});await open(context);
+   }
+   const branch=context.locator('[data-timing-climate-period=ilun] [data-timing-climate-slot=branch]');
+   const axis=(k)=>branch.locator('[data-timing-climate-axis='+k+']');
+   await apply('2024-07-03');assert.match(await context.locator(':scope > summary').innerText(),labels[lang]);
+   assert.equal(await axis('thermal').getAttribute('data-category'),'unassigned');assert.equal(await axis('moisture').getAttribute('data-category'),'moist');assert.equal(await axis('moisture').getAttribute('data-month-relation'),'same');
+   assert.equal(await context.locator('[data-timing-climate-period=daeun]').getAttribute('data-status'),'at-observation');
+   await open(comparison);await comparison.locator('[name=comparisonDate]').fill('2024-07-09');await comparison.locator('[name=comparisonTime]').fill('12:00');await comparison.locator('button[type=submit]').click();
+   const changes=comparison.locator('[data-timing-climate-changes]');await changes.waitFor({state:'attached'});await open(changes);
+   const b=changes.locator('[data-timing-climate-change-period=ilun] [data-timing-climate-change-slot=branch]');
+   assert.equal(await b.locator('[data-timing-climate-change-axis=thermal]').getAttribute('data-change'),'both-unassigned');
+   assert.equal(await b.locator('[data-timing-climate-change-axis=moisture]').getAttribute('data-change'),'changed-membership');
+   assert.match(await changes.locator(':scope > summary').innerText(),comparedLabels[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   await open(context);await open(comparison);await open(changes);
+   assert.match(await context.locator(':scope > summary').innerText(),labels[next]);assert.match(await changes.locator(':scope > summary').innerText(),comparedLabels[next]);
+   assert.ok(await changes.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+   await p.locator('#birth-time-unknown').check();await birth.locator('button[type=submit]').click();await apply('2024-07-03');
+   assert.equal(await context.locator('[data-timing-climate-period=daeun] [data-timing-climate-slot]').count(),0);
+   assert.equal(await axis('moisture').getAttribute('data-category'),'moist');
+   assert.ok(await context.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Timing distinguishes separate climate memberships, actual Daeun and two real Ilun dates with unassigned thermal evidence in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
