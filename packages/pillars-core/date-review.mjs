@@ -83,7 +83,7 @@ function resolvedFinishForStartOptions(date,options){
 }
 
 /** Keep checks attached to one actual UTC interval without selecting an unresolved clock. */
-function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate,fit}){
+function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate,fit,personalDaeunPath=null}){
  if(!starts.length||!finishes.length||!(starts.length>1&&!startFold||finishes.length>1&&!endFold))return null;
  const choices=(clocks,fold)=>clocks.length===1?[[null,clocks[0]]]:fold?
   [[fold,fold==='later'?clocks.at(-1):clocks[0]]]:[['earlier',clocks[0]],['later',clocks.at(-1)]];
@@ -103,13 +103,15 @@ function repeatedWindowPairs(starts,finishes,zone,{startFold='',endFold='',minim
   }):null;
   const dateBlocks=checkedDates?.needs.slice(fit.needs.length);
   const occupiedDateCheck=dateBlocks?{status:dateBlocks.length?'blocked':'clear',reasons:dateBlocks.map(x=>x.id)}:null;
+  // Every positive real pairing has its own conditional occupied Daeun; never infer the fold.
+  const conditionalPersonalDaeun=elapsedMinutes!==null&&personalDaeunPath?personalDaeunPath(new Date(start).toISOString(),new Date(end).toISOString()):null;
   return {
    start:{occurrence:startOccurrence,...civilClockAt(start,zone)},
    end:{occurrence:endOccurrence,...civilClockAt(end,zone)},
    elapsedMinutes,...(durationCheck?{durationCheck}:{}),...(readyCheck?{readyCheck}:{}),
    ...(viewerClock?{viewerClock}:{}),
    ...(viewerStartCheck?{viewerStartCheck}:{}),...(viewerEndCheck?{viewerEndCheck}:{}),
-   ...(occupiedDateCheck?{occupiedDateCheck}:{}),
+   ...(occupiedDateCheck?{occupiedDateCheck}:{}),...(conditionalPersonalDaeun?{conditionalPersonalDaeun}:{}),
   };
  }));
 }
@@ -266,6 +268,23 @@ export function reviewCandidateDates(birth,options={}){
  const reading=birth?chart({birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude,daeunDirection,daeunSex}):null;
  const usePersonalDaeun=!!(reading&&(daeunDirection||daeunSex));
  const daeunMinute=usePersonalDaeun&&windowEnd?dateDaeunMinuteModel(reading.daeun,reading.birthClock):null;
+  const readLevel=(level,pillar,bounds=null)=>{
+   const positions=timingPeriodEvidenceFor(reading,pillar),roleTrace=timingRoleTrace(reading,pillar);
+   const active={pillar,positions,roleTrace,status:'at-candidate',...(bounds?{bounds}:{})};
+   const rolePairs=timingNatalRoleContextFor(reading,{[level]:active},level==='daeun'?active:null).contextualRolePairs[level];
+   const contextualRoles=rolePairs?.filter(pair=>pair.position===position)??null;
+   return {layer:{pillar,evidence:positions[position],contextualRoles},outlook:timingOutlookForLayer(level,active)};
+  };
+ const personalDaeunPath=usePersonalDaeun?(utc,endUtc)=>{
+  const occupiedDaeun=checkedDateDaeunWindow(reading.daeun,reading.birthClock,utc,endUtc);
+  const minuteSensitivity=dateDaeunMinuteSensitivity(daeunMinute,occupiedDaeun);
+  return occupiedDaeun?{...occupiedDaeun,...(minuteSensitivity?{minuteSensitivity}:{}),spans:occupiedDaeun.spans.map(span=>{
+   const period=span.period;
+   if(period.status!=='current')return span;
+   const {layer,outlook}=readLevel('daeun',period.pillar,{kind:'modeled-elapsed-window',startUtc:period.startUtc,endExclusiveUtc:period.endExclusiveUtc});
+   return {...span,layer,outlook};
+  })}:null;
+ }:null;
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
   let fit=assessDateFit(plan,date,weekday);
@@ -280,7 +299,7 @@ export function reviewCandidateDates(birth,options={}){
    const ambiguous=clockIssue==='clock-ambiguous';
    const alternatives=ambiguous?repeatedWindowPairs(clocks,finishOptions(date,finish),zone,
     {endFold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,
-     endDate:new Date(civil.getTime()+endDayOffset*DAY).toISOString().slice(0,10),fit}):null;
+     endDate:new Date(civil.getTime()+endDayOffset*DAY).toISOString().slice(0,10),fit,personalDaeunPath}):null;
    const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
    const repeatedSchedulingFit=summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes:plan.minimumMinutes,ready,visitorWindow,visitorEnd});
    const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
@@ -304,7 +323,7 @@ export function reviewCandidateDates(birth,options={}){
   const finishChoices=endChoices.length?
    repeatedLocalClocks('end',endChoices,zone,Date.parse(utc)):null;
   const alternatives=endChoices.length?repeatedWindowPairs(clocks,endChoices,zone,
-   {startFold:fold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate:window.date,fit}):null;
+   {startFold:fold,minimumMinutes:plan.minimumMinutes,ready,viewerZone,visitorWindow,visitorEnd,plan,date,endDate:window.date,fit,personalDaeunPath}):null;
   const repeatedPairPlan=summarizeRepeatedPairPlan(alternatives,{minimumMinutes:plan.minimumMinutes,ready});
   const repeatedSchedulingFit=summarizeRepeatedSchedulingFit(alternatives,{minimumMinutes:plan.minimumMinutes,ready,visitorWindow,visitorEnd});
   const repeatedViewerWindows=summarizeRepeatedViewerWindows(alternatives,visitorWindow,visitorEnd);
@@ -314,13 +333,6 @@ export function reviewCandidateDates(birth,options={}){
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   if(!reading)return {...dated,status:'reviewed'};
-  const readLevel=(level,pillar,bounds=null)=>{
-   const positions=timingPeriodEvidenceFor(reading,pillar),roleTrace=timingRoleTrace(reading,pillar);
-   const active={pillar,positions,roleTrace,status:'at-candidate',...(bounds?{bounds}:{})};
-   const rolePairs=timingNatalRoleContextFor(reading,{[level]:active},level==='daeun'?active:null).contextualRolePairs[level];
-   const contextualRoles=rolePairs?.filter(pair=>pair.position===position)??null;
-   return {layer:{pillar,evidence:positions[position],contextualRoles},outlook:timingOutlookForLayer(level,active)};
-  };
   // The selected birth rule supplies a personal decade only at the exact
   // candidate reference instant. Never use the reference sequence order
   // or a guessed hour, or treat this as evidence for an entire booking.
@@ -333,14 +345,7 @@ export function reviewCandidateDates(birth,options={}){
     personalDaeun={...personalDaeun,layer,outlook};
    }
   }
-  const occupiedDaeun=usePersonalDaeun&&window?.utc&&!window.clockIssue?checkedDateDaeunWindow(reading.daeun,reading.birthClock,utc,window.utc):null;
-  const minuteSensitivity=dateDaeunMinuteSensitivity(daeunMinute,occupiedDaeun);
-  const personalDaeunWindow=occupiedDaeun?{...occupiedDaeun,...(minuteSensitivity?{minuteSensitivity}:{}),spans:occupiedDaeun.spans.map(span=>{
-   const period=span.period;
-   if(period.status!=='current')return span;
-   const {layer,outlook}=readLevel('daeun',period.pillar,{kind:'modeled-elapsed-window',startUtc:period.startUtc,endExclusiveUtc:period.endExclusiveUtc});
-   return {...span,layer,outlook};
-  })}:null;
+  const personalDaeunWindow=usePersonalDaeun&&window?.utc&&!window.clockIssue?personalDaeunPath(utc,window.utc):null;
   const personalContext=personalDaeun?{personalDaeun,...(personalDaeunWindow?{personalDaeunWindow}:{})}:{};
   const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
   const contextualWindow=compareDateWindow(date,clock,timing,window);

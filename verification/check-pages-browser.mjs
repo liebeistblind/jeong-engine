@@ -3026,6 +3026,60 @@ try{
  console.log('Date Selection partitions a booking at the exact personal Daeun boundary without guessing unconfirmed time in all six contexts.');
  console.log('Date Selection labels same-term birth-minute sensitivity without changing the nominal occupied split or scheduling fit in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),birthOptions=p.locator('#date-birth-options'),f=p.locator('#date-review-form'),submit=f.locator('button[type=submit]');
+   const row=p.locator('[data-date-review="2025-11-02"]'),preview=row.locator('[data-date-repeated-pair-preview]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   async function applyBirth(time){
+    await open(birthOptions);await birth.locator('#birth-date').fill('1994-03-11');
+    await birth.locator('[name=zone]').selectOption('Asia/Seoul');await birth.locator('#daeun-sex').selectOption('female');
+    const unknown=birth.locator('#birth-time-unknown');
+    if(time){await unknown.uncheck();await birth.locator('#birth-time').fill(time);}else await unknown.check();
+    await birth.locator('button[type=submit]').click();
+   }
+   async function applyFolds(fold='',endFold=''){
+    await f.locator('.date-review-settings-open').click();const dialog=f.locator('#date-review-settings'),timeOptions=dialog.locator('#date-time-options');await open(timeOptions);
+    await dialog.locator('[name=windowEnd]').fill('01:40');await dialog.locator('[name=endDayOffset]').selectOption('0');await dialog.locator('[name=minimumMinutes]').fill('40');
+    await dialog.locator('[name=fold]').selectOption(fold);await dialog.locator('[name=endFold]').selectOption(endFold);
+    await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});await submit.click();await open(row);
+    if(await preview.count())await open(preview);
+   }
+   await applyBirth('03:20');
+   await f.locator('[name=zone]').selectOption('America/New_York');await f.locator('[name=start]').fill('2025-11-02');await f.locator('[name=end]').fill('2025-11-02');await f.locator('[name=time]').fill('01:10');
+   const early=preview.locator('[data-date-repeated-pair=earlier-earlier]'),long=preview.locator('[data-date-repeated-pair=earlier-later]'),invalid=preview.locator('[data-date-repeated-pair=later-earlier]'),late=preview.locator('[data-date-repeated-pair=later-later]');
+   const conditional=x=>x.locator('[data-date-pair-personal-daeun]');
+   const spans=x=>x.locator('[data-date-daeun-window-order]').evaluateAll(es=>es.map(e=>[e.dataset.dateDaeunWindowOrder,e.dataset.dateDaeunWindowElapsed]));
+   const copy={en:/Conditional personal Daeun/u,ko:/이 시간대의 개인 대운\(조건부\)/u,ja:/この時間帯の大運（条件付き）/u};
+   await applyFolds();
+   assert.equal(await p.locator('[data-date-resolve-repeated-clock]').count(),1);
+   assert.equal(await row.locator('[data-date-saju-reading]').count(),0);
+   assert.equal(await conditional(invalid).count(),0);
+   assert.match(await conditional(early).innerText(),copy[lang]);
+   assert.deepEqual(await spans(conditional(early)),[['3','180817'],['4','1619183']]);
+   assert.deepEqual(await spans(conditional(long)),[['3','180817'],['4','5219183']]);
+   assert.deepEqual(await spans(conditional(late)),[['4','1800000']]);
+   assert.equal(await conditional(early).locator('[data-date-daeun-minute-sensitivity=occupied]').count(),1);
+   assert.equal(await conditional(late).locator('[data-date-daeun-minute-sensitivity=occupied]').count(),1);
+   assert.equal(await early.locator('[data-date-pair-duration-check=below-minimum]').count(),1);
+   assert.equal(await long.locator('[data-date-pair-duration-check=meets-minimum]').count(),1);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(row);await open(preview);
+   assert.match(await conditional(late).innerText(),copy[next]);assert.deepEqual(await spans(conditional(late)),[['4','1800000']]);
+   assert.ok(await preview.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'date-selection.html');
+   await applyFolds('earlier','earlier');assert.equal(await preview.count(),0);
+   const resolved=row.locator('[data-date-personal-daeun-window]');assert.deepEqual(await spans(resolved),[['3','180817'],['4','1619183']]);
+   await applyFolds('earlier','');assert.equal(await preview.locator('[data-date-pair-personal-daeun]').count(),2);
+   await applyBirth('03:00');await applyFolds();assert.deepEqual(await spans(conditional(early)),[['4','1800000']]);assert.equal(await conditional(early).locator('[data-date-daeun-minute-sensitivity]').count(),0);
+   await applyBirth('');await applyFolds();assert.equal(await conditional(late).getAttribute('data-date-pair-personal-daeun'),'unconfirmed');assert.equal((await spans(conditional(late))).length,0);
+   await assertLanguage(p,next,'date-selection.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection preserves the personal Daeun of each real unresolved repeated-clock booking without selecting it in all six contexts.');
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

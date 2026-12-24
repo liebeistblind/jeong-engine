@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.589.0
+
+- In Date Selection, keep conditional occupied personal Daeun and Ten God traces with each feasible repeated-clock pairing, without selecting a fold or changing scheduling conditions. Retain birth-minute sensitivity and unknown birth anchors independently.
+
 ## 0.588.0
 
 - In Relationship question readings, distinguish reusing one incoming chart witness from multiple distinct positions or slots. Preserve directional question links separately and identify unconfirmed targets without changing the compatibility temperature.

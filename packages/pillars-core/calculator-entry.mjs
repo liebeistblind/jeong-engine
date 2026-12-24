@@ -13149,7 +13149,7 @@ function dateShortlistLabel(row){
   'viewer-both':'Outside the second-zone start and end windows'})[lane]??dateFitLabels[lane];
 }
 
-function dateFitTrace(row){
+function dateFitTrace(row,clock){
  const section=node('section',null,'date-fit-trace');
  section.append(node('h4',dateShortlistLabel(row)));
  if(!row.fit.reasons.length&&!row.fit.needs.length){
@@ -13255,7 +13255,7 @@ function dateFitTrace(row){
   const caption=(clock,l)=>clock.occurrence?
    ({en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']})[l][clock.occurrence==='earlier'?0:1]+' '+dateClockLabel(clock):
    dateClockLabel(clock);
-  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck,occupiedDateCheck} of row.repeatedWindowPairs){
+  for(const {start,end,elapsedMinutes,durationCheck,readyCheck,viewerClock,viewerStartCheck,viewerEndCheck,occupiedDateCheck,conditionalPersonalDaeun} of row.repeatedWindowPairs){
    const item=node('li');
    item.dataset.dateRepeatedPair=(start.occurrence??'fixed')+'-'+(end.occurrence??'fixed');
    item.append(dateWindowText('span',l=>{
@@ -13319,9 +13319,18 @@ function dateFitTrace(row){
      line.dataset.datePairViewerCheck=endpoint;line.dataset.windowFit=check.status;item.append(line);
     }
    }
+   if(conditionalPersonalDaeun){
+    const context=datePersonalDaeunWindow(conditionalPersonalDaeun,clock,{conditional:true});
+    context.dataset.datePairPersonalDaeun=conditionalPersonalDaeun.status;item.append(context);
+   }
    list.append(item);
   }
-  options.append(list,startIsOpen&&endIsOpen?
+  const hasDaeun=row.repeatedWindowPairs.some(pair=>pair.conditionalPersonalDaeun);
+  options.append(list,hasDaeun?dateWindowText('p',l=>({
+   en:'Each personal Daeun applies only if its clock pairing is chosen. No occurrence was selected. Scheduling conditions are checked separately.',
+   ko:'각 개인 대운은 해당 시작·종료 시각을 선택했을 때만 적용됩니다. 아직 어느 시간대도 선택하지 않았으며 일정 조건은 별도로 확인합니다.',
+   ja:'各大運は該当する開始・終了時刻を選んだ場合のものです。どちらの時刻もまだ選んでいません。日程条件は別に確認します。',
+  })[l],'marker-lens'):startIsOpen&&endIsOpen?
    node('p','These are clock possibilities only. No start or finish was selected and scheduling constraints still need to be checked.','marker-lens'):
    resultNative('p',{
     en:'Only the listed scheduling checks are shown. The repeated time has not been selected.',
@@ -13437,15 +13446,15 @@ const occupiedDaeunCopy={
   end:'予定の終了時刻に新しい大運が始まるため、実際の予定時間には含めません。',coverageEnd:'予定の終了時刻に計算対象の大運が終わります。それ以降の大運は含めません。',birthEnd:'予定の終了時刻は出生時刻に当たり、最初の大運はまだ始まっていません。',unresolvedEnd:'終了時刻に計算状態が変わりますが、適用される大運は確定できません。',minuteSplit:'入力した出生時刻の00秒を基準に計算しています。記録されていない秒の違いにより、予定に適用される大運や切り替わりの時刻が変わる可能性があります。日程条件には影響しません。',minuteFinish:'記録されていない出生時刻の秒の違いにより終了時刻の大運が変わる可能性はありますが、予定の時間帯や日程条件には影響しません。'},
 };
 
-function datePersonalDaeunWindow(path,clock){
+function datePersonalDaeunWindow(path,clock,{conditional=false}={}){
  if(!path)return null;
  const panel=node('section',null,'date-personal-daeun');panel.dataset.datePersonalDaeunWindow=path.status;
- panel.append(dateWindowText('h5',l=>occupiedDaeunCopy[l].title));
+ panel.append(dateWindowText('h5',l=>conditional?({en:'Conditional personal Daeun',ko:'이 시간대의 개인 대운(조건부)',ja:'この時間帯の大運（条件付き）'})[l]:occupiedDaeunCopy[l].title));
  if(path.minuteSensitivity){
   const note=dateWindowText('p',l=>occupiedDaeunCopy[l][path.minuteSensitivity.occupiedMayDiffer?'minuteSplit':'minuteFinish'],'marker-lens');
   note.dataset.dateDaeunMinuteSensitivity=path.minuteSensitivity.occupiedMayDiffer?'occupied':'finish-only';panel.append(note);
  }
- if(path.status==='checked'&&path.spans.length===1&&!path.boundaries.length){
+ if(!conditional&&path.status==='checked'&&path.spans.length===1&&!path.boundaries.length){
   panel.append(dateWindowText('p',l=>occupiedDaeunCopy[l].same,'marker-lens'));return panel;
  }
  if(path.status!=='checked')panel.append(dateWindowText('p',l=>occupiedDaeunCopy[l][path.status==='partial'?'partial':'unknown'],'marker-lens'));
@@ -13455,7 +13464,7 @@ function datePersonalDaeunWindow(path,clock){
   const row=node('li'),period=span.period;
   row.dataset.dateDaeunWindowStatus=period.status;row.dataset.dateDaeunWindowElapsed=String(span.elapsedMs);
   if(period.status==='current')row.dataset.dateDaeunWindowOrder=String(period.order);
-  row.append(dateWindowText('strong',l=>period.status==='current'?dateResultPillar(period.pillar.pillar,l):
+  row.append(dateWindowText('strong',l=>period.status==='current'?(conditional?({en:'Period '+period.order+' · ',ko:period.order+'번째 대운 · ',ja:'第'+period.order+'大運・'})[l]:'')+dateResultPillar(period.pillar.pillar,l):
    occupiedDaeunCopy[l].states[period.status]??occupiedDaeunCopy[l].unknown),
    ' · ',dateWindowText('span',l=>dateElapsedCaption(span.elapsedMs,l)));
   const range=node('p',null,'marker-lens');range.append(timingSolarBoundaryTime(span.startUtc,clock.zone),' → ',timingSolarBoundaryTime(span.endExclusiveUtc,clock.zone));row.append(range);
@@ -15274,7 +15283,7 @@ function paintDateReviewResult(r){
    const suffix=' · '+label;
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
    if(dedicated&&row.saju)detail.append(dateSajuReading(row.saju,clock,row.personalDaeun,row.personalDaeunWindow));
-   detail.append(dateFitTrace(row));
+   detail.append(dateFitTrace(row,clock));
    if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
