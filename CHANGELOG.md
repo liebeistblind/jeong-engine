@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.580.0
+
+- In each relationship question, connect the selected target positions to independently derived directional Ten Gods from each person’s Day Stem. Distinguish visible stems from every actual hidden-stem grade at branch targets, including one-sided unresolved evidence, without changing structural contacts or the overall temperature.
+
 ## 0.579.0
 
 - In question-based Fortune readings, retain each real secondary natal hidden-stem role, including cases where the primary theme does not change. Separate exact stem repetition from a different Ten God under the same question, preserve unknown positions and keep this context out of the primary summary counts.

@@ -12034,10 +12034,50 @@ function traditionalPartnerSymbolPanel(a,b){
  return panel;
 }
 
+const relationshipQuestionRoleCopy={
+ en:{intro:'Ten Gods below use each person’s Day Stem and the other person’s selected target. They do not change the structural match.',
+  anchor:'Day Stem',positions:{year:['Year stem','Year branch'],month:['Month stem','Month branch'],day:['Day stem','Day branch'],hour:['Hour stem','Hour branch']},
+  withheld:{'anchor-unconfirmed':'reference Day Stem unconfirmed','target-unconfirmed':'target sign unconfirmed','role-unconfirmed':'role unconfirmed'}},
+ ko:{intro:'각자의 일간으로 상대의 해당 천간이나 지장간을 살펴봅니다. 두 기둥 사이의 합충 관계와는 별도의 근거입니다.',
+  anchor:'일간',positions:{year:['년간','년지'],month:['월간','월지'],day:['일간','일지'],hour:['시간','시지']},
+  withheld:{'anchor-unconfirmed':'기준 일간 미확인','target-unconfirmed':'상대 간지 미확인','role-unconfirmed':'십성 미확인'}},
+ ja:{intro:'一人ずつ日干を基準に、相手の該当する天干または蔵干を読みます。二つの柱の合や冲とは別の根拠です。',
+  anchor:'日干',positions:{year:['年干','年支'],month:['月干','月支'],day:['日干','日支'],hour:['時干','時支']},
+  withheld:{'anchor-unconfirmed':'基準の日干は未確認','target-unconfirmed':'相手の干支は未確認','role-unconfirmed':'通変星は未確認'}},
+};
+
+function renderQuestionRoleContext(context){
+ const area=node('div',null,'marker-lens');area.dataset.relationshipQuestionRoles='';
+ for(const side of context){
+  const row=node('p');row.dataset.questionRoleReference=side.reference;row.dataset.questionRoleTarget=side.targetPosition;
+  row.dataset.questionRoleAxis=side.axis;row.dataset.questionRoleStatus=side.status;
+  row.append(dateWindowText('span',l=>{
+   const c=relationshipQuestionRoleCopy[l],join=l==='ja'?'の':' ';
+   const anchor=side.anchor?' '+longSolarStemLabel(side.anchor,l):'';
+   return side.reference+join+c.anchor+anchor+' → '+side.targetChart+join+c.positions[side.targetPosition][side.axis==='stem'?0:1]+(l==='ja'?'：':': ');
+  }));
+  if(side.status!=='derived')row.append(dateWindowText('span',l=>relationshipQuestionRoleCopy[l].withheld[side.status]));
+  else for(const [i,source] of side.entries.entries()){
+   if(i)row.append(' · ');
+   const span=node('span');span.dataset.questionRoleSlot=source.slot;span.dataset.questionRoleStem=source.stem;
+   span.append(dateWindowText('span',l=>{
+    const slot=source.slot==='visible'?longConditionalSolarCopy[l].visible:careerRootCopy[l].slots[source.slot];
+    return longSolarStemLabel(source.stem,l)+' ('+slot+') ';
+   }));
+   const role=dateWindowText('a',l=>longSolarRoleName(source.roleId,l),'theory-link');
+   role.href='ten-gods.html#'+source.roleId;role.dataset.questionRoleId=source.roleId;
+   span.append(role);row.append(span);
+  }
+  area.append(row);
+ }
+ return area;
+}
+
 function renderRelationshipQuestionEvidence(view,reflection,conditionalPair){
  const panel=node('section',null,'hidden-card');panel.dataset.relationshipQuestion=view.lens;
  panel.append(node('h3',reflection.label+': which chart evidence matters here?'),
   node('p','Changing the context changes which positions are read together. The birth charts and overall temperature do not change.','marker-lens'));
+ if(view.blocks.some(block=>block.evidence.some(row=>row.roleContext)))panel.append(dateWindowText('p',l=>relationshipQuestionRoleCopy[l].intro,'marker-lens'));
  const states={unconfirmed:'A birth sign is not confirmed.',mixed:'Both coordination and adjustment rules appear here.',
   coordination:'A coordination rule appears.',adjustment:'An adjustment rule appears.',
   'other-structural':'A different structural rule appears.','no-structural-match':'No checked structural rule matches here.'};
@@ -12058,6 +12098,7 @@ function renderRelationshipQuestionEvidence(view,reflection,conditionalPair){
     }
     item.append(detail);
    }
+   if(entry.roleContext)item.append(renderQuestionRoleContext(entry.roleContext));
    if(entry.status==='unconfirmed'&&conditionalPair){
     const action=resultNative('button',{en:'Check possible rules for this pair',ko:'이 두 기둥에서 가능한 관계 보기',ja:'この二つの柱で考えられる関係を見る'},'relationship-pair-action');
     action.type='button';

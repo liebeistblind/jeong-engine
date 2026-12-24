@@ -5089,6 +5089,55 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await ctx.close();}
  }
  console.log('Relationship compares all real directional hidden-stem roles without filling an unknown Hour in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time').fill('10:10');await a.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('family');
+   const row=p.locator('[data-relationship-question=family] [data-relationship-question-block=family-background] [data-question-role-reference=A]');
+   const slots=row.locator('[data-question-role-slot]');
+   const caption={en:/A Day Stem Gap → B Year branch/u,ko:/A 일간 갑 → B 년지/u,ja:/Aの日干 甲 → Bの年支/u};
+   const roleWords={en:['Direct Resource','Direct Officer','Direct Wealth'],ko:['정인','정관','정재'],ja:['印綬','正官','正財']};
+   async function verify(l,old){
+    const expected=old?[['carryover','Jeong','hurting-officer'],['intermediate','Eul','rival'],['principal','Gi','direct-wealth']]:
+     [['carryover','Gye','direct-resource'],['intermediate','Sin','direct-officer'],['principal','Gi','direct-wealth']];
+    assert.equal(await row.getAttribute('data-question-role-status'),'derived');
+    assert.deepEqual(await slots.evaluateAll(es=>es.map(e=>[e.dataset.questionRoleSlot,e.dataset.questionRoleStem,e.querySelector('a')?.dataset.questionRoleId])),expected);
+    assert.match(await row.innerText(),caption[l]);
+    for(let i=0;i<3;i++){
+     assert.equal(await slots.nth(i).locator('a').getAttribute('href'),'ten-gods.html#'+expected[i][2]);
+     if(!old)assert.equal(await slots.nth(i).locator('a').innerText(),roleWords[l][i]);
+    }
+    assert.ok(await row.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await assertLanguage(p,l,'relationship.html');
+   }
+   await b.locator('[name=date]').fill('1997-06-01');await submit.click();await verify(lang,false);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await verify(next,false);
+   await b.locator('[name=date]').fill('1967-06-01');await submit.click();await verify(next,true);
+   await b.locator('[name=lens]').selectOption('collaboration');await submit.click();
+   const work=p.locator('[data-relationship-question=collaboration] [data-relationship-question-block=working-roles] [data-question-role-reference=A]');
+   assert.equal(await work.getAttribute('data-question-role-axis'),'stem');
+   assert.deepEqual(await work.locator('[data-question-role-slot]').evaluateAll(es=>es.map(e=>e.dataset.questionRoleSlot)),['visible']);
+   await b.locator('[name=lens]').selectOption('partners');await b.locator('[name=time]').fill('');await b.locator('[name=zone]').selectOption('UTC');await submit.click();
+   const uncertain=p.locator('[data-relationship-question=partners] [data-relationship-question-pair=day-hour-branch]');
+   const uA=uncertain.locator('[data-question-role-reference=A]'),uB=uncertain.locator('[data-question-role-reference=B]');
+   assert.equal(await uA.getAttribute('data-question-role-status'),'target-unconfirmed');
+   assert.equal(await uA.locator('[data-question-role-slot]').count(),0);
+   assert.equal(await uB.getAttribute('data-question-role-status'),'derived');
+   assert.ok(await uB.locator('[data-question-role-slot]').count()>0);
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await submit.click();
+   assert.equal(await uA.getAttribute('data-question-role-status'),'target-unconfirmed');
+   assert.equal(await uB.getAttribute('data-question-role-status'),'anchor-unconfirmed');
+   assert.equal(await uB.locator('[data-question-role-slot]').count(),0);
+   await assertLanguage(p,next,'relationship.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship questions compare each target’s directional roles independently from structural evidence in all six contexts.');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
