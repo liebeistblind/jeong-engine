@@ -43,6 +43,21 @@ test('calendar-only alternative role disappears across the day boundary without 
  assert.ok(x.every(r=>r.pair.decadeDependency===null));
 });
 
+test('a shared exact branch can persist even as neither role corresponds between people',()=>{
+ const options={...lens,first:at('2031-02-07'),second:at('2031-02-08')};
+ const read=(x=a,y=b)=>compareRelationshipTimingObservations(x,y,options).questionReadingBalance;
+ const v=read(),utc='2031-02-07T15:00:00.000Z';
+ const expected={utc,kind:'ends',left:'In',right:'Hae',placements:[{aPosition:'day',bPosition:'day'}],
+  steady:'a',other:'b',stable:{level:'seun',visible:'hurting-officer',principal:'indirect-wealth'},
+  usual:{level:'wolun',visible:'rival',principal:'direct-wealth'},
+  daily:{level:'ilun',visible:'direct-resource',principal:'direct-wealth'},
+  pillars:{stable:'Sin Hae',usual:'Gyeong In',daily:'Mu In'}};
+ assert.deepEqual(v.dailyIndependentRoles,[expected]);
+ assert.equal(v.dailyVisibleAgreement,undefined);assert.equal(v.dailyVisibleContrast,undefined);assert.equal(v.dailyPrincipalAgreement,undefined);
+ assert.deepEqual(read(b,a).dailyIndependentRoles,[{...expected,left:'Hae',right:'In',steady:'b',other:'a'}]);
+ assert.equal(read({...a,birthTime:''},b).dailyIndependentRoles,undefined);
+});
+
 test('missing Day Stem or a disagreeing pillar cannot borrow the other possible role',()=>{
  const sources={calendar:['wolun'],personalDecade:false};
  const pair={status:'checked',axis:'branch',left:'In',right:'Hae',checked:{a:sources,b:sources}};

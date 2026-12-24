@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.573.0
+
+- Explain a retained exact relationship branch contact even when neither visible nor principal hidden Ten God agrees across the charts. Distinguish a short-lived additional daily role from the continuing annual/monthly evidence.
+
 ## 0.572.0
 
 - Correct Korean lunar February 2017 using the published Korean almanac: February 26–March 27 is the 30-day second lunar month. Check both conversion directions and the resulting Day and Hour Pillars; retain the runtime calendar outside that interval. Localize the invalid lunar-day warning in all three languages.

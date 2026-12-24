@@ -5619,6 +5619,47 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await c.newPage();p.setDefaultTimeout(12000);
    await p.goto(base+'/relationship.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-02-21');await p.locator('#birth-time').fill('10:10');
+   const b=p.locator('#relationship-form');
+   await b.locator('[name=date]').fill('1994-05-25');await b.locator('[name=time]').fill('10:10');
+   await b.locator('[name=lens]').selectOption('partners-commitment');
+   await b.locator('button[type=submit]').click();
+   const root=p.locator('#relationship-timing-context');
+   if(!await root.evaluate(e=>e.open))await root.locator(':scope > summary').click();
+   const first=root.locator(':scope > form');
+   await first.locator('[name=observationDayRule]').selectOption('midnight');
+   const cue=first.locator('[data-relationship-cue="branch:day:day:six-harmony"]');
+   await first.locator('[name=cue]').selectOption(await cue.getAttribute('value'));
+   await first.locator('[name=date]').fill('2031-02-07');await first.locator('[name=time]').fill('12:00');
+   await first.locator('button[type=submit]').click();
+   const later=root.locator('[data-relationship-observation-delta]');
+   await later.locator(':scope > summary').click();
+   await later.locator('[name=laterRelationshipDate]').fill('2031-02-08');await later.locator('[name=laterRelationshipTime]').fill('12:00');
+   await later.locator(':scope > form button[type=submit]').click();
+   const section=later.locator('[data-relationship-daily-independent-roles]');
+   await section.evaluate(e=>{for(let x=e.parentElement;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   assert.deepEqual(await section.locator('[data-daily-independent-role-edge]').evaluateAll(es=>es.map(e=>[
+    e.dataset.dailyIndependentRoleEdge,e.querySelector('time').dateTime,e.dataset.steady,e.dataset.other,e.dataset.visibleRoles,e.dataset.principalRoles,e.dataset.pillars,
+   ])),[['ends','2031-02-07T15:00:00.000Z','a','b','hurting-officer,rival,direct-resource','indirect-wealth,direct-wealth','Sin Hae,Gyeong In,Mu In']]);
+   assert.equal(await section.locator('a[href="ten-gods.html#direct-resource"]').count(),1);
+   assert.equal(await section.locator('a[href="ten-gods.html#rival"]').count(),1);
+   assert.equal(await later.locator('[data-relationship-daily-visible-agreement],[data-relationship-daily-visible-contrast],[data-relationship-daily-principal-agreement]').count(),0);
+   const copy={en:/neither the visible nor principal hidden Ten Gods match.*no longer supplies an additional visible role.*does not remove the underlying pair/u,
+    ko:/천간 십성과 지장간 정기 십성은 서로 다릅니다.*별도의 천간 십성이 사라져도.*기존 지지 조합은 유지됩니다/u,
+    ja:/天干の通変星も蔵干本気の通変星も異なります.*追加の天干の通変星が外れても.*元の組み合わせは続きます/u};
+   assert.match(await section.innerText(),copy[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await section.innerText(),copy[next]);
+   assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }finally{await c.close();}
+ }
+ console.log('Relationship distinguishes an independent daily role from retained but nonmatching calendar roles in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/relationship.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1997-01-02');await p.locator('#birth-time').fill('10:10');
    const b=p.locator('#relationship-form');
    await b.locator('[name=date]').fill('1997-01-18');await b.locator('[name=time]').fill('10:10');

@@ -153,7 +153,19 @@ function dailyRoleAgreementTransitions(intervals,natalRoutesUnconfirmed){
    if(joiningAgreement||retainingAgreement)return null;
    return {steady,other,stable:stable[0],usual:usual[0],daily,retainedPrincipal:true};
   }
-  if(!joiningAgreement&&!retainingAgreement)return null;
+  if(!joiningAgreement&&!retainingAgreement){
+   // The exact branch contact can persist even when neither of the two
+   // corresponding Ten God slots agrees between the charts. Explain the
+   // temporary extra role without treating the shared contact as role agreement.
+   const steadyBefore=base.roleSources[steady],steadyAfter=withDaily.roleSources[steady];
+   const otherBefore=base.roleSources[other],otherAfter=withDaily.roleSources[other];
+   if(!steadyBefore.anchor||!otherBefore.anchor||steadyBefore.anchor!==steadyAfter.anchor||
+     otherBefore.anchor!==otherAfter.anchor||!eq(steadyBefore.sources,steadyAfter.sources)||
+     !eq(otherBefore.sources,otherAfter.sources.filter(s=>s.level!=='ilun')))return null;
+   return {steady,other,stable:stable[0],usual:usual[0],daily,retainedIndependent:true,
+    pillars:{stable:steadyBefore.sources[0].pillar,usual:otherBefore.sources[0].pillar,
+     daily:otherAfter.sources.find(s=>s.level==='ilun').pillar}};
+  }
   return {steady,other,stable:stable[0],usual:usual[0],daily,...(retainingAgreement?{retainedAgreement:true}:{})};
  };
  const out=[];
@@ -283,13 +295,15 @@ export function relationshipReadingBalance(frame,dayStems=null,rolePosition=null
  const retainedDailyPairEdges=oneSidePairEdges(intervals,unconfirmed);
  const decadeRoleTransitions=frame.scales.includes('daeun')?relationshipDecadeRoleTransitions(intervals,{someNatalRoutesUnconfirmed:unconfirmed}):[];
  const daily=dailyRoleAgreementTransitions(intervals,unconfirmed);
- const dailyVisibleAgreement=daily.filter(row=>!row.retainedAgreement&&!row.retainedPrincipal);
+ const dailyVisibleAgreement=daily.filter(row=>!row.retainedAgreement&&!row.retainedPrincipal&&!row.retainedIndependent);
  const dailyVisibleContrast=daily.filter(row=>row.retainedAgreement).map(({retainedAgreement,...row})=>row);
  const dailyPrincipalAgreement=daily.filter(row=>row.retainedPrincipal).map(({retainedPrincipal,...row})=>row);
+ const dailyIndependentRoles=daily.filter(row=>row.retainedIndependent).map(({retainedIndependent,...row})=>row);
  return {...base,status:'checked-evidence',...(retainedPairTransitions.length?{retainedPairTransitions}:{}),
   ...(dailyVisibleAgreement.length?{dailyVisibleAgreement}:{}),
   ...(dailyVisibleContrast.length?{dailyVisibleContrast}:{}),
   ...(dailyPrincipalAgreement.length?{dailyPrincipalAgreement}:{}),
+  ...(dailyIndependentRoles.length?{dailyIndependentRoles}:{}),
   ...(sharedRoleReading.length?{sharedRoleReading}:{}),...(retainedDailyPairEdges.length?{retainedDailyPairEdges}:{}),startUtc:start,endExclusiveUtc:end,elapsedMs,totals,perPerson,intervals,...(roleIntervals?{roleIntervals}:{}),
   exactPairAlignment:{totals:pairedTotals,...(unresolvedWithBothSidesMs?{unresolvedWithBothSidesMs}:{})},exactPairSources:{elapsed:sourceElapsed,decadeDependencyElapsed,
    ...(frame.scales.includes('daeun')?{scopeComparison:relationshipSharedPairScopeComparison(intervals,{someNatalRoutesUnconfirmed:unconfirmed}),

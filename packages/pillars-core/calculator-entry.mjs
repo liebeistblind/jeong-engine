@@ -11287,6 +11287,31 @@ function showRelationshipReadingBalance(view,zone){
    }
    shared.append(rows);
   }
+  if(view.dailyIndependentRoles?.length){
+   const rows=node('ul');rows.dataset.relationshipDailyIndependentRoles='';
+   for(const {utc,kind,steady,other,stable,usual,daily,placements,left,right,pillars} of view.dailyIndependentRoles){
+    const row=node('li');row.dataset.dailyIndependentRoleEdge=kind;row.dataset.steady=steady;row.dataset.other=other;
+    row.dataset.visibleRoles=[stable.visible,usual.visible,daily.visible].join(',');
+    row.dataset.principalRoles=[stable.principal,usual.principal].join(',');
+    row.dataset.pillars=[pillars.stable,pillars.usual,pillars.daily].join(',');
+    row.append(timingSolarBoundaryTime(utc,zone),' · ',native('span',(_,l)=>{
+     const a=steady.toUpperCase(),b=other.toUpperCase(),sa=nativeTimingLevel[l][stable.level],sb=nativeTimingLevel[l][usual.level],sc=nativeTimingLevel[l].ilun;
+     const pairs=placements.map(p=>conditionalPairPositionText({...p,axis:'branch',left,right},l)).join(l==='ja'?'、':'; ');
+     const joined=kind==='joins';
+     return {
+      en:pairs+': '+a+'’s '+sa+' and '+b+'’s '+sb+' still support the same branch pair, but neither the visible nor principal hidden Ten Gods match between them. '+b+'’s '+sc+' '+(joined?'adds a distinct visible role':'no longer supplies an additional visible role')+'; this does not remove the underlying pair.',
+      ko:pairs+'에서 '+a+'의 '+sa+'과 '+b+'의 '+sb+'에 같은 지지 조합이 유지되지만, 두 사람의 천간 십성과 지장간 정기 십성은 서로 다릅니다. '+b+'의 '+sc+(joined?'에 별도의 천간 십성이 더해져도':'에서 별도의 천간 십성이 사라져도')+' 기존 지지 조합은 유지됩니다.',
+      ja:pairs+'では'+a+'の'+sa+'と'+b+'の'+sb+'で同じ地支の組み合わせが続きますが、二人の天干の通変星も蔵干本気の通変星も異なります。'+b+'の'+sc+(joined?'に別の天干の通変星が加わっても':'から追加の天干の通変星が外れても')+'、元の組み合わせは続きます。',
+     }[l];
+    }));
+    for(const [person,source] of [[steady,stable],[other,usual],[other,daily]]){
+     row.append(' · ',native('span',(_,l)=>person.toUpperCase()+' '+nativeTimingLevel[l][source.level]+': '),
+      relationshipObservationRoleLink(source.visible),' / ',relationshipObservationRoleLink(source.principal));
+    }
+    rows.append(row);
+   }
+   shared.append(rows);
+  }
   if(view.sharedRoleReading?.length){
    const readings=node('ul');readings.dataset.relationshipSharedRoleReading='';
    for(const line of view.sharedRoleReading){
