@@ -12236,6 +12236,49 @@ function renderQuestionRoleContext(context){
  return area;
 }
 
+const relationshipDirectionalSummaryCopy={
+ en:{title:'Repeated incoming roles by actual chart position',intro:'The same target can be referenced by several questions. Reuse does not create another birth-chart witness, and the two directions remain separate.',
+  types:{'same-witness-reused':'One actual source reused across questions','multiple-positions':'Same role at distinct target positions','multiple-slots-one-position':'Different slots of one target position'},
+  witness:n=>n+' actual '+(n===1?'source':'sources'),route:n=>n+' question '+(n===1?'reference':'references'),partial:'Unconfirmed target positions: ',none:'No repeated incoming role was found in the checked positions.'},
+ ko:{title:'상대 원국에서 반복되는 십성',intro:'여러 질문에서 상대 원국의 같은 위치를 다시 읽더라도 실제 근거가 늘어나는 것은 아닙니다. A와 B는 각각의 일간을 기준으로 따로 살펴봅니다.',
+  types:{'same-witness-reused':'같은 위치의 근거를 여러 질문에서 사용','multiple-positions':'서로 다른 위치에 같은 십성','multiple-slots-one-position':'한 위치의 서로 다른 근거'},
+  witness:n=>'실제 근거 '+n+'개',route:n=>'질문에서 참조 '+n+'회',partial:'미확인 위치: ',none:'확인한 위치에서는 반복되는 상대 십성이 없습니다.'},
+ ja:{title:'相手の命式に繰り返し現れる通変星',intro:'複数の問いで相手の同じ位置を参照しても、命式上の根拠が増えるわけではありません。A と B はそれぞれの日干を基準に別々に読みます。',
+  types:{'same-witness-reused':'同じ位置の根拠を複数の問いで参照','multiple-positions':'異なる位置に同じ通変星','multiple-slots-one-position':'一つの位置の異なる根拠'},
+  witness:n=>'実際の根拠 '+n+'件',route:n=>'問いでの参照 '+n+'回',partial:'未確認の位置：',none:'確認した位置に繰り返す相手の通変星はありません。'},
+};
+function renderDirectionalQuestionSummary(view){
+ if(!view.directionalSummary?.length)return null;
+ const detail=node('details',null,'tg-trace');detail.dataset.relationshipDirectionalSummary='';
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(relationshipDirectionalSummaryCopy[l],l),cls);
+ detail.append(text('summary',c=>c.title),text('p',c=>c.intro,'marker-lens'));
+ for(const side of view.directionalSummary){
+  const section=node('section');section.dataset.directionalSummaryReference=side.reference;section.dataset.directionalSummaryStatus=side.status;
+  section.append(text('h5',(_,l)=>side.reference+' '+relationshipQuestionRoleCopy[l].anchor+' → '+side.targetChart));
+  const missing=side.coverage.filter(x=>x.status!=='derived');
+  if(missing.length)section.append(text('p',(c,l)=>c.partial+missing.map(x=>relationshipQuestionRoleCopy[l].positions[x.targetPosition][x.axis==='stem'?0:1]).join(l==='ja'?'、':', '),'marker-lens'));
+  const rows=node('ul');
+  for(const role of side.roles.filter(x=>x.type!=='single-witness')){
+   const item=node('li');item.dataset.directionalSummaryRole=role.roleId;item.dataset.directionalSummaryType=role.type;
+   item.dataset.directionalSummaryWitnessCount=String(role.witnessCount);item.dataset.directionalSummaryRouteCount=String(role.routeCount);
+   item.append(text('strong',(_,l)=>longSolarStemLabel(role.stem,l)+' · '+longSolarRoleName(role.roleId,l)),
+    text('p',c=>c.types[role.type]+' · '+c.witness(role.witnessCount)+' · '+c.route(role.routeCount),'marker-lens'));
+   const list=node('ul');
+   for(const w of role.witnesses){
+    const entry=text('li',(c,l)=>{
+     const position=relationshipQuestionRoleCopy[l].positions[w.targetPosition][w.axis==='stem'?0:1],grade=w.slot==='visible'?longConditionalSolarCopy[l].visible:careerRootCopy[l].slots[w.slot];
+     return w.targetChart+' '+position+' ('+grade+') · '+c.route(w.routes.length);
+    });
+    entry.dataset.directionalSummaryWitness=w.targetPosition+'/'+w.axis+'/'+w.slot;entry.dataset.directionalSummaryWitnessRoutes=String(w.routes.length);list.append(entry);
+   }
+   item.append(list);rows.append(item);
+  }
+  if(rows.childElementCount)section.append(rows);else if(side.status!=='unconfirmed')section.append(text('p',c=>c.none,'marker-lens'));
+  detail.append(section);
+ }
+ return detail;
+}
+
 function renderRelationshipQuestionEvidence(view,reflection,conditionalPair){
  const panel=node('section',null,'hidden-card');panel.dataset.relationshipQuestion=view.lens;
  panel.append(node('h3',reflection.label+': which chart evidence matters here?'),
@@ -12274,6 +12317,7 @@ function renderRelationshipQuestionEvidence(view,reflection,conditionalPair){
   }
   part.append(rows);panel.append(part);
  }
+ const directional=renderDirectionalQuestionSummary(view);if(directional)panel.append(directional);
  const guide=node('a','See how a different context changes the evidence','theory-link');
  guide.href='relationship-temperature.html#relationship-context-evidence';panel.append(guide);
  return panel;

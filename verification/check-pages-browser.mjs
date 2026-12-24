@@ -5346,6 +5346,46 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Relationship traces incoming question roles to each reference chart without confusing same-phase counterparts or unknown positions in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time-zone').selectOption('Asia/Seoul');await a.locator('#birth-time').fill('02:10');
+   await a.locator('.chart-settings-open').click();const as=a.locator('#chart-settings');await as.locator('[name=dayRule]').selectOption('midnight');await as.locator('.chart-settings-apply').click();await as.waitFor({state:'hidden'});
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=time]').fill('10:10');await b.locator('[name=date]').fill('1997-06-01');await b.locator('[name=lens]').selectOption('partners');
+   await b.locator('.comparison-settings-open').click();const bs=b.locator('#comparison-birth-settings');await bs.locator('[name=dayRule]').selectOption('midnight');await bs.locator('.chart-settings-apply').click();await bs.waitFor({state:'hidden'});
+   const detail=p.locator('[data-relationship-directional-summary]'),left=detail.locator('[data-directional-summary-reference=A]'),right=detail.locator('[data-directional-summary-reference=B]');
+   const sin=left.locator('[data-directional-summary-role=direct-officer]'),mu=left.locator('[data-directional-summary-role=indirect-wealth]');
+   const open=async()=>{if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();};
+   const counts=async el=>[await el.getAttribute('data-directional-summary-type'),await el.getAttribute('data-directional-summary-witness-count'),await el.getAttribute('data-directional-summary-route-count')];
+   const sources=el=>el.locator('[data-directional-summary-witness]').evaluateAll(es=>es.map(e=>[e.dataset.directionalSummaryWitness,e.dataset.directionalSummaryWitnessRoutes]));
+   const snapshot=el=>el.locator('[data-directional-summary-role]').evaluateAll(es=>es.map(e=>[e.dataset.directionalSummaryRole,e.dataset.directionalSummaryType,e.dataset.directionalSummaryWitnessCount,e.dataset.directionalSummaryRouteCount,Array.from(e.querySelectorAll('[data-directional-summary-witness]')).map(w=>w.dataset.directionalSummaryWitness)]));
+   const copy={en:/One actual source reused across questions/u,ko:/같은 위치의 근거를 여러 질문에서 사용/u,ja:/同じ位置の根拠を複数の問いで参照/u};
+   await submit.click();await open();
+   assert.equal(await left.getAttribute('data-directional-summary-status'),'checked');
+   assert.deepEqual(await counts(sin),['same-witness-reused','1','2']);assert.match(await sin.innerText(),copy[lang]);
+   assert.deepEqual(await sources(sin),[['day/branch/carryover','2']]);
+   assert.deepEqual(await counts(mu),['multiple-positions','2','3']);
+   assert.deepEqual(await sources(mu),[['day/branch/principal','2'],['hour/branch/carryover','1']]);
+   const before=await snapshot(right);
+   await b.locator('[name=time]').fill('');await submit.click();await open();
+   assert.equal(await left.getAttribute('data-directional-summary-status'),'partial');
+   assert.deepEqual(await counts(mu),['same-witness-reused','1','2']);
+   assert.deepEqual(await sources(mu),[['day/branch/principal','2']]);assert.deepEqual(await snapshot(right),before);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open();
+   assert.match(await mu.innerText(),copy[next]);assert.match(await left.innerText(),{en:/Unconfirmed target positions/u,ko:/미확인 위치/u,ja:/未確認の位置/u}[next]);
+   assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'relationship.html');
+   await b.locator('[name=time]').fill('10:10');await b.locator('[name=lens]').selectOption('family');await submit.click();await open();
+   assert.deepEqual(await counts(sin),['multiple-positions','2','3']);
+   assert.deepEqual((await sources(sin)).map(x=>x[0].split('/')[0]),['year','day']);
+   await assertLanguage(p,next,'relationship.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship separates reused question routes from distinct directional chart witnesses in all six contexts.');
+
+
 
 
 

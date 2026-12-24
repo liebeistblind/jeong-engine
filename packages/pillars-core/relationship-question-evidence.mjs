@@ -72,6 +72,42 @@ function directionalQuestionContext(rolePositions,aPosition,bPosition,axis,natal
  ];
 }
 
+/** A selected relationship question can refer to the other person's same
+ * natal target in multiple pairings. Preserve those question routes without
+ * treating them as multiple actual role witnesses; never merge A and B. */
+export function relationshipDirectionalQuestionSummary(blocks){
+ return ['A','B'].map(reference=>{
+  const targets=new Map(),groups=new Map();
+  for(const block of blocks)for(const pair of block.evidence){
+   const side=pair.roleContext?.find(x=>x.reference===reference);
+   if(!side)continue;
+   const {targetChart,targetPosition,axis,anchor,sign,status}=side;
+   const key=JSON.stringify([targetChart,targetPosition,axis]);
+   const route={block:block.id,aPosition:pair.aPosition,bPosition:pair.bPosition};
+   const target=targets.get(key)??{targetChart,targetPosition,axis,anchor,sign,status,routes:[]};
+   if(!target.routes.some(r=>r.block===route.block&&r.aPosition===route.aPosition&&r.bPosition===route.bPosition))target.routes.push(route);
+   targets.set(key,target);
+   if(status!=='derived')continue;
+   for(const entry of side.entries){
+    const id=JSON.stringify([anchor,entry.stem,entry.roleId]),record=groups.get(id)??{anchor,stem:entry.stem,roleId:entry.roleId,witnesses:[]};
+    const witness=record.witnesses.find(x=>x.targetChart===targetChart&&x.targetPosition===targetPosition&&x.axis===axis&&x.slot===entry.slot);
+    if(witness){
+     if(!witness.routes.some(r=>r.block===route.block&&r.aPosition===route.aPosition&&r.bPosition===route.bPosition))witness.routes.push(route);
+    }else record.witnesses.push({targetChart,targetPosition,axis,slot:entry.slot,sign,routes:[route]});
+    groups.set(id,record);
+   }
+  }
+  const coverage=[...targets.values()],checked=coverage.filter(x=>x.status==='derived').length;
+  const roles=[...groups.values()].map(row=>{
+   const positions=[...new Set(row.witnesses.map(x=>x.targetPosition))];
+   const routeCount=row.witnesses.reduce((n,x)=>n+x.routes.length,0);
+   return {...row,positions,routeCount,witnessCount:row.witnesses.length,
+    type:positions.length>1?'multiple-positions':row.witnesses.length>1?'multiple-slots-one-position':routeCount>1?'same-witness-reused':'single-witness'};
+  });
+  return {reference,targetChart:reference==='A'?'B':'A',status:coverage.length&&checked===coverage.length?'checked':checked?'partial':'unconfirmed',coverage,roles};
+ });
+}
+
 export function relationshipQuestionEvidence(pairs,lens,rolePositions=null,natalRosters=null){
  const profile=Object.hasOwn(routes,lens)?routes[lens]:null;
  if(!profile)throw RangeError('Choose a relationship question.');
@@ -88,5 +124,5 @@ export function relationshipQuestionEvidence(pairs,lens,rolePositions=null,natal
   });
   return {id,label,evidence};
  });
- return {profile:RELATIONSHIP_QUESTION_PROFILE,lens,blocks};
+ return {profile:RELATIONSHIP_QUESTION_PROFILE,lens,blocks,...(rolePositions?{directionalSummary:relationshipDirectionalQuestionSummary(blocks)}:{})};
 }
