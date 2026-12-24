@@ -13,7 +13,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalStrengthComponentsFor,natalClimateObservationsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalClimateObservationsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -208,7 +208,40 @@ function natalClimateDetail(evidence){
  return detail;
 }
 
-function seasonalPhaseDetails(seasonal,support){
+const natalRouteCopy={
+ en:{title:'Conditional Five-Phase mechanisms',scope:'These paths identify existing elemental relations in the birth chart. They do not establish strength, select a balancing element or predict an outcome.',confirmed:'Both roles observed',roleConfirmed:'Observed', 'checked-absent':'A required role is absent',withheld:'Evidence unresolved',peer:'Peer',output:'Output',wealth:'Wealth',authority:'Authority',resource:'Resource',visible:'Visible stems',hidden:'Hidden stems',visibleSlot:'Visible stem',carryover:'Carryover',intermediate:'Middle',principal:'Principal',noWitness:'No confirmed witness',unavailable:'Unconfirmed positions',paths:{'resource-expression':'Resource → Day Stem → Output (generation)','wealth-resource':'Wealth → Resource (restraint)','peer-expression':'Peer → Output (generation)','authority-peer':'Authority → Peer (restraint)'}},
+ ko:{title:'억부 관점의 오행 작용 경로',scope:'원국에서 실제로 확인되는 오행의 생·극 관계입니다. 이 근거만으로 일간의 강약, 용신이나 길흉을 단정하지 않습니다.',confirmed:'두 요소 확인',roleConfirmed:'확인됨','checked-absent':'필요 요소 없음',withheld:'근거 미확정',peer:'비겁',output:'식상',wealth:'재성',authority:'관성',resource:'인성',visible:'천간에 드러난 근거',hidden:'지장간의 근거',visibleSlot:'천간',carryover:'여기',intermediate:'중기',principal:'본기',noWitness:'확인된 근거 없음',unavailable:'미확정 자리',paths:{'resource-expression':'인성 → 일간 → 식상(생)','wealth-resource':'재성 → 인성(극)','peer-expression':'비겁 → 식상(생)','authority-peer':'관성 → 비겁(극)'}},
+ ja:{title:'扶抑の観点から見た五行の作用経路',scope:'命式に実際に確認できる五行の相生・相剋です。この根拠だけで日干の強弱や用神、吉凶は断定しません。',confirmed:'両方の要素を確認',roleConfirmed:'確認済み','checked-absent':'必要な要素なし',withheld:'根拠未確定',peer:'比劫',output:'食傷',wealth:'財星',authority:'官星',resource:'印星',visible:'天干に現れる根拠',hidden:'蔵干の根拠',visibleSlot:'天干',carryover:'余気',intermediate:'中気',principal:'本気',noWitness:'確定した根拠なし',unavailable:'未確定の位置',paths:{'resource-expression':'印星 → 日干 → 食傷（相生）','wealth-resource':'財星 → 印星（相剋）','peer-expression':'比劫 → 食傷（相生）','authority-peer':'官星 → 比劫（相剋）'}}
+};
+function natalBalanceRouteDetail(view){
+ const detail=node('details',null,'calendar-trace');detail.dataset.natalBalanceRoutes='';
+ detail.append(dateWindowText('summary',l=>natalRouteCopy[l].title),dateWindowText('p',l=>natalRouteCopy[l].scope,'marker-lens'));
+ for(const route of view.routes){
+  const part=node('details',null,'calendar-trace');part.dataset.balanceRoute=route.id;part.dataset.routeState=route.state;
+  part.append(dateWindowText('summary',l=>natalRouteCopy[l].paths[route.id]+' · '+natalRouteCopy[l][route.state]));
+  for(const family of [route.fromFamily,route.toFamily]){
+   const r=view.roles[family],group=node('div');group.dataset.balanceRouteFamily=family;group.dataset.roleState=r.state;
+   group.append(dateWindowText('p',l=>natalRouteCopy[l][family]+': '+natalRouteCopy[l][r.state==='confirmed'?'roleConfirmed':r.state],'marker-lens'));
+   for(const basis of ['visible','hidden']){
+    const b=r[basis],list=node('ul');list.dataset.balanceWitnessBasis=basis;list.dataset.evidenceState=b.state;
+    if(b.witnessIds.length){
+     for(const id of b.witnessIds){
+      const w=view.witnesses[id],label=w.tenGod.split('-').map(part=>part[0].toUpperCase()+part.slice(1)).join(' ');
+      const item=dateWindowText('li',l=>{const t=natalRouteCopy[l];return resultPlace(w.position,w.axis,l)+' · '+t[w.slot==='visible'?'visibleSlot':w.slot]+' '+resultSign(w.stem,'stem',l)+' · '+resultRole(label,l);});
+      item.dataset.balanceWitness=id;list.append(item);
+     }
+    }else list.append(dateWindowText('li',l=>natalRouteCopy[l].noWitness));
+    group.append(dateWindowText('p',l=>natalRouteCopy[l][basis]+': '+natalRouteCopy[l][b.state==='confirmed'?'roleConfirmed':b.state],'marker-lens'),list);
+    if(b.withheld.length)group.append(dateWindowText('p',l=>natalRouteCopy[l].unavailable+': '+b.withheld.map(w=>resultPlace(w.position,w.axis,l)).join(', '),'marker-lens'));
+   }
+   part.append(group);
+  }
+  detail.append(part);
+ }
+ return detail;
+}
+
+function seasonalPhaseDetails(seasonal,support,routes){
  if(!seasonal)return null;
  const detail=node('details',null,'calendar-trace');
   const labels={en:{wang:'Flourishing',sang:'Supported by the season',hyu:'Resting',su:'Constrained',sa:'Out of season'},
@@ -222,6 +255,7 @@ function seasonalPhaseDetails(seasonal,support){
   line.dataset.seasonalPhaseState=seasonal.state??'withheld';line.dataset.seasonalPhaseStatus=seasonal.status;
   detail.append(line,dateWindowText('p',l=>({en:'This is the seasonal phase comparison only; it does not establish overall Day Stem strength or a useful element.',ko:'월지와 일간의 계절적인 오행 관계만 나타냅니다. 원국 전체의 강약이나 용신을 판정한 것은 아닙니다.',ja:'季節による五行関係のみを示します。命式全体の日干の強弱や用神を判定するものではありません。'})[l],'marker-lens'));
  if(support)detail.append(visibleSupportDetail(support));
+ if(routes)detail.append(natalBalanceRouteDetail(routes));
  return detail;
 }
 
@@ -348,7 +382,7 @@ function renderNatalBasics(reading){
  const note=node('p','Symbolic matches list confirmed evidence only. Links lead to the original rule checks; several labels may share one sign or pair.');
  if(toolView==='calendar'){
   more.id='natal-extra-rows';table.append(more);
-  const seasonal=seasonalPhaseDetails(reading.seasonalPhase,natalStrengthComponentsFor(reading));if(seasonal)mount.append(seasonal);
+  const balance=natalBalanceRoutesFor(reading),seasonal=seasonalPhaseDetails(reading.seasonalPhase,balance.support,balance);if(seasonal)mount.append(seasonal);
   mount.append(natalClimateDetail(natalClimateObservationsFor(reading)));
   const panel=get('calendar-natal-actions');
   const prior=panel.querySelector('details')?.open??false;

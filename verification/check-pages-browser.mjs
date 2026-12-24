@@ -11654,9 +11654,43 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    assert.equal(await climate.locator('[data-climate-slot]').count(),8);
    assert.ok(await climate.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await assertLanguage(p,next,'calculator.html');
+   // Test the actual rendered route witness after a live locale switch, not a fresh calculation.
+   const balance=p.locator('[data-natal-balance-routes]'),row=id=>balance.locator('[data-balance-route='+id+']');
+   const family=(id,f)=>row(id).locator('[data-balance-route-family='+f+']');
+   const openBalance=async()=>{if(!await detail.evaluate(e=>e.open))await root.click();if(!await balance.evaluate(e=>e.open))await balance.locator(':scope > summary').click();};
+   const routeStates=()=>balance.locator('[data-balance-route]').evaluateAll(es=>es.map(e=>[e.dataset.balanceRoute,e.dataset.routeState]));
+   await p.locator('#birth-date').fill('2000-08-20');await calculate('10:10');await openBalance();
+   assert.deepEqual(await routeStates(),[['resource-expression','confirmed'],['wealth-resource','confirmed'],['peer-expression','confirmed'],['authority-peer','confirmed']]);
+   const res=row('resource-expression');await res.locator(':scope > summary').click();
+   const output=family('resource-expression','output'),witness=output.locator('[data-balance-witness="year/branch/intermediate"]');
+   assert.equal(await output.locator('[data-balance-witness-basis=visible]').getAttribute('data-evidence-state'),'checked-absent');
+   assert.equal(await output.locator('[data-balance-witness-basis=hidden]').getAttribute('data-evidence-state'),'confirmed');
+   assert.equal(await output.locator('[data-balance-witness]').count(),2);
+   const headings={en:/Conditional Five-Phase mechanisms/u,ko:/억부 관점의 오행 작용 경로/u,ja:/扶抑の観点から見た五行の作用経路/u};
+   const witnessWords={en:/Middle Gye.*Hurting Officer/u,ko:/중기 계.*상관/u,ja:/中気 癸.*傷官/u};
+   assert.match(await balance.locator(':scope > summary').innerText(),headings[next]);assert.match(await witness.innerText(),witnessWords[next]);
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    assert.match(await balance.locator(':scope > summary').innerText(),headings[locale]);assert.match(await witness.innerText(),witnessWords[locale]);
+    assert.ok(await balance.evaluate(e=>e.open));assert.ok(await res.evaluate(e=>e.open));
+    assert.equal(await output.locator('[data-balance-witness]').count(),2);
+    assert.equal(await row('wealth-resource').getAttribute('data-route-state'),'confirmed');
+    assert.ok(await balance.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'calculator.html');
+   }
+   await p.locator('#birth-date').fill('1999-05-06');await calculate('10:10');await openBalance();
+   assert.deepEqual(await routeStates(),[['resource-expression','confirmed'],['wealth-resource','checked-absent'],['peer-expression','confirmed'],['authority-peer','confirmed']]);
+   await p.locator('#birth-date').fill('1994-04-05');await calculate('09:31');await openBalance();
+   assert.equal(await balance.locator('[data-balance-witness^="month/"]').count(),0);
+   await p.locator('#birth-date').fill('1994-03-18');await calculate('');await openBalance();
+   assert.equal(await balance.locator('[data-balance-witness^="hour/"]').count(),0);
+   await form.locator('select[name=dayRule]').selectOption('late-rat');await calculate('');await openBalance();
+   assert.ok((await routeStates()).every(([,state])=>state==='withheld'));
+   assert.equal(await balance.locator('[data-balance-witness]').count(),0);
+   await assertLanguage(p,'en','calculator.html');
 
   }finally{await ctx.close();}
  }
+ console.log('Manse distinguishes alternative elemental mechanisms, visible and hidden witnesses, and birth-clock withholding after changing all three languages in all six contexts.');
  console.log('Manse separates the seasonal phase observation from full strength, recorded-minute and unknown anchor cases in all six contexts.');
  console.log('Manse separates visible month and day support, five surrounding slots and conservative unknown bounds in all six contexts.');
  console.log('Manse distinguishes month and visible thermal/moisture evidence on equal-phase charts and withholds unknown slots in all six contexts.');

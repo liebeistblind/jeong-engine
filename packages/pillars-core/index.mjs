@@ -12,6 +12,8 @@ import {seasonalPhaseState,SEASONAL_PHASE_PROFILE} from './seasonal-phase.mjs';
 export {seasonalPhaseState,SEASONAL_PHASE_PROFILE};
 import {visibleSupportComponentsFromBasics,NATAL_SUPPORT_PROFILE,surroundingSupportBounds} from './natal-support-components.mjs';
 export {NATAL_SUPPORT_PROFILE,surroundingSupportBounds};
+import {balanceRoutesFromBasics,NATAL_BALANCE_ROUTE_PROFILE,routeEvidenceState} from './natal-balance-routes.mjs';
+export {NATAL_BALANCE_ROUTE_PROFILE,routeEvidenceState};
 import {climateObservationsFromBasics,climateSignMembership,NATAL_CLIMATE_PROFILE} from './natal-climate-observation.mjs';
 export {climateSignMembership,NATAL_CLIMATE_PROFILE};
 import {commonNatalPositions} from './natal-confirmation.mjs';
@@ -60,7 +62,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.604.0';
+export const CORE_VERSION='0.605.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -377,6 +379,12 @@ function natalConditionalVisibleSlots(reading){
 }
 export function natalStrengthComponentsFor(reading){
  return visibleSupportComponentsFromBasics(natalBasicsFor(reading),{withheldSlots:natalConditionalVisibleSlots(reading)});
+}
+/** Alternative elemental mechanisms supported by actual visible/hidden witnesses. No grade or preferred element. */
+export function natalBalanceRoutesFor(reading){
+ const rows=natalBasicsFor(reading);
+ const support=visibleSupportComponentsFromBasics(rows,{withheldSlots:natalConditionalVisibleSlots(reading)});
+ return balanceRoutesFromBasics(rows,support);
 }
 /** Qualitative thermal and moisture membership of confirmed visible natal signs only. */
 export function natalClimateObservationsFor(reading){
