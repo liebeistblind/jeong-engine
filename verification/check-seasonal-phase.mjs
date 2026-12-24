@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {seasonalPhaseFor,SEASONAL_PHASE_PROFILE} from '../packages/pillars-core/index.mjs';
+const cwd=fileURLToPath(new URL('.',import.meta.url));
+const run=spawnSync('lean',['--run','SeasonalPhase.lean'],{cwd,encoding:'utf8'});
+if(run.error)throw run.error;
+assert.equal(run.status,0,run.stderr||run.stdout);
+assert.equal(SEASONAL_PHASE_PROFILE,'kr-seasonal-five-state@1');
+const stems=['Gap','Eul','Byeong','Jeong','Mu','Gi','Gyeong','Sin','Im','Gye'];
+const branches=['Ja','Chuk','In','Myo','Jin','Sa','O','Mi','Sin','Yu','Sul','Hae'];
+const actual=run.stdout.trim().split(/\r?\n/),expected=stems.flatMap((s,i)=>branches.map((b,j)=>[i,j,seasonalPhaseFor(s,b).state].join(',')));
+assert.deepEqual(actual,expected);
+console.log('Lean and Pillars Core agree on all 120 seasonal Day Stem and Month Branch observations.');

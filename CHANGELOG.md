@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.600.0
+
+- Add a separate seasonal Five-Phase state for the confirmed Day Stem and solar Month Branch (wang, sang, hyu, su, sa). Withhold it when either anchor is unresolved; retain the natal chart and existing root evidence. This is a seasonal observation, not a numerical strength grade or useful-element selection.
+
 ## 0.599.0
 
 - In Naming, compare the Fire and Metal affricate hypotheses on the same distinct feasible natal charts. Preserve a complete chart witness and actual supporting positions for each paired pattern without selecting the sound phase, estimating birth time or multiplying counts for repeated affricates.

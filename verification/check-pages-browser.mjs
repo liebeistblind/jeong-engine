@@ -11483,6 +11483,41 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  console.log('Manse shows exact year and month signs before and at a local solar-month boundary in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const form=p.locator('#chart-form'),root=p.locator('[data-seasonal-phase-state]');
+   const unknown=p.locator('#birth-time-unknown');
+   await p.locator('#birth-date').fill('1994-04-05');await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await p.locator('#daeun-sex').selectOption('male');
+   async function calculate(time){
+    if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await form.locator('button[type=submit]').click();await root.waitFor({state:'visible'});
+   }
+   const read=()=>root.evaluate(e=>[e.dataset.seasonalPhaseState,e.dataset.seasonalPhaseStatus]);
+   const label={en:/Seasonal phase state:/u,ko:/월지와 일간 오행 관계/u,ja:/月支と日干の五行関係/u};
+   await calculate('09:30');assert.deepEqual(await read(),['su','compared']);assert.match(await root.innerText(),label[lang]);
+   const detail=root.locator('..');await root.click();assert.ok(await detail.evaluate(e=>e.open));
+   assert.match(await detail.locator('p').innerText(),{en:/does not establish overall Day Stem strength/u,ko:/강약이나 용신을 판정한 것은 아닙니다/u,ja:/強弱や用神を判定するものではありません/u}[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.deepEqual(await read(),['su','compared']);assert.match(await root.innerText(),label[next]);
+   await calculate('09:31');assert.deepEqual(await read(),['withheld','minute-conditional']);
+   assert.match(await root.innerText(),{en:/solar term falls within the recorded birth minute/u,ko:/1분 안에 절입이 있어/u,ja:/1分以内に節入り/u}[next]);
+   await calculate('09:32');assert.deepEqual(await read(),['sang','compared']);assert.match(await root.innerText(),label[next]);
+   await calculate('');assert.deepEqual(await read(),['withheld','withheld']);assert.match(await root.innerText(),{en:/is unresolved/u,ko:/미확정/u,ja:/未確定/u}[next]);
+   assert.equal(await p.locator('.natal-basics-table td[data-position=hour][data-field=stem] a').count(),0);
+   await p.locator('#birth-date').fill('1994-03-18');await calculate('');
+   assert.deepEqual(await read(),['withheld','withheld']); // default late-rat convention can leave the Day Stem unresolved
+   await form.locator('select[name=dayRule]').selectOption('midnight');await calculate('');
+   assert.deepEqual(await read(),['hyu','compared']);
+   assert.equal(await p.locator('.natal-basics-table td[data-position=hour][data-field=stem] a').count(),0);
+   assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'calculator.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Manse separates the seasonal phase observation from full strength, recorded-minute and unknown anchor cases in all six contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);

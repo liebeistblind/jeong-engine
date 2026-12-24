@@ -8,6 +8,8 @@ import {twelveSpiritFor} from './twelve-spirits.mjs';
 import {gregorianToKoreanLunar} from './korean-lunar.mjs';
 import {hiddenStemVisibility} from './hidden-stem-visibility.mjs';
 import {dayStemRootEvidence} from './day-stem-roots.mjs';
+import {seasonalPhaseState,SEASONAL_PHASE_PROFILE} from './seasonal-phase.mjs';
+export {seasonalPhaseState,SEASONAL_PHASE_PROFILE};
 import {commonNatalPositions} from './natal-confirmation.mjs';
 export {koreanLunarToGregorian,gregorianToKoreanLunar,KOREAN_LUNAR_PROFILE} from './korean-lunar.mjs';
 import {SearchSunLongitude} from 'astronomy-engine';
@@ -54,7 +56,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.599.0';
+export const CORE_VERSION='0.600.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -243,6 +245,19 @@ function stemDetails(name){
  if(i<0)fail('Unknown stem: '+name);
  const [stem,character,element]=STEMS[i];
  return {stem,character,element,polarity:i%2===0?'Yang':'Yin'};
+}
+/** Compare the Day Stem phase with the confirmed solar Month Branch phase.
+ * This baseline intentionally excludes rooting, exposure, transformation and
+ * other natal evidence needed to assess full strength. */
+export function seasonalPhaseFor(dayStem,monthBranch){
+ const stem=STEMS.find(row=>row[0]===dayStem);
+ const branch=BRANCHES.find(row=>row[0]===monthBranch);
+ if(!stem||!branch)return {profile:SEASONAL_PHASE_PROFILE,status:'withheld',
+  dayStem:stem?stem[0]:null,monthBranch:branch?branch[0]:null,
+  dayPhase:stem?stem[2]:null,monthPhase:branch?branch[2]:null,state:null,
+  reason:!stem&&!branch?'both-unresolved':!stem?'day-stem-unresolved':'month-branch-unresolved'};
+ return {profile:SEASONAL_PHASE_PROFILE,status:'compared',dayStem:stem[0],monthBranch:branch[0],
+  dayPhase:stem[2],monthPhase:branch[2],state:seasonalPhaseState(branch[2],stem[2])};
 }
 export function tenGodFor(dayStem,targetStem){
  return classifyTenGod(stemDetails(dayStem),stemDetails(targetStem));
@@ -1308,12 +1323,16 @@ export function chart(input,{currentInstant=null}={}){
      .map(([position,signs])=>[position,{stem:signs.stem.value,branch:signs.branch.value}])):null;
     const agreedDayStem=candidateAgreement?.signs.day.stem.value;
     const visible=Object.fromEntries(Object.entries(candidateAgreement?.signs??{}).map(([k,row])=>[k,row.stem]));
-    return {...base,candidateAgreement,confirmedNatalInteractions,confirmedHiddenStems,hiddenStemVisibility:hiddenStemVisibility(confirmedHiddenStems,visible),dayStemRoots:dayStemRootEvidence(agreedDayStem?stemDetails(agreedDayStem):null,confirmedHiddenStems),confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:dohwaForChart(confirmedSigns),yeokma:yeokmaForChart(confirmedSigns),cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection,candidateAgreement,automaticDaeunSex),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold,confirmedSigns,currentInstant)),note:'Birth time is unknown and more than one chart is possible.'};
+    return {...base,candidateAgreement,seasonalPhase:seasonalPhaseFor(agreedDayStem,candidateAgreement?.signs.month.branch.value),confirmedNatalInteractions,confirmedHiddenStems,hiddenStemVisibility:hiddenStemVisibility(confirmedHiddenStems,visible),dayStemRoots:dayStemRootEvidence(agreedDayStem?stemDetails(agreedDayStem):null,confirmedHiddenStems),confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:dohwaForChart(confirmedSigns),yeokma:yeokmaForChart(confirmedSigns),cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection,candidateAgreement,automaticDaeunSex),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold,confirmedSigns,currentInstant)),note:'Birth time is unknown and more than one chart is possible.'};
   }
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
   const visible=Object.fromEntries(Object.entries(selection.pillars).map(([k,p])=>[k,{value:p?.stem??null}]));
-  return {...base,pillars:selection.pillars,summary:summarize(selection.pillars),hiddenStems,hiddenStemVisibility:hiddenStemVisibility(hiddenStems,visible),dayStemRoots:dayStemRootEvidence(stemDetails(selection.pillars.day.stem),hiddenStems),tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),dohwa:dohwaForChart(selection.pillars),yeokma:yeokmaForChart(selection.pillars),cheonmun:cheonmunForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),pillarPairMarkers:pillarPairMarkersForChart(selection.pillars,hyosinPrincipalFor),
+  const seasonal=seasonalPhaseFor(selection.pillars.day.stem,selection.pillars.month.branch);
+  const minuteEdge=c?.next.at>birthUtc&&c.next.at<=birthUtc+MIN-1?birthSolarMinuteBoundary(birthClock):null;
+  const seasonalPhase=minuteEdge?{...seasonal,status:'minute-conditional',state:null,nominalState:seasonal.state,
+   reason:'solar-term-within-recorded-minute',boundaryUtc:minuteEdge.utc}:seasonal;
+  return {...base,pillars:selection.pillars,seasonalPhase,summary:summarize(selection.pillars),hiddenStems,hiddenStemVisibility:hiddenStemVisibility(hiddenStems,visible),dayStemRoots:dayStemRootEvidence(stemDetails(selection.pillars.day.stem),hiddenStems),tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),dohwa:dohwaForChart(selection.pillars),yeokma:yeokmaForChart(selection.pillars),cheonmun:cheonmunForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),pillarPairMarkers:pillarPairMarkersForChart(selection.pillars,hyosinPrincipalFor),
     daeun:daeunLayer(selection.pillars,automaticDaeunSex?daeunDirectionFromYear(selection.pillars.year,automaticDaeunSex):daeunDirection,birthUtc,c,selection.pillars,selection.clockMinuteEdges),seun:seunLayer(selection.pillars,annualYear),wolun:monthlyOverlay(selection.pillars,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(selection.pillars,ilunDate,ilunTime,zone,dayRule,ilunFold,selection.pillars,currentInstant),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc===null?'Birth hour unknown. The hour pillar was withheld.':birthClock.clockBasis==='mean-solar'?'Mean solar time applied to the birth day and hour. Year and month still use the recorded instant.':'Recorded civil clock time. No longitude adjustment applied.'};

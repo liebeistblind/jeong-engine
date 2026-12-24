@@ -148,6 +148,22 @@ function natalMarkerLink(match){
  return link;
 }
 
+function seasonalPhaseDetails(seasonal){
+ if(!seasonal)return null;
+ const detail=node('details',null,'calendar-trace');
+  const labels={en:{wang:'Flourishing',sang:'Supported by the season',hyu:'Resting',su:'Constrained',sa:'Out of season'},
+   ko:{wang:'왕(旺)',sang:'상(相)',hyu:'휴(休)',su:'수(囚)',sa:'사(死)'},
+   ja:{wang:'旺',sang:'相',hyu:'休',su:'囚',sa:'死'}};
+  const line=dateWindowText('summary',l=>seasonal.status==='compared'
+   ?({en:'Seasonal phase state: ',ko:'월지와 일간 오행 관계(왕상휴수사): ',ja:'月支と日干の五行関係（旺相休囚死）：'})[l]+labels[l][seasonal.state]
+   :seasonal.status==='minute-conditional'
+    ?({en:'Seasonal phase state withheld: a solar term falls within the recorded birth minute; the nominal state is ',ko:'기록된 출생 시각의 1분 안에 절입이 있어 판정을 보류합니다. 기록 시각 기준: ',ja:'記録された出生時刻の1分以内に節入りがあるため判定を保留します。記録時刻での状態：'})[l]+labels[l][seasonal.nominalState]
+   :({en:'Seasonal phase state is withheld: the Day Stem or solar Month Branch is unresolved.',ko:'일간 또는 월지가 미확정이어서 왕상휴수사를 보류합니다.',ja:'日干または月支が未確定のため、旺相休囚死の判定を保留します。'})[l],'marker-lens');
+  line.dataset.seasonalPhaseState=seasonal.state??'withheld';line.dataset.seasonalPhaseStatus=seasonal.status;
+  detail.append(line,dateWindowText('p',l=>({en:'This is the seasonal phase comparison only; it does not establish overall Day Stem strength or a useful element.',ko:'월지와 일간의 계절적인 오행 관계만 나타냅니다. 원국 전체의 강약이나 용신을 판정한 것은 아닙니다.',ja:'季節による五行関係のみを示します。命式全体の日干の強弱や用神を判定するものではありません。'})[l],'marker-lens'));
+ return detail;
+}
+
 function renderNatalBasics(reading){
  const panel=get('natal-basic-panel'),mount=get('natal-basic-summary');
  const columns=[...natalBasicsFor(reading)].reverse(),markerIndex=natalMarkerIndexFor(reading);
@@ -271,6 +287,7 @@ function renderNatalBasics(reading){
  const note=node('p','Symbolic matches list confirmed evidence only. Links lead to the original rule checks; several labels may share one sign or pair.');
  if(toolView==='calendar'){
   more.id='natal-extra-rows';table.append(more);
+  const seasonal=seasonalPhaseDetails(reading.seasonalPhase);if(seasonal)mount.append(seasonal);
   const panel=get('calendar-natal-actions');
   const prior=panel.querySelector('details')?.open??false;
   const settings=node('details',null,'calendar-natal-display');settings.open=prior;
