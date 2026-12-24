@@ -1784,8 +1784,43 @@ try{
    assert.equal(await context.locator('[data-timing-climate-period=daeun] [data-timing-climate-slot]').count(),0);
    assert.equal(await axis('moisture').getAttribute('data-category'),'moist');
    assert.ok(await context.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+   // Use a known chart whose natal wealth is checked absent; observed annual
+   // hidden wealth completes the route with distinct monthly and daily witnesses.
+   await p.locator('#birth-time-unknown').uncheck();await p.locator('#birth-date').fill('1999-05-06');await p.locator('#birth-time').fill('10:10');await birth.locator('button[type=submit]').click();
+   await timing.locator('.timing-settings-open').click();await timing.locator('[name=direction]').selectOption('forward');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+   await apply('2024-07-05');
+   const balance=p.locator('[data-timing-balance-context]'),wealth=balance.locator('[data-timing-balance-route=wealth-resource]');
+   await open(balance);await open(wealth);
+   assert.equal(await wealth.getAttribute('data-natal-state'),'checked-absent');assert.equal(await wealth.getAttribute('data-activation'),'completes-checked-absence');
+   assert.equal(await balance.locator('[data-timing-balance-route=resource-expression]').getAttribute('data-activation'),'additional-witnesses');
+   const w=wealth.locator('[data-timing-balance-source="seun/natal"]');
+   assert.equal(await w.getAttribute('data-scope'),'natal-period');assert.equal(await w.getAttribute('data-left'),'seun/branch/intermediate');
+   assert.equal(await wealth.locator('[data-timing-balance-source="seun/ilun"]').getAttribute('data-scope'),'cross-period');
+   const balanceTitle={en:/Conditional elemental mechanisms in the observed periods/u,ko:/현재 운의 오행 작용 경로/u,ja:/現在の運における五行の作用経路/u};
+   const balanceWords={en:/Middle Gye.*Direct Wealth/u,ko:/중기 계.*정재/u,ja:/中気 癸.*正財/u};
+   assert.match(await w.innerText(),balanceWords[next]);assert.match(await balance.locator(':scope > summary').innerText(),balanceTitle[next]);
+   await open(comparison);await comparison.locator('[name=comparisonDate]').fill('2024-07-06');await comparison.locator('[name=comparisonTime]').fill('12:00');await comparison.locator('button[type=submit]').click();
+   const changesBalance=comparison.locator('[data-timing-balance-changes]'),changeWealth=changesBalance.locator('[data-timing-balance-route-change=wealth-resource]');await open(changesBalance);await open(changeWealth);
+   const daily=changeWealth.locator('[data-timing-balance-change-source="seun/ilun"]'),monthly=changeWealth.locator('[data-timing-balance-change-source="seun/wolun"]');
+   assert.equal(await daily.getAttribute('data-change'),'retained-changed-witness');assert.equal(await monthly.getAttribute('data-change'),'retained-exact');
+   const changeWords={en:/The roles persist; witnesses change/u,ko:/십성 계열 유지 · 세부 근거 변화/u,ja:/通変星の系統は同じ・具体的な根拠が変化/u};
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    await open(balance);await open(wealth);await open(comparison);await open(changesBalance);await open(changeWealth);
+    assert.match(await balance.locator(':scope > summary').innerText(),balanceTitle[locale]);assert.match(await w.innerText(),balanceWords[locale]);assert.match(await daily.innerText(),changeWords[locale]);
+    assert.equal(await daily.getAttribute('data-change'),'retained-changed-witness');assert.equal(await monthly.getAttribute('data-change'),'retained-exact');
+    assert.ok(await balance.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await changesBalance.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');
+   }
+   await p.locator('#birth-time-unknown').check();await birth.locator('.chart-settings-open').click();
+   const balanceBirthSettings=birth.locator('#chart-settings');await balanceBirthSettings.locator('[name=dayRule]').selectOption('midnight');await balanceBirthSettings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();await apply('2024-07-05');await open(balance);await open(wealth);
+   assert.equal(await wealth.getAttribute('data-natal-state'),'withheld');assert.equal(await wealth.getAttribute('data-activation'),'observed-natal-unresolved');
+   assert.equal(await wealth.locator('[data-timing-balance-source*="daeun"]').count(),0);
+   assert.ok((await wealth.locator('[data-timing-balance-unchecked=wealth]').getAttribute('data-sources')).split(' ').includes('natal'));
+   await assertLanguage(p,'en','timing.html');
   }finally{await ctx.close();}
  }
+ console.log('Timing distinguishes routes completing a checked natal absence from additional or unresolved natal witnesses, exact daily changes and longer sources in all six contexts.');
  console.log('Timing distinguishes separate climate memberships, actual Daeun and two real Ilun dates with unassigned thermal evidence in all six contexts.');
 
 
@@ -7583,6 +7618,8 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const titles={en:/Affricate phase hypotheses/u,ko:/파찰음의 오행 가정 비교/u,ja:/破擦音の五行を仮定して比較/u};
    async function check(l){
     assert.match(await panel.locator('h4').innerText(),titles[l]);
+    const assumed={en:['Assuming Fire','Assuming Metal'],ko:['화로 가정','금으로 가정'],ja:['火と仮定','金と仮定']};
+    assert.deepEqual(await panel.locator('[data-naming-affricate-phase] > span').evaluateAll(es=>es.map(e=>e.textContent)),assumed[l]);
     assert.deepEqual(await panel.locator('[data-naming-affricate-phase]').evaluateAll(es=>es.map(e=>[e.dataset.namingAffricatePhase,e.dataset.namingAffricateNatalPresence])),[['Fire','visible'],['Metal','hidden-only']]);
     assert.deepEqual(await panel.locator('[data-naming-affricate-assignment]').evaluateAll(es=>es.map(e=>[e.dataset.namingAffricateAssignment,e.dataset.namingAffricateRelation])),[['Fire-Water','reverse-restraint'],['Metal-Water','forward-generation']]);
     assert.equal(await result.locator('[data-naming-declared-symbol="tʃ"]').getAttribute('data-naming-declared-phase'),'');

@@ -722,7 +722,7 @@ function showConditionalAffricateContext(sounds,view,parts,index=0){
   const options=el('ul');
   for(const phase of onset.phases){
    const row=el('li');row.dataset.namingAffricatePhase=phase;
-   row.append(localizedNamingNote('span',l=>nameWords(l,'Assuming '+namingPhaseLabel(phase,l),namingPhaseLabel(phase,l)+'로 가정',namingPhaseLabel(phase,l)+'と仮定')));
+   row.append(localizedNamingNote('span',l=>nameWords(l,'Assuming '+namingPhaseLabel(phase,l),namingPhaseLabel(phase,'ko')+(['목','금'].includes(namingPhaseLabel(phase,'ko'))?'으로 가정':'로 가정'),namingPhaseLabel(phase,l)+'と仮定')));
    const option=natal?.options.find(x=>x.phase===phase);
    if(option){
     const presence=summarizeNamingPhasePresence(view,[option])[0];

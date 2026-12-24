@@ -7490,6 +7490,67 @@ const timingClimateCopy={
  ko:{title:'현재 운의 조후 근거',comparison:'두 시점의 조후 근거 비교',confirmed:'확인됨',monthUnassigned:'원국 월지에 해당 분류 없음',scope:'운의 각 간지를 원국 월지 및 확인된 원국의 자리와 비교합니다. 길흉이나 유리한 운을 판정한 것은 아닙니다.',month:'원국 월지',thermal:'한난',moisture:'조습',cold:'한(寒)',warm:'열(熱)',dry:'조(燥)',moist:'습(濕)',unassigned:'해당 분류 없음',withheld:'미확정',same:'원국 월지와 같은 분류',opposite:'원국 월지와 반대 분류',present:'원국에도 있음',absent:'확인된 원국에 없음',unresolved:'미확정 자리에 있을 수 있음',stem:'천간',branch:'지지',visibleRole:'천간 십성',principalRole:'지장간 본기 십성',omitted:'대운 미선택',minute:'출생 시각의 절입 경계로 대운 보류',bothUnassigned:'두 시점 모두 분류 없음',sameMembership:'같은 분류',changedMembership:'분류 변화',membershipAdded:'분류 추가',membershipEnded:'분류 없음으로 변경'},
  ja:{title:'現在の運の調候の根拠',comparison:'二つの観測時点の調候の比較',confirmed:'確定',monthUnassigned:'命式の月支に該当分類なし',scope:'運の各干支を命式の月支および確定した各位置と比較します。吉凶や有利な運を判定するものではありません。',month:'命式の月支',thermal:'寒暖',moisture:'燥湿',cold:'寒',warm:'熱',dry:'燥',moist:'湿',unassigned:'該当分類なし',withheld:'未確定',same:'命式の月支と同じ分類',opposite:'命式の月支と反対の分類',present:'命式にもあり',absent:'確定した命式に該当なし',unresolved:'未確定の位置にある可能性',stem:'天干',branch:'地支',visibleRole:'天干の通変星',principalRole:'蔵干の本気の通変星',omitted:'大運未選択',minute:'出生時の節入りにより大運を保留',bothUnassigned:'両時点とも分類なし',sameMembership:'同じ分類',changedMembership:'分類が変化',membershipAdded:'分類が加わる',membershipEnded:'分類なしに変化'}
 };
+const timingBalanceCopy={
+ en:{title:'Conditional elemental mechanisms in the observed periods',comparison:'Changes in elemental mechanisms',scope:'Each source is checked at this observation. A route combines observed roles, not evidence of benefit or an event.',natal:'Birth chart',natalPeriod:'Birth chart and period',onePeriod:'Within one period',crossPeriod:'Across periods',unknown:'Unchecked sources',before:'First observation',after:'Later observation',missing:'No confirmed pair',activation:{'additional-witnesses':'Additional witnesses to a natal route','completes-checked-absence':'A route absent in the birth chart is observed','observed-natal-unresolved':'Observed route; natal premise unresolved','natal-evidence-only':'Natal evidence only','withheld':'Evidence unresolved','no-confirmed-route':'No confirmed route'},changes:{'retained-exact':'Same witnesses','retained-changed-witness':'The roles persist; witnesses change','appeared':'Observed at the later endpoint','ended':'No longer observed at the later endpoint','withheld':'An endpoint source is unconfirmed'}},
+ ko:{title:'현재 운의 오행 작용 경로',comparison:'두 시점의 오행 작용 경로 변화',scope:'각 시점에서 확인되는 원국과 운의 생·극 관계를 비교합니다. 길흉이나 사건 발생을 판정한 것은 아닙니다.',natal:'원국',natalPeriod:'원국과 운의 연결',onePeriod:'같은 운 안의 연결',crossPeriod:'서로 다른 운의 연결',unknown:'미확정 근거',before:'첫 시점',after:'둘째 시점',missing:'확인된 연결 없음',activation:{'additional-witnesses':'원국에 있던 경로의 근거 추가','completes-checked-absence':'원국에 없던 경로 확인','observed-natal-unresolved':'운에서 확인됨 · 원국 근거 미확정','natal-evidence-only':'원국 근거만 확인','withheld':'근거 미확정','no-confirmed-route':'확인된 경로 없음'},changes:{'retained-exact':'같은 근거 유지','retained-changed-witness':'십성 계열 유지 · 세부 근거 변화','appeared':'둘째 시점에서 확인','ended':'둘째 시점에서는 확인되지 않음','withheld':'한 시점의 근거 미확정'}},
+ ja:{title:'現在の運における五行の作用経路',comparison:'二つの観測時点での作用経路の変化',scope:'各時点で確認できる命式と運の相生・相剋を比較します。吉凶や出来事の発生を判定するものではありません。',natal:'命式',natalPeriod:'命式と運のつながり',onePeriod:'同じ運の中のつながり',crossPeriod:'異なる運のつながり',unknown:'未確定の根拠',before:'最初の時点',after:'二度目の時点',missing:'確定したつながりなし',activation:{'additional-witnesses':'命式にある経路に根拠が加わる','completes-checked-absence':'命式にはなかった経路を確認','observed-natal-unresolved':'運では確認・命式の根拠は未確定','natal-evidence-only':'命式の根拠のみ確認','withheld':'根拠未確定','no-confirmed-route':'確定した経路なし'},changes:{'retained-exact':'同じ根拠が継続','retained-changed-witness':'通変星の系統は同じ・具体的な根拠が変化','appeared':'二度目の時点で確認','ended':'二度目の時点では確認されない','withheld':'一方の時点の根拠が未確定'}}
+};
+function balanceSourceLabel(source,l){return source==='natal'?timingBalanceCopy[l].natal:nativeTimingLevel[l][source];}
+function balanceWitnessLabel(w,l){
+ const label=w.tenGod.split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join(' '),t=natalRouteCopy[l];
+ const place=w.source?balanceSourceLabel(w.source,l):resultPlace(w.position,w.axis,l);
+ return place+' · '+t[w.slot==='visible'?'visibleSlot':w.slot]+' '+resultSign(w.stem,'stem',l)+' · '+resultRole(label,l);
+}
+function balancePairText(p,lookup,l){
+ const t=timingBalanceCopy[l];if(!p)return t.missing;
+ return p.left.map(id=>balanceWitnessLabel(lookup(id),l)).join(' / ')+' → '+p.right.map(id=>balanceWitnessLabel(lookup(id),l)).join(' / ');
+}
+function renderTimingBalanceContext(view){
+ const panel=node('details',null,'tg-trace');panel.dataset.timingBalanceContext='';
+ panel.append(dateWindowText('summary',l=>timingBalanceCopy[l].title),dateWindowText('p',l=>timingBalanceCopy[l].scope,'marker-lens'));
+ const lookup=id=>view.natalBasis.witnesses[id]??view.at[id.split('/')[0]]?.witnesses?.[id];
+ for(const route of view.routes){
+  const part=node('details',null,'tg-trace');part.dataset.timingBalanceRoute=route.id;part.dataset.natalState=route.natalState;part.dataset.activation=route.activation;
+  part.append(dateWindowText('summary',l=>natalRouteCopy[l].paths[route.id]+' · '+timingBalanceCopy[l].activation[route.activation]));
+  if(route.sourcePairs.length){
+   const list=node('ul');
+   for(const group of route.sourcePairs){
+    const row=dateWindowText('li',l=>timingBalanceCopy[l][group.scope==='one-period'?'onePeriod':group.scope==='cross-period'?'crossPeriod':'natalPeriod']+': '+balancePairText(group,lookup,l));
+    row.dataset.timingBalanceSource=group.fromSource+'/'+group.toSource;row.dataset.scope=group.scope;row.dataset.left=group.left.join(' ');row.dataset.right=group.right.join(' ');list.append(row);
+   }part.append(list);
+  }
+  for(const [family,unknown] of Object.entries(route.uncheckedSources))if(unknown.length){
+   const note=dateWindowText('p',l=>natalRouteCopy[l][family]+' · '+timingBalanceCopy[l].unknown+': '+unknown.map(source=>balanceSourceLabel(source,l)).join(', '),'marker-lens');note.dataset.timingBalanceUnchecked=family;note.dataset.sources=unknown.join(' ');part.append(note);
+  }
+  panel.append(part);
+ }
+ return panel;
+}
+function renderTimingBalanceChanges(view){
+ if(!view?.routes)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.timingBalanceChanges='';
+ panel.append(dateWindowText('summary',l=>timingBalanceCopy[l].comparison),dateWindowText('p',l=>timingBalanceCopy[l].scope,'marker-lens'));
+ const lookup=(side,id)=>view.natalWitnesses[id]??view[side+'Witnesses'][id];
+ for(const route of view.routes){
+  const detail=node('details',null,'tg-trace');detail.dataset.timingBalanceRouteChange=route.id;
+  detail.append(dateWindowText('summary',l=>{
+   const t=timingBalanceCopy[l],before=t.activation[route.beforeActivation],after=t.activation[route.afterActivation];
+   return natalRouteCopy[l].paths[route.id]+' · '+(before===after?before:before+' → '+after);
+  }));
+  const list=node('ul');
+  for(const g of route.groups){
+   const row=dateWindowText('li',l=>balanceSourceLabel(g.fromSource,l)+' → '+balanceSourceLabel(g.toSource,l)+' · '+timingBalanceCopy[l].changes[g.status]);
+   row.dataset.timingBalanceChangeSource=g.fromSource+'/'+g.toSource;row.dataset.change=g.status;
+   if(g.status!=='retained-exact'){
+    for(const side of ['before','after'])row.append(dateWindowText('p',l=>timingBalanceCopy[l][side]+': '+(!g[side]&&g.status==='withheld'?natalRouteCopy[l].withheld:balancePairText(g[side],id=>lookup(side,id),l)),'marker-lens'));
+   }
+   list.append(row);
+  }
+  if(route.groups.length)detail.append(list);else detail.append(dateWindowText('p',l=>route.beforeState==='withheld'||route.afterState==='withheld'?natalRouteCopy[l].withheld:timingBalanceCopy[l].missing,'marker-lens'));
+  panel.append(detail);
+ }
+ return panel;
+}
 function timingClimateRole(role,l){
  if(!role)return null;
  const label=role.id.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
@@ -8386,6 +8447,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    const roleChanges=renderNatalRoleChanges(view.natalRoleChanges);
    if(roleChanges)themes.append(roleChanges);
    const climateChanges=renderTimingClimateChanges(view.climateChanges);if(climateChanges)themes.append(climateChanges);
+   const balanceChanges=renderTimingBalanceChanges(view.balanceChanges);if(balanceChanges)themes.append(balanceChanges);
    const structural=node('section',null,'hidden-card');
    structural.classList.add('timing-structural-card');
    structural.append(personalTimingStructuralPanel(view.structural));
@@ -8533,7 +8595,7 @@ analysisForm.addEventListener('submit',event=>{
   }
   const natalMinute=timingNatalSolarMinuteNote(reading.natalSolarMinute);
   if(natalMinute)analysisResults.append(natalMinute);
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderLongFlow(reading.longFlow));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderLongFlow(reading.longFlow));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);

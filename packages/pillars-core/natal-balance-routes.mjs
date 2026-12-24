@@ -5,6 +5,7 @@ const positions=['year','month','day','hour'];
 const families=new Map([
  ['same-phase','peer'],['day-generates-target','output'],['day-restrains-target','wealth'],['target-restrains-day','authority'],['target-generates-day','resource']
 ]);
+export function balanceRoleFamily(relation){return families.get(relation)??null;}
 const definitions=[
  {id:'resource-expression',from:'resource',to:'output',via:'day',relation:'generates-through-day'},
  {id:'wealth-resource',from:'wealth',to:'resource',via:null,relation:'restrains'},
@@ -18,7 +19,7 @@ export function routeEvidenceState(statesIn){
 }
 function witness(anchor,record,position,axis,branch=null){
  const role=classifyTenGod(anchor,record);
- return {position,axis,branch,slot:axis==='stem'?'visible':record.role,stem:record.stem,phase:record.element,polarity:record.polarity,tenGod:role.id,relation:role.relation,family:families.get(role.relation)};
+ return {position,axis,branch,slot:axis==='stem'?'visible':record.role,stem:record.stem,phase:record.element,polarity:record.polarity,tenGod:role.id,relation:role.relation,family:balanceRoleFamily(role.relation)};
 }
 const identity=w=>w.position+'/'+w.axis+'/'+w.slot;
 function bucket(slots,witnesses,family){

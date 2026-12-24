@@ -146,3 +146,5 @@ The parity script checks all 120 ordered Day Stem / Month Branch pairs. JavaScri
 The reference checks combinatorial uncertainty for the five specified positions only. It does not estimate the probability of a birth time or the likelihood of any actual chart configuration. The API returns Month and Day visible support separately; hidden stems, root strength, competing interactions and full strength are not substituted for the visible-slot count.
 
 - `node verification/check-natal-balance-routes.mjs`: independent finite verification of conditional evidence conjunction and the directed Five-Phase mechanism identities against actual chart evidence. The proof concerns rule consistency only, not predictive accuracy.
+
+- `node verification/check-timing-balance-routes.mjs`: finite source-scope classification and endpoint evidence states. The already verified natal Five-Phase direction identities are reused; unavailable observation sources cannot yield an appeared/ended claim.
