@@ -7613,9 +7613,22 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
     assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,l,'naming.html');
    }
    await check(lang,'not-found');
+   assert.equal(await panel.locator('[data-naming-conditional-natal-charts]').count(),0);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next,'not-found');
    await open(birthStep);await birth.locator('[name=time]').fill('');await birth.locator('button[type=submit]').click();await submit.click();
    await check(next,'unconfirmed');
+   const natalCases=panel.locator('[data-naming-conditional-natal-charts]');
+   assert.equal(await natalCases.getAttribute('data-naming-conditional-natal-charts'),'12');
+   assert.equal(await natalCases.getAttribute('data-naming-conditional-natal-occurrences'),'1');
+   await open(natalCases);
+   assert.match(await natalCases.locator(':scope > summary').innerText(),{en:/Both phase hypotheses/u,ko:/같은 명식에서 화·금/u,ja:/同じ命式における火・金/u}[next]);
+   const groups=natalCases.locator('[data-naming-conditional-natal-pattern]');
+   assert.deepEqual(await groups.evaluateAll(es=>es.map(e=>[e.dataset.namingConditionalNatalPattern,e.dataset.cases])),[['not-found/visible','6'],['hidden-only/visible','3'],['visible/visible','3']]);
+   const witness=groups.first().locator('[data-naming-joint-witness]');await open(witness);
+   assert.equal(await witness.locator('[data-witness-position=hour]').count(),1);
+   assert.equal(await witness.locator('[data-naming-joint-witness-phase=Fire] [data-naming-joint-witness-slot]').count(),0);
+   assert.ok(await witness.locator('[data-naming-joint-witness-phase=Metal] [data-naming-joint-witness-slot]').count()>0);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await family.locator('[data-naming-syllable="1"] select').selectOption('w');await submit.click();
    assert.equal(await panel.locator('[data-naming-hypothesis-flow]').count(),0);
    assert.equal(await panel.locator('[data-naming-affricate-pair="1-2"]').getAttribute('data-naming-affricate-pair-status'),'unconfirmed-neighbor');
@@ -7624,11 +7637,14 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const repeated=panel.locator('[data-naming-repeated-affricate-scope]');
    assert.match(await repeated.innerText(),{en:/same sound occurs at another position/u,ko:/같은 발음이 다른 위치에 반복/u,ja:/同じ発音が別の位置に現れる/u}[next]);
    assert.equal(await panel.locator('[data-naming-hypothesis-flow]').count(),4);
+   assert.equal(await natalCases.getAttribute('data-naming-conditional-natal-charts'),'12');
+   assert.equal(await natalCases.getAttribute('data-naming-conditional-natal-occurrences'),'0 1');
 
    await assertLanguage(p,next,'naming.html');
   }finally{await ctx.close();}
  }
  console.log('Naming links each fixed affricate phase to its own feasible spoken flow and natal evidence in all six contexts.');
+ console.log('Naming compares both affricate hypotheses on the same whole natal chart and counts distinct candidates without selecting a phase in all six contexts.');
 
 
 

@@ -9,7 +9,7 @@ import {compareNamingPronunciations,parseDeclaredOnsetList,reviewNamingParts,sup
 import {namingSoundChoices,namingSoundGroupLabel,namingSoundOptionLabel} from './naming-sound-choices.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {civilClockAt,koreanLunarToGregorian,utcOptions} from './index.mjs';
-import {keptNamePhaseContrast,keptSoundPhasePlacements,keptResolvedNamingSoundComparison,keptNamingClockComparison,keptNamingMeaningClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingWholeNamePronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
+import {keptNamePhaseContrast,keptSoundPhasePlacements,keptResolvedNamingSoundComparison,keptNamingClockComparison,keptNamingMeaningClockComparison,keptNamingOrderContrast,keptGivenNameOrderContrast,keptNamingEvidenceKey,namingComparisonToNatal,namingNatalContext,namingJointPhasePresence,namingConditionalPhaseClockEvidence,namingPronunciationClockContrast,namingPronunciationPositionContrast,namingPartSoundMeaning,namingPartClockContrast,namingWholePartClockEvidence,namingWholePartPronunciationPairs,namingWholeNamePronunciationPairs,namingAcrossNamePartsClockEvidence,summarizeNamingPhasePresence} from './naming-natal-context.mjs';
 import {namingChartContrast,namingFitExamples,namingFlowExamples} from './naming-chart-contrast.mjs';
 import {workedNamingExample} from './worked-calendar-examples.mjs';
 
@@ -754,6 +754,29 @@ function showConditionalAffricateContext(sounds,view,parts,index=0){
    options.append(row);
   }
   block.append(options);panel.append(block);
+ }
+ const whole=namingConditionalPhaseClockEvidence(view??{});
+ if(whole){
+  const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
+  const words={
+   en:{title:'Both phase hypotheses on the same possible birth charts',scope:'Each row compares Fire and Metal on the same complete chart. The counts describe distinct charts, not the chance of a birth time or the likelihood of a sound phase.',count:n=>n+' '+(n===1?'chart':'charts')},
+   ko:{title:'같은 명식에서 화·금 가정 비교',scope:'각 행은 하나의 완전한 명식에서 화와 금이 어떻게 나타나는지 비교한 결과입니다. 수치는 같은 양상의 명식 수이며, 출생 시각이나 발음오행의 확률이 아닙니다.',count:n=>'명식 '+n+'개'},
+   ja:{title:'同じ命式における火・金の比較',scope:'各行では一つの完全な命式で火と金の現れ方を比べます。件数は異なる命式の数であり、出生時刻や音の五行の確率ではありません。',count:n=>'命式'+n+'件'}
+  }[locale];
+  const labels={visible:copy.visible,'hidden-only':copy.hiddenOnly,'not-found':copy.notFound};
+  const fill=(template,fields)=>template.replace(/\{(\w+)\}/gu,(_,key)=>fields[key]);
+  const detail=details(words.title);detail.dataset.namingConditionalNatalCharts=String(whole.totalCases);
+  detail.dataset.namingConditionalNatalOccurrences=whole.occurrences.join(' ');detail.lang=locale;
+  detail.append(el('p',words.scope,'marker-lens'));
+  const basis=namingWitnessClockBasis(view.phaseClockCoverage);if(basis)detail.append(basis);
+  const list=el('ul');
+  for(const row of whole.patterns){
+   const item=el('li',whole.phases.map(phase=>fill(copy.pattern,{phase:copy[phase],status:labels[row.states[phase]]})).join('; ')+' · '+words.count(row.cases));
+   item.dataset.namingConditionalNatalPattern=whole.phases.map(phase=>row.states[phase]).join('/');
+   item.dataset.cases=String(row.cases);
+   item.append(namingWholeChartWitness(copy,fill,row.example,row.locations,locale));list.append(item);
+  }
+  detail.append(list);panel.append(detail);
  }
  for(const pair of context.pairs){
   const row=el('div');row.dataset.namingAffricatePair=pair.from+'-'+pair.to;row.dataset.namingAffricatePairStatus=pair.status;

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.599.0
+
+- In Naming, compare the Fire and Metal affricate hypotheses on the same distinct feasible natal charts. Preserve a complete chart witness and actual supporting positions for each paired pattern without selecting the sound phase, estimating birth time or multiplying counts for repeated affricates.
+
 ## 0.598.0
 
 - In Date Selection, compare confirmed exact-sign structural relationships and separate symbolic markers by elapsed duration within each possible repeated-clock booking. Distinguish shared evidence from alternative-specific, unconfirmed, excluded and finish-only evidence; never sum possibilities or select a clock. Practical schedule conditions remain separate.
