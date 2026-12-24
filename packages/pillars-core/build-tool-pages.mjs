@@ -68,8 +68,15 @@ export async function buildToolPages(docs,{write=true}={}){
   if(tool.name!=='timing'){
    const daeunSex=/<label id="daeun-sex-field">.*?<\/label>/;
    if(!daeunSex.test(html))throw Error('Daeun sex field marker changed');
-   html=html.replace(daeunSex,'');
-   for(const id of ['daeun-options','seun-options','wolun-options','ilun-options']){
+   if(tool.name!=='date-selection')html=html.replace(daeunSex,'');
+   else{
+    // Date Selection now checks an applied single Daeun direction. Do not
+    // show the two-direction comparison, which belongs to Manseoryeok.
+    const compare='<option value="compare">Compare both</option>';
+    if(!html.includes(compare))throw Error('Daeun comparison option marker changed');
+    html=html.replace(compare,'');
+   }
+   for(const id of tool.name==='date-selection'?['seun-options','wolun-options','ilun-options']:['daeun-options','seun-options','wolun-options','ilun-options']){
     const overlay='<details id="'+id+'">';
     if(!html.includes(overlay))throw Error('Calendar overlay marker changed: '+id);
     html=html.replace(overlay,'<details id="'+id+'" hidden>');

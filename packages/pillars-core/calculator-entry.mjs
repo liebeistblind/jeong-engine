@@ -12302,7 +12302,8 @@ let dateChartNeedsUpdate=false,dateScheduleOnlyMode=false,dateBirthStepApplied=f
 const dedicatedBirthControls=()=>[
  get('birth-date'),get('birth-time'),get('birth-time-unknown'),get('birth-calendar'),get('birth-lunar-leap'),
  form.elements.zone,form.elements.dayRule,form.elements.fold,form.elements.birthLongitude,primaryBirthClock.pick,
- ...(form.elements.daeunSex?[form.elements.daeunSex]:[])
+ ...(form.elements.daeunSex?[form.elements.daeunSex]:[]),
+ ...(toolView==='date-selection'&&form.elements.daeunDirection?[form.elements.daeunDirection]:[])
 ];
 const dedicatedBirthValues=()=>dedicatedBirthControls().map(e=>e.type==='checkbox'?e.checked:e.value);
 function restoreDedicatedBirthFields(snapshot){
@@ -13104,11 +13105,40 @@ function dateSajuRoleList(period){
  return roleList.childElementCount?roleList:node('p','Day Stem roles are withheld because the birth Day Stem is not confirmed.','marker-lens');
 }
 
-function dateSajuReading(value,clock){
+function datePersonalDaeunReading(decade,clock){
+ if(!decade)return null;
+ const section=node('section',null,'date-personal-daeun');
+ section.dataset.datePersonalDaeun=decade.status;
+ const copy={
+  en:{title:'Personal Daeun at this observation',first:'First modeled Daeun has not started.',after:'Outside the modeled Daeun coverage.',before:'This observation precedes birth.',time:'The birth time is not confirmed.',month:'The birth Month Pillar is not confirmed.',direction:'The Daeun direction is not confirmed.',model:'Modeled window: ',until:' to before '},
+  ko:{title:'후보 시각의 개인 대운',first:'첫 대운이 아직 시작되지 않았습니다.',after:'계산 가능한 대운의 범위를 벗어났습니다.',before:'출생 전 시점입니다.',time:'출생 시각을 확정하지 못했습니다.',month:'출생 월주를 확정하지 못했습니다.',direction:'대운의 순행·역행을 확정하지 못했습니다.',model:'계산한 대운 구간: ',until:'부터 다음 경계 '},
+  ja:{title:'候補時刻の個人の大運',first:'最初の大運はまだ始まっていません。',after:'計算対象の大運の範囲外です。',before:'出生前の時点です。',time:'出生時刻が確定していません。',month:'出生の月柱が確定していません。',direction:'大運の順行・逆行が確定していません。',model:'計算した大運の期間：',until:'から次の境界 '},
+ };
+ const title=dateWindowText('h5',l=>copy[l].title+(decade.pillar?': '+dateResultPillar(decade.pillar.pillar,l):''));
+ section.append(title);
+ if(decade.status!=='current'){
+  const key={'before-first':'first','after-coverage':'after','before-birth':'before','birth-time-required':'time','birth-month-unresolved':'month','direction-not-selected':'direction'}[decade.status]??'direction';
+  section.append(dateWindowText('p',l=>copy[l][key],'marker-lens'));
+  return section;
+ }
+ section.dataset.dateDaeunOrder=String(decade.order);
+ section.append(dateWindowText('p',l=>({en:'Period '+decade.order+' · ',ko:decade.order+'번째 대운 · ',ja:'第'+decade.order+'大運・'})[l]+resultTimingDirection(decade.direction,l),'marker-lens'));
+ if(decade.startUtc&&decade.endExclusiveUtc){
+  const range=node('p',null,'marker-lens');
+  range.append(dateWindowText('span',l=>copy[l].model),timingSolarBoundaryTime(decade.startUtc,clock.zone),
+   dateWindowText('span',l=>copy[l].until),timingSolarBoundaryTime(decade.endExclusiveUtc,clock.zone));
+  section.append(range);
+ }
+ section.append(dateSajuRoleList(decade.outlook));
+ return section;
+}
+function dateSajuReading(value,clock,personalDaeun=null){
  const box=node('section',null,'date-saju-reading');box.dataset.dateSajuReading='true';
  const day=value.day,checks=day.structure;
  box.append(node('h4','Birth chart × '+day.pillar.pillar+' day'),
   node('p','Checked at '+clock.reference+' local time in '+clock.zone+'. The reading applies to this observation, not the entire day.','marker-lens'));
+ const decade=datePersonalDaeunReading(personalDaeun,clock);
+ if(decade)box.append(decade);
  const roleList=dateSajuRoleList(day);
  const anchor=day.emphases.flatMap(item=>item.basis).find(row=>row.dayStem)?.dayStem;
  if(anchor){
@@ -14886,7 +14916,7 @@ function paintDateReviewResult(r){
    const label=dateShortlistLabel(row);
    const suffix=' · '+label;
    detail.append(node('summary',row.date+' · '+weekdayName[row.weekday]+suffix));
-   if(dedicated&&row.saju)detail.append(dateSajuReading(row.saju,clock));
+   if(dedicated&&row.saju)detail.append(dateSajuReading(row.saju,clock,row.personalDaeun));
    detail.append(dateFitTrace(row));
    if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
@@ -14898,16 +14928,18 @@ function paintDateReviewResult(r){
      node('p','Reference: '+row.utc.replace('T',' ').replace('.000Z',' UTC')+
       '. Birth '+positionName(r.position)+' position. These rule checks are not an all-day reading or a measure of risk.','marker-lens'));
     const list=node('div',null,'hidden-pillars date-review-periods');
-    for(const [level,data] of Object.entries(row.layers)){
+    const positionLayers={...(row.personalDaeun?.layer?{daeun:row.personalDaeun.layer}:{}),...row.layers};
+    if(row.personalDaeun?.layer)list.classList.add('has-personal-daeun');
+    for(const [level,data] of Object.entries(positionLayers)){
      const card=node('article',null,'hidden-card');
      card.dataset.level=level;
-     card.append(node('h4',timingLabels[level]+' · '+data.pillar.pillar),
+     card.append(level==='daeun'?dateWindowText('h4',l=>nativeTimingLevel[l].daeun+' · '+dateResultPillar(data.pillar.pillar,l)):node('h4',timingLabels[level]+' · '+data.pillar.pillar),
       candidateSignTrace('stem',data.evidence.stem),candidateSignTrace('branch',data.evidence.branch));
      list.append(card);
     }
     if(row.window)tradition.append(dateEndpointEvidence(row.window,clock.zone));
     tradition.append(list);
-    const paired=renderContextualRolePairs(Object.fromEntries(Object.entries(row.layers).map(([level,data])=>[level,data.contextualRoles])),
+    const paired=renderContextualRolePairs(Object.fromEntries(Object.entries(positionLayers).map(([level,data])=>[level,data.contextualRoles])),
      'Ten Gods and sign rules at the selected birth position');
     if(paired)tradition.append(paired);
     detail.append(tradition);

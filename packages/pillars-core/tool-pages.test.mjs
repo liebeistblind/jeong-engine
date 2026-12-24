@@ -28,7 +28,8 @@ test('Date selection distinguishes personal chart evidence from scheduling and l
  assert.match(dates,/<p id="calc-status" role="status" aria-live="polite"><\/p>/);
  for(const id of ['daeun-options','seun-options','wolun-options','ilun-options']){
   assert.match(timing,new RegExp('<details id="'+id+'">'));
-  for(const view of [dates,relationship])assert.match(view,new RegExp('<details id="'+id+'" hidden>'));
+  assert.match(relationship,new RegExp('<details id="'+id+'" hidden>'));
+  assert.match(dates,new RegExp('<details id="'+id+'"'+(id==='daeun-options'?'':' hidden')+'>'));
  }
  assert.match(dates,/href="date-review-guide[.]html#natal-comparison"/);
  assert.match(dates,/<a href="date-selection[.]html\?example=date-selection-natal-cues#date-review-panel" target="_blank" rel="noopener">Try a sample date review<\/a>/);
@@ -71,7 +72,11 @@ test('Only the dedicated Timing route offers a manual local-today date control',
  const {relationship,timing,'date-selection':dates}=await buildToolPages(docs,{write:false});
  assert.match(timing,/id="daeun-sex"/);
  assert.match(timing,/<select name="direction"><option value="">Use birth-chart direction, if set<\/option><option value="skip">Skip Daeun<\/option>/);
- for(const other of [relationship,dates])assert.doesNotMatch(other,/id="daeun-sex"/);
+ assert.doesNotMatch(relationship,/id="daeun-sex"/);
+ assert.match(dates,/id="daeun-sex"/);
+ const dateDirection=dates.match(/<details id="daeun-options">[\s\S]*?<\/details>/)?.[0];
+ assert.ok(dateDirection);assert.match(dateDirection,/<option value="reverse">Reverse<\/option>/);
+ assert.doesNotMatch(dateDirection,/<option value="compare">/);
 });
 
 test('Only Timing generates the three supported display languages with English first',async()=>{

@@ -8,6 +8,7 @@ import {birthSolarMinuteBoundary,chart,civilClockAt,natalClockCoverageFor,readCi
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
+import {currentDaeun} from './current-calendar-periods.mjs';
 
 import {datePlanFor,assessDateFit,dateFitAtClock,dateFitForDuration,dateFitForWindowDates,checklistForDatePurpose,dateDurationThreshold} from './date-plan.mjs';
 
@@ -260,8 +261,9 @@ export function reviewCandidateDates(birth,options={}){
   });
   if(!anyFeasibleRepeat)throw RangeError('Choose an end time on the same date after the start time.');
  }
- const {birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude}=birth??{};
- const reading=birth?chart({birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude}):null;
+ const {birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude,daeunDirection='',daeunSex=''}=birth??{};
+ const reading=birth?chart({birthDate,birthTime,zone:birthZone,dayRule:birthRule,fold:birthFold,birthLongitude,daeunDirection,daeunSex}):null;
+ const usePersonalDaeun=!!(reading&&(daeunDirection||daeunSex));
  const rows=dates.map(civil=>{
   const date=civil.toISOString().slice(0,10),weekday=civil.getUTCDay();
   let fit=assessDateFit(plan,date,weekday);
@@ -310,13 +312,26 @@ export function reviewCandidateDates(birth,options={}){
    ...(visitorWindow?{viewerStartFit:viewerStartFits(visitorWindow,viewerClock?.start)}:{}),
    ...(visitorEnd?{viewerEndFit:viewerEndFits(visitorEnd,viewerClock?.end)}:{}),selectedOccurrence:clocks.length>1?fold:null,window,fit:window?.clockIssue?dateFitAtClock(fit,window.clockIssue):dateFitForDuration(dateFitForWindowDates(fit,plan,date,window),plan.minimumMinutes,window?.elapsedMinutes)};
   if(!reading)return {...dated,status:'reviewed'};
-  const readLevel=(level,pillar)=>{
+  const readLevel=(level,pillar,bounds=null)=>{
    const positions=timingPeriodEvidenceFor(reading,pillar),roleTrace=timingRoleTrace(reading,pillar);
-   const active={pillar,positions,roleTrace,status:'at-candidate'};
-   const rolePairs=timingNatalRoleContextFor(reading,{[level]:active},null).contextualRolePairs[level];
+   const active={pillar,positions,roleTrace,status:'at-candidate',...(bounds?{bounds}:{})};
+   const rolePairs=timingNatalRoleContextFor(reading,{[level]:active},level==='daeun'?active:null).contextualRolePairs[level];
    const contextualRoles=rolePairs?.filter(pair=>pair.position===position)??null;
    return {layer:{pillar,evidence:positions[position],contextualRoles},outlook:timingOutlookForLayer(level,active)};
   };
+  // The selected birth rule supplies a personal decade only at the exact
+  // candidate reference instant. Never use the reference sequence order
+  // or a guessed hour, or treat this as evidence for an entire booking.
+  let personalDaeun=null;
+  if(usePersonalDaeun){
+   const selected=currentDaeun(reading.daeun,reading.birthClock,Date.parse(utc));
+   personalDaeun={...selected,observationUtc:utc};
+   if(selected.status==='current'){
+    const {layer,outlook}=readLevel('daeun',selected.pillar,{kind:'modeled-elapsed-window',startUtc:selected.startUtc,endExclusiveUtc:selected.endExclusiveUtc});
+    personalDaeun={...personalDaeun,layer,outlook};
+   }
+  }
+  const personalContext=personalDaeun?{personalDaeun}:{};
   const timing=timingAt({date,time,zone,dayRule,fold,allowPartialSolarRange:true});
   const contextualWindow=compareDateWindow(date,clock,timing,window);
   const occupiedContext=occupiedTimingContext(reading,position,clock,utc,window?.utc,contextualWindow?.changed,contextualWindow?.dayBoundaries);
@@ -325,7 +340,7 @@ export function reviewCandidateDates(birth,options={}){
    ...(daySpans?.spans.length>1?{occupiedDaySpans:{...daySpans,visitTotals:occupiedPillarVisits(daySpans.spans)}}:{})}:contextualWindow;
   if(!timing.seun){
    const {layer,outlook}=readLevel('ilun',timing.ilun.pillar);
-   return {...dated,status:'partial-timing',reason:'solar-cycle-range',
+   return {...dated,...personalContext,status:'partial-timing',reason:'solar-cycle-range',
     layers:{ilun:layer},saju:{day:outlook,month:null,year:null},window:reviewedWindow};
   }
   const layers={},saju={};
@@ -333,7 +348,7 @@ export function reviewCandidateDates(birth,options={}){
    const {layer,outlook}=readLevel(level,timing[level].pillar);
    layers[level]=layer;saju[key]=outlook;
   }
-  return {...dated,status:'reviewed',layers,saju,window:reviewedWindow};
+  return {...dated,...personalContext,status:'reviewed',layers,saju,window:reviewedWindow};
  });
  const birthInput={birthDate,birthTime,zone:birthZone,dayRule:birthRule,birthLongitude};
  const candidateStem=reading?.candidateAgreement?.signs?.day?.stem;

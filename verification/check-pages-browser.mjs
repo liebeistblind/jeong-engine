@@ -2766,6 +2766,48 @@ try{
  console.log('Personal date results: same candidate dates reflect each birth chart in all three languages.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),birthOptions=p.locator('#date-birth-options'),f=p.locator('#date-review-form');
+   const submit=f.locator('button[type=submit]'),row=p.locator('[data-date-review="2015-04-06"]');
+   const decade=row.locator('[data-date-personal-daeun]'),shortReading=row.locator('[data-date-saju-reading] > h4');
+   const titles={en:/Personal Daeun at this observation/u,ko:/후보 시각의 개인 대운/u,ja:/候補時刻の個人の大運/u};
+   async function openBirth(){if(!await birthOptions.evaluate(e=>e.open))await birthOptions.locator(':scope > summary').click();}
+   await openBirth();
+   await birth.locator('#birth-date').fill('1994-03-09');await birth.locator('#birth-time').fill('10:10');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');await birth.locator('#daeun-sex').selectOption('female');
+   await birth.locator('button[type=submit]').click();
+   await f.locator('[name=start]').fill('2015-04-06');await f.locator('[name=end]').fill('2015-04-06');
+   const check=async(l,after)=>{
+    assert.equal(await decade.getAttribute('data-date-personal-daeun'),'current');
+    assert.equal(await decade.getAttribute('data-date-daeun-order'),after?'3':'2');
+    assert.match(await decade.locator('h5').innerText(),titles[l]);
+    assert.deepEqual(await decade.locator('[data-date-saju-roles] a').evaluateAll(es=>es.map(x=>x.getAttribute('href'))),after?
+     ['ten-gods.html#peer','ten-gods.html#direct-resource']:['ten-gods.html#rival','ten-gods.html#direct-wealth']);
+    const times=await decade.locator('time').evaluateAll(es=>es.map(x=>x.dateTime));
+    assert.equal(times[after?0:1],'2015-04-06T05:54:41.317Z');
+    assert.ok(await decade.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await assertLanguage(p,l,'date-selection.html');
+   };
+   await f.locator('[name=time]').fill('14:54');await submit.click();await check(lang,false);
+   const day=await shortReading.innerText(),plan=await row.locator(':scope > summary').innerText();
+   await f.locator('[name=time]').fill('14:55');await submit.click();await check(lang,true);
+   assert.equal(await shortReading.innerText(),day);assert.equal(await row.locator(':scope > summary').innerText(),plan);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(next,true);
+   const tradition=row.locator('details:has(> .date-review-periods)');await tradition.evaluate(e=>e.open=true);
+   assert.equal(await tradition.locator('[data-level=daeun]').count(),1);
+   await openBirth();await birth.locator('#birth-time-unknown').check();await birth.locator('button[type=submit]').click();await submit.click();
+   assert.equal(await decade.getAttribute('data-date-personal-daeun'),'birth-time-required');
+   assert.equal(await decade.locator('[data-date-saju-roles]').count(),0);
+   assert.equal(await row.locator('[data-level=daeun]').count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection evaluates personal Daeun at the exact candidate reference, preserving shorter timing and scheduling in all six contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:880}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);

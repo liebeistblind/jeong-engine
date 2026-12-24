@@ -50,3 +50,38 @@ test('A date reading keeps coincident chart cues distinct from practical availab
  const [partial]=reviewCandidateDates({...input,birthTime:''},options).rows;
  assert.ok(!partial.saju.day.structure.overlap.some(x=>x.position==='hour'));
 });
+
+test('Personal Daeun changes at its modeled candidate instant while the shorter timing and logistics remain the same',()=>{
+ const natal={birthDate:'1994-03-09',birthTime:'10:10',zone:'Asia/Seoul',daeunDirection:'reverse'};
+ const candidate={start:'2015-04-06',end:'2015-04-06',zone:'Asia/Seoul'};
+ const [before,after]=['14:54','14:55'].map(time=>reviewCandidateDates(natal,{...candidate,time}).rows[0]);
+ assert.deepEqual(before.saju,after.saju);
+ assert.deepEqual(before.fit,after.fit);
+ assert.deepEqual([before.personalDaeun.order,after.personalDaeun.order],[2,3]);
+ assert.deepEqual([before.personalDaeun.pillar.pillar,after.personalDaeun.pillar.pillar],['Eul Chuk','Gap Ja']);
+ assert.equal(before.personalDaeun.endExclusiveUtc,'2015-04-06T05:54:41.317Z');
+ assert.equal(after.personalDaeun.startUtc,before.personalDaeun.endExclusiveUtc);
+ const roles=x=>x.personalDaeun.outlook.emphases.flatMap(e=>e.basis.map(b=>[b.slot,b.roleId]));
+ assert.deepEqual(roles(before),[['visible','rival'],['principal','direct-wealth']]);
+ assert.deepEqual(roles(after),[['visible','peer'],['principal','direct-resource']]);
+ for(const row of [before,after]){
+  assert.equal(row.personalDaeun.observationUtc,row.utc);
+  assert.ok(row.personalDaeun.layer.evidence.branch);
+  assert.ok(Array.isArray(row.personalDaeun.layer.contextualRoles));
+  assert.deepEqual(Object.keys(row.layers),['seun','wolun','ilun']);
+ }
+ const auto=reviewCandidateDates({...natal,daeunDirection:'',daeunSex:'female'},{...candidate,time:'14:55'}).rows[0];
+ assert.deepEqual(auto.personalDaeun,after.personalDaeun);
+ const unknown=reviewCandidateDates({...natal,birthTime:''},{...candidate,time:'14:55'}).rows[0];
+ assert.equal(unknown.personalDaeun.status,'birth-time-required');
+ assert.equal(unknown.personalDaeun.pillar,null);
+ assert.equal('outlook' in unknown.personalDaeun,false);
+ const none=reviewCandidateDates({...natal,daeunDirection:''},{...candidate,time:'14:55'}).rows[0];
+ assert.equal('personalDaeun' in none,false);
+ assert.deepEqual(none.saju,after.saju);
+ const scheduleOnly=reviewCandidateDates(null,{...candidate,time:'14:55'}).rows[0];
+ assert.equal('personalDaeun' in scheduleOnly,false);
+ assert.deepEqual(scheduleOnly.fit,after.fit);
+ const tooEarly=reviewCandidateDates(natal,{start:'1994-03-08',end:'1994-03-08',time:'12:00',zone:natal.zone}).rows[0];
+ assert.equal(tooEarly.personalDaeun.status,'before-birth');
+});

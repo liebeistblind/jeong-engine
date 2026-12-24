@@ -12,7 +12,8 @@ const current=({pillar,...details})=>Object.freeze({
  ...details,
 });
 
-function currentDaeun(daeun,birthClock,instantMs){
+export function currentDaeun(daeun,birthClock,instantMs){
+ if(!Number.isSafeInteger(instantMs))throw RangeError('Use an exact UTC observation instant in milliseconds.');
  const birthUtcMs=typeof birthClock?.utc==='string'&&birthClock.status==='resolved'
   ?Date.parse(birthClock.utc):NaN;
  if(Number.isFinite(birthUtcMs)&&instantMs<birthUtcMs)return unresolved('before-birth');

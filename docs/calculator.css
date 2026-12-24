@@ -718,3 +718,7 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 #relationship-position-roles>.hidden-pillars{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));}
 #relationship-position-roles [data-role-position-direction] ol{padding-inline-start:1.3rem;}
 #relationship-position-roles [data-role-position-direction]{overflow-wrap:anywhere;}
+
+.date-review-periods.has-personal-daeun{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+.date-personal-daeun{border-block-end:1px solid var(--rule);padding-block-end:.5rem;margin-block-end:.65rem;overflow-wrap:anywhere}
+.date-personal-daeun h5{margin-block:.2rem .35rem}
