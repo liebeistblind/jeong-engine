@@ -757,6 +757,8 @@ function showConditionalAffricateContext(sounds,view,parts,index=0){
  }
  const whole=namingConditionalPhaseClockEvidence(view??{});
  if(whole){
+  // Reuse the same computed chart cohorts; only recreate the localized UI.
+  const create=()=>{
   const locale=activeNamingLanguage(),copy=namingJointWitnessCopy[locale];
   const words={
    en:{title:'Both phase hypotheses on the same possible birth charts',scope:'Each row compares Fire and Metal on the same complete chart. The counts describe distinct charts, not the chance of a birth time or the likelihood of a sound phase.',count:n=>n+' '+(n===1?'chart':'charts')},
@@ -776,7 +778,9 @@ function showConditionalAffricateContext(sounds,view,parts,index=0){
    item.dataset.cases=String(row.cases);
    item.append(namingWholeChartWitness(copy,fill,row.example,row.locations,locale));list.append(item);
   }
-  detail.append(list);panel.append(detail);
+  detail.append(list);return detail;
+  };
+  panel.append(refreshNamingPanelContents(create(),create));
  }
  for(const pair of context.pairs){
   const row=el('div');row.dataset.namingAffricatePair=pair.from+'-'+pair.to;row.dataset.namingAffricatePairStatus=pair.status;

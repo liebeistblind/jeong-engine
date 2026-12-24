@@ -5682,6 +5682,47 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await ctx.close();}
  }
  console.log('Relationship perspective: both Day-role sources and chart swap preserve evidence while reversing the reference.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+   const panel=p.locator('[data-relationship-climate-context]');
+   const pair=panel.locator('[data-relationship-climate-month-pair]');
+   const heading={en:/Climate context of both birth charts/u,ko:/두 명식의 조후 근거/u,ja:/二つの命式の調候の根拠/u};
+   const open=async()=>{if(!await panel.evaluate(e=>e.open))await panel.locator(':scope > summary').click();};
+   const slot=(direction,location)=>panel.locator('[data-relationship-climate-direction='+direction+'] [data-relationship-climate-slot="'+location+'"]');
+   const axis=(direction,k)=>slot(direction,'month/branch').locator('[data-relationship-climate-axis='+k+']');
+   const read=async()=>[await pair.getAttribute('data-thermal'),await pair.getAttribute('data-moisture')];
+   const witnesses=async direction=>(await axis(direction,'thermal').getAttribute('data-same-positions')).split(' ');
+   await a.locator('#birth-date').fill('2000-01-11');await a.locator('#birth-time-zone').selectOption('Asia/Seoul');await a.locator('#birth-time').fill('10:10');
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=time]').fill('10:10');await b.locator('[name=date]').fill('1994-03-18');await b.locator('[name=lens]').selectOption('family');
+   await submit.click();await open();
+   assert.match(await panel.locator(':scope > summary').innerText(),heading[lang]);assert.deepEqual(await read(),['opposite','unassigned']);
+   const first=await witnesses('aFromB'),second=await witnesses('bFromA');
+   assert.ok(first.includes('day/stem'));assert.equal(first.length,5);assert.deepEqual(second,['day/stem']);
+   const tone=p.locator('[data-relationship-overview-temperature]'),before=await tone.getAttribute('data-relationship-overview-temperature');
+   await b.locator('#relationship-swap').click();await open();assert.deepEqual(await witnesses('aFromB'),second);assert.deepEqual(await witnesses('bFromA'),first);
+   assert.equal(await tone.getAttribute('data-relationship-overview-temperature'),before);
+   await b.locator('#relationship-swap').click();await open();
+   await a.locator('#birth-date').fill('2000-01-12');await submit.click();await open();
+   const newWitness=await witnesses('aFromB');assert.ok(newWitness.includes('day/branch'));assert.ok(!newWitness.includes('day/stem'));assert.deepEqual(await read(),['opposite','unassigned']);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open();
+   assert.match(await panel.locator(':scope > summary').innerText(),heading[next]);assert.deepEqual(await witnesses('aFromB'),newWitness);
+   await b.locator('[name=time]').fill('');await b.locator('.comparison-settings-open').click();
+   const bs=b.locator('#comparison-birth-settings');await bs.locator('[name=dayRule]').selectOption('late-rat');await bs.locator('.chart-settings-apply').click();await bs.waitFor({state:'hidden'});
+   await submit.click();await open();assert.equal(await slot('aFromB','hour/stem').getAttribute('data-status'),'withheld');
+   assert.equal(await slot('aFromB','hour/stem').locator('[data-relationship-climate-axis]').count(),0);
+   assert.equal(await axis('bFromA','thermal').getAttribute('data-month-relation'),'opposite');
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'relationship.html');
+   await b.locator('[name=date]').fill('1994-04-05');await b.locator('[name=time]').fill('09:31');await submit.click();await open();
+   assert.deepEqual(await read(),['withheld','withheld']);assert.equal(await slot('aFromB','month/branch').getAttribute('data-status'),'withheld');
+   assert.equal(await axis('bFromA','thermal').getAttribute('data-month-relation'),'withheld');await assertLanguage(p,next,'relationship.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship distinguishes directional climate witnesses on the same month, reverses them on swap, and preserves withheld birth positions in all six contexts.');
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});
@@ -7670,6 +7711,26 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    assert.equal(await witness.locator('[data-witness-position=hour]').count(),1);
    assert.equal(await witness.locator('[data-naming-joint-witness-phase=Fire] [data-naming-joint-witness-slot]').count(),0);
    assert.ok(await witness.locator('[data-naming-joint-witness-phase=Metal] [data-naming-joint-witness-slot]').count()>0);
+   // Switch the locale only AFTER generating and expanding the unknown-hour result.
+   // The exact cohorts and open witness must survive a language change without stale translated text.
+   const chartHead={en:/Both phase hypotheses/u,ko:/같은 명식에서 화·금/u,ja:/同じ命式における火・金/u};
+   const chartRow={en:/Fire: not found.*Metal: visible/u,ko:/화: 확인되지 않음.*금: 겉에 나타남/u,ja:/火：見つからない.*金：表に現れる/u};
+   const hourLabel={en:/^Hour /u,ko:/^시주 /u,ja:/^時柱 /u};
+   const verifyLocale=async l=>{
+    assert.equal(await natalCases.getAttribute('lang'),l);
+    assert.ok(await natalCases.evaluate(e=>e.open));assert.ok(await witness.evaluate(e=>e.open));
+    assert.match(await natalCases.locator(':scope > summary').innerText(),chartHead[l]);
+    assert.deepEqual(await groups.evaluateAll(es=>es.map(e=>[e.dataset.namingConditionalNatalPattern,e.dataset.cases])),[['not-found/visible','6'],['hidden-only/visible','3'],['visible/visible','3']]);
+    assert.match(await groups.first().evaluate(e=>e.firstChild.textContent),chartRow[l]);
+    assert.match(await witness.locator('[data-witness-position=hour]').innerText(),hourLabel[l]);
+    assert.equal(await witness.locator('[data-naming-joint-witness-phase=Fire] [data-naming-joint-witness-slot]').count(),0);
+    assert.ok(await witness.locator('[data-naming-joint-witness-phase=Metal] [data-naming-joint-witness-slot]').count()>0);
+    await assertLanguage(p,l,'naming.html');
+   };
+   await verifyLocale(next);
+   for(const l of [lang,({en:'ja',ko:'en',ja:'ko'})[lang],next]){
+    await p.locator('#site-locale').selectOption(l);await settled(p,l);await verifyLocale(l);
+   }
    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    await family.locator('[data-naming-syllable="1"] select').selectOption('w');await submit.click();
    assert.equal(await panel.locator('[data-naming-hypothesis-flow]').count(),0);
@@ -7687,6 +7748,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Naming links each fixed affricate phase to its own feasible spoken flow and natal evidence in all six contexts.');
  console.log('Naming compares both affricate hypotheses on the same whole natal chart and counts distinct candidates without selecting a phase in all six contexts.');
+ console.log('Naming relocalizes expanded affricate chart cohorts and exact witness positions without changing counts in all six contexts.');
 
 
 

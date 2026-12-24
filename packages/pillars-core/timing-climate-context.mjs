@@ -1,40 +1,11 @@
 import {climateSignMembership} from './natal-climate-observation.mjs';
+import {climateReferenceContextForAxis,compareClimateAxisMembership} from './climate-reference-context.mjs';
+export {compareClimateAxisMembership};
 
 export const TIMING_CLIMATE_CONTEXT_PROFILE='jeong-observed-climate-context@1';
 const levels=['daeun','seun','wolun','ilun'];
 const signAxes=['stem','branch'];
 const climateAxes=['thermal','moisture'];
-const axisCategories={thermal:['cold','warm'],moisture:['dry','moist']};
-/** undefined = unavailable; null = checked sign with no assigned category. */
-export function compareClimateAxisMembership(axis,reference,incoming){
- if(!Object.hasOwn(axisCategories,axis))return 'withheld';
- const allowed=axisCategories[axis];
- if(reference===undefined||incoming===undefined||[reference,incoming].some(x=>x!==null&&!allowed.includes(x)))return 'withheld';
- if(reference===null||incoming===null)return 'unassigned';
- return reference===incoming?'same':'opposite';
-}
-
-
-function contextForAxis(natal,climateAxis,membership){
- const month=natal.month;
- const category=membership[climateAxis];
- const monthCategory=month[climateAxis];
- const monthRelation=compareClimateAxisMembership(climateAxis,month.status==='checked'?monthCategory:undefined,category);
- // Keep each physical natal sign exactly once. A missing sign is not an
- // observed nonmatch, and an unassigned category is not a zero effect.
- const same=[],opposite=[],unassigned=[],withheld=[],notCompared=[];
- for(const row of natal.slots){
-  const location=row.position+'/'+row.axis;
-  if(row.status!=='checked')withheld.push(location);
-  else if(category===null)notCompared.push(location);
-  else if(row[climateAxis]===null)unassigned.push(location);
-  else if(category===row[climateAxis])same.push(location);
-  else opposite.push(location);
- }
- const sameStatus=category===null?'unassigned':same.length?'present':withheld.length?'unresolved':'checked-absent';
- return {category,monthCategory,monthRelation,sameStatus,same,opposite,unassigned,withheld,notCompared};
-}
-
 function slotContext(natal,axis,layer){
  const sign=layer.pillar?.[axis]??null;
  const membership=climateSignMembership(axis,sign);
@@ -44,7 +15,7 @@ function slotContext(natal,axis,layer){
  // it is not a climate classification of that hidden stem.
  const role=trace?{basis:axis==='stem'?'visible-stem':'principal-hidden-stem',
   id:trace.id,stem:trace.target.stem,dayStem:layer.roleTrace.dayStem}:null;
- return {sign,role,axes:Object.fromEntries(climateAxes.map(k=>[k,contextForAxis(natal,k,membership)]))};
+ return {sign,role,axes:Object.fromEntries(climateAxes.map(k=>[k,climateReferenceContextForAxis(natal,k,membership)]))};
 }
 
 /** Compare actual period signs to the natal month and physical visible slots.
