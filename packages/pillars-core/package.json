@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.603.0",
+  "version": "0.604.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -49,6 +49,7 @@
   "files": [
     "chart-zones.mjs",
     "checked-solar-interval.mjs",
+    "climate-reference-context.mjs",
     "cheonbok.mjs",
     "cheonmun.mjs",
     "civil-ilun-cutovers.mjs",
@@ -95,6 +96,7 @@
     "reading-root-group-recurrence.mjs",
     "reading-timed-secondary-context.mjs",
     "relationship-analysis.mjs",
+    "relationship-climate-context.mjs",
     "relationship-conditional-source-roles.mjs",
     "relationship-conditional-timeline.mjs",
     "relationship-joint-periods.mjs",

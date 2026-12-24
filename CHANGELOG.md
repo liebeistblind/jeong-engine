@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.604.0
+
+- Relocalize expanded possible-chart witnesses for experimental affricates without recalculating their cohorts or closing the open details.
+
+- Compare the two birth charts’ qualitative climate evidence in both directions using the shared natal witness contract. Preserve the reference Month Branch and distinct visible incoming signs, leave ambiguous birth positions unresolved, and distinguish the principal hidden-stem Ten God from a branch’s climate membership. Do not change the relationship-temperature rule or infer a favorable match.
+
 ## 0.603.0
 
 - Compare the climate memberships of the four observed timing pillars against the same confirmed birth Month Branch and visible signs. Distinguish unassigned climate categories, unavailable natal evidence, and an actual sign replacement with the same category. Keep the visible and principal hidden-stem Ten God roles separate and never substitute a selected reference decade for the modeled observed Daeun.

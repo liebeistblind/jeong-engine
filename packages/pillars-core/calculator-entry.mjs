@@ -7500,6 +7500,48 @@ function renderTimingClimateContext(view){
  }
  return panel;
 }
+const relationshipClimateCopy={
+ en:{title:'Climate context of both birth charts (Johu)',scope:'This compares symbolic climate categories in each direction. It is separate from relationship warmth and does not establish compatibility.',month:'Comparison of the two Month Branches',aFromB:'Chart A as reference, Chart B signs',bFromA:'Chart B as reference, Chart A signs',same:'Same category',opposite:'Opposite categories',unassigned:'A category is unassigned',withheld:'Unconfirmed'},
+ ko:{title:'두 명식의 조후 근거',scope:'두 사람의 간지를 각 명식의 조후 기준에 따라 대조합니다. 관계 온도와는 별개의 명리적 근거이며 궁합의 좋고 나쁨을 판정하지 않습니다.',month:'두 명식의 월지 비교',aFromB:'A 명식 기준 · B의 간지',bFromA:'B 명식 기준 · A의 간지',same:'같은 분류',opposite:'반대 분류',unassigned:'해당 분류 없음',withheld:'미확정'},
+ ja:{title:'二つの命式の調候の根拠',scope:'二人の干支をそれぞれの命式の調候に照らし合わせます。関係の温度とは別の命理上の根拠であり、相性の良し悪しを判定するものではありません。',month:'二つの命式の月支比較',aFromB:'命式Aを基準にした命式Bの干支',bFromA:'命式Bを基準にした命式Aの干支',same:'同じ分類',opposite:'反対の分類',unassigned:'該当分類なし',withheld:'未確定'}
+};
+function renderRelationshipClimateContext(view){
+ const panel=node('details',null,'tg-trace');panel.dataset.relationshipClimateContext='';
+ panel.append(dateWindowText('summary',l=>relationshipClimateCopy[l].title),dateWindowText('p',l=>relationshipClimateCopy[l].scope,'marker-lens'));
+ const pair=dateWindowText('p',l=>{
+  const t=relationshipClimateCopy[l],c=timingClimateCopy[l];return t.month+': '+c.thermal+' '+t[view.monthPair.thermal]+' · '+c.moisture+' '+t[view.monthPair.moisture];
+ },'marker-lens');pair.dataset.relationshipClimateMonthPair='';pair.dataset.thermal=view.monthPair.thermal;pair.dataset.moisture=view.monthPair.moisture;panel.append(pair);
+ for(const direction of ['aFromB','bFromA']){
+  const group=view[direction],part=node('section');part.dataset.relationshipClimateDirection=direction;
+  part.append(dateWindowText('h5',l=>relationshipClimateCopy[l][direction]));
+  const summary=dateWindowText('p',l=>{
+   const t=timingClimateCopy[l],m=group.referenceMonth;
+   return t.month+': '+(m.status==='checked'?resultSign(m.sign,'branch',l)+' · '+t[m.thermal??'unassigned']+' / '+t[m.moisture??'unassigned']:t.withheld);
+  },'marker-lens');summary.dataset.relationshipClimateReferenceMonth=group.referenceMonth.status;part.append(summary);
+  const list=node('ul');
+  for(const row of group.slots){
+   const li=dateWindowText('li',l=>{
+    const t=timingClimateCopy[l],label=resultPlace(row.position,row.axis,l);
+    if(row.status!=='checked')return label+': '+t.withheld;
+    const role=timingClimateRole(row.role,l);
+    return label+' '+resultSign(row.sign,row.axis,l)+(role?' · '+role:'');
+   });
+   li.dataset.relationshipClimateSlot=row.position+'/'+row.axis;li.dataset.status=row.status;
+   if(row.axes){
+    const notes=node('ul');
+    for(const [k,e] of Object.entries(row.axes)){
+     const item=dateWindowText('li',l=>timingClimateAxisText(k,e,l));item.dataset.relationshipClimateAxis=k;item.dataset.category=e.category??'unassigned';item.dataset.monthRelation=e.monthRelation;item.dataset.sameStatus=e.sameStatus;
+     item.dataset.samePositions=e.same.join(' ');notes.append(item);
+    }
+    li.append(notes);
+   }
+   list.append(li);
+  }
+  part.append(list);panel.append(part);
+ }
+ return panel;
+}
+
 function renderTimingClimateChanges(view){
  if(!view?.at)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.timingClimateChanges='';
@@ -12893,7 +12935,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible));
+   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);
@@ -12915,6 +12957,7 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
+  if(!dedicated)evidence.append(renderRelationshipClimateContext(r.climateContext));
   evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
   if(possible)evidence.append(possible.details);
   evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));
