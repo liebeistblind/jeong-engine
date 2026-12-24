@@ -4362,7 +4362,7 @@ const careerReadingCopy={
    'no-focused-evidence':'No factor for this question was present in the checked slots.','not-established':'There is not enough checked evidence for this part of the reading.'},
   lanes:['Support to build on','Conditions to check'],limit:'Some sources are not confirmed; their absence from this reading is not evidence against a change.',
   why:'See how the natal and timing evidence connect',when:'What changed between the observations?',comparisonLimit:'Only the same natal basis can be used for the comparison.',
-  connections:['same role as in the birth chart','related theme but a different natal role','seen in timing, not in the checked birth chart','birth-chart precedent unconfirmed'],
+  connections:['same role as in the birth chart','related theme but a different natal role','seen in timing, with no matching role or same-element hidden stem in the checked birth chart','birth-chart precedent unconfirmed'],
   change:{'retained-source':'same timing source','changed-sources':'which period or role supplies it changed','no-longer-seen':'no longer seen in the checked periods',
    'after-unconfirmed':'not established at the later observation','newly-seen':'appears in the later checked periods','before-unconfirmed':'earlier status was not established','not-seen':'not seen at either observation','unresolved':'not established at either observation'}},
  ko:{heading:'직업 변화: 원국에서 운의 흐름까지',
@@ -4373,7 +4373,7 @@ const careerReadingCopy={
    'no-focused-evidence':'확인한 자리에서는 이 질문에 해당하는 근거가 없었습니다.','not-established':'이 부분은 근거가 충분하지 않아 판단을 보류합니다.'},
   lanes:['살려볼 강점','먼저 확인할 조건'],limit:'확인하지 못한 근거가 있습니다. 이 풀이에 나오지 않았다고 해서 변화에 불리하다는 뜻은 아닙니다.',
   why:'원국과 운의 근거가 어떻게 이어지는지 보기',when:'두 시점 사이에 무엇이 달라졌나',comparisonLimit:'같은 원국의 근거를 확인할 수 있을 때만 비교합니다.',
-  connections:['원국에 같은 십성이 있음','주제는 같지만 원국의 십성은 다름','운에서 확인됐고 확인한 원국에는 없음','원국에서 같은 근거가 있는지는 미확인'],
+  connections:['원국에 같은 십성이 있음','주제는 같지만 원국의 십성은 다름','운에서 확인됐으나 원국의 해당 십성이나 같은 오행의 지장간은 확인되지 않음','원국에서 같은 근거가 있는지는 미확인'],
   change:{'retained-source':'근거가 된 운과 십성이 같음','changed-sources':'근거가 된 운이나 십성이 달라짐','no-longer-seen':'둘째 시점에서 더는 확인되지 않음',
    'after-unconfirmed':'둘째 시점의 근거는 미확인','newly-seen':'둘째 시점에서 새로 확인됨','before-unconfirmed':'첫 시점에 있었는지는 미확인','not-seen':'두 시점에서 확인되지 않음','unresolved':'두 시점 모두 확인할 근거가 부족함'}},
  ja:{heading:'仕事の転機：命式を起点に運の流れを読む',
@@ -4384,21 +4384,24 @@ const careerReadingCopy={
    'no-focused-evidence':'確認した位置には、この問いに該当する根拠がありませんでした。','not-established':'確認できる根拠が足りないため、ここでの判断は保留します。'},
   lanes:['生かせる点','先に確かめたい条件'],limit:'未確認の根拠があります。この読み方に現れないことを、不利の根拠にはしません。',
   why:'命式と運をつなぐ根拠を見る',when:'二つの時点で変わったこと',comparisonLimit:'同じ命式の根拠を使える場合に限り比較します。',
-  connections:['命式に同じ通変星がある','テーマは共通しても命式の通変星は異なる','運には現れ、確認済みの命式にはない','命式にも同じ根拠があるかは未確認'],
+  connections:['命式に同じ通変星がある','テーマは共通しても命式の通変星は異なる','運には現れるが、確認した命式に該当する通変星も同じ五行の蔵干もない','命式にも同じ根拠があるかは未確認'],
   change:{'retained-source':'根拠となる運と通変星は同じ','changed-sources':'根拠となる運や通変星が変化','no-longer-seen':'二つ目の時点では確認されない',
    'after-unconfirmed':'二つ目の時点は未確認','newly-seen':'二つ目の時点で新たに確認','before-unconfirmed':'一つ目の時点は未確認','not-seen':'どちらの時点にも該当なし','unresolved':'両時点とも根拠が不足'}},
 };
 
 const careerThreadCopy={
  en:{title:'How the signals fit together',echo:(name,periods)=>name+': the same Ten God appears in the birth chart and '+periods+'.',
+  phase:(name,periods)=>name+': '+periods+' shows a Ten God whose element also occurs in the birth chart’s hidden stems, but with the opposite polarity.',
   daily:name=>name+': seen today, but not in the checked longer periods.',
   uncertain:name=>name+': seen today; the longer-period basis is not fully checked.',
   mixed:(level,support,caution)=>'At the same '+level+' observation, consider '+support+' alongside '+caution+'. One does not cancel the other.'},
  ko:{title:'함께 읽어야 할 근거',echo:(name,periods)=>name+': 원국에서 확인한 것과 같은 십성이 '+periods+'에서도 나타납니다.',
+  phase:(name,periods)=>name+': '+periods+'에서 보이는 십성과 오행은 같지만 음양이 다른 천간이 원국 지장간에 있습니다.',
   daily:name=>name+': 일운에서 보이지만 확인한 긴 흐름에는 나타나지 않습니다.',
   uncertain:name=>name+': 일운에서 보입니다. 긴 흐름에도 있는지는 아직 모두 확인하지 못했습니다.',
   mixed:(level,support,caution)=>'같은 시점의 '+level+'에서 '+support+'와 함께 '+caution+'도 살펴야 합니다. 한쪽이 다른 쪽을 없애지 않습니다.'},
  ja:{title:'根拠をつなげて読む',echo:(name,periods)=>name+'：命式で確認したものと同じ通変星が'+periods+'にも現れます。',
+  phase:(name,periods)=>name+'：'+periods+'に現れる通変星と五行が同じで陰陽が異なる天干が命式の蔵干にあります。',
   daily:name=>name+'：日運には現れますが、確認できた長い流れには見られません。',
   uncertain:name=>name+'：日運には現れています。長い流れにも現れるかは未確認です。',
   mixed:(level,support,caution)=>'同じ時点の'+level+'では、'+support+'と合わせて'+caution+'も確認します。片方がもう片方を打ち消すわけではありません。'},
@@ -4743,14 +4746,17 @@ function renderCareerTimeline(timeline,zone){
 
 const careerRootCopy={
  en:{hidden:'same stem in the natal hidden roster',root:'Exact natal root',unchecked:'Other root positions are unconfirmed.',
+  phase:'A different Ten God of the same element is present in the natal hidden stems.',phaseDetail:'Same element, opposite polarity',
   states:{'root-unconfirmed':'The natal root cannot be confirmed.', 'no-exact-root-in-checked-chart':'No exact natal root in the checked chart.'},
   slots:{principal:'main',intermediate:'middle',carryover:'carryover'},against:'with the period branch',unmatched:'no checked branch relation',
   delta:'The same timing role meets a different relationship at its natal root.'},
  ko:{hidden:'원국 지장간에 같은 천간이 있음',root:'원국에서 확인한 통근',unchecked:'다른 자리의 통근 여부는 확인하지 못했습니다.',
+  phase:'원국 지장간에 오행은 같지만 음양과 십성이 다른 천간이 있습니다.',phaseDetail:'같은 오행·다른 음양',
   states:{'root-unconfirmed':'원국에서 통근 여부를 확정할 수 없습니다.', 'no-exact-root-in-checked-chart':'확인한 원국에는 같은 천간으로 통근한 자리가 없습니다.'},
   slots:{principal:'본기',intermediate:'중기',carryover:'여기'},against:'운의 지지',unmatched:'확인한 지지 관계 없음',
   delta:'같은 십성이 이어져도 원국에서 통근한 자리와의 관계는 달라졌습니다.'},
  ja:{hidden:'命式の蔵干に同じ天干がある',root:'命式で確認した通根',unchecked:'ほかの位置で通根するかは未確認です。',
+  phase:'命式の蔵干には五行が同じで陰陽と通変星が異なる天干があります。',phaseDetail:'同じ五行・異なる陰陽',
   states:{'root-unconfirmed':'命式で通根するかは未確認です。','no-exact-root-in-checked-chart':'確認した命式には、同じ天干による通根がありません。'},
   slots:{principal:'本気',intermediate:'中気',carryover:'余気'},against:'運の地支',unmatched:'該当する地支の関係なし',
   delta:'同じ通変星が続いていても、命式で通根する位置との関係は変わっています。'},
@@ -5075,9 +5081,11 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
  for(const thread of reading.threads){
   const line=thread.natalBasis==='exact-role-echo'?
    text('li',(_,l)=>careerThreadCopy[l].echo(names(thread.id,l),thread.longerLevels.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', '))):
+   thread.natalBasis==='hidden-phase-context'?
+   text('li',(_,l)=>careerThreadCopy[l].phase(names(thread.id,l),thread.phaseContextLevels.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', '))):
    thread.reach==='observed-only-today'?text('li',(_,l)=>careerThreadCopy[l].daily(names(thread.id,l))):
    thread.reach==='day-with-background-unconfirmed'?text('li',(_,l)=>careerThreadCopy[l].uncertain(names(thread.id,l))):null;
-  if(line){line.dataset.integratedCareerThread=thread.id;synthesis.append(line);}
+  if(line){line.dataset.integratedCareerThread=thread.id;if(thread.natalBasis==='hidden-phase-context')line.dataset.integratedCareerPhaseSummary='';synthesis.append(line);}
  }
  for(const pair of reading.concurrentCautions){
   const note=text('li',(_,l)=>{
@@ -5103,7 +5111,7 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
     const slot=longConditionalSolarCopy[l][row.slot==='visible'?'visible':'principal'];
     return longSolarStemLabel(row.stem,l)+(l==='ja'?'（':' (')+slot+(l==='ja'?'）':')');
    }));
-   if(row.level)line.append(' · ',text('span',(c,l)=>row.natalConnection==='hidden-natal-root'?careerRootCopy[l].hidden:c.connections[kinds.indexOf(row.natalConnection)]));
+   if(row.level)line.append(' · ',text('span',(c,l)=>row.natalConnection==='hidden-natal-root'?careerRootCopy[l].hidden:row.natalConnection==='hidden-phase-other-role'?careerRootCopy[l].phase:c.connections[kinds.indexOf(row.natalConnection)]));
    if(row.rootContext){
     const root=row.rootContext,rootProof=node('ul');
     rootProof.dataset.integratedCareerRoots=root.status;rootProof.dataset.monthRoot=root.month;
@@ -5125,6 +5133,15 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
       proof.append(' · ',link);
      }
      if(origin.rules&&!origin.rules.length)proof.append(' · ',text('span',(_,l)=>careerRootCopy[l].unmatched));
+     rootProof.append(proof);
+    }
+    for(const origin of root.phaseCounterparts??[]){
+     const proof=text('li',(_,l)=>careerRootCopy[l].phaseDetail+': '+chartPositionName(origin.position,l)+' '+branchOverlapGlyph(origin.branch,l,true)+' · '+longSolarStemLabel(origin.stem,l)+' ('+careerRootCopy[l].slots[origin.hiddenRole]+')');
+     proof.dataset.careerPhaseCounterpart=origin.position;proof.dataset.hiddenRole=origin.hiddenRole;
+     if(origin.roleId){
+      const link=text('a',(_,l)=>longSolarRoleName(origin.roleId,l),'theory-link');
+      link.href='ten-gods.html#'+origin.roleId;proof.append(' · ',link);
+     }
      rootProof.append(proof);
     }
     if(root.sources.length&&root.unresolved.length)rootProof.append(text('li',(_,l)=>careerRootCopy[l].unchecked));

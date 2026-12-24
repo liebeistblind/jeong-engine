@@ -1588,6 +1588,53 @@ try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await ctx.newPage();p.setDefaultTimeout(12000);
    await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form');
+   const question=p.locator('[data-life-questions]');
+   const section=question.locator('[data-integrated-career-reading]');
+   const trace=section.locator('details').first();
+   const role=trace.locator('[data-integrated-career-factor=new-requirements] [data-integrated-career-source=wolun][data-reading-evidence-slot=visible]');
+   const words={en:/Same element, opposite polarity.*Sin.*carryover.*Direct Officer/u,
+    ko:/같은 오행·다른 음양.*신.*여기.*정관/u,ja:/同じ五行・異なる陰陽.*辛.*余気.*正官/u};
+   const summaryWords={en:/Wolun.*opposite polarity/u,ko:/월운.*음양이 다른/u,ja:/月運.*陰陽が異なる/u};
+   const root=role.locator('[data-integrated-career-roots]');
+   const counterpart=root.locator('[data-career-phase-counterpart=year]');
+   const summary=section.locator('[data-integrated-career-thread=new-requirements][data-integrated-career-phase-summary]');
+   async function apply(hour){
+    await p.locator('#birth-date').fill('1994-03-09');
+    await p.locator('#birth-time').fill(hour);
+    await birth.locator('button[type=submit]').click();
+    await timing.locator('[name=date]').fill('2025-04-05');await timing.locator('[name=time]').fill('12:00');
+    await timing.locator('.timing-settings-open').click();
+    const settings=timing.locator('#timing-observation-settings');
+    await settings.locator('[name=direction]').selectOption('reverse');
+    await settings.locator('.chart-settings-apply').click();
+    await timing.locator('button[type=submit]').click();
+    await question.locator('select').selectOption('career-transition');
+    await trace.evaluate(e=>e.open=true);
+   }
+   async function verify(l,exact){
+    assert.equal(await root.getAttribute('data-integrated-career-roots'),exact?'root-confirmed':'no-exact-root-in-checked-chart');
+    assert.equal(await counterpart.count(),1);
+    assert.match(await counterpart.innerText(),words[l]);
+    assert.equal(await counterpart.locator('a').getAttribute('href'),'ten-gods.html#direct-officer');
+    assert.equal(await root.locator('[data-career-root-position=hour]').count(),exact?1:0);
+    assert.equal(await summary.count(),exact?0:1);
+    if(!exact)assert.match(await summary.innerText(),summaryWords[l]);
+    await assertLanguage(p,l,'timing.html');
+   }
+   await apply('03:10');await verify(lang,false);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await verify(next,false);
+   await apply('10:10');await verify(next,true);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing distinguishes different-polarity hidden evidence from exact roots in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
    await p.locator('#birth-date').fill('1994-03-09');
    await p.locator('#birth-time').fill('10:10');
    await p.locator('#chart-form button[type=submit]').click();

@@ -157,5 +157,10 @@ export function longSolarRoleLabel(role,locale){
 
 export function longSolarRoleName(role,locale){
  const index=locale==='ko'?0:locale==='ja'?1:-1;
- return solarRoleNames[role.id]?.[index]??role.label;
+ // Integrated readings retain a canonical role ID rather than the display
+ // object. Resolve either input without changing the evidence identity.
+ const id=typeof role==='string'?role:role?.id;
+ const label=typeof role==='string'&&Object.hasOwn(solarRoleNames,id)?
+  id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' '):role?.label;
+ return solarRoleNames[id]?.[index]??label;
 }

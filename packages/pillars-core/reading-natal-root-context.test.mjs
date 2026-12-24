@@ -46,3 +46,36 @@ test('changing only a fictional birth hour changes where Gyeong is rooted in the
  assert.equal(other.rootContext.sources.some(x=>x.position==='hour'),false);
  assert.ok(untimed.rootContext.unresolved.includes('hour'));
 });
+
+test('separate an opposite-polarity hidden stem from exact-root evidence, including an unknown hour',()=>{
+ const zone='Asia/Seoul',birthDate='1994-03-09',at={date:'2025-04-05',time:'12:00',zone};
+ const read=birthTime=>{
+  const r=analyzeTimingLayers({birthDate,birthTime,zone},at,{direction:'reverse'}).careerReading;
+  return {source:r.factors.find(x=>x.id==='new-requirements').background.find(x=>x.level==='wolun'&&x.slot==='visible'),
+   thread:r.threads.find(x=>x.id==='new-requirements')};
+ };
+ const early=read('03:10'),later=read('10:10'),unknown=read('');
+ const counterpart={position:'year',branch:'Sul',stem:'Sin',hiddenRole:'carryover',roleId:'direct-officer'};
+ for(const {source} of [early,later,unknown]){
+  assert.equal(source.stem,'Gyeong');assert.equal(source.roleId,'seven-killings');
+  assert.deepEqual(source.rootContext.phaseCounterparts,[counterpart]);
+ }
+ assert.equal(early.source.natalConnection,'hidden-phase-other-role');
+ assert.equal(early.source.rootContext.status,'no-exact-root-in-checked-chart');
+ assert.equal(early.thread.natalBasis,'hidden-phase-context');
+ assert.deepEqual(early.thread.phaseContextLevels,['wolun']);
+ assert.equal(later.source.natalConnection,'hidden-natal-root');
+ assert.equal(later.source.rootContext.status,'root-confirmed');
+ assert.deepEqual(later.source.rootContext.sources.map(x=>x.position),['hour']);
+ assert.equal(later.thread.natalBasis,'hidden-root-echo');
+ assert.equal(unknown.source.natalConnection,'hidden-phase-other-role');
+ assert.equal(unknown.source.rootContext.status,'root-unconfirmed');
+ assert.deepEqual(unknown.source.rootContext.unresolved,['hour']);
+ assert.equal(unknown.source.rootContext.sources.length,0);
+});
+
+test('integrated evidence IDs retain the native Ten God link name in each locale',async()=>{
+ const {longSolarRoleName}=await import('./long-conditional-solar-copy.mjs');
+ assert.deepEqual(['en','ko','ja'].map(l=>longSolarRoleName('direct-officer',l)),['Direct Officer','정관','正官']);
+ assert.deepEqual(['en','ko','ja'].map(l=>longSolarRoleName('seven-killings',l)),['Seven Killings','편관','偏官']);
+});

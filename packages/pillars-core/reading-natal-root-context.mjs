@@ -1,4 +1,5 @@
 import {timingCueLane} from './timing-outlook.mjs';
+import {tenGodFor} from './index.mjs';
 
 export const READING_NATAL_ROOT_PROFILE='jeong-reading-natal-role-root@1';
 const positions=['year','month','day','hour'];
@@ -18,9 +19,13 @@ export function natalRoleRootRoster(reading){
 /** Exact-stem repetition is a trace, not a measure of strength. A period
  * touching that natal branch and a period merely repeating the stem are distinct. */
 export function readingNatalRootContext(roster,stem,period=null){
- const sources=[],unresolved=[];
+ const sources=[],unresolved=[],phaseCounterparts=[];
  for(const {position,branch,stems} of roster.positions){
   if(!stems){unresolved.push(position);continue;}
+  // The other polarity of the same element is related, but gives a
+  // different Ten God. Keep it separate from an exact-stem root.
+  for(const row of stems)if(row.stem!==stem&&tenGodFor(stem,row.stem).relation==='same-phase')
+   phaseCounterparts.push({position,branch,stem:row.stem,hiddenRole:row.role});
   const matches=stems.filter(row=>row.stem===stem);
   if(!matches.length)continue;
   const observed=period?.positions?.[position]?.branch;
@@ -34,5 +39,5 @@ export function readingNatalRootContext(roster,stem,period=null){
   status:sources.length?'root-confirmed':unresolved.length?'root-unconfirmed':'no-exact-root-in-checked-chart',
   month:month?(month.roles.includes('principal')?'month-principal':'month-nonprincipal'):
    unresolved.includes('month')?'month-unconfirmed':'no-exact-root-in-month',
-  sources,unresolved};
+  sources,unresolved,phaseCounterparts};
 }

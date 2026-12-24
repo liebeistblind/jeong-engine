@@ -72,9 +72,10 @@ function groupedEvidence(defs,precedents,sources,coverage){
   const at=sources.filter(row=>row.lane===def.lane&&row.factor===def.id).map(row=>{
    const same=natal.filter(x=>x.roleId===row.roleId&&x.stem===row.stem);
    const rooted=row.rootContext?.status==='root-confirmed';
-   const rootingUnknown=row.rootContext?.status==='root-unconfirmed';
-   return {...row,natalConnection:same.length?'exact-role-in-natal':rooted?'hidden-natal-root':natal.length?'same-theme-other-role':
-    complete&&!rootingUnknown?'not-in-checked-natal':'unconfirmed-natal-precedent',natalSources:same.length?same:natal};
+   const absentExactRoot=row.rootContext?.status==='no-exact-root-in-checked-chart';
+   const phaseOnly=row.rootContext?.phaseCounterparts?.length>0;
+   return {...row,natalConnection:same.length?'exact-role-in-natal':rooted?'hidden-natal-root':natal.length?'same-theme-other-role':phaseOnly?'hidden-phase-other-role':
+    complete&&absentExactRoot?'not-in-checked-natal':'unconfirmed-natal-precedent',natalSources:same.length?same:natal};
   });
   return {...def,natal,background:at.filter(row=>row.level!=='ilun'),nearTerm:at.filter(row=>row.level==='ilun')};
  });
@@ -104,6 +105,7 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
    const branchContext=rules?{position:row.anchor.position,natal:row.anchor.natal,observed:row.anchor.observed,rules}:null;
    const period=level==='daeun'?observedDecade:observedLayers[level];
    const rootContext=natal.rootRoster.profile?readingNatalRootContext(natal.rootRoster,part.stem,period):null;
+   if(rootContext?.phaseCounterparts)rootContext.phaseCounterparts=rootContext.phaseCounterparts.map(row=>({...row,roleId:tenGodFor(natal.dayStem,row.stem).id}));
    if(rootContext?.status==='root-confirmed')
     rootContext.branchGroups=readingRootBranchGroups(natal.rootRoster,rootContext,level,availableBranches);
    sources.push({level,slot:part.slot,pillar:row.pillar,lane,factor:part.factor,roleId:part.roleId,stem:part.stem,
@@ -123,17 +125,19 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
  const threads=factors.map(({id,lane,natal,background,nearTerm})=>{
   const exactNatalEcho=background.some(source=>source.natalConnection==='exact-role-in-natal');
   const hiddenNatalEcho=background.some(source=>source.natalConnection==='hidden-natal-root');
+  const phaseContextLevels=levels.slice(0,3).filter(level=>background.some(source=>source.level===level&&source.natalConnection==='hidden-phase-other-role'));
+  const phaseNatalContext=phaseContextLevels.length>0;
   const confirmedMonthRoot=background.some(source=>['month-principal','month-nonprincipal'].includes(source.rootContext?.month));
   const longer=background.length>0,immediate=nearTerm.length>0;
   const reach=longer&&immediate?'background-and-day':longer?'background':
    immediate?(interpretation.background.complete?'observed-only-today':'day-with-background-unconfirmed'):
    natal.length?(interpretation.background.complete&&interpretation.nearTerm.complete?'natal-with-no-timed-support':'natal-with-timing-unconfirmed'):
    interpretation.background.complete&&interpretation.nearTerm.complete?'not-seen':'timing-unresolved';
-  return {id,lane,reach,natalBasis:exactNatalEcho?'exact-role-echo':hiddenNatalEcho?'hidden-root-echo':longer&&natal.length?'natal-theme':
+  return {id,lane,reach,natalBasis:exactNatalEcho?'exact-role-echo':hiddenNatalEcho?'hidden-root-echo':longer&&natal.length?'natal-theme':phaseNatalContext?'hidden-phase-context':
    longer?(interpretation.natal.complete?'no-checked-natal-basis':'natal-basis-unconfirmed'):
    natal.length?'natal-only-in-checked-evidence':null,
    longerLevels:levels.slice(0,3).filter(level=>background.some(source=>source.level===level)),
-   ...(confirmedMonthRoot?{confirmedMonthRoot:true}:{})};
+   ...(phaseNatalContext?{phaseContextLevels}:{}),...(confirmedMonthRoot?{confirmedMonthRoot:true}:{})};
  });
  const concurrentCaution=level=>{
   const reported=sources.filter(source=>source.level===level);

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.575.0
+
+- In integrated timing readings, distinguish a different Ten God of the same element in the natal hidden stems from an exact-stem root, including nonprincipal hidden stems and a still-unconfirmed birth hour. Resolve the Ten God links from canonical role IDs in all three languages.
+
 ## 0.574.0
 
 - Preserve distinct Korean lunar input error reasons and render localized warnings in Manseoryeok and Naming, without replacing an applied name comparison with an invalid birth date.
