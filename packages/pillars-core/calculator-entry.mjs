@@ -12991,6 +12991,58 @@ function endOfDateTrace(clock,row){
 
 // A repeated clock is still an unselected possibility: show only that
 // pair's observed calendar evidence in its existing comparison disclosure.
+const repeatedCalendarRuleCopy={
+ en:{title:'Compare rule durations across possible intervals',intro:'Each clock pairing has its own elapsed time. The durations are never added across possibilities, and no interval is selected.',
+  groups:{'structural-relation':'Structural relations','symbolic-marker':'Symbolic markers (separate from structural relations)'},
+  states:{'observed-in-all':'Present in every reviewed possibility','varies-by-candidate':'Differs among the reviewed possibilities','unconfirmed-in-other-candidates':'Other possibilities remain unconfirmed','one-candidate':'Only one possibility could be reviewed'},
+  unavailable:'Unconfirmed',excluded:'Before earliest ready time; not reviewed',invalid:'No positive interval',none:'No exact relation was established in the checked evidence.',unknown:'Part of the calendar or natal evidence is unconfirmed.',
+  earlier:'Earlier',later:'Later',fixed:'Fixed',start:'start',end:'finish',of:' of ',checkedMissing:'No match',unchecked:'unconfirmed time'},
+ ko:{title:'후보 시간대별 사주 관계의 지속 시간',intro:'각 후보의 실제 경과 시간을 기준으로 비교합니다. 후보 시간대를 합산하지 않고 어느 쪽도 선택하지 않습니다.',
+  groups:{'structural-relation':'합·충 등 지지 및 천간 관계','symbolic-marker':'원진·귀문 등 별도 신살 근거'},
+  states:{'observed-in-all':'확인한 모든 후보에 나타남','varies-by-candidate':'후보별로 관계가 다름','unconfirmed-in-other-candidates':'다른 후보의 관계는 미확인','one-candidate':'비교 가능한 후보가 하나뿐임'},
+  unavailable:'미확인',excluded:'준비 가능 시각 이전이라 해석 제외',invalid:'유효한 시간대 아님',none:'확인한 근거에서 일치하는 관계는 없습니다.',unknown:'원국 또는 운의 일부를 확인하지 못했습니다.',
+  earlier:'이른',later:'늦은',fixed:'확정',start:'시작',end:'종료',of:' 중 ',checkedMissing:'해당 없음',unchecked:'미확인 시간'},
+ ja:{title:'候補時間帯ごとの命式との関係の継続時間',intro:'各候補の実際の経過時間を基準に比較します。候補の時間を合算せず、どちらかを選ぶこともありません。',
+  groups:{'structural-relation':'干・地支の構造的な関係','symbolic-marker':'怨嗔・鬼門などの神殺（別の根拠）'},
+  states:{'observed-in-all':'確認したすべての候補に存在','varies-by-candidate':'候補によって関係が異なる','unconfirmed-in-other-candidates':'他の候補の関係は未確認','one-candidate':'比較できる候補は一つのみ'},
+  unavailable:'未確認',excluded:'準備可能時刻より前のため解釈対象外',invalid:'有効な時間帯ではない',none:'確認した根拠に該当関係はありません。',unknown:'命式または運の一部が未確認です。',
+  earlier:'早い',later:'遅い',fixed:'確定',start:'開始',end:'終了',of:'のうち',checkedMissing:'該当なし',unchecked:'未確認時間'},
+};
+function dateRepeatedCalendarRuleSummary(model){
+ if(!model)return null;
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(repeatedCalendarRuleCopy[l],l),cls);
+ const label=(id,c,l)=>{const [a,b]=id.split('-');return c[a]+' '+c.start+' / '+c[b]+' '+c.end;};
+ const view=node('details',null,'tg-trace');view.dataset.dateRepeatedCalendarRuleSummary=model.status;
+ view.append(text('summary',c=>c.title),text('p',c=>c.intro,'marker-lens'));
+ if(model.status==='partial')view.append(text('p',c=>c.unknown,'marker-lens'));
+ if(!model.rules.length){if(model.status==='checked')view.append(text('p',c=>c.none,'marker-lens'));return view;}
+ for(const category of ['structural-relation','symbolic-marker']){
+  const rows=model.rules.filter(rule=>rule.category===category);if(!rows.length)continue;
+  view.append(text('h6',c=>c.groups[category]));
+  const list=node('ul');
+  for(const rule of rows){
+   const item=node('li');item.dataset.dateRepeatedCalendarRule=[rule.category,rule.axis,rule.natal,rule.observed,rule.id].join('/');
+   item.dataset.dateRepeatedCalendarRuleStatus=rule.status;
+   item.append(text('span',(_,l)=>resultSign(rule.natal,rule.axis,l)+' · '+resultSign(rule.observed,rule.axis,l)+' '),pairedDateRuleLink(rule),text('p',c=>c.states[rule.status],'marker-lens'));
+   const cases=node('ul');
+   for(const row of rule.cases){
+    const line=text('li',(c,l)=>label(row.pair,c,l)+': '+(row.status==='excluded-before-ready'?c.excluded:row.status==='nonpositive-interval'?c.invalid:
+     row.matchedMs===null?c.unavailable:
+     (l==='ko'?dateElapsedDuration(row.windowMs,l)+c.of+dateElapsedDuration(row.matchedMs,l):
+      l==='ja'?dateElapsedDuration(row.windowMs,l)+c.of+dateElapsedDuration(row.matchedMs,l):
+      dateElapsedDuration(row.matchedMs,l)+c.of+dateElapsedDuration(row.windowMs,l))+
+     (row.status==='checked-no-match'?' · '+c.checkedMissing:row.unresolvedMs?' · '+c.unchecked+' '+dateElapsedDuration(row.unresolvedMs,l):'')));
+    line.dataset.dateRepeatedCalendarRuleCase=row.pair;line.dataset.caseStatus=row.status;
+    if(row.matchedMs!==null)line.dataset.matchedMs=String(row.matchedMs);if(row.windowMs!==null)line.dataset.windowMs=String(row.windowMs);
+    cases.append(line);
+   }
+   item.append(cases);list.append(item);
+  }
+  view.append(list);
+ }
+ return view;
+}
+
 function dateConditionalCalendarWindow(window,zone){
  const view=node('section',null,'marker-lens');view.dataset.datePairCalendarWindow=window.status;
  const t=(tag,fn,klass)=>dateWindowText(tag,l=>fn(l),klass);
@@ -13494,6 +13546,7 @@ function dateFitTrace(row,clock){
    })[l],'marker-lens');
    summary.dataset.dateRepeatedViewerWindows='';options.append(summary);
   }
+  const calendarRules=dateRepeatedCalendarRuleSummary(row.repeatedCalendarRules);if(calendarRules)options.append(calendarRules);
   const list=node('ul');
   const caption=(clock,l)=>clock.occurrence?
    ({en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']})[l][clock.occurrence==='earlier'?0:1]+' '+dateClockLabel(clock):

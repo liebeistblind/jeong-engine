@@ -146,8 +146,8 @@ function continuityBounds(placed,unknown){
 
 /** Compare observed exact natal-rule duration, not the number of levels
  * showing that rule. A date with missing clock or anchor has no negative. */
-export function compareOccupiedDateRuleDurations(windows){
- if(!windows)return null;
+export function compareOccupiedDateRuleDurations(windows,{category='structural-relation'}={}){
+ if(!windows||!['structural-relation','symbolic-marker'].includes(category))return null;
  const axes=['stem','branch'];
  const read=window=>{
   const rows=new Map(),families=new Map();
@@ -165,7 +165,7 @@ export function compareOccupiedDateRuleDurations(windows){
    for(const [level,basis] of layers){
     if(!basis?.natal||!basis.observed)continue;
     for(const rule of basis.matches){
-     if(rule.category!=='structural-relation'||rule.id==='hidden-combination')continue;
+     if(rule.category!==category||rule.id==='hidden-combination')continue;
      const key=JSON.stringify([axis,basis.natal,basis.observed,rule.id]);
      const item=observed.get(key)??{axis,natal:basis.natal,observed:basis.observed,id:rule.id,label:rule.label,levels:[]};
      item.levels.push(level);observed.set(key,item);
