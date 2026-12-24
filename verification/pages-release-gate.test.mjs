@@ -99,3 +99,13 @@ test('frequent scheduled eligibility checks do not consume deployment slots or w
  const queued=fixture({self,recent,other:run(102,'queued','2026-12-24T03:47:00Z','schedule')});
  assert.equal((await readReleaseGate(queued.args)).reason,'other-publisher-active');
 });
+
+test('render completion eligibility is serialized and does not weaken actual deployment spacing',async()=>{
+ const self=run(100,'in_progress','2026-12-24T03:47:00Z','workflow_run');
+ const recent=[self,run(99,'completed','2026-12-24T03:32:00Z','schedule'),run(98,'completed','2026-12-24T03:17:00Z','workflow_run')];
+ assert.equal((await readReleaseGate(fixture({self,recent}).args)).decision,'ready');
+ const deployment=deploy(1,'2026-12-24T03:17:00Z');
+ assert.equal((await readReleaseGate(fixture({self,recent,deployments:[deployment]}).args)).reason,'rolling-hour');
+ assert.equal((await readReleaseGate(fixture({self,recent,other:run(102,'queued','2026-12-24T03:48:00Z','workflow_run')}).args)).reason,'other-publisher-active');
+ assert.equal((await readReleaseGate(fixture({self,recent,main:sha('c')}).args)).reason,'main-advanced');
+});
