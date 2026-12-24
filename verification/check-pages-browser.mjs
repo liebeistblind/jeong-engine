@@ -11369,6 +11369,58 @@ for(const size of [{width:568,height:320},{width:320,height:480}])for(const lang
 
 assert.deepEqual(issues,[],'Keyboard focus must not be covered by the settings header or footer');
 console.log('Settings keyboard focus: five tools, three locales, short portrait and landscape viewports.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const detail=p.locator('#daily-calendar-detail'),month=p.locator('#daily-calendar-month');
+   const term=detail.locator('[data-calendar-term-side]');
+   const actual=()=>term.evaluateAll(rows=>rows.map(x=>[x.dataset.calendarTermSide,x.dataset.calendarTermYear??null,x.dataset.calendarTermMonth??null,x.dataset.calendarTermUtc]));
+   const applyZone=async zone=>{
+    await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+    await p.locator('#birth-time-zone').selectOption(zone);await p.locator('#daeun-sex').selectOption('male');
+    await p.locator('#chart-form button[type=submit]').click();
+    const panel=p.locator('.calendar-month-view');
+    if(!await panel.evaluate(x=>x.open))await panel.locator(':scope > summary').click();
+   };
+   const selectDay=async(day)=>{
+    await month.fill(day.slice(0,7));await month.dispatchEvent('change');
+    await p.locator('#daily-calendar-grid button[data-date="'+day+'"]').click();
+    await detail.waitFor({state:'visible'});
+   };
+   const edge='2027-02-04T01:46:24.431Z';
+   const spring=[['before','丙午','辛丑',edge],['after','丁未','壬寅',edge]];
+   const checkText=async l=>{
+    const labels={en:/Before: Year pillar Byeong O.*Month pillar Sin Chuk/u,ko:/절입 전: 연주 병오.*월주 신축/u,ja:/節入り前：年柱 丙午・月柱 辛丑/u};
+    assert.match(await term.first().innerText(),labels[l]);
+    assert.ok(await detail.evaluate(x=>x.scrollWidth<=x.clientWidth+1));
+    await assertLanguage(p,l,'calculator.html');
+   };
+   await applyZone('Asia/Seoul');await selectDay('2027-02-04');assert.deepEqual(await actual(),spring);await checkText(lang);
+   const before=await p.locator('[data-current-period=ilun] time').getAttribute('datetime');
+   assert.ok(Date.parse(before)>Date.parse(edge));
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.deepEqual(await actual(),spring);await checkText(next);
+   await selectDay('2027-02-05');assert.equal(await term.count(),0);
+   const middle=await p.locator('#daily-calendar-grid .daily-term-label').allTextContents();
+   assert.ok(middle.length>=2);
+   const ends=await p.locator('#daily-calendar-grid button:has(.daily-term-label)').evaluateAll(xs=>xs.map(x=>x.dataset.date));
+   const mid=ends.find(d=>d!=='2027-02-04');assert.ok(mid);await selectDay(mid);assert.equal(await term.count(),0);
+   await applyZone('America/New_York');await selectDay('2027-02-03');assert.deepEqual(await actual(),spring);await checkText(next);
+   const earlier=await p.locator('[data-current-period=ilun] time').getAttribute('datetime');
+   assert.ok(Date.parse(earlier)<Date.parse(edge));
+   await selectDay('1901-02-04');
+   const firstTerm=await p.locator('#daily-calendar-grid button:has(.daily-term-label)').evaluateAll(xs=>xs.map(x=>x.dataset.date));
+   // Select the actual boundary in the selected zone, not an assumed day.
+   for(const d of firstTerm){await selectDay(d);if(await term.count())break;}
+   const limits=await actual();assert.equal(limits.length,2);assert.equal(limits[0][1],null);assert.equal(limits[1][1],'辛丑');
+   await assertLanguage(p,next,'calculator.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Manse shows exact year and month signs before and at a local solar-month boundary in all six contexts.');
+
  for(const width of [320,1280]){
   for(const language of ['en','ko','ja']){
    const ctx=await browser.newContext({viewport:{width,height:900}});

@@ -2,6 +2,7 @@ import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {readingSharedRootRouteSummaries} from './reading-root-branch-groups.mjs';
 import {relationshipOverviewCue,relationshipOverviewContext} from './relationship-overview-copy.mjs';
 import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
+import {calendarPillarChange} from './calendar-pillar-change.mjs';
 import {solarTermDisplayName} from '../../docs/solar-term-display.mjs';
 import {currentCalendarPeriods,currentDaeunOptions} from './current-calendar-periods.mjs';
 import {modeledDaeunCalendarWindow} from './daeun-windows.mjs';
@@ -580,6 +581,18 @@ function showDailyCalendar(){
    const utc=calendarNoonText('time',(_,l)=>calendarNoonClock(term.utc,zone,l));utc.dateTime=term.utc;
    line.append(calendarNoonText('span',(t,l)=>solarTermDisplayName(term.name,l)+' · '+t.term(term.kind==='month-boundary')),' · ',utc);
    detail.append(line);
+   const change=calendarPillarChange(term);
+   if(change)for(const side of ['before','after']){
+    const pair=change[side],before=side==='before';
+    const row=dateWindowText('p',l=>{
+     if(l==='ko')return (before?'절입 전: ':'절입 시각부터: ')+(pair?'연주 '+untimedPillarText(pair.year.pillar,l)+'('+pair.year.characters+') · 월주 '+untimedPillarText(pair.month.pillar,l)+'('+pair.month.characters+')':'계산 범위 밖');
+     if(l==='ja')return (before?'節入り前：':'節入り以降：')+(pair?'年柱 '+pair.year.characters+'・月柱 '+pair.month.characters:'計算範囲外');
+     return (before?'Before: ':'From this time: ')+(pair?'Year pillar '+pair.year.pillar+' ('+pair.year.characters+') · Month pillar '+pair.month.pillar+' ('+pair.month.characters+')':'outside the supported solar years');
+    },'daily-calendar-change');
+    row.dataset.calendarTermSide=side;row.dataset.calendarTermUtc=term.utc;
+    if(pair){row.dataset.calendarTermYear=pair.year.characters;row.dataset.calendarTermMonth=pair.month.characters;}
+    detail.append(row);
+   }
   }
  }
  for(let w=0;w<rows;w++){

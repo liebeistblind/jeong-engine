@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.593.0
+
+- In Manseoryeok, show the year and month pillars immediately before and at each solar-month boundary in the selected civil zone. Keep the noon day-pillar lookup unchanged, and explicitly withhold dates outside the supported solar cycle.
+
 ## 0.592.0
 
 - In Compatibility, distinguish each physical natal reference slot from its exact and opposite-polarity incoming links and trace routes; retain each person’s unchecked coverage independently.
