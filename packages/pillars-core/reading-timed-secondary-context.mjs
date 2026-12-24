@@ -16,25 +16,91 @@ const sourceOrder=(a,b)=>levels.indexOf(a.level)-levels.indexOf(b.level)||source
  * in one period is not an additional period. No count contributes a score. */
 function crossLevelSecondaryRoles(byLevel,primarySources){
  const groups=new Map();
- const add=(row,source)=>{
+ const add=(row,source,rootContext)=>{
   if(!row.factor||!row.lane)return;
   const k=roleIdentity(row),item=groups.get(k)??{lane:row.lane,factor:row.factor,roleId:row.roleId,stem:row.stem,sources:[]};
-  if(!item.sources.some(old=>sourceIdentity(old)===sourceIdentity(source)))item.sources.push(source);
+  if(!item.sources.some(old=>sourceIdentity(old)===sourceIdentity(source))){item.sources.push(source);item.rootSources??=[];item.rootSources.push({source,context:rootContext});}
   groups.set(k,item);
  };
  for(const row of primarySources)if(primaryGrades.has(row.slot)&&byLevel.some(x=>x.level===row.level&&x.status==='checked'&&x.pillar===row.pillar))
-  add(row,{level:row.level,grade:row.slot,pillar:row.pillar,kind:'primary'});
+  add(row,{level:row.level,grade:row.slot,pillar:row.pillar,kind:'primary'},row.rootContext);
  for(const row of byLevel)if(row.status==='checked')for(const role of row.roles)
-  add(role,{level:row.level,grade:role.grade,pillar:row.pillar,kind:'secondary'});
+  add(role,{level:row.level,grade:role.grade,pillar:row.pillar,kind:'secondary'},role.natalRootContext);
  return [...groups.values()].map(item=>{
   item.sources.sort(sourceOrder);
   const all=levels.filter(level=>item.sources.some(x=>x.level===level));
   const primary=all.filter(level=>item.sources.some(x=>x.level===level&&x.kind==='primary'));
   const secondary=all.filter(level=>item.sources.some(x=>x.level===level&&x.kind==='secondary'));
   const additional=secondary.filter(level=>!primary.includes(level));
-  return {...item,levels:all,primaryLevels:primary,secondaryLevels:secondary,secondaryOnlyLevels:additional,
-   crossLevel:all.length>1&&secondary.length>0};
+  const {rootSources,...publicItem}=item;
+  const crossLevel=all.length>1&&secondary.length>0;
+  return {...publicItem,levels:all,primaryLevels:primary,secondaryLevels:secondary,secondaryOnlyLevels:additional,crossLevel,
+   rootContactEvidence:secondaryCrossRootEvidence(rootSources,all)};
  }).filter(item=>item.secondaryLevels.length||item.primaryLevels.length);
+}
+
+/** Group contacts by physical natal root and actual observed branch/rule.
+ * Visible and hidden occurrences in one period may cite the same contact:
+ * preserve both source grades, but never treat them as two distinct contacts.
+ * A different natal position or observed branch remains a separate witness. */
+function secondaryCrossRootEvidence(inputs,expectedLevels){
+ const roots=new Map(),unresolved=new Set(),missing=new Set();
+ for(const {source,context} of inputs){
+  if(!context){missing.add(source.level);continue;}
+  for(const position of context.unresolved??[])unresolved.add(position);
+  for(const root of context.sources??[]){
+   const key=[root.position,root.branch,...root.roles].join('/');
+   const current=roots.get(key)??{position:root.position,branch:root.branch,roles:root.roles,observations:new Map()};
+   const prior=current.observations.get(source.level);
+   const grade=source.grade;
+   const checked=!!root.observed&&Array.isArray(root.rules);
+   const rules=checked?root.rules:[];
+   const identity=JSON.stringify([root.observed,checked,rules.map(rule=>rule.id).sort()]);
+   if(!prior)current.observations.set(source.level,{level:source.level,pillar:source.pillar,observed:root.observed??null,checked,rules,grades:[grade],identity});
+   else if(prior.identity===identity&&prior.pillar===source.pillar){if(!prior.grades.includes(grade))prior.grades.push(grade);}
+   else current.observations.set(source.level,{...prior,observed:null,checked:false,rules:[],grades:[...new Set([...prior.grades,grade])],identity:null});
+   roots.set(key,current);
+  }
+ }
+ const witnesses=[...roots.values()].map(({observations,...root})=>{
+  const byLevel=expectedLevels.map(level=>{
+   const row=observations.get(level);
+   if(!row)return {level,status:'unconfirmed',observed:null,rules:[],grades:[]};
+   const {checked,identity,...rest}=row;
+   return {...rest,grades:rest.grades.sort((a,b)=>sourceRank.indexOf(a)-sourceRank.indexOf(b)),status:checked?(rest.rules.length?'matched':'checked-no-rule'):'unconfirmed'};
+  });
+  const grouped=new Map();
+  for(const row of byLevel)if(row.status==='matched')for(const rule of row.rules){
+   const key=[row.observed,rule.id].join('/');
+   const item=grouped.get(key)??{observed:row.observed,ruleId:rule.id,label:rule.label,lane:rule.lane,levels:[]};
+   if(!item.levels.includes(row.level))item.levels.push(row.level);
+   grouped.set(key,item);
+  }
+  const contacts=[...grouped.values()];
+  return {...root,byLevel:byLevel.map(({rules,pillar,...row})=>row),contacts};
+ });
+ return {status:missing.size||unresolved.size||witnesses.some(r=>r.byLevel.some(x=>x.status==='unconfirmed'))?'partial':'checked',
+  unresolvedPositions:['year','month','day','hour'].filter(p=>unresolved.has(p)),missingLevels:expectedLevels.filter(l=>missing.has(l)),witnesses};
+}
+
+function compareCrossRootContacts(before,after,firstUnchecked,secondUnchecked){
+ const flatten=group=>(group?.rootContactEvidence?.witnesses??[]).flatMap(root=>root.contacts.flatMap(contact=>contact.levels.map(level=>({
+  position:root.position,branch:root.branch,roles:root.roles,observed:contact.observed,ruleId:contact.ruleId,label:contact.label,lane:contact.lane,level
+ }))));
+ const identity=row=>JSON.stringify([row.position,row.branch,row.roles,row.observed,row.ruleId,row.level]);
+ const a=flatten(before),b=flatten(after),from=new Set(a.map(identity)),to=new Set(b.map(identity));
+ const absent=(group,row,unchecked)=>{
+  if(unchecked.includes(row.level))return 'period-unconfirmed';
+  // The exact role is not carried by this checked period at this endpoint.
+  if(!group?.levels.includes(row.level))return 'role-source-not-present';
+  const data=group.rootContactEvidence;
+  if(!data||data.missingLevels.includes(row.level)||data.unresolvedPositions.includes(row.position))return 'root-contact-unconfirmed';
+  const root=data.witnesses.find(x=>x.position===row.position&&x.branch===row.branch&&JSON.stringify(x.roles)===JSON.stringify(row.roles));
+  const level=root?.byLevel.find(x=>x.level===row.level);
+  return level&&level.status!=='unconfirmed'?'no-matching-contact-in-checked-role-source':'root-contact-unconfirmed';
+ };
+ return {removed:a.filter(x=>!to.has(identity(x))).map(x=>({...x,otherStatus:absent(after,x,secondUnchecked)})),
+  added:b.filter(x=>!from.has(identity(x))).map(x=>({...x,otherStatus:absent(before,x,firstUnchecked)}))};
 }
 
 /** Compare observed endpoints only. Preserve known evidence even if other
@@ -51,12 +117,13 @@ export function compareSecondaryCrossLevelContext(first,second){
   const from=new Set(beforeSources.map(sourceIdentity)),to=new Set(afterSources.map(sourceIdentity));
   const removed=beforeSources.filter(x=>!to.has(sourceIdentity(x))).map(x=>({...x,change:secondUnchecked.includes(x.level)?'later-unconfirmed':'not-at-later-observation'}));
   const added=afterSources.filter(x=>!from.has(sourceIdentity(x))).map(x=>({...x,change:firstUnchecked.includes(x.level)?'earlier-unconfirmed':'not-at-earlier-observation'}));
-  if(!removed.length&&!added.length&&JSON.stringify(firstUnchecked)===JSON.stringify(secondUnchecked))return [];
+  const rootContactChanges=compareCrossRootContacts(before,after,firstUnchecked,secondUnchecked);
+  if(!removed.length&&!added.length&&!rootContactChanges.removed.length&&!rootContactChanges.added.length&&JSON.stringify(firstUnchecked)===JSON.stringify(secondUnchecked))return [];
   const status=before?.crossLevel&&after?.crossLevel?'retained-cross-level':
    before?.crossLevel?(secondUnchecked.length?'later-cross-level-unconfirmed':'later-no-checked-cross-level'):
    firstUnchecked.length?'earlier-cross-level-unconfirmed':'earlier-no-checked-cross-level';
   const {lane,factor,roleId,stem}=before??after;
-  return [{lane,factor,roleId,stem,status,before,after,removed,added,firstUnchecked,secondUnchecked}];
+  return [{lane,factor,roleId,stem,status,before,after,removed,added,firstUnchecked,secondUnchecked,...(rootContactChanges.removed.length||rootContactChanges.added.length?{rootContactChanges}:{})}];
  });
 }
 

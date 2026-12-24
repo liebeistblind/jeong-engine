@@ -1773,6 +1773,21 @@ try{
    assert.equal(await primary.innerText(),before);
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(detail);
    assert.match(await cross.innerText(),headings[next]);assert.ok(await cross.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+   // The same exact role can have two source grades but one physical contact.
+   await apply('2025-02-08');
+   const wRoots=wealth.locator('[data-secondary-cross-root-evidence]');await open(wRoots);
+   const hour=wRoots.locator('[data-secondary-cross-root=hour]');
+   const contacts=el=>el.locator('[data-secondary-cross-root-contact]').evaluateAll(es=>es.map(e=>[e.dataset.secondaryCrossRootContact,e.dataset.secondaryCrossContactLevels,e.querySelector('a')?.getAttribute('href')]));
+   assert.deepEqual(await contacts(hour),[
+    ['In/six-harm','wolun','natal-interactions.html#six-harm'],['In/punishment-pair','wolun','natal-interactions.html#punishment-pair'],
+    ['Sin/six-harmony','ilun','natal-interactions.html#six-harmony'],['Sin/six-break','ilun','natal-interactions.html#six-break'],['Sin/punishment-pair','ilun','natal-interactions.html#punishment-pair']]);
+   await apply('2025-02-14');
+   const fRoots=food.locator('[data-secondary-cross-root-evidence]');await open(fRoots);
+   assert.deepEqual(await contacts(fRoots.locator('[data-secondary-cross-root=day]')),[['In/half-combination','wolun ilun','natal-interactions.html#half-combination']]);
+   const rootTitles={en:/Natal roots and distinct branch contacts/u,ko:/원국 통근 자리와 실제 지지 관계/u,ja:/命式の通根位置と実際の地支関係/u};
+   assert.match(await fRoots.innerText(),rootTitles[next]);
+   assert.ok(await cross.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+
    await apply('2025-04-15');
    const panel=p.locator('#personal-timing-comparison');await open(panel);
    await panel.locator('[name=comparisonDate]').fill('2025-04-16');await panel.locator('[name=comparisonTime]').fill('12:00');await panel.locator('button[type=submit]').click();
@@ -1783,12 +1798,21 @@ try{
    assert.equal(await money.getAttribute('data-secondary-cross-compare-status'),'retained-cross-level');
    assert.deepEqual(await eat.locator('[data-secondary-cross-change]').evaluateAll(es=>es.map(e=>[e.dataset.secondaryCrossSource,e.dataset.secondaryCrossChange])),[['ilun/intermediate','not-at-later-observation']]);
    assert.deepEqual(await money.locator('[data-secondary-cross-change]').evaluateAll(es=>es.map(e=>[e.dataset.secondaryCrossSource,e.dataset.secondaryCrossChange])),[['ilun/carryover','not-at-later-observation']]);
+   const rootDelta=money.locator('[data-secondary-cross-root-changes]');await open(rootDelta);
+   assert.deepEqual(await rootDelta.locator('[data-secondary-cross-root-change]').evaluateAll(es=>es.map(e=>[e.dataset.secondaryCrossRootChange,e.dataset.secondaryCrossRootOtherStatus])),[
+    ['earlier/hour/ilun/In/six-harm','role-source-not-present'],['earlier/hour/ilun/In/punishment-pair','role-source-not-present']]);
+   await p.locator('#birth-time-unknown').check();await birth.locator('button[type=submit]').click();await apply('2025-04-15');await open(wRoots);
+   assert.equal(await wRoots.getAttribute('data-secondary-cross-root-evidence'),'partial');
+   assert.equal(await wRoots.locator('[data-secondary-cross-root=hour]').count(),0);
+   assert.deepEqual(await contacts(wRoots.locator('[data-secondary-cross-root=year]')),[['Jin/six-clash','wolun','natal-interactions.html#six-clash']]);
+
    await p.locator('#birth-time-unknown').check();await birth.locator('.chart-settings-open').click();await settings.locator('[name=dayRule]').selectOption('late-rat');await settings.locator('.chart-settings-apply').click();
    await birth.locator('button[type=submit]').click();await apply('2025-04-15');assert.equal(await cross.count(),0);
    await assertLanguage(p,next,'timing.html');
   }finally{await ctx.close();}
  }
  console.log('Timing distinguishes exact cross-period secondary echoes while primary interpretation is unchanged in all six contexts.');
+ console.log('Timing groups exact natal root contacts across repeated secondary roles without merging distinct observed branches or guessing an unknown root in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

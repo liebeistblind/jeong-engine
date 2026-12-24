@@ -5103,6 +5103,56 @@ const secondaryCrossLevelCopy={
  states:{'retained-cross-level':'両時点で複数の運に確認','later-no-checked-cross-level':'後の時点に複数の運の根拠なし','earlier-no-checked-cross-level':'先の時点に複数の運の根拠なし','later-cross-level-unconfirmed':'後の時点の共通の根拠は未確認','earlier-cross-level-unconfirmed':'先の時点の共通の根拠は未確認'},
  changes:{'later-unconfirmed':'後の運は未確認','earlier-unconfirmed':'先の運は未確認','not-at-later-observation':'後の観測時点にはない','not-at-earlier-observation':'先の観測時点にはない'}},
 };
+const secondaryCrossRootCopy={
+ en:{title:'Natal roots and distinct branch contacts',partial:'Some natal roots or period contacts remain unconfirmed.',
+  changed:'Changes in role-linked natal contacts',earlier:'Earlier observation',later:'Later observation',
+  states:{'period-unconfirmed':'Other period unconfirmed','role-source-not-present':'Exact role not present at the other observation','root-contact-unconfirmed':'Other root contact unconfirmed','no-matching-contact-in-checked-role-source':'No matching contact in the checked role source'}},
+ ko:{title:'원국 통근 자리와 실제 지지 관계',partial:'아직 확인하지 못한 원국 통근 자리 또는 운의 관계가 있습니다.',
+  changed:'십성에 연결된 원국 관계의 변화',earlier:'앞선 관측 시점',later:'나중 관측 시점',
+  states:{'period-unconfirmed':'다른 시점의 운 미확인','role-source-not-present':'다른 관측 시점에는 같은 십성의 근거가 없음','root-contact-unconfirmed':'다른 시점의 통근 관계 미확인','no-matching-contact-in-checked-role-source':'확인한 십성의 근거에서는 같은 관계가 없음'}},
+ ja:{title:'命式の通根位置と実際の地支関係',partial:'命式の通根や運との関係に未確認の部分があります。',
+  changed:'通変星に結び付く命式との関係の変化',earlier:'先の観測時点',later:'後の観測時点',
+  states:{'period-unconfirmed':'もう一方の運は未確認','role-source-not-present':'もう一方の時点には同じ通変星の根拠なし','root-contact-unconfirmed':'もう一方の通根との関係は未確認','no-matching-contact-in-checked-role-source':'確認した通変星の根拠に同じ関係なし'}},
+};
+function renderSecondaryCrossRoots(evidence){
+ if(!evidence||(!evidence.witnesses.some(root=>root.contacts.length)&&evidence.status!=='partial'))return null;
+ const text=(tag,fn)=>dateWindowText(tag,l=>fn(secondaryCrossRootCopy[l],l));
+ const card=node('details',null,'tg-trace');card.dataset.secondaryCrossRootEvidence=evidence.status;
+ card.append(text('summary',c=>c.title));
+ if(evidence.status==='partial')card.append(text('p',c=>c.partial));
+ const list=node('ul');
+ for(const root of evidence.witnesses.filter(x=>x.contacts.length)){
+  const row=node('li');row.dataset.secondaryCrossRoot=root.position;
+  row.append(text('strong',(_,l)=>resultPosition(root.position,l)+' '+resultSign(root.branch,'branch',l)));
+  const contacts=node('ul');
+  for(const contact of root.contacts){
+   const item=node('li');item.dataset.secondaryCrossRootContact=contact.observed+'/'+contact.ruleId;
+   item.dataset.secondaryCrossContactLevels=contact.levels.join(' ');
+   item.append(text('span',(_,l)=>resultSign(contact.observed,'branch',l)+' · '),
+    pairedDateRuleLink({id:contact.ruleId,label:contact.label}),
+    text('span',(_,l)=>' · '+contact.levels.map(level=>nativeTimingLevel[l][level]).join(l==='ja'?'、':', ')));
+   contacts.append(item);
+  }
+  row.append(contacts);list.append(row);
+ }
+ if(list.childElementCount)card.append(list);
+ return card;
+}
+function renderSecondaryCrossRootChanges(changes){
+ if(!changes?.removed?.length&&!changes?.added?.length)return null;
+ const text=(tag,fn)=>dateWindowText(tag,l=>fn(secondaryCrossRootCopy[l],l));
+ const detail=node('details',null,'tg-trace');detail.dataset.secondaryCrossRootChanges='';
+ detail.append(text('summary',c=>c.changed));
+ const list=node('ul');
+ for(const [side,rows] of [['earlier',changes.removed],['later',changes.added]])for(const row of rows){
+  const item=node('li');item.dataset.secondaryCrossRootChange=[side,row.position,row.level,row.observed,row.ruleId].join('/');
+  item.dataset.secondaryCrossRootOtherStatus=row.otherStatus;
+  item.append(text('span',(c,l)=>c[side]+' · '+nativeTimingLevel[l][row.level]+' · '+resultPosition(row.position,l)+' '+resultSign(row.branch,'branch',l)+' / '+resultSign(row.observed,'branch',l)+' · '),
+   pairedDateRuleLink({id:row.ruleId,label:row.label}),text('p',c=>c.states[row.otherStatus]));
+  list.append(item);
+ }
+ detail.append(list);return detail;
+}
 function renderSecondaryCrossLevel(model,changes,names){
  if(!model.crossLevelRoles?.length&&!changes?.length)return null;
  const section=node('section');section.dataset.secondaryCrossLevel='';
@@ -5124,7 +5174,7 @@ function renderSecondaryCrossLevel(model,changes,names){
   const list=node('ul');
   for(const item of model.crossLevelRoles){
    const row=node('li');row.dataset.secondaryCrossRole=item.roleId;row.dataset.secondaryCrossLevels=item.levels.join(' ');
-   row.append(text('strong',(_,l)=>role(item,l)));addSources(row,item.sources);list.append(row);
+   row.append(text('strong',(_,l)=>role(item,l)));addSources(row,item.sources);const roots=renderSecondaryCrossRoots(item.rootContactEvidence);if(roots)row.append(roots);list.append(row);
   }
   section.append(list);
  }
@@ -5134,7 +5184,7 @@ function renderSecondaryCrossLevel(model,changes,names){
   for(const item of changes){
    const row=node('li');row.dataset.secondaryCrossCompareRole=item.roleId;row.dataset.secondaryCrossCompareStatus=item.status;
    row.append(text('strong',(_,l)=>role(item,l)),text('p',c=>c.states[item.status],'marker-lens'));
-   addSources(row,[...item.removed,...item.added],true);list.append(row);
+   addSources(row,[...item.removed,...item.added],true);const rootChanges=renderSecondaryCrossRootChanges(item.rootContactChanges);if(rootChanges)row.append(rootChanges);list.append(row);
   }
   section.append(list);
  }
