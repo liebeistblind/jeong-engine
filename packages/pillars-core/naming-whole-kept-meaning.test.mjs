@@ -52,7 +52,7 @@ test('a resolved birth retains the complete name roster despite changed meaning 
 });
 
 test('do not make a whole-name claim with a missing phase, unknown pronunciation, or missing meaning',()=>{
- for(const item of [compare(['m']),compare(['m','f']),compare(['m',null]),compare(['m','s'],null),compare(['m','s'],meaning('Water','stream'))]){
+ for(const item of [compare(['m']),compare(['m','w']),compare(['m',null]),compare(['m','s'],null),compare(['m','s'],meaning('Water','stream'))]){
   assert.ok(item.candidates.some(r=>r.evidence[0]!==r.evidence[1]));
   assert.equal(item.wholeUnchanged,undefined);
  }

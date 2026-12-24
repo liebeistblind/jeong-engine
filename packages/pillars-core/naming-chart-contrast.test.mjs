@@ -32,6 +32,8 @@ test('Worked names distinguish generation, restraint, mixed, reverse, repeated, 
  assert.deepEqual(samples[3].edges,['reverse-generation']);
  assert.deepEqual(samples[4].edges,['same-phase']);
  assert.deepEqual(samples[5].edges,['unresolved','unresolved']);
+ assert.equal(samples[5].name,'Alice White');
+ assert.deepEqual(samples[5].sequence,[{sound:'no initial consonant',phase:null},{sound:'/l/',phase:'Fire'},{sound:'/w/',phase:null}]);
  assert.deepEqual(samples[0].presence,[
   {phase:'Metal',visible:0,hidden:3,status:'hidden-only'},
   {phase:'Water',visible:0,hidden:0,status:'not-found'},

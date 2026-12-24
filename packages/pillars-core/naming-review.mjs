@@ -1,12 +1,14 @@
-export const NAMING_REVIEW_PROFILE='jeong-naming-onset-meaning-experiment@1';
+export const NAMING_REVIEW_PROFILE='jeong-naming-onset-meaning-experiment@2';
 const phases=['Wood','Fire','Earth','Metal','Water'];
 const edges=['same-phase','forward-generation','forward-restraint','reverse-restraint','reverse-generation'];
 const kinds=['given','additional','family'];
 const roster=[
  ['velar stops','Wood',['k','ɡ','g']],
  ['selected tongue-tip consonants','Fire',['t','d','n','l']],
- ['bilabial consonants','Earth',['p','b','m']],
- ['selected sibilants','Metal',['s','z']],
+ // Experimental extension: preserve the labial articulation grouping.
+ ['labial consonants','Earth',['p','b','m','f','v']],
+ // Extend to the postalveolar sibilant fricatives, not affricates or clusters.
+ ['selected sibilants','Metal',['s','z','ʃ','ʒ']],
  ['glottal onset','Water',['h']],
 ];
 const byOnset=new Map(roster.flatMap(([family,phase,symbols])=>symbols.map(symbol=>[symbol,{family,phase}])));

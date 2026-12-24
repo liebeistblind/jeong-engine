@@ -41,7 +41,7 @@ export function namingFlowExamples(){
   {name:'Cole Mason',parts:[['k'],['m','s']],spoken:['/k/','/m/','/s/']},
   {name:'Kate Hall',parts:[['k'],['h']],spoken:['/k/','/h/']},
   {name:'Nina',parts:[['n','n']],spoken:['/n/','/n/']},
-  {name:'Alice Shaw',parts:[['','l'],['ʃ']],spoken:['no initial consonant','/l/','/ʃ/']},
+  {name:'Alice White',parts:[['','l'],['w']],spoken:['no initial consonant','/l/','/w/']},
  ];
  const samples=cases.map(({name,parts,spoken})=>{
   const review=reviewNamingParts(parts.map((onsets,i)=>({kind:i?'family':'given',onsets})));

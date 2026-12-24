@@ -61,7 +61,7 @@ function inspectRenderedText(){
     current=current.replace(pattern,()=>{if(!allowances.includes(reason))allowances.push(reason);return ' ';});
    }
    allow(/\bJeong Engine\b/giu,'project name');
-   if(el.closest('#naming-flow-examples,#naming-example-for-chart'))allow(/\b(?:Sam Holt|Cole Banks|Cole Mason|Kate Hall|Alice Shaw)\b/gu,'example personal name used as pronunciation input');
+   if(el.closest('#naming-flow-examples,#naming-example-for-chart'))allow(/\b(?:Sam Holt|Cole Banks|Cole Mason|Kate Hall|Alice White)\b/gu,'example personal name used as pronunciation input');
    if(el.closest('#result.study-grid'))allow(/\bjeong-clash-context-study@\d+\b/gu,'verbatim rule-pack identifier');
    allow(/\b(?:GitHub|Unicode|IANA|UTC|GMT|AI)\b/gu,'name of a standard, organization, or abbreviation');
    allow(/\b(?:Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)\/[A-Za-z0-9_+\-/]+\b/gu,'IANA time-zone identifier');

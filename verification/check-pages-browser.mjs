@@ -204,7 +204,7 @@ async function renderedEnglish(p){
 }
 function intentionalToolNotation(tool,text){
  if(['calculator','relationship'].includes(tool)&&/^(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC|Asia\/Seoul|UTC\+09:00)$/u.test(text))return true;
- return tool==='naming'&&['k, ŋ, g','k, ŋ, ɡ','k, ɡ, g','p, b, m','s, z','t, d, n, l'].includes(text);
+ return tool==='naming'&&['k, ŋ, g','k, ŋ, ɡ','k, ɡ, g','p, b, m, f, v','s, z, ʃ, ʒ','t, d, n, l'].includes(text);
 }
 try{
  assert.ok(routes.length>60,'Full Pages inventory missing');
@@ -6886,6 +6886,47 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await c.close();}
  }
  console.log('Naming distinguishes the Hour Stem and Hour Branch as different evidence for an unchanged possible phase pattern.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const guide=p.locator('#naming-sound-guide');await guide.evaluate(e=>e.open=true);
+   const note=guide.locator('[data-naming-articulation-extension]');
+   const local={en:/experimental map.*Earth.*Metal/u,ko:/순치음.*토.*금/u,ja:/唇歯音.*土.*金/u};
+   assert.match(await note.innerText(),local[lang]);
+   assert.match(await guide.locator('[data-naming-onset-phase=Earth]').innerText(),/f, v/u);
+   assert.match(await guide.locator('[data-naming-onset-phase=Metal]').innerText(),/ʃ, ʒ/u);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
+   await birth.locator('[name=date]').fill('1994-03-18');await birth.locator('[name=time]').fill('10:10');await birth.locator('button[type=submit]').click();
+   const part=form.locator('fieldset:has([name=given-name])');
+   await form.locator('[name=given-name]').fill('Fasha');
+   const pick=part.locator('[data-naming-syllable="1"] select');
+   assert.equal(await pick.locator('option[value=f]').evaluate(e=>e.parentElement.dataset.namingSoundGroup),'0');
+   assert.equal(await pick.locator('option[value=ʃ]').evaluate(e=>e.parentElement.dataset.namingSoundGroup),'0');
+   assert.equal(await pick.locator('option[value=θ]').evaluate(e=>e.parentElement.dataset.namingSoundGroup),'1');
+   await pick.selectOption('f');await part.locator('.naming-sound-actions button').first().click();
+   await part.locator('[data-naming-syllable="2"] select').selectOption('ʃ');
+   await form.locator('button[type=submit]').click();
+   const result=p.locator('#naming-result');
+   const summary=result.locator('[data-naming-sequence-summary="Declared sounds"]');
+   const words={en:/1 generate, 0 restrain.*0 remain unclassified/u,ko:/상생 1쌍, 상극 0쌍.*미분류 0쌍/u,ja:/相生が1組、相剋が0組.*分類できないものが0組/u};
+   const check=async(l)=>{
+    const rows=await result.locator('[data-naming-declared-symbol]').evaluateAll(es=>es.map(e=>[e.dataset.namingDeclaredSymbol,e.dataset.namingDeclaredPhase]));
+    assert.deepEqual(rows,[['f','Earth'],['ʃ','Metal']]);
+    assert.match(await summary.innerText(),words[l]);
+    await assertLanguage(p,l,'naming.html');
+   };
+   await check(lang);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),local[next]);await check(next);
+   await part.locator('[data-naming-syllable="2"] select').selectOption('θ');await form.locator('button[type=submit]').click();
+   assert.deepEqual(await result.locator('[data-naming-declared-symbol]').evaluateAll(es=>es.map(e=>[e.dataset.namingDeclaredSymbol,e.dataset.namingDeclaredPhase])),[['f','Earth'],['θ','']]);
+  }finally{await ctx.close();}
+ }
+ console.log('Naming extends declared articulation examples without guessing unresolved sounds in all six contexts.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
   try{

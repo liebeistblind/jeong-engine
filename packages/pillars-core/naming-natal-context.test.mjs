@@ -26,7 +26,7 @@ test('Naming preserves the applied chart while flagging a solar boundary within 
 });
 
 const seoul={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul'};
-const review=reviewNamingParts([{kind:'given',onsets:['m','f',null],meaning:{label:'Quiet care',phase:'Wood'}}]);
+const review=reviewNamingParts([{kind:'given',onsets:['m','w',null],meaning:{label:'Quiet care',phase:'Wood'}}]);
 
 test('Name evidence is compared to the real Day Stem and Month Branch separately',()=>{
  const context=namingNatalContext(seoul),natal=natalBasicsFor(chart(seoul));

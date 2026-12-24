@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.578.0
+
+- Extend the experimental declared-onset map to labiodental and postalveolar sibilant fricatives, with corresponding selectable sound examples. The symbolic extension does not turn spelling, clusters, affricates or other unresolved sounds into a guessed phase.
+
 ## 0.577.0
 
 - Date Selection now retains the applied birth Daeun rule and checks the personal decade at each exact candidate reference instant. Show its modeled bounds and natal evidence separately, without using it as a date score or changing practical scheduling constraints.

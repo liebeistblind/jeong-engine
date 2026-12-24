@@ -157,3 +157,15 @@ test('Directional subtotals do not let a repeat or unknown sound vote for either
   forward:{generation:0,restraint:0},reverse:{generation:0,restraint:0},
  });
 });
+
+test('The expanded experimental articulation map classifies labiodental and postalveolar fricatives but not spelling or affricates',()=>{
+ for(const sound of ['f','v'])assert.deepEqual([reviewDeclaredOnset(sound).status,reviewDeclaredOnset(sound).phase,reviewDeclaredOnset(sound).family],
+  ['classified','Earth','labial consonants']);
+ for(const sound of ['ʃ','ʒ'])assert.deepEqual([reviewDeclaredOnset(sound).status,reviewDeclaredOnset(sound).phase,reviewDeclaredOnset(sound).family],
+  ['classified','Metal','selected sibilants']);
+ const r=reviewNamingParts([{kind:'given',onsets:['f','ʃ']},{kind:'family',onsets:['v','ʒ']}]);
+ assert.equal(r.profile,'jeong-naming-onset-meaning-experiment@2');
+ assert.deepEqual(r.sounds.entries.map(x=>x.phase),['Earth','Metal','Earth','Metal']);
+ assert.deepEqual(r.sounds.adjacent.map(x=>x.relation),['forward-generation','reverse-generation','forward-generation']);
+ for(const sound of ['sh','tʃ','dʒ','θ','ð','ɹ','w','j','fl','[f v]'])assert.equal(reviewDeclaredOnset(sound).status,'outside-profile');
+});

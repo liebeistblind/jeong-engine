@@ -49,7 +49,7 @@ test('canonical Hangul encoding changes neither saved identity nor same-name mea
 });
 
 test('alternative declaration and unknown sound versus no onset are kept separate' ,()=>{
- const base=view('m',null),unknown=view(null,null),none=view('',null),unmapped=view('f',null);
+ const base=view('m',null),unknown=view(null,null),none=view('',null),unmapped=view('w',null);
  assert.equal(unknown.sounds[0].phase,null);
  assert.equal(none.sounds[0].phase,null);
  assert.notEqual(keptNamingEvidenceKey(parts,base,unknown.sounds),keptNamingEvidenceKey(parts,base,none.sounds));

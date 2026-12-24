@@ -717,6 +717,10 @@ function listRows(section,label,rows,adjacent,parts){
     (declared??row.label)+' · '+(row.phase?namingPhaseLabel(row.phase,lang):statuses[row.status]??(lang==='en'?human(row.status):nameWords(lang,'','분류하지 못했습니다','分類できません')));
    return prefix+': '+text;
   });
+  if(Number.isInteger(row.syllable)){
+   line.dataset.namingDeclaredPhase=row.phase??'';
+   if(row.symbol)line.dataset.namingDeclaredSymbol=row.symbol;
+  }
   if(row.status==='no-consonant-onset'&&Number.isInteger(row.syllable))line.dataset.namingVowelSyllable=String(row.syllable+1);
   list.append(line);
  }
@@ -1131,6 +1135,13 @@ function localizedNamingNote(tag,write,cls){
  const paint=()=>{const lang=activeNamingLanguage();e.lang=lang;copy.data=write(lang)??'';};
  localizedNamingMeaningNotes.set(e,paint);paint();return e;
 }
+const newSoundMapNote=localizedNamingNote('p',l=>({
+ en:'In this experimental map, /f/ and /v/ join the labial sounds linked to Earth; /ʃ/ and /ʒ/ join the sibilants linked to Metal. These are new symbolic associations, not established rules of English pronunciation.',
+ ko:'이번 실험에서는 순치음 /f/, /v/를 입술소리와 함께 토에, 치경후 마찰음 /ʃ/, /ʒ/를 금에 연결합니다. 영어 발음에 대한 확립된 작명 규칙이 아니라 새로운 상징적 대응입니다.',
+ ja:'今回の試験では唇歯音 /f/・/v/ を唇音とともに土に、後部歯茎摩擦音 /ʃ/・/ʒ/ を金に対応づけます。英語の命名における確立した規則ではなく、新しい象徴的な対応です。'
+})[l],'marker-lens');
+newSoundMapNote.dataset.namingArticulationExtension='';
+soundGuide.insertBefore(newSoundMapNote,dictionary);
 function namingRelationWithMeaning(sound,meaning,relation,lang){
  const a=localNamingPhase(sound,lang),b=localNamingPhase(meaning,lang);
  if(lang==='ko'){

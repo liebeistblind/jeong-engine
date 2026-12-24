@@ -14,7 +14,7 @@ test('plain-language choices cover all distinct mapped sounds, without pretendin
 });
 test('recorded sound contrasts remain different even when neither has a phase',()=>{
  const names=new Map(recordable.options.map(([sound,label])=>[label,sound]));
- const selected=['TH as in thin','TH as in then','CH as in chin','SH as in ship'].map(label=>names.get(label));
+ const selected=['TH as in thin','TH as in then','CH as in chin','J as in jam'].map(label=>names.get(label));
  assert.strictEqual(new Set(selected).size,selected.length);
  assert.deepEqual(parseDeclaredOnsetList(selected.join(' ')),selected);
  assert.ok(selected.every(sound=>reviewDeclaredOnset(sound).phase===null));
