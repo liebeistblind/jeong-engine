@@ -13,7 +13,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalStrengthComponentsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalStrengthComponentsFor,natalClimateObservationsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -178,6 +178,36 @@ function visibleSupportDetail(evidence){
  return detail;
 }
 
+function natalClimateDetail(evidence){
+ const copy={
+  en:{title:'Thermal and moisture evidence (Johu)',month:'Solar Month Branch',coverage:'Confirmed visible signs',thermal:'Thermal',moisture:'Moisture',cold:'Cold',warm:'Warm',dry:'Dry',moist:'Moist',unclassified:'No assigned category',withheld:'Withheld',year:'Year',monthPillar:'Month',day:'Day',hour:'Hour',stem:'stem',branch:'branch',scope:'These are symbolic sign categories, not weather measurements. The month and individual positions stay separate. Hidden stems and balancing elements are not assessed here.'},
+  ko:{title:'조후의 한난·조습 근거',month:'월지',coverage:'확인된 천간·지지',thermal:'한난',moisture:'조습',cold:'한(寒)',warm:'열(熱)',dry:'조(燥)',moist:'습(濕)',unclassified:'해당 분류 없음',withheld:'미확정',year:'연주',monthPillar:'월주',day:'일주',hour:'시주',stem:'천간',branch:'지지',scope:'간지의 명리적 분류를 나타내며 실제 기온이나 습도를 뜻하지 않습니다. 월지와 각 자리의 근거를 구분하며 지장간 및 조후용신은 여기에서 판정하지 않습니다.'},
+  ja:{title:'調候の寒暖・燥湿の根拠',month:'月支',coverage:'確定した天干・地支',thermal:'寒暖',moisture:'燥湿',cold:'寒',warm:'熱',dry:'燥',moist:'湿',unclassified:'該当分類なし',withheld:'未確定',year:'年柱',monthPillar:'月柱',day:'日柱',hour:'時柱',stem:'天干',branch:'地支',scope:'干支の命理上の分類であり、実際の気温や湿度ではありません。月支と各位置の根拠を区別し、蔵干や調候用神はここでは判定しません。'}
+ };
+ const detail=node('details',null,'calendar-trace');detail.dataset.natalClimateObservation='';
+ const format=(row,t)=>row.status==='withheld'?t.withheld:t[row.thermal??'unclassified']+' / '+t[row.moisture??'unclassified'];
+ detail.append(dateWindowText('summary',l=>copy[l].title));
+ const month=dateWindowText('p',l=>copy[l].month+': '+format(evidence.month,copy[l]));
+ month.dataset.climateMonthStatus=evidence.month.status;month.dataset.thermal=evidence.month.thermal??'unassigned';month.dataset.moisture=evidence.month.moisture??'unassigned';detail.append(month);
+ const count=dateWindowText('p',l=>copy[l].coverage+': '+evidence.checked+'/8'+(evidence.withheld?' · '+copy[l].withheld+' '+evidence.withheld:''),'marker-lens');
+ count.dataset.climateChecked=String(evidence.checked);count.dataset.climateWithheld=String(evidence.withheld);detail.append(count);
+ for(const [axis,keys] of [['thermal',['cold','warm']],['moisture',['dry','moist']]]){
+  const values=evidence.counts[axis];
+  const line=dateWindowText('p',l=>copy[l][axis]+': '+[...keys,'unclassified'].map(k=>copy[l][k]+' '+values[k]).join(' · '),'marker-lens');
+  line.dataset.climateAxis=axis;
+  for(const k of [...keys,'unclassified'])line.dataset[k]=String(values[k]);
+  detail.append(line);
+ }
+ const list=node('ul');
+ for(const row of [...evidence.slots].sort((a,b)=>['hour','day','month','year'].indexOf(a.position)-['hour','day','month','year'].indexOf(b.position))){
+  const item=dateWindowText('li',l=>{const t=copy[l];return t[row.position==='month'?'monthPillar':row.position]+' '+t[row.axis]+': '+format(row,t)});
+  item.dataset.climateSlot=row.position+'/'+row.axis;item.dataset.climateStatus=row.status;
+  item.dataset.thermal=row.thermal??'unassigned';item.dataset.moisture=row.moisture??'unassigned';list.append(item);
+ }
+ detail.append(list,dateWindowText('p',l=>copy[l].scope,'marker-lens'));
+ return detail;
+}
+
 function seasonalPhaseDetails(seasonal,support){
  if(!seasonal)return null;
  const detail=node('details',null,'calendar-trace');
@@ -319,6 +349,7 @@ function renderNatalBasics(reading){
  if(toolView==='calendar'){
   more.id='natal-extra-rows';table.append(more);
   const seasonal=seasonalPhaseDetails(reading.seasonalPhase,natalStrengthComponentsFor(reading));if(seasonal)mount.append(seasonal);
+  mount.append(natalClimateDetail(natalClimateObservationsFor(reading)));
   const panel=get('calendar-natal-actions');
   const prior=panel.querySelector('details')?.open??false;
   const settings=node('details',null,'calendar-natal-display');settings.open=prior;
