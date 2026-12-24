@@ -1,5 +1,9 @@
 # Pillars Core
 
+The public JavaScript API is designed to run under Node.js 24 without the website or build tooling. The npm distribution contains the runtime modules and the MIT license. The full source, tests, browser build, and contributing guide remain available in the [GitHub repository](https://github.com/liebeistblind/jeong-engine).
+
+From a source checkout, create a local installable archive with `npm pack ./packages/pillars-core`; consumers can install the resulting tarball with `npm install ./jeong-engine-pillars-core-<version>.tgz`. A registry release is available only when it has actually been published. The build and test commands below apply to the source checkout, not the runtime-only installed package.
+
 `solarMonthSequenceFor(cycleYear)` returns the twelve contiguous Ipchun-to-Ipchun intervals. `chartAtSolarMonth(input, annual, ordinal)` opens a validated monthly overlay for a Seun result without mutating the original input.
 
 `periodPillarFields` describes a period pillar against the known natal anchors. The annual, monthly and daily overlays expose it as `fields`; the hidden roster does not depend on a resolved natal Day pillar. Ten Gods and Twelve Stages require a confirmed Day stem, and the two Branch Markers require their own branch anchors.

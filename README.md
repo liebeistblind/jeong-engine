@@ -106,7 +106,7 @@ Open [localhost:8000](http://127.0.0.1:8000/) after starting the server. See the
 
 ### Contribute a case or correction
 
-Useful contributions include a reproducible edge case, a correction to a Korean term, or a pair of examples that shows where two readings diverge. For a rule change, name the convention and include a counterexample where possible. Synthetic charts are enough for most reports; do not include anyone's private birth information.
+Useful contributions include a reproducible edge case, a correction to a Korean term, or a pair of examples that shows where two readings diverge. See [CONTRIBUTING.md](CONTRIBUTING.md) for local development, testing, and contribution guidelines. For a rule change, name the convention and include a counterexample where possible. Synthetic charts are enough for most reports; do not include anyone's private birth information.
 
 ### Tools and license
 

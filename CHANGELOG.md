@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.595.0
+
+- Document contribution and verification practices and prepare the core JavaScript engine as a public npm distribution, with MIT license included and an audited runtime module allowlist. Package publication is separate from source changes and is not implied by this version.
+
 ## 0.594.0
 
 - In Date Selection, preserve the actual occupied calendar timing and natal rule contacts of each feasible repeated-clock booking, including a day pillar that returns before the finish, without selecting either occurrence or changing practical scheduling checks.
