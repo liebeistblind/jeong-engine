@@ -5056,6 +5056,80 @@ const secondaryNatalCopy={
   partial:'未確認の蔵干があります。',intro:'余気・中気の通変星も解釈に用いますが、天干や本気とは別に扱います。'},
 };
 
+const secondaryTimingCopy={
+ en:{title:'Timing carryover and middle stems',intro:'These hidden stems add context to the selected question. They do not add to the visible and main-stem counts.',
+  empty:'No secondary hidden stem maps to this question.',unavailable:'Period not verified.',unconfirmed:'The birth Day Stem is unconfirmed.',
+  root:'Exact natal roots',noRoot:'No exact natal root in the checked chart',unknownRoot:'Exact natal root not established',
+  compare:'Changes in timing carryover and middle stems',none:'No mapped secondary change at the checked endpoints.',unknown:'Cannot compare this period at both endpoints.',
+  connection:{'exact-and-different':'exact and different primary roles','exact':'exact primary role','different-role':'different primary role for the same factor','supplemental-factor':'additional factor','primary-unconfirmed':'primary comparison unconfirmed'},
+  change:{'grade-added':'new checked secondary grade','grade-removed':'secondary grade no longer present','changed-factor':'question factor changes','changed-role':'role changes','retained-role-different-branch':'same role, different branch','retained-role-primary-context-changed':'same hidden role, different primary evidence'},
+  unmapped:'not mapped to this question',absent:'no stem at this grade'},
+ ko:{title:'운의 지장간 여기·중기',intro:'선택한 질문에 관련된 지장간을 보충해 살핍니다. 천간·본기의 근거와 합산하지 않습니다.',
+  empty:'이 질문에 해당하는 여기·중기가 없습니다.',unavailable:'해당 운을 확인하지 못했습니다.',unconfirmed:'일간이 확정되지 않았습니다.',
+  root:'원국 통근 위치',noRoot:'확인된 원국에 같은 지장간이 없음',unknownRoot:'원국 통근 미확인',
+  compare:'두 시점의 운 지장간 비교',none:'확인한 두 시점에서 해당 여기·중기의 변화가 없습니다.',unknown:'두 시점의 해당 운을 모두 확인하지 못했습니다.',
+  connection:{'exact-and-different':'같은 십성과 다른 십성이 함께 대응','exact':'천간·본기에 같은 십성','different-role':'같은 주제의 다른 십성','supplemental-factor':'추가 해석 근거','primary-unconfirmed':'천간·본기 비교 미확인'},
+  change:{'grade-added':'새로 확인된 지장간','grade-removed':'해당 지장간이 사라짐','changed-factor':'관련 주제 변화','changed-role':'십성 변화','retained-role-different-branch':'같은 십성, 다른 지지','retained-role-primary-context-changed':'지장간은 같고 천간·본기 근거 변화'},
+  unmapped:'이 질문에 해당하지 않음',absent:'해당 위치의 지장간 없음'},
+ ja:{title:'運の蔵干の余気・中気',intro:'選択した問いに関わる蔵干を補足します。天干・本気の根拠とは合算しません。',
+  empty:'この問いに該当する余気・中気はありません。',unavailable:'該当する運は未確認です。',unconfirmed:'日干が確定していません。',
+  root:'命式で通根する位置',noRoot:'確認した命式に同じ蔵干なし',unknownRoot:'命式の通根は未確認',
+  compare:'二つの時点の運の蔵干の比較',none:'確認した二つの時点で該当する余気・中気の変化はありません。',unknown:'二つの時点の運を両方確認できていません。',
+  connection:{'exact-and-different':'同じ通変星と別の通変星が対応','exact':'天干・本気に同じ通変星','different-role':'同じテーマの別の通変星','supplemental-factor':'補足の根拠','primary-unconfirmed':'天干・本気との比較は未確認'},
+  change:{'grade-added':'新たに確認した蔵干','grade-removed':'該当する蔵干がなくなった','changed-factor':'関わるテーマの変化','changed-role':'通変星の変化','retained-role-different-branch':'同じ通変星、異なる地支','retained-role-primary-context-changed':'蔵干は同じで天干・本気の根拠が変化'},
+  unmapped:'この問いには該当しない',absent:'同じ位置に蔵干なし'},
+};
+function renderSecondaryTimingEvidence(model,changes,names){
+ if(!model)return null;
+ const detail=node('details',null,'tg-trace');detail.dataset.secondaryTimingContext='';
+ const line=(tag,fn,cls)=>dateWindowText(tag,l=>fn(secondaryTimingCopy[l],l),cls);
+ const role=(item,l)=>longSolarStemLabel(item.stem,l)+' ('+careerRootCopy[l].slots[item.grade]+') · '+longSolarRoleName(item.roleId,l);
+ detail.append(line('summary',c=>c.title),line('p',c=>c.intro,'marker-lens'));
+ const periods=node('ul');
+ for(const period of model.byLevel){
+  const item=node('li');item.dataset.secondaryTimingLevel=period.level;item.dataset.secondaryTimingStatus=period.status;
+  item.append(line('strong',(_,l)=>nativeTimingLevel[l][period.level]+(period.pillar?' · '+dateResultPillar(period.pillar,l):'')));
+  if(period.status!=='checked')item.append(line('p',c=>period.status==='day-stem-unconfirmed'?c.unconfirmed:c.unavailable,'marker-lens'));
+  else{
+   const relevant=period.roles.filter(x=>x.factor),rows=node('ul');
+   for(const evidence of relevant){
+    const row=node('li');row.dataset.secondaryTimingGrade=evidence.grade;row.dataset.secondaryTimingStem=evidence.stem;
+    row.dataset.secondaryTimingFactor=evidence.factor;row.dataset.secondaryTimingConnection=evidence.primaryConnection;
+    row.append(line('span',(_,l)=>longSolarStemLabel(evidence.stem,l)+' ('+careerRootCopy[l].slots[evidence.grade]+') · '));
+    const link=line('a',(_,l)=>longSolarRoleName(evidence.roleId,l),'theory-link');link.href='ten-gods.html#'+evidence.roleId;row.append(link,line('span',(c,l)=>' · '+names(evidence.factor,l)+' · '+c.connection[evidence.primaryConnection]));
+    const root=line('p',(c,l)=>evidence.natalRootStatus==='root-confirmed'?
+     c.root+(l==='ja'?'：':': ')+evidence.natalRoots.map(x=>chartPositionName(x.position,l)+' '+careerRootCopy[l].slots[x.grade]).join(l==='ja'?'、':', '):
+     evidence.natalRootStatus==='root-unconfirmed'?c.unknownRoot:c.noRoot,'marker-lens');
+    root.dataset.secondaryTimingNatalRoot=evidence.natalRootStatus;row.append(root);rows.append(row);
+   }
+   if(rows.childElementCount)item.append(rows);else item.append(line('p',c=>c.empty,'marker-lens'));
+  }
+  periods.append(item);
+ }
+ detail.append(periods);
+ if(Array.isArray(changes)){
+  const compare=node('section');compare.dataset.secondaryTimingComparison='';
+  compare.append(line('h6',c=>c.compare));
+  const rows=node('ul');
+  for(const level of changes){
+   const item=node('li');item.dataset.secondaryTimingCompareLevel=level.level;item.dataset.secondaryTimingCompareStatus=level.status;
+   item.append(line('strong',(_,l)=>nativeTimingLevel[l][level.level]));
+   if(level.status==='unresolved')item.append(line('p',c=>c.unknown,'marker-lens'));
+   else for(const change of level.changes){
+    const entry=line('p',(c,l)=>{
+     const side=x=>x?role(x,l)+' · '+(x.factor?names(x.factor,l)+' · '+c.connection[x.primaryConnection]:c.unmapped):c.absent;
+     return c.change[change.status]+(l==='ja'?'：':': ')+side(change.before)+' → '+side(change.after);
+    },'marker-lens');
+    entry.dataset.secondaryTimingCompareGrade=change.grade;entry.dataset.secondaryTimingChange=change.status;item.append(entry);
+   }
+   rows.append(item);
+  }
+  if(rows.childElementCount)compare.append(rows);else compare.append(line('p',c=>c.none,'marker-lens'));
+  detail.append(compare);
+ }
+ return detail;
+}
+
 function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone='UTC',career=null){
  const section=node('section',null,'hidden-card');
  section.dataset.integratedQuestionReading=reading.id;
@@ -5325,6 +5399,8 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
   }
   section.append(comparison);
  }
+ const secondaryTiming=renderSecondaryTimingEvidence(reading.secondaryTiming,changes?.secondaryTimingChanges,names);
+ if(secondaryTiming)section.append(secondaryTiming);
  const trajectory=renderCareerTimeline(timeline,zone);
  if(trajectory)section.append(trajectory);
  const structuralCases=renderConditionalRootGroups(career?.conditionalRootGroups,zone);

@@ -1,3 +1,4 @@
+import {timedSecondaryContext,compareTimedSecondaryContext} from './reading-timed-secondary-context.mjs';
 import {natalRoleRootRoster,readingNatalRootContext} from './reading-natal-root-context.mjs';
 import {tenGodFor} from './index.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
@@ -182,7 +183,8 @@ export function integratedQuestionReading(reading,observedQuestion,observedDecad
   return support.length&&caution.length?{level,support,caution}:null;
  };
  return {profile:INTEGRATED_READING_PROFILE,id:observedQuestion.id,natal,coverage,factors,interpretation,threads,
-  secondarySummary,concurrentCautions:levels.map(concurrentCaution).filter(Boolean)};
+  secondarySummary,secondaryTiming:timedSecondaryContext({lens,natal,observedQuestion,observedDecade,observedLayers,primarySources:sources}),
+  concurrentCautions:levels.map(concurrentCaution).filter(Boolean)};
 }
 
 /** Only call a change absent on a side whose relevant periods were checked. */
@@ -241,7 +243,7 @@ export function compareIntegratedQuestionReadings(first,second){
    b.size?(firstComplete?'newly-seen':'before-unconfirmed'):(firstComplete&&secondComplete?'not-seen':'unresolved'),
    before,after,slotChanges,anchorChanges,retainedAnchorContextChanges,rootChanges,rootGroupChanges};
  };
- return {status:'comparable',id:first.id,factors:first.factors.map(a=>{
+ return {status:'comparable',id:first.id,secondaryTimingChanges:compareTimedSecondaryContext(first.secondaryTiming,second.secondaryTiming),factors:first.factors.map(a=>{
   const b=second.factors.find(row=>row.id===a.id&&row.lane===a.lane);
   return {id:a.id,lane:a.lane,natal:a.natal,secondaryNatal:a.secondaryNatal,
    background:delta(a.background,b.background,'background'),nearTerm:delta(a.nearTerm,b.nearTerm,'nearTerm')};

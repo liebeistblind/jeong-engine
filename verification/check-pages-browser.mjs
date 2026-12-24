@@ -1693,6 +1693,61 @@ try{
  }
  console.log('Timing adds question-specific secondary natal roles without changing primary counts or filling an unknown Hour in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form'),question=p.locator('[data-life-questions]');
+   const section=question.locator('[data-integrated-career-reading]'),detail=section.locator('[data-secondary-timing-context]');
+   const day=detail.locator('[data-secondary-timing-level=ilun]'),row=day.locator('[data-secondary-timing-grade]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('.chart-settings-open').click();
+   const settings=birth.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();
+   await timing.locator('.timing-settings-open').click();
+   await timing.locator('[name=direction]').selectOption('reverse');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+   async function apply(date){
+    await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill('12:00');
+    await timing.locator('button[type=submit]').click();await question.locator('select').selectOption('career-transition');await open(detail);
+   }
+   const expectedFirst=[['intermediate','Gye','preparation','supplemental-factor','ten-gods.html#direct-resource']];
+   const expectedLater=[['carryover','Sin','new-requirements','supplemental-factor','ten-gods.html#direct-officer'],['intermediate','Jeong','transferable-output','supplemental-factor','ten-gods.html#hurting-officer']];
+   const firstWords={en:/Gye.*middle.*Direct Resource/u,ko:/계.*중기.*정인/u,ja:/癸.*中気.*印綬/u};
+   const laterWords={en:/Sin.*carryover.*Direct Officer/u,ko:/신.*여기.*정관/u,ja:/辛.*余気.*正官/u};
+   async function verify(l,first){
+    assert.equal(await day.getAttribute('data-secondary-timing-status'),'checked');
+    assert.equal(await detail.locator('[data-secondary-timing-level][data-secondary-timing-status=checked]').count(),4);
+    assert.deepEqual(await row.evaluateAll(es=>es.map(e=>[e.dataset.secondaryTimingGrade,e.dataset.secondaryTimingStem,e.dataset.secondaryTimingFactor,e.dataset.secondaryTimingConnection,e.querySelector('a')?.getAttribute('href')])),first?expectedFirst:expectedLater);
+    assert.match(await row.first().innerText(),first?firstWords[l]:laterWords[l]);
+    assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await assertLanguage(p,l,'timing.html');
+   }
+   await apply('2025-04-05');await verify(lang,true);
+   const primary=section.locator('[data-integrated-career-basis=nearTerm]'),before=await primary.innerText();
+   await apply('2025-05-05');await verify(lang,false);assert.equal(await primary.innerText(),before);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(detail);await verify(next,false);
+   await apply('2025-04-05');
+   const panel=p.locator('#personal-timing-comparison');await open(panel);
+   await panel.locator('[name=comparisonDate]').fill('2025-05-05');await panel.locator('[name=comparisonTime]').fill('12:00');await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const compare=panel.locator('[data-integrated-career-reading] [data-secondary-timing-context]');await open(compare);
+   const delta=compare.locator('[data-secondary-timing-comparison] [data-secondary-timing-compare-level=ilun]');
+   assert.deepEqual(await delta.locator('[data-secondary-timing-compare-grade]').evaluateAll(es=>es.map(e=>[e.dataset.secondaryTimingCompareGrade,e.dataset.secondaryTimingChange])),[['carryover','changed-factor'],['intermediate','changed-factor']]);
+   assert.ok(await compare.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+   await p.locator('#birth-time-unknown').check();
+   await birth.locator('.chart-settings-open').click();await settings.locator('[name=dayRule]').selectOption('late-rat');await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();await apply('2025-04-05');
+   assert.equal(await day.getAttribute('data-secondary-timing-status'),'day-stem-unconfirmed');assert.equal(await row.count(),0);
+   await assertLanguage(p,next,'timing.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Timing distinguishes secondary period roles under identical primary readings, comparison dates and withheld birth anchors in all six contexts.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:900}});

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.583.0
+
+- In question-based Fortune readings, derive each actual secondary hidden-stem role in Daeun, Seun, Wolun and Ilun. Link it to exact natal roots and primary role evidence, preserve the separate primary summary, and distinguish changed hidden roles or primary connections at compared endpoints without asserting continuity.
+
 ## 0.582.0
 
 - Allow explicitly declared /tʃ/ and /dʒ/ to be examined under two conditional symbolic hypotheses, without classifying the sound or counting it twice. Show how adjacent name flow and birth-chart evidence would differ under those hypotheses; unknown neighboring sounds remain unresolved.
