@@ -5079,7 +5079,55 @@ const secondaryTimingCopy={
   change:{'grade-added':'新たに確認した蔵干','grade-removed':'該当する蔵干がなくなった','changed-factor':'関わるテーマの変化','changed-role':'通変星の変化','retained-role-different-branch':'同じ通変星、異なる地支','retained-role-primary-context-changed':'蔵干は同じで天干・本気の根拠が変化'},
   unmapped:'この問いには該当しない',absent:'同じ位置に蔵干なし'},
 };
-function renderSecondaryTimingEvidence(model,changes,names){
+const secondaryCrossLevelCopy={
+ en:{title:'Same exact role across observed periods',intro:'The same stem and role may be visible in one period and hidden in another. Each period is counted once here; this adds no score or extra primary occurrence.',visible:'visible stem',partial:'Periods not confirmed: ',compare:'Changes between the observed endpoints',
+ states:{'retained-cross-level':'Cross-period evidence at both endpoints','later-no-checked-cross-level':'No matching cross-period evidence at the later endpoint','earlier-no-checked-cross-level':'No matching cross-period evidence at the earlier endpoint','later-cross-level-unconfirmed':'Cross-period evidence at the later endpoint remains unconfirmed','earlier-cross-level-unconfirmed':'Cross-period evidence at the earlier endpoint remains unconfirmed'},
+ changes:{'later-unconfirmed':'Later period unconfirmed','earlier-unconfirmed':'Earlier period unconfirmed','not-at-later-observation':'Not present at the later observation','not-at-earlier-observation':'Not present at the earlier observation'}},
+ ko:{title:'여러 운에서 반복되는 같은 십성',intro:'같은 천간과 십성이 한 운에서는 천간·본기로, 다른 운에서는 여기·중기로 나타날 수 있습니다. 각 운은 한 번만 구분하며 점수나 천간·본기의 개수에 합산하지 않습니다.',visible:'천간',partial:'미확인 운: ',compare:'두 관측 시점의 반복 근거 비교',
+ states:{'retained-cross-level':'두 시점 모두 여러 운에서 확인','later-no-checked-cross-level':'나중 시점에는 여러 운의 반복 근거가 없음','earlier-no-checked-cross-level':'앞선 시점에는 여러 운의 반복 근거가 없음','later-cross-level-unconfirmed':'나중 시점의 반복 근거는 미확인','earlier-cross-level-unconfirmed':'앞선 시점의 반복 근거는 미확인'},
+ changes:{'later-unconfirmed':'나중 시점 해당 운 미확인','earlier-unconfirmed':'앞선 시점 해당 운 미확인','not-at-later-observation':'나중 관측 시점에는 없음','not-at-earlier-observation':'앞선 관측 시점에는 없음'}},
+ ja:{title:'複数の運に現れる同じ通変星',intro:'同じ干と通変星が一つの運の天干・本気と、別の運の余気・中気に現れる場合があります。それぞれの運は一度だけ扱い、点数や天干・本気の数には加算しません。',visible:'天干',partial:'未確認の運：',compare:'二つの観測時点における共通の根拠',
+ states:{'retained-cross-level':'両時点で複数の運に確認','later-no-checked-cross-level':'後の時点に複数の運の根拠なし','earlier-no-checked-cross-level':'先の時点に複数の運の根拠なし','later-cross-level-unconfirmed':'後の時点の共通の根拠は未確認','earlier-cross-level-unconfirmed':'先の時点の共通の根拠は未確認'},
+ changes:{'later-unconfirmed':'後の運は未確認','earlier-unconfirmed':'先の運は未確認','not-at-later-observation':'後の観測時点にはない','not-at-earlier-observation':'先の観測時点にはない'}},
+};
+function renderSecondaryCrossLevel(model,changes,names){
+ if(!model.crossLevelRoles?.length&&!changes?.length)return null;
+ const section=node('section');section.dataset.secondaryCrossLevel='';
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(secondaryCrossLevelCopy[l],l),cls);
+ const role=(item,l)=>longSolarStemLabel(item.stem,l)+' · '+longSolarRoleName(item.roleId,l)+' · '+names(item.factor,l);
+ const source=(row,l)=>nativeTimingLevel[l][row.level]+' · '+dateResultPillar(row.pillar,l)+' ('+(row.grade==='visible'?secondaryCrossLevelCopy[l].visible:careerRootCopy[l].slots[row.grade])+')';
+ section.append(text('h6',c=>c.title),text('p',c=>c.intro,'marker-lens'));
+ const unknown=model.byLevel.filter(x=>x.status!=='checked').map(x=>x.level);
+ if(unknown.length)section.append(text('p',(c,l)=>c.partial+unknown.map(x=>nativeTimingLevel[l][x]).join(l==='ja'?'、':', '),'marker-lens'));
+ const addSources=(item,rows,withChange=false)=>{
+  const list=node('ul');
+  for(const row of rows){
+   const entry=text('li',(c,l)=>source(row,l)+(withChange?' · '+c.changes[row.change]:''));entry.dataset.secondaryCrossSource=row.level+'/'+row.grade;
+   entry.dataset.secondaryCrossKind=row.kind;if(withChange)entry.dataset.secondaryCrossChange=row.change;list.append(entry);
+  }
+  if(list.childElementCount)item.append(list);
+ };
+ if(model.crossLevelRoles?.length){
+  const list=node('ul');
+  for(const item of model.crossLevelRoles){
+   const row=node('li');row.dataset.secondaryCrossRole=item.roleId;row.dataset.secondaryCrossLevels=item.levels.join(' ');
+   row.append(text('strong',(_,l)=>role(item,l)));addSources(row,item.sources);list.append(row);
+  }
+  section.append(list);
+ }
+ if(changes?.length){
+  section.append(text('h6',c=>c.compare));
+  const list=node('ul');
+  for(const item of changes){
+   const row=node('li');row.dataset.secondaryCrossCompareRole=item.roleId;row.dataset.secondaryCrossCompareStatus=item.status;
+   row.append(text('strong',(_,l)=>role(item,l)),text('p',c=>c.states[item.status],'marker-lens'));
+   addSources(row,[...item.removed,...item.added],true);list.append(row);
+  }
+  section.append(list);
+ }
+ return section;
+}
+function renderSecondaryTimingEvidence(model,changes,names,crossChanges=null){
  if(!model)return null;
  const detail=node('details',null,'tg-trace');detail.dataset.secondaryTimingContext='';
  const line=(tag,fn,cls)=>dateWindowText(tag,l=>fn(secondaryTimingCopy[l],l),cls);
@@ -5107,6 +5155,7 @@ function renderSecondaryTimingEvidence(model,changes,names){
   periods.append(item);
  }
  detail.append(periods);
+ const cross=renderSecondaryCrossLevel(model,crossChanges,names);if(cross)detail.append(cross);
  if(Array.isArray(changes)){
   const compare=node('section');compare.dataset.secondaryTimingComparison='';
   compare.append(line('h6',c=>c.compare));
@@ -5399,7 +5448,7 @@ function renderIntegratedQuestionReading(reading,changes=null,timeline=null,zone
   }
   section.append(comparison);
  }
- const secondaryTiming=renderSecondaryTimingEvidence(reading.secondaryTiming,changes?.secondaryTimingChanges,names);
+ const secondaryTiming=renderSecondaryTimingEvidence(reading.secondaryTiming,changes?.secondaryTimingChanges,names,changes?.secondaryCrossLevelChanges);
  if(secondaryTiming)section.append(secondaryTiming);
  const trajectory=renderCareerTimeline(timeline,zone);
  if(trajectory)section.append(trajectory);

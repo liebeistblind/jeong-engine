@@ -1747,6 +1747,50 @@ try{
  }
  console.log('Timing distinguishes secondary period roles under identical primary readings, comparison dates and withheld birth anchors in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form'),question=p.locator('[data-life-questions]');
+   const section=question.locator('[data-integrated-career-reading]'),detail=section.locator('[data-secondary-timing-context]'),cross=detail.locator('[data-secondary-cross-level]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await p.locator('#birth-date').fill('1994-03-09');await p.locator('#birth-time').fill('10:10');
+   await birth.locator('[name=zone]').selectOption('Asia/Seoul');await birth.locator('.chart-settings-open').click();
+   const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await settings.locator('.chart-settings-apply').click();await birth.locator('button[type=submit]').click();
+   await timing.locator('.timing-settings-open').click();await timing.locator('[name=direction]').selectOption('reverse');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+   async function apply(date){await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill('12:00');await timing.locator('button[type=submit]').click();await question.locator('select').selectOption('career-transition');await open(detail);}
+   const food=cross.locator('[data-secondary-cross-role=eating-god]'),wealth=cross.locator('[data-secondary-cross-role=indirect-wealth]');
+   const trace=el=>el.locator('[data-secondary-cross-source]').evaluateAll(es=>es.map(e=>[e.dataset.secondaryCrossSource,e.dataset.secondaryCrossKind]));
+   const headings={en:/Same exact role across observed periods/u,ko:/여러 운에서 반복되는 같은 십성/u,ja:/複数の運に現れる同じ通変星/u};
+   await apply('2025-04-15');
+   assert.match(await cross.innerText(),headings[lang]);
+   assert.equal(await food.getAttribute('data-secondary-cross-levels'),'seun ilun');
+   assert.deepEqual(await trace(food),[['seun/principal','primary'],['ilun/intermediate','secondary']]);
+   assert.equal(await wealth.getAttribute('data-secondary-cross-levels'),'daeun seun wolun ilun');
+   const primary=section.locator('[data-integrated-career-basis=nearTerm]'),before=await primary.innerText();
+   await apply('2025-04-16');assert.equal(await food.count(),0);assert.equal(await wealth.getAttribute('data-secondary-cross-levels'),'daeun seun wolun');
+   assert.equal(await primary.innerText(),before);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(detail);
+   assert.match(await cross.innerText(),headings[next]);assert.ok(await cross.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+   await apply('2025-04-15');
+   const panel=p.locator('#personal-timing-comparison');await open(panel);
+   await panel.locator('[name=comparisonDate]').fill('2025-04-16');await panel.locator('[name=comparisonTime]').fill('12:00');await panel.locator('button[type=submit]').click();
+   await panel.locator('[data-life-question-progression] > select').selectOption('career-transition');
+   const compare=panel.locator('[data-integrated-career-reading] [data-secondary-timing-context]');await open(compare);
+   const eat=compare.locator('[data-secondary-cross-compare-role=eating-god]'),money=compare.locator('[data-secondary-cross-compare-role=indirect-wealth]');
+   assert.equal(await eat.getAttribute('data-secondary-cross-compare-status'),'later-no-checked-cross-level');
+   assert.equal(await money.getAttribute('data-secondary-cross-compare-status'),'retained-cross-level');
+   assert.deepEqual(await eat.locator('[data-secondary-cross-change]').evaluateAll(es=>es.map(e=>[e.dataset.secondaryCrossSource,e.dataset.secondaryCrossChange])),[['ilun/intermediate','not-at-later-observation']]);
+   assert.deepEqual(await money.locator('[data-secondary-cross-change]').evaluateAll(es=>es.map(e=>[e.dataset.secondaryCrossSource,e.dataset.secondaryCrossChange])),[['ilun/carryover','not-at-later-observation']]);
+   await p.locator('#birth-time-unknown').check();await birth.locator('.chart-settings-open').click();await settings.locator('[name=dayRule]').selectOption('late-rat');await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();await apply('2025-04-15');assert.equal(await cross.count(),0);
+   await assertLanguage(p,next,'timing.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Timing distinguishes exact cross-period secondary echoes while primary interpretation is unchanged in all six contexts.');
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){

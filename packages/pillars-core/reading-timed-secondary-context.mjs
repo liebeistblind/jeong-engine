@@ -4,6 +4,61 @@ const levels=['daeun','seun','wolun','ilun'];
 const grades=['carryover','intermediate'];
 const roleKey=row=>[row.stem,row.roleId,row.lane,row.factor].join('/');
 
+const primaryGrades=new Set(['visible','principal']);
+const roleIdentity=row=>JSON.stringify([row.lane,row.factor,row.roleId,row.stem]);
+const sourceIdentity=row=>JSON.stringify([row.level,row.grade,row.pillar]);
+const sourceRank=['visible','principal','carryover','intermediate'];
+const sourceOrder=(a,b)=>levels.indexOf(a.level)-levels.indexOf(b.level)||sourceRank.indexOf(a.grade)-sourceRank.indexOf(b.grade);
+
+/** Group the exact role only; slots and source levels remain distinct.
+ * A secondary occurrence alongside a primary occurrence of the same role
+ * in one period is not an additional period. No count contributes a score. */
+function crossLevelSecondaryRoles(byLevel,primarySources){
+ const groups=new Map();
+ const add=(row,source)=>{
+  if(!row.factor||!row.lane)return;
+  const k=roleIdentity(row),item=groups.get(k)??{lane:row.lane,factor:row.factor,roleId:row.roleId,stem:row.stem,sources:[]};
+  if(!item.sources.some(old=>sourceIdentity(old)===sourceIdentity(source)))item.sources.push(source);
+  groups.set(k,item);
+ };
+ for(const row of primarySources)if(primaryGrades.has(row.slot)&&byLevel.some(x=>x.level===row.level&&x.status==='checked'&&x.pillar===row.pillar))
+  add(row,{level:row.level,grade:row.slot,pillar:row.pillar,kind:'primary'});
+ for(const row of byLevel)if(row.status==='checked')for(const role of row.roles)
+  add(role,{level:row.level,grade:role.grade,pillar:row.pillar,kind:'secondary'});
+ return [...groups.values()].map(item=>{
+  item.sources.sort(sourceOrder);
+  const all=levels.filter(level=>item.sources.some(x=>x.level===level));
+  const primary=all.filter(level=>item.sources.some(x=>x.level===level&&x.kind==='primary'));
+  const secondary=all.filter(level=>item.sources.some(x=>x.level===level&&x.kind==='secondary'));
+  const additional=secondary.filter(level=>!primary.includes(level));
+  return {...item,levels:all,primaryLevels:primary,secondaryLevels:secondary,secondaryOnlyLevels:additional,
+   crossLevel:all.length>1&&secondary.length>0};
+ }).filter(item=>item.secondaryLevels.length||item.primaryLevels.length);
+}
+
+/** Compare observed endpoints only. Preserve known evidence even if other
+ * periods are unchecked; an unchecked period cannot prove an absent echo. */
+export function compareSecondaryCrossLevelContext(first,second){
+ if(!Array.isArray(first?.roleGroups)||!Array.isArray(second?.roleGroups))return null;
+ const a=new Map(first.roleGroups.map(r=>[roleIdentity(r),r])),b=new Map(second.roleGroups.map(r=>[roleIdentity(r),r]));
+ const unchecked=context=>context.byLevel.filter(row=>row.status!=='checked').map(row=>row.level);
+ const firstUnchecked=unchecked(first),secondUnchecked=unchecked(second);
+ return [...new Set([...a.keys(),...b.keys()])].flatMap(k=>{
+  const before=a.get(k)??null,after=b.get(k)??null;
+  if(!before?.crossLevel&&!after?.crossLevel)return [];
+  const beforeSources=before?.sources??[],afterSources=after?.sources??[];
+  const from=new Set(beforeSources.map(sourceIdentity)),to=new Set(afterSources.map(sourceIdentity));
+  const removed=beforeSources.filter(x=>!to.has(sourceIdentity(x))).map(x=>({...x,change:secondUnchecked.includes(x.level)?'later-unconfirmed':'not-at-later-observation'}));
+  const added=afterSources.filter(x=>!from.has(sourceIdentity(x))).map(x=>({...x,change:firstUnchecked.includes(x.level)?'earlier-unconfirmed':'not-at-earlier-observation'}));
+  if(!removed.length&&!added.length&&JSON.stringify(firstUnchecked)===JSON.stringify(secondUnchecked))return [];
+  const status=before?.crossLevel&&after?.crossLevel?'retained-cross-level':
+   before?.crossLevel?(secondUnchecked.length?'later-cross-level-unconfirmed':'later-no-checked-cross-level'):
+   firstUnchecked.length?'earlier-cross-level-unconfirmed':'earlier-no-checked-cross-level';
+  const {lane,factor,roleId,stem}=before??after;
+  return [{lane,factor,roleId,stem,status,before,after,removed,added,firstUnchecked,secondUnchecked}];
+ });
+}
+
 /** Actual nonprincipal timing-branch evidence, not additional primary occurrences.
  * A selected reference Daeun is deliberately excluded. */
 export function timedSecondaryContext({lens,natal,observedQuestion,observedDecade,observedLayers,primarySources}){
@@ -36,7 +91,8 @@ export function timedSecondaryContext({lens,natal,observedQuestion,observedDecad
   });
   return {level,pillar,branch,status:'checked',roles};
  });
- return {byLevel,complete:byLevel.every(row=>row.status==='checked')};
+ const roleGroups=crossLevelSecondaryRoles(byLevel,primarySources);
+ return {byLevel,complete:byLevel.every(row=>row.status==='checked'),roleGroups,crossLevelRoles:roleGroups.filter(x=>x.crossLevel)};
 }
 
 /** A changed hidden grade is meaningful only on checked endpoints.

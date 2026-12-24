@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.587.0
+
+- In Fortune question readings, trace the same exact stem and Ten God across checked observed periods when a secondary hidden grade contributes. Separate primary and secondary sources in the same level, distinguish checked endpoint changes from an unconfirmed period, and preserve existing primary summaries without adding a score or asserting onset or duration.
+
 ## 0.586.0
 
 - Use a consistent hypothetical phase at each declared affricate across adjoining Naming pairs. For contiguous confirmed or conditional sounds, derive feasible broad flow types and independent relation-count bounds, distinguish independently possible pairs from a jointly feasible combination, and leave gaps and unclassified primary sounds unresolved.
