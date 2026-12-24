@@ -1,5 +1,6 @@
 import {timingCueLane} from './timing-outlook.mjs';
 import {relationshipNatalRoleEcho} from './relationship-natal-role-echo.mjs';
+import {tenGodFor} from './index.mjs';
 
 export const RELATIONSHIP_QUESTION_PROFILE='jeong-relationship-question-reading@3';
 
@@ -70,6 +71,31 @@ function directionalQuestionContext(rolePositions,aPosition,bPosition,axis,natal
   targetRoleContext(rolePositions.aFromB?.[bPosition],axis,'A','B',bPosition,natalRosters?.a),
   targetRoleContext(rolePositions.bFromA?.[aPosition],axis,'B','A',aPosition,natalRosters?.b),
  ];
+}
+
+/** Compare the actual two selected pillars, not echoes found elsewhere in
+ * either chart. Identical stems and opposite polarities share a phase but
+ * are distinct evidence. Each directional Ten God is relative to the
+ * recipient's own Day Stem; same role labels do not identify a shared stem. */
+export function relationshipPairRoleCorrespondence(roleContext){
+ const a=roleContext.find(x=>x.reference==='A'),b=roleContext.find(x=>x.reference==='B');
+ if(!a||!b||a.targetChart!=='B'||b.targetChart!=='A'||a.axis!==b.axis)return null;
+ const coverage={A:a.status,B:b.status};
+ const status=a.status==='derived'&&b.status==='derived'?'checked':
+  a.status==='derived'||b.status==='derived'?'partial':'unconfirmed';
+ const base={status,coverage,axis:a.axis,aPosition:b.targetPosition,bPosition:a.targetPosition,links:[]};
+ if(status!=='checked')return base;
+ const links=[];
+ // The B-reference row derives the role for A's actual selected stem;
+ // the A-reference row derives the role for B's actual selected stem.
+ for(const left of b.entries)for(const right of a.entries){
+  const exact=left.stem===right.stem;
+  if(!exact&&tenGodFor(left.stem,right.stem).relation!=='same-phase')continue;
+  links.push({kind:exact?'same-stem':'opposite-polarity',
+   a:{slot:left.slot,stem:left.stem,roleInB:left.roleId},b:{slot:right.slot,stem:right.stem,roleInA:right.roleId},
+   roleAlignment:left.roleId===right.roleId?'same-role':'different-role'});
+ }
+ return {...base,links};
 }
 
 /** A selected relationship question can refer to the other person's same
@@ -164,7 +190,8 @@ export function relationshipQuestionEvidence(pairs,lens,rolePositions=null,natal
   const coordinates=a===b?[[a,b]]:[[a,b],[b,a]];
   const evidence=coordinates.map(([aPosition,bPosition])=>{
    const pair=pairs.find(row=>row.aPosition===aPosition&&row.bPosition===bPosition)?.[axis];
-   const roleContext=rolePositions?{roleContext:directionalQuestionContext(rolePositions,aPosition,bPosition,axis,natalRosters)}:{};
+   const roles=rolePositions?directionalQuestionContext(rolePositions,aPosition,bPosition,axis,natalRosters):null;
+   const roleContext=roles?{roleContext:roles,pairRoleCorrespondence:relationshipPairRoleCorrespondence(roles)}:{};
    if(!pair||pair.status==='withheld')return {aPosition,bPosition,axis,status:'unconfirmed',left:pair?.left??null,right:pair?.right??null,rules:[],...roleContext};
    const rules=pair.structural.map(({id,label})=>({id,label,lane:timingCueLane(id)}));
    const coordination=rules.some(rule=>rule.lane==='coordination'),adjustment=rules.some(rule=>rule.lane==='adjustment');
