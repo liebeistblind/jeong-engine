@@ -62,6 +62,25 @@ test('the same natal-role and complete structural conjunction can appear in anot
  assert.equal(compareContextualRolePairs(missing,second).ilun.delta[0].earlierOtherLevels,undefined);
 });
 
+test('a replaced daily conjunction can have both outgoing and incoming evidence retained by different longer levels',()=>{
+ const record={...birth,dayRule:'midnight'};
+ const obs=date=>({date,time:'19:00',zone:record.zone});
+ const v=comparePersonalTimingObservations(record,obs('2024-07-18'),obs('2024-07-27'),{direction:'forward'}).contextualRoleChanges;
+ const row=v.ilun.delta.find(x=>x.position==='year'&&x.slot==='principal');
+ assert.equal(row.status,'paired-basis-changed');
+ assert.equal(row.roleChanged,true);assert.equal(row.structuralChanged,true);
+ assert.deepEqual(row.replacementRetained,{before:['wolun'],after:['seun']});
+ assert.deepEqual([row.before.role.observed,row.after.role.observed],['seven-killings','direct-officer']);
+ assert.deepEqual([row.before.signs.observed,row.after.signs.observed],['Mi','Jin']);
+ const first={contextualRolePairs:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,x.before]))};
+ const second={contextualRolePairs:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,x.after]))};
+ assert.deepEqual(compareContextualRolePairs(second,first).ilun.delta[0].replacementRetained,{before:['seun'],after:['wolun']});
+ const damaged=structuredClone(first);damaged.contextualRolePairs.wolun[0].structural.pop();
+ assert.deepEqual(compareContextualRolePairs(damaged,second).ilun.delta[0].replacementRetained,{before:[],after:['seun']});
+ const missing=structuredClone(second);missing.contextualRolePairs.seun=null;
+ assert.deepEqual(compareContextualRolePairs(first,missing).ilun.delta[0].replacementRetained,{before:['wolun'],after:[]});
+});
+
 test('Checked conjunctions can appear and end at different scales without guessing an unavailable decade',()=>{
  const r=compare('2024-07-07','2024-08-08',{...birth,birthTime:''}).contextualRoleChanges;
  assert.equal(r.daeun.status,'withheld');

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.571.0
+
+- When the natal-position, Ten God and structural evidence changes in one timing level, distinguish exact continuing witnesses for the outgoing and incoming conjunctions in other checked levels.
+
 ## 0.570.0
 
 - Reuse a bounded, exhaustive Korean lunar-year date index across repeated conversion requests while retaining duplicate and invalid-date checks. Verify the 383 dates of the preliminary 2028 Korean calendar, including its leap month.

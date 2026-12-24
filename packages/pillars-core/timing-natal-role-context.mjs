@@ -121,10 +121,18 @@ export function compareContextualRolePairs(first,second){
  const same=(a,b)=>a&&b&&a.position===b.position&&a.slot===b.slot&&a.axis===b.axis&&
   a.basis===b.basis&&roles(a.role)===roles(b.role)&&signs(a)===signs(b);
  for(const level of levels)for(const row of out[level].delta??[]){
+  const retainedFor=occurrence=>levels.filter(other=>other!==level&&out[other].delta?.some(item=>
+   item.status==='same-paired-evidence'&&same(item.before,occurrence)&&same(item.after,occurrence)));
+  if(row.status==='paired-basis-changed'){
+   // The outgoing and incoming conjunctions can be different, yet each
+   // may already have an independent, exact witness at both endpoints.
+   const before=retainedFor(row.before),after=retainedFor(row.after);
+   if(before.length||after.length)row.replacementRetained={before,after};
+   continue;
+  }
   if(!['new-paired-evidence','paired-evidence-no-longer-shared'].includes(row.status))continue;
   const occurrence=row.before??row.after;
-  const retained=levels.filter(other=>other!==level&&out[other].delta?.some(item=>
-   item.status==='same-paired-evidence'&&same(item.before,occurrence)&&same(item.after,occurrence)));
+  const retained=retainedFor(occurrence);
   if(retained.length)row.retainedOtherLevels=retained;
   // Compare the two verified endpoints. The earlier level can lose the
   // same complete conjunction that the later level gains, even when no

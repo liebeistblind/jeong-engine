@@ -7154,6 +7154,26 @@ function renderContextualRoleChanges(view){
     dates.append(line);
    }
    row.append(dates);
+   if(item.replacementRetained){
+    const {before,after}=item.replacementRetained;
+    const note=node('ul',null,'marker-lens');note.dataset.contextualRoleReplacementRetained='';
+    for(const [edge,periods] of [['before',before],['after',after]])if(periods.length){
+     const line=dateWindowText('li',l=>{
+      const where=periods.map(x=>nativeTimingLevel[l][x]).join(l==='ja'?'、':', ');
+      const period=nativeTimingLevel[l][level];
+      const outgoing=edge==='before';
+      return {
+       en:'The '+(outgoing?'outgoing':'incoming')+' evidence in '+period+' is also confirmed in '+where+' at both observations.',
+       ko:period+(outgoing?'에서 사라진':'에서 새로 나타난')+' 원국 위치·십성·간지 관계가 '+where+'에서 두 조회 시점 모두 확인됩니다.',
+       ja:period+(outgoing?'からなくなった':'に新たに現れた')+'命式の位置・通変星・干支関係は'+where+'で両時点とも確認できます。',
+      }[l];
+     });
+     line.dataset.contextualRoleReplacementEdge=edge;
+     line.dataset.retainedLevels=periods.join(',');
+     note.append(line);
+    }
+    row.append(note);
+   }
    if(item.retainedOtherLevels?.length){
     const retained=dateWindowText('p',l=>{
      const periods=item.retainedOtherLevels.map(x=>nativeTimingLevel[l][x]).join(l==='ja'?'、':', ');

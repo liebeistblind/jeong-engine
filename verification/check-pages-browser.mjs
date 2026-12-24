@@ -8626,6 +8626,57 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await c.close();}
  }
  console.log('Timing identifies an earlier source level for the same newly observed natal role and complete structural evidence in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const c=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await c.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await c.newPage();await p.goto(base+'/timing.html');await settled(p,lang);
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time').fill('10:10');
+   await p.locator('#chart-form .chart-settings-open').click();
+   const birthSettings=p.locator('#chart-settings');
+   await birthSettings.locator('[name=dayRule]').selectOption('midnight');
+   await birthSettings.locator('.chart-settings-apply').click();
+   const apply=p.locator('#chart-form button[type=submit]');if(await apply.isVisible())await apply.click();
+   const f=p.locator('#layered-timing-form'),comp=p.locator('#personal-timing-comparison');
+   const progress=comp.locator('[data-life-question-progression]');
+   const open=async e=>{if(!await e.evaluate(x=>x.open))await e.locator(':scope > summary').click();};
+   const compare=async direction=>{
+    await f.locator('[name=date]').fill('2024-07-18');await f.locator('[name=time]').fill('19:00');
+    await f.locator('.timing-settings-open').click();
+    const settings=f.locator('#timing-observation-settings');
+    await settings.locator('[name=direction]').selectOption(direction);
+    await settings.locator('.chart-settings-apply').click();
+    await f.locator('button[type=submit]').click();
+    await open(comp);
+    await comp.locator('[name=comparisonDate]').fill('2024-07-27');
+    await comp.locator('[name=comparisonTime]').fill('19:00');
+    await comp.locator('form button[type=submit]').click();
+   };
+
+   await compare('forward');
+   const panel=comp.locator('[data-contextual-role-changes]');
+   await panel.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   const row=panel.locator('[data-contextual-role-change-period=ilun] [data-contextual-role-change-position=year][data-change=paired-basis-changed]');
+   const note=row.locator('[data-contextual-role-replacement-retained]');
+   const levels=()=>note.locator('[data-contextual-role-replacement-edge]').evaluateAll(es=>es.map(e=>[e.dataset.contextualRoleReplacementEdge,e.dataset.retainedLevels]));
+   assert.deepEqual(await levels(),[['before','wolun'],['after','seun']]);
+   assert.equal(await row.locator('a[href="ten-gods.html#seven-killings"]').count(),1);
+   assert.equal(await row.locator('a[href="ten-gods.html#direct-officer"]').count(),1);
+   assert.equal(await row.locator('a[href="natal-interactions.html#six-break"]').count(),1);
+   assert.equal(await row.locator('a[href="natal-interactions.html#six-clash"]').count(),1);
+   const words={en:/outgoing evidence in Ilun.*Wolun.*both observations[\s\S]*incoming evidence in Ilun.*Seun.*both observations/u,
+    ko:/일운에서 사라진.*월운에서 두 조회 시점 모두[\s\S]*일운에서 새로 나타난.*세운에서 두 조회 시점 모두/u,
+    ja:/日運からなくなった.*月運で両時点[\s\S]*日運に新たに現れた.*年運で両時点/u};
+   assert.match(await note.innerText(),words[lang]);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.match(await note.innerText(),words[next]);
+   assert.ok(await note.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await compare('skip');
+   await panel.evaluate(e=>{for(let x=e;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true;});
+   assert.deepEqual(await levels(),[['before','wolun'],['after','seun']]);
+  }finally{await c.close();}
+ }
+ console.log('Timing distinguishes retained outgoing and incoming exact natal conjunctions during a period replacement in all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
