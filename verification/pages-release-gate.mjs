@@ -25,7 +25,7 @@ const deployFingerprint=r=>[r.id,r.sha,r.environment,r.created_at,r.updated_at];
 export async function readReleaseGate({candidate,runId=null,runAttempt=null,event=null,now=new Date().toISOString(),readApi,readMarker}={}){
  const time=date(now),preview=runId===null;
  if(!sha(candidate)||!Number.isFinite(time)||typeof readApi!=='function'||typeof readMarker!=='function'||
-  (!preview&&(!id(runId)||!id(runAttempt)||!['workflow_dispatch','schedule'].includes(event))))return decision('blocked','invalid-context');
+  (!preview&&(!id(runId)||!id(runAttempt)||!['workflow_dispatch','schedule','workflow_run'].includes(event))))return decision('blocked','invalid-context');
  try{
   const [repository,workflow,ref,raw]=await Promise.all([readApi(''),readApi('/actions/workflows/'+publisher),readApi('/git/ref/heads/main'),readMarker()]);
   require(repository?.full_name===repo&&id(repository.id),'wrong-repository');
@@ -46,7 +46,7 @@ export async function readReleaseGate({candidate,runId=null,runAttempt=null,even
   if(candidateDocs===liveDocs)return decision('skip','public-files-unchanged');
 
   const runMatches=r=>r&&id(r.id)&&id(r.run_attempt)&&r.workflow_id===publisher&&r.repository?.id===repository.id&&
-   r.head_repository?.id===repository.id&&r.head_branch==='main'&&sha(r.head_sha)&&['schedule','workflow_dispatch'].includes(r.event);
+   r.head_repository?.id===repository.id&&r.head_branch==='main'&&sha(r.head_sha)&&['schedule','workflow_dispatch','workflow_run'].includes(r.event);
   if(!preview){
    const own=await readApi('/actions/runs/'+runId);
    require(runMatches(own)&&own.id===runId&&own.run_attempt===runAttempt&&own.event===event&&own.head_sha===candidate&&own.status==='in_progress','current-publisher-unverified');
