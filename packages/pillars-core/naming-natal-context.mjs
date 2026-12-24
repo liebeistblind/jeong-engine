@@ -353,6 +353,27 @@ function checkedWholePartCharts(view){
  }
  return charts;
 }
+/** Compare the two experimental phases of the same declared affricate on
+ * every distinct feasible natal chart. Preserve the paired witness and never
+ * translate candidate counts into a birth-time probability or select a phase. */
+export function namingConditionalPhaseClockEvidence(view){
+ const charts=checkedWholePartCharts(view);
+ if(!charts||!view.conditionalSounds?.length)return null;
+ const valid=view.conditionalSounds.filter(row=>row.options?.length===2&&
+  row.options.every(option=>option.sourceStatus==='experimental-alternative')&&
+  row.options.map(option=>option.phase).sort().join('/')==='Fire/Metal');
+ if(!valid.length)return null;
+ const hypotheses=['Fire','Metal'],groups=new Map();
+ for(const {states:observed,example,locations} of charts.values()){
+  const states=Object.fromEntries(hypotheses.map(phase=>[phase,observed[phase]]));
+  const key=hypotheses.map(phase=>states[phase]).join('/');
+  const row=groups.get(key)??{states,cases:0,example,
+   locations:Object.fromEntries(hypotheses.map(phase=>[phase,locations[phase]??[]]))};
+  row.cases++;groups.set(key,row);
+ }
+ return {phases:hypotheses,occurrences:valid.map(row=>row.index),totalCases:charts.size,patterns:[...groups.values()]};
+}
+
 function namingWholePartPresence(roster,states){
  return roster.every(phase=>states[phase]==='visible')?'visible':
   roster.every(phase=>states[phase]!=='not-found')?'hidden-included':'missing';
