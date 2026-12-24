@@ -12284,6 +12284,47 @@ const relationshipDirectionalSummaryCopy={
   types:{'same-witness-reused':'同じ位置の根拠を複数の問いで参照','multiple-positions':'異なる位置に同じ通変星','multiple-slots-one-position':'一つの位置の異なる根拠'},
   witness:n=>'実際の根拠 '+n+'件',route:n=>'問いでの参照 '+n+'回',partial:'未確認の位置：',none:'確認した位置に繰り返す相手の通変星はありません。'},
 };
+const referenceWitnessCopy={
+ en:{title:'Repeated references to your own chart',intro:'A birth-chart slot is counted once even when linked to several incoming roles. The exact and opposite-polarity labels belong to each link, not to the slot itself.',
+  counts:(n,m,k)=>n+' chart sources · '+m+' distinct links · '+k+' question references',unchecked:'Unconfirmed reference positions: ',incomplete:'Only checked links are counted.',exact:'Exact match',counterpart:'Same phase, opposite polarity',routes:n=>n+' question '+(n===1?'reference':'references')},
+ ko:{title:'자신의 원국에서 반복 참조한 근거',intro:'자신의 원국 한 위치가 상대의 여러 십성과 대응해도 실제 근거는 한 번만 셉니다. 같은 천간인지 같은 오행의 다른 음양인지는 각각의 대응 관계에서 판단합니다.',
+  counts:(n,m,k)=>'원국 근거 '+n+'개 · 서로 다른 대응 '+m+'개 · 질문에서 참조 '+k+'회',unchecked:'자신의 원국 미확인 위치: ',incomplete:'확인한 대응 관계만 집계했습니다.',exact:'같은 천간',counterpart:'같은 오행·다른 음양',routes:n=>'질문에서 참조 '+n+'회'},
+ ja:{title:'自身の命式で繰り返し参照される根拠',intro:'自身の命式の一つの位置が相手の複数の通変星に対応しても、根拠は一度だけ数えます。同じ干か、同じ五行で陰陽が異なるかは個々の対応ごとに区別します。',
+  counts:(n,m,k)=>'命式の根拠'+n+'件・異なる対応'+m+'件・問いでの参照'+k+'回',unchecked:'自身の命式の未確認位置：',incomplete:'確認した対応だけを数えています。',exact:'同じ干',counterpart:'同じ五行で陰陽が異なる干',routes:n=>'問いでの参照'+n+'回'},
+};
+function renderReferenceWitnessSummary(side){
+ if(!side)return null;
+ const repeated=side.witnesses.filter(w=>w.linkCount>1||w.routeCount>1);
+ if(!repeated.length&&side.status==='checked')return null;
+ const section=node('section');section.dataset.relationshipReferenceSummary=side.reference;section.dataset.referenceSummaryStatus=side.status;
+ const text=(tag,fn,cls)=>dateWindowText(tag,l=>fn(referenceWitnessCopy[l],l),cls);
+ const place=(position,axis,l)=>relationshipQuestionRoleCopy[l].positions[position][axis==='stem'?0:1];
+ const grade=(slot,l)=>slot==='visible'?longConditionalSolarCopy[l].visible:careerRootCopy[l].slots[slot];
+ section.append(text('h6',c=>c.title),text('p',c=>c.intro,'marker-lens'));
+ if(side.status!=='checked')section.append(text('p',c=>c.incomplete,'marker-lens'));
+ if(side.referenceUnchecked.length)section.append(text('p',(c,l)=>c.unchecked+side.referenceUnchecked.map(x=>place(x.position,x.axis,l)).join(l==='ja'?'、':', '),'marker-lens'));
+ if(side.witnessCount){
+  const counts=text('p',c=>c.counts(side.witnessCount,side.linkCount,side.routeCount),'marker-lens');
+  counts.dataset.referenceSummaryWitnessCount=String(side.witnessCount);counts.dataset.referenceSummaryLinkCount=String(side.linkCount);counts.dataset.referenceSummaryRouteCount=String(side.routeCount);section.append(counts);
+ }
+ if(!repeated.length)return section;
+ const list=node('ul');
+ for(const witness of repeated){
+  const item=node('li');item.dataset.referenceSummaryWitness=witness.position+'/'+witness.slot+'/'+witness.stem;
+  item.dataset.referenceWitnessLinks=String(witness.linkCount);item.dataset.referenceWitnessRoutes=String(witness.routeCount);
+  item.dataset.referenceWitnessKinds=witness.kinds.join(' ');
+  item.append(text('strong',(_,l)=>place(witness.position,witness.slot==='visible'?'stem':'branch',l)+' ('+grade(witness.slot,l)+') · '+longSolarStemLabel(witness.stem,l)+' · '+longSolarRoleName(witness.roleId,l)));
+  const links=node('ul');
+  for(const link of witness.links){
+   const row=node('li');row.dataset.referenceWitnessLink=link.targetPosition+'/'+link.axis+'/'+link.slot+'/'+link.stem;
+   row.dataset.referenceWitnessLinkKind=link.kind;row.dataset.referenceWitnessLinkRoutes=String(link.routes.length);
+   row.append(text('span',(c,l)=>link.targetChart+' '+place(link.targetPosition,link.axis,l)+' ('+grade(link.slot,l)+') · '+longSolarStemLabel(link.stem,l)+' · '+c[link.kind]+' · '+c.routes(link.routes.length)));
+   links.append(row);
+  }
+  item.append(links);list.append(item);
+ }
+ section.append(list);return section;
+}
 function renderDirectionalQuestionSummary(view){
  if(!view.directionalSummary?.length)return null;
  const detail=node('details',null,'tg-trace');detail.dataset.relationshipDirectionalSummary='';
@@ -12311,6 +12352,7 @@ function renderDirectionalQuestionSummary(view){
    item.append(list);rows.append(item);
   }
   if(rows.childElementCount)section.append(rows);else if(side.status!=='unconfirmed')section.append(text('p',c=>c.none,'marker-lens'));
+  const natal=renderReferenceWitnessSummary(view.referenceSummary?.find(x=>x.reference===side.reference));if(natal)section.append(natal);
   detail.append(section);
  }
  return detail;

@@ -5496,6 +5496,43 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Relationship separates reused question routes from distinct directional chart witnesses in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+   await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time-zone').selectOption('Asia/Seoul');await a.locator('#birth-time').fill('02:10');
+   await a.locator('.chart-settings-open').click();const as=a.locator('#chart-settings');await as.locator('[name=dayRule]').selectOption('midnight');await as.locator('.chart-settings-apply').click();await as.waitFor({state:'hidden'});
+   await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=time]').fill('10:10');await b.locator('[name=date]').fill('1997-06-01');await b.locator('[name=lens]').selectOption('family');
+   await b.locator('.comparison-settings-open').click();const bs=b.locator('#comparison-birth-settings');await bs.locator('[name=dayRule]').selectOption('midnight');await bs.locator('.chart-settings-apply').click();await bs.waitFor({state:'hidden'});
+   const detail=p.locator('[data-relationship-directional-summary]'),left=detail.locator('[data-relationship-reference-summary=A]'),right=detail.locator('[data-relationship-reference-summary=B]');
+   const mu=left.locator('[data-reference-summary-witness="year/principal/Mu"]'),yearSin=left.locator('[data-reference-summary-witness="year/carryover/Sin"]'),hourSin=left.locator('[data-reference-summary-witness="hour/intermediate/Sin"]');
+   const open=async()=>{if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();};
+   const counts=el=>el.locator('[data-reference-summary-witness-count]').evaluate(e=>[e.dataset.referenceSummaryWitnessCount,e.dataset.referenceSummaryLinkCount,e.dataset.referenceSummaryRouteCount]);
+   const witnessCounts=el=>el.evaluate(e=>[e.dataset.referenceWitnessLinks,e.dataset.referenceWitnessRoutes]);
+   const links=el=>el.locator('[data-reference-witness-link]').evaluateAll(es=>es.map(e=>[e.dataset.referenceWitnessLink,e.dataset.referenceWitnessLinkKind,e.dataset.referenceWitnessLinkRoutes]));
+   const heading={en:/Repeated references to your own chart/u,ko:/자신의 원국에서 반복 참조한 근거/u,ja:/自身の命式で繰り返し参照される根拠/u};
+   await submit.click();await open();
+   assert.equal(await left.getAttribute('data-reference-summary-status'),'checked');assert.deepEqual(await counts(left),['10','15','21']);assert.match(await left.innerText(),heading[lang]);
+   assert.deepEqual(await witnessCounts(mu),['2','3']);
+   assert.deepEqual(await links(mu),[['year/branch/principal/Gi','counterpart','2'],['day/branch/principal/Mu','exact','1']]);
+   for(const x of [yearSin,hourSin])assert.deepEqual(await witnessCounts(x),['2','3']);
+   const before=await counts(right);
+   await a.locator('#birth-time').fill('');await submit.click();await open();
+   assert.equal(await left.getAttribute('data-reference-summary-status'),'partial');assert.equal(await hourSin.count(),0);
+   assert.deepEqual(await links(mu),[['year/branch/principal/Gi','counterpart','2'],['day/branch/principal/Mu','exact','1']]);assert.deepEqual(await counts(right),before);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open();
+   assert.match(await left.innerText(),heading[next]);assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'relationship.html');
+   await a.locator('#birth-time').fill('04:10');await b.locator('[name=date]').fill('1967-06-01');await submit.click();await open();
+   const visible=right.locator('[data-reference-summary-witness="year/visible/Jeong"]'),hidden=right.locator('[data-reference-summary-witness="year/carryover/Jeong"]');
+   assert.equal(await visible.count(),1);assert.equal(await hidden.count(),1);assert.deepEqual(await links(visible),await links(hidden));
+   await assertLanguage(p,next,'relationship.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship preserves physical reference slots while separating exact and counterpart target links in all six contexts.');
+
+
 
 
 

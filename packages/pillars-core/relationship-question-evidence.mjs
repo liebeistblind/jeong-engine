@@ -108,6 +108,55 @@ export function relationshipDirectionalQuestionSummary(blocks){
  });
 }
 
+/** Group the reference person's actual natal witnesses, not the incoming
+ * targets counted by directionalSummary. A physical reference slot may be
+ * exact for one incoming stem and an opposite-polarity counterpart for
+ * another. Treat the match type as a property of the link, not the slot. */
+export function relationshipReferenceQuestionSummary(blocks,rosters){
+ return ['A','B'].map(reference=>{
+  const roster=reference==='A'?rosters.a:rosters.b;
+  if(!roster)return null;
+  const referenceUnchecked=roster.flatMap(row=>[
+   ...(!row.visibleChecked?[{position:row.position,axis:'stem'}]:[]),
+   ...(!row.hiddenChecked?[{position:row.position,axis:'branch'}]:[]),
+  ]);
+  const targets=new Map(),witnesses=new Map();
+  let anchor=null;
+  const routeKey=r=>JSON.stringify([r.block,r.aPosition,r.bPosition]);
+  for(const block of blocks)for(const pair of block.evidence){
+   const side=pair.roleContext?.find(x=>x.reference===reference);
+   if(!side)continue;
+   const {targetChart,targetPosition,axis,status}=side;
+   if(side.anchor)anchor=side.anchor;
+   const targetKey=JSON.stringify([targetChart,targetPosition,axis]);
+   const route={block:block.id,aPosition:pair.aPosition,bPosition:pair.bPosition};
+   const target=targets.get(targetKey)??{targetChart,targetPosition,axis,status,routes:[]};
+   if(!target.routes.some(x=>routeKey(x)===routeKey(route)))target.routes.push(route);
+   targets.set(targetKey,target);
+   if(status!=='derived')continue;
+   for(const echo of side.natalEcho??[])for(const [kind,entries] of [['exact',echo.exact],['counterpart',echo.counterparts]])for(const entry of entries){
+    const witnessKey=JSON.stringify([entry.position,entry.slot,entry.stem]);
+    const witness=witnesses.get(witnessKey)??{...entry,links:new Map()};
+    const linkKey=JSON.stringify([targetChart,targetPosition,axis,echo.targetSlot,echo.targetStem,echo.targetRoleId,kind]);
+    const link=witness.links.get(linkKey)??{targetChart,targetPosition,axis,slot:echo.targetSlot,stem:echo.targetStem,roleId:echo.targetRoleId,kind,routes:[]};
+    if(!link.routes.some(r=>routeKey(r)===routeKey(route)))link.routes.push(route);
+    witness.links.set(linkKey,link);witnesses.set(witnessKey,witness);
+   }
+  }
+  const coverage=[...targets.values()],checked=coverage.filter(x=>x.status==='derived').length;
+  const targetUnchecked=coverage.filter(x=>x.status!=='derived');
+  const rows=[...witnesses.values()].map(({links,...w})=>{
+   const incoming=[...links.values()];
+   return {...w,links:incoming,linkCount:incoming.length,routeCount:incoming.reduce((n,x)=>n+x.routes.length,0),
+    kinds:[...new Set(incoming.map(x=>x.kind))]};
+  });
+  return {reference,anchor,targetChart:reference==='A'?'B':'A',
+   status:anchor&&checked&&referenceUnchecked.length===0&&!targetUnchecked.length?'checked':anchor&&checked?'partial':'unconfirmed',
+   referenceUnchecked,targetUnchecked,witnessCount:rows.length,linkCount:rows.reduce((n,w)=>n+w.linkCount,0),
+   routeCount:rows.reduce((n,w)=>n+w.routeCount,0),witnesses:rows};
+ }).filter(Boolean);
+}
+
 export function relationshipQuestionEvidence(pairs,lens,rolePositions=null,natalRosters=null){
  const profile=Object.hasOwn(routes,lens)?routes[lens]:null;
  if(!profile)throw RangeError('Choose a relationship question.');
@@ -124,5 +173,6 @@ export function relationshipQuestionEvidence(pairs,lens,rolePositions=null,natal
   });
   return {id,label,evidence};
  });
- return {profile:RELATIONSHIP_QUESTION_PROFILE,lens,blocks,...(rolePositions?{directionalSummary:relationshipDirectionalQuestionSummary(blocks)}:{})};
+ return {profile:RELATIONSHIP_QUESTION_PROFILE,lens,blocks,...(rolePositions?{directionalSummary:relationshipDirectionalQuestionSummary(blocks)}:{}),
+  ...(rolePositions&&natalRosters?{referenceSummary:relationshipReferenceQuestionSummary(blocks,natalRosters)}:{})};
 }
