@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.619.0
+
+- Project actual three-harmony and seasonal-meeting occupancy through each exact checked interval, preserving natal completion, alternative timing assignments, unavailable positions and repeated-clock choices. Keep durations separate and deduplicate physical group records within one review without changing scheduling or shortlist decisions.
+
 ## 0.618.0
 
 - Preserve each actual cross-chart three-branch triplet independently, with the original natal seasons, own-chart roots and counterpart correspondence, alongside simultaneous relationships inside and outside each group. Unsettled positions do not become physical support or determine transformation.
