@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.611.0
+
+- Distinguish physical natal-to-period and period-to-natal root and exposure evidence for Daeun, Seun, Wolun and Ilun. Preserve independent checked calendar signs when natal Day Stem roles are unresolved, preserve exact stem and hidden-stem locations across observation endpoints, and mark local-noon references separately from entered clocks.
+
 ## 0.610.0
 
 - Inspect physical root support for each confirmed natal stem across the four branches. Distinguish exact stems, same-phase opposite polarity, and generating resources. Trace each hidden stem's exact or same-phase contact with the visible stems, isolating the Day Stem and preserving unresolved birth positions, without inferring an overall strength or favored element.
