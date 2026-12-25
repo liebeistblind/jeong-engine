@@ -2,9 +2,10 @@ import {compareOccupiedDateDualContacts,compareConditionalDateDualContacts,compa
 import {compareOccupiedDateRuleDurations,compareEqualCheckedDateRuleOffsets,compareUnequalCheckedDateRuleOffsets,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
 import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
 import {exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
+import {dateBalanceCollector} from './date-balance-routes.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
-import {birthSolarMinuteBoundary,chart,civilClockAt,natalClockCoverageFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
+import {birthSolarMinuteBoundary,chart,civilClockAt,natalClockCoverageFor,natalBalanceRoutesFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
@@ -437,9 +438,13 @@ export function reviewCandidateDates(birth,options={}){
  const dayStemCases=dayCoverage?possibleDateStemCases(reading,dayCoverage):null;
  const confirmedDayStem=reading?.pillars?.day?.stem??(candidateStem?.status==='confirmed'?candidateStem.value:null);
  const edge=birthSolarMinuteBoundary(reading?.birthClock);
+ // Use only the existing checked calendar intervals, not freshly calculated
+ // or guessed clocks. The compact dictionary is shared across reviewed rows.
+ const balance=reading&&windowEnd?dateBalanceCollector(natalBalanceRoutesFor(reading),usePersonalDaeun):null;
+ if(balance)for(const row of rows)row.balanceWindow=balance.forRow(row,concurrentWindowSnapshot,Boolean(edge));
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
  for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);
- return {profile:DATE_REVIEW_PROFILE,shortlist,mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
+ return {profile:DATE_REVIEW_PROFILE,shortlist,...(balance?{balanceEvidence:balance.evidence()}:{}),mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
   ...(reading&&position==='hour'?{hourBranches:possibleBirthBranches(reading,{birthDate,birthTime,zone:birthZone,dayRule:birthRule,birthLongitude},'hour')}:{}),
   ...(reading&&position==='day'&&reading.candidateAgreement?.signs?.day?.branch?.status==='ambiguous'?
    {dayBranches:possibleBirthBranches(reading,birthInput,'day',dayCoverage)}:{}),
