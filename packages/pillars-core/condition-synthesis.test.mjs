@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';import test from 'node:test';import {analyzeTimingLayers} from './timing-analysis.mjs';import {synthesizeRouteConditions as synth} from './condition-synthesis.mjs';
+const birth={birthDate:'1994-01-07',birthTime:'00:10',zone:'Asia/Seoul',dayRule:'midnight'};const timing=(date,b=birth)=>analyzeTimingLayers(b,{date,time:'12:00'},{direction:'forward'}).longFlow.groupGrounding;
+const group=(v,phase,id)=>v.groups.find(g=>g.phase===phase&&g.id===id),f=(s,id)=>s.findings.find(x=>x.id===id);
+test('Fire seasonal meeting has complete membership but no aligned visible phase and an actual center clash',()=>{
+ const g=group(timing('2024-07-06'),'Fire','seasonal-meeting'),r=g.patterns[0].routes[0],s=synth(g,r);assert.equal(s.contrast,'center-clash-without-confirmed-aligned-exact-root');assert.equal(f(s,'structural-membership').state,'observed');assert.equal(f(s,'aligned-visible-phase').state,'checked-absent');assert.equal(f(s,'aligned-physical-root').state,'checked-absent');assert.deepEqual(f(s,'center-clash').witnesses[0].pair,['hour','wolun']);assert.deepEqual(s.visibleRelations.restraining,[{source:'day',stem:'Gye'}]);assert.equal(s.transformation,'not-determined');
+});
+test('Water group alternatives preserve independently supported Im roots while the contributing stem relationship differs',()=>{
+ const g=group(timing('2024-07-07'),'Water','three-harmony'),[a,b]=g.patterns[0].routes,x=synth(g,a),y=synth(g,b);assert.equal(x.contrast,'aligned-root-no-checked-center-clash');assert.equal(y.contrast,x.contrast);assert.deepEqual(f(x,'aligned-visible-phase').witnesses,[{source:'hour',stem:'Im'},{source:'ilun',stem:'Im'}]);assert.equal(f(x,'aligned-physical-root').state,'observed');assert.deepEqual(x.visibleRelations.restraining,[{source:'daeun',stem:'Mu'}]);assert.deepEqual(y.visibleRelations.output,[{source:'seun',stem:'Gap'}]);assert.equal(y.visibleRelations.restraining.length,0);
+});
+test('physical membership withheld never turns a missing root or missing center clash into negative evidence',()=>{
+ const b={birthDate:'1994-03-18',birthTime:'',dayRule:'late-rat',zone:'Asia/Seoul'},g=group(timing('2024-07-01',b),'Fire','three-harmony'),r=g.patterns.flatMap(p=>p.routes).find(r=>r.route.length===1&&r.route[0].level==='wolun'),s=synth(g,r);assert.equal(s.contrast,'membership-withheld');assert.equal(f(s,'structural-membership').state,'withheld');assert.ok(f(s,'aligned-physical-root').state!=='checked-absent');assert.ok(f(s,'center-clash').state!=='checked-absent');
+});
+test('simultaneous aligned exact root and verified center clash are retained independently, never collapsed into score',()=>{
+ const g={phase:'Fire',natalSeason:{status:'checked'},currentSeason:{status:'checked'}},r={status:'physical-membership-observed',sources:[],visibleStems:[{source:'day',stem:'Byeong',relationToGroup:'same-phase',contacts:[{target:'day',hidden:[{id:'day/hidden/principal',stem:'Byeong',kind:'exact-stem-root'}]}]}],branchContacts:{centerClashes:[['day','hour']],withheldSources:[],rows:[{pair:['day','hour'],rules:[{id:'six-clash'}]}]}};
+ const s=synth(g,r);assert.equal(s.contrast,'aligned-root-and-center-clash');assert.equal(f(s,'aligned-physical-root').state,'observed');assert.equal(f(s,'center-clash').state,'observed');assert.ok(!Object.hasOwn(s,'score'));assert.equal(s.transformation,'not-determined');
+});
+test('actual Wood seasonal meeting has two aligned Gap roots and a simultaneous center clash without merging conditions',()=>{
+ const b={birthDate:'1994-02-04',birthTime:'16:10',zone:'Asia/Seoul',dayRule:'midnight'},g=group(timing('2024-07-02',b),'Wood','seasonal-meeting'),r=g.patterns.flatMap(p=>p.routes).find(x=>x.route.map(s=>s.level).join('/')==='seun/ilun'),s=synth(g,r);
+ assert.equal(s.contrast,'aligned-root-and-center-clash');assert.deepEqual(f(s,'aligned-physical-root').witnesses,[{visible:'seun',hidden:'month/hidden/principal',stem:'Gap'},{visible:'seun',hidden:'ilun/branch/carryover',stem:'Gap'}]);assert.deepEqual(f(s,'center-clash').witnesses[0].pair,['day','ilun']);
+});
