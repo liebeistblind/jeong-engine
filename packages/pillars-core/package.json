@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.616.0",
+  "version": "0.617.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -16,7 +16,8 @@
     "./relationship-root-exposure": "./relationship-root-exposure.mjs",
     "./date-root-exposure": "./date-root-exposure.mjs",
     "./naming-grounding": "./naming-grounding.mjs",
-    "./natal-group-context": "./natal-group-context.mjs"
+    "./natal-group-context": "./natal-group-context.mjs",
+    "./timing-group-grounding": "./timing-group-grounding.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -146,6 +147,7 @@
     "twelve-stages.mjs",
     "viewer-start-window.mjs",
     "void-branches.mjs",
-    "yeokma.mjs"
+    "yeokma.mjs",
+    "timing-group-grounding.mjs"
   ]
 }

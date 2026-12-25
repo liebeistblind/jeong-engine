@@ -12320,6 +12320,44 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
 
  console.log('Date Selection compares each unresolved clock interval’s exact structural and separate symbolic rule durations without adding or selecting alternatives in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form'),context=p.locator('[data-observed-branch-routes]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await birth.locator('#birth-date').fill('1994-01-07');await birth.locator('#birth-time').fill('00:10');await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('midnight');
+   await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+   await timing.locator('.timing-settings-open').click();await timing.locator('[name=direction]').selectOption('forward');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+   async function apply(date){await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill('12:00');await timing.locator('button[type=submit]').click();await context.waitFor({state:'visible'});await open(context);}
+   const route=(levels,id)=>context.locator('[data-observed-branch-route="'+levels+'"] [data-timing-group-grounding="'+id+'"]');
+   await apply('2024-07-07');const a=route('daeun,ilun','three-harmony/Water'),b=route('seun,ilun','three-harmony/Water');await open(a);await open(b);
+   for(const d of [a,b]){assert.equal(await d.getAttribute('data-physical-status'),'physical-membership-observed');await open(d.locator('[data-timing-group-stem-details]'));}
+   assert.equal(await a.locator('[data-timing-group-stem=daeun]').getAttribute('data-relation'),'restrains-group');assert.equal(await b.locator('[data-timing-group-stem=seun]').getAttribute('data-relation'),'group-generates-stem');
+   assert.equal(await a.locator('[data-timing-group-stem=daeun] [data-timing-group-root-witness="daeun/branch/principal"][data-kind=exact-stem-root]').count(),1);
+   assert.equal(await b.locator('[data-timing-group-stem=seun] [data-timing-group-root-witness="seun/branch/carryover"][data-kind=same-phase-root]').count(),1);
+   assert.equal(await a.locator('[data-timing-group-stem=seun]').count(),0);assert.equal(await b.locator('[data-timing-group-stem=daeun]').count(),0);
+   await apply('2024-07-06');const fire=route('wolun,ilun','seasonal-meeting/Fire');await open(fire);
+   const pair=fire.locator('[data-timing-group-pair="month/ilun"]');await pair.waitFor({state:'visible'});
+   assert.deepEqual(await pair.locator('[data-timing-group-pair-rule]').evaluateAll(es=>es.map(e=>e.dataset.timingGroupPairRule)),['six-clash','punishment-pair']);
+   assert.equal(await fire.locator('[data-timing-group-contact-scope=both-route-participants] [data-timing-group-pair="wolun/ilun"] [data-timing-group-pair-rule=six-harmony]').count(),1);
+   assert.equal(await fire.locator('[data-timing-group-center-clashes]').getAttribute('data-timing-group-center-clashes'),'hour/wolun');
+   const title={en:/Conditions of this route/u,ko:/이 조합의 성립 조건/u,ja:/この経路の成立条件/u};
+   for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(context);await open(fire);assert.match(await fire.locator(':scope > summary').innerText(),title[locale]);assert.equal(await pair.locator('[data-timing-group-pair-rule]').count(),2);assert.ok(await fire.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+
+   await birth.locator('#birth-date').fill('1994-03-18');await birth.locator('#birth-time-unknown').check();await birth.locator('.chart-settings-open').click();await settings.locator('[name=dayRule]').selectOption('late-rat');await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+   await apply('2024-07-01');const unknown=route('wolun','three-harmony/Fire');await open(unknown);assert.equal(await unknown.getAttribute('data-physical-status'),'physical-basis-withheld');assert.equal(await unknown.locator('[data-timing-group-member=In]').getAttribute('data-state'),'withheld');
+   await open(unknown.locator('[data-timing-group-stem-details]'));await unknown.locator('[data-timing-group-stem=year]').waitFor({state:'visible'});assert.equal(await unknown.locator('[data-timing-group-stem=day],[data-timing-group-stem=hour],[data-timing-group-stem=daeun]').count(),0);assert.equal(await unknown.locator('[data-timing-group-stem=year]').count(),1);
+   await birth.locator('#birth-date').fill('1994-04-05');await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill('09:31');await birth.locator('.chart-settings-open').click();await settings.locator('[name=dayRule]').selectOption('midnight');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+   await apply('2024-07-01');const masked=route('seun,ilun','seasonal-meeting/Wood');await open(masked);assert.equal(await masked.getAttribute('data-physical-status'),'physical-basis-withheld');assert.equal(await masked.locator('[data-timing-group-member=Myo]').getAttribute('data-state'),'withheld');assert.equal(await masked.locator('[data-timing-group-season=natal]').getAttribute('data-state'),'withheld');
+   await open(masked.locator('[data-timing-group-stem-details]'));await masked.locator('[data-timing-group-stem=seun]').waitFor({state:'visible'});assert.equal(await masked.locator('[data-timing-group-stem=month]').count(),0);assert.equal(await masked.locator('[data-timing-group-stem=seun]').count(),1);await assertLanguage(p,'en','timing.html');
+
+  }finally{await ctx.close();}
+ }
+ console.log('Timing preserves alternative physical group routes, their distinct roots, actual center clash, simultaneous contacts and withheld natal positions in all six contexts.');
+
 
  for(const width of [320,1280]){
   for(const language of ['en','ko','ja']){

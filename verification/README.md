@@ -168,3 +168,5 @@ For each category independently, two classified elapsed intervals allocate their
 The naming-root-exposure parity check compares 1,600 bounded whole-chart candidate-set combinations; mismatched, duplicate or incomplete chart sets cannot share a physical witness basis. It verifies the set contract, not the empirical validity of symbolic name phases.
 
 The meeting-overlap parity checks all 28,561 four-position natal known/unknown branch tuples. Complete three harmony and complete seasonal meeting cannot both be supported by four natal branch positions; group membership does not determine transformation. Additional timing positions are outside this finite contract.
+
+The route-contact scope parity checks all 16 known/selected endpoint combinations and proves symmetry, withholding when one endpoint is unknown, exclusion of outside-only pairs, and distinction between two selected positions and one selected position. These are structural evidence rules, not measures of strength or predictive accuracy.
