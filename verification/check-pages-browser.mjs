@@ -12085,6 +12085,54 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  }
  console.log('Date Selection preserves conditional occupied calendar evidence for each repeated clock in all six contexts.');
  console.log('Date Selection preserves independently timed elemental mechanisms and exact occupied witnesses across repeated-clock alternatives and locale changes in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),opts=p.locator('#date-birth-options'),f=p.locator('#date-review-form'),submit=f.locator('button[type=submit]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   async function applyBirth(time,rule){
+    await open(opts);await birth.locator('#birth-date').fill('1994-03-18');await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+    const unknown=birth.locator('#birth-time-unknown');
+    if(time){await unknown.uncheck();await birth.locator('#birth-time').fill(time);}else await unknown.check();
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption(rule);
+    await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+    if(await birth.locator('button[type=submit]').isVisible())await birth.locator('button[type=submit]').click();
+   }
+   await applyBirth('10:10','midnight');
+   await f.locator('[name=zone]').selectOption('America/St_Johns');await f.locator('[name=start]').fill('2010-11-07');await f.locator('[name=end]').fill('2010-11-07');await f.locator('[name=time]').fill('00:00');
+   await f.locator('.date-review-settings-open').click();const dialog=f.locator('#date-review-settings');
+   await open(dialog.locator('#date-time-options'));await dialog.locator('[name=windowEnd]').fill('00:05');await dialog.locator('[name=endDayOffset]').selectOption('0');await dialog.locator('[name=minimumMinutes]').fill('10');
+   await dialog.locator('[name=fold]').selectOption('');await dialog.locator('[name=endFold]').selectOption('');
+   await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});await submit.click();
+   const row=p.locator('[data-date-review="2010-11-07"]'),panel=row.locator('[data-date-root-exposure=conditional-clocks]');await open(row);await open(panel);
+   const early=panel.locator('[data-date-root-alternative=earlier-fixed]'),late=panel.locator('[data-date-root-alternative=later-fixed]');await early.waitFor({state:'attached'});await late.waitFor({state:'attached'});
+   assert.equal(await early.locator('[data-date-root-interval]').getAttribute('data-elapsed-ms'),'3900000');assert.equal(await late.locator('[data-date-root-interval]').getAttribute('data-elapsed-ms'),'300000');
+   const levels=[early.locator('[data-date-root-level=ilun]'),late.locator('[data-date-root-level=ilun]')];for(const d of levels)await open(d);
+   const duration=async(el,kind,state='observed')=>el.locator('[data-date-root-group="year/period-to-natal"] [data-date-root-kind='+kind+'] [data-date-root-state='+state+']').getAttribute('data-elapsed-ms');
+   assert.equal(await duration(levels[0],'exact-stem-root'),'360000');assert.equal(await duration(levels[0],'same-phase-root'),'3540000');assert.equal(await duration(levels[0],'resource-support'),'3900000');
+   assert.equal(await duration(levels[1],'exact-stem-root'),'300000');assert.equal(await duration(levels[1],'same-phase-root'),'0');assert.equal(await duration(levels[1],'resource-support'),'300000');
+   const traces=early.locator('[data-date-root-slices]');await open(traces);
+   const middle=traces.locator('[data-date-root-slice]').nth(1);await open(middle);await middle.locator('[data-timing-root-exposure]').waitFor({state:'attached'});assert.equal(await middle.getAttribute('data-elapsed-ms'),'3540000');
+   const actual=middle.locator('[data-timing-root-level=ilun]');await open(actual);
+   assert.ok(await actual.locator('[data-timing-root-group="year/period-to-natal"] [data-root-kind=same-phase-root]').count());
+   const title={en:/Stem-root evidence during the booking/u,ko:/일정 중 통근·투간 근거/u,ja:/予定中の通根・透干の根拠/u};
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(row);await open(panel);for(const d of levels)await open(d);
+    assert.match(await panel.locator(':scope > summary').innerText(),title[locale]);
+    assert.equal(await duration(levels[0],'exact-stem-root'),'360000');assert.equal(await duration(levels[1],'exact-stem-root'),'300000');
+    assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'date-selection.html');
+   }
+   await applyBirth('','late-rat');await submit.click();await open(row);await open(panel);await early.waitFor({state:'attached'});await open(levels[0]);
+   assert.equal(await duration(levels[0],'exact-stem-root','withheld'),'0');
+   const unknown=levels[0].locator('[data-date-root-group="day/period-to-natal"] [data-date-root-kind=exact-stem-root] [data-date-root-state=withheld]');
+   assert.equal(await unknown.getAttribute('data-elapsed-ms'),'3900000');
+   await assertLanguage(p,'en','date-selection.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection preserves independent physical-root durations across repeated actual windows and unknown Day roles in all six contexts.');
+
  console.log('Date Selection compares each unresolved clock interval’s exact structural and separate symbolic rule durations without adding or selecting alternatives in all six contexts.');
 
 

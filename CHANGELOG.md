@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.613.0
+
+- Measure physical root and exposure evidence over each independently confirmed occupied interval. Preserve exact stem, opposite-polarity and resource-support durations separately; an unknown Day Stem does not erase checked calendar and natal positions. Bind each projection to the same physical natal basis, retain repeated-clock alternatives and never merge their elapsed times or rank a date. Reject incomplete compact witness records instead of showing an omitted checked pair as absent.
+
 ## 0.612.0
 
 - Separate a stem’s own natal root from exact or same-phase correspondence in another birth chart, retaining directed resource support and unchecked positions separately in both directions. A matching hidden stem in another chart does not establish a root in one’s own chart and does not alter the relationship temperature.

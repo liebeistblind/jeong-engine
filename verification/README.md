@@ -160,3 +160,7 @@ The period coverage check distinguishes a checked calendar pillar from assignmen
 ## Independent roots across two charts
 
 All nine combinations of observed, withheld and checked-absent own-root and counterpart evidence have distinct checked implications. The counterpart-only condition requires checked absence in the reference chart and a confirmed corresponding stem in the other chart. The Lean reference and engine are compared for these finite states; neither treats counterpart evidence as an own natal root or a relationship score.
+
+## Occupied physical-root evidence
+
+For each category independently, two classified elapsed intervals allocate their combined time exactly once to observed, checked-absent or withheld. The finite executable reference covers 81 assignments of states and positive lengths. The proof is about duration accounting, not the empirical relevance of the category or the desirability of a date.
