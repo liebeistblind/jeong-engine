@@ -722,3 +722,8 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 .date-review-periods.has-personal-daeun{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
 .date-personal-daeun{border-block-end:1px solid var(--rule);padding-block-end:.5rem;margin-block-end:.65rem;overflow-wrap:anywhere}
 .date-personal-daeun h5{margin-block:.2rem .35rem}
+
+[data-natal-root-exposure]{min-inline-size:0;overflow-wrap:anywhere}
+[data-natal-root-exposure]>h4{margin:.7rem 0 .3rem;font-size:.9rem}
+[data-natal-root-exposure] ul{margin:.3rem 0 .5rem;padding-inline-start:1.15rem;font-size:.85rem}
+[data-natal-root-exposure] li>ul{margin-block:.2rem .4rem}

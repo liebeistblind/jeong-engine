@@ -13,7 +13,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalClimateObservationsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -241,6 +241,56 @@ function natalBalanceRouteDetail(view){
  return detail;
 }
 
+const rootExposureCopy={
+ en:{title:'Stem roots and hidden-stem exposure (Tonggeun / Tugan)',roots:'Where each visible stem finds support',exposure:'Where hidden stems appear above the branches',scope:'A matching stem, a different stem of the same phase, and a generating resource are separate observations. They do not determine overall strength. In the exposure review, the Day Stem contact is recorded separately from the other three stems.',withheld:'Unconfirmed','no-match':'No matching evidence','same-phase-branch':'Same phase in the branch','exact-stem-root':'Exact stem in the hidden roster','same-phase-root':'Same phase, opposite polarity','resource-support':'Generating resource','exact-stem-exposure':'Exact stem exposed','same-phase-exposure':'Same phase, opposite polarity','observed':'Non-Day exposure observed','checked-absent':'No exposure in the three other stems',carryover:'initial hidden stem',intermediate:'middle hidden stem',principal:'principal hidden stem',branch:'Branch',roster:'Hidden stems',exact:'Exact stem outside Day',counter:'Same phase, opposite polarity outside Day',exposureState:{observed:'Observed',withheld:'Unconfirmed','checked-absent':'Not found'}},
+ ko:{title:'통근과 투간',roots:'천간별 통근·생조 근거',exposure:'지장간의 투간 근거',scope:'같은 천간에 뿌리를 둔 경우, 음양이 다른 같은 오행에 뿌리를 둔 경우, 해당 천간을 생조하는 오행의 근거를 각각 구분합니다. 이 정보만으로 전체 강약을 판정하지 않습니다. 투간은 일간과의 접점과 나머지 세 천간의 접점을 따로 살핍니다.',withheld:'미확정','no-match':'해당 근거 없음','same-phase-branch':'지지의 오행이 같음','exact-stem-root':'같은 천간에 통근','same-phase-root':'같은 오행·다른 음양','resource-support':'생조 근거','exact-stem-exposure':'같은 천간이 투출','same-phase-exposure':'같은 오행·다른 음양','observed':'일간 외 천간에서 확인','checked-absent':'일간 외 세 천간에는 없음',carryover:'여기',intermediate:'중기',principal:'본기',branch:'지지',roster:'지장간',exact:'일간 외 동일 천간의 투출',counter:'일간 외 같은 오행·다른 음양',exposureState:{observed:'확인됨',withheld:'미확정','checked-absent':'해당 없음'}},
+ ja:{title:'通根と透干',roots:'天干ごとの通根・生助の根拠',exposure:'蔵干の透干の根拠',scope:'同じ天干への通根、陰陽の異なる同じ五行への通根、相生による支えを区別します。この情報だけで命式全体の強弱は判定しません。透干では日干との接点と、残り三つの天干との接点を別に確認します。',withheld:'未確定','no-match':'該当する根拠なし','same-phase-branch':'地支の五行が同じ','exact-stem-root':'同じ天干に通根','same-phase-root':'同じ五行・異なる陰陽','resource-support':'相生による支え','exact-stem-exposure':'同じ天干が透出','same-phase-exposure':'同じ五行・異なる陰陽','observed':'日干以外の天干で確認','checked-absent':'日干以外の三つの天干に該当なし',carryover:'余気',intermediate:'中気',principal:'本気',branch:'地支',roster:'蔵干',exact:'日干以外の同じ天干の透出',counter:'日干以外の同じ五行・異なる陰陽',exposureState:{observed:'確認済み',withheld:'未確定','checked-absent':'該当なし'}}
+};
+function natalRootExposureDetail(view){
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(rootExposureCopy[l],l),cls);
+ const detail=node('details',null,'calendar-trace');detail.dataset.natalRootExposure='';
+ detail.append(t('summary',c=>c.title),t('p',c=>c.scope,'marker-lens'),t('h4',c=>c.roots));
+ const sign=(id,l)=>{const w=view.witnesses[id];return w?resultSign(w.stem??w.branch,w.stem?'stem':'branch',l):rootExposureCopy[l].withheld;};
+ for(const row of [...view.roots].reverse()){
+  const p=node('details',null,'calendar-trace');p.dataset.rootExposureStem=row.position;p.dataset.reference=row.reference??'withheld';
+  p.append(t('summary',(c,l)=>resultPlace(row.position,'stem',l)+' · '+sign(row.reference,l)));
+  if(!row.reference){p.append(t('p',c=>c.withheld,'marker-lens'));detail.append(p);continue;}
+  const list=node('ul');
+  for(const entry of [...row.byBranch].reverse()){
+   const li=node('li');li.dataset.rootExposureBranch=entry.position;li.dataset.branchKind=entry.branchKind;
+   li.append(t('span',(c,l)=>resultPlace(entry.position,'branch',l)+' '+sign(entry.branch,l)+' · '+c[entry.branchKind]));
+   const h=node('ul');h.dataset.rootExposureRoster=entry.hidden?'checked':'withheld';
+   if(entry.hidden===null)h.append(t('li',c=>c.roster+': '+c.withheld));
+   else{
+    const matches=entry.hidden.filter(x=>x.kind!=='no-match');
+    if(!matches.length)h.append(t('li',c=>c.roster+': '+c['no-match']));
+    for(const x of matches){const w=view.witnesses[x.id],item=t('li',(c,l)=>c[w.role]+' '+sign(x.id,l)+' · '+c[x.kind]);item.dataset.rootExposureWitness=x.id;item.dataset.kind=x.kind;h.append(item);}
+   }
+   li.append(h);list.append(li);
+  }
+  p.append(list);detail.append(p);
+ }
+ detail.append(t('h4',c=>c.exposure));
+ for(const group of [...view.exposures].reverse()){
+  const p=node('details',null,'calendar-trace');p.dataset.rootExposureHidden=group.position;p.dataset.roster=group.rows?'checked':'withheld';
+  p.append(t('summary',(c,l)=>resultPlace(group.position,'branch',l)+' · '+c.roster));
+  if(!group.rows){p.append(t('p',c=>c.withheld,'marker-lens'));detail.append(p);continue;}
+  const roster=node('ul');
+  for(const row of group.rows){
+   const w=view.witnesses[row.id],li=node('li');li.dataset.rootExposureFrom=row.id;li.dataset.nonDayExposure=row.nonDayExposure;li.dataset.exactExposure=row.nonDayExactExposure;li.dataset.samePhaseExposure=row.nonDaySamePhaseExposure;
+   li.append(t('span',(c,l)=>c[w.role]+' '+sign(row.id,l)),t('p',c=>c.exact+': '+c.exposureState[row.nonDayExactExposure]+' · '+c.counter+': '+c.exposureState[row.nonDaySamePhaseExposure],'marker-lens'));
+   const visible=node('ul');
+   for(const v of [...row.visible].reverse()){
+    const item=t('li',(c,l)=>resultPlace(v.position,'stem',l)+' '+sign(v.id,l)+' · '+c[v.kind]);
+    item.dataset.rootExposureTo=v.position;item.dataset.kind=v.kind;visible.append(item);
+   }
+   li.append(visible);roster.append(li);
+  }
+  p.append(roster);detail.append(p);
+ }
+ return detail;
+}
+
 function seasonalPhaseDetails(seasonal,support,routes){
  if(!seasonal)return null;
  const detail=node('details',null,'calendar-trace');
@@ -384,6 +434,7 @@ function renderNatalBasics(reading){
   more.id='natal-extra-rows';table.append(more);
   const balance=natalBalanceRoutesFor(reading),seasonal=seasonalPhaseDetails(reading.seasonalPhase,balance.support,balance);if(seasonal)mount.append(seasonal);
   mount.append(natalClimateDetail(natalClimateObservationsFor(reading)));
+  mount.append(natalRootExposureDetail(natalRootExposureFor(reading)));
   const panel=get('calendar-natal-actions');
   const prior=panel.querySelector('details')?.open??false;
   const settings=node('details',null,'calendar-natal-display');settings.open=prior;

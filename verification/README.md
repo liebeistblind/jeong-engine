@@ -150,3 +150,5 @@ The reference checks combinatorial uncertainty for the five specified positions 
 - `node verification/check-timing-balance-routes.mjs`: finite source-scope classification and endpoint evidence states. The already verified natal Five-Phase direction identities are reused; unavailable observation sources cannot yield an appeared/ended claim.
 
 - `node verification/check-naming-balance-routes.mjs`: independent finite enumeration of 216 explicitly declared phase assignments across 125 three-sound patterns, with 199 distinct joint role-family/ordered-flow states. The verified model does not invent a stem or polarity, bridge an unresolved sound, or combine independent hypothetical assignments. It verifies the declared symbolic logic, not naming efficacy.
+
+- `node verification/check-natal-root-exposure.mjs`: compares all 121 physical-stem and unresolved-stem pairs against a finite Lean rule model, separating exact roots, same-phase counterparts, directional resource support and exposure. No strength or prediction claim.

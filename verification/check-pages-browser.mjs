@@ -11844,6 +11844,46 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  console.log('Manse separates the seasonal phase observation from full strength, recorded-minute and unknown anchor cases in all six contexts.');
  console.log('Manse separates visible month and day support, five surrounding slots and conservative unknown bounds in all six contexts.');
  console.log('Manse distinguishes month and visible thermal/moisture evidence on equal-phase charts and withholds unknown slots in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const form=p.locator('#chart-form'),unknown=p.locator('#birth-time-unknown'),panel=p.locator('[data-natal-root-exposure]');
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await p.locator('#daeun-sex').selectOption('male');
+   await form.locator('select[name=dayRule]').selectOption('midnight');
+   async function calculate(date,time){
+    await p.locator('#birth-date').fill(date);if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await form.locator('button[type=submit]').click();await panel.waitFor({state:'visible'});
+    await open(panel);
+   }
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   const month=panel.locator('[data-root-exposure-hidden=month]'),im=month.locator('[data-root-exposure-from="month/hidden/carryover"]'),hour=im.locator('[data-root-exposure-to=hour]');
+   await calculate('1994-01-01','04:10');await open(month);
+   assert.equal(await im.getAttribute('data-exact-exposure'),'observed');assert.equal(await im.getAttribute('data-same-phase-exposure'),'observed');assert.equal(await hour.getAttribute('data-kind'),'exact-stem-exposure');
+   const headings={en:/Stem roots and hidden-stem exposure/u,ko:/통근과 투간/u,ja:/通根と透干/u};
+   const exact={en:/Exact stem exposed/u,ko:/같은 천간이 투출/u,ja:/同じ天干が透出/u};
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    assert.match(await panel.locator(':scope > summary').innerText(),headings[locale]);assert.match(await hour.innerText(),exact[locale]);
+    assert.ok(await month.evaluate(e=>e.open));assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'calculator.html');
+   }
+   await calculate('1994-01-01','06:10');await open(month);
+   assert.equal(await im.getAttribute('data-exact-exposure'),'checked-absent');assert.equal(await im.getAttribute('data-same-phase-exposure'),'observed');assert.equal(await hour.getAttribute('data-kind'),'same-phase-exposure');
+   await calculate('1994-01-01','');await open(month);
+   assert.equal(await im.getAttribute('data-exact-exposure'),'withheld');assert.equal(await im.getAttribute('data-same-phase-exposure'),'observed');assert.equal(await hour.getAttribute('data-kind'),'withheld');
+   assert.equal(await panel.locator('[data-root-exposure-stem=hour]').getAttribute('data-reference'),'withheld');
+   const day=panel.locator('[data-root-exposure-stem=day]');await open(day);assert.equal(await day.locator('[data-root-exposure-branch=hour] [data-root-exposure-roster]').getAttribute('data-root-exposure-roster'),'withheld');
+   await calculate('1994-04-05','09:31');await open(month);
+   assert.equal(await month.getAttribute('data-roster'),'withheld');assert.equal(await im.count(),0);
+   const year=panel.locator('[data-root-exposure-stem=year]');await open(year);
+   assert.equal(await year.locator('[data-root-exposure-branch=month]').getAttribute('data-branch-kind'),'withheld');
+   assert.equal(await year.locator('[data-root-exposure-branch=month] [data-root-exposure-roster]').getAttribute('data-root-exposure-roster'),'withheld');
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,'en','calculator.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Manse distinguishes exact root and non-Day hidden-stem exposure from same-phase support and withheld birth positions in all six contexts.');
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
