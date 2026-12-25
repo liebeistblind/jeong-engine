@@ -1,6 +1,8 @@
 import {BRANCH_LABELS,birthSolarMinuteBoundary,chart,hiddenStemsFor,natalBasicsFor,natalBalanceRoutesFor,natalClockCoverageFor,natalRootExposureFor} from './index.mjs';
 import {namingBalanceReview} from './naming-balance-routes.mjs';
 import {groundedNamingCandidates,namingGroundingBasisFor} from './naming-grounding.mjs';
+import {namingGroupBasisFor} from './naming-group-context.mjs';
+import {compactNameGroupComparison} from './naming-group-compact.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
 
 export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@3';
@@ -94,7 +96,8 @@ export function namingNatalContext(input){
  const phaseClockCoverage=input.birthTime?null:namingPhaseClockCoverage(input,positions,balanceCandidates,physicalCandidates);
  const balanceBasis={confirmed:natalBalanceRoutesFor(reading),candidates:phaseClockCoverage?.status==='checked'?[...new Map(balanceCandidates.map(x=>[JSON.stringify(x.chart),x])).values()]:null};
  const groundingBasis=namingGroundingBasisFor(reading,phaseClockCoverage?.status==='checked'?[...new Map(physicalCandidates.map(x=>[JSON.stringify(x.chart),x])).values()]:null);
- return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',balanceBasis,groundingBasis,
+ const groupBasis=namingGroupBasisFor({balanceBasis,groundingBasis});
+ return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',balanceBasis,groundingBasis,groupBasis,
   dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked,birthClock:reading.birthClock,
   solarMinuteBoundary:birthSolarMinuteBoundary(reading.birthClock),
   ...(phaseClockCoverage?{phaseClockCoverage}:{})};
@@ -120,6 +123,7 @@ export function namingComparisonToNatal(natal,review){
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align),
   ...(balance?{balanceContext:balance}:{}),
   ...(balance&&natal.groundingBasis?{groundingContext:groundedNamingCandidates(natal.groundingBasis,balance)}:{}),
+  ...(natal.groupBasis?{groupContext:compactNameGroupComparison(natal.groupBasis,review)}:{}),
   ...(review.sounds.conditional?{conditionalSounds:review.sounds.conditional.onsets.map(row=>({
    index:row.index,part:row.part,kind:row.kind,syllable:row.syllable,symbol:row.symbol,
    options:row.phases.map(phase=>align({...row,phase,status:'experimental-alternative'})),

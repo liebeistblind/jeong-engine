@@ -12505,6 +12505,69 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Date Selection preserves exact group durations, alternative period sources, independently repeated clock bounds and unconfirmed natal completion in all six contexts.');
 
+// Future isolated naming-group candidate only.
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/naming.html');await settled(p,lang);
+  const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function applyBirth(date,time,dayRule){
+   await open(p.locator('#naming-birth-step'));await birth.locator('[name=date]').fill(date);await birth.locator('[name=time]').fill(time);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#naming-settings');await settings.locator('[name=dayRule]').selectOption(dayRule);await settings.locator('[name=recordedBirthClock]').check();
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+  }
+  async function applyName(){
+   for(let i=0;i<4;i++)await form.evaluate(e=>{for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;});
+   await form.locator('[name=given-name]').fill('Ben Charles');
+   const given=form.locator('fieldset:has([name=given-name])'),family=form.locator('#naming-family-part');
+   await given.locator('[data-naming-syllable="1"] select').selectOption('b');
+   if(!await given.locator('[data-naming-syllable="2"] select').count())await given.locator('.naming-sound-actions button').first().click();
+   await given.locator('[data-naming-syllable="2"] select').selectOption('tʃ');await open(family);
+   await family.locator('[name=family-name]').fill('Hill');await family.locator('[data-naming-syllable="1"] select').selectOption('h');
+   await form.locator('[name=given-meaning]').fill('river');await form.locator('[name=given-phase]').selectOption('Water');
+   await form.locator('button[type=submit]').click();
+  }
+  const main=result.locator('[data-naming-balance-context=primary]'),basis=main.locator(':scope > [data-naming-group-context]');
+  const group=(host,key)=>host.locator('[data-naming-natal-group="'+key+'"]');
+  const soundOptions=g=>g.locator('[data-naming-group-channel=sound] [data-naming-group-name-index="1"] [data-naming-group-name-phase]');
+  const meaningOptions=g=>g.locator('[data-naming-group-channel=meaning] [data-naming-group-name-index="0"] [data-naming-group-name-phase]');
+  const choices=async g=>{const x=soundOptions(g);await x.first().waitFor({state:'visible'});return await x.evaluateAll(es=>es.map(e=>[e.dataset.namingGroupNamePhase,e.dataset.relation,e.dataset.status]));};
+  const expected=[['Fire','forward-restraint','experimental-alternative'],['Metal','same-phase','experimental-alternative']];
+  const heading={en:/Name phases and natal branch groups/u,ko:/이름의 오행과 원국 삼합·방합/u,ja:/名前の五行と命式の三合・方合/u};
+  await applyBirth('1994-01-07','00:10','midnight');await applyName();await open(main);await open(basis);
+  const metal=group(basis,'three-harmony/Metal'),water=group(basis,'seasonal-meeting/Water');await open(metal);
+  assert.equal(await metal.getAttribute('data-completeness'),'observed');assert.deepEqual(await choices(metal),expected);
+  assert.equal(await meaningOptions(metal).getAttribute('data-relation'),'reverse-generation');
+  assert.equal(await metal.locator('[data-naming-group-role=king]').getAttribute('data-positions'),'year');
+  await open(water);await open(water.locator('[data-naming-group-roots]'));
+  const root=water.locator('[data-naming-group-root="year/stem"]');
+  const witness=root.locator('[data-naming-group-root-witness="month/hidden/carryover"]');assert.equal(await witness.getAttribute('data-kind'),'exact');
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(main);await open(basis);await open(metal);
+   assert.match(await basis.locator(':scope > summary').innerText(),heading[locale]);assert.deepEqual(await choices(metal),expected);
+   assert.equal(await metal.getAttribute('data-completeness'),'observed');assert.ok(await basis.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');
+  }
+  await applyBirth('1994-01-10','20:10','midnight');await applyName();await open(main);await open(basis);
+  const meeting=group(basis,'seasonal-meeting/Metal');await open(meeting);
+  assert.equal(await meeting.getAttribute('data-completeness'),'observed');assert.deepEqual(await choices(meeting),expected);
+  assert.equal(await metal.getAttribute('data-completeness'),'checked-absent');
+  await applyBirth('1994-03-18','','late-rat');await applyName();await open(main);await open(basis);
+  assert.equal(await basis.locator('[data-naming-natal-group]').count(),0);
+  const candidates=main.locator('[data-naming-balance-candidates]');await open(candidates);assert.equal(await candidates.getAttribute('data-naming-balance-candidates'),'13');
+  const picker=candidates.locator('[data-naming-balance-candidate-select]'),picked=candidates.locator('[data-naming-balance-candidate-result] [data-naming-group-context]');
+  assert.equal(await picker.inputValue(),'');assert.equal(await picked.count(),0);
+  await picker.selectOption('2');await open(picked);const wood=group(picked,'seasonal-meeting/Wood');await open(wood);
+  assert.equal(await wood.getAttribute('data-completeness'),'checked-absent');assert.equal(await wood.locator('[data-naming-group-role=opening]').getAttribute('data-positions'),'hour');assert.equal(await wood.locator('[data-naming-group-role=turning]').getAttribute('data-positions'),'');
+  await picker.selectOption('4');await open(picked);await open(wood);
+  assert.equal(await wood.locator('[data-naming-group-role=opening]').getAttribute('data-positions'),'');assert.equal(await wood.locator('[data-naming-group-role=turning]').getAttribute('data-positions'),'hour');
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await picker.inputValue(),'4');assert.equal(await wood.locator('[data-naming-group-role=turning]').getAttribute('data-positions'),'hour');assert.match(await picked.locator(':scope > summary').innerText(),heading[locale]);await assertLanguage(p,locale,'naming.html');}
+ }finally{await ctx.close();}
+}
+console.log('Naming compares identical symbolic phases with different actual natal groups, preserves physical root witnesses and selected whole-clock chart positions across all six contexts.');
+
+
 
 
 

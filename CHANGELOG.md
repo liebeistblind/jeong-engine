@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.620.0
+
+- Compare name sound and meaning hypotheses with physical natal three-harmony and seasonal-meeting groups, preserving actual branch positions, root witnesses and each feasible whole-chart candidate. Symbolic name phases do not fill missing physical signs or determine transformation.
+
 ## 0.619.0
 
 - Project actual three-harmony and seasonal-meeting occupancy through each exact checked interval, preserving natal completion, alternative timing assignments, unavailable positions and repeated-clock choices. Keep durations separate and deduplicate physical group records within one review without changing scheduling or shortlist decisions.
