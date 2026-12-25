@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.617.0
+
+- Preserve each observed period route for three harmony and seasonal meeting, the physical stem support of its own participants, separate natal and current seasonal conditions, and simultaneous branch contacts inside and outside the selected route. Unknown positions remain withheld and alternative routes do not merge or determine transformation.
+
 ## 0.616.0
 
 - Display an unconfirmed reference stem as its own withheld comparison rather than implying that the other birth chart is unavailable. Preserve known counterpart evidence. Localize both occurrences of repeated booking times, the choice instructions and the summary for two repeated endpoints in Korean, English and Japanese.

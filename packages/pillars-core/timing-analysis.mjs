@@ -20,6 +20,7 @@ import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-intera
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 import {minimumObservedBranchRoutes} from './timing-branch-routes.mjs';
+import {timingGroupGrounding} from './timing-group-grounding.mjs';
 import {compareObservedBranchRoutes} from './timing-branch-route-change.mjs';
 import {timingBoundaryTimeline} from './timing-boundary-timeline.mjs';
 import {observedClassicalOfficerCase} from './timing-classical-officer-case.mjs';
@@ -706,6 +707,10 @@ function analyzePreparedTimingLayers(prepared,observation){
  const careerReading=questionReadings['career-transition'];
  const balanceContext=timingBalanceContextFor(natalBalance,layers,natalSolarMinute&&activeDaeun.pillar?{status:'birth-minute-conditional'}:activeDaeun);
  const rootExposure=periodRootExposure(natalRootExposure,balanceContext);
+ const observedBranchRoutes=minimumObservedBranchRoutes(branchAnchors.known,
+  branchAnchors.unsettled.length?(getCandidates()??[]):[reading.pillars],
+  Object.fromEntries(Object.entries({...observedLongerLayers,ilun:layers.ilun}).map(([level,view])=>[level,view.pillar?.branch??null])));
+ const groupGrounding=timingGroupGrounding({longFlow:{observedBranchRoutes},balanceContext,rootExposure,observation:{timeMode:timing.timeMode}});
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,
   ...(natalSolarMinute?{natalSolarMinute}:{}),observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
@@ -715,9 +720,7 @@ function analyzePreparedTimingLayers(prepared,observation){
  longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
   observedDaeunGroups:solarAvailable?observedDaeunBranchGroups(layers,branchAnchors):null,
-  observedBranchRoutes:minimumObservedBranchRoutes(branchAnchors.known,
-   branchAnchors.unsettled.length?(getCandidates()??[]):[reading.pillars],
-   Object.fromEntries(Object.entries({...observedLongerLayers,ilun:layers.ilun}).map(([level,view])=>[level,view.pillar?.branch??null])))},
+  observedBranchRoutes,groupGrounding},
  dailySolarGroups:solarAvailable?dailySolarBranchGroups(layers,branchAnchors,getCandidates):null,
  nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }
