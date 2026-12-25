@@ -7698,6 +7698,74 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{
    await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   async function applyBirth(date,time,dayRule){
+    await open(p.locator('#naming-birth-step'));
+    await birth.locator('[name=date]').fill(date);await birth.locator('[name=time]').fill(time);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#naming-settings');
+    await settings.locator('[name=dayRule]').selectOption(dayRule);await settings.locator('[name=recordedBirthClock]').check();
+    await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+   }
+   await applyBirth('2000-08-11','00:10','midnight');
+   const given=form.locator('fieldset:has([name=given-name])');
+   await form.locator('[name=given-name]').fill('Charles Hugh');
+   await given.locator('[data-naming-syllable="1"] select').selectOption('tʃ');
+   await given.locator('.naming-sound-actions button').first().click();
+   await given.locator('[data-naming-syllable="2"] select').selectOption('h');
+   const family=form.locator('#naming-family-part');await open(family);
+   await family.locator('[name=family-name]').fill('Stone');await family.locator('[data-naming-syllable="1"] select').selectOption('s');
+   const submit=form.locator('button[type=submit]');await submit.click();
+   const panel=result.locator('[data-naming-balance-context=primary]');await open(panel);
+   const confirmed=panel.locator('[data-naming-balance-anchor]').first();assert.equal(await confirmed.getAttribute('data-naming-balance-anchor'),'Sin');
+   const sound=confirmed.locator('[data-naming-balance-channel=sound]'),authority=sound.locator('[data-naming-balance-route=authority-peer]');await open(authority);
+   const forward=authority.locator('[data-naming-balance-flow=forward]');
+   assert.equal(await authority.locator('[data-naming-balance-source=withinName]').getAttribute('data-state'),'some-declared-hypotheses');
+   assert.equal(await forward.getAttribute('data-status'),'separate-only');
+   assert.ok(await authority.locator('[data-naming-balance-natal-witness]').count()>0);
+   const labels={en:/Each is possible, but not together/u,ko:/각각 가능하지만 함께 성립하지 않음/u,ja:/それぞれ可能だが同時には成立しない/u};
+   const heading={en:/Elemental mechanisms of the name and birth chart/u,ko:/이름과 원국의 오행 작용/u,ja:/名前と命式の五行の作用経路/u};
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    assert.match(await panel.locator(':scope > summary').innerText(),heading[locale]);assert.match(await forward.innerText(),labels[locale]);
+    assert.equal(await authority.getAttribute('open'),'');assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');
+   }
+   await given.locator('[data-naming-syllable="2"] select').selectOption('b');await form.locator('[name=given-name]').fill('Charles Ben');await submit.click();await open(panel);await open(authority);
+   assert.equal(await authority.locator('[data-naming-balance-flow=all]').getAttribute('data-status'),'coexists');
+   await applyBirth('1994-03-18','','late-rat');
+   // A new birth chart may reset the naming fields; preserve the same declared input for this comparison.
+   await form.locator('[name=given-name]').fill('Charles Ben');
+   await given.locator('[data-naming-syllable="1"] select').selectOption('tʃ');
+   if(!await given.locator('[data-naming-syllable="2"] select').count())await given.locator('.naming-sound-actions button').first().click();
+   await given.locator('[data-naming-syllable="2"] select').selectOption('b');
+   await open(family);await family.locator('[name=family-name]').fill('Stone');await family.locator('[data-naming-syllable="1"] select').selectOption('s');
+   await submit.click();await open(panel);
+   assert.equal(await panel.locator('[data-naming-balance-anchor]').first().getAttribute('data-naming-balance-anchor'),'withheld');
+   const choices=panel.locator('[data-naming-balance-candidates]');await open(choices);assert.equal(await choices.getAttribute('data-naming-balance-candidates'),'13');
+   const picker=choices.locator('[data-naming-balance-candidate-select]');
+   assert.equal(await picker.locator('option:checked').getAttribute('value'),'');assert.equal(await picker.locator('option').count(),14);
+   await picker.selectOption('3');const picked=choices.locator('[data-naming-balance-candidate-result]'),selected=picked.locator('[data-naming-balance-anchor]');
+   assert.notEqual(await selected.getAttribute('data-naming-balance-anchor'),'withheld');
+   const selectedRoute=selected.locator('[data-naming-balance-channel=sound] [data-naming-balance-route=authority-peer]');await open(selectedRoute);
+   const witness=await selectedRoute.locator('[data-naming-balance-natal-witness]').evaluateAll(es=>es.map(e=>e.dataset.namingBalanceNatalWitness));
+   for(const locale of ['ja','ko','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    assert.equal(await picker.locator('option:checked').getAttribute('value'),'3');
+    assert.ok(await picker.evaluate(e=>e.getBoundingClientRect().width<=e.closest('details').clientWidth+1));
+    assert.ok(await picked.locator(':scope > p').first().isVisible());
+    assert.deepEqual(await selectedRoute.locator('[data-naming-balance-natal-witness]').evaluateAll(es=>es.map(e=>e.dataset.namingBalanceNatalWitness)),witness);
+    assert.equal(await selectedRoute.getAttribute('open'),'');assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');
+   }
+  }finally{await ctx.close();}
+ }
+ console.log('Naming verifies joint role and pronunciation hypotheses on the same chart, preserves distinct unknown-clock candidates and relocalizes exact witnesses in all six contexts.');
+
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
    const p=await ctx.newPage();p.setDefaultTimeout(12000);await p.goto(base+'/naming.html');await settled(p,lang);
    const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form');
    await birth.locator('[name=date]').fill('1994-02-17');await birth.locator('[name=time]').fill('10:10');await birth.locator('button[type=submit]').click();

@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.608.0",
+  "version": "0.609.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -9,7 +9,9 @@
     "./timing-analysis": "./timing-analysis.mjs",
     "./relationship-analysis": "./relationship-analysis.mjs",
     "./date-review": "./date-review.mjs",
-    "./naming-review": "./naming-review.mjs"
+    "./naming-review": "./naming-review.mjs",
+    "./naming-natal-context": "./naming-natal-context.mjs",
+    "./naming-balance-routes": "./naming-balance-routes.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -81,6 +83,8 @@
     "korean-lunar.mjs",
     "month-branch-markers.mjs",
     "naming-review.mjs",
+    "naming-balance-routes.mjs",
+    "naming-natal-context.mjs",
     "seasonal-phase.mjs",
     "natal-climate-observation.mjs",
     "natal-support-components.mjs",

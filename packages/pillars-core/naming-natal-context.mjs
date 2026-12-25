@@ -1,4 +1,5 @@
-import {BRANCH_LABELS,birthSolarMinuteBoundary,chart,hiddenStemsFor,natalBasicsFor,natalClockCoverageFor} from './index.mjs';
+import {BRANCH_LABELS,birthSolarMinuteBoundary,chart,hiddenStemsFor,natalBasicsFor,natalBalanceRoutesFor,natalClockCoverageFor} from './index.mjs';
+import {namingBalanceReview} from './naming-balance-routes.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
 
 export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@3';
@@ -6,7 +7,7 @@ export const NAMING_PHASE_CLOCK_PROFILE='jeong-naming-feasible-phase-presence@1'
 const phases=['Wood','Fire','Earth','Metal','Water'];
 
 // Compare complete possible charts and preserve confirmed evidence as a separate layer.
-function namingPhaseClockCoverage(input,known){
+function namingPhaseClockCoverage(input,known,balanceCandidates){
  const {charts,clockBasis}=natalClockCoverageFor(input);
  const staysKnown=record=>known.every(row=>['stem','branch'].every(axis=>
   !row[axis]||record[row.position]?.[axis]===row[axis].sign));
@@ -16,8 +17,12 @@ function namingPhaseClockCoverage(input,known){
  const checked=charts.map(record=>{
   const basics=natalBasicsFor({pillars:record});
   const rosters=basics.map(({position,branch})=>({position,branch:branch.branch,stems:hiddenStemsFor(branch.branch)}));
+  const chart=Object.fromEntries(basics.map(({position,pillar})=>[position,pillar.pillar]));
+  // Reuse this exact candidate and its known rosters; never recalculate a clock
+  // or use a nominal partial chart to fill unavailable birth evidence.
+  balanceCandidates.push({chart,natal:natalBalanceRoutesFor({pillars:record,hiddenStems:{byPillar:Object.fromEntries(rosters.map(r=>[r.position,r.stems]))}})});
   return {
-   chart:Object.fromEntries(basics.map(({position,pillar})=>[position,pillar.pillar])),
+   chart,
    visible:new Set(basics.flatMap(({stem,branch})=>[stem.element,branch.element])),
    hidden:new Set(rosters.flatMap(({stems})=>stems.map(stem=>stem.element))),
    basics,rosters,
@@ -82,10 +87,13 @@ export function namingNatalContext(input){
   (row.hiddenStems??[]).filter(stem=>stem.element===phase).map(stem=>({position:row.position,stem:stem.stem,role:stem.role})))]));
  const hiddenPositionsChecked=evidence.filter(row=>Array.isArray(row.hiddenStems)).length;
  const confirmedSigns=Object.values(visibleLocations).reduce((total,entries)=>total+entries.length,0);
- return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',
+ const balanceCandidates=[];
+ const phaseClockCoverage=input.birthTime?null:namingPhaseClockCoverage(input,positions,balanceCandidates);
+ const balanceBasis={confirmed:natalBalanceRoutesFor(reading),candidates:phaseClockCoverage?.status==='checked'?[...new Map(balanceCandidates.map(x=>[JSON.stringify(x.chart),x])).values()]:null};
+ return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',balanceBasis,
   dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked,birthClock:reading.birthClock,
   solarMinuteBoundary:birthSolarMinuteBoundary(reading.birthClock),
-  ...(input.birthTime?{}:{phaseClockCoverage:namingPhaseClockCoverage(input,positions)})};
+  ...(phaseClockCoverage?{phaseClockCoverage}:{})};
 }
 
 /** Compare only recorded name phases against separate birth anchors; never rank a name. */
@@ -105,6 +113,7 @@ export function namingComparisonToNatal(natal,review){
   ...(natal.birthClock?.status==='resolved'&&natal.status==='complete'&&natal.hiddenPositionsChecked===4?{resolvedMeaningChart:{
    clock:natal.birthClock,positions:natal.positions,visible:natal.visibleLocations,hidden:natal.hiddenLocations}}:{}),
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align),
+  ...(natal.balanceBasis?{balanceContext:namingBalanceReview(natal.balanceBasis,review)}:{}),
   ...(review.sounds.conditional?{conditionalSounds:review.sounds.conditional.onsets.map(row=>({
    index:row.index,part:row.part,kind:row.kind,syllable:row.syllable,symbol:row.symbol,
    options:row.phases.map(phase=>align({...row,phase,status:'experimental-alternative'})),

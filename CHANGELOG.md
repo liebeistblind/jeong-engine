@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.609.0
+
+- Compare name pronunciation and meaning as separate symbolic role families against the confirmed Day Stem and named natal witnesses. Test whether role combinations and spoken flow coexist under the same conditional phoneme hypothesis, preserving each feasible birth chart without assigning a sound polarity, Ten God, rating, or candidate probability.
+
 ## 0.608.0
 
 - Clarify that matching elemental witnesses at two observation endpoints do not establish continuity over the intervening interval.
