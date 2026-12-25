@@ -106,3 +106,10 @@
 
 [data-naming-sound-position-contrast] { min-width: 0; overflow-wrap: anywhere; }
 [data-naming-sound-position-contrast] ul { padding-inline-start: clamp(.75rem, 2vw, 1.125rem); }
+
+/* The full chart label can be wider than a narrow result card. The chosen
+   chart remains written out below the selector using normal line wrapping. */
+[data-naming-balance-candidates]>label{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem;inline-size:min(100%,30rem);min-inline-size:0;max-inline-size:100%;box-sizing:border-box;margin-block:.5rem}
+[data-naming-balance-candidate-select]{inline-size:100%;min-inline-size:0;max-inline-size:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:5px;padding:.4rem .55rem;min-block-size:40px}
+[data-naming-balance-candidate-select]:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+[data-naming-balance-candidate-result]{min-inline-size:0;overflow-wrap:anywhere}
