@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.612.0
+
+- Separate a stem’s own natal root from exact or same-phase correspondence in another birth chart, retaining directed resource support and unchecked positions separately in both directions. A matching hidden stem in another chart does not establish a root in one’s own chart and does not alter the relationship temperature.
+
 ## 0.611.0
 
 - Distinguish physical natal-to-period and period-to-natal root and exposure evidence for Daeun, Seun, Wolun and Ilun. Preserve independent checked calendar signs when natal Day Stem roles are unresolved, preserve exact stem and hidden-stem locations across observation endpoints, and mark local-noon references separately from entered clocks.

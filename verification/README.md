@@ -156,3 +156,7 @@ The reference checks combinatorial uncertainty for the five specified positions 
 ## Period roots and exposure
 
 The period coverage check distinguishes a checked calendar pillar from assignment of the Day Stem’s Ten Gods. It compares 16 combinations of period status and independently checked natal visible and hidden positions against the engine. Absent or invalid physical evidence remains withheld; checked physical evidence does not imply a known role or a continuous interval.
+
+## Independent roots across two charts
+
+All nine combinations of observed, withheld and checked-absent own-root and counterpart evidence have distinct checked implications. The counterpart-only condition requires checked absence in the reference chart and a confirmed corresponding stem in the other chart. The Lean reference and engine are compared for these finite states; neither treats counterpart evidence as an own natal root or a relationship score.
