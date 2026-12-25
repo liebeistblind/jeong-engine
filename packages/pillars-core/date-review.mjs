@@ -3,9 +3,10 @@ import {compareOccupiedDateRuleDurations,compareEqualCheckedDateRuleOffsets,comp
 import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
 import {exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
 import {dateBalanceCollector} from './date-balance-routes.mjs';
+import {bindOccupiedPhysicalBasis,occupiedRootExposure} from './date-root-exposure.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
-import {birthSolarMinuteBoundary,chart,civilClockAt,natalClockCoverageFor,natalBalanceRoutesFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
+import {birthSolarMinuteBoundary,chart,civilClockAt,natalClockCoverageFor,natalBalanceRoutesFor,natalRootExposureFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
 import {timingPeriodEvidenceFor,timingRoleTrace} from './timing-analysis.mjs';
 import {timingOutlookForLayer} from './timing-outlook.mjs';
@@ -442,9 +443,15 @@ export function reviewCandidateDates(birth,options={}){
  // or guessed clocks. The compact dictionary is shared across reviewed rows.
  const balance=reading&&windowEnd?dateBalanceCollector(natalBalanceRoutesFor(reading),usePersonalDaeun):null;
  if(balance)for(const row of rows)row.balanceWindow=balance.forRow(row,concurrentWindowSnapshot,Boolean(edge));
+ const balanceEvidence=balance?.evidence();
+ // Bind physical evidence to this exact reading before projecting occupied slices.
+ // A missing Day Stem does not erase confirmed Year and Month physical contacts.
+ const physical=balance?natalRootExposureFor(reading):null;
+ const rootExposure=physical?occupiedRootExposure(physical,bindOccupiedPhysicalBasis(physical,balanceEvidence)):null;
+ if(rootExposure)for(const row of rows)row.rootExposureWindow=rootExposure.row(row.balanceWindow);
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
  for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);
- return {profile:DATE_REVIEW_PROFILE,shortlist,...(balance?{balanceEvidence:balance.evidence()}:{}),mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
+ return {profile:DATE_REVIEW_PROFILE,shortlist,...(balance?{balanceEvidence}:{}),...(rootExposure?{rootExposureEvidence:rootExposure.evidence()}:{}),mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
   ...(reading&&position==='hour'?{hourBranches:possibleBirthBranches(reading,{birthDate,birthTime,zone:birthZone,dayRule:birthRule,birthLongitude},'hour')}:{}),
   ...(reading&&position==='day'&&reading.candidateAgreement?.signs?.day?.branch?.status==='ambiguous'?
    {dayBranches:possibleBirthBranches(reading,birthInput,'day',dayCoverage)}:{}),

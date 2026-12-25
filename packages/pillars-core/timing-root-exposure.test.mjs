@@ -147,3 +147,18 @@ test('public unknown-day interpretation withholds Ten Gods and preserves indepen
   assert.ok(result.rootExposure.groups.filter(g=>g.level===level&&['day','hour'].includes(g.position)).every(g=>g.status==='withheld'));
  }
 });
+
+test('a compact record cannot omit one known physical pair and pass it off as a checked group',()=>{
+ const x=real(birth,'2024-07-07').view,original=compactPeriodRootExposure(x),bad=structuredClone(original);
+ const group=bad.groups.find(g=>g[3]?.length>=2),remove=group[3][0];
+ bad.pairs.splice(remove,1);
+ for(const g of bad.groups)if(g[3])g[3]=g[3].filter(i=>i!==remove).map(i=>i>remove?i-1:i);
+ assert.equal(restorePeriodRootExposure(bad,x.witnesses),null);
+ const hidden=structuredClone(original),group2=hidden.groups.find(g=>g[3]?.length);
+ const removed=new Set(group2[3]);const remap=new Map();hidden.pairs=hidden.pairs.filter((_,i)=>!removed.has(i)).map((p,j)=>p);
+ let at=0;for(let i=0;i<original.pairs.length;i++)if(!removed.has(i))remap.set(i,at++);
+ group2[3]=null;for(const g of hidden.groups)if(g[3])g[3]=g[3].map(i=>remap.get(i));
+ assert.equal(restorePeriodRootExposure(hidden,x.witnesses),null);
+ const extra={...x.witnesses,unknown:{axis:'stem',stem:'Gap',element:'Wood'}};
+ assert.equal(restorePeriodRootExposure(original,extra),null);
+});

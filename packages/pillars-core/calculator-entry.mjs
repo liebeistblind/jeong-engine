@@ -1,3 +1,4 @@
+import {restorePeriodRootExposure} from './timing-root-exposure.mjs';
 import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {readingSharedRootRouteSummaries} from './reading-root-branch-groups.mjs';
 import {relationshipOverviewCue,relationshipOverviewContext} from './relationship-overview-copy.mjs';
@@ -7710,6 +7711,72 @@ function renderDateBalanceWindow(result,dict,zone){
    panel.append(item);
   }
  }else panel.append(display(result));
+ return panel;
+}
+const dateRootCopy={
+ en:{title:'Stem-root evidence during the booking',scope:'Each actual interval has its own duration. Exact stems, opposite-polarity stems and generating resources are measured separately and may coexist. The finish instant is excluded. These are chart observations, not a success probability or a date ranking.',present:'Observed',absent:'Checked, not found',withheld:'Unconfirmed',intervals:'Physical evidence by occupied interval'},
+ ko:{title:'일정 중 통근·투간 근거',scope:'실제 일정마다 서로 다른 경과 시간을 기준으로 봅니다. 동일 천간, 같은 오행의 다른 음양, 생조 근거는 따로 집계하며 동시에 확인될 수도 있습니다. 종료 시각은 제외하며, 성공 확률이나 날짜 순위가 아닙니다.',present:'확인된 시간',absent:'해당 근거가 없는 시간',withheld:'미확정 시간',intervals:'시간대별 통근·투간 근거'},
+ ja:{title:'予定中の通根・透干の根拠',scope:'実際の予定時間ごとに経過時間を確認します。同じ天干、陰陽の異なる同じ五行、相生による支えは別々に集計し、同時に確認できる場合もあります。終了時刻は含めず、成功確率や日取りの順位を示すものではありません。',present:'確認できた時間',absent:'該当しない時間',withheld:'未確定の時間',intervals:'時間帯ごとの通根・透干の根拠'}
+};
+function renderDateRootExposure(result,dict,zone){
+ if(!result||result.status==='outside-plan'||!dict)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.dateRootExposure=result.status;
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(dateRootCopy[l],l),cls);
+ panel.append(t('summary',c=>c.title),t('p',c=>c.scope,'marker-lens'));
+ const display=w=>{
+  const section=node('section');section.dataset.dateRootInterval=w.status;
+  if(w.status!=='compared'){section.append(t('p',(_,l)=>dateBalanceCopy[l].unconfirmed,'marker-lens'));return section;}
+  section.dataset.elapsedMs=String(w.elapsedMs);
+  section.append(t('p',(_,l)=>dateBalanceCopy[l].actual+': '+dateElapsedDuration(w.elapsedMs,l),'marker-lens'));
+  for(const level of ['daeun','seun','wolun','ilun']){
+   const d=node('details',null,'tg-trace');d.dataset.dateRootLevel=level;
+   d.append(t('summary',(_,l)=>nativeTimingLevel[l][level]));
+   d.addEventListener('toggle',()=>{
+    if(!d.open||d.dataset.rendered)return;d.dataset.rendered='true';
+    const list=node('ul');
+    for(const g of w.durations.filter(g=>g.level===level)){
+     const row=t('li',(_,l)=>timingRootGroupLabel(g,l));row.dataset.dateRootGroup=g.position+'/'+g.direction;
+     for(const [kind,durations] of Object.entries(g.kinds)){
+      const item=node('div');item.dataset.dateRootKind=kind;
+      item.append(t('p',(_,l)=>rootExposureCopy[l][kind],'marker-lens'));
+      for(const [state,ms] of Object.entries(durations)){
+       const label={'observed':'present','checked-absent':'absent','withheld':'withheld'}[state];
+       const line=t('p',(c,l)=>c[label]+': '+dateElapsedDuration(ms,l),'marker-lens');line.dataset.dateRootState=state;line.dataset.elapsedMs=String(ms);item.append(line);
+      }
+      row.append(item);
+     }
+     list.append(row);
+    }
+    d.append(list);
+   });
+   section.append(d);
+  }
+  const traces=node('details',null,'tg-trace');traces.dataset.dateRootSlices='';traces.append(t('summary',c=>c.intervals));
+  for(const slice of w.slices){
+   const d=node('details',null,'tg-trace');d.dataset.dateRootSlice=slice.startUtc;d.dataset.endExclusiveUtc=slice.endExclusiveUtc;d.dataset.elapsedMs=String(slice.elapsedMs);
+   const label=(utc,l)=>dateConcurrentClock(utc,zone,l,{includeYear:true});
+   d.append(t('summary',(_,l)=>label(slice.startUtc,l)+' – '+label(slice.endExclusiveUtc,l)+' · '+dateElapsedDuration(slice.elapsedMs,l)));
+   d.addEventListener('toggle',()=>{
+    if(!d.open||d.dataset.rendered)return;d.dataset.rendered='true';
+    const r=dict.records[slice.recordRef],v=r?restorePeriodRootExposure(r.compact,{...dict.natalWitnesses,...r.witnessRefs}):null;
+    if(v){const proof=renderTimingRootExposure(v);proof.open=true;d.append(proof);}else d.append(t('p',(_,l)=>dateBalanceCopy[l].unconfirmed,'marker-lens'));
+   });
+   traces.append(d);
+  }
+  section.append(traces);return section;
+ };
+ panel.addEventListener('toggle',()=>{
+  if(!panel.open||panel.dataset.rendered)return;panel.dataset.rendered='true';
+  if(result.status==='conditional-clocks'){
+   panel.append(t('p',(_,l)=>dateBalanceCopy[l].options,'marker-lens'));
+   for(const a of result.alternatives){
+    const item=node('section');item.dataset.dateRootAlternative=a.id;item.dataset.status=a.status;
+    const [start,end]=a.id.split('-');item.append(t('h5',(_,l)=>{const c=dateBalanceCopy[l];return c.start+': '+c[start]+' / '+c.finish+': '+c[end];}));
+    if(a.window)item.append(display(a.window));else item.append(t('p',(_,l)=>dateBalanceCopy[l][a.status==='excluded-before-ready'?'excluded':a.status==='nonpositive-interval'?'nonpositive':'unconfirmed'],'marker-lens'));
+    panel.append(item);
+   }
+  }else panel.append(display(result));
+ });
  return panel;
 }
 function renderTimingBalanceChanges(view){
@@ -16150,6 +16217,8 @@ function paintDateReviewResult(r){
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
    const balance=renderDateBalanceWindow(row.balanceWindow,r.balanceEvidence,clock.zone);
    if(balance)detail.append(balance);
+   const roots=renderDateRootExposure(row.rootExposureWindow,r.rootExposureEvidence,clock.zone);
+   if(roots)detail.append(roots);
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
    detail.open=row===initial;
    if(row.layers){

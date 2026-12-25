@@ -92,8 +92,53 @@ export function compactPeriodRootExposure(view){
  return {ids,pairs:pairIds.map(id=>{const p=view.pairs[id];return [index.get(p.visible),index.get(p.hidden),order.indexOf(p.rootKind)];}),
   groups:view.groups.map(g=>[g.level,g.position,g.direction,g.pairIds?.map(id=>pairIndex.get(id))??null])};
 }
+// Recover the exact expected physical pairing scope from the *entire*
+// witness dictionary. A compact payload may not erase one known hidden stem,
+// convert a checked group into a withheld group, or borrow another roster.
+function fullPhysicalRoster(witnesses,keys,branch,at,axis){
+ if(!branch||!keys.length)return keys.length?false:null;
+ const canonical=hiddenStemsFor(branch),expected=canonical.map(h=>at+'/'+(axis==='hidden'?'hidden':'branch')+'/'+h.role);
+ if(keys.length!==expected.length||expected.some(id=>!keys.includes(id)))return false;
+ if(!canonical.every((h,i)=>{
+  const w=witnesses[expected[i]];
+  return w?.axis===axis&&w.branch===branch&&w.stem===h.stem&&w.element===h.element&&w.polarity===h.polarity&&(axis==='hidden'?w.position===at&&w.role===h.role:w.source===at&&w.slot===h.role);
+ }))return false;
+ return expected;
+}
+function expectedPhysicalGroups(witnesses){
+ const keys=Object.keys(witnesses),known=new Set(),natal={},period={};
+ const stemIsCanonical=w=>{
+  if(!w||w.axis!=='stem')return false;
+  const p=dayPillarReferenceFor(w.stem,'Ja')??dayPillarReferenceFor(w.stem,'Chuk');
+  return Boolean(p&&w.element===p.stemElement&&w.polarity===p.stemPolarity);
+ };
+ for(const position of positions){
+  const stem=position+'/stem',branch=position+'/branch',v=witnesses[stem],b=witnesses[branch];
+  if(v){if(!stemIsCanonical(v)||v.position!==position)return null;known.add(stem);}
+  if(b){const canonical=dayPillarReferenceFor('Gap',b.branch)??dayPillarReferenceFor('Eul',b.branch);if(!canonical||b.position!==position||b.axis!=='branch'||b.element!==canonical.branchElement)return null;known.add(branch);}
+  const ids=keys.filter(id=>id.startsWith(position+'/hidden/')),roster=fullPhysicalRoster(witnesses,ids,b?.branch,position,'hidden');
+  if(roster===false)return null;if(roster)for(const id of roster)known.add(id);
+  natal[position]={stem:v?stem:null,roster};
+ }
+ for(const level of levels){
+  const stem=level+'/stem/visible',v=witnesses[stem],ids=keys.filter(id=>id.startsWith(level+'/branch/'));
+  if(v){
+   if(!stemIsCanonical(v)||v.source!==level||v.slot!=='visible'||!ids.length)return null;
+   const branch=witnesses[ids[0]]?.branch,pair=dayPillarReferenceFor(v.stem,branch);if(!pair)return null;
+   const roster=fullPhysicalRoster(witnesses,ids,branch,level,'branch');if(!roster)return null;
+   known.add(stem);for(const id of roster)known.add(id);period[level]={stem,roster};
+  }else{if(ids.length)return null;period[level]={stem:null,roster:null};}
+ }
+ if(known.size!==keys.length||keys.some(k=>!known.has(k)))return null;
+ const pair=(visible,roster)=>visible&&roster?roster.map(id=>visible+'→'+id):null;
+ return Object.fromEntries(levels.flatMap(level=>positions.flatMap(position=>[
+  [level+'/'+position+'/period-to-natal',pair(period[level].stem,natal[position].roster)],
+  [level+'/'+position+'/natal-to-period',pair(natal[position].stem,period[level].roster)]
+ ])));
+}
 export function restorePeriodRootExposure(compact,witnesses){
- if(!compact||!witnesses||!Array.isArray(compact.ids)||!Array.isArray(compact.pairs)||!Array.isArray(compact.groups)||new Set(compact.ids).size!==compact.ids.length||compact.ids.some(id=>!Object.hasOwn(witnesses,id)))return null;
+ if(!compact||!witnesses||!Array.isArray(compact.ids)||!Array.isArray(compact.pairs)||!Array.isArray(compact.groups)||new Set(compact.ids).size!==compact.ids.length||compact.ids.some(id=>!Object.hasOwn(witnesses,id))||compact.ids.length!==Object.keys(witnesses).length)return null;
+ const expected=expectedPhysicalGroups(witnesses);if(!expected)return null;
  const pairs={},pairIds=[];
  for(const tuple of compact.pairs){
   if(!Array.isArray(tuple)||tuple.length!==3||!tuple.every(Number.isSafeInteger))return null;
@@ -111,6 +156,8 @@ export function restorePeriodRootExposure(compact,witnesses){
   if(offsets!==null&&(!Array.isArray(offsets)||offsets.some(i=>!Number.isSafeInteger(i)||!pairIds[i])))return null;
   const ids=offsets===null?null:offsets.map(i=>pairIds[i]);
   // No group may borrow a different observed period or birth position.
+  const wanted=expected[level+'/'+position+'/'+direction];
+  if(JSON.stringify(ids)!==JSON.stringify(wanted))return null;
   if(ids?.some(id=>{const p=pairs[id],a=witnesses[p.visible],b=witnesses[p.hidden];return direction==='period-to-natal'?a.source!==level||b.position!==position:a.position!==position||b.source!==level;}))return null;
   groups.push({level,position,direction,status:ids?'checked':'withheld',pairIds:ids});
  }
