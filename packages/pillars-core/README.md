@@ -214,3 +214,5 @@ For each single solar-term bracket, Forward measures to the next term and Revers
 The Ilun result's `fields` adds the period branch's hidden stems, named natal anchors, visible and hidden Ten Gods, both Twelve Stages conventions, and Day- and Year-anchored Twelve Branch Markers. An unsettled natal Day Stem withholds the Ten Gods and Twelve Stages. Missing Day or Year branch separately withholds its marker. These are named comparison fields, not a composite interpretation.
 
 `conditionalGroupPatternCoverage(timing)` derives group coverage from an existing timing analysis without modifying it. It reports only represented feasible natal route patterns and independently checked timing witnesses; a missing birth clock or recorded-minute uncertainty does not select a birth time.
+
+`relationshipNamedRoleRoutes(rootExposure)` derives named structural Ten-God paths for each independent Day reference. `prepareRelationshipNamedRoleCandidates` and `queryRelationshipNamedRoleCandidates` compare exact source conditions on the same supplied feasible whole A/B charts without changing the natal result or compatibility temperature.

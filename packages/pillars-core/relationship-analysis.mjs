@@ -1546,3 +1546,5 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
    a:prepared.analysis.roles.aFromB.anchor,b:prepared.analysis.roles.bFromA.anchor}),
   jointDailyPeriodEvidence,dailyClockChanges:(daily??dailyWithoutSolar)?.clockChanges??null,solarDailyPeriodEvidence,dailyOnlyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second],questionShortElapsed),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
+
+export {relationshipNamedRoleRoutes,prepareRelationshipNamedRoleCandidates,queryRelationshipNamedRoleCandidates} from './relationship-named-role-routes.mjs';

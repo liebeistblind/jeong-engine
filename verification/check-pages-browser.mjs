@@ -12783,6 +12783,57 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Timing distinguishes universal checked branch-group coverage from conditional requirements, preserves unresolved birth positions and excludes unenumerated minute uncertainty in all six contexts.');
 
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/relationship.html');await settled(p,lang);
+  const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+  const evidence=p.locator('#relationship-evidence-details'),positions=evidence.locator('#relationship-position-roles'),panel=positions.locator('[data-relationship-named-mechanisms]');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function selectClock(form,primary,rule='midnight'){
+   await form.locator(primary?'.chart-settings-open':'.comparison-settings-open').click();
+   const settings=form.locator(primary?'#chart-settings':'#comparison-birth-settings');
+   await settings.locator('[name=dayRule]').selectOption(rule);
+   await open(settings.locator(primary?'#birth-longitude-options':'#relationship-birth-longitude-options'));
+   await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+  }
+  async function apply(){await submit.click();await open(evidence);await open(positions);await open(panel);}
+  const side=x=>panel.locator('[data-relationship-named-direction="'+x+'"]');
+  const path=sideName=>side(sideName).locator('[data-relationship-named-mechanism="eating-god-controls-seven-killings"]');
+  const keys=async m=>{const rows=m.locator('[data-relationship-named-path]');await rows.first().waitFor({state:'attached'});return rows.evaluateAll(es=>es.map(e=>e.dataset.relationshipNamedPath).sort());};
+  const expected=['a/month/hidden/intermediate>b/month/stem','a/year/hidden/principal>b/month/stem','b/month/hidden/intermediate>a/month/stem','b/year/hidden/principal>a/month/stem'].sort();
+  await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');
+  await b.locator('[name=lens]').selectOption('partners');
+  await a.locator('#birth-date').fill('1994-01-07');await a.locator('#birth-time-unknown').uncheck();await a.locator('#birth-time').fill('10:10');await b.locator('[name=date]').fill('1994-01-13');await b.locator('[name=time]').fill('16:10');
+  await selectClock(a,true);await selectClock(b,false);await apply();
+  const m=path('b');await open(m);
+  assert.equal(await side('a').getAttribute('data-named-reference'),'Gye');assert.equal(await side('b').getAttribute('data-named-reference'),'Gi');
+  assert.equal(await m.getAttribute('data-own-criterion'),'checked-absent');assert.equal(await m.getAttribute('data-other-counter'),'counter-role-observed');assert.deepEqual(await keys(m),expected);
+  const prior=await p.locator('[data-relationship-overview-temperature]').getAttribute('data-relationship-overview-temperature');
+  const titles={en:/Eating God restrains Seven Killings/u,ko:/식신제살의 구성 경로/u,ja:/食神制殺の構成経路/u};
+  const phrases={en:/Counter-role observed/u,ko:/반대 십성 확인/u,ja:/対立する通変星を確認/u};
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(evidence);await open(positions);await open(panel);await open(m);
+   assert.match(await m.locator(':scope > summary').innerText(),titles[locale]);assert.match(await m.innerText(),phrases[locale]);assert.deepEqual(await keys(m),expected);
+   assert.equal(await m.getAttribute('data-own-criterion'),'checked-absent');assert.equal(await p.locator('[data-relationship-overview-temperature]').getAttribute('data-relationship-overview-temperature'),prior);
+   assert.ok(await m.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'relationship.html');
+  }
+  await b.locator('[name=lens]').selectOption('collaboration');await apply();await open(m);assert.deepEqual(await keys(m),expected);
+  assert.equal(await p.locator('[data-relationship-overview-temperature]').getAttribute('data-relationship-overview-temperature'),prior);
+  await b.locator('#relationship-swap').click();await open(evidence);await open(positions);await open(panel);
+  const swapped=path('a');await open(swapped);
+  const flip=s=>s.replace(/(^|>)a\//g,'$1@/').replace(/(^|>)b\//g,'$1a/').replace(/(^|>)@\//g,'$1b/');
+  assert.deepEqual(await keys(swapped),expected.map(flip).sort());assert.equal(await swapped.getAttribute('data-own-criterion'),'checked-absent');assert.equal(await side('a').getAttribute('data-named-reference'),'Gi');
+  await a.locator('#birth-date').fill('1994-03-18');await a.locator('#birth-time').fill('');await selectClock(a,true,'late-rat');
+  await b.locator('[name=date]').fill('1994-01-13');await b.locator('[name=time]').fill('16:10');await selectClock(b,false);await apply();
+  await side('a').waitFor({state:'visible'});assert.equal(await side('a').getAttribute('data-named-reference'),'withheld');assert.equal(await side('a').locator('[data-relationship-named-mechanism]').count(),0);assert.equal(await side('b').getAttribute('data-named-reference'),'Gi');
+  await assertLanguage(p,'en','relationship.html');
+ }finally{await ctx.close();}
+}
+console.log('Relationship distinguishes exact named Ten God routes from each separate Day reference, preserves counterpart counter-role evidence, mirrors the paths, and withholds only the unresolved direction in all six contexts.');
+
+
 
 // Future isolated reasoning release: test actual conclusions inside the existing route disclosure.
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
