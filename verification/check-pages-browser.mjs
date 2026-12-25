@@ -7853,6 +7853,63 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Naming verifies joint role and pronunciation hypotheses on the same chart, preserves distinct unknown-clock candidates and relocalizes exact witnesses in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   async function applyBirth(date,time,dayRule){
+    await open(p.locator('#naming-birth-step'));
+    await birth.locator('[name=date]').fill(date);await birth.locator('[name=time]').fill(time);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#naming-settings');
+    await settings.locator('[name=dayRule]').selectOption(dayRule);await settings.locator('[name=recordedBirthClock]').check();
+    await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+   }
+   const given=form.locator('fieldset:has([name=given-name])'),family=form.locator('#naming-family-part');
+   async function applyName(){
+    await form.locator('[name=given-name]').fill('Ben Charles');
+    await given.locator('[data-naming-syllable="1"] select').selectOption('b');
+    if(!await given.locator('[data-naming-syllable="2"] select').count())await given.locator('.naming-sound-actions button').first().click();
+    await given.locator('[data-naming-syllable="2"] select').selectOption('tʃ');
+    await open(family);await family.locator('[name=family-name]').fill('Hill');await family.locator('[data-naming-syllable="1"] select').selectOption('h');
+    await form.locator('button[type=submit]').click();
+   }
+   const panel=result.locator('[data-naming-balance-context=primary]');
+   const confirmed=panel.locator('[data-naming-balance-anchor]').first();
+   const route=confirmed.locator('[data-naming-balance-channel=sound] [data-naming-balance-route=resource-expression]');
+   const box=route.locator('[data-naming-physical-roots]');
+   const target=box.locator('[data-naming-physical-witness="month/branch/carryover"] [data-naming-physical-target="hour/stem"]');
+   async function reveal(){await open(panel);await open(route);await open(box);await target.waitFor({state:'visible'});}
+   await applyBirth('1994-01-04','12:10','midnight');await applyName();await reveal();
+   assert.equal(await target.getAttribute('data-kind'),'exact-stem-exposure');
+   await applyBirth('1994-01-04','14:10','midnight');await applyName();await reveal();
+   assert.equal(await target.getAttribute('data-kind'),'same-phase-exposure');
+   const word={en:/Same phase, opposite polarity/u,ko:/같은 오행·다른 음양/u,ja:/同じ五行・異なる陰陽/u};
+   const title={en:/Physical roots and exposure of these birth-chart witnesses/u,ko:/관련 원국 근거의 통근·투간/u,ja:/関連する命式の根拠の通根・透干/u};
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    assert.match(await target.innerText(),word[locale]);assert.match(await box.locator(':scope > summary').innerText(),title[locale]);
+    assert.equal(await box.getAttribute('open'),'');assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');
+   }
+   await applyBirth('1994-03-18','','late-rat');await applyName();await open(panel);
+   assert.equal(await confirmed.getAttribute('data-naming-balance-anchor'),'withheld');
+   const choices=panel.locator('[data-naming-balance-candidates]');await open(choices);assert.equal(await choices.getAttribute('data-naming-balance-candidates'),'13');
+   const picker=choices.locator('[data-naming-balance-candidate-select]');assert.equal(await picker.locator('option:checked').getAttribute('value'),'');
+   await picker.selectOption('3');const picked=choices.locator('[data-naming-balance-candidate-result]');
+   const pickedRoute=picked.locator('[data-naming-balance-channel=sound] [data-naming-balance-route=resource-expression]');await open(pickedRoute);
+   const pickedBox=pickedRoute.locator('[data-naming-physical-roots]');await open(pickedBox);
+   const rows=pickedBox.locator('[data-naming-physical-witness]');await rows.first().waitFor({state:'visible'});
+   const ids=await rows.evaluateAll(es=>es.map(e=>e.dataset.namingPhysicalWitness));assert.ok(ids.length>0);
+   await p.locator('#site-locale').selectOption('ja');await settled(p,'ja');
+   assert.deepEqual(await rows.evaluateAll(es=>es.map(e=>e.dataset.namingPhysicalWitness)),ids);
+   assert.equal(await picker.locator('option:checked').getAttribute('value'),'3');assert.equal(await pickedBox.getAttribute('open'),'');await assertLanguage(p,'ja','naming.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Naming distinguishes physical natal exposure from symbolic name phases, preserves independent clock candidates, and relocalizes their exact witnesses in all six contexts.');
+
+
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});

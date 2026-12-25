@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.614.0
+
+- Separate symbolic pronunciation and meaning from physical root and exposure evidence of their actual birth-chart role witnesses. Reuse the confirmed and whole possible clock charts once, reject duplicate or incomplete candidate sets, and keep unconfirmed birth roles distinct from checked evidence. Clarify whole-pronunciation flow versus a single forward pair without filling neutral or unknown sounds.
+
 ## 0.613.0
 
 - Measure physical root and exposure evidence over each independently confirmed occupied interval. Preserve exact stem, opposite-polarity and resource-support durations separately; an unknown Day Stem does not erase checked calendar and natal positions. Bind each projection to the same physical natal basis, retain repeated-clock alternatives and never merge their elapsed times or rank a date. Reject incomplete compact witness records instead of showing an omitted checked pair as absent.

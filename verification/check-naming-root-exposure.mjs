@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {exactNamingCandidateKeys} from '../packages/pillars-core/naming-grounding.mjs';
+const cwd=fileURLToPath(new URL('.',import.meta.url)),p=spawnSync('lean',['--run','NamingRootExposure.lean'],{cwd,encoding:'utf8'});
+if(p.error)throw p.error;assert.equal(p.status,0,p.stderr||p.stdout);
+const a=[0,1,2],seq=[[],...a.map(x=>[x]),...a.flatMap(x=>a.map(y=>[x,y])),...a.flatMap(x=>a.flatMap(y=>a.map(z=>[x,y,z])))];
+const rows=seq.flatMap(x=>seq.map(y=>exactNamingCandidateKeys(x,y)?'1':'0'));
+assert.equal(rows.length,1600);assert.deepEqual(p.stdout.trim().split(/\r?\n/),rows);
+console.log('Lean and Pillars Core agree on 1600 bounded whole-chart candidate-set comparisons; duplicates and partial overlaps are rejected.');

@@ -1,5 +1,6 @@
-import {BRANCH_LABELS,birthSolarMinuteBoundary,chart,hiddenStemsFor,natalBasicsFor,natalBalanceRoutesFor,natalClockCoverageFor} from './index.mjs';
+import {BRANCH_LABELS,birthSolarMinuteBoundary,chart,hiddenStemsFor,natalBasicsFor,natalBalanceRoutesFor,natalClockCoverageFor,natalRootExposureFor} from './index.mjs';
 import {namingBalanceReview} from './naming-balance-routes.mjs';
+import {groundedNamingCandidates,namingGroundingBasisFor} from './naming-grounding.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
 
 export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@3';
@@ -7,7 +8,7 @@ export const NAMING_PHASE_CLOCK_PROFILE='jeong-naming-feasible-phase-presence@1'
 const phases=['Wood','Fire','Earth','Metal','Water'];
 
 // Compare complete possible charts and preserve confirmed evidence as a separate layer.
-function namingPhaseClockCoverage(input,known,balanceCandidates){
+function namingPhaseClockCoverage(input,known,balanceCandidates,physicalCandidates){
  const {charts,clockBasis}=natalClockCoverageFor(input);
  const staysKnown=record=>known.every(row=>['stem','branch'].every(axis=>
   !row[axis]||record[row.position]?.[axis]===row[axis].sign));
@@ -20,7 +21,9 @@ function namingPhaseClockCoverage(input,known,balanceCandidates){
   const chart=Object.fromEntries(basics.map(({position,pillar})=>[position,pillar.pillar]));
   // Reuse this exact candidate and its known rosters; never recalculate a clock
   // or use a nominal partial chart to fill unavailable birth evidence.
-  balanceCandidates.push({chart,natal:natalBalanceRoutesFor({pillars:record,hiddenStems:{byPillar:Object.fromEntries(rosters.map(r=>[r.position,r.stems]))}})});
+  const wholeChart={pillars:record,hiddenStems:{byPillar:Object.fromEntries(rosters.map(r=>[r.position,r.stems]))}};
+  balanceCandidates.push({chart,natal:natalBalanceRoutesFor(wholeChart)});
+  physicalCandidates.push({chart,physical:natalRootExposureFor(wholeChart)});
   return {
    chart,
    visible:new Set(basics.flatMap(({stem,branch})=>[stem.element,branch.element])),
@@ -87,10 +90,11 @@ export function namingNatalContext(input){
   (row.hiddenStems??[]).filter(stem=>stem.element===phase).map(stem=>({position:row.position,stem:stem.stem,role:stem.role})))]));
  const hiddenPositionsChecked=evidence.filter(row=>Array.isArray(row.hiddenStems)).length;
  const confirmedSigns=Object.values(visibleLocations).reduce((total,entries)=>total+entries.length,0);
- const balanceCandidates=[];
- const phaseClockCoverage=input.birthTime?null:namingPhaseClockCoverage(input,positions,balanceCandidates);
+ const balanceCandidates=[],physicalCandidates=[];
+ const phaseClockCoverage=input.birthTime?null:namingPhaseClockCoverage(input,positions,balanceCandidates,physicalCandidates);
  const balanceBasis={confirmed:natalBalanceRoutesFor(reading),candidates:phaseClockCoverage?.status==='checked'?[...new Map(balanceCandidates.map(x=>[JSON.stringify(x.chart),x])).values()]:null};
- return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',balanceBasis,
+ const groundingBasis=namingGroundingBasisFor(reading,phaseClockCoverage?.status==='checked'?[...new Map(physicalCandidates.map(x=>[JSON.stringify(x.chart),x])).values()]:null);
+ return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',balanceBasis,groundingBasis,
   dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked,birthClock:reading.birthClock,
   solarMinuteBoundary:birthSolarMinuteBoundary(reading.birthClock),
   ...(phaseClockCoverage?{phaseClockCoverage}:{})};
@@ -107,13 +111,15 @@ export function namingComparisonToNatal(natal,review){
    monthBranchRelation:phase&&natal.monthBranch?namingPhaseRelation(phase,natal.monthBranch.phase):null,
    visibleInChart:phase?natal.visibleLocations[phase]:null,hiddenInChart:phase?natal.hiddenLocations[phase]:null};
  };
+ const balance=natal.balanceBasis?namingBalanceReview(natal.balanceBasis,review):null;
  return {profile:NAMING_NATAL_CONTEXT_PROFILE,chartStatus:natal.status,dayStem:natal.dayStem,monthBranch:natal.monthBranch,birthBasis:natal.birthBasis,
   confirmedSigns:natal.confirmedSigns,totalSigns:natal.totalSigns,hiddenPositionsChecked:natal.hiddenPositionsChecked,
   ...(natal.phaseClockCoverage?{phaseClockCoverage:natal.phaseClockCoverage}:{}),
   ...(natal.birthClock?.status==='resolved'&&natal.status==='complete'&&natal.hiddenPositionsChecked===4?{resolvedMeaningChart:{
    clock:natal.birthClock,positions:natal.positions,visible:natal.visibleLocations,hidden:natal.hiddenLocations}}:{}),
   sounds:review.sounds.entries.map(align),meanings:review.meanings.entries.map(align),
-  ...(natal.balanceBasis?{balanceContext:namingBalanceReview(natal.balanceBasis,review)}:{}),
+  ...(balance?{balanceContext:balance}:{}),
+  ...(balance&&natal.groundingBasis?{groundingContext:groundedNamingCandidates(natal.groundingBasis,balance)}:{}),
   ...(review.sounds.conditional?{conditionalSounds:review.sounds.conditional.onsets.map(row=>({
    index:row.index,part:row.part,kind:row.kind,syllable:row.syllable,symbol:row.symbol,
    options:row.phases.map(phase=>align({...row,phase,status:'experimental-alternative'})),
