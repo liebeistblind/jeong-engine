@@ -16,6 +16,8 @@ import {balanceRoutesFromBasics,NATAL_BALANCE_ROUTE_PROFILE,routeEvidenceState} 
 export {NATAL_BALANCE_ROUTE_PROFILE,routeEvidenceState};
 import {climateObservationsFromBasics,climateSignMembership,NATAL_CLIMATE_PROFILE} from './natal-climate-observation.mjs';
 export {climateSignMembership,NATAL_CLIMATE_PROFILE};
+import {rootExposureFromBasics,NATAL_ROOT_EXPOSURE_PROFILE} from './natal-root-exposure.mjs';
+export {NATAL_ROOT_EXPOSURE_PROFILE};
 import {commonNatalPositions} from './natal-confirmation.mjs';
 export {koreanLunarToGregorian,gregorianToKoreanLunar,KOREAN_LUNAR_PROFILE} from './korean-lunar.mjs';
 import {SearchSunLongitude} from 'astronomy-engine';
@@ -62,7 +64,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.609.0';
+export const CORE_VERSION='0.610.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -389,6 +391,10 @@ export function natalBalanceRoutesFor(reading){
 /** Qualitative thermal and moisture membership of confirmed visible natal signs only. */
 export function natalClimateObservationsFor(reading){
  return climateObservationsFromBasics(natalBasicsFor(reading),{withheldSlots:natalConditionalVisibleSlots(reading)});
+}
+/** Physical stem roots and exposure, with conditional natal positions withheld. */
+export function natalRootExposureFor(reading){
+ return rootExposureFromBasics(natalBasicsFor(reading),{withheldSlots:natalConditionalVisibleSlots(reading),hiddenStemsFor});
 }
 function summarize(pillars){
   const list=Object.values(pillars).filter(Boolean);

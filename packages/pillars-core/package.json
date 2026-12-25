@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.609.0",
+  "version": "0.610.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -89,6 +89,7 @@
     "natal-climate-observation.mjs",
     "natal-support-components.mjs",
     "natal-balance-routes.mjs",
+    "natal-root-exposure.mjs",
     "natal-confirmation.mjs",
     "natal-interactions.mjs",
     "parallel-root-study.mjs",
