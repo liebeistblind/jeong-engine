@@ -9967,7 +9967,34 @@ function renderBranchGroupOrigins(origins){
  return section;
 }
 
-function showCrossChartBranchGroups(groups){
+const relationshipGroupConditionCopy={
+ en:{title:'Conditions of this branch triplet',scope:'Check the physical support in each chart separately. Correspondence in the other chart is not a root in one’s own chart, and none of these contacts determines transformation or relationship temperature.',season:'Natal month',within:'Within a single chart',cross:'Across the two charts',triplet:'Relations within these three positions',outside:'Relations with positions outside this triplet',stems:'Visible stems and their corresponding hidden stems',own:'Own root',other:'Counterpart correspondence',withheld:'Unconfirmed or unavailable evidence',absent:'No matching evidence',kinds:{'exact-stem-correspondence':'Exact stem correspondence','same-phase-correspondence':'Same phase, opposite polarity','resource-support-correspondence':'Generating resource correspondence'}},
+ ko:{title:'세 지지의 세부 성립 조건',scope:'두 명식의 통근 근거를 각각 확인합니다. 상대 명식의 지장간과 대응하더라도 자신의 원국에 통근하는 것은 아니며, 합화나 관계 온도를 결정하지 않습니다.',season:'원국 월령',within:'한 명식 내부',cross:'두 명식 사이',triplet:'구성에 속한 세 지지의 관계',outside:'구성 밖 지지와 함께 성립한 관계',stems:'천간과 지장간의 근거',own:'자신의 통근',other:'상대 명식의 대응',withheld:'미확정 또는 확인 불가',absent:'해당 근거 없음',kinds:{'exact-stem-correspondence':'같은 천간의 대응','same-phase-correspondence':'같은 오행·다른 음양','resource-support-correspondence':'생조 관계의 대응'}},
+ ja:{title:'三支の詳しい成立条件',scope:'二つの命式の通根を個別に確認します。相手の蔵干との対応は自分の命式での通根にはならず、合化や関係の温度を決めるものでもありません。',season:'命式の月令',within:'一つの命式内',cross:'二つの命式間',triplet:'構成する三支の関係',outside:'構成外の地支と併存する関係',stems:'天干と蔵干の根拠',own:'自身の通根',other:'相手の命式との対応',withheld:'未確定または確認不可',absent:'該当する根拠なし',kinds:{'exact-stem-correspondence':'同じ天干の対応','same-phase-correspondence':'同じ五行・異なる陰陽','resource-support-correspondence':'相生による支えの対応'}},
+};
+function renderRelationshipGroupCondition(group,route,base,other){
+ if(!group||!route)return null;
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(relationshipGroupConditionCopy[l],l),cls);
+ const id=(value,l)=>{const [person,position]=value.split('/');return resultPerson(person.toUpperCase(),l)+' '+resultPosition(position,l);};
+ const d=node('details',null,'tg-trace');d.dataset.relationshipGroupGrounding=group.id+'/'+group.phase;d.dataset.state=route.status;
+ d.append(t('summary',c=>c.title));const body=node('div');d.append(body);
+ d.addEventListener('toggle',()=>{if(!d.open||body.childElementCount)return;
+  body.append(t('p',c=>c.scope,'marker-lens'));
+  if(route.status!=='observed-triplet'){body.append(t('p',c=>c.withheld));return;}
+  for(const [person,key] of [[base,'base'],[other,'other']]){const s=group.season[key];const row=t('p',(c,l)=>resultPerson(person,l)+' '+c.season+': '+(s.status==='checked'?resultSign(s.sign,'branch',l)+' · '+natalGroupCopy[l].seasonal[s.state]:c.withheld),'marker-lens');row.dataset.relationshipGroupSeason=person;row.dataset.state=s.state??'withheld';body.append(row);}
+  const members=node('ul');for(const m of route.members){const row=t('li',(c,l)=>id(m.id,l)+' · '+natalGroupCopy[l].roles[m.role]+' '+resultSign(m.sign,'branch',l));row.dataset.relationshipGroupMember=m.id;row.dataset.role=m.role;members.append(row);}body.append(members);
+  const stems=node('details',null,'tg-trace');stems.append(t('summary',c=>c.stems));stems.dataset.relationshipGroupStems='';const list=node('ul');stems.append(list);body.append(stems);
+  stems.addEventListener('toggle',()=>{if(!stems.open||list.childElementCount)return;for(const w of route.physicalSupport){const row=node('li');row.dataset.relationshipGroupStem=w.source;row.dataset.relation=w.relationToGroup;row.append(t('p',(c,l)=>id(w.source,l)+' · '+(w.stem?resultSign(w.stem,'stem',l):c.withheld)+' · '+timingGroupCopy[l].relation[w.relationToGroup]));const rows=node('ul');
+    for(const contact of w.contacts){const item=node('li');item.dataset.relationshipGroupStemTarget=contact.target;item.dataset.scope=contact.relation;item.append(t('span',(c,l)=>id(contact.target,l)+' · '+(contact.relation==='own-root'?c.own:c.other)+': '));if(!contact.witnesses?.length)item.append(t('span',c=>contact.witnesses?c.absent:c.withheld));else for(const [i,x] of contact.witnesses.entries()){if(i)item.append(' / ');const clue=t('span',(c,l)=>resultSign(x.stem,'stem',l)+' · '+(c.kinds[x.kind]??rootExposureCopy[l][x.kind]));clue.dataset.relationshipGroupWitness=x.id;clue.dataset.kind=x.kind;item.append(clue);}rows.append(item);}row.append(rows);list.append(row);}});
+  for(const [label,contacts] of [['triplet',route.contacts],['outside',route.surroundingContacts.rows]]){body.append(t('h5',c=>c[label]));const rows=node('ul');rows.dataset.relationshipGroupContactScope=label;
+   for(const p of contacts){const pair=p.pair??[p.selected,p.outside];const item=node('li');item.dataset.relationshipGroupPair=pair.join('→');item.dataset.scope=p.scope;item.append(t('span',(c,l)=>pair.map((x,i)=>id(x,l)+' '+resultSign(p.signs[i],'branch',l)).join(' / ')+' · '+(p.scope==='cross-chart'?c.cross:c.within)));for(const r of p.rules){const rule=natalInteractionRulesFor('branch',...p.signs).find(x=>x.id===r.id);const link=t('a',(c,l)=>l==='en'?rule.label:contextualPairNames[r.id]?.[l==='ko'?0:1]??rule.characters,'theory-link');link.href='natal-interactions.html#'+r.id;link.dataset.relationshipGroupPairRule=r.id;item.append(' · ',link);}rows.append(item);}
+   if(!contacts.length)rows.append(t('li',c=>label==='outside'&&route.surroundingContacts.withheldOutside.length?c.withheld:c.absent));body.append(rows);
+  }
+  if(route.surroundingContacts.withheldOutside.length)body.append(t('p',(c,l)=>c.withheld+' · '+route.surroundingContacts.withheldOutside.map(x=>id(x,l)).join(' / '),'marker-lens'));
+ });return d;
+}
+
+function showCrossChartBranchGroups(groups,grounding){
  const details=node('details',null,'tg-trace');details.id='cross-chart-branch-groups';
  details.append(node('summary','How three-branch groups appear across the two charts'));
  const lesson=node('a','Read a worked cross-chart group example','theory-link');lesson.href='relationship-temperature.html#cross-chart-groups';
@@ -10000,8 +10027,10 @@ function showCrossChartBranchGroups(groups){
      const states={en:state,ko:{'already-in-base':'세 지지가 모두 기준 명식에 있습니다.','base-completeness-unknown':'미확인 지지에 따라 기준 명식에서 이미 성립했을 수 있습니다.','other-chart-provides-branch':'기준 명식에 없는 지지가 상대 명식에 있습니다.'},ja:{'already-in-base':'三つの地支がすべて基準の命式にあります。','base-completeness-unknown':'未確認の地支によっては基準の命式ですでに成立している可能性があります。','other-chart-provides-branch':'基準の命式にない地支が相手の命式にあります。'}};
      return ': '+resultGroupSigns(group.signs,l)+(l==='ja'?'。':'. ')+states[l][group.status];
     }));
-    for(const {base:pair,other:one} of group.evidence){
+    const grounded=grounding?.byDirection[key]?.groups.find(x=>x.id===group.id&&x.signs.join('/')===group.signs.join('/'));
+    for(const [routeIndex,{base:pair,other:one}] of group.evidence.entries()){
      item.append(dateWindowText('p',l=>resultPerson(base,l)+' '+pair.map(x=>resultPositionSign(x,l)).join(' + ')+'; '+resultPerson(other,l)+' '+resultPositionSign(one,l)+(l==='ja'?'。':'.'),'marker-lens'));
+     const trace=renderRelationshipGroupCondition(grounded,grounded?.routes[routeIndex],base,other);if(trace)item.append(trace);
     }
     list.append(item);
    }
@@ -13536,7 +13565,7 @@ relationshipForm.addEventListener('submit',event=>{
   if(!dedicated)evidence.append(renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext),renderRelationshipRootExposure(r.rootExposure));
   evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
   if(possible)evidence.append(possible.details);
-  evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));
+  evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups,r.branchGroupGrounding),showRelationshipHiddenSlots(r.hiddenSlots));
   const pairOrigins=showRelationshipPairOrigins(r.pairOrigins);
   if(pairOrigins)evidence.append(pairOrigins);
   const markerOrigins=showRelationshipPairOrigins(r.markerPairOrigins,{symbolic:true});

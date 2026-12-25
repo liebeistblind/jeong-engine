@@ -1,4 +1,5 @@
 import {crossNatalRootExposure} from './relationship-root-exposure.mjs';
+import {relationshipGroupGrounding} from './relationship-group-grounding.mjs';
 import {conditionalRolePaths} from './relationship-conditional-source-roles.mjs';
 import {conditionalRelationshipTimeline} from './relationship-conditional-timeline.mjs';
 import {relationshipReadingBalance} from './relationship-reading-balance.mjs';
@@ -616,9 +617,12 @@ export function analyzeRelationship(birthA,birthB,lens='communication'){
  const rolePositions={aFromB:directionalRoles(dayA,b),bFromA:directionalRoles(dayB,a)};
  const pairs=relationshipVisiblePairs(a,b);
  const aWithB=crossChartBranchGroups(a,b),bWithA=crossChartBranchGroups(b,a),clocks=new Map(),birthInputs={a:birthA,b:birthB};
+ const rootExposure=crossNatalRootExposure(first.rootExposure,second.rootExposure);
+ const branchGroups={aWithB,bWithA,origins:compareBranchGroupOrigins(first,second,aWithB,bWithA,birthInputs,clocks)};
+ const branchGroupGrounding=relationshipGroupGrounding({rootExposure,branchGroups});
  return {profile:RELATIONSHIP_PROFILE,profiles:{pairs:NATAL_INTERACTION_PROFILE,roles:TEN_GODS_PROFILE},
   solarMinuteBoundaries:{a:birthSolarMinuteBoundary(first.clock),b:birthSolarMinuteBoundary(second.clock)},
-  reflection:{id:lens,...lenses[lens]},climateContext:relationshipClimateContextFor(first.climate,second.climate,rolePositions),balanceContext:relationshipBalanceContextFor(first.balance,second.balance,first.climate,second.climate,rolePositions),rootExposure:crossNatalRootExposure(first.rootExposure,second.rootExposure),questionEvidence:relationshipQuestionEvidence(pairs,lens,rolePositions,{a:relationshipNatalRoleRoster(a),b:relationshipNatalRoleRoster(b)}),roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks),markerPairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks,'symbolic'),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups:{aWithB,bWithA,origins:compareBranchGroupOrigins(first,second,aWithB,bWithA,birthInputs,clocks)},pairs};
+  reflection:{id:lens,...lenses[lens]},climateContext:relationshipClimateContextFor(first.climate,second.climate,rolePositions),balanceContext:relationshipBalanceContextFor(first.balance,second.balance,first.climate,second.climate,rolePositions),rootExposure,questionEvidence:relationshipQuestionEvidence(pairs,lens,rolePositions,{a:relationshipNatalRoleRoster(a),b:relationshipNatalRoleRoster(b)}),roles:{aFromB:rolePositions.aFromB.day,bFromA:rolePositions.bFromA.day},rolePositions,birthClocks:{a:first.clock,b:second.clock},natalContext:{a:first.natalContext,b:second.natalContext},coverage:pairCoverage(pairs),pairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks),markerPairOrigins:relationshipPairOrigins(pairs,first,second,birthInputs,clocks,'symbolic'),temperature:relationshipTemperature(pairs),hiddenSlots:hiddenSlotsAcrossCharts(pairs),branchGroups,branchGroupGrounding,pairs};
 }
 
 export const RELATIONSHIP_TIMING_CONTEXT_PROFILE='jeong-relationship-timing-context@3';

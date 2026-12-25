@@ -727,3 +727,11 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 [data-natal-root-exposure]>h4{margin:.7rem 0 .3rem;font-size:.9rem}
 [data-natal-root-exposure] ul{margin:.3rem 0 .5rem;padding-inline-start:1.15rem;font-size:.85rem}
 [data-natal-root-exposure] li>ul{margin-block:.2rem .4rem}
+
+/* Physical cross-chart triplets keep their exact nested evidence without
+   spending a browser-default 40px on every list level at narrow widths. */
+#relationship-results #cross-chart-branch-groups [data-cross-chart-branch-group]>ul{padding-inline-start:1.05rem}
+#relationship-results [data-relationship-group-grounding]{min-width:0;overflow-wrap:anywhere;margin-inline-start:0}
+#relationship-results [data-relationship-group-grounding] .tg-trace{margin-inline-start:0;min-width:0}
+#relationship-results [data-relationship-group-grounding] ul{padding-inline-start:1rem;margin-block:.35rem}
+#relationship-results [data-relationship-group-grounding] li{min-width:0}
