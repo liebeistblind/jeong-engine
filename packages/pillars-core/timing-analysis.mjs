@@ -1,6 +1,7 @@
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {timingClimateContextFor,compareTimingClimateContexts} from './timing-climate-context.mjs';
 import {timingBalanceContextFor,compareTimingBalanceContexts} from './timing-balance-routes.mjs';
+import {periodRootExposure,comparePeriodRootExposure} from './timing-root-exposure.mjs';
 import {summarizeQuestionBirthCases} from './reading-birth-case-agreement.mjs';
 import {integratedQuestionTimeline} from './integrated-reading-timeline.mjs';
 import {conditionalRootPatterns} from './reading-conditional-root-groups.mjs';
@@ -14,7 +15,7 @@ import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-b
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
 import {compareContextualRolePairs,compareTimingNatalRoleContexts,timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
-import {birthSolarMinuteBoundary,chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,natalClimateObservationsFor,natalBalanceRoutesFor,solarTimingAtInstant,tenGodFor,timingAt,utcOptions,wolunFor} from './index.mjs';
+import {birthSolarMinuteBoundary,chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,natalClimateObservationsFor,natalBalanceRoutesFor,natalRootExposureFor,solarTimingAtInstant,tenGodFor,timingAt,utcOptions,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
@@ -624,7 +625,7 @@ function prepareTimingBirth(birth,requestedDirection,order){
  // timing comparisons still use only the civil candidates matching their anchors.
  const getDailyClockCoverage=()=>birthTime?null:
   birthLongitude!=null&&birthLongitude!==''?natalClockCoverageFor(input):getCivilCoverage();
- return {input,reading,order,direction,directed,directionUnavailable,directionBasis,natalSolarMinute,branchAnchors,natalClimate:natalClimateObservationsFor(reading),natalBalance:natalBalanceRoutesFor(reading),getCandidates,getDailyClockCoverage};
+ return {input,reading,order,direction,directed,directionUnavailable,directionBasis,natalSolarMinute,branchAnchors,natalClimate:natalClimateObservationsFor(reading),natalBalance:natalBalanceRoutesFor(reading),natalRootExposure:natalRootExposureFor(reading),getCandidates,getDailyClockCoverage};
 }
 
 /** Compare a chosen Daeun reference and the three shorter levels at one clock. */
@@ -635,7 +636,7 @@ export function analyzeTimingLayers(birth,observation,{direction='',order=null}=
 
 function analyzePreparedTimingLayers(prepared,observation){
  if(!observation?.date)throw RangeError('Choose an observation date.');
- const {input,reading,order,direction,directed,directionUnavailable,directionBasis,natalSolarMinute,branchAnchors,natalClimate,natalBalance,getCandidates}=prepared;
+ const {input,reading,order,direction,directed,directionUnavailable,directionBasis,natalSolarMinute,branchAnchors,natalClimate,natalBalance,natalRootExposure,getCandidates}=prepared;
  const observationZone=observation.zone||reading.zone;
  const timing=timingAt({date:observation.date,time:observation.time??'',zone:observationZone,dayRule:reading.dayRule,fold:observation.fold??'',allowPartialSolarRange:true});
  const solarAvailable=!!timing.seun;
@@ -703,11 +704,13 @@ function analyzePreparedTimingLayers(prepared,observation){
   id,integratedQuestionReading(reading,lifeQuestions.find(q=>q.id===id),activeDaeun,layers),
  ]));
  const careerReading=questionReadings['career-transition'];
+ const balanceContext=timingBalanceContextFor(natalBalance,layers,natalSolarMinute&&activeDaeun.pillar?{status:'birth-minute-conditional'}:activeDaeun);
+ const rootExposure=periodRootExposure(natalRootExposure,balanceContext);
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,
   ...(natalSolarMinute?{natalSolarMinute}:{}),observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
  },layers,byPosition,lifeQuestions,careerReading,questionReadings,
- natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),climateContext:timingClimateContextFor(natalClimate,layers,natalSolarMinute&&activeDaeun.pillar?{status:'birth-minute-conditional'}:activeDaeun),balanceContext:timingBalanceContextFor(natalBalance,layers,natalSolarMinute&&activeDaeun.pillar?{status:'birth-minute-conditional'}:activeDaeun),classicalOfficerCase:observedClassicalOfficerCase(reading,observationPeriod),classicalNatalPlacement:compareClassicalOfficerPlacement(reading),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:civilIlun,daeunTransitions,boundaryTimeline,
+ natalRoleContext:timingNatalRoleContextFor(reading,layers,activeDaeun),climateContext:timingClimateContextFor(natalClimate,layers,natalSolarMinute&&activeDaeun.pillar?{status:'birth-minute-conditional'}:activeDaeun),balanceContext,rootExposure:{...rootExposure,clockMode:timing.timeMode},classicalOfficerCase:observedClassicalOfficerCase(reading,observationPeriod),classicalNatalPlacement:compareClassicalOfficerPlacement(reading),outlook:timingOutlookFor(layers,activeDaeun,reading.natalInteractions??reading.confirmedNatalInteractions),dailyActivation,dailyActivationPossibilities,dailyActivationExamples:dailyActivationExamples??null,ilunTransitions,ilunWindow:resolvedIlunWindow(ilunTransitions),ilunCivilObservation:civilIlun,daeunTransitions,boundaryTimeline,
  solarCoverage:solarAvailable?'available':'outside-supported-range',
  longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
@@ -1310,7 +1313,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   questionReadings,careerReading:questionReadings['career-transition'],
   dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions,{
    compareEndpointPeriods:a.observation.timeMode==='entered'&&b.observation.timeMode==='entered',
-  }),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),climateChanges:compareTimingClimateContexts(a.climateContext,b.climateContext),balanceChanges:compareTimingBalanceContexts(a.balanceContext,b.balanceContext),contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
+  }),natalRoleChanges:compareTimingNatalRoleContexts(a.natalRoleContext,b.natalRoleContext),climateChanges:compareTimingClimateContexts(a.climateContext,b.climateContext),balanceChanges:compareTimingBalanceContexts(a.balanceContext,b.balanceContext),rootExposureChanges:{...comparePeriodRootExposure(a.rootExposure,b.rootExposure),beforeClockMode:a.observation.timeMode,afterClockMode:b.observation.timeMode},contextualRoleChanges:compareContextualRolePairs(a.natalRoleContext,b.natalRoleContext),branchGroupChanges:compareObservedTimingBranchGroups(a,b),structural:personalStructuralChanges(a,b,omitted),cutovers:knownPersonalCutoversBetween(a,b),
   branchRoutesAcrossObservations:compareKnownBranchRoutesAcrossClocks(prepared,a,b),
   daeunPathBetween,solarPathBetween,jointLongPath:jointLongTimingPath(daeunPathBetween,solarPathBetween),
   ilunBetween,jointPersonalPath,conditionalShortTiming,conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions,

@@ -1823,6 +1823,57 @@ try{
   }finally{await ctx.close();}
  }
  console.log('Timing explicitly distinguishes matching endpoint witnesses from evidence of continuity in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form'),context=p.locator('[data-timing-root-exposure]'),comparison=p.locator('#personal-timing-comparison');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   const changePanel=comparison.locator('[data-timing-root-exposure-changes]');
+   const title={en:/Stem roots and exposure between birth chart/u,ko:/원국과 현재 운의 통근·투간/u,ja:/命式と現在の運の通根・透干/u};
+   const exact={en:/Exact stem in the hidden roster/u,ko:/같은 천간에 통근/u,ja:/同じ天干に通根/u};
+   const opposite={en:/Same phase, opposite polarity/u,ko:/같은 오행·다른 음양/u,ja:/同じ五行・異なる陰陽/u};
+   const endpoint={en:/does not establish continuity between them/u,ko:/그 사이에 계속 유지되었다는 뜻은 아닙니다/u,ja:/その間ずっと同じ関係が続くことを示すものではありません/u};
+   const noon={en:/local noon as its reference/u,ko:/현지 정오를 기준으로/u,ja:/現地の正午を基準/u};
+   await p.locator('#birth-date').fill('1994-01-01');await p.locator('#birth-time').fill('04:10');await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('button[type=submit]').click();
+   await timing.locator('.timing-settings-open').click();await timing.locator('[name=direction]').selectOption('forward');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+   async function apply(date,time='12:00'){
+    await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill(time);
+    await timing.locator('button[type=submit]').click();await context.waitFor({state:'visible'});await open(context);
+   }
+   const daily=context.locator('[data-timing-root-level=ilun]'),pair=daily.locator('[data-physical-pair="ilun/stem/visible→month/hidden/carryover"]');
+   await apply('2024-07-07');await open(daily);
+   assert.equal(await pair.getAttribute('data-root-kind'),'exact-stem-root');
+   assert.equal(await pair.getAttribute('data-exposure-kind'),'exact-stem-exposure');
+   assert.match(await pair.innerText(),exact[lang]);
+   await open(comparison);await comparison.locator('[name=comparisonDate]').fill('2024-07-08');await comparison.locator('[name=comparisonTime]').fill('');await comparison.locator('button[type=submit]').click();
+   await changePanel.waitFor({state:'attached'});await open(changePanel);
+   const changes=changePanel.locator('[data-timing-root-change-level=ilun]');await open(changes);
+   const changed=changes.locator('[data-physical-pair-change="ilun/stem/visible→month/hidden/carryover"]');
+   assert.equal(await changed.getAttribute('data-change'),'kind-changed');
+   assert.equal(await changed.getAttribute('data-before-kind'),'exact-stem-root');assert.equal(await changed.getAttribute('data-after-kind'),'same-phase-root');
+   const group=changes.locator('[data-timing-root-change-group="month/period-to-natal"]');
+   assert.equal(await group.getAttribute('data-state'),'same-kinds-different-pairs');
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    await open(context);await open(daily);await open(comparison);await open(changePanel);await open(changes);
+    assert.match(await context.locator(':scope > summary').innerText(),title[locale]);assert.match(await pair.innerText(),exact[locale]);
+    assert.match(await changed.innerText(),opposite[locale]);assert.match(await changePanel.innerText(),endpoint[locale]);assert.match(await changePanel.innerText(),noon[locale]);
+    assert.equal(await changed.getAttribute('data-before-kind'),'exact-stem-root');assert.equal(await changed.getAttribute('data-after-kind'),'same-phase-root');
+    assert.ok(await context.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await changePanel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');
+   }
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time-unknown').check();await birth.locator('.chart-settings-open').click();
+   await birth.locator('#chart-settings [name=dayRule]').selectOption('late-rat');await birth.locator('#chart-settings .chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();await apply('2024-07-07','');await open(daily);
+   for(const position of ['year','month'])assert.equal(await daily.locator('[data-timing-root-group="'+position+'/period-to-natal"]').getAttribute('data-state'),'checked');
+   for(const position of ['day','hour'])assert.equal(await daily.locator('[data-timing-root-group="'+position+'/period-to-natal"]').getAttribute('data-state'),'withheld');
+   assert.match(await context.innerText(),noon.en);await assertLanguage(p,'en','timing.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Timing distinguishes physical stem roots across equal broader routes, preserves checked evidence with unresolved Day roles, and labels local-noon references in all six contexts.');
+
  console.log('Timing distinguishes routes completing a checked natal absence from additional or unresolved natal witnesses, exact daily changes and longer sources in all six contexts.');
  console.log('Timing distinguishes separate climate memberships, actual Daeun and two real Ilun dates with unassigned thermal evidence in all six contexts.');
 

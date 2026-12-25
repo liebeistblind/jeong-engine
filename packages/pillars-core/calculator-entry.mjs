@@ -7577,6 +7577,82 @@ function renderTimingBalanceContext(view){
  }
  return panel;
 }
+const timingRootCopy={
+ en:{title:'Stem roots and exposure between birth chart and active periods',comparison:'Root and exposure evidence at both observations',scope:'The two directions are checked separately. Physical stem contacts can be confirmed without assigning Ten Gods. They are not a strength grade.',noon:'A date without a time uses local noon as its reference, not the whole day.',endpoint:'Matching evidence at two observations does not establish continuity between them.',changed:'Root or exposure evidence differs',same:'Same witnesses at both observations',changedSign:'Same category, different physical witnesses',fromPeriod:'Period stem → natal hidden stems',fromNatal:'Natal stem → period hidden stems',before:'First observation',after:'Later observation',onlyBefore:'Only at the first observation',onlyAfter:'Only at the later observation',noExposure:'No matching exposed stem'},
+ ko:{title:'원국과 현재 운의 통근·투간',comparison:'두 시점의 통근·투간 비교',scope:'운의 천간과 원국 지장간, 원국 천간과 운의 지장간을 각각 살핍니다. 일간이 미확정이어도 확인된 간지의 관계는 분석할 수 있습니다. 전체 강약을 판정하는 것은 아닙니다.',noon:'시각을 지정하지 않은 날짜는 현지 정오를 기준으로 조회합니다. 하루 전체를 뜻하지 않습니다.',endpoint:'두 시점에서 같은 근거를 확인하더라도 그 사이에 계속 유지되었다는 뜻은 아닙니다.',changed:'통근·투간 근거 달라짐',same:'두 시점의 근거 같음',changedSign:'같은 분류·다른 천간 또는 지장간',fromPeriod:'운의 천간 → 원국 지장간',fromNatal:'원국 천간 → 운의 지장간',before:'첫 시점',after:'둘째 시점',onlyBefore:'첫 시점에만 확인',onlyAfter:'둘째 시점에만 확인',noExposure:'투간 근거 없음'},
+ ja:{title:'命式と現在の運の通根・透干',comparison:'二つの観測時点の通根・透干の比較',scope:'運の天干と命式の蔵干、命式の天干と運の蔵干をそれぞれ確認します。日干が未確定でも確定した干支の関係は確認できます。全体の強弱を判定するものではありません。',noon:'時刻を指定していない日付は現地の正午を基準とします。一日全体を意味しません。',endpoint:'両時点で根拠が同じでも、その間ずっと同じ関係が続くことを示すものではありません。',changed:'通根・透干の根拠が異なる',same:'両時点で根拠が同じ',changedSign:'同じ分類・異なる天干または蔵干',fromPeriod:'運の天干 → 命式の蔵干',fromNatal:'命式の天干 → 運の蔵干',before:'最初の時点',after:'二度目の時点',onlyBefore:'最初の時点のみ確認',onlyAfter:'二度目の時点のみ確認',noExposure:'透干の根拠なし'}
+};
+function timingRootWitnessLabel(w,l){
+ const place=w.source?nativeTimingLevel[l][w.source]:resultPlace(w.position,w.axis==='stem'?'stem':'branch',l);
+ const slot=w.role??w.slot;
+ return place+' '+(slot&&slot!=='visible'?rootExposureCopy[l][slot]+' ':'')+resultSign(w.stem,'stem',l);
+}
+function timingRootPairsText(a,b,k,e,l){
+ const copy=rootExposureCopy[l];
+ return timingRootWitnessLabel(a,l)+' → '+timingRootWitnessLabel(b,l)+' · '+copy[k]+(e==='exact-stem-exposure'?' / '+copy[e]:k==='resource-support'?' / '+timingRootCopy[l].noExposure:'');
+}
+function timingRootGroupLabel(row,l){
+ return resultPlace(row.position,row.direction==='period-to-natal'?'branch':'stem',l)+' · '+timingRootCopy[l][row.direction==='period-to-natal'?'fromPeriod':'fromNatal'];
+}
+function renderTimingRootExposure(view){
+ if(!view?.groups)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.timingRootExposure='';
+ panel.append(dateWindowText('summary',l=>timingRootCopy[l].title),dateWindowText('p',l=>timingRootCopy[l].scope,'marker-lens'));
+ if(view.clockMode==='local-noon')panel.append(dateWindowText('p',l=>timingRootCopy[l].noon,'marker-lens'));
+ for(const level of ['daeun','seun','wolun','ilun']){
+  const part=node('details',null,'tg-trace');part.dataset.timingRootLevel=level;
+  part.append(dateWindowText('summary',l=>nativeTimingLevel[l][level]));
+  const list=node('ul');
+  for(const row of view.groups.filter(g=>g.level===level)){
+   const item=node('li');item.dataset.timingRootGroup=row.position+'/'+row.direction;item.dataset.state=row.status;
+   item.append(dateWindowText('span',l=>timingRootGroupLabel(row,l)));
+   if(row.status==='withheld')item.append(dateWindowText('p',l=>rootExposureCopy[l].withheld,'marker-lens'));
+   else{
+    const matched=row.pairIds.map(id=>[id,view.pairs[id]]).filter(([,p])=>p.rootKind!=='no-match');
+    if(!matched.length)item.append(dateWindowText('p',l=>rootExposureCopy[l]['no-match'],'marker-lens'));
+    for(const [id,p] of matched){
+     const witness=dateWindowText('p',l=>timingRootPairsText(view.witnesses[p.visible],view.witnesses[p.hidden],p.rootKind,p.exposureKind,l),'marker-lens');
+     witness.dataset.physicalPair=id;witness.dataset.rootKind=p.rootKind;witness.dataset.exposureKind=p.exposureKind;item.append(witness);
+    }
+   }
+   list.append(item);
+  }
+  part.append(list);panel.append(part);
+ }
+ return panel;
+}
+function renderTimingRootExposureChanges(view){
+ if(!view?.groups)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.timingRootExposureChanges='';
+ panel.append(dateWindowText('summary',l=>timingRootCopy[l].comparison),dateWindowText('p',l=>timingRootCopy[l].endpoint,'marker-lens'));
+ if(view.beforeClockMode==='local-noon'||view.afterClockMode==='local-noon')panel.append(dateWindowText('p',l=>timingRootCopy[l].noon,'marker-lens'));
+ for(const level of ['daeun','seun','wolun','ilun']){
+  const part=node('details',null,'tg-trace');part.dataset.timingRootChangeLevel=level;
+  part.append(dateWindowText('summary',l=>nativeTimingLevel[l][level]));
+  const list=node('ul');
+  for(const g of view.groups.filter(x=>x.level===level)){
+   const item=node('li');item.dataset.timingRootChangeGroup=g.position+'/'+g.direction;item.dataset.state=g.status;
+   const matches=(g.pairChanges??[]).filter(p=>[p.before,p.after].some(x=>x&&x.rootKind!=='no-match'));
+   item.append(dateWindowText('span',l=>timingRootGroupLabel(g,l)+' · '+(g.status==='withheld'?rootExposureCopy[l].withheld:!matches.length?rootExposureCopy[l]['no-match']:timingRootCopy[l][g.status==='same-endpoint-pairs'?'same':g.status==='same-kinds-different-pairs'?'changedSign':'changed'])));
+   const line=(side,p,l)=>{
+    const x=p[side];if(!x)return rootExposureCopy[l]['no-match'];
+    const [a,ap,aa,as,b,bp,bb,bs]=x.identity;
+    const vis=level===ap?{source:level,axis:aa,slot:as,stem:a}:{position:ap,axis:aa,role:as,stem:a};
+    const hid=level===bp?{source:level,axis:'branch',slot:bs,stem:b}:{position:bp,axis:'hidden',role:bs,stem:b};
+    return timingRootPairsText(vis,hid,x.rootKind,x.exposureKind,l);
+   };
+   for(const p of matches){
+    const row=node('div');row.dataset.physicalPairChange=p.id;row.dataset.change=p.status;
+    row.dataset.beforeKind=p.before?.rootKind??'not-observed';row.dataset.afterKind=p.after?.rootKind??'not-observed';
+    for(const side of ['before','after'])row.append(dateWindowText('p',l=>timingRootCopy[l][side]+': '+line(side,p,l),'marker-lens'));
+    item.append(row);
+   }
+   list.append(item);
+  }
+  part.append(list);panel.append(part);
+ }
+ return panel;
+}
 const dateBalanceCopy={
  en:{title:'Elemental mechanisms during the booking',scope:'These are the durations of specific chart connections within each actual interval. The finish instant is excluded. They are not predictions, success probabilities or scheduling recommendations.',actual:'Actual elapsed time',slices:'Evidence by occupied interval',unconfirmed:'The interval cannot be confirmed.',excluded:'This start is before the earliest ready time; no chart comparison was made.',nonpositive:'The finish does not follow the start.',options:'Possible clock intervals (none selected)',earlier:'Earlier occurrence',later:'Later occurrence',fixed:'Fixed clock',start:'Start',finish:'Finish',minute:'Personal Daeun is withheld because the recorded birth minute can change the result.',notSelected:'Personal Daeun not selected.',unresolvedDaeun:'Personal Daeun is unconfirmed.'},
  ko:{title:'일정 중 오행 작용 경로',scope:'실제 일정에 걸쳐 원국과 운 사이의 생·극 관계가 확인되는 시간을 정리했습니다. 종료 시각 자체는 포함하지 않습니다. 사건 발생, 성공 확률이나 추천 날짜를 뜻하지 않습니다.',actual:'실제 경과 시간',slices:'시간대별 세부 근거',unconfirmed:'일정 시간대를 확정할 수 없습니다.',excluded:'준비 가능 시각보다 일찍 시작하는 일정은 명식과 비교하지 않았습니다.',nonpositive:'종료 시각이 시작보다 늦지 않습니다.',options:'가능한 시간대별 분석 (선택하지 않음)',earlier:'이른 시각',later:'늦은 시각',fixed:'확정 시각',start:'시작',finish:'종료',minute:'기록된 출생 시각의 분 단위 오차에 따라 결과가 달라질 수 있어 대운 근거는 보류합니다.',notSelected:'대운 미선택.',unresolvedDaeun:'대운 미확정.'},
@@ -8593,6 +8669,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(roleChanges)themes.append(roleChanges);
    const climateChanges=renderTimingClimateChanges(view.climateChanges);if(climateChanges)themes.append(climateChanges);
    const balanceChanges=renderTimingBalanceChanges(view.balanceChanges);if(balanceChanges)themes.append(balanceChanges);
+   const rootChanges=renderTimingRootExposureChanges(view.rootExposureChanges);if(rootChanges)themes.append(rootChanges);
    const structural=node('section',null,'hidden-card');
    structural.classList.add('timing-structural-card');
    structural.append(personalTimingStructuralPanel(view.structural));
@@ -8740,7 +8817,7 @@ analysisForm.addEventListener('submit',event=>{
   }
   const natalMinute=timingNatalSolarMinuteNote(reading.natalSolarMinute);
   if(natalMinute)analysisResults.append(natalMinute);
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderLongFlow(reading.longFlow));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);
