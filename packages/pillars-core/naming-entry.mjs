@@ -1,6 +1,7 @@
 import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
 import {namingBalanceCandidateAt} from './naming-balance-routes.mjs';
+import {namingGroupCandidateByChart} from './naming-group-compact.mjs';
 import {namingJointWitnessCopy} from './naming-joint-witness-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleLocale} from './relationship-scale-copy.mjs';
 import {resolveBirthClockConvention,mountRegionalBirthClock,namingKoreanManseCopy} from './korean-manse-reference.mjs';
@@ -1287,7 +1288,66 @@ const namingGroundingCopy={
  ko:{title:'관련 원국 근거의 통근·투간',note:'실제 원국 안의 관계입니다. 이름의 오행 자체에 천간이나 음양을 부여하는 것은 아닙니다.',none:'확인한 위치에 해당하는 관계 없음',withheld:'출생 위치 미확정',root:'같은 천간에 통근',phase:'같은 오행·다른 음양',branch:'같은 오행의 지지',support:'생해 주는 오행',exposure:'같은 천간이 투출',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',stem:'천간',branchSlot:'지지'},
  ja:{title:'関連する命式の根拠の通根・透干',note:'実際の命式内の関係です。名前の五行そのものに天干や陰陽を割り当てるものではありません。',none:'確認した位置に該当する関係なし',withheld:'出生位置は未確定',root:'同じ天干に通根',phase:'同じ五行・異なる陰陽',branch:'同じ五行の地支',support:'生じる五行',exposure:'同じ天干が透出',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',stem:'天干',branchSlot:'地支'}
 };
-function showNamingBalanceContext(view,parts,alternate=false,grounding=null){
+const namingGroupCopy={
+ en:{title:'Name phases and natal branch groups',note:'The name is compared symbolically to existing chart groups. It cannot add a physical branch or root, complete a missing sign or determine transformation.',noGroup:'No group has two confirmed distinct branch signs in this chart basis.',unknown:'Unconfirmed natal positions',withheld:'Unconfirmed',absent:'No confirmed position',three:'Three harmony',meeting:'Seasonal meeting',status:{observed:'Complete in chart','checked-absent':'Not complete among checked positions',withheld:'Completion unconfirmed'},roles:{growth:'Growth',king:'Peak',storage:'Storage',opening:'Early season',center:'Middle season',turning:'Late season'},season:'Natal month',seasonState:{wang:'Flourishing',sang:'Supported by season',hyu:'Resting',su:'Constrained',sa:'Out of season'},roots:'Actual natal roots of the group phase',exact:'Exact stem root',same:'Same phase, opposite polarity',resource:'Generating resource',noRoots:'No confirmed exposed stem of this phase',sound:'Pronunciation',meaning:'Chosen meaning',conditional:'Experimental alternative',noPhase:'No phase assigned',relation:{'same-phase':'Same phase','forward-generation':'Name phase generates the group','reverse-generation':'Group phase generates the name phase','forward-restraint':'Name phase restrains the group','reverse-restraint':'Group phase restrains the name phase'}},
+ ko:{title:'이름의 오행과 원국 삼합·방합',note:'이름의 오행을 원국에 있는 조합과 상징적으로 비교합니다. 이름이 실제 지지나 통근을 추가하거나 비어 있는 지지를 채우는 것은 아니며 합화를 결정하지 않습니다.',noGroup:'확인된 서로 다른 두 지지가 함께 나타나는 삼합·방합 구성이 없습니다.',unknown:'미확정 원국 위치',withheld:'미확정',absent:'확인된 위치 없음',three:'삼합',meeting:'방합',status:{observed:'원국에서 성립','checked-absent':'확인 결과 미성립',withheld:'성립 여부 미확정'},roles:{growth:'생지',king:'왕지',storage:'묘고지',opening:'계절의 시작',center:'계절의 중심',turning:'계절의 끝'},season:'원국 월령',seasonState:{wang:'왕(旺)',sang:'상(相)',hyu:'휴(休)',su:'수(囚)',sa:'사(死)'},roots:'조합 오행의 실제 원국 통근',exact:'같은 천간에 통근',same:'같은 오행·다른 음양',resource:'생해 주는 오행',noRoots:'확인된 천간에 해당 오행 없음',sound:'발음',meaning:'선택한 뜻',conditional:'실험적 대안',noPhase:'오행 미지정',relation:{'same-phase':'같은 오행','forward-generation':'이름의 오행이 조합을 생함','reverse-generation':'조합이 이름의 오행을 생함','forward-restraint':'이름의 오행이 조합을 극함','reverse-restraint':'조합이 이름의 오행을 극함'}},
+ ja:{title:'名前の五行と命式の三合・方合',note:'名前の五行を命式にある組み合わせと象徴的に比較します。名前が地支や通根を追加したり不足する地支を補ったり、合化を決めたりするものではありません。',noGroup:'異なる二つの地支が確認できる三合・方合の構成はありません。',unknown:'未確定の命式の位置',withheld:'未確定',absent:'確認できた位置なし',three:'三合',meeting:'方合',status:{observed:'命式で成立','checked-absent':'確認の結果、不成立',withheld:'成立は未確定'},roles:{growth:'生地',king:'旺地',storage:'墓庫地',opening:'季節の始まり',center:'季節の中心',turning:'季節の終わり'},season:'命式の月令',seasonState:{wang:'旺',sang:'相',hyu:'休',su:'囚',sa:'死'},roots:'組み合わせの五行の実際の通根',exact:'同じ天干に通根',same:'同じ五行・異なる陰陽',resource:'生じる五行',noRoots:'確認した天干に該当する五行なし',sound:'発音',meaning:'選んだ意味',conditional:'試験的な別の仮定',noPhase:'五行は未指定',relation:{'same-phase':'同じ五行','forward-generation':'名前の五行が組み合わせを生じる','reverse-generation':'組み合わせが名前の五行を生じる','forward-restraint':'名前の五行が組み合わせを剋する','reverse-restraint':'組み合わせが名前の五行を剋する'}},
+};
+function showNamingGroupContext(context,basis,parts){
+ if(!context||!basis)return null;
+ const t=(tag,fn,cls)=>localizedNamingNote(tag,l=>fn(namingGroupCopy[l],l),cls);
+ const pos=(p,l)=>namingJointWitnessCopy[l][p];
+ const sign=(s,l,axis='branch')=>namingSignToken(s,l,axis);
+ const panel=el('details');panel.className='tg-trace';panel.dataset.namingGroupContext='';
+ panel.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ if(basis.unknownPositions.length)panel.append(t('p',(c,l)=>c.unknown+': '+basis.unknownPositions.map(p=>pos(p,l)).join(' / '),'marker-lens'));
+ if(!basis.groups.length){panel.append(t('p',c=>c.noGroup,'marker-lens'));return panel;}
+ for(const g of basis.groups){
+  const d=el('details');d.className='tg-trace';d.dataset.namingNatalGroup=g.id+'/'+g.phase;d.dataset.completeness=g.completeness;
+  d.append(t('summary',(c,l)=>c[g.id==='three-harmony'?'three':'meeting']+' · '+localNamingPhase(g.phase,l)+' · '+c.status[g.completeness]));
+  const body=el('div');d.append(body);
+  d.addEventListener('toggle',()=>{if(!d.open||body.childElementCount)return;
+   const list=el('ul');
+   for(const [role,positions] of Object.entries(g.participants)){
+    const row=t('li',(c,l)=>c.roles[role]+' '+sign(g.signRoles[role],l)+' · '+(positions.length?positions.map(p=>pos(p,l)).join(' / '):basis.unknownPositions.length?c.withheld:c.absent));
+    row.dataset.namingGroupRole=role;row.dataset.sign=g.signRoles[role];row.dataset.positions=positions.join(',');list.append(row);
+   }
+   body.append(list);
+   const month=t('p',(c,l)=>c.season+': '+(g.season.status==='checked'?sign(g.season.branch,l)+' · '+c.seasonState[g.season.state]:c.withheld),'marker-lens');month.dataset.namingGroupSeason=g.season.state??'withheld';body.append(month);
+   const physical=el('details');physical.className='tg-trace';physical.dataset.namingGroupRoots='';physical.append(t('summary',c=>c.roots));body.append(physical);
+   const describe=(id,c,l)=>{const w=basis.physicalWitnesses?.[id];if(!w)return c.withheld;const slot=id.split('/').at(-1);return pos(w.position,l)+' '+(w.axis==='stem'?namingGroundingCopy[l].stem:namingGroundingCopy[l][slot]??namingGroundingCopy[l].branchSlot)+' '+sign(w.stem??w.branch,l,w.axis==='branch'?'branch':'stem');};
+   physical.addEventListener('toggle',()=>{if(!physical.open||physical.dataset.rendered)return;physical.dataset.rendered='true';
+    if(!g.physicalExposure.length){physical.append(t('p',c=>c.noRoots));return;}
+    for(const root of g.physicalExposure){
+     const section=el('section');section.dataset.namingGroupRoot=root.reference;
+     section.append(t('p',(c,l)=>describe(root.reference,c,l),'marker-lens'));
+     const links=el('ul');for(const [kind,ids] of [['exact',root.exactInside],['same',root.samePhaseInside],['resource',root.resourceInside]])for(const id of ids){
+      const line=t('li',(c,l)=>c[kind]+': '+describe(id,c,l));line.dataset.namingGroupRootWitness=id;line.dataset.kind=kind;links.append(line);
+     }for(const position of root.withheld)links.append(t('li',(c,l)=>pos(position,l)+' · '+c.withheld));section.append(links);physical.append(section);
+    }
+   });
+   const channels=context.symbolicByPhase[g.phase];
+   if(!channels)return;
+   for(const key of ['sound','meaning']){
+    const rows=channels[key];if(!rows.length)continue;
+    const section=el('section');section.dataset.namingGroupChannel=key;section.append(t('h5',c=>c[key]));const ul=el('ul');
+    for(const row of rows){
+     const line=el('li');line.dataset.namingGroupNameIndex=String(row.index);
+     line.append(t('span',(c,l)=>(parts[row.part]?.label??'')+(key==='sound'&&Number.isInteger(row.syllable)?' #'+(row.syllable+1)+(row.symbol?' /'+row.symbol+'/':''):row.label?' · '+row.label:'')+': '));
+     if(!row.options.length)line.append(t('span',c=>c.noPhase));else for(const [i,x] of row.options.entries()){
+      if(i)line.append(' / ');
+      const option=t('span',(c,l)=>localNamingPhase(x.phase,l)+' · '+c.relation[x.relationToGroup]+(x.status==='experimental-alternative'?' ('+c.conditional+')':''));
+      option.dataset.namingGroupNamePhase=x.phase;option.dataset.relation=x.relationToGroup;option.dataset.status=x.status;line.append(option);
+     }ul.append(line);
+    }section.append(ul);body.append(section);
+   }
+  });
+  panel.append(d);
+ }
+ return panel;
+}
+
+function showNamingBalanceContext(view,parts,alternate=false,grounding=null,groupContext=null){
  if(!view)return null;
  const t=(tag,fn,cls)=>localizedNamingNote(tag,l=>fn(namingBalanceCopy[l],l),cls);
  const panel=el('details');panel.className='tg-trace';panel.dataset.namingBalanceContext=alternate?'alternate':'primary';
@@ -1376,6 +1436,7 @@ function showNamingBalanceContext(view,parts,alternate=false,grounding=null){
   return section;
  };
  panel.append(render(view.confirmed,grounding?.confirmed));
+ const group=showNamingGroupContext(groupContext,groupContext?.confirmed,parts);if(group)panel.append(group);
  if(view.candidates?.totalCases){
   const candidate=el('details');candidate.className='tg-trace';candidate.dataset.namingBalanceCandidates=String(view.candidates.totalCases);
   candidate.append(t('summary',c=>c.candidates(view.candidates.totalCases)),t('p',c=>c.candidateNote,'marker-lens'));
@@ -1386,7 +1447,7 @@ function showNamingBalanceContext(view,parts,alternate=false,grounding=null){
   }
   label.append(prompt,select);candidate.append(label);
   const picked=el('div');picked.dataset.namingBalanceCandidateResult='';candidate.append(picked);
-  select.addEventListener('change',()=>{picked.replaceChildren();if(select.value==='')return;const row=namingBalanceCandidateAt(view.candidates,Number(select.value));if(!row)return;picked.append(t('p',(_,l)=>chartLabel(row.chart,l),'marker-lens'),render(row,grounding?.candidates?.status==='compared'?grounding.candidates.cases[Number(select.value)]:null));});
+  select.addEventListener('change',()=>{picked.replaceChildren();if(select.value==='')return;const row=namingBalanceCandidateAt(view.candidates,Number(select.value));if(!row)return;picked.append(t('p',(_,l)=>chartLabel(row.chart,l),'marker-lens'),render(row,grounding?.candidates?.status==='compared'?grounding.candidates.cases[Number(select.value)]:null));const selected=namingGroupCandidateByChart(groupContext,row.chart),group=showNamingGroupContext(groupContext,selected?.basis,parts);if(group)picked.append(group);});
   panel.append(candidate);
  }
  return panel;
@@ -2568,8 +2629,8 @@ form.addEventListener('submit',event=>{
    alternateView=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}):null;
    otherRows=alternateView?.sounds??null;
    card.append(renderNamingChartComparison(chartView,parts,alternateView));
-   const primaryBalance=showNamingBalanceContext(chartView.balanceContext,parts,false,chartView.groundingContext);if(primaryBalance)card.append(primaryBalance);
-   const alternativeBalance=showNamingBalanceContext(alternateView?.balanceContext,parts,true,alternateView?.groundingContext);if(alternativeBalance)card.append(alternativeBalance);
+   const primaryBalance=showNamingBalanceContext(chartView.balanceContext,parts,false,chartView.groundingContext,chartView.groupContext);if(primaryBalance)card.append(primaryBalance);
+   const alternativeBalance=showNamingBalanceContext(alternateView?.balanceContext,parts,true,alternateView?.groundingContext,alternateView?.groupContext);if(alternativeBalance)card.append(alternativeBalance);
   }
   if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
   const conditionalPrimary=showConditionalAffricateContext(review.sounds,chartView,parts);if(conditionalPrimary)card.append(conditionalPrimary);
