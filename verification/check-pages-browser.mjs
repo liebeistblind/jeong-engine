@@ -12358,6 +12358,87 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  }
  console.log('Timing preserves alternative physical group routes, their distinct roots, actual center clash, simultaneous contacts and withheld natal positions in all six contexts.');
 
+for (const width of [320,1280]) for (const lang of ['en','ko','ja']) {
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try {
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/relationship.html');await settled(p,lang);
+  const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+  const evidence=p.locator('#relationship-evidence-details'),panel=evidence.locator('#cross-chart-branch-groups');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  const selectClock=async(form,primary)=>{
+   await form.locator(primary?'.chart-settings-open':'.comparison-settings-open').click();
+   const settings=form.locator(primary?'#chart-settings':'#comparison-birth-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await open(settings.locator(primary?'#birth-longitude-options':'#relationship-birth-longitude-options'));
+   await settings.locator('[name=recordedBirthClock]').check();
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+  };
+  const formBirth=async(da,ta,db,tb)=>{
+   await a.locator('#birth-date').fill(da);
+   await a.locator('#birth-time').fill(ta); // In the dedicated relationship form an empty input explicitly means unknown.
+   await b.locator('[name=date]').fill(db);await b.locator('[name=time]').fill(tb);
+  };
+  const apply=async()=>{await submit.click();await open(evidence);await open(panel);};
+  const routes=(dir,kind='seasonal-meeting/Wood')=>panel.locator('[data-cross-chart-branch-group="'+dir+'"] [data-relationship-group-grounding="'+kind+'"]');
+  const memberIDs=async d=>{await d.locator('[data-relationship-group-member]').first().waitFor({state:'visible'});return await d.locator('[data-relationship-group-member]').evaluateAll(es=>es.map(e=>e.dataset.relationshipGroupMember));};
+  const heading={en:/Conditions of this branch triplet/u,ko:/세 지지의 세부 성립 조건/u,ja:/三支の詳しい成立条件/u};
+  await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=lens]').selectOption('partners');
+  await formBirth('1998-03-18','10:10','1994-03-18','08:10');
+  await selectClock(a,true);await selectClock(b,false);await apply();
+  const m=routes('bWithA').nth(0),d=routes('bWithA').nth(1),own=routes('aWithB').first();
+  assert.equal(await routes('bWithA').count(),2);
+  for(const route of [m,d,own]){await open(route);await open(route.locator('[data-relationship-group-stems]'));}
+  assert.deepEqual(await memberIDs(m),['b/month','b/hour','a/year']);
+  assert.deepEqual(await memberIDs(d),['b/day','b/hour','a/year']);
+  assert.equal(await m.locator('[data-relationship-group-stem="b/month"]').getAttribute('data-relation'),'group-generates-stem');
+  assert.equal(await d.locator('[data-relationship-group-stem="b/day"]').getAttribute('data-relation'),'generates-group');
+  assert.equal(await m.locator('[data-relationship-group-stem="b/day"]').count(),0);
+  assert.equal(await d.locator('[data-relationship-group-stem="b/month"]').count(),0);
+  const source=own.locator('[data-relationship-group-stem="a/year"]');await source.locator('[data-relationship-group-witness="a/year/hidden/carryover"][data-kind="exact-stem-root"]').waitFor({state:'visible'});
+  assert.equal(await source.locator('[data-relationship-group-stem-target="a/year"][data-scope="own-root"] [data-relationship-group-witness="a/year/hidden/carryover"][data-kind="exact-stem-root"]').count(),1);
+  assert.equal(await source.locator('[data-relationship-group-stem-target="b/hour"][data-scope="counterpart-correspondence"] [data-relationship-group-witness="b/hour/hidden/principal"][data-kind="exact-stem-correspondence"]').count(),1);
+  assert.equal(await own.locator('[data-relationship-group-contact-scope=triplet] [data-relationship-group-pair="a/month→b/hour"] [data-relationship-group-pair-rule="six-harm"]').count(),1);
+  const score=p.locator('[data-relationship-overview-temperature]'),prior=await score.getAttribute('data-relationship-overview-temperature');
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(evidence);await open(panel);await open(own);await open(own.locator('[data-relationship-group-stems]'));
+   assert.match(await own.locator(':scope > summary').innerText(),heading[locale]);assert.equal(await score.getAttribute('data-relationship-overview-temperature'),prior);
+   await source.locator('[data-relationship-group-witness="b/hour/hidden/principal"][data-kind="exact-stem-correspondence"]').waitFor({state:'visible'});assert.equal(await source.locator('[data-relationship-group-witness="b/hour/hidden/principal"][data-kind="exact-stem-correspondence"]').count(),1);
+   assert.ok(await own.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'relationship.html');
+  }
+  await b.locator('#relationship-swap').click();await open(evidence);await open(panel);
+  const mirror=routes('aWithB').nth(0);await open(mirror);
+  assert.deepEqual(await memberIDs(mirror),['a/month','a/hour','b/year']);
+  assert.equal(await score.getAttribute('data-relationship-overview-temperature'),prior);
+  // Check two natal seasons and a contributing opening branch that clashes with an outside branch.
+  await formBirth('1994-03-18','08:10','1994-05-10','04:10');await apply();
+  const alternatives=routes('aWithB');assert.equal(await alternatives.count(),2);
+  for(let i=0;i<2;i++){
+   const candidate=alternatives.nth(i);await open(candidate);
+   assert.equal(await candidate.locator('[data-relationship-group-season=A]').getAttribute('data-state'),'wang');
+   assert.equal(await candidate.locator('[data-relationship-group-season=B]').getAttribute('data-state'),'hyu');
+   const clash=candidate.locator('[data-relationship-group-contact-scope=outside] [data-relationship-group-pair="b/hour→b/day"]');
+   assert.deepEqual(await clash.locator('[data-relationship-group-pair-rule]').evaluateAll(es=>es.map(e=>e.dataset.relationshipGroupPairRule)),['six-clash','punishment-pair']);
+   assert.equal(await clash.getAttribute('data-scope'),'within-one-chart');
+   assert.equal(await candidate.locator('[data-relationship-group-member="b/day"]').count(),0);
+  }
+  // The source birthday minute crosses a seasonal term; do not substitute the nominal Month.
+  await formBirth('1994-02-04','16:10','1994-04-05','09:31');await apply();
+  const metal=routes('aWithB','seasonal-meeting/Metal');
+  assert.equal(await metal.count(),2);
+  for(const candidate of [metal.nth(0),metal.nth(1)]){
+   await open(candidate);assert.equal(await candidate.locator('[data-relationship-group-season=B]').getAttribute('data-state'),'withheld');assert.equal(await candidate.locator('[data-relationship-group-member="b/month"]').count(),0);
+  }
+  await formBirth('1998-03-18','','1994-03-18','08:10');await apply();
+  const possible=routes('aWithB').first();await open(possible);await possible.locator('[data-relationship-group-member]').first().waitFor({state:'visible'});assert.equal(await possible.locator('[data-relationship-group-member="a/hour"]').count(),0);
+  assert.equal(await possible.locator('[data-relationship-group-stems]').count(),1);
+  assert.equal(await possible.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
+  await assertLanguage(p,'en','relationship.html');
+ } finally {await ctx.close();}
+}
+console.log('Relationship preserves physical triplet alternatives, each natal season, own roots versus counterpart correspondence, surrounding contacts, mirrored inputs and withheld positions in all six contexts.');
+
+
 
  for(const width of [320,1280]){
   for(const language of ['en','ko','ja']){

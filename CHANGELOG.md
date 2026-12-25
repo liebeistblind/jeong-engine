@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.618.0
+
+- Preserve each actual cross-chart three-branch triplet independently, with the original natal seasons, own-chart roots and counterpart correspondence, alongside simultaneous relationships inside and outside each group. Unsettled positions do not become physical support or determine transformation.
+
 ## 0.617.0
 
 - Preserve each observed period route for three harmony and seasonal meeting, the physical stem support of its own participants, separate natal and current seasonal conditions, and simultaneous branch contacts inside and outside the selected route. Unknown positions remain withheld and alternative routes do not merge or determine transformation.
