@@ -12442,6 +12442,59 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  const ctx=await browser.newContext({viewport:{width,height:900}});
  try{
   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/relationship.html');await settled(p,lang);
+  const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]');
+  const evidence=p.locator('#relationship-evidence-details'),panel=evidence.locator('#cross-chart-branch-groups');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function selectClock(form,primary){
+   await form.locator(primary?'.chart-settings-open':'.comparison-settings-open').click();
+   const settings=form.locator(primary?'#chart-settings':'#comparison-birth-settings');
+   await settings.locator('[name=dayRule]').selectOption('midnight');
+   await open(settings.locator(primary?'#birth-longitude-options':'#relationship-birth-longitude-options'));
+   await settings.locator('[name=recordedBirthClock]').check();
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+  }
+  async function formBirth(da,ta,db,tb){
+   await a.locator('#birth-date').fill(da);await a.locator('#birth-time').fill(ta);
+   await b.locator('[name=date]').fill(db);await b.locator('[name=time]').fill(tb);
+  }
+  async function apply(){await submit.click();await open(evidence);await open(panel);}
+  await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');
+  await b.locator('[name=lens]').selectOption('partners');
+  await formBirth('1994-05-10','','1994-01-10','');await selectClock(a,true);await selectClock(b,false);await apply();
+  const section=panel.locator('[data-relationship-joint-origins]'),pair=section.locator('[data-joint-group-origin-pair="seasonal-meeting/Sin/Yu/Sul|three-harmony/Sa/Yu/Chuk"]');
+  assert.equal(await section.getAttribute('data-relationship-joint-origins'),'checked-joint-origin-patterns');
+  const detail=(side,condition)=>pair.locator('[data-joint-group-person='+side+'] [data-joint-group-condition='+condition+']');
+  const patterns=async()=>pair.locator('[data-joint-origin-pattern]').evaluateAll(es=>es.map(e=>JSON.parse(e.dataset.jointOriginPattern)));
+  assert.equal(await detail('b','alreadyNatal').getAttribute('data-status'),'separate-candidates-only');
+  assert.equal(await detail('b','partnerCompletes').getAttribute('data-status'),'jointly-supported');
+  const rows=await patterns();assert.equal(rows.length,9);
+  assert.deepEqual([...new Set(rows.map(x=>x.b.join('/')))].sort(),['already-natal/partner-completes','partner-completes/already-natal','partner-completes/partner-completes']);
+  const prior=await p.locator('[data-relationship-overview-temperature]').getAttribute('data-relationship-overview-temperature');
+  const titles={en:/Joint origin of two groups/u,ko:/두 합국의 동시 성립 가능성/u,ja:/三合・方合の同時成立条件/u};
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(evidence);await open(panel);
+   assert.match(await section.locator('h4').innerText(),titles[locale]);assert.deepEqual(await patterns(),rows);
+   assert.equal(await detail('b','alreadyNatal').getAttribute('data-status'),'separate-candidates-only');
+   assert.equal(await p.locator('[data-relationship-overview-temperature]').getAttribute('data-relationship-overview-temperature'),prior);
+   assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'relationship.html');
+  }
+  await b.locator('#relationship-swap').click();await open(evidence);await open(panel);
+  assert.equal(await detail('a','alreadyNatal').getAttribute('data-status'),'separate-candidates-only');
+  assert.deepEqual((await patterns()).map(JSON.stringify).sort(),rows.map(x=>JSON.stringify({a:x.b,b:x.a})).sort());
+  await formBirth('1994-04-05','09:31','1994-01-10','');await apply();
+  assert.equal(await section.getAttribute('data-relationship-joint-origins'),'withheld');assert.equal(await section.locator('[data-joint-origin-pattern]').count(),0);
+  await formBirth('1994-05-10','08:10','1994-01-10','08:10');await apply();assert.equal(await section.count(),0);
+  await assertLanguage(p,'en','relationship.html');
+ }finally{await ctx.close();}
+}
+console.log('Relationship distinguishes separately possible from jointly attainable origins on the same whole A/B chart pair, with mirrored inputs, unchanged temperature, and withheld minute-candidate evidence in all six contexts.');
+
+
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/date-selection.html');await settled(p,lang);
   const birth=p.locator('#chart-form'),birthOptions=p.locator('#date-birth-options'),f=p.locator('#date-review-form'),submit=f.locator('button[type=submit]');
   const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};

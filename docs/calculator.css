@@ -750,3 +750,12 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 
 /* Keep conditional source and route evidence within the existing timing disclosure. */
 [data-timing-group-requirements],[data-timing-group-condition-summary]{min-width:0;overflow-wrap:anywhere}
+
+#relationship-results [data-relationship-joint-origins]{min-width:0;overflow-wrap:anywhere;margin-inline-start:0}
+#relationship-results .relationship-joint-origin-pair{min-width:0;margin-block:.65rem}
+#relationship-results .relationship-joint-origin-summary{display:grid;grid-template-columns:minmax(0,4.5rem) minmax(0,1fr);gap:.25rem .55rem;margin:.5rem 0}
+#relationship-results .relationship-joint-origin-summary dd{margin:0;min-width:0}
+#relationship-results .relationship-joint-origin-summary p{margin:0 0 .25rem}
+#relationship-results .relationship-joint-origin-states{padding-inline-start:1rem;margin:.35rem 0}
+#relationship-results .relationship-joint-origin-states li{min-width:0;margin-block:.3rem}
+#relationship-results .relationship-joint-origin-states span{display:block;min-width:0}
