@@ -7923,6 +7923,87 @@ function renderDateRootExposure(result,dict,zone){
  });
  return panel;
 }
+const dateOccupiedGroupCopy={
+ en:{title:'Three harmony and seasonal meeting during the booking',note:'Count each actual interval once for a group. Alternative completing levels can cover the same time; their durations are not added. These are structural observations, not a date ranking.',other:'Other checked and unconfirmed groups',routes:'Completing timing routes (may overlap)',intervals:'Group conditions by actual interval',missing:'Unfilled signs',unknownNatal:'Unconfirmed natal positions',unknownPeriods:'Unchecked timing levels',natal:'Natal positions',states:{'natal-complete':'Already complete in natal chart','timing-completion':'Completed by timing levels','observed-with-unresolved-natal-completion':'Three signs observed; natal completion uncertain','withheld':'Completion unconfirmed','bounded-absent':'Cannot complete even with unchecked positions','checked-absent':'Checked, not complete'}},
+ ko:{title:'일정 중 삼합·방합 성립 시간',note:'한 조합의 실제 성립 시간은 한 번만 집계합니다. 서로 다른 운의 조합이 같은 시간에 성립할 수 있으므로 각 시간을 합산하지 않습니다. 날짜의 순위를 매기는 항목은 아닙니다.',other:'그 밖의 확인·미확정 조합',routes:'성립에 관여한 운의 조합(시간 중복 가능)',intervals:'실제 시간대별 성립 근거',missing:'아직 채워지지 않은 지지',unknownNatal:'미확정 원국 위치',unknownPeriods:'확인되지 않은 운',natal:'원국 위치',states:{'natal-complete':'원국에 이미 성립','timing-completion':'운에서 성립','observed-with-unresolved-natal-completion':'세 지지는 확인되나 원국 완성 여부 미확정','withheld':'성립 여부 미확정','bounded-absent':'미확정 위치를 고려해도 성립 불가','checked-absent':'확인 결과 미성립'}},
+ ja:{title:'予定中の三合・方合の成立時間',note:'一つの組み合わせにつき、実際の成立時間を一度だけ集計します。異なる運の組み合わせが同じ時間に成立しても、それぞれの時間は合算しません。日取りの順位を示すものではありません。',other:'その他の確認済み・未確定の組み合わせ',routes:'成立に関わる運の組み合わせ（時間の重複あり）',intervals:'実際の時間帯ごとの成立根拠',missing:'未充足の地支',unknownNatal:'未確定の命式の位置',unknownPeriods:'未確認の運',natal:'命式の位置',states:{'natal-complete':'命式ですでに成立','timing-completion':'運によって成立','observed-with-unresolved-natal-completion':'三支を確認・命式での成立は未確定','withheld':'成立は未確定','bounded-absent':'未確定の位置を考慮しても成立不可','checked-absent':'確認の結果、不成立'}},
+};
+function renderDateOccupiedGroups(result,evidence,zone){
+ if(!result||result.status==='outside-plan'||!evidence)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.dateOccupiedGroups=result.status;
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(dateOccupiedGroupCopy[l],l),cls);
+ panel.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ const name=(g,l)=>natalGroupCopy[l][g.id==='three-harmony'?'three':'meeting']+' · '+natalGroupCopy[l].phases[g.phase]+' · '+resultGroupSigns(g.signs,l);
+ const routeLabel=(route,l)=>route.map(x=>nativeTimingLevel[l][x.level]+' '+resultSign(x.sign,'branch',l)).join(' / ');
+ const hasObserved=g=>['natal-complete','timing-completion','observed-with-unresolved-natal-completion'].some(s=>g.durations[s]>0);
+ const drawGroup=(g)=>{
+  const item=node('details',null,'tg-trace');item.dataset.dateOccupiedGroup=g.id+'/'+g.phase;
+  const mainStates=hasObserved(g)?['natal-complete','timing-completion','observed-with-unresolved-natal-completion']:['withheld','bounded-absent','checked-absent'];
+  item.append(t('summary',(c,l)=>name(g,l)+' · '+mainStates.filter(state=>g.durations[state]>0).map(state=>c.states[state]+' '+dateElapsedDuration(g.durations[state],l)).join(' / ')));
+  const body=node('div');item.append(body);
+  item.addEventListener('toggle',()=>{if(!item.open||body.childElementCount)return;
+   const list=node('ul');
+   for(const [state,elapsedMs] of Object.entries(g.durations)){
+    const row=t('li',(c,l)=>c.states[state]+': '+dateElapsedDuration(elapsedMs,l));
+    row.dataset.dateOccupiedGroupState=state;row.dataset.elapsedMs=String(elapsedMs);
+    if(!elapsedMs)row.hidden=true;
+    list.append(row);
+   }
+   body.append(list);
+   if(g.routes.length){
+    body.append(t('p',c=>c.routes,'marker-lens'));
+    const routes=node('ul');
+    for(const {route,elapsedMs} of g.routes){const row=t('li',(_,l)=>routeLabel(route,l)+': '+dateElapsedDuration(elapsedMs,l));row.dataset.dateOccupiedGroupRoute=route.map(x=>x.level).join(',');row.dataset.elapsedMs=String(elapsedMs);routes.append(row);}
+    body.append(routes);
+   }
+  });return item;
+ };
+ const drawWindow=w=>{
+  const section=node('section');section.dataset.dateOccupiedGroupWindow=w.status;
+  if(w.status!=='compared'){section.append(t('p',(_,l)=>dateBalanceCopy[l].unconfirmed,'marker-lens'));return section;}
+  section.dataset.elapsedMs=String(w.elapsedMs);section.append(t('p',(_,l)=>dateBalanceCopy[l].actual+': '+dateElapsedDuration(w.elapsedMs,l),'marker-lens'));
+  const visible=w.groups.filter(hasObserved),other=w.groups.filter(g=>!hasObserved(g));
+  for(const g of visible)section.append(drawGroup(g));
+  if(other.length){const remaining=node('details',null,'tg-trace');remaining.dataset.dateOccupiedGroupOther='';remaining.append(t('summary',c=>c.other));remaining.addEventListener('toggle',()=>{if(!remaining.open||remaining.dataset.rendered)return;remaining.dataset.rendered='true';for(const g of other)remaining.append(drawGroup(g));});section.append(remaining);}
+  const intervals=node('details',null,'tg-trace');intervals.dataset.dateOccupiedGroupIntervals='';
+  intervals.append(t('summary',c=>c.intervals));
+  intervals.addEventListener('toggle',()=>{if(!intervals.open||intervals.dataset.rendered)return;intervals.dataset.rendered='true';
+   for(const slice of w.slices){
+    const d=node('details',null,'tg-trace');d.dataset.dateOccupiedGroupSlice=slice.startUtc;d.dataset.elapsedMs=String(slice.elapsedMs);
+    const clock=(utc,l)=>dateConcurrentClock(utc,zone,l,{includeYear:true});
+    d.append(t('summary',(_,l)=>clock(slice.startUtc,l)+' – '+clock(slice.endExclusiveUtc,l)+' · '+dateElapsedDuration(slice.elapsedMs,l)));
+    d.addEventListener('toggle',()=>{if(!d.open||d.dataset.rendered)return;d.dataset.rendered='true';const groups=evidence.records[slice.recordRef];
+     if(!Array.isArray(groups)){d.append(t('p',(_,l)=>dateBalanceCopy[l].unconfirmed));return;}
+     const list=node('ul');
+     for(const g of groups){
+      const row=node('li');row.dataset.dateOccupiedSliceGroup=g.key;row.dataset.state=g.state;
+      row.append(t('p',(c,l)=>name(g,l)+' · '+c.states[g.state]));
+      const known=g.natalMembers.filter(m=>m.positions.length);
+      if(known.length)row.append(t('p',(c,l)=>c.natal+': '+known.map(m=>resultSign(m.sign,'branch',l)+' · '+m.positions.map(p=>resultPosition(p,l)).join('/')).join('; '),'marker-lens'));
+      if(g.routes.length){const routes=node('ul');for(const route of g.routes)routes.append(t('li',(_,l)=>routeLabel(route,l)));row.append(routes);}
+      if(g.unfilledSigns.length)row.append(t('p',(c,l)=>c.missing+': '+resultGroupSigns(g.unfilledSigns,l),'marker-lens'));
+      if(g.unknownNatal.length)row.append(t('p',(c,l)=>c.unknownNatal+': '+g.unknownNatal.map(p=>resultPosition(p,l)).join(' / '),'marker-lens'));
+      if(g.unknownLevels.length)row.append(t('p',(c,l)=>c.unknownPeriods+': '+g.unknownLevels.map(p=>nativeTimingLevel[l][p]).join(' / '),'marker-lens'));
+      list.append(row);
+     }d.append(list);
+    });
+    intervals.append(d);
+   }
+  });section.append(intervals);return section;
+ };
+ panel.addEventListener('toggle',()=>{if(!panel.open||panel.dataset.rendered)return;panel.dataset.rendered='true';
+  if(result.status==='conditional-clocks'){
+   panel.append(t('p',(_,l)=>dateBalanceCopy[l].options,'marker-lens'));
+   for(const a of result.alternatives){
+    const section=node('section');section.dataset.dateOccupiedGroupAlternative=a.id;section.dataset.status=a.status;
+    const [start,end]=a.id.split('-');section.append(t('h5',(_,l)=>{const c=dateBalanceCopy[l];return c.start+': '+c[start]+' / '+c.finish+': '+c[end];}));
+    if(a.window)section.append(drawWindow(a.window));else section.append(t('p',(_,l)=>dateBalanceCopy[l][a.status==='excluded-before-ready'?'excluded':a.status==='nonpositive-interval'?'nonpositive':'unconfirmed'],'marker-lens'));
+    panel.append(section);
+   }
+  }else panel.append(drawWindow(result));
+ });return panel;
+}
+
 function renderTimingBalanceChanges(view){
  if(!view?.routes)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.timingBalanceChanges='';
@@ -16406,6 +16487,7 @@ function paintDateReviewResult(r){
    if(balance)detail.append(balance);
    const roots=renderDateRootExposure(row.rootExposureWindow,r.rootExposureEvidence,clock.zone);
    if(roots)detail.append(roots);
+   const groups=renderDateOccupiedGroups(row.occupiedGroupWindow,r.occupiedGroupEvidence,clock.zone);if(groups)detail.append(groups);
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
    detail.open=row===initial;
    if(row.layers){

@@ -4,6 +4,7 @@ import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-dura
 import {exactDateDurationShareContrast} from './date-rule-window-fractions.mjs';
 import {dateBalanceCollector} from './date-balance-routes.mjs';
 import {bindOccupiedPhysicalBasis,occupiedRootExposure} from './date-root-exposure.mjs';
+import {createOccupiedGroupCollector} from './date-occupied-group-collector.mjs';
 import {timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {ilunPillarAtInstant,solarTimingAtInstant} from './index.mjs';
 import {birthSolarMinuteBoundary,chart,civilClockAt,natalClockCoverageFor,natalBalanceRoutesFor,natalRootExposureFor,readCivil,timingAt,utcOptions,ZONES} from './index.mjs';
@@ -449,9 +450,14 @@ export function reviewCandidateDates(birth,options={}){
  const physical=balance?natalRootExposureFor(reading):null;
  const rootExposure=physical?occupiedRootExposure(physical,bindOccupiedPhysicalBasis(physical,balanceEvidence)):null;
  if(rootExposure)for(const row of rows)row.rootExposureWindow=rootExposure.row(row.balanceWindow);
+ const rootExposureEvidence=rootExposure?.evidence();
+ // The group collector receives the exact same internally bound chart/period records
+ // already used for root windows; it neither reads another chart nor calculates time.
+ const occupiedGroups=rootExposureEvidence?.natalWitnesses===physical?.witnesses&&physical?createOccupiedGroupCollector({rootExposureEvidence,balanceEvidence}):null;
+ if(occupiedGroups)for(const row of rows)row.occupiedGroupWindow=occupiedGroups.row(row.rootExposureWindow);
  const shortlist=Object.fromEntries(shortlistLanes.map(lane=>[lane,[]]));
  for(const row of rows)shortlist[dateShortlistLane(row)].push(row.date);
- return {profile:DATE_REVIEW_PROFILE,shortlist,...(balance?{balanceEvidence}:{}),...(rootExposure?{rootExposureEvidence:rootExposure.evidence()}:{}),mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
+ return {profile:DATE_REVIEW_PROFILE,shortlist,...(balance?{balanceEvidence}:{}),...(rootExposureEvidence?{rootExposureEvidence}:{}),...(occupiedGroups?{occupiedGroupEvidence:occupiedGroups.evidence()}:{}),mode:reading?'with-birth-evidence':'schedule-only',purpose:{id:purpose,...purposes[purpose],checklist:checklistForDatePurpose(purpose)},position,availability,plan,
   ...(reading&&position==='hour'?{hourBranches:possibleBirthBranches(reading,{birthDate,birthTime,zone:birthZone,dayRule:birthRule,birthLongitude},'hour')}:{}),
   ...(reading&&position==='day'&&reading.candidateAgreement?.signs?.day?.branch?.status==='ambiguous'?
    {dayBranches:possibleBirthBranches(reading,birthInput,'day',dayCoverage)}:{}),
