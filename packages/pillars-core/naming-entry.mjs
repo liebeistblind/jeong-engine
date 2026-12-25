@@ -1278,18 +1278,23 @@ function localizedNamingNote(tag,write,cls){
  localizedNamingMeaningNotes.set(e,paint);paint();return e;
 }
 const namingBalanceCopy={
- en:{title:'Elemental mechanisms of the name and birth chart',alternate:'Elemental mechanisms for the other pronunciation',note:'A name’s phases describe symbolic role families relative to the Day Stem. They do not assign a specific stem, polarity, or Ten God to a sound or meaning. Sound and meaning are independent; no name is scored.',sound:'Pronunciation',meaning:'Meaning',noMeaning:'No meaning entered.',noSound:'No sound phase entered.',anchor:'Day Stem',noAnchor:'The confirmed Day Stem is not available; these directional mechanisms are withheld.',candidates:n=>n+' distinct possible birth charts',candidateNote:'Inspect one whole chart at a time; its witnesses are not borrowed by another candidate. Counts do not identify a birth time or represent probabilities.',choose:'Chart to inspect',blank:'Choose a possible chart to inspect',natal:'Birth chart evidence',name:'Name evidence',from:'Source role',to:'Target role',neutral:'No consonant; no phase assigned',unknown:'Unconfirmed',visible:'visible stem',carryover:'initial hidden stem',intermediate:'middle hidden stem',principal:'principal hidden stem',none:'No confirmed witness',flows:'Joint sound-flow evidence',forward:'At least one forward-generation pair',all:'All checked adjacent pairs generate in spoken order',paths:{'resource-expression':'Resource → Day Stem → Output','wealth-resource':'Wealth → Resource','peer-expression':'Peer → Output','authority-peer':'Authority → Peer'},family:{resource:'Resource',output:'Output',wealth:'Wealth',peer:'Peer',authority:'Authority'},natalState:{confirmed:'Present in the birth chart','checked-absent':'Not found in the checked chart',withheld:'Birth evidence unconfirmed'},groups:{withinName:'Within the name',natalToName:'Birth chart → Name',nameToNatal:'Name → Birth chart'},state:{declared:'Observed from declared phases','all-declared-hypotheses':'Present under every declared hypothesis','some-declared-hypotheses':'Present under some declared hypotheses',unconfirmed:'Unconfirmed','no-observed-pair':'No confirmed pair'},joint:{coexists:'Can coexist under one hypothesis','separate-only':'Each is possible, but not together','not-observed':'No such joint evidence',unconfirmed:'Unconfirmed','not-applicable':'The whole sequence contains a known unassigned sound'}},
- ko:{title:'이름과 원국의 오행 작용',alternate:'다른 발음의 오행 작용',note:'이름의 오행을 일간과 대조해 십성의 계열에 해당하는 관계를 살펴봅니다. 소리나 뜻에 특정 천간·음양·십성을 배정하지 않습니다. 발음과 뜻은 별도로 분석하며 이름에 점수를 매기지 않습니다.',sound:'발음',meaning:'뜻',noMeaning:'입력한 뜻이 없습니다.',noSound:'입력한 발음의 오행이 없습니다.',anchor:'일간',noAnchor:'일간이 확정되지 않아 일간을 기준으로 하는 관계는 보류합니다.',candidates:n=>'명식 후보 '+n+'개',candidateNote:'명식 후보를 하나씩 살펴보며 서로 다른 후보의 근거를 섞지 않습니다. 후보 수로 출생 시각을 단정하거나 확률을 구하지 않습니다.',choose:'살펴볼 명식 후보',blank:'명식 후보 선택',natal:'원국 근거',name:'이름 근거',from:'출발 계열',to:'대상 계열',neutral:'첫 자음 없음 · 오행 미배정',unknown:'미확정',visible:'천간',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',none:'확인된 근거 없음',flows:'발음 흐름과 함께 성립하는지 확인',forward:'발음 순서대로 상생하는 짝이 하나 이상 있음',all:'확인된 모든 이웃 음절이 발음 순서대로 상생',paths:{'resource-expression':'인성 → 일간 → 식상','wealth-resource':'재성 → 인성','peer-expression':'비겁 → 식상','authority-peer':'관성 → 비겁'},family:{resource:'인성 계열',output:'식상 계열',wealth:'재성 계열',peer:'비겁 계열',authority:'관성 계열'},natalState:{confirmed:'원국에서 확인됨','checked-absent':'확인된 원국에 없음',withheld:'원국 근거 미확정'},groups:{withinName:'이름 안의 관계',natalToName:'원국 → 이름',nameToNatal:'이름 → 원국'},state:{declared:'입력한 오행으로 확인됨','all-declared-hypotheses':'모든 가정에서 성립','some-declared-hypotheses':'일부 가정에서 성립',unconfirmed:'미확정','no-observed-pair':'확인된 연결 없음'},joint:{coexists:'같은 가정에서 함께 성립 가능','separate-only':'각각 가능하지만 함께 성립하지 않음','not-observed':'함께 확인된 근거 없음',unconfirmed:'미확정','not-applicable':'오행을 배정하지 않는 소리가 있어 전체 흐름은 확인하지 않음'}},
- ja:{title:'名前と命式の五行の作用経路',alternate:'もう一つの発音の作用経路',note:'名前の五行を日干と照らし合わせ、通変星の系統に対応する象徴的な関係を確認します。音や意味に特定の天干・陰陽・通変星を割り当てるものではありません。音と意味は別々に分析し、名前に点数は付けません。',sound:'発音',meaning:'意味',noMeaning:'入力した意味はありません。',noSound:'入力した発音の五行はありません。',anchor:'日干',noAnchor:'日干が確定していないため、この関係の確認を保留します。',candidates:n=>'命式候補'+n+'件',candidateNote:'命式候補を一つずつ確認し、別の候補の根拠を混ぜません。候補数は出生時刻の推定や確率を示すものではありません。',choose:'確認する命式候補',blank:'命式候補を選択',natal:'命式の根拠',name:'名前の根拠',from:'起点となる系統',to:'対象となる系統',neutral:'子音なし・五行を割り当てない',unknown:'未確定',visible:'天干',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',none:'確定した根拠なし',flows:'発音の流れとの同時成立',forward:'発音順に相生する組が一つ以上ある',all:'確認したすべての隣接音節が発音順に相生',paths:{'resource-expression':'印星 → 日干 → 食傷','wealth-resource':'財星 → 印星','peer-expression':'比劫 → 食傷','authority-peer':'官星 → 比劫'},family:{resource:'印星の系統',output:'食傷の系統',wealth:'財星の系統',peer:'比劫の系統',authority:'官星の系統'},natalState:{confirmed:'命式に確認済み','checked-absent':'確定した命式に該当なし',withheld:'命式の根拠が未確定'},groups:{withinName:'名前の中の関係',natalToName:'命式 → 名前',nameToNatal:'名前 → 命式'},state:{declared:'入力した五行で確認済み','all-declared-hypotheses':'すべての仮定で成立','some-declared-hypotheses':'一部の仮定で成立',unconfirmed:'未確定','no-observed-pair':'確定したつながりなし'},joint:{coexists:'同じ仮定で同時に成立可能','separate-only':'それぞれ可能だが同時には成立しない','not-observed':'同時に確認できた根拠なし',unconfirmed:'未確定','not-applicable':'五行を割り当てない音があるため、全体の流れは未判定'}}
+ en:{title:'Elemental mechanisms of the name and birth chart',alternate:'Elemental mechanisms for the other pronunciation',note:'A name’s phases describe symbolic role families relative to the Day Stem. They do not assign a specific stem, polarity, or Ten God to a sound or meaning. Sound and meaning are independent; no name is scored.',sound:'Pronunciation',meaning:'Meaning',noMeaning:'No meaning entered.',noSound:'No sound phase entered.',anchor:'Day Stem',noAnchor:'The confirmed Day Stem is not available; these directional mechanisms are withheld.',candidates:n=>n+' distinct possible birth charts',candidateNote:'Inspect one whole chart at a time; its witnesses are not borrowed by another candidate. Counts do not identify a birth time or represent probabilities.',choose:'Chart to inspect',blank:'Choose a possible chart to inspect',natal:'Birth chart evidence',name:'Name evidence',from:'Source role',to:'Target role',neutral:'No consonant; no phase assigned',unknown:'Unconfirmed',visible:'visible stem',carryover:'initial hidden stem',intermediate:'middle hidden stem',principal:'principal hidden stem',none:'No confirmed witness',flows:'Joint sound-flow evidence',forward:'At least one forward-generation pair',all:'Every adjacent pair in the full pronunciation generates forward',paths:{'resource-expression':'Resource → Day Stem → Output','wealth-resource':'Wealth → Resource','peer-expression':'Peer → Output','authority-peer':'Authority → Peer'},family:{resource:'Resource',output:'Output',wealth:'Wealth',peer:'Peer',authority:'Authority'},natalState:{confirmed:'Present in the birth chart','checked-absent':'Not found in the checked chart',withheld:'Birth evidence unconfirmed'},groups:{withinName:'Within the name',natalToName:'Birth chart → Name',nameToNatal:'Name → Birth chart'},state:{declared:'Observed from declared phases','all-declared-hypotheses':'Present under every declared hypothesis','some-declared-hypotheses':'Present under some declared hypotheses',unconfirmed:'Unconfirmed','no-observed-pair':'No confirmed pair'},joint:{coexists:'Can coexist under one hypothesis','separate-only':'Each is possible, but not together','not-observed':'No such joint evidence',unconfirmed:'Unconfirmed','not-applicable':'The whole sequence contains a known unassigned sound'}},
+ ko:{title:'이름과 원국의 오행 작용',alternate:'다른 발음의 오행 작용',note:'이름의 오행을 일간과 대조해 십성의 계열에 해당하는 관계를 살펴봅니다. 소리나 뜻에 특정 천간·음양·십성을 배정하지 않습니다. 발음과 뜻은 별도로 분석하며 이름에 점수를 매기지 않습니다.',sound:'발음',meaning:'뜻',noMeaning:'입력한 뜻이 없습니다.',noSound:'입력한 발음의 오행이 없습니다.',anchor:'일간',noAnchor:'일간이 확정되지 않아 일간을 기준으로 하는 관계는 보류합니다.',candidates:n=>'명식 후보 '+n+'개',candidateNote:'명식 후보를 하나씩 살펴보며 서로 다른 후보의 근거를 섞지 않습니다. 후보 수로 출생 시각을 단정하거나 확률을 구하지 않습니다.',choose:'살펴볼 명식 후보',blank:'명식 후보 선택',natal:'원국 근거',name:'이름 근거',from:'출발 계열',to:'대상 계열',neutral:'첫 자음 없음 · 오행 미배정',unknown:'미확정',visible:'천간',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',none:'확인된 근거 없음',flows:'발음 흐름과 함께 성립하는지 확인',forward:'발음 순서대로 상생하는 짝이 하나 이상 있음',all:'전체 발음의 모든 이웃 음절이 순서대로 상생',paths:{'resource-expression':'인성 → 일간 → 식상','wealth-resource':'재성 → 인성','peer-expression':'비겁 → 식상','authority-peer':'관성 → 비겁'},family:{resource:'인성 계열',output:'식상 계열',wealth:'재성 계열',peer:'비겁 계열',authority:'관성 계열'},natalState:{confirmed:'원국에서 확인됨','checked-absent':'확인된 원국에 없음',withheld:'원국 근거 미확정'},groups:{withinName:'이름 안의 관계',natalToName:'원국 → 이름',nameToNatal:'이름 → 원국'},state:{declared:'입력한 오행으로 확인됨','all-declared-hypotheses':'모든 가정에서 성립','some-declared-hypotheses':'일부 가정에서 성립',unconfirmed:'미확정','no-observed-pair':'확인된 연결 없음'},joint:{coexists:'같은 가정에서 함께 성립 가능','separate-only':'각각 가능하지만 함께 성립하지 않음','not-observed':'함께 확인된 근거 없음',unconfirmed:'미확정','not-applicable':'오행을 배정하지 않는 소리가 있어 전체 흐름은 확인하지 않음'}},
+ ja:{title:'名前と命式の五行の作用経路',alternate:'もう一つの発音の作用経路',note:'名前の五行を日干と照らし合わせ、通変星の系統に対応する象徴的な関係を確認します。音や意味に特定の天干・陰陽・通変星を割り当てるものではありません。音と意味は別々に分析し、名前に点数は付けません。',sound:'発音',meaning:'意味',noMeaning:'入力した意味はありません。',noSound:'入力した発音の五行はありません。',anchor:'日干',noAnchor:'日干が確定していないため、この関係の確認を保留します。',candidates:n=>'命式候補'+n+'件',candidateNote:'命式候補を一つずつ確認し、別の候補の根拠を混ぜません。候補数は出生時刻の推定や確率を示すものではありません。',choose:'確認する命式候補',blank:'命式候補を選択',natal:'命式の根拠',name:'名前の根拠',from:'起点となる系統',to:'対象となる系統',neutral:'子音なし・五行を割り当てない',unknown:'未確定',visible:'天干',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',none:'確定した根拠なし',flows:'発音の流れとの同時成立',forward:'発音順に相生する組が一つ以上ある',all:'名前全体の隣接音節がすべて発音順に相生',paths:{'resource-expression':'印星 → 日干 → 食傷','wealth-resource':'財星 → 印星','peer-expression':'比劫 → 食傷','authority-peer':'官星 → 比劫'},family:{resource:'印星の系統',output:'食傷の系統',wealth:'財星の系統',peer:'比劫の系統',authority:'官星の系統'},natalState:{confirmed:'命式に確認済み','checked-absent':'確定した命式に該当なし',withheld:'命式の根拠が未確定'},groups:{withinName:'名前の中の関係',natalToName:'命式 → 名前',nameToNatal:'名前 → 命式'},state:{declared:'入力した五行で確認済み','all-declared-hypotheses':'すべての仮定で成立','some-declared-hypotheses':'一部の仮定で成立',unconfirmed:'未確定','no-observed-pair':'確定したつながりなし'},joint:{coexists:'同じ仮定で同時に成立可能','separate-only':'それぞれ可能だが同時には成立しない','not-observed':'同時に確認できた根拠なし',unconfirmed:'未確定','not-applicable':'五行を割り当てない音があるため、全体の流れは未判定'}}
 };
-function showNamingBalanceContext(view,parts,alternate=false){
+const namingGroundingCopy={
+ en:{title:'Physical roots and exposure of these birth-chart witnesses',note:'These links belong to the actual birth chart, not to the name. A symbolic name phase does not have a physical stem or polarity.',none:'No corresponding physical link in the checked positions',withheld:'Birth position unconfirmed',root:'Exact stem in a hidden roster',phase:'Same phase, opposite polarity',branch:'Branch of the same phase',support:'Generating resource',exposure:'Exact stem exposed',carryover:'initial hidden stem',intermediate:'middle hidden stem',principal:'principal hidden stem',stem:'visible stem',branchSlot:'branch'},
+ ko:{title:'관련 원국 근거의 통근·투간',note:'실제 원국 안의 관계입니다. 이름의 오행 자체에 천간이나 음양을 부여하는 것은 아닙니다.',none:'확인한 위치에 해당하는 관계 없음',withheld:'출생 위치 미확정',root:'같은 천간에 통근',phase:'같은 오행·다른 음양',branch:'같은 오행의 지지',support:'생해 주는 오행',exposure:'같은 천간이 투출',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',stem:'천간',branchSlot:'지지'},
+ ja:{title:'関連する命式の根拠の通根・透干',note:'実際の命式内の関係です。名前の五行そのものに天干や陰陽を割り当てるものではありません。',none:'確認した位置に該当する関係なし',withheld:'出生位置は未確定',root:'同じ天干に通根',phase:'同じ五行・異なる陰陽',branch:'同じ五行の地支',support:'生じる五行',exposure:'同じ天干が透出',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',stem:'天干',branchSlot:'地支'}
+};
+function showNamingBalanceContext(view,parts,alternate=false,grounding=null){
  if(!view)return null;
  const t=(tag,fn,cls)=>localizedNamingNote(tag,l=>fn(namingBalanceCopy[l],l),cls);
  const panel=el('details');panel.className='tg-trace';panel.dataset.namingBalanceContext=alternate?'alternate':'primary';
  panel.append(t('summary',c=>alternate?c.alternate:c.title),t('p',c=>c.note,'marker-lens'));
  const title=(p,l)=>namingJointWitnessCopy[l][p];
  const chartLabel=(chart,l)=>['year','month','day','hour'].map(p=>title(p,l)+' '+namingPillarToken(chart[p],l)).join(' / ');
- const render=(data)=>{
+ const render=(data,physical)=>{
   const section=el('section');section.dataset.namingBalanceAnchor=data.anchor?.stem??'withheld';
   if(!data.anchor){section.append(t('p',c=>c.noAnchor,'marker-lens'));return section;}
   section.append(t('p',(c,l)=>c.anchor+': '+namingSignToken(data.anchor.stem,l,'stem')+' · '+localNamingPhase(data.anchor.phase,l),'marker-lens'));
@@ -1327,6 +1332,35 @@ function showNamingBalanceContext(view,parts,alternate=false){
      }
      detail.append(nameLine);
     }
+    const ids=[...new Set([...route.natalWitnesses.from,...route.natalWitnesses.to])];
+    if(physical?.status==='compared'&&ids.length&&ids.every(id=>physical.groundedWitnesses[id])){
+     const box=el('details');box.className='tg-trace';box.dataset.namingPhysicalRoots='';const tr=(tag,fn,cls)=>localizedNamingNote(tag,l=>fn(namingGroundingCopy[l],l),cls);
+     box.append(tr('summary',c=>c.title));
+     // Render the witnesses only when a reader opens this route's physical details.
+     const list=el('ul');box.append(list);box.addEventListener('toggle',()=>{
+      if(!box.open||list.childNodes.length)return;
+      const labels={'exact-stem-root':'root','same-phase-root':'phase','same-phase-branch':'branch','resource-support':'support','exact-stem-exposure':'exposure','same-phase-exposure':'phase'};
+      const describe=(id,c,l)=>{const w=physical.physicalWitnesses[id];if(!w)return c.withheld;
+       const slot=w.axis==='stem'?'stem':w.axis==='branch'?'branchSlot':id.split('/').at(-1);
+       return title(w.position,l)+' '+c[slot]+' '+namingSignToken(w.stem??w.branch,l,w.axis==='branch'?'branch':'stem');
+      };
+      list.append(tr('li',c=>c.note,'marker-lens'));
+      for(const id of ids){
+       const w=physical.groundedWitnesses[id],li=el('li');li.dataset.namingPhysicalWitness=id;
+       li.append(tr('strong',(c,l)=>describe(w.physicalId,c,l)));
+       const links=el('ul');
+       const append=(target,kind,position)=>{if(kind==='no-match')return;
+        const row=tr('li',(c,l)=>kind==='withheld'?title(position,l)+' · '+c.withheld:describe(target,c,l)+' · '+c[labels[kind]]);
+        row.dataset.namingPhysicalTarget=target??position;row.dataset.kind=kind;links.append(row);
+       };
+       if(w.axis==='stem')for(const g of w.byBranch){
+        if(g.branchKind==='withheld')append(null,'withheld',g.position);
+        else{append(g.branch,g.branchKind,g.position);if(g.hidden===null)append(null,'withheld',g.position);else for(const h of g.hidden)append(h.id,h.kind,g.position);}
+       }else for(const g of w.visible)append(g.id,g.kind,g.position);
+       if(!links.childNodes.length)links.append(tr('li',c=>c.none));li.append(links);list.append(li);
+      }
+     });detail.append(box);
+    }
     const flow=key==='sound'?data.soundFlow?.routes.find(r=>r.id===route.id):null;
     if(flow){
      const line=el('ul');line.dataset.namingBalanceJoint='';line.append(t('li',c=>c.flows));
@@ -1341,7 +1375,7 @@ function showNamingBalanceContext(view,parts,alternate=false){
   }
   return section;
  };
- panel.append(render(view.confirmed));
+ panel.append(render(view.confirmed,grounding?.confirmed));
  if(view.candidates?.totalCases){
   const candidate=el('details');candidate.className='tg-trace';candidate.dataset.namingBalanceCandidates=String(view.candidates.totalCases);
   candidate.append(t('summary',c=>c.candidates(view.candidates.totalCases)),t('p',c=>c.candidateNote,'marker-lens'));
@@ -1352,7 +1386,7 @@ function showNamingBalanceContext(view,parts,alternate=false){
   }
   label.append(prompt,select);candidate.append(label);
   const picked=el('div');picked.dataset.namingBalanceCandidateResult='';candidate.append(picked);
-  select.addEventListener('change',()=>{picked.replaceChildren();if(select.value==='')return;const row=namingBalanceCandidateAt(view.candidates,Number(select.value));if(!row)return;picked.append(t('p',(_,l)=>chartLabel(row.chart,l),'marker-lens'),render(row));});
+  select.addEventListener('change',()=>{picked.replaceChildren();if(select.value==='')return;const row=namingBalanceCandidateAt(view.candidates,Number(select.value));if(!row)return;picked.append(t('p',(_,l)=>chartLabel(row.chart,l),'marker-lens'),render(row,grounding?.candidates?.status==='compared'?grounding.candidates.cases[Number(select.value)]:null));});
   panel.append(candidate);
  }
  return panel;
@@ -1378,6 +1412,14 @@ const jointAffricateExample=localizedNamingNote('p',l=>({
 })[l],'marker-lens');
 jointAffricateExample.dataset.namingJointAffricateWorkedExample='';
 soundGuide.insertBefore(jointAffricateExample,dictionary);
+const namingBalanceWorkedExample=localizedNamingNote('p',l=>({
+ en:'For a birth chart with a Sin (辛) Day Stem, try Charles Hugh Stone (/tʃ/, /h/, /s/) and Charles Ben Stone (/tʃ/, /b/, /s/). In the former, a role combination and a forward pair can each occur under different hypotheses, but not together; the latter admits a single whole-pronunciation hypothesis for both. This is a conditional calculation, not a name recommendation.',
+ ko:'일간이 신(辛)인 예시 명식에서 찰스 휴 스톤(/tʃ/, /h/, /s/)과 찰스 벤 스톤(/tʃ/, /b/, /s/)을 비교해 보세요. 앞의 이름은 관성·비겁 관계와 발음 순서의 상생이 서로 다른 가정에서 각각 성립하지만 동시에 성립하지 않습니다. 뒤의 이름은 하나의 발음 가정에서 두 조건이 함께 성립할 수 있습니다. 특정 이름을 추천하는 예시는 아닙니다.',
+ ja:'日干が辛のサンプル命式で、チャールズ・ヒュー・ストーン（/tʃ/・/h/・/s/）とチャールズ・ベン・ストーン（/tʃ/・/b/・/s/）を比べます。前者は官星・比劫の関係と発音順の相生が別々の仮定で成立しますが、同時には成立しません。後者は名前全体の一つの仮定で両方が成立し得ます。特定の名前を勧める例ではありません。'
+})[l],'marker-lens');
+namingBalanceWorkedExample.dataset.namingBalanceWorkedExample='';
+soundGuide.insertBefore(namingBalanceWorkedExample,dictionary);
+
 
 function namingRelationWithMeaning(sound,meaning,relation,lang){
  const a=localNamingPhase(sound,lang),b=localNamingPhase(meaning,lang);
@@ -2526,8 +2568,8 @@ form.addEventListener('submit',event=>{
    alternateView=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}):null;
    otherRows=alternateView?.sounds??null;
    card.append(renderNamingChartComparison(chartView,parts,alternateView));
-   const primaryBalance=showNamingBalanceContext(chartView.balanceContext,parts);if(primaryBalance)card.append(primaryBalance);
-   const alternativeBalance=showNamingBalanceContext(alternateView?.balanceContext,parts,true);if(alternativeBalance)card.append(alternativeBalance);
+   const primaryBalance=showNamingBalanceContext(chartView.balanceContext,parts,false,chartView.groundingContext);if(primaryBalance)card.append(primaryBalance);
+   const alternativeBalance=showNamingBalanceContext(alternateView?.balanceContext,parts,true,alternateView?.groundingContext);if(alternativeBalance)card.append(alternativeBalance);
   }
   if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
   const conditionalPrimary=showConditionalAffricateContext(review.sounds,chartView,parts);if(conditionalPrimary)card.append(conditionalPrimary);
