@@ -1,3 +1,4 @@
+import {jointNameGroupCondition} from './naming-joint-group.mjs';
 import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
 import {namingBalanceCandidateAt} from './naming-balance-routes.mjs';
@@ -1293,7 +1294,51 @@ const namingGroupCopy={
  ko:{title:'이름의 오행과 원국 삼합·방합',note:'이름의 오행을 원국에 있는 조합과 상징적으로 비교합니다. 이름이 실제 지지나 통근을 추가하거나 비어 있는 지지를 채우는 것은 아니며 합화를 결정하지 않습니다.',noGroup:'확인된 서로 다른 두 지지가 함께 나타나는 삼합·방합 구성이 없습니다.',unknown:'미확정 원국 위치',withheld:'미확정',absent:'확인된 위치 없음',three:'삼합',meeting:'방합',status:{observed:'원국에서 성립','checked-absent':'확인 결과 미성립',withheld:'성립 여부 미확정'},roles:{growth:'생지',king:'왕지',storage:'묘고지',opening:'계절의 시작',center:'계절의 중심',turning:'계절의 끝'},season:'원국 월령',seasonState:{wang:'왕(旺)',sang:'상(相)',hyu:'휴(休)',su:'수(囚)',sa:'사(死)'},roots:'조합 오행의 실제 원국 통근',exact:'같은 천간에 통근',same:'같은 오행·다른 음양',resource:'생해 주는 오행',noRoots:'확인된 천간에 해당 오행 없음',sound:'발음',meaning:'선택한 뜻',conditional:'실험적 대안',noPhase:'오행 미지정',relation:{'same-phase':'같은 오행','forward-generation':'이름의 오행이 조합을 생함','reverse-generation':'조합이 이름의 오행을 생함','forward-restraint':'이름의 오행이 조합을 극함','reverse-restraint':'조합이 이름의 오행을 극함'}},
  ja:{title:'名前の五行と命式の三合・方合',note:'名前の五行を命式にある組み合わせと象徴的に比較します。名前が地支や通根を追加したり不足する地支を補ったり、合化を決めたりするものではありません。',noGroup:'異なる二つの地支が確認できる三合・方合の構成はありません。',unknown:'未確定の命式の位置',withheld:'未確定',absent:'確認できた位置なし',three:'三合',meeting:'方合',status:{observed:'命式で成立','checked-absent':'確認の結果、不成立',withheld:'成立は未確定'},roles:{growth:'生地',king:'旺地',storage:'墓庫地',opening:'季節の始まり',center:'季節の中心',turning:'季節の終わり'},season:'命式の月令',seasonState:{wang:'旺',sang:'相',hyu:'休',su:'囚',sa:'死'},roots:'組み合わせの五行の実際の通根',exact:'同じ天干に通根',same:'同じ五行・異なる陰陽',resource:'生じる五行',noRoots:'確認した天干に該当する五行なし',sound:'発音',meaning:'選んだ意味',conditional:'試験的な別の仮定',noPhase:'五行は未指定',relation:{'same-phase':'同じ五行','forward-generation':'名前の五行が組み合わせを生じる','reverse-generation':'組み合わせが名前の五行を生じる','forward-restraint':'名前の五行が組み合わせを剋する','reverse-restraint':'組み合わせが名前の五行を剋する'}},
 };
-function showNamingGroupContext(context,basis,parts){
+const jointNameGroupCopy={
+ en:{title:'Can both name relationships hold?',note:'Select two existing chart group structures and compare their symbolic relationships to the name. Each sound uses only one proposed phase at a time. Sound and meaning remain separate.',channel:'Compare by',first:'First group',second:'Second group',firstRelation:'Relationship to first group',secondRelation:'Relationship to second group',joint:'Joint result',possible:'Possible from checked phases',notConfirmed:'Not confirmed from checked phases',witness:'Phase combinations that satisfy both',unknown:'Some name phases remain unconfirmed; this result is limited to the checked hypotheses.',noResult:'The joint evidence could not be checked on this chart.',states:{declared:'Both follow from declared phases.', 'all-declared-hypotheses':'Both hold under every checked hypothesis.', 'some-declared-hypotheses':'Both can hold under the same checked hypothesis.', 'separate-only':'Each can hold separately, but not under one consistent hypothesis.', 'not-observed':'Both are not established together in the checked phases.',unconfirmed:'Joint evidence remains unconfirmed.'}},
+ ko:{title:'두 삼합·방합과 이름의 관계 분석',note:'원국에 나타난 두 삼합·방합의 구성과 이름의 오행 관계를 비교합니다. 한 소리에 여러 오행을 동시에 부여하지 않으며 발음과 뜻은 별도로 살핍니다.',channel:'분석 기준',first:'첫 번째 조합',second:'두 번째 조합',firstRelation:'첫 조합과 이름의 관계',secondRelation:'둘째 조합과 이름의 관계',joint:'동시 성립 여부',possible:'검토한 오행으로 성립 가능',notConfirmed:'검토한 오행에서 확인되지 않음',witness:'두 조건을 함께 만족하는 오행 구성',unknown:'아직 오행이 확정되지 않은 음절이나 뜻이 있어 확인된 가정만 비교합니다.',noResult:'이 명식의 두 조건을 함께 확인할 수 없습니다.',states:{declared:'입력한 오행만으로 두 조건이 함께 성립합니다.', 'all-declared-hypotheses':'검토한 모든 가정에서 두 조건이 함께 성립합니다.', 'some-declared-hypotheses':'같은 가정에서 두 조건이 함께 성립할 수 있습니다.', 'separate-only':'두 조건은 각각 가능하지만 같은 가정에서는 함께 성립하지 않습니다.', 'not-observed':'검토한 오행에서는 두 조건의 동시 성립이 확인되지 않았습니다.',unconfirmed:'두 조건의 동시 성립 여부는 아직 확정할 수 없습니다.'}},
+ ja:{title:'名前と二つの組み合わせの同時成立',note:'命式にある二つの三合・方合の構成と名前の五行の関係を比較します。一つの音に複数の五行を同時に割り当てず、発音と意味は別々に分析します。',channel:'比較の基準',first:'一つ目の組み合わせ',second:'二つ目の組み合わせ',firstRelation:'一つ目と名前の関係',secondRelation:'二つ目と名前の関係',joint:'同時成立の結果',possible:'確認した五行では成立可能',notConfirmed:'確認した五行では成立を確認できない',witness:'両方の条件を満たす五行の構成',unknown:'五行がまだ確定していない音や意味があるため、確認できた仮定のみを比較します。',noResult:'この命式について二つの条件を同時に確認できません。',states:{declared:'入力した五行で二つの条件が同時に成立します。', 'all-declared-hypotheses':'確認したすべての仮定で両方が成立します。', 'some-declared-hypotheses':'同じ仮定で両方が成立する可能性があります。', 'separate-only':'それぞれ成立し得ますが、同じ仮定では同時に成立しません。', 'not-observed':'確認した五行では両方の同時成立が確認できません。',unconfirmed:'両方の同時成立は未確定です。'}}
+};
+function showJointNameGroup(context,basis,chart){
+ if(context?.status!=='checked'||basis.groups.length<2)return null;
+ const t=(tag,fn,cls)=>localizedNamingNote(tag,l=>fn(jointNameGroupCopy[l],l),cls);
+ const groupName=(g,l)=>{const c=namingGroupCopy[l];return c[g.id==='three-harmony'?'three':'meeting']+' · '+localNamingPhase(g.phase,l)+' · '+c.status[g.completeness];};
+ const relationKeys=['same-phase','forward-generation','reverse-generation','forward-restraint','reverse-restraint'];
+ const box=el('details');box.className='tg-trace';box.dataset.namingJointGroup='';
+ box.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ const controls=el('div');controls.className='naming-joint-group-fields';box.append(controls);
+ const make=(key,options,initial,host=controls)=>{
+  const label=el('label'),select=el('select');select.dataset.namingJointGroupField=key;
+  for(const [value,render] of options){const option=t('option',(_,l)=>render(l));option.value=value;select.append(option);}
+  select.value=initial;label.append(t('span',c=>c[key]),select);host.append(label);return select;
+ };
+ const names=basis.groups.map(g=>[g.id+'/'+g.phase,l=>groupName(g,l)]);
+ const channel=make('channel',['sound','meaning'].map(key=>[key,l=>namingGroupCopy[l][key]]),'sound');
+ const first=make('first',names,names[0][0]),firstRelation=make('firstRelation',relationKeys.map(key=>[key,l=>namingGroupCopy[l].relation[key]]),'same-phase');
+ const second=make('second',names,names[1][0]),secondRelation=make('secondRelation',relationKeys.map(key=>[key,l=>namingGroupCopy[l].relation[key]]),'same-phase');
+ const outcome=el('section');outcome.dataset.namingJointGroupOutcome='';outcome.setAttribute('aria-live','polite');box.append(outcome);
+ function paint(changed){
+  if(first.value===second.value){if(changed===second)first.value=names.find(x=>x[0]!==second.value)[0];else second.value=names.find(x=>x[0]!==first.value)[0];}
+  for(const opt of first.options)opt.disabled=opt.value===second.value;
+  for(const opt of second.options)opt.disabled=opt.value===first.value;
+  const v=jointNameGroupCondition(context,{chart,first:first.value,second:second.value,channel:channel.value,firstRelation:firstRelation.value,secondRelation:secondRelation.value});
+  outcome.replaceChildren();outcome.dataset.status=v.status;outcome.dataset.together=String(v.togetherPossible??false);
+  if(v.status==='withheld'){outcome.append(t('p',c=>c.noResult,'marker-lens'));return;}
+  const heading=t('h5',c=>c.joint);const result=t('p',c=>c.states[v.status]);result.className='naming-joint-group-conclusion';
+  outcome.append(heading,result);
+  const rows=el('ul');
+  for(const [side,g,state] of [['first',basis.groups.find(x=>x.id+'/'+x.phase===v.first),v.firstPossible],['second',basis.groups.find(x=>x.id+'/'+x.phase===v.second),v.secondPossible]]){
+   const row=t('li',(c,l)=>groupName(g,l)+' · '+(state?c.possible:c.notConfirmed));row.dataset.namingJointGroupSide=side;row.dataset.possible=String(state);rows.append(row);
+  }outcome.append(rows);
+  if(v.supportingPhaseSets.length){const line=t('p',(c,l)=>c.witness+': '+v.supportingPhaseSets.map(set=>set.map(p=>localNamingPhase(p,l)).join(' + ')).join(' / '),'marker-lens');line.dataset.namingJointGroupWitness='';outcome.append(line);}
+  if(v.unresolvedOccurrences.length)outcome.append(t('p',c=>c.unknown,'marker-lens'));
+ }
+ for(const select of [channel,first,firstRelation,second,secondRelation])select.addEventListener('change',()=>paint(select));
+ box.addEventListener('toggle',()=>{if(box.open&&!outcome.childElementCount)paint();});
+ return box;
+}
+
+function showNamingGroupContext(context,basis,parts,chart=null){
  if(!context||!basis)return null;
  const t=(tag,fn,cls)=>localizedNamingNote(tag,l=>fn(namingGroupCopy[l],l),cls);
  const pos=(p,l)=>namingJointWitnessCopy[l][p];
@@ -1344,6 +1389,7 @@ function showNamingGroupContext(context,basis,parts){
   });
   panel.append(d);
  }
+ const joint=showJointNameGroup(context,basis,chart);if(joint)panel.append(joint);
  return panel;
 }
 
@@ -1447,7 +1493,7 @@ function showNamingBalanceContext(view,parts,alternate=false,grounding=null,grou
   }
   label.append(prompt,select);candidate.append(label);
   const picked=el('div');picked.dataset.namingBalanceCandidateResult='';candidate.append(picked);
-  select.addEventListener('change',()=>{picked.replaceChildren();if(select.value==='')return;const row=namingBalanceCandidateAt(view.candidates,Number(select.value));if(!row)return;picked.append(t('p',(_,l)=>chartLabel(row.chart,l),'marker-lens'),render(row,grounding?.candidates?.status==='compared'?grounding.candidates.cases[Number(select.value)]:null));const selected=namingGroupCandidateByChart(groupContext,row.chart),group=showNamingGroupContext(groupContext,selected?.basis,parts);if(group)picked.append(group);});
+  select.addEventListener('change',()=>{picked.replaceChildren();if(select.value==='')return;const row=namingBalanceCandidateAt(view.candidates,Number(select.value));if(!row)return;picked.append(t('p',(_,l)=>chartLabel(row.chart,l),'marker-lens'),render(row,grounding?.candidates?.status==='compared'?grounding.candidates.cases[Number(select.value)]:null));const selected=namingGroupCandidateByChart(groupContext,row.chart),group=showNamingGroupContext(groupContext,selected?.basis,parts,row.chart);if(group)picked.append(group);});
   panel.append(candidate);
  }
  return panel;

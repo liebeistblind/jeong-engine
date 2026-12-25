@@ -1,3 +1,4 @@
+export {jointNameGroupCondition} from './naming-joint-group.mjs';
 import {BRANCH_LABELS,birthSolarMinuteBoundary,chart,hiddenStemsFor,natalBasicsFor,natalBalanceRoutesFor,natalClockCoverageFor,natalRootExposureFor} from './index.mjs';
 import {namingBalanceReview} from './naming-balance-routes.mjs';
 import {groundedNamingCandidates,namingGroundingBasisFor} from './naming-grounding.mjs';
