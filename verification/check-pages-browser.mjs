@@ -5754,8 +5754,50 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    await b.locator('[name=date]').fill('1994-04-05');await b.locator('[name=time]').fill('09:31');await submit.click();await open();
    assert.deepEqual(await read(),['withheld','withheld']);assert.equal(await slot('aFromB','month/branch').getAttribute('data-status'),'withheld');
    assert.equal(await axis('bFromA','thermal').getAttribute('data-month-relation'),'withheld');await assertLanguage(p,next,'relationship.html');
+   // The same two charts yield different reference-conditioned elemental paths.
+   await a.locator('#birth-date').fill('1999-05-06');await a.locator('#birth-time').fill('10:10');
+   await b.locator('[name=date]').fill('2000-08-20');await b.locator('[name=time]').fill('10:10');await submit.click();
+   const balance=p.locator('[data-relationship-balance-context]'),dir=d=>balance.locator('[data-relationship-balance-direction='+d+']');
+   const wealth=d=>dir(d).locator('[data-relationship-balance-route=wealth-resource]');
+   const openBalance=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await openBalance(balance);await openBalance(wealth('aFromB'));await openBalance(wealth('bFromA'));
+   assert.equal(await wealth('aFromB').getAttribute('data-reference-state'),'checked-absent');
+   assert.equal(await wealth('aFromB').getAttribute('data-activation'),'completes-checked-absence');
+   assert.equal(await wealth('bFromA').getAttribute('data-reference-state'),'confirmed');
+   assert.equal(await wealth('bFromA').getAttribute('data-activation'),'additional-witnesses');
+   const routeWitness=wealth('aFromB').locator('[data-relationship-balance-source="incoming/reference"]');
+   assert.equal(await routeWitness.getAttribute('data-scope'),'mixed');
+   assert.equal(await routeWitness.getAttribute('data-left'),'incoming/year/branch/intermediate incoming/month/branch/intermediate');
+   const words={en:/Middle Gye.*Direct Wealth/u,ko:/중기 계.*정재/u,ja:/中気 癸.*正財/u};
+   const title={en:/Directional elemental mechanisms between birth charts/u,ko:/두 명식 사이의 오행 작용 경로/u,ja:/二つの命式の間の五行の作用経路/u};
+   assert.match(await routeWitness.innerText(),words[next]);assert.match(await balance.locator(':scope > summary').innerText(),title[next]);
+   const score=await tone.getAttribute('data-relationship-overview-temperature');
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await openBalance(balance);await openBalance(wealth('aFromB'));
+    assert.match(await balance.locator(':scope > summary').innerText(),title[locale]);assert.match(await routeWitness.innerText(),words[locale]);
+    assert.equal(await wealth('aFromB').getAttribute('data-activation'),'completes-checked-absence');
+    assert.ok(await balance.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'relationship.html');
+   }
+   await b.locator('#relationship-swap').click();await openBalance(balance);
+   assert.equal(await wealth('aFromB').getAttribute('data-activation'),'additional-witnesses');
+   assert.equal(await wealth('bFromA').getAttribute('data-activation'),'completes-checked-absence');
+   assert.equal(await tone.getAttribute('data-relationship-overview-temperature'),score);
+   await b.locator('#relationship-swap').click();await openBalance(balance);
+   // Partner's own Day Stem is unknown, but A can still classify confirmed partner positions.
+   await b.locator('[name=date]').fill('1994-03-18');await b.locator('[name=time]').fill('');
+   await b.locator('.comparison-settings-open').click();await bs.locator('[name=dayRule]').selectOption('late-rat');await bs.locator('.chart-settings-apply').click();await bs.waitFor({state:'hidden'});
+   await submit.click();await openBalance(balance);
+   assert.equal(await dir('bFromA').getAttribute('data-anchor'),'withheld');
+   assert.equal(await dir('bFromA').locator('[data-relationship-balance-source]').count(),0);
+   assert.ok(await dir('aFromB').locator('[data-relationship-balance-source]').count()>0);
+   assert.ok((await dir('aFromB').getAttribute('data-incoming-withheld')).split(' ').includes('day/stem'));
+   await b.locator('[name=date]').fill('1994-04-05');await b.locator('[name=time]').fill('09:31');await submit.click();await openBalance(balance);
+   assert.ok((await dir('aFromB').getAttribute('data-incoming-withheld')).split(' ').includes('month/branch'));
+   assert.ok(await dir('aFromB').locator('[data-relationship-balance-source]').evaluateAll(es=>es.every(e=>!((e.dataset.left??'')+' '+(e.dataset.right??'')).includes('incoming/month/'))));
+   await assertLanguage(p,'en','relationship.html');
   }finally{await ctx.close();}
  }
+ console.log('Relationship distinguishes one-direction route completion from additional counterpart witnesses, unknown anchor and term boundary in all six contexts.');
  console.log('Relationship distinguishes directional climate witnesses on the same month, reverses them on swap, and preserves withheld birth positions in all six contexts.');
 
 

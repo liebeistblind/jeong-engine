@@ -7600,6 +7600,41 @@ const relationshipClimateCopy={
  ko:{title:'두 명식의 조후 근거',scope:'두 사람의 간지를 각 명식의 조후 기준에 따라 대조합니다. 관계 온도와는 별개의 명리적 근거이며 궁합의 좋고 나쁨을 판정하지 않습니다.',month:'두 명식의 월지 비교',aFromB:'A 명식 기준 · B의 간지',bFromA:'B 명식 기준 · A의 간지',same:'같은 분류',opposite:'반대 분류',unassigned:'해당 분류 없음',withheld:'미확정'},
  ja:{title:'二つの命式の調候の根拠',scope:'二人の干支をそれぞれの命式の調候に照らし合わせます。関係の温度とは別の命理上の根拠であり、相性の良し悪しを判定するものではありません。',month:'二つの命式の月支比較',aFromB:'命式Aを基準にした命式Bの干支',bFromA:'命式Bを基準にした命式Aの干支',same:'同じ分類',opposite:'反対の分類',unassigned:'該当分類なし',withheld:'未確定'}
 };
+const directionalBalanceRouteCopy={
+ en:{title:'Directional elemental mechanisms between birth charts',scope:'Each perspective uses its own Day Stem. The other chart can supply a role absent from the confirmed reference or add a witness to an existing route. This is separate from relationship temperature, not a verdict.',a:'Chart A as reference, Chart B as counterpart',b:'Chart B as reference, Chart A as counterpart',reference:'Reference chart',incoming:'Other chart',mixed:'Across the two charts',incomingOnly:'Within the other chart',unresolved:'Unconfirmed role evidence',activation:{'additional-witnesses':'Additional witnesses to an existing route','completes-checked-absence':'Other chart supplies a missing prerequisite','observed-reference-unresolved':'A route is observed; reference evidence unresolved','reference-evidence-only':'Reference chart evidence only','withheld':'Evidence unresolved','no-confirmed-route':'No confirmed route'}},
+ ko:{title:'두 명식 사이의 오행 작용 경로',scope:'각 사람의 일간을 기준으로 상대의 간지를 확인합니다. 상대 명식에서 원국에 없던 요소가 확인되는지, 기존 근거가 더해지는지 구분합니다. 관계 온도와는 별개의 분석이며 궁합의 좋고 나쁨을 단정하지 않습니다.',a:'A 명식 기준 · B의 오행 작용',b:'B 명식 기준 · A의 오행 작용',reference:'기준 명식',incoming:'상대 명식',mixed:'두 명식 사이의 연결',incomingOnly:'상대 명식 안의 연결',unresolved:'미확정 근거',activation:{'additional-witnesses':'원국의 기존 경로에 근거 추가','completes-checked-absence':'원국에 없던 요소가 상대 명식에서 확인','observed-reference-unresolved':'경로 확인 · 원국 근거 미확정','reference-evidence-only':'기준 명식 근거만 확인','withheld':'근거 미확정','no-confirmed-route':'확인된 경로 없음'}},
+ ja:{title:'二つの命式の間の五行の作用経路',scope:'それぞれの日干を基準に、相手の干支を確認します。自分の命式にない要素が相手にある場合と、すでにある根拠が加わる場合を区別します。関係の温度とは別の分析であり、相性の良し悪しは断定しません。',a:'命式Aを基準にした命式Bの五行の作用',b:'命式Bを基準にした命式Aの五行の作用',reference:'基準の命式',incoming:'相手の命式',mixed:'二つの命式の間のつながり',incomingOnly:'相手の命式の中のつながり',unresolved:'未確定の根拠',activation:{'additional-witnesses':'既存の経路に根拠が加わる','completes-checked-absence':'自分の命式にない要素を相手に確認','observed-reference-unresolved':'経路を確認・自分の命式の根拠は未確定','reference-evidence-only':'基準の命式の根拠のみ確認','withheld':'根拠未確定','no-confirmed-route':'確定した経路なし'}}
+};
+function relationshipBalanceWitness(w,l){
+ const t=directionalBalanceRouteCopy[l],term=natalRouteCopy[l],role=w.tenGod.split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join(' ');
+ return t[w.source==='incoming'?'incoming':'reference']+' '+resultPlace(w.position,w.axis,l)+' · '+term[w.slot==='visible'?'visibleSlot':w.slot]+' '+resultSign(w.stem,'stem',l)+' · '+resultRole(role,l);
+}
+function renderRelationshipBalanceContext(view){
+ const panel=node('details',null,'tg-trace');panel.dataset.relationshipBalanceContext='';
+ panel.append(dateWindowText('summary',l=>directionalBalanceRouteCopy[l].title),dateWindowText('p',l=>directionalBalanceRouteCopy[l].scope,'marker-lens'));
+ for(const [direction,v] of [['aFromB',view.aFromB],['bFromA',view.bFromA]]){
+  const area=node('div');area.dataset.relationshipBalanceDirection=direction;area.dataset.anchor=v.anchor?.stem??'withheld';area.dataset.incomingWithheld=v.incomingSlots.filter(slot=>slot.state!=='checked').map(slot=>slot.position+'/'+slot.axis).join(' ');
+  area.append(dateWindowText('h5',l=>directionalBalanceRouteCopy[l][direction==='aFromB'?'a':'b']));
+  const lookup=id=>v.referenceWitnesses[id]??v.incomingWitnesses[id];
+  for(const route of v.routes){
+   const detail=node('details',null,'tg-trace');detail.dataset.relationshipBalanceRoute=route.id;detail.dataset.referenceState=route.referenceState;detail.dataset.activation=route.activation;
+   detail.append(dateWindowText('summary',l=>natalRouteCopy[l].paths[route.id]+' · '+directionalBalanceRouteCopy[l].activation[route.activation]));
+   if(route.sourcePairs.length){const list=node('ul');
+    for(const p of route.sourcePairs){
+     const row=dateWindowText('li',l=>directionalBalanceRouteCopy[l][p.scope==='incoming-only'?'incomingOnly':'mixed']+': '+p.left.map(id=>relationshipBalanceWitness(lookup(id),l)).join(' / ')+' → '+p.right.map(id=>relationshipBalanceWitness(lookup(id),l)).join(' / '));
+     row.dataset.relationshipBalanceSource=p.fromSource+'/'+p.toSource;row.dataset.scope=p.scope;row.dataset.left=p.left.join(' ');row.dataset.right=p.right.join(' ');list.append(row);
+    }detail.append(list);
+   }
+   for(const [key,withheld] of [['reference',route.referenceWithheld],['incoming',route.incomingWithheld]])if(withheld.length){
+    const note=dateWindowText('p',l=>directionalBalanceRouteCopy[l][key]+' · '+directionalBalanceRouteCopy[l].unresolved+': '+withheld.map(f=>natalRouteCopy[l][f]).join(', '),'marker-lens');
+    note.dataset.relationshipBalanceUnchecked=key;note.dataset.families=withheld.join(' ');detail.append(note);
+   }
+   area.append(detail);
+  }
+  panel.append(area);
+ }
+ return panel;
+}
 function renderRelationshipClimateContext(view){
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipClimateContext='';
  panel.append(dateWindowText('summary',l=>relationshipClimateCopy[l].title),dateWindowText('p',l=>relationshipClimateCopy[l].scope,'marker-lens'));
@@ -13031,7 +13066,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext));
+   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);
@@ -13053,7 +13088,7 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  if(!dedicated)evidence.append(renderRelationshipClimateContext(r.climateContext));
+  if(!dedicated)evidence.append(renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext));
   evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
   if(possible)evidence.append(possible.details);
   evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));

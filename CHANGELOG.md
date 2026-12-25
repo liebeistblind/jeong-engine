@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.607.0
+
+- Compare conditional elemental mechanisms separately from each person’s Day Stem. Retain actual incoming visible and named hidden-stem witnesses, including the other person’s Day Stem, separate a checked missing natal prerequisite from an existing or unresolved mechanism, and reverse both directional readings when charts are swapped. Keep the relationship-temperature calculation unchanged.
+
 ## 0.606.0
 
 - Correct the Korean affricate hypothesis label so Metal uses the appropriate Korean particle without changing the selected language, chart witnesses or outcomes.
