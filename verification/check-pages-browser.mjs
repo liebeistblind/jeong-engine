@@ -1803,11 +1803,13 @@ try{
    const changesBalance=comparison.locator('[data-timing-balance-changes]'),changeWealth=changesBalance.locator('[data-timing-balance-route-change=wealth-resource]');await open(changesBalance);await open(changeWealth);
    const daily=changeWealth.locator('[data-timing-balance-change-source="seun/ilun"]'),monthly=changeWealth.locator('[data-timing-balance-change-source="seun/wolun"]');
    assert.equal(await daily.getAttribute('data-change'),'retained-changed-witness');assert.equal(await monthly.getAttribute('data-change'),'retained-exact');
-   const changeWords={en:/The roles persist; witnesses change/u,ko:/십성 계열 유지 · 세부 근거 변화/u,ja:/通変星の系統は同じ・具体的な根拠が変化/u};
+   const changeWords={en:/Same role families at both observations; different witnesses/u,ko:/두 시점의 십성 계열은 같고 세부 근거는 다름/u,ja:/両時点で通変星の系統は同じ・具体的な根拠は異なる/u};
+   const exactWords={en:/Same witnesses at both observations/u,ko:/두 시점의 근거가 같음/u,ja:/両時点で根拠が同じ/u};
+   const endpointCopy={en:/does not establish continuity between them/u,ko:/그 사이에 같은 관계가 계속 성립한다는 뜻은 아닙니다/u,ja:/その間ずっと同じ関係が続くことを示すものではありません/u};
    for(const locale of ['ko','ja','en']){
     await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
     await open(balance);await open(wealth);await open(comparison);await open(changesBalance);await open(changeWealth);
-    assert.match(await balance.locator(':scope > summary').innerText(),balanceTitle[locale]);assert.match(await w.innerText(),balanceWords[locale]);assert.match(await daily.innerText(),changeWords[locale]);
+    assert.match(await balance.locator(':scope > summary').innerText(),balanceTitle[locale]);assert.match(await w.innerText(),balanceWords[locale]);assert.match(await daily.innerText(),changeWords[locale]);assert.match(await monthly.innerText(),exactWords[locale]);assert.match(await changesBalance.innerText(),endpointCopy[locale]);
     assert.equal(await daily.getAttribute('data-change'),'retained-changed-witness');assert.equal(await monthly.getAttribute('data-change'),'retained-exact');
     assert.ok(await balance.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await changesBalance.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');
    }
@@ -1820,6 +1822,7 @@ try{
    await assertLanguage(p,'en','timing.html');
   }finally{await ctx.close();}
  }
+ console.log('Timing explicitly distinguishes matching endpoint witnesses from evidence of continuity in all six contexts.');
  console.log('Timing distinguishes routes completing a checked natal absence from additional or unresolved natal witnesses, exact daily changes and longer sources in all six contexts.');
  console.log('Timing distinguishes separate climate memberships, actual Daeun and two real Ilun dates with unassigned thermal evidence in all six contexts.');
 
@@ -11828,6 +11831,24 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
     assert.deepEqual(await witness(row),[['earlier-fixed','3540000','3900000','observed'],['later-fixed','0','300000','checked-no-match']]);
    }
 
+   const balance=row.locator('[data-date-balance-window=conditional-clocks]');await open(balance);
+   const bEarly=balance.locator('[data-date-balance-alternative=earlier-fixed]'),bLate=balance.locator('[data-date-balance-alternative=later-fixed]');
+   const durations=el=>el.locator('[data-date-balance-route=peer-expression] [data-date-balance-state]').evaluateAll(es=>es.map(e=>[e.dataset.dateBalanceState,e.dataset.elapsedMs]));
+   assert.deepEqual(await durations(bEarly),[['withheld','360000'],['completes-checked-absence','3540000']]);assert.deepEqual(await durations(bLate),[['withheld','300000']]);
+   assert.equal(await bEarly.locator('[data-date-balance-interval]').getAttribute('data-elapsed-ms'),'3900000');assert.equal(await bLate.locator('[data-date-balance-interval]').getAttribute('data-elapsed-ms'),'300000');
+   const trace=bEarly.locator('[data-date-balance-slices]');await open(trace);
+   assert.deepEqual(await trace.locator('[data-date-balance-slice]').evaluateAll(es=>es.map(e=>e.dataset.elapsedMs)),['60000','3540000','300000']);
+   const central=trace.locator('[data-date-balance-slice]').nth(1);await open(central);
+   const mechanism=central.locator('[data-timing-balance-route=peer-expression]');await mechanism.waitFor({state:'attached'});await open(mechanism);
+   assert.equal(await mechanism.getAttribute('data-activation'),'completes-checked-absence');assert.ok(await mechanism.locator('[data-timing-balance-source]').count()>0);
+   const ownCopy={en:/Elemental mechanisms during the booking/u,ko:/일정 중 오행 작용 경로/u,ja:/予定中の五行の作用経路/u};
+   const ownRoute={en:/A route absent in the birth chart is observed/u,ko:/원국에 없던 경로 확인/u,ja:/命式にはなかった経路を確認/u};
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    assert.match(await balance.locator(':scope > summary').innerText(),ownCopy[locale]);assert.match(await mechanism.locator(':scope > summary').innerText(),ownRoute[locale]);
+    assert.deepEqual(await durations(bEarly),[['withheld','360000'],['completes-checked-absence','3540000']]);assert.ok(await balance.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await assertLanguage(p,locale,'date-selection.html');
+   }
    const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await open(row);await open(preview);
    assert.match(await conditional(early).innerText(),copy[next]);assert.deepEqual(await cuts(conditional(early)),['2010-11-07T02:31:00.000Z','2010-11-07T03:30:00.000Z']);
    await open(ruleSummary);
@@ -11844,9 +11865,26 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
 
    assert.match(await conditional(early).innerText(),{en:/natal evidence is unconfirmed/u,ko:/원국 근거 중 미확정/u,ja:/命式の一部の根拠は未確認/u}[next]);
    await assertLanguage(p,next,'date-selection.html');
+   await applyBirth('10:10');
+   await f.locator('[name=zone]').selectOption('Asia/Seoul');await f.locator('[name=start]').fill('2024-02-03');await f.locator('[name=end]').fill('2024-02-03');await f.locator('[name=time]').fill('23:00');
+   await f.locator('.date-review-settings-open').click();const solarDialog=f.locator('#date-review-settings');
+   await open(solarDialog.locator('#date-time-options'));await solarDialog.locator('[name=windowEnd]').fill('18:00');await solarDialog.locator('[name=endDayOffset]').selectOption('1');await solarDialog.locator('[name=fold]').selectOption('');
+   await solarDialog.locator('[name=endFold]').selectOption('');await solarDialog.locator('.chart-settings-apply').click();await solarDialog.waitFor({state:'hidden'});await submit.click();
+   const solar=p.locator('[data-date-review="2024-02-03"]');await open(solar);
+   const solarBalance=solar.locator('[data-date-balance-window=compared]');await open(solarBalance);
+   const solarSlices=solarBalance.locator('[data-date-balance-slices]');await open(solarSlices);
+   const edge=solarSlices.locator('[data-date-balance-slice="2024-02-04T08:26:49.630Z"]');
+   assert.equal(await edge.count(),1);assert.equal(await edge.getAttribute('data-end-exclusive-utc'),'2024-02-04T09:00:00.000Z');
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    assert.match(await edge.locator(':scope > summary').innerText(),/17:26:49\.630/u);
+    assert.ok(await solarBalance.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await assertLanguage(p,locale,'date-selection.html');
+   }
   }finally{await ctx.close();}
  }
  console.log('Date Selection preserves conditional occupied calendar evidence for each repeated clock in all six contexts.');
+ console.log('Date Selection preserves independently timed elemental mechanisms and exact occupied witnesses across repeated-clock alternatives and locale changes in all six contexts.');
  console.log('Date Selection compares each unresolved clock interval’s exact structural and separate symbolic rule durations without adding or selecting alternatives in all six contexts.');
 
 

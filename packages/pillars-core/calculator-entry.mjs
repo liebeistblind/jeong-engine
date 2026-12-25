@@ -7491,9 +7491,9 @@ const timingClimateCopy={
  ja:{title:'現在の運の調候の根拠',comparison:'二つの観測時点の調候の比較',confirmed:'確定',monthUnassigned:'命式の月支に該当分類なし',scope:'運の各干支を命式の月支および確定した各位置と比較します。吉凶や有利な運を判定するものではありません。',month:'命式の月支',thermal:'寒暖',moisture:'燥湿',cold:'寒',warm:'熱',dry:'燥',moist:'湿',unassigned:'該当分類なし',withheld:'未確定',same:'命式の月支と同じ分類',opposite:'命式の月支と反対の分類',present:'命式にもあり',absent:'確定した命式に該当なし',unresolved:'未確定の位置にある可能性',stem:'天干',branch:'地支',visibleRole:'天干の通変星',principalRole:'蔵干の本気の通変星',omitted:'大運未選択',minute:'出生時の節入りにより大運を保留',bothUnassigned:'両時点とも分類なし',sameMembership:'同じ分類',changedMembership:'分類が変化',membershipAdded:'分類が加わる',membershipEnded:'分類なしに変化'}
 };
 const timingBalanceCopy={
- en:{title:'Conditional elemental mechanisms in the observed periods',comparison:'Changes in elemental mechanisms',scope:'Each source is checked at this observation. A route combines observed roles, not evidence of benefit or an event.',natal:'Birth chart',natalPeriod:'Birth chart and period',onePeriod:'Within one period',crossPeriod:'Across periods',unknown:'Unchecked sources',before:'First observation',after:'Later observation',missing:'No confirmed pair',activation:{'additional-witnesses':'Additional witnesses to a natal route','completes-checked-absence':'A route absent in the birth chart is observed','observed-natal-unresolved':'Observed route; natal premise unresolved','natal-evidence-only':'Natal evidence only','withheld':'Evidence unresolved','no-confirmed-route':'No confirmed route'},changes:{'retained-exact':'Same witnesses','retained-changed-witness':'The roles persist; witnesses change','appeared':'Observed at the later endpoint','ended':'No longer observed at the later endpoint','withheld':'An endpoint source is unconfirmed'}},
- ko:{title:'현재 운의 오행 작용 경로',comparison:'두 시점의 오행 작용 경로 변화',scope:'각 시점에서 확인되는 원국과 운의 생·극 관계를 비교합니다. 길흉이나 사건 발생을 판정한 것은 아닙니다.',natal:'원국',natalPeriod:'원국과 운의 연결',onePeriod:'같은 운 안의 연결',crossPeriod:'서로 다른 운의 연결',unknown:'미확정 근거',before:'첫 시점',after:'둘째 시점',missing:'확인된 연결 없음',activation:{'additional-witnesses':'원국에 있던 경로의 근거 추가','completes-checked-absence':'원국에 없던 경로 확인','observed-natal-unresolved':'운에서 확인됨 · 원국 근거 미확정','natal-evidence-only':'원국 근거만 확인','withheld':'근거 미확정','no-confirmed-route':'확인된 경로 없음'},changes:{'retained-exact':'같은 근거 유지','retained-changed-witness':'십성 계열 유지 · 세부 근거 변화','appeared':'둘째 시점에서 확인','ended':'둘째 시점에서는 확인되지 않음','withheld':'한 시점의 근거 미확정'}},
- ja:{title:'現在の運における五行の作用経路',comparison:'二つの観測時点での作用経路の変化',scope:'各時点で確認できる命式と運の相生・相剋を比較します。吉凶や出来事の発生を判定するものではありません。',natal:'命式',natalPeriod:'命式と運のつながり',onePeriod:'同じ運の中のつながり',crossPeriod:'異なる運のつながり',unknown:'未確定の根拠',before:'最初の時点',after:'二度目の時点',missing:'確定したつながりなし',activation:{'additional-witnesses':'命式にある経路に根拠が加わる','completes-checked-absence':'命式にはなかった経路を確認','observed-natal-unresolved':'運では確認・命式の根拠は未確定','natal-evidence-only':'命式の根拠のみ確認','withheld':'根拠未確定','no-confirmed-route':'確定した経路なし'},changes:{'retained-exact':'同じ根拠が継続','retained-changed-witness':'通変星の系統は同じ・具体的な根拠が変化','appeared':'二度目の時点で確認','ended':'二度目の時点では確認されない','withheld':'一方の時点の根拠が未確定'}}
+ en:{title:'Conditional elemental mechanisms in the observed periods',comparison:'Changes in elemental mechanisms',endpointScope:'These two observations are compared independently; matching evidence does not establish continuity between them.',scope:'Each source is checked at this observation. A route combines observed roles, not evidence of benefit or an event.',natal:'Birth chart',natalPeriod:'Birth chart and period',onePeriod:'Within one period',crossPeriod:'Across periods',unknown:'Unchecked sources',before:'First observation',after:'Later observation',missing:'No confirmed pair',activation:{'additional-witnesses':'Additional witnesses to a natal route','completes-checked-absence':'A route absent in the birth chart is observed','observed-natal-unresolved':'Observed route; natal premise unresolved','natal-evidence-only':'Natal evidence only','withheld':'Evidence unresolved','no-confirmed-route':'No confirmed route'},changes:{'retained-exact':'Same witnesses at both observations','retained-changed-witness':'Same role families at both observations; different witnesses','appeared':'Observed at the later endpoint','ended':'No longer observed at the later endpoint','withheld':'An endpoint source is unconfirmed'}},
+ ko:{title:'현재 운의 오행 작용 경로',comparison:'두 시점의 오행 작용 경로 변화',endpointScope:'두 조회 시점에서 확인된 근거를 비교합니다. 두 시점의 근거가 같더라도 그 사이에 같은 관계가 계속 성립한다는 뜻은 아닙니다.',scope:'각 시점에서 확인되는 원국과 운의 생·극 관계를 비교합니다. 길흉이나 사건 발생을 판정한 것은 아닙니다.',natal:'원국',natalPeriod:'원국과 운의 연결',onePeriod:'같은 운 안의 연결',crossPeriod:'서로 다른 운의 연결',unknown:'미확정 근거',before:'첫 시점',after:'둘째 시점',missing:'확인된 연결 없음',activation:{'additional-witnesses':'원국에 있던 경로의 근거 추가','completes-checked-absence':'원국에 없던 경로 확인','observed-natal-unresolved':'운에서 확인됨 · 원국 근거 미확정','natal-evidence-only':'원국 근거만 확인','withheld':'근거 미확정','no-confirmed-route':'확인된 경로 없음'},changes:{'retained-exact':'두 시점의 근거가 같음','retained-changed-witness':'두 시점의 십성 계열은 같고 세부 근거는 다름','appeared':'둘째 시점에서 확인','ended':'둘째 시점에서는 확인되지 않음','withheld':'한 시점의 근거 미확정'}},
+ ja:{title:'現在の運における五行の作用経路',comparison:'二つの観測時点での作用経路の変化',endpointScope:'二つの観測時点の根拠を比較します。両時点で同じ根拠があっても、その間ずっと同じ関係が続くことを示すものではありません。',scope:'各時点で確認できる命式と運の相生・相剋を比較します。吉凶や出来事の発生を判定するものではありません。',natal:'命式',natalPeriod:'命式と運のつながり',onePeriod:'同じ運の中のつながり',crossPeriod:'異なる運のつながり',unknown:'未確定の根拠',before:'最初の時点',after:'二度目の時点',missing:'確定したつながりなし',activation:{'additional-witnesses':'命式にある経路に根拠が加わる','completes-checked-absence':'命式にはなかった経路を確認','observed-natal-unresolved':'運では確認・命式の根拠は未確定','natal-evidence-only':'命式の根拠のみ確認','withheld':'根拠未確定','no-confirmed-route':'確定した経路なし'},changes:{'retained-exact':'両時点で根拠が同じ','retained-changed-witness':'両時点で通変星の系統は同じ・具体的な根拠は異なる','appeared':'二度目の時点で確認','ended':'二度目の時点では確認されない','withheld':'一方の時点の根拠が未確定'}}
 };
 function balanceSourceLabel(source,l){return source==='natal'?timingBalanceCopy[l].natal:nativeTimingLevel[l][source];}
 function balanceWitnessLabel(w,l){
@@ -7526,10 +7526,69 @@ function renderTimingBalanceContext(view){
  }
  return panel;
 }
+const dateBalanceCopy={
+ en:{title:'Elemental mechanisms during the booking',scope:'These are the durations of specific chart connections within each actual interval. The finish instant is excluded. They are not predictions, success probabilities or scheduling recommendations.',actual:'Actual elapsed time',slices:'Evidence by occupied interval',unconfirmed:'The interval cannot be confirmed.',excluded:'This start is before the earliest ready time; no chart comparison was made.',nonpositive:'The finish does not follow the start.',options:'Possible clock intervals (none selected)',earlier:'Earlier occurrence',later:'Later occurrence',fixed:'Fixed clock',start:'Start',finish:'Finish',minute:'Personal Daeun is withheld because the recorded birth minute can change the result.',notSelected:'Personal Daeun not selected.',unresolvedDaeun:'Personal Daeun is unconfirmed.'},
+ ko:{title:'일정 중 오행 작용 경로',scope:'실제 일정에 걸쳐 원국과 운 사이의 생·극 관계가 확인되는 시간을 정리했습니다. 종료 시각 자체는 포함하지 않습니다. 사건 발생, 성공 확률이나 추천 날짜를 뜻하지 않습니다.',actual:'실제 경과 시간',slices:'시간대별 세부 근거',unconfirmed:'일정 시간대를 확정할 수 없습니다.',excluded:'준비 가능 시각보다 일찍 시작하는 일정은 명식과 비교하지 않았습니다.',nonpositive:'종료 시각이 시작보다 늦지 않습니다.',options:'가능한 시간대별 분석 (선택하지 않음)',earlier:'이른 시각',later:'늦은 시각',fixed:'확정 시각',start:'시작',finish:'종료',minute:'기록된 출생 시각의 분 단위 오차에 따라 결과가 달라질 수 있어 대운 근거는 보류합니다.',notSelected:'대운 미선택.',unresolvedDaeun:'대운 미확정.'},
+ ja:{title:'予定中の五行の作用経路',scope:'実際の予定時間内に、命式と運の相生・相剋が確認される時間を示します。終了時刻そのものは含みません。出来事の予測、成功確率、日取りの推奨ではありません。',actual:'実際の経過時間',slices:'時間帯ごとの根拠',unconfirmed:'予定時間を確定できません。',excluded:'準備が整う時刻より前のため、命式との比較は行っていません。',nonpositive:'終了が開始より後ではありません。',options:'時間帯候補ごとの分析（未選択）',earlier:'早い方',later:'遅い方',fixed:'確定時刻',start:'開始',finish:'終了',minute:'記録された出生時刻の分単位の不確かさにより結果が変わるため、大運の根拠は保留します。',notSelected:'大運未選択。',unresolvedDaeun:'大運未確定。'}
+};
+function renderDateBalanceWindow(result,dict,zone){
+ if(!result||result.status==='outside-plan'||!dict)return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.dateBalanceWindow=result.status;
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(dateBalanceCopy[l],l),cls);
+ panel.append(t('summary',c=>c.title),t('p',c=>c.scope,'marker-lens'));
+ const display=window=>{
+  const group=node('section');group.dataset.dateBalanceInterval=window.status;
+  if(window.status!=='compared'){group.append(t('p',c=>c.unconfirmed,'marker-lens'));return group;}
+  group.dataset.elapsedMs=String(window.elapsedMs);
+  group.append(t('p',(c,l)=>c.actual+': '+dateElapsedDuration(window.elapsedMs,l),'marker-lens'));
+  const caveat=window.daeunStatus==='birth-minute-conditional'?'minute':window.daeunStatus==='not-selected'?'notSelected':window.daeunStatus==='unconfirmed'?'unresolvedDaeun':null;
+  if(caveat)group.append(t('p',c=>c[caveat],'marker-lens'));
+  const list=node('ul');
+  for(const route of window.routes){
+   const item=t('li',(_,l)=>natalRouteCopy[l].paths[route.id]);item.dataset.dateBalanceRoute=route.id;item.dataset.natalState=route.natalState;
+   const durations=node('ul');
+   for(const [state,ms] of Object.entries(route.durations)){
+    const line=t('li',(_,l)=>timingBalanceCopy[l].activation[state]+': '+dateElapsedDuration(ms,l));
+    line.dataset.dateBalanceState=state;line.dataset.elapsedMs=String(ms);durations.append(line);
+   }
+   item.append(durations);list.append(item);
+  }
+  group.append(list);
+  const traces=node('details',null,'tg-trace');traces.dataset.dateBalanceSlices='';traces.append(t('summary',c=>c.slices));
+  for(const slice of window.slices){
+   const detail=node('details',null,'tg-trace');detail.dataset.dateBalanceSlice=slice.startUtc;detail.dataset.endExclusiveUtc=slice.endExclusiveUtc;detail.dataset.elapsedMs=String(slice.elapsedMs);
+   const label=(utc,l)=>dateConcurrentClock(utc,zone,l,{includeYear:true});
+   detail.append(t('summary',(_,l)=>label(slice.startUtc,l)+' – '+label(slice.endExclusiveUtc,l)+' · '+dateElapsedDuration(slice.elapsedMs,l)));
+   const build=()=>{
+    if(!detail.open||detail.dataset.rendered)return;
+    detail.dataset.rendered='true';
+    const at=Object.fromEntries(['daeun','seun','wolun','ilun'].map((level,i)=>[level,dict.periods[slice.periodRefs[i]]]));
+    const periods=node('p',null,'marker-lens');
+    for(const [level,view] of Object.entries(at))periods.append(t('span',(_,l)=>nativeTimingLevel[l][level]+': '+(view.pillar?untimedPillarText(view.pillar,l):natalRouteCopy[l].withheld)+' · '));
+    detail.append(periods);
+    const routes=slice.routeRefs.map(i=>{const {sourcePairRefs,...row}=dict.routes[i];return {...row,sourcePairs:sourcePairRefs.map(j=>dict.pairs[j])};});
+    const proof=renderTimingBalanceContext({natalBasis:dict.natalBasis,at,routes});proof.open=true;detail.append(proof);
+   };
+   detail.addEventListener('toggle',build);traces.append(detail);
+  }
+  group.append(traces);return group;
+ };
+ if(result.status==='conditional-clocks'){
+  panel.append(t('p',c=>c.options,'marker-lens'));
+  for(const a of result.alternatives){
+   const item=node('section');item.dataset.dateBalanceAlternative=a.id;item.dataset.status=a.status;
+   const [start,end]=a.id.split('-');item.append(t('h5',c=>c.start+': '+c[start]+' / '+c.finish+': '+c[end]));
+   if(a.window)item.append(display(a.window));
+   else item.append(t('p',c=>c[a.status==='excluded-before-ready'?'excluded':a.status==='nonpositive-interval'?'nonpositive':'unconfirmed'],'marker-lens'));
+   panel.append(item);
+  }
+ }else panel.append(display(result));
+ return panel;
+}
 function renderTimingBalanceChanges(view){
  if(!view?.routes)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.timingBalanceChanges='';
- panel.append(dateWindowText('summary',l=>timingBalanceCopy[l].comparison),dateWindowText('p',l=>timingBalanceCopy[l].scope,'marker-lens'));
+ panel.append(dateWindowText('summary',l=>timingBalanceCopy[l].comparison),dateWindowText('p',l=>timingBalanceCopy[l].endpointScope,'marker-lens'));
  const lookup=(side,id)=>view.natalWitnesses[id]??view[side+'Witnesses'][id];
  for(const route of view.routes){
   const detail=node('details',null,'tg-trace');detail.dataset.timingBalanceRouteChange=route.id;
@@ -15922,6 +15981,8 @@ function paintDateReviewResult(r){
    detail.append(dateFitTrace(row,clock));
    if(row.window)detail.append(endOfDateTrace(clock,row));
    if(row.viewerClock)detail.append(showViewerDateClock(clock,row));
+   const balance=renderDateBalanceWindow(row.balanceWindow,r.balanceEvidence,clock.zone);
+   if(balance)detail.append(balance);
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
    detail.open=row===initial;
    if(row.layers){

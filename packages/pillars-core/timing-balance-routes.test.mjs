@@ -87,3 +87,13 @@ test('source and endpoint classification preserve missing observations and exclu
   assert.equal(timingRouteGroupChange(known,a,b,same),expected);
  }
 });
+
+test('equal endpoint witnesses do not establish continuous Ilun evidence over the interval',()=>{
+ const start={date:'2024-07-06',time:'12:00'},middle={date:'2024-09-03',time:'12:00'},end={date:'2024-09-04',time:'12:00'};
+ const a=analyzeTimingLayers(birth,start,options).balanceContext,b=analyzeTimingLayers(birth,middle,options).balanceContext,c=analyzeTimingLayers(birth,end,options).balanceContext;
+ assert.deepEqual([a.at.ilun.pillar,b.at.ilun.pillar,c.at.ilun.pillar],['Sin Mi','Gyeong O','Sin Mi']);
+ const g=x=>group(route(x,'resource-expression'),'natal','ilun');
+ assert.ok(g(a));assert.equal(g(b),undefined);assert.deepEqual(g(a),g(c));
+ const comparison=comparePersonalTimingObservations(birth,start,end,options).balanceChanges;
+ assert.equal(change(route(comparison,'resource-expression'),'natal','ilun').status,'retained-exact');
+});
