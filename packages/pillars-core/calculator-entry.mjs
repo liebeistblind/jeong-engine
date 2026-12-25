@@ -10113,13 +10113,59 @@ function renderRelationshipGroupCondition(group,route,base,other){
  });return d;
 }
 
-function showCrossChartBranchGroups(groups,grounding){
+// Each row is an attainable joint origin pattern for both real candidate charts.
+// Distinct patterns are neither frequencies nor predicted outcomes.
+function renderJointGroupOrigins(groups,result){
+ const triplets=groups.filter(g=>['three-harmony','seasonal-meeting'].includes(g.id));
+ if(triplets.length<2||!result||result.reason==='no-unconfirmed-positions')return null;
+ const copy={
+  en:{title:'Joint origin of two groups',intro:'Check both groups on the same feasible pair of birth charts. Separate possible origins need not coexist. The patterns do not imply a birth hour.',natal:'Already in birth chart',partner:'Completed by counterpart',none:'No completing triplet',both:'Both groups can share this origin',separate:'Each is possible, but not on the same chart pair',first:'Only first group',second:'Only second group',neither:'Neither group',unavailable:'A consistent whole-chart comparison cannot be made from the confirmed birth information.',minute:'The recorded birth minute crosses a solar-term boundary. Complete minute-level chart candidates have not been enumerated.',patterns:'Joint origin patterns',side:'Chart '},
+  ko:{title:'두 합국의 동시 성립 가능성',intro:'동일한 출생 명식 후보의 조합으로 두 합국을 함께 살핍니다. 각각 가능한 조건이라도 동시에 성립하지 않을 수 있습니다. 출생 시각을 추정하지 않습니다.',natal:'원국에서 이미 성립',partner:'상대 명식의 지지로 성립',none:'세 지지가 모두 갖춰지지 않음',both:'두 합국 모두 같은 근거로 성립 가능',separate:'각각 가능하지만 같은 명식 조합에서는 동시 성립 불가',first:'첫 번째 합국만 가능',second:'두 번째 합국만 가능',neither:'두 합국 모두 해당 없음',unavailable:'확인된 출생 정보만으로는 동일 명식 후보를 비교할 수 없습니다.',minute:'출생 기록의 1분 안에 절입 경계가 있습니다. 해당 구간의 모든 명식 후보를 확정하지 않았습니다.',patterns:'가능한 성립 근거의 조합',side:'명식 '},
+  ja:{title:'三合・方合の同時成立条件',intro:'同じ出生命式候補の組み合わせで両方の成立根拠を確かめます。それぞれ可能でも同時に成立するとは限りません。出生時刻を推定するものではありません。',natal:'出生命式ですでに成立',partner:'相手の命式の地支で成立',none:'三つの地支がそろわない',both:'両方が同じ根拠で成立する可能性あり',separate:'それぞれ可能だが同じ命式の組み合わせでは両立しない',first:'一つ目のみ可能',second:'二つ目のみ可能',neither:'いずれも該当なし',unavailable:'確認済みの出生情報からは同じ命式候補で比較できません。',minute:'記録された出生時刻の1分間に節入りの境界があります。その区間内の命式候補はまだ網羅していません。',patterns:'成立根拠の組み合わせ',side:'命式 '}
+ };
+ const fmt=(tag,f,cls)=>dateWindowText(tag,l=>f(copy[l],l),cls);
+ const section=node('section',null,'tg-trace');section.dataset.relationshipJointOrigins=result.status;
+ section.append(fmt('h4',c=>c.title),fmt('p',c=>c.intro,'marker-lens'));
+ if(result.status!=='checked-joint-origin-patterns'){
+  section.append(fmt('p',c=>result.reason==='recorded-minute-whole-chart-candidates-not-enumerated'?c.minute:c.unavailable,'marker-lens'));return section;
+ }
+ const groupId=g=>g.id+'/'+g.signs.join('/');
+ const label=(key,l)=>{const g=triplets.find(g=>groupId(g)===key);return g?resultRule(g.label,l)+' · '+resultGroupSigns(g.signs,l):'';};
+ const statuses={'jointly-supported':'both','separate-candidates-only':'separate','first-only':'first','second-only':'second',neither:'neither'};
+ const originNames={'already-natal':'natal','partner-completes':'partner','no-completing-triplet':'none'};
+ for(const c of result.comparisons){
+  const item=node('div',null,'relationship-joint-origin-pair');item.dataset.jointGroupOriginPair=c.first+'|'+c.second;
+  item.append(fmt('h5',(_,l)=>label(c.first,l)+' / '+label(c.second,l)));
+  for(const person of ['a','b']){
+   const desc=node('dl',null,'relationship-joint-origin-summary');desc.dataset.jointGroupPerson=person;
+   desc.append(fmt('dt',v=>v.side+person.toUpperCase()));
+   const facts=node('dd');
+   for(const [key,origin] of [['alreadyNatal','natal'],['partnerCompletes','partner']]){
+    const status=c.explanations[person][key],line=fmt('p',v=>v[origin]+': '+v[statuses[status]]);
+    line.dataset.jointGroupCondition=key;line.dataset.status=status;facts.append(line);
+   }
+   desc.append(facts);item.append(desc);
+  }
+  item.append(fmt('p',v=>v.patterns,'marker-lens'));
+  const list=node('ul',null,'relationship-joint-origin-states');
+  for(const state of c.states){
+   const row=node('li');row.dataset.jointOriginPattern=JSON.stringify(state);
+   for(const side of ['a','b'])row.append(fmt('span',v=>v.side+side.toUpperCase()+': '+state[side].map(x=>v[originNames[x]]).join(' / ')));
+   list.append(row);
+  }
+  item.append(list);section.append(item);
+ }
+ return section;
+}
+
+function showCrossChartBranchGroups(groups,grounding,jointOrigins){
  const details=node('details',null,'tg-trace');details.id='cross-chart-branch-groups';
  details.append(node('summary','How three-branch groups appear across the two charts'));
  const lesson=node('a','Read a worked cross-chart group example','theory-link');lesson.href='relationship-temperature.html#cross-chart-groups';
  const lessonLine=node('p');lessonLine.append(lesson);details.append(lessonLine);
  details.append(node('p','Check two birth branches in one chart and a third branch in the other. The two directions are separate views of the inputs; they are not added to the temperature or treated as evidence of an outcome.','marker-lens'));
  const lead=renderBranchGroupOrigins(groups.origins);if(lead)details.append(lead);
+ const joint=renderJointGroupOrigins(groups.origins,jointOrigins);if(joint)details.append(joint);
  const state={
   'already-in-base':'All three branches are already present in the base chart.',
   'base-completeness-unknown':'An unsettled branch could already complete this group in the base chart.',
@@ -13684,7 +13730,7 @@ relationshipForm.addEventListener('submit',event=>{
   if(!dedicated)evidence.append(renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext),renderRelationshipRootExposure(r.rootExposure));
   evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
   if(possible)evidence.append(possible.details);
-  evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups,r.branchGroupGrounding),showRelationshipHiddenSlots(r.hiddenSlots));
+  evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups,r.branchGroupGrounding,r.jointGroupOrigins),showRelationshipHiddenSlots(r.hiddenSlots));
   const pairOrigins=showRelationshipPairOrigins(r.pairOrigins);
   if(pairOrigins)evidence.append(pairOrigins);
   const markerOrigins=showRelationshipPairOrigins(r.markerPairOrigins,{symbolic:true});

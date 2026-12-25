@@ -176,3 +176,7 @@ The route-contact scope parity checks all 16 known/selected endpoint combination
 - AlternativeSufficiency.lean proves that either substitute source is sufficient for one missing sign, whereas another distinct missing sign requires its own source. All twelve Boolean source masks are compared with the implemented classifier.
 
 - Run `node verification/check-group-source-oracle.mjs` to independently enumerate all 390,625 abstract eight-slot assignments (three target branches, one other checked branch, or an unresolved slot). The subset oracle checks minimum sufficient routes, mandatory layers, uncertainty bounds and status classifications. It verifies the symbolic rule contract, not prediction accuracy or the probabilities of actual birth charts.
+
+### Joint group origins
+
+`JointOriginVector.lean` checks the three-branch origin relation and the preservation of joint whole-chart witnesses. `check-joint-origin-vector.mjs` compares all 64 base/partner masks with the engine. No inferred birth time or empirical prediction is implied.

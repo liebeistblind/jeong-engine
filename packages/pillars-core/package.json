@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.621.0",
+  "version": "0.622.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -151,6 +151,7 @@
     "yeokma.mjs",
     "timing-group-grounding.mjs",
     "relationship-group-grounding.mjs",
+    "relationship-joint-group-origins.mjs",
     "date-occupied-group-context.mjs",
     "date-occupied-group-collector.mjs",
     "naming-group-context.mjs",

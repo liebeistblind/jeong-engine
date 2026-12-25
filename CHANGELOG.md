@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.622.0
+
+- Compare the origins of two physically observed cross-chart branch groups on each feasible whole A/B birth-chart pair. Distinguish joint support from conditions requiring different candidates; preserve separate directions and all existing observed roots and contacts without selecting a birth hour.
+
 ## 0.621.0
 
 - Derive the minimum checked timing sources needed to complete each physical group and distinguish necessary levels from substitutable alternatives. Preserve each route’s visible stem relation, exact aligned roots and center clashes independently; unconfirmed natal positions do not establish exclusive necessity.
