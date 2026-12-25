@@ -186,3 +186,5 @@ The route-contact scope parity checks all 16 known/selected endpoint combination
 The Lean check distinguishes full timing-completion membership from continuity of one identical checked branch route and verifies exact elapsed-duration partitions. The JS parity runner independently checks an actual four-hour interval. No root continuity or date ranking is inferred.
 
 - Joint symbolic name/group queries: `check-joint-name-phase-presence.mjs` checks all 800 phase-presence transitions against Lean, and `check-naming-joint-group-oracle.mjs` independently enumerates real synthetic chart/name alternatives and directional relations. One sound cannot supply two incompatible alternatives.
+
+- Conditional timing group coverage: `check-pattern-requirement.mjs` checks 256 route-roster cases against Lean. `check-timing-conditional-group-oracle.mjs` independently enumerates all checked period subsets for actual synthetic natal/timing inputs. Deduplicated route patterns are neither probabilities nor counts of birth charts.

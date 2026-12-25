@@ -65,7 +65,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.624.0';
+export const CORE_VERSION='0.625.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1408,3 +1408,5 @@ export function compareDayBoundaryPolicies(a, b, target='A'){
  return {profile:'jeong-cross-chart-day-boundary@1',target,rows};
 }
 export {compareParallelRoots,PARALLEL_ROOT_PROFILE} from './parallel-root-study.mjs';
+
+export {conditionalGroupPatternCoverage} from './timing-conditional-group-coverage.mjs';
