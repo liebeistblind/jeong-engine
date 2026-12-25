@@ -21,7 +21,7 @@ import {workedCalendarExample,workedDateExample,workedRelationshipExample,worked
 import {analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipPerspectiveRoles,relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {traditionalPartnerSymbolFor,possibleHourPartnerSymbolsFor} from './traditional-partner-symbol.mjs';
-import {analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
+import {conditionalGroupPatternCoverage,analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
@@ -6444,7 +6444,29 @@ function renderTimingGroupGrounding(group,route,reasoning){
  });return panel;
 }
 
-function renderObservedBranchRoutes(view,grounding,reasoning){
+function renderConditionalGroupCoverage(coverage,group){
+ if(coverage?.status!=='checked-candidate-pattern-coverage')return null;
+ const g=coverage.groups.find(x=>x.id===group.id&&x.signs.join('/')===group.signs.join('/'));
+ if(!g)return null;
+ const labels={
+  en:{all:'Every represented birth-chart pattern has a checked group route.',some:'Only some represented birth-chart patterns have a checked group route.',none:'No represented pattern has an established route with the checked periods.',already:'The group may already exist in the birth chart.',conditional:'Required when a checked route exists',universal:'Required across every represented pattern',noSingle:'No one checked period is required across the established routes.',unknown:'Unavailable periods are not evaluated; the actual birth chart remains unresolved.',patterns:'Different route patterns are not birth-chart counts or probabilities.'},
+  ko:{all:'확인한 모든 원국 후보의 구성 유형에서 이 합국이 성립하는 경로가 있습니다.',some:'일부 원국 후보의 구성 유형에서만 이 합국이 성립하는 경로가 있습니다.',none:'확인된 운으로 합국이 성립하는 구성 유형이 없습니다.',already:'원국에서 이미 합국이 성립하는 경우도 있습니다.',conditional:'성립하는 경로에서 공통으로 필요한 운',universal:'모든 구성 유형에서 반드시 필요한 운',noSingle:'성립한 경로 전체에 공통으로 필요한 운은 없습니다.',unknown:'확인되지 않은 운은 판단에서 제외하며 실제 원국은 확정하지 않습니다.',patterns:'구성 유형은 원국 후보의 수나 출생 시각의 확률을 의미하지 않습니다.'},
+  ja:{all:'確認したすべての命式候補の構成類型に、この合局が成立する経路があります。',some:'一部の命式候補の構成類型にのみ、この合局が成立する経路があります。',none:'確認済みの運で合局が成立する構成類型はありません。',already:'命式に合局がすでに成立している場合もあります。',conditional:'成立する経路に共通して必要な運',universal:'すべての構成類型に必須の運',noSingle:'成立が確認された経路すべてに共通する必須の運はありません。',unknown:'未確認の運は判定せず、実際の命式も確定しません。',patterns:'構成類型は命式候補の件数や出生時刻の確率ではありません。'}
+ };
+ const box=node('div',null,'marker-lens');box.dataset.conditionalGroupCoverage=g.status;box.dataset.conditionalGroupIdentity=g.id+'/'+g.signs.join('/');
+ box.dataset.requiredWhenCovered=(g.requiredWhenCoveredAmongChecked??[]).join(',');box.dataset.universalRequirement=g.universallyRequiredAmongChecked===null?'unconfirmed':g.universallyRequiredAmongChecked.join(',');
+ box.dataset.alreadyNatalPossible=String(g.alreadyNatalPossible);box.dataset.uncheckedLevels=coverage.uncheckedLevels.join(',');
+ const key=g.status==='all-patterns-covered'?'all':g.status==='some-patterns-covered'?'some':'none';
+ box.append(dateWindowText('p',l=>labels[l][key]));
+ if(g.alreadyNatalPossible)box.append(dateWindowText('p',l=>labels[l].already));
+ const r=g.universallyRequiredAmongChecked??g.requiredWhenCoveredAmongChecked;
+ if(r?.length)box.append(dateWindowText('p',l=>labels[l][g.universallyRequiredAmongChecked?'universal':'conditional']+': '+r.map(x=>nativeTimingLevel[l][x]).join(' / ')));
+ else if(r)box.append(dateWindowText('p',l=>labels[l].noSingle));
+ box.append(dateWindowText('p',l=>labels[l].unknown+(coverage.uncheckedLevels.length?' ('+coverage.uncheckedLevels.map(x=>nativeTimingLevel[l][x]).join(' / ')+')':'')+' '+labels[l].patterns));
+ return box;
+}
+
+function renderObservedBranchRoutes(view,grounding,reasoning,coverage){
  if(view?.status!=='checked'||!view.groups.length)return null;
  const details=node('details',null,'tg-trace');details.dataset.observedBranchRoutes='';
  const copy={en:{title:'Which periods supply a missing branch?',scope:'For each branch group, a route uses one available period for each branch not already in that birth chart. When two periods supply the same branch, they are alternatives, not two contributions. These are rule checks, not a score or a predicted event.',unchecked:'Not checked here',anchor:'Confirmed birth anchor',existing:'In a checked birth chart, this group is already present without a period.',absent:'A checked birth chart cannot establish this group with the available periods.',routes:'Available routes for one birth-chart condition:',guide:'Try the year or day branch example'},ko:{title:'운에서 채워지는 지지는 무엇인가요?',scope:'원국에 없는 지지를 어느 운이 채우는지 확인합니다. 같은 지지가 두 운에서 나타나면 서로 다른 가능한 경로이며, 두 번 채워지는 것은 아닙니다. 점수나 사건 예측이 아닌 구성 조건의 확인입니다.',unchecked:'확인하지 못한 운',anchor:'확정 원국 지지',existing:'확인된 원국에 이미 이 조합이 성립하므로 운이 필요하지 않습니다.',absent:'확인된 원국과 현재 운만으로는 이 조합이 성립하지 않습니다.',routes:'한 가지 가능한 원국 조건에서의 구성 경로',guide:'연운·일운 지지 예시 보기'},ja:{title:'不足する地支はどの運で補われますか？',scope:'命式にない地支をどの運が補うか確認します。同じ地支が二つの運にある場合は別々の候補経路であり、二重の寄与ではありません。点数や出来事の予測ではなく、構成条件の確認です。',unchecked:'未確認の運',anchor:'命式の確定した地支',existing:'確認した命式にこの組み合わせが既にあり、運による補完は不要です。',absent:'確認した命式と現在の運では、この組み合わせは成立しません。',routes:'一つの命式条件での候補経路',guide:'年運・日運の地支の例を見る'}};
@@ -6459,6 +6481,7 @@ function renderObservedBranchRoutes(view,grounding,reasoning){
   section.append(heading,dateWindowText('p',l=>copy[l].anchor+': '+group.anchors.map(row=>resultPosition(row.position,l)+' '+resultSign(row.sign,'branch',l)).join(' / '),'marker-lens'));
   const grounded=grounding?.groups.find(x=>x.id===group.id&&x.signs.join('/')===group.signs.join('/'));
   const reason=reasoning?.groups.find(x=>x.id===group.id&&x.signs.join('/')===group.signs.join('/'));const sources=renderGroupSourceRequirements(reason?.requirements);if(sources)section.append(sources);
+  const conditional=renderConditionalGroupCoverage(coverage,group);if(conditional)section.append(conditional);
   const list=node('ul');
   for(const [patternIndex,pattern] of group.patterns.entries()){
    if(pattern.status==='already-natal'){
@@ -6488,7 +6511,7 @@ function renderObservedBranchRoutes(view,grounding,reasoning){
  return details;
 }
 
-function renderLongFlow(view){
+function renderLongFlow(view,coverage){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
  block.setAttribute('aria-labelledby',title.id);
@@ -6529,7 +6552,7 @@ function renderLongFlow(view){
  if(view.observedDaeunGroups&&view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  const roleContrast=renderObservedDecadeRoleContrast(at.decadeRoles);
  if(roleContrast)block.append(roleContrast);
- const branchRoutes=renderObservedBranchRoutes(view.observedBranchRoutes,view.groupGrounding,view.groupReasoning);
+ const branchRoutes=renderObservedBranchRoutes(view.observedBranchRoutes,view.groupGrounding,view.groupReasoning,coverage);
  if(branchRoutes)block.append(branchRoutes);
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
@@ -9233,7 +9256,7 @@ analysisForm.addEventListener('submit',event=>{
   }
   const natalMinute=timingNatalSolarMinuteNote(reading.natalSolarMinute);
   if(natalMinute)analysisResults.append(natalMinute);
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow,conditionalGroupPatternCoverage(reading)));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);

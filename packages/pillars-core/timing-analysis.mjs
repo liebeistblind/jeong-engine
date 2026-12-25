@@ -1396,3 +1396,5 @@ export function compareFeasibleTimingRoleObservations(birth,first,second){
  return {profile,status:'conditional',charts:coverage.charts.length,clockBasis:coverage.clockBasis,options,
   coverage:{daeun:'birth-time-required',before:a.observationUtc,after:b.observationUtc}};
 }
+
+export {conditionalGroupPatternCoverage} from './timing-conditional-group-coverage.mjs';

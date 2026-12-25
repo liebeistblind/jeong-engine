@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.625.0
+
+- In timing analysis, distinguish a branch group supported by every represented feasible natal route pattern from one supported only under certain patterns; report universally required checked periods separately from conditional requirements, and preserve unconfirmed birth positions.
+
 ## 0.624.0
 
 - Compare two existing natal group structures under one consistent set of symbolic name sound or meaning hypotheses, distinguishing separately possible from jointly attainable relations on the same whole chart; no name changes physical group membership.

@@ -212,3 +212,5 @@ For each single solar-term bracket, Forward measures to the next term and Revers
 `chartAtCalendarDay(chartInput,calendar,day)` takes a selected day from that calendar result and reproduces its unique local-noon Ilun in the same zone and day-boundary convention. It rejects a stale zone, a day not from that calendar, or an unavailable noon.
 
 The Ilun result's `fields` adds the period branch's hidden stems, named natal anchors, visible and hidden Ten Gods, both Twelve Stages conventions, and Day- and Year-anchored Twelve Branch Markers. An unsettled natal Day Stem withholds the Ten Gods and Twelve Stages. Missing Day or Year branch separately withholds its marker. These are named comparison fields, not a composite interpretation.
+
+`conditionalGroupPatternCoverage(timing)` derives group coverage from an existing timing analysis without modifying it. It reports only represented feasible natal route patterns and independently checked timing witnesses; a missing birth clock or recorded-minute uncertainty does not select a birth time.

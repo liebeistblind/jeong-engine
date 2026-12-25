@@ -12746,6 +12746,44 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Naming distinguishes separate versus jointly possible affricate and meaning relations to two physically anchored natal groups, preserves whole-chart candidates and controls across all six contexts.');
 
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+  const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form'),context=p.locator('[data-observed-branch-routes]');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function applyBirth(date,time,rule='midnight'){
+   await birth.locator('#birth-date').fill(date);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   if(time){await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill(time);}else await birth.locator('#birth-time-unknown').check();
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption(rule);
+   await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+  }
+  async function apply(date){await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill('12:00');await timing.locator('button[type=submit]').click();await context.waitFor({state:'visible'});await open(context);}
+  await applyBirth('1994-03-18','','late-rat');await timing.locator('.timing-settings-open').click();await timing.locator('[name=direction]').selectOption('forward');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+  await apply('2024-06-07');
+  const fire=context.locator('[data-conditional-group-identity="three-harmony/In/O/Sul"]');
+  await fire.waitFor({state:'visible'});
+  assert.equal(await fire.getAttribute('data-conditional-group-coverage'),'all-patterns-covered');
+  assert.equal(await fire.getAttribute('data-universal-requirement'),'');
+  assert.equal(await fire.getAttribute('data-required-when-covered'),'');
+  assert.equal(await fire.getAttribute('data-already-natal-possible'),'false');
+  assert.equal(await fire.getAttribute('data-unchecked-levels'),'daeun');
+  const text={en:/Every represented birth-chart pattern has a checked group route/u,ko:/모든 원국 후보의 구성 유형에서/u,ja:/すべての命式候補の構成類型/u};
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(context);await fire.waitFor({state:'visible'});assert.match(await fire.innerText(),text[locale]);assert.equal(await fire.getAttribute('data-universal-requirement'),'');assert.ok(await fire.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+  await apply('2024-06-01');
+  const wood=context.locator('[data-conditional-group-identity="seasonal-meeting/In/Myo/Jin"]');await wood.waitFor({state:'visible'});
+  assert.equal(await wood.getAttribute('data-conditional-group-coverage'),'some-patterns-covered');assert.equal(await wood.getAttribute('data-universal-requirement'),'unconfirmed');assert.equal(await wood.getAttribute('data-required-when-covered'),'seun');
+  const mixed={en:/Required when a checked route exists/u,ko:/성립하는 경로에서 공통으로 필요한 운/u,ja:/成立する経路に共通して必要な運/u};
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(context);assert.match(await wood.innerText(),mixed[locale]);assert.equal(await wood.getAttribute('data-required-when-covered'),'seun');await assertLanguage(p,locale,'timing.html');}
+  await applyBirth('1994-04-05','09:31');await apply('2024-07-01');assert.equal(await context.locator('[data-conditional-group-coverage]').count(),0);
+  await applyBirth('1994-01-07','00:10');await apply('2024-07-07');assert.equal(await context.locator('[data-conditional-group-coverage]').count(),0);
+  await assertLanguage(p,'en','timing.html');
+ }finally{await ctx.close();}
+}
+console.log('Timing distinguishes universal checked branch-group coverage from conditional requirements, preserves unresolved birth positions and excludes unenumerated minute uncertainty in all six contexts.');
+
+
 // Future isolated reasoning release: test actual conclusions inside the existing route disclosure.
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  const ctx=await browser.newContext({viewport:{width,height:900}});
