@@ -759,3 +759,7 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 #relationship-results .relationship-joint-origin-states{padding-inline-start:1rem;margin:.35rem 0}
 #relationship-results .relationship-joint-origin-states li{min-width:0;margin-block:.3rem}
 #relationship-results .relationship-joint-origin-states span{display:block;min-width:0}
+
+#date-review-results .date-group-necessity{min-width:0;overflow-wrap:anywhere;margin-block:.65rem}
+#date-review-results .date-group-necessity ul{padding-inline-start:1rem;margin-block:.25rem}
+#date-review-results .date-group-necessity li{min-width:0;margin-block:.2rem}

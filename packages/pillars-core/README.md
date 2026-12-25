@@ -76,8 +76,6 @@ Supported `chart()` inputs: Gregorian civil date, 1901–2099; the [supported IA
 
 **Verification.** The Korea Astronomy and Space Science Institute’s [2024 almanac](https://www.kasi.re.kr/file/1698036056805_1.pdf#page=8) supplies independently printed minute-resolution reference times. The [almanac test](kasi-solar-terms.test.mjs) checks each of the twelve month-setting terms against its published minute (less than 60 seconds apart), then compares the month branch in real Seoul charts one minute on either side of each printed time. Only Ipchun also changes the year pillar. The almanac is a check, not a runtime data source; the tolerance is not a claim of exact published seconds or of the same result every year.
 
-Package is kept private in npm metadata only to prevent accidental registry publication; the code is publicly available in this repository under MIT. Use Node 22 or newer.
-
 Run `npm run build` here to regenerate the Calculator, Clash Context and Naming bundles along with their generated site assets; Astronomy Engine's license notice is retained. The test suite checks reproducibility of the Lab bundle and includes actual calendar dates for positive, competing, absent and unknown evidence. The Lab's `studyClashContext(pillars, first, second)` is defined in [clash-context.mjs](clash-context.mjs). It does not alter a calculated chart, assigns no score and returns a separate prompt only when its narrow structural profile allows it.
 
 ### Korean lunar date converter

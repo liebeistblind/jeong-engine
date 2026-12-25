@@ -16,7 +16,7 @@ import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
 import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
-import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates} from './date-review.mjs';
+import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates,occupiedGroupNecessityFor} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipPerspectiveRoles,relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
@@ -7966,6 +7966,42 @@ const dateOccupiedGroupCopy={
  ko:{title:'일정 중 삼합·방합 성립 시간',note:'한 조합의 실제 성립 시간은 한 번만 집계합니다. 서로 다른 운의 조합이 같은 시간에 성립할 수 있으므로 각 시간을 합산하지 않습니다. 날짜의 순위를 매기는 항목은 아닙니다.',other:'그 밖의 확인·미확정 조합',routes:'성립에 관여한 운의 조합(시간 중복 가능)',intervals:'실제 시간대별 성립 근거',missing:'아직 채워지지 않은 지지',unknownNatal:'미확정 원국 위치',unknownPeriods:'확인되지 않은 운',natal:'원국 위치',states:{'natal-complete':'원국에 이미 성립','timing-completion':'운에서 성립','observed-with-unresolved-natal-completion':'세 지지는 확인되나 원국 완성 여부 미확정','withheld':'성립 여부 미확정','bounded-absent':'미확정 위치를 고려해도 성립 불가','checked-absent':'확인 결과 미성립'}},
  ja:{title:'予定中の三合・方合の成立時間',note:'一つの組み合わせにつき、実際の成立時間を一度だけ集計します。異なる運の組み合わせが同じ時間に成立しても、それぞれの時間は合算しません。日取りの順位を示すものではありません。',other:'その他の確認済み・未確定の組み合わせ',routes:'成立に関わる運の組み合わせ（時間の重複あり）',intervals:'実際の時間帯ごとの成立根拠',missing:'未充足の地支',unknownNatal:'未確定の命式の位置',unknownPeriods:'未確認の運',natal:'命式の位置',states:{'natal-complete':'命式ですでに成立','timing-completion':'運によって成立','observed-with-unresolved-natal-completion':'三支を確認・命式での成立は未確定','withheld':'成立は未確定','bounded-absent':'未確定の位置を考慮しても成立不可','checked-absent':'確認の結果、不成立'}},
 };
+// Branch routes are checked per actual time slice. Continuous group membership
+// is not the same claim as an identical completing source route.
+function renderDateOccupiedNecessity(g,zone){
+ if(!g)return null;
+ const words={
+  en:{title:'Required and substitute timing sources',continuous:'One identical checked branch route remains throughout.',changed:'The group is complete throughout, but no single checked route remains unchanged.',partial:'An identical completing route for the whole booking is not established.',handoffs:'Changes in necessary checked levels',none:'No single checked level is necessary',categories:{globallyRequiredMs:'Required',checkedScopeRequiredMs:'Required among checked levels',alternativeMs:'Available substitute',checkedNotUsedMs:'Checked, not used',unavailableMs:'Not checked',natalCompleteMs:'Already complete in natal chart',unresolvedMs:'Natal or group completion unconfirmed',groupAbsentMs:'Group not complete'}},
+  ko:{title:'필수 운과 대체 가능한 운',continuous:'일정 전체에서 동일한 운의 성립 경로가 유지됩니다.',changed:'합국은 일정 내내 성립하지만, 끝까지 동일한 운의 성립 경로는 없습니다.',partial:'일정 전체에서 동일한 성립 경로가 유지되는지는 확정하지 못했습니다.',handoffs:'필수 운이 바뀌는 시각',none:'확인된 운 중 반드시 필요한 운 없음',categories:{globallyRequiredMs:'필수',checkedScopeRequiredMs:'확인된 운 가운데 필수',alternativeMs:'대체 가능',checkedNotUsedMs:'확인했으나 관여하지 않음',unavailableMs:'미확인',natalCompleteMs:'원국에서 이미 성립',unresolvedMs:'원국 또는 합국 성립 여부 미확정',groupAbsentMs:'합국 미성립'}},
+  ja:{title:'必須となる運と代替可能な運',continuous:'予定全体で同一の成立経路が維持されます。',changed:'全時間帯で成立しますが、終始同一の成立経路はありません。',partial:'予定全体を通して同一の成立経路が維持されるかは未確定です。',handoffs:'必須となる運の切り替わり',none:'確認済みの運の中に必須の運はない',categories:{globallyRequiredMs:'必須',checkedScopeRequiredMs:'確認済みの運の中で必須',alternativeMs:'代替可能',checkedNotUsedMs:'確認済み・関与なし',unavailableMs:'未確認',natalCompleteMs:'命式ですでに成立',unresolvedMs:'命式または成立が未確定',groupAbsentMs:'不成立'}}
+ };
+ const t=(tag,f,cls)=>dateWindowText(tag,l=>f(words[l],l),cls);
+ const section=node('section',null,'date-group-necessity');section.dataset.dateOccupiedNecessity=g.id+'/'+g.phase;
+ section.dataset.routeContinuity=g.unchangedCheckedRouteThroughout===null?'withheld':String(g.unchangedCheckedRouteThroughout);
+ section.append(t('h5',c=>c.title),t('p',c=>g.unchangedCheckedRouteThroughout===null?c.partial:g.unchangedCheckedRouteThroughout?c.continuous:c.changed,'marker-lens'));
+ const list=node('ul');
+ for(const [level,values] of Object.entries(g.levelDurations)){
+  const item=node('li');item.dataset.dateNecessityLevel=level;item.append(t('strong',(_,l)=>nativeTimingLevel[l][level]));
+  const terms=node('ul');
+  for(const [key,ms] of Object.entries(values)){
+   if(!ms)continue;const row=t('li',(c,l)=>c.categories[key]+': '+dateElapsedDuration(ms,l));row.dataset.dateNecessityCategory=key;row.dataset.elapsedMs=String(ms);terms.append(row);
+  }
+  item.append(terms);list.append(item);
+ }
+ section.append(list);
+ if(g.checkedRequirementChanges.length){
+  section.append(t('p',c=>c.handoffs,'marker-lens'));const changes=node('ul');
+  for(const h of g.checkedRequirementChanges){
+   const row=t('li',(c,l)=>{
+    const names=xs=>xs.length?xs.map(x=>nativeTimingLevel[l][x]).join(' / '):c.none;
+    return dateConcurrentClock(h.atUtc,zone,l,{includeYear:true})+' · '+names(h.before)+' → '+names(h.after);
+   });
+   row.dataset.dateRequirementChange=h.atUtc;row.dataset.before=h.before.join(',');row.dataset.after=h.after.join(',');changes.append(row);
+  }
+  section.append(changes);
+ }
+ return section;
+}
 function renderDateOccupiedGroups(result,evidence,zone){
  if(!result||result.status==='outside-plan'||!evidence)return null;
  const panel=node('details',null,'tg-trace');panel.dataset.dateOccupiedGroups=result.status;
@@ -7974,7 +8010,7 @@ function renderDateOccupiedGroups(result,evidence,zone){
  const name=(g,l)=>natalGroupCopy[l][g.id==='three-harmony'?'three':'meeting']+' · '+natalGroupCopy[l].phases[g.phase]+' · '+resultGroupSigns(g.signs,l);
  const routeLabel=(route,l)=>route.map(x=>nativeTimingLevel[l][x.level]+' '+resultSign(x.sign,'branch',l)).join(' / ');
  const hasObserved=g=>['natal-complete','timing-completion','observed-with-unresolved-natal-completion'].some(s=>g.durations[s]>0);
- const drawGroup=(g)=>{
+ const drawGroup=(g,condition)=>{
   const item=node('details',null,'tg-trace');item.dataset.dateOccupiedGroup=g.id+'/'+g.phase;
   const mainStates=hasObserved(g)?['natal-complete','timing-completion','observed-with-unresolved-natal-completion']:['withheld','bounded-absent','checked-absent'];
   item.append(t('summary',(c,l)=>name(g,l)+' · '+mainStates.filter(state=>g.durations[state]>0).map(state=>c.states[state]+' '+dateElapsedDuration(g.durations[state],l)).join(' / ')));
@@ -7994,15 +8030,18 @@ function renderDateOccupiedGroups(result,evidence,zone){
     for(const {route,elapsedMs} of g.routes){const row=t('li',(_,l)=>routeLabel(route,l)+': '+dateElapsedDuration(elapsedMs,l));row.dataset.dateOccupiedGroupRoute=route.map(x=>x.level).join(',');row.dataset.elapsedMs=String(elapsedMs);routes.append(row);}
     body.append(routes);
    }
+   const necessity=renderDateOccupiedNecessity(condition,zone);if(necessity)body.append(necessity);
   });return item;
  };
  const drawWindow=w=>{
   const section=node('section');section.dataset.dateOccupiedGroupWindow=w.status;
   if(w.status!=='compared'){section.append(t('p',(_,l)=>dateBalanceCopy[l].unconfirmed,'marker-lens'));return section;}
   section.dataset.elapsedMs=String(w.elapsedMs);section.append(t('p',(_,l)=>dateBalanceCopy[l].actual+': '+dateElapsedDuration(w.elapsedMs,l),'marker-lens'));
+  const derived=occupiedGroupNecessityFor(w,evidence);
+  const necessity=g=>derived.status==='compared'?derived.groups.find(x=>x.id===g.id&&x.phase===g.phase):null;
   const visible=w.groups.filter(hasObserved),other=w.groups.filter(g=>!hasObserved(g));
-  for(const g of visible)section.append(drawGroup(g));
-  if(other.length){const remaining=node('details',null,'tg-trace');remaining.dataset.dateOccupiedGroupOther='';remaining.append(t('summary',c=>c.other));remaining.addEventListener('toggle',()=>{if(!remaining.open||remaining.dataset.rendered)return;remaining.dataset.rendered='true';for(const g of other)remaining.append(drawGroup(g));});section.append(remaining);}
+  for(const g of visible)section.append(drawGroup(g,necessity(g)));
+  if(other.length){const remaining=node('details',null,'tg-trace');remaining.dataset.dateOccupiedGroupOther='';remaining.append(t('summary',c=>c.other));remaining.addEventListener('toggle',()=>{if(!remaining.open||remaining.dataset.rendered)return;remaining.dataset.rendered='true';for(const g of other)remaining.append(drawGroup(g,necessity(g)));});section.append(remaining);}
   const intervals=node('details',null,'tg-trace');intervals.dataset.dateOccupiedGroupIntervals='';
   intervals.append(t('summary',c=>c.intervals));
   intervals.addEventListener('toggle',()=>{if(!intervals.open||intervals.dataset.rendered)return;intervals.dataset.rendered='true';

@@ -12558,6 +12558,77 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Date Selection preserves exact group durations, alternative period sources, independently repeated clock bounds and unconfirmed natal completion in all six contexts.');
 
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+  const birth=p.locator('#chart-form'),birthOptions=p.locator('#date-birth-options'),f=p.locator('#date-review-form'),submit=f.locator('button[type=submit]');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function applyBirth(date,time,rule='midnight',direction=''){
+   await open(birthOptions);await birth.locator('#birth-date').fill(date);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   const unknown=birth.locator('#birth-time-unknown');
+   if(time){await unknown.uncheck();await birth.locator('#birth-time').fill(time);}else await unknown.check();
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');
+   await settings.locator('[name=dayRule]').selectOption(rule);
+   await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();
+   await open(settings.locator('#daeun-options'));await settings.locator('[name=daeunDirection]').selectOption(direction);
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+   if(await birth.locator('button[type=submit]').isVisible())await birth.locator('button[type=submit]').click();
+  }
+  async function applyDate({date,zone='Asia/Seoul',start,finish,next='0',min=''}){
+   await f.locator('[name=zone]').selectOption(zone);await f.locator('[name=start]').fill(date);await f.locator('[name=end]').fill(date);await f.locator('[name=time]').fill(start);
+   await f.locator('.date-review-settings-open').click();const dialog=f.locator('#date-review-settings');
+   await open(dialog.locator('#date-time-options'));await dialog.locator('[name=windowEnd]').fill(finish);await dialog.locator('[name=endDayOffset]').selectOption(next);await dialog.locator('[name=minimumMinutes]').fill(min);
+   await dialog.locator('[name=fold]').selectOption('');await dialog.locator('[name=endFold]').selectOption('');
+   await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});await submit.click();
+   const row=p.locator('[data-date-review="'+date+'"]'),panel=row.locator('[data-date-occupied-groups]');await open(row);await open(panel);return {row,panel};
+  }
+  const status=(group,state)=>group.locator('[data-date-occupied-group-state="'+state+'"]');
+  const duration=async(g,s)=>{const row=status(g,s);await row.waitFor({state:'attached'});return await row.getAttribute('data-elapsed-ms');};
+  const group=(host,key)=>host.locator('[data-date-occupied-group="'+key+'"]');
+
+  const requirement=(g,l,c)=>g.locator('[data-date-necessity-level="'+l+'"] [data-date-necessity-category="'+c+'"]');
+  const dur=async(g,l,c)=>await requirement(g,l,c).getAttribute('data-elapsed-ms');
+  await applyBirth('1994-03-18','10:10','midnight','forward');
+  const first=await applyDate({date:'2024-07-06',start:'22:00',finish:'02:00',next:'1'});
+  const fire=group(first.panel,'seasonal-meeting/Fire');await open(fire);
+  const proof=fire.locator('[data-date-occupied-necessity="seasonal-meeting/Fire"]');
+  assert.equal(await proof.getAttribute('data-route-continuity'),'false');
+  assert.equal(await dur(proof,'ilun','globallyRequiredMs'),'4807101');assert.equal(await dur(proof,'daeun','globallyRequiredMs'),'9592899');assert.equal(await dur(proof,'wolun','globallyRequiredMs'),'7200000');
+  assert.deepEqual(await proof.locator('[data-date-requirement-change]').evaluateAll(es=>es.map(e=>[e.dataset.before,e.dataset.after])),[['ilun','daeun'],['daeun','daeun,wolun']]);
+  const title={en:/Required and substitute timing sources/u,ko:/필수 운과 대체 가능한 운/u,ja:/必須となる運と代替可能な運/u};
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(first.row);await open(first.panel);await open(fire);
+   assert.match(await proof.locator('h5').innerText(),title[locale]);assert.equal(await proof.getAttribute('data-route-continuity'),'false');assert.equal(await dur(proof,'ilun','globallyRequiredMs'),'4807101');
+   assert.ok(await proof.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'date-selection.html');
+  }
+  await applyBirth('1994-01-07','00:10','midnight','forward');
+  const other=await applyDate({date:'2024-08-11',start:'22:00',finish:'02:00',next:'1'});const water=group(other.panel,'three-harmony/Water');await open(water);
+  const w=water.locator('[data-date-occupied-necessity="three-harmony/Water"]');
+  assert.equal(await w.getAttribute('data-route-continuity'),'true');
+  assert.equal(await dur(w,'wolun','globallyRequiredMs'),'7200000');assert.equal(await dur(w,'wolun','alternativeMs'),'7200000');
+  await applyBirth('1994-03-18','','late-rat','forward');
+  const ambiguous=await applyDate({date:'2024-07-01',start:'10:00',finish:'14:00'});const uncertain=group(ambiguous.panel,'three-harmony/Fire');await open(uncertain);
+  const u=uncertain.locator('[data-date-occupied-necessity]');assert.equal(await u.getAttribute('data-route-continuity'),'withheld');assert.equal(await dur(u,'ilun','unresolvedMs'),'14400000');
+  assert.equal(await requirement(u,'ilun','globallyRequiredMs').count(),0);
+  await applyBirth('1994-03-18','10:10','midnight','forward');
+  const repeat=await applyDate({date:'2010-11-07',zone:'America/St_Johns',start:'00:00',finish:'00:05',min:'10'});
+  const early=repeat.panel.locator('[data-date-occupied-group-alternative=earlier-fixed]'),late=repeat.panel.locator('[data-date-occupied-group-alternative=later-fixed]');
+  for(const alt of [early,late])await open(alt.locator('[data-date-occupied-group-other]'));
+  const a=group(early,'three-harmony/Metal'),b=group(late,'three-harmony/Metal');await open(a);await open(b);
+  for(const [group,expected] of [[a,3900000],[b,300000]]){
+   const rows=group.locator('[data-date-necessity-level="ilun"] [data-date-necessity-category]');
+   // The group detail is rendered lazily after the native toggle event.
+   await rows.first().waitFor({state:'visible'});
+   assert.equal(await rows.evaluateAll(es=>es.reduce((n,e)=>n+Number(e.dataset.elapsedMs),0)),expected);
+  }
+  await assertLanguage(p,'en','date-selection.html');
+ }finally{await ctx.close();}
+}
+console.log('Date Selection distinguishes complete group duration from unchanged checked routes, exact required and substitute durations, unresolved natal evidence and separate repeated clock windows in all six contexts.');
+
+
 // Future isolated naming-group candidate only.
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  const ctx=await browser.newContext({viewport:{width,height:850}});

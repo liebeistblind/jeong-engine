@@ -1,3 +1,4 @@
+export {occupiedGroupNecessityFor} from './date-occupied-group-necessity.mjs';
 import {compareOccupiedDateDualContacts,compareConditionalDateDualContacts,compareConditionalDateStemSwaps} from './date-window-dual-contacts.mjs';
 import {compareOccupiedDateRuleDurations,compareEqualCheckedDateRuleOffsets,compareUnequalCheckedDateRuleOffsets,DATE_WINDOW_LEVELS} from './date-occupied-rule-duration.mjs';
 import {pairedRuleDuration,pairedRuleWindowShares} from './date-paired-rule-duration.mjs';
