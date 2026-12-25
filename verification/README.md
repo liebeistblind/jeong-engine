@@ -180,3 +180,7 @@ The route-contact scope parity checks all 16 known/selected endpoint combination
 ### Joint group origins
 
 `JointOriginVector.lean` checks the three-branch origin relation and the preservation of joint whole-chart witnesses. `check-joint-origin-vector.mjs` compares all 64 base/partner masks with the engine. No inferred birth time or empirical prediction is implied.
+
+### Occupied branch route continuity
+
+The Lean check distinguishes full timing-completion membership from continuity of one identical checked branch route and verifies exact elapsed-duration partitions. The JS parity runner independently checks an actual four-hour interval. No root continuity or date ranking is inferred.

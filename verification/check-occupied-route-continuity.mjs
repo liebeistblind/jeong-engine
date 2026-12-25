@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {reviewCandidateDates} from '../packages/pillars-core/date-review.mjs';
+import {restoreOccupiedGroupWindow} from '../packages/pillars-core/date-occupied-group-collector.mjs';
+import {occupiedGroupNecessity} from '../packages/pillars-core/date-occupied-group-necessity.mjs';
+const r=spawnSync(process.env.LEAN??'lean',['--run',fileURLToPath(new URL('./OccupiedRouteContinuity.lean',import.meta.url))],{encoding:'utf8'});
+assert.equal(r.status,0,r.stderr+r.stdout);
+const [membership,duration]=r.stdout.trim().split('\n').map(x=>x.split(' '));
+const x=reviewCandidateDates({birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight',daeunDirection:'forward'},{start:'2024-07-06',end:'2024-07-06',zone:'Asia/Seoul',time:'22:00',windowEnd:'02:00',endDayOffset:1});
+const w=restoreOccupiedGroupWindow(x.rows[0].occupiedGroupWindow,x.occupiedGroupEvidence),v=occupiedGroupNecessity(w),g=v.groups.find(g=>g.id==='seasonal-meeting'&&g.phase==='Fire');
+assert.equal(String(g.timingCompletionThroughout),membership[0]);assert.equal(g.commonCheckedRoutesThroughout.length,Number(membership[1]));
+assert.equal(v.elapsedMs,Number(duration[1]));assert.equal(Number(duration[0]),Number(duration[1]));
+for(const state of Object.values(g.levelDurations))assert.equal(Object.values(state).reduce((a,b)=>a+b,0),Number(duration[0]));
+console.log('Four Lean theorems verify fixed-route implication, distinct necessity and exact duration partition; matching 14,400,000 ms actual four-hour date example.');

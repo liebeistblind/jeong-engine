@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.623.0
+
+- Derive the duration of necessary and substitute timing sources within an occupied date-selection window, and distinguish continuously observed group membership from an unchanged checked branch route. Preserve repeated-clock alternatives and unconfirmed natal completion.
+- Align the package README with its public npm manifest and Node.js 24 runtime requirement; local packability is not registry publication.
+
 ## 0.622.0
 
 - Compare the origins of two physically observed cross-chart branch groups on each feasible whole A/B birth-chart pair. Distinguish joint support from conditions requiring different candidates; preserve separate directions and all existing observed roots and contacts without selecting a birth hour.
