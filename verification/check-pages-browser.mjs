@@ -5852,6 +5852,47 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await ctx.close();}
  }
  console.log('Relationship distinguishes one-direction route completion from additional counterpart witnesses, unknown anchor and term boundary in all six contexts.');
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/relationship.html');await settled(p,lang);
+   const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),submit=b.locator('button[type=submit]'),panel=p.locator('[data-relationship-root-exposure]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   const heading={en:/Own stem roots and counterpart correspondence/u,ko:/자신의 통근과 상대 명식의 대응 관계/u,ja:/自身の通根と相手の命式の対応/u};
+   const only={en:/Other chart only/u,ko:/상대 명식에만 확인/u,ja:/相手の命式のみに確認/u};
+   const group=(dir,pos)=>panel.locator('[data-relationship-root-direction='+dir+'] [data-relationship-root-stem='+pos+']'),row=(dir,pos,kind)=>group(dir,pos).locator('[data-relationship-root-kind='+kind+']');
+   async function apply(){
+    await submit.click();await panel.waitFor({state:'visible'});await open(panel);await open(panel.locator('[data-relationship-root-direction=aFromB]'));await open(group('aFromB','day'));
+   }
+   await a.locator('#birth-date').fill('1994-01-01');await a.locator('#birth-time-zone').selectOption('Asia/Seoul');await a.locator('#birth-time').fill('04:10');
+   await b.locator('[name=date]').fill('1994-01-02');await b.locator('[name=time]').fill('10:10');await b.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=lens]').selectOption('partners');
+   const exact=row('aFromB','day','exact-stem-root'),same=row('aFromB','day','same-phase-root');
+   await apply();
+   assert.equal(await exact.getAttribute('data-own'),'checked-absent');assert.equal(await exact.getAttribute('data-counterpart'),'checked-absent');
+   assert.ok(await same.locator('[data-relationship-root-source=other] [data-relationship-root-witness="hour/hidden/principal"]').count());
+   await b.locator('[name=time]').fill('12:10');await apply();
+   assert.equal(await exact.getAttribute('data-own'),'checked-absent');assert.equal(await exact.getAttribute('data-counterpart'),'observed');assert.equal(await exact.getAttribute('data-correspondence'),'counterpart-only');
+   assert.equal(await exact.locator('[data-relationship-root-source=other] [data-relationship-root-witness="hour/hidden/principal"]').count(),1);
+   assert.equal(await exact.locator('[data-relationship-root-source=own] [data-relationship-root-witness]').count(),0);
+   const score=p.locator('[data-relationship-overview-temperature]'),before=await score.getAttribute('data-relationship-overview-temperature');
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    await open(panel);await open(panel.locator('[data-relationship-root-direction=aFromB]'));await open(group('aFromB','day'));
+    assert.match(await panel.locator(':scope > summary').innerText(),heading[locale]);assert.match(await exact.innerText(),only[locale]);
+    assert.equal(await exact.getAttribute('data-correspondence'),'counterpart-only');assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'relationship.html');
+   }
+   await b.locator('#relationship-swap').click();await open(panel);await open(panel.locator('[data-relationship-root-direction=bFromA]'));await open(group('bFromA','day'));
+   assert.equal(await row('bFromA','day','exact-stem-root').getAttribute('data-correspondence'),'counterpart-only');
+   assert.equal(await score.getAttribute('data-relationship-overview-temperature'),before);
+   await b.locator('#relationship-swap').click();await open(panel);
+   await b.locator('[name=time]').fill('');await apply();assert.equal(await exact.getAttribute('data-counterpart'),'withheld');assert.equal(await exact.getAttribute('data-correspondence'),'counterpart-withheld');
+   assert.equal(await exact.locator('[data-relationship-root-source=other] [data-relationship-root-withheld=hour]').count(),1);
+   await assertLanguage(p,'en','relationship.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Relationship keeps own natal root and counterpart physical correspondence separate through polarity changes, unknown birth times, chart swap and all six contexts.');
+
  console.log('Relationship distinguishes directional climate witnesses on the same month, reverses them on swap, and preserves withheld birth positions in all six contexts.');
 
 

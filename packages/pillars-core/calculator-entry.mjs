@@ -7821,6 +7821,45 @@ function renderRelationshipBalanceContext(view){
  }
  return panel;
 }
+const relationshipRootCopy={
+ en:{title:'Own stem roots and counterpart correspondence',scope:'A hidden stem in the other chart can correspond to a visible stem, but does not become a root in the reference chart. Exact, same-phase and generating-resource evidence is checked separately, without changing relationship temperature.',a:'Chart A as reference',b:'Chart B as reference',own:'Own chart',other:'Other chart',exact:'Exact stem correspondence',phase:'Same phase, opposite polarity',resource:'Generating resource correspondence',present:'Observed',absent:'Not found in checked chart',unknown:'Unconfirmed',states:{'counterpart-only':'Other chart only','both-separate':'Observed independently in both charts','own-unresolved':'Other chart observed; own chart unresolved','counterpart-withheld':'Other chart unresolved','no-counterpart-match':'No counterpart match'}},
+ ko:{title:'자신의 통근과 상대 명식의 대응 관계',scope:'상대 명식의 지장간에 같은 천간이 있더라도 자신의 원국에 통근하는 것은 아닙니다. 동일 천간, 같은 오행의 다른 음양, 생조 관계를 각각 비교하며 관계 온도에는 반영하지 않습니다.',a:'A 명식 기준',b:'B 명식 기준',own:'자신의 원국',other:'상대 명식',exact:'같은 천간의 대응',phase:'같은 오행·다른 음양',resource:'생조 관계의 대응',present:'확인됨',absent:'확인한 명식에 없음',unknown:'미확정',states:{'counterpart-only':'상대 명식에만 확인','both-separate':'두 명식에서 각각 확인','own-unresolved':'상대 명식에 확인 · 자신의 원국 미확정','counterpart-withheld':'상대 명식 미확정','no-counterpart-match':'상대 명식에 해당 근거 없음'}},
+ ja:{title:'自身の通根と相手の命式の対応',scope:'相手の命式の蔵干に同じ天干があっても、自分の命式に通根することとは異なります。同じ天干、陰陽の異なる同じ五行、相生による支えを分けて比較し、関係の温度には反映しません。',a:'命式Aを基準に比較',b:'命式Bを基準に比較',own:'自分の命式',other:'相手の命式',exact:'同じ天干の対応',phase:'同じ五行・異なる陰陽',resource:'相生による支えの対応',present:'確認済み',absent:'確認した命式に該当なし',unknown:'未確定',states:{'counterpart-only':'相手の命式のみに確認','both-separate':'両方の命式で別々に確認','own-unresolved':'相手に確認・自分の命式は未確定','counterpart-withheld':'相手の命式が未確定','no-counterpart-match':'相手の命式に該当なし'}}
+};
+function renderRelationshipRootExposure(view){
+ const panel=node('details',null,'tg-trace');panel.dataset.relationshipRootExposure='';
+ panel.append(dateWindowText('summary',l=>relationshipRootCopy[l].title),dateWindowText('p',l=>relationshipRootCopy[l].scope,'marker-lens'));
+ const kinds={'exact-stem-root':'exact','same-phase-root':'phase','resource-support':'resource'};
+ for(const [direction,ref,target] of [['aFromB',view.aWitnesses,view.bWitnesses],['bFromA',view.bWitnesses,view.aWitnesses]]){
+  const d=node('details',null,'tg-trace');d.dataset.relationshipRootDirection=direction;
+  d.append(dateWindowText('summary',l=>relationshipRootCopy[l][direction==='aFromB'?'a':'b']));
+  for(const group of view[direction].groups){
+   const card=node('details',null,'tg-trace');card.dataset.relationshipRootStem=group.position;card.dataset.reference=group.reference??'withheld';
+   card.append(dateWindowText('summary',l=>resultPlace(group.position,'stem',l)+' · '+(ref[group.reference]?resultSign(ref[group.reference].stem,'stem',l):relationshipRootCopy[l].unknown)));
+   for(const [kind,label] of Object.entries(kinds)){
+    const state=group.state[kind],relation=group.correspondence[kind],line=node('div');line.dataset.relationshipRootKind=kind;line.dataset.own=state.own;line.dataset.counterpart=state.counterpart;line.dataset.correspondence=relation;
+    line.append(dateWindowText('p',l=>relationshipRootCopy[l][label]+' · '+relationshipRootCopy[l].states[relation],'marker-lens'));
+    for(const [key,rows,lookup,at] of [['own',group.own,ref,'own'],['other',group.counterpart,target,'counterpart']]){
+     const list=node('ul');list.dataset.relationshipRootSource=key;
+     const stateLabel={'observed':'present','withheld':'unknown','checked-absent':'absent'};
+     list.append(dateWindowText('li',l=>relationshipRootCopy[l][key]+': '+relationshipRootCopy[l][stateLabel[state[at]]]));
+     for(const row of rows){
+      if(row.pairs===null){const item=dateWindowText('li',l=>resultPlace(row.position,'branch',l)+' · '+relationshipRootCopy[l].unknown);item.dataset.relationshipRootWithheld=row.position;list.append(item);continue;}
+      for(const q of row.pairs.filter(p=>p.rootKind===kind)){
+       const w=lookup[q.id],item=dateWindowText('li',l=>resultPlace(row.position,'branch',l)+' · '+rootExposureCopy[l][w.role]+' '+resultSign(w.stem,'stem',l));
+       item.dataset.relationshipRootWitness=q.id;item.dataset.kind=kind;list.append(item);
+      }
+     }
+     line.append(list);
+    }
+    card.append(line);
+   }
+   d.append(card);
+  }
+  panel.append(d);
+ }
+ return panel;
+}
 function renderRelationshipClimateContext(view){
  const panel=node('details',null,'tg-trace');panel.dataset.relationshipClimateContext='';
  panel.append(dateWindowText('summary',l=>relationshipClimateCopy[l].title),dateWindowText('p',l=>relationshipClimateCopy[l].scope,'marker-lens'));
@@ -13253,7 +13292,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext));
+   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext),renderRelationshipRootExposure(r.rootExposure));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);
@@ -13275,7 +13314,7 @@ relationshipForm.addEventListener('submit',event=>{
   for(const pair of r.pairs)if(pair!==roles)more.append(displayRelationshipPair(pair));
   const reflection=node('aside',null,'hidden-card');
   reflection.append(node('h3',r.reflection.label+': a question to ask'),node('p',r.reflection.prompt));
-  if(!dedicated)evidence.append(renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext));
+  if(!dedicated)evidence.append(renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext),renderRelationshipRootExposure(r.rootExposure));
   evidence.append(showRelationshipBirthClocks(r.birthClocks),showRelationshipPairCoverage(r.coverage));
   if(possible)evidence.append(possible.details);
   evidence.append(more,showRelationshipPositionRoles(r.rolePositions,a,b),showCrossChartBranchGroups(r.branchGroups),showRelationshipHiddenSlots(r.hiddenSlots));

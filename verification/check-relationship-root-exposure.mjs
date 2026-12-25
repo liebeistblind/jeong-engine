@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {crossRootCorrespondence} from '../packages/pillars-core/relationship-root-exposure.mjs';
+const cwd=fileURLToPath(new URL('.',import.meta.url)),p=spawnSync('lean',['--run','RelationshipRootExposure.lean'],{cwd,encoding:'utf8'});
+if(p.error)throw p.error;assert.equal(p.status,0,p.stderr||p.stdout);
+const states=['observed','withheld','checked-absent'],kind=['both-separate','own-unresolved','counterpart-only','counterpart-withheld','no-counterpart-match'];
+const rows=states.flatMap((a,i)=>states.map((b,j)=>[i,j,kind.indexOf(crossRootCorrespondence(a,b))].join(',')));
+assert.deepEqual(p.stdout.trim().split(/\r?\n/),rows);
+console.log('Lean and Pillars Core agree on all nine directional own-root and counterpart evidence states.');

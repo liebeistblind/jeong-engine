@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.611.0",
+  "version": "0.612.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -12,7 +12,8 @@
     "./naming-review": "./naming-review.mjs",
     "./naming-natal-context": "./naming-natal-context.mjs",
     "./naming-balance-routes": "./naming-balance-routes.mjs",
-    "./timing-root-exposure": "./timing-root-exposure.mjs"
+    "./timing-root-exposure": "./timing-root-exposure.mjs",
+    "./relationship-root-exposure": "./relationship-root-exposure.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -106,6 +107,7 @@
     "relationship-analysis.mjs",
     "relationship-climate-context.mjs",
     "relationship-balance-routes.mjs",
+    "relationship-root-exposure.mjs",
     "relationship-conditional-source-roles.mjs",
     "relationship-conditional-timeline.mjs",
     "relationship-joint-periods.mjs",
