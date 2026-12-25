@@ -166,3 +166,5 @@ All nine combinations of observed, withheld and checked-absent own-root and coun
 For each category independently, two classified elapsed intervals allocate their combined time exactly once to observed, checked-absent or withheld. The finite executable reference covers 81 assignments of states and positive lengths. The proof is about duration accounting, not the empirical relevance of the category or the desirability of a date.
 
 The naming-root-exposure parity check compares 1,600 bounded whole-chart candidate-set combinations; mismatched, duplicate or incomplete chart sets cannot share a physical witness basis. It verifies the set contract, not the empirical validity of symbolic name phases.
+
+The meeting-overlap parity checks all 28,561 four-position natal known/unknown branch tuples. Complete three harmony and complete seasonal meeting cannot both be supported by four natal branch positions; group membership does not determine transformation. Additional timing positions are outside this finite contract.
