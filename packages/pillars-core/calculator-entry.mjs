@@ -1,4 +1,5 @@
 import {restorePeriodRootExposure} from './timing-root-exposure.mjs';
+import {natalGroupedInteractionsFromPhysical} from './natal-group-context.mjs';
 import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {readingSharedRootRouteSummaries} from './reading-root-branch-groups.mjs';
 import {relationshipOverviewCue,relationshipOverviewContext} from './relationship-overview-copy.mjs';
@@ -292,6 +293,93 @@ function natalRootExposureDetail(view){
  return detail;
 }
 
+const natalGroupCopy={
+ en:{title:'Three harmony and seasonal meeting: contextual evidence',scope:'Distinct branch positions establish the observed group structure. Monthly season, exposed stems, roots and coexisting contacts are separate evidence, not an automatic transformation or strength verdict.',three:'Three harmony',meeting:'Seasonal meeting',states:{observed:'All three signs observed',withheld:'Completion unconfirmed','checked-absent':'Incomplete among confirmed positions'},roles:{growth:'Growth',king:'Peak',storage:'Storage',opening:'Early season',center:'Middle season',turning:'Late season'},phases:{Wood:'Wood',Fire:'Fire',Earth:'Earth',Metal:'Metal',Water:'Water'},season:'Month Branch seasonal relationship',monthOut:'Month Branch outside this group',seasonal:{wang:'Flourishing',sang:'Supported by the season',hyu:'Resting',su:'Constrained',sa:'Out of season'},unconfirmed:'Unconfirmed',missing:'No known matching branch',exposure:'Visible stems of the associated phase',noExposure:'None in the confirmed visible stems',root:'Physical root evidence',inside:'Within group branch positions',outside:'Outside group branch positions',contacts:'Other relationships involving these branches',noContact:'No other listed relationship in confirmed positions',half:'Half-harmony pairs',halfStates:{observed:'A peak-centered pair is observed',withheld:'Unconfirmed','checked-absent':'No peak-centered pair in checked positions'},samePair:'Both positions in group',crossPair:'Group and outside position',overlap:'Shared physical branch evidence',overlapNote:'A branch may appear in both group observations; the two group conditions do not become one verdict.'},
+ ko:{title:'삼합·방합의 구성과 조건',scope:'서로 다른 지지의 실제 위치로 구성을 확인합니다. 월령, 투간, 통근, 함께 성립한 다른 관계를 구분해서 살피며 자동으로 합화나 강약을 판정하지 않습니다.',three:'삼합',meeting:'방합',states:{observed:'세 지지 모두 확인',withheld:'완성 여부 미확정','checked-absent':'확인된 지지만으로 완성되지 않음'},roles:{growth:'생지',king:'왕지',storage:'묘고지',opening:'계절의 시작',center:'계절의 중심',turning:'계절의 끝'},phases:{Wood:'목',Fire:'화',Earth:'토',Metal:'금',Water:'수'},season:'월지와 해당 오행의 계절 관계',monthOut:'월지는 이 구성에 속하지 않음',seasonal:{wang:'왕(旺)',sang:'상(相)',hyu:'휴(休)',su:'수(囚)',sa:'사(死)'},unconfirmed:'미확정',missing:'확인한 위치에 해당 지지 없음',exposure:'해당 오행의 천간',noExposure:'확인된 천간에 없음',root:'통근·생조 근거',inside:'구성에 속한 지지',outside:'구성에 속하지 않은 지지',contacts:'구성 지지에 함께 나타나는 다른 관계',noContact:'확인한 위치에 추가 관계 없음',half:'반합 구성',halfStates:{observed:'왕지를 중심으로 한 반합 조합 확인',withheld:'미확정','checked-absent':'확인한 위치에 왕지를 중심으로 한 반합 없음'},samePair:'구성에 속한 두 위치',crossPair:'구성 안팎의 위치',overlap:'두 구성에 공통으로 쓰인 지지',overlapNote:'같은 지지가 두 구성에서 확인되더라도 두 조건이나 해석을 하나로 합치지는 않습니다.'},
+ ja:{title:'三合・方合の構成と条件',scope:'異なる地支の実際の位置から構成を確認します。月令、透干、通根、併存する関係を分けて確認し、自動的に合化や強弱を判定するものではありません。',three:'三合',meeting:'方合',states:{observed:'三支すべて確認',withheld:'完成の有無は未確定','checked-absent':'確認済みの地支のみでは未完成'},roles:{growth:'生地',king:'旺地',storage:'墓庫',opening:'季節の始まり',center:'季節の中心',turning:'季節の終わり'},phases:{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'},season:'月支と該当五行の季節関係',monthOut:'月支はこの構成に含まれない',seasonal:{wang:'旺',sang:'相',hyu:'休',su:'囚',sa:'死'},unconfirmed:'未確定',missing:'確認した位置に該当する地支なし',exposure:'該当五行の天干',noExposure:'確認済みの天干に該当なし',root:'通根・生助の根拠',inside:'構成に含まれる地支',outside:'構成外の地支',contacts:'構成する地支に併存する関係',noContact:'確認した位置に追加の関係なし',half:'半会の構成',halfStates:{observed:'旺地を中心とする組み合わせを確認',withheld:'未確定','checked-absent':'確認済みの位置に旺地を中心とする組み合わせなし'},samePair:'両方とも構成内の位置',crossPair:'構成内外の位置',overlap:'共通する地支の根拠',overlapNote:'同じ地支が両方の構成に現れても、二つの条件や解釈を一つにまとめません。'}
+};
+function natalGroupedInteractionDetail(view){
+ const groups=[...view.harmony,...view.meeting];if(!groups.length)return null;
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(natalGroupCopy[l],l),cls);
+ const panel=node('details',null,'calendar-trace');panel.dataset.natalGroupedContext='';
+ panel.append(t('summary',c=>c.title),t('p',c=>c.scope,'marker-lens'));
+ const groupName=(g,c)=>c[g.id==='three-harmony'?'three':'meeting']+' · '+c.phases[g.phase];
+ const pos=(p,l)=>resultPosition(p,l);
+ const nativeRule=(r,pair,l)=>{
+  const match=natalInteractionRulesFor('branch',...pair.signs).find(x=>x.id===r.id);
+  return l==='en'?match.label:contextualPairNames[r.id]?.[l==='ko'?0:1]??match.characters;
+ };
+ for(const g of groups){
+  const complete=g.full??g.complete,box=node('details',null,'calendar-trace');
+  box.dataset.natalGroup=g.id+'/'+g.phase;box.dataset.complete=complete;
+  box.append(t('summary',c=>groupName(g,c)+' · '+c.states[complete]));
+  // Defer construction of detailed witnesses until this group is opened.
+  const body=node('div');box.append(body);
+  const paint=()=>{
+   if(!box.open||body.childElementCount)return;
+   const roles=node('ul');
+   for(const [role,sign] of Object.entries(g.signRoles)){
+    const row=t('li',(c,l)=>c.roles[role]+' '+resultSign(sign,'branch',l)+' · '+(g.participants[role].length?g.participants[role].map(p=>pos(p,l)).join(' / '):c[complete==='withheld'?'unconfirmed':'missing']));
+    row.dataset.natalGroupRole=role;row.dataset.count=String(g.participants[role].length);roles.append(row);
+   }
+   body.append(roles);
+   if(g.id==='three-harmony'){const half=t('p',c=>c.half+': '+c.halfStates[g.half],'marker-lens');half.dataset.natalGroupHalf=g.half;body.append(half);}
+   const season=t('p',(c,l)=>c.season+': '+(g.season.status==='checked'?resultSign(g.season.branch,'branch',l)+' · '+c.seasonal[g.season.state]+' · '+(g.season.role==='outside-group'?c.monthOut:c.roles[g.season.role]):c.unconfirmed),'marker-lens');
+   season.dataset.natalGroupSeason=g.season.state??'withheld';season.dataset.monthRole=g.season.role??'withheld';body.append(season);
+   const roots=g.rootedExposure??g.exposure.witnesses;
+   body.append(t('h4',c=>c.exposure));
+   if(!roots.length)body.append(t('p',c=>c[g.exposure.state==='withheld'?'unconfirmed':'noExposure'],'marker-lens'));
+   const heldStems=g.exposure.withheld??g.exposure.withheldStems;
+   if(heldStems.length){const item=t('p',(c,l)=>c.exposure+' · '+c.unconfirmed+' · '+heldStems.map(p=>resultPlace(p,'stem',l)).join(' / '),'marker-lens');item.dataset.natalGroupWithheldStems=heldStems.join('/');body.append(item);}
+   for(const w of roots){
+    const evidence=node('details',null,'calendar-trace');evidence.dataset.natalGroupRoot=w.reference;
+    evidence.append(t('summary',(c,l)=>pos(w.position,l)+' '+resultSign(w.stem,'stem',l)+' · '+c.root));
+    for(const [kind,s] of Object.entries(w.support)){
+     const paths=node('ul');
+     for(const [scope,ids] of [['inside',s.participant],['outside',s.outside]]){
+      const li=t('li',c=>c[scope]+' · ');li.dataset.natalGroupRootScope=scope;li.dataset.kind=kind;
+      if(!ids.length)li.append(dateWindowText('span',l=>rootExposureCopy[l]['no-match']));
+      for(const [i,id] of ids.entries()){
+       const h=view.physicalWitnesses[id],token=t('span',(c,l)=>pos(h.position,l)+' '+rootExposureCopy[l][h.role]+' '+resultSign(h.stem,'stem',l));
+       token.dataset.natalGroupRootWitness=id;token.dataset.kind=kind;if(i)li.append(' / ');li.append(token);
+      }
+      paths.append(li);
+     }
+     evidence.append(dateWindowText('p',l=>rootExposureCopy[l][kind],'marker-lens'),paths);
+    }
+    const withheld=[...new Set(Object.values(w.support).flatMap(s=>s.withheld))];
+    if(withheld.length)evidence.append(t('p',(c,l)=>c.unconfirmed+' · '+withheld.map(p=>pos(p,l)).join(' / '),'marker-lens'));
+    body.append(evidence);
+   }
+   body.append(t('h4',c=>c.contacts));
+   if(!g.contacts.length)body.append(t('p',c=>c.noContact,'marker-lens'));
+   else{
+    const list=node('ul');
+    for(const pair of g.contacts){
+     const row=t('li',(c,l)=>pair.positions.map((p,i)=>pos(p,l)+' '+resultSign(pair.signs[i],'branch',l)).join(' / ')+' · '+c[pair.membership==='both-participants'?'samePair':'crossPair']);
+     row.dataset.natalGroupContact=pair.positions.join('/');
+     for(const r of pair.rules){
+      const a=t('a',(_,l)=>nativeRule(r,pair,l),'theory-link');a.href='natal-interactions.html#'+r.id;a.dataset.natalGroupContactRule=r.id;row.append(' · ',a);
+     }
+     list.append(row);
+    }
+    body.append(list);
+   }
+   const unchecked=g.unresolved??g.clash.unresolved;if(unchecked.length)body.append(t('p',(c,l)=>c.unconfirmed+' · '+unchecked.map(p=>pos(p,l)).join(' / '),'marker-lens'));
+  };
+  box.addEventListener('toggle',paint);panel.append(box);
+ }
+ if(view.overlaps.length){
+  const sub=node('details',null,'calendar-trace');sub.dataset.natalGroupOverlaps='';
+  sub.append(t('summary',c=>c.overlap),t('p',c=>c.overlapNote,'marker-lens'));
+  const list=node('ul');for(const row of view.overlaps){
+   const item=t('li',(c,l)=>c.three+' '+c.phases[row.threeHarmony]+' / '+c.meeting+' '+c.phases[row.seasonalMeeting]+' · '+row.sharedPositions.map(p=>pos(p,l)).join(' / '));
+   item.dataset.natalGroupOverlap=row.threeHarmony+'/'+row.seasonalMeeting;item.dataset.sharedPositions=row.sharedPositions.join('/');list.append(item);
+  }sub.append(list);panel.append(sub);
+ }
+ return panel;
+}
+
 function seasonalPhaseDetails(seasonal,support,routes){
  if(!seasonal)return null;
  const detail=node('details',null,'calendar-trace');
@@ -435,7 +523,8 @@ function renderNatalBasics(reading){
   more.id='natal-extra-rows';table.append(more);
   const balance=natalBalanceRoutesFor(reading),seasonal=seasonalPhaseDetails(reading.seasonalPhase,balance.support,balance);if(seasonal)mount.append(seasonal);
   mount.append(natalClimateDetail(natalClimateObservationsFor(reading)));
-  mount.append(natalRootExposureDetail(natalRootExposureFor(reading)));
+  const physical=natalRootExposureFor(reading);mount.append(natalRootExposureDetail(physical));
+  const grouped=natalGroupedInteractionDetail(natalGroupedInteractionsFromPhysical(physical));if(grouped)mount.append(grouped);
   const panel=get('calendar-natal-actions');
   const prior=panel.querySelector('details')?.open??false;
   const settings=node('details',null,'calendar-natal-display');settings.open=prior;

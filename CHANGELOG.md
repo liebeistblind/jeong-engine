@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.615.0
+
+- Distinguish the named positions of three harmony and seasonal meeting in the natal chart, their independent seasonal membership and physical root evidence, and coexisting structural or symbolic relations on the same branch contacts. Preserve shared branch witnesses without merging group conditions, repeated signs without filling missing distinct roles, and uncertain birth positions without deciding transformation or strength from the detected group.
+
 ## 0.614.0
 
 - Separate symbolic pronunciation and meaning from physical root and exposure evidence of their actual birth-chart role witnesses. Reuse the confirmed and whole possible clock charts once, reject duplicate or incomplete candidate sets, and keep unconfirmed birth roles distinct from checked evidence. Clarify whole-pronunciation flow versus a single forward pair without filling neutral or unknown sounds.

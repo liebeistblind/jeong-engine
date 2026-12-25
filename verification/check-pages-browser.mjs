@@ -12033,6 +12033,60 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  }
  console.log('Manse distinguishes exact root and non-Day hidden-stem exposure from same-phase support and withheld birth positions in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const form=p.locator('#chart-form'),unknown=p.locator('#birth-time-unknown'),panel=p.locator('[data-natal-grouped-context]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await p.locator('#daeun-sex').selectOption('male');
+   await form.locator('select[name=dayRule]').selectOption('midnight');
+   await form.locator('.chart-settings-open').click();
+   const settings=form.locator('#chart-settings');
+   await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+   async function calculate(date,time){
+    await p.locator('#birth-date').fill(date);await unknown.uncheck();await p.locator('#birth-time').fill(time);
+    await form.locator('button[type=submit]').click();await panel.waitFor({state:'visible'});await open(panel);
+   }
+   const harmony=panel.locator('[data-natal-group="three-harmony/Metal"]');
+   const water=panel.locator('[data-natal-group="seasonal-meeting/Water"]');
+   const metal=panel.locator('[data-natal-group="seasonal-meeting/Metal"]');
+   const overlap=panel.locator('[data-natal-group-overlaps]');
+   await calculate('1994-01-07','00:10');await open(harmony);await open(water);await open(overlap);
+   assert.equal(await harmony.getAttribute('data-complete'),'observed');assert.equal(await water.getAttribute('data-complete'),'checked-absent');
+   assert.equal(await harmony.locator('[data-natal-group-half]').getAttribute('data-natal-group-half'),'observed');
+   assert.equal(await water.locator('[data-natal-group-half]').count(),0);
+   assert.equal(await overlap.locator('[data-natal-group-overlap="Metal/Water"]').getAttribute('data-shared-positions'),'month');
+   const heading={en:/Three harmony and seasonal meeting: contextual evidence/u,ko:/삼합·방합의 구성과 조건/u,ja:/三合・方合の構成と条件/u};
+   await calculate('1994-01-10','20:10');await open(harmony);await open(metal);await open(overlap);
+   assert.equal(await metal.getAttribute('data-complete'),'observed');assert.equal(await harmony.getAttribute('data-complete'),'checked-absent');
+   assert.equal(await overlap.locator('[data-natal-group-overlap="Metal/Metal"]').getAttribute('data-shared-positions'),'year');
+   await calculate('1994-02-04','16:10');await open(metal);
+   const contact=metal.locator('[data-natal-group-contact="month/hour"]');await contact.waitFor({state:"visible"});
+   assert.deepEqual(await contact.locator('[data-natal-group-contact-rule]').evaluateAll(nodes=>nodes.map(x=>x.dataset.natalGroupContactRule)),['six-clash','punishment-pair']);
+   const root=metal.locator('[data-natal-group-root="day/stem"]');await open(root);
+   const witness=root.locator('[data-natal-group-root-witness="day/hidden/principal"][data-kind="exact-stem-root"]');
+   assert.equal(await witness.count(),1);
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    assert.match(await panel.locator(':scope > summary').innerText(),heading[locale]);
+    assert.equal(await metal.getAttribute('data-complete'),'observed');assert.ok(await root.evaluate(x=>x.open));
+    assert.equal(await witness.count(),1);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'calculator.html');
+   }
+   await calculate('1994-04-05','09:31');await open(metal);assert.equal(await metal.getAttribute('data-complete'),'withheld');
+   assert.equal(await metal.locator('[data-natal-group-season]').getAttribute('data-natal-group-season'),'withheld');
+   assert.equal(await metal.locator('[data-natal-group-withheld-stems]').getAttribute('data-natal-group-withheld-stems'),'month');
+   assert.equal(await metal.locator('[data-natal-group-role=opening]').getAttribute('data-count'),'0');
+   await open(root);assert.equal(await witness.count(),1);
+   assert.equal(await root.locator('[data-natal-group-root-witness^="month/"]').count(),0);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,'en','calculator.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Manse distinguishes complete three-harmony from seasonal meeting, shared positions, coexisting physical roots and branch contacts, and withheld Month evidence in all six contexts.');
+
+
 
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
