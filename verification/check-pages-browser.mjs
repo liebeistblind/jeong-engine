@@ -5888,6 +5888,23 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    await b.locator('#relationship-swap').click();await open(panel);
    await b.locator('[name=time]').fill('');await apply();assert.equal(await exact.getAttribute('data-counterpart'),'withheld');assert.equal(await exact.getAttribute('data-correspondence'),'counterpart-withheld');
    assert.equal(await exact.locator('[data-relationship-root-source=other] [data-relationship-root-withheld=hour]').count(),1);
+   // Missing B reference is different from an actually missing B roster.
+   await b.locator('[name=date]').fill('1994-03-18');
+   await b.locator('.comparison-settings-open').click();const bSettings=b.locator('#comparison-birth-settings');
+   await bSettings.locator('[name=dayRule]').selectOption('late-rat');await bSettings.locator('.chart-settings-apply').click();await bSettings.waitFor({state:'hidden'});
+   await apply();await open(panel.locator('[data-relationship-root-direction=bFromA]'));await open(group('bFromA','day'));
+   const missing=group('bFromA','day'),note=missing.locator('[data-relationship-root-reference-withheld]');
+   assert.equal(await missing.getAttribute('data-reference'),'withheld');await note.waitFor({state:'visible'});assert.equal(await note.count(),1);
+   assert.equal(await missing.locator('[data-relationship-root-kind],[data-relationship-root-withheld]').count(),0);
+   const bYear=group('bFromA','year');assert.notEqual(await bYear.getAttribute('data-reference'),'withheld');await open(bYear);
+   await bYear.locator('[data-relationship-root-kind]').first().waitFor({state:'visible'});assert.equal(await bYear.locator('[data-relationship-root-kind]').count(),3);
+   const missingCopy={en:/The reference stem is unconfirmed, so this position was not compared/u,ko:/기준 천간이 확정되지 않아 두 명식의 대응을 비교하지 않았습니다/u,ja:/基準となる天干が未確定のため、対応関係は比較していません/u};
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);
+    await open(panel);await open(panel.locator('[data-relationship-root-direction=bFromA]'));await open(missing);
+    assert.match(await note.innerText(),missingCopy[locale]);assert.equal(await missing.locator('[data-relationship-root-kind],[data-relationship-root-withheld]').count(),0);
+    assert.notEqual(await bYear.getAttribute('data-reference'),'withheld');await assertLanguage(p,locale,'relationship.html');
+   }
    await assertLanguage(p,'en','relationship.html');
   }finally{await ctx.close();}
  }
@@ -12229,9 +12246,18 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    const actual=middle.locator('[data-timing-root-level=ilun]');await open(actual);
    assert.ok(await actual.locator('[data-timing-root-group="year/period-to-natal"] [data-root-kind=same-phase-root]').count());
    const title={en:/Stem-root evidence during the booking/u,ko:/일정 중 통근·투간 근거/u,ja:/予定中の通根・透干の根拠/u};
+   const repeated=row.locator('[data-date-repeated-clock=start]');
+   const occurrenceLabels={en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']};
+
    for(const locale of ['ko','ja','en']){
     await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(row);await open(panel);for(const d of levels)await open(d);
     assert.match(await panel.locator(':scope > summary').innerText(),title[locale]);
+    const choices=repeated.locator('[data-date-occurrence-label]');
+    assert.equal(await choices.count(),2);
+    assert.deepEqual(await choices.evaluateAll(es=>es.map(e=>e.dataset.dateOccurrenceLabel)),['earlier','later']);
+    for(const [i,label] of occurrenceLabels[locale].entries())assert.ok((await choices.nth(i).innerText()).startsWith(label));
+    const help={en:'Choose one in the time options. This clock preview does not check all scheduling constraints.',ko:'시각 설정에서 하나를 선택하세요. 이 미리 보기에서는 모든 일정 조건을 확인하지 않습니다.',ja:'時刻設定でどちらかを選択してください。このプレビューではすべての予定条件を確認するわけではありません。'};
+    assert.equal(await repeated.locator(':scope > p').last().innerText(),help[locale]);
     assert.equal(await duration(levels[0],'exact-stem-root'),'360000');assert.equal(await duration(levels[1],'exact-stem-root'),'300000');
     assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'date-selection.html');
    }
@@ -12243,6 +12269,54 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
   }finally{await ctx.close();}
  }
  console.log('Date Selection preserves independent physical-root durations across repeated actual windows and unknown Day roles in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:900}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);
+   await p.goto(base+'/date-selection.html?example=date-selection-repeated-start');await settled(p,lang);
+   const f=p.locator('#date-review-form'),dialog=f.locator('#date-review-settings'),submit=f.locator('button[type=submit]');
+   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   await f.locator('[name=time]').fill('00:45');await f.locator('.date-review-settings-open').click();
+   await open(dialog.locator('#date-time-options'));await dialog.locator('[name=windowEnd]').fill('01:45');
+   await dialog.locator('[name=endFold]').selectOption('');await dialog.locator('[name=minimumMinutes]').fill('90');
+   await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});await submit.click();
+   const row=p.locator('[data-date-review="2024-11-03"]');await row.waitFor({state:'attached'});await open(row);
+   const repeated=row.locator('[data-date-repeated-clock=end]'),choices=repeated.locator('[data-date-occurrence-label]'),preview=row.locator('[data-date-repeated-pair-preview]');
+   await repeated.waitFor({state:'visible'});await open(preview);
+   const labels={en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']};
+   const title={en:'The local finish has two occurrences:',ko:'현지 종료 시각이 두 번 있었습니다.',ja:'現地の終了時刻が二度あります。'};
+   const help={en:'Choose one in the time options. This clock preview does not check all scheduling constraints.',ko:'시각 설정에서 하나를 선택하세요. 이 미리 보기에서는 모든 일정 조건을 확인하지 않습니다.',ja:'時刻設定でどちらかを選択してください。このプレビューではすべての予定条件を確認するわけではありません。'};
+   const elapsed={en:[/60 minutes after the selected start/u,/120 minutes after the selected start/u],ko:[/선택한 시작부터 60분/u,/선택한 시작부터 120분/u],ja:[/選択した開始から60分/u,/選択した開始から120分/u]};
+   const offsets=['UTC-04:00','UTC-05:00'];
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(row);await open(preview);
+    assert.equal(await repeated.locator(':scope > p').first().innerText(),title[locale]);
+    assert.equal(await repeated.locator(':scope > p').last().innerText(),help[locale]);
+    assert.deepEqual(await choices.evaluateAll(es=>es.map(e=>e.dataset.dateOccurrenceLabel)),['earlier','later']);
+    for(let i=0;i<2;i++){
+     const cap=choices.nth(i);assert.equal(await cap.innerText(),labels[locale][i]+(locale==='ja'?'：':': ')+'2024-11-03 01:45 ('+offsets[i]+')');
+     assert.match(await cap.locator('..').innerText(),elapsed[locale][i]);
+    }
+    assert.equal(await preview.locator('[data-date-repeated-pair=fixed-earlier] [data-date-pair-duration-check]').getAttribute('data-date-pair-duration-check'),'below-minimum');
+    assert.equal(await preview.locator('[data-date-repeated-pair=fixed-later] [data-date-pair-duration-check]').getAttribute('data-date-pair-duration-check'),'meets-minimum');
+    assert.equal(await preview.locator('[data-date-repeated-pair=fixed-earlier] [data-date-pair-duration-check]').getAttribute('data-shortfall-ms'),'1800000');
+    assert.equal(await preview.locator('[data-date-repeated-pair]').count(),2);await assertLanguage(p,locale,'date-selection.html');
+   }
+   assert.equal(await dialog.locator('[name=endFold]').inputValue(),'');assert.equal(await f.locator('[name=time]').inputValue(),'00:45');
+   await f.locator('[name=time]').fill('01:30');await submit.click();await open(row);
+   const both=row.locator('[data-date-repeated-pair-preview]');await open(both);
+   const bothTitle={en:'Compare both repeated times',ko:'겹치는 시작·종료 시각 비교',ja:'重複する開始・終了時刻を比べる'};
+   for(const locale of ['ko','ja','en']){
+    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(row);await open(both);
+    assert.equal(await both.locator(':scope > summary').innerText(),bothTitle[locale]);assert.equal(await both.locator('[data-date-repeated-pair]').count(),4);await assertLanguage(p,locale,'date-selection.html');
+   }
+   assert.equal(await dialog.locator('[name=fold]').inputValue(),'');assert.equal(await dialog.locator('[name=endFold]').inputValue(),'');
+  }finally{await ctx.close();}
+ }
+ console.log('Date Selection localizes the actual repeated finish and both-endpoint title, preserving both offset choices, 60/120-minute durations and the 90-minute threshold in all six contexts.');
+
 
  console.log('Date Selection compares each unresolved clock interval’s exact structural and separate symbolic rule durations without adding or selecting alternatives in all six contexts.');
 

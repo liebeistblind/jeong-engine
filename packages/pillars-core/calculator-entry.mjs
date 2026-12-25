@@ -7992,6 +7992,14 @@ function renderRelationshipRootExposure(view){
   for(const group of view[direction].groups){
    const card=node('details',null,'tg-trace');card.dataset.relationshipRootStem=group.position;card.dataset.reference=group.reference??'withheld';
    card.append(dateWindowText('summary',l=>resultPlace(group.position,'stem',l)+' · '+(ref[group.reference]?resultSign(ref[group.reference].stem,'stem',l):relationshipRootCopy[l].unknown)));
+   if(!group.reference){
+    const note=dateWindowText('p',l=>({
+     en:'The reference stem is unconfirmed, so this position was not compared.',
+     ko:'이 위치의 기준 천간이 확정되지 않아 두 명식의 대응을 비교하지 않았습니다.',
+     ja:'この位置の基準となる天干が未確定のため、対応関係は比較していません。'
+    })[l],'marker-lens');note.dataset.relationshipRootReferenceWithheld='';
+    card.append(note);d.append(card);continue;
+   }
    for(const [kind,label] of Object.entries(kinds)){
     const state=group.state[kind],relation=group.correspondence[kind],line=node('div');line.dataset.relationshipRootKind=kind;line.dataset.own=state.own;line.dataset.counterpart=state.counterpart;line.dataset.correspondence=relation;
     line.append(dateWindowText('p',l=>relationshipRootCopy[l][label]+' · '+relationshipRootCopy[l].states[relation],'marker-lens'));
@@ -14195,7 +14203,10 @@ function dateFitTrace(row,clock){
   })[l]));
   const choicesList=node('ul');
   for(const choice of choices){
-   const item=node('li');item.append(node('span',(choice.occurrence==='earlier'?'Earlier':'Later')+': '+dateClockLabel(choice)));
+   const item=node('li'),caption=dateWindowText('span',l=>({
+    en:['Earlier','Later'],ko:['이른 시각','늦은 시각'],ja:['早い方','遅い方']
+   })[l][choice.occurrence==='earlier'?0:1]+(l==='ja'?'：':': ')+dateClockLabel(choice));
+   caption.dataset.dateOccurrenceLabel=choice.occurrence;item.append(caption);
    if(choice.startsBeforeFinish===false)item.append(dateWindowText('span',l=>({
     en:endpoint==='start'?' · not before the selected finish':' · not after the selected start',
     ko:endpoint==='start'?' · 선택한 종료 시각보다 앞서지 않음':' · 선택한 시작 시각보다 늦지 않음',
@@ -14209,17 +14220,20 @@ function dateFitTrace(row,clock){
    }
    choicesList.append(item);
   }
-  repeats.append(choicesList,node('p','Choose one in the time options. This clock preview does not check all scheduling constraints.'));
+  repeats.append(choicesList,dateWindowText('p',l=>({
+   en:'Choose one in the time options. This clock preview does not check all scheduling constraints.',
+   ko:'시각 설정에서 하나를 선택하세요. 이 미리 보기에서는 모든 일정 조건을 확인하지 않습니다.',
+   ja:'時刻設定でどちらかを選択してください。このプレビューではすべての予定条件を確認するわけではありません。'
+  })[l]));
   section.append(repeats);
  }
  if(row.repeatedWindowPairs){
   const options=node('details',null,'tg-trace');options.dataset.dateRepeatedPairPreview='';
   const [startIsOpen,endIsOpen]=['start','end'].map(side=>new Set(row.repeatedWindowPairs.map(pair=>pair[side].occurrence)).size>1);
-  options.append(startIsOpen&&endIsOpen?node('summary','Compare both repeated times'):
-   dateWindowText('summary',l=>({
-    en:startIsOpen?'Compare the two possible starts':'Compare the two possible finishes',
-    ko:startIsOpen?'두 가지 시작 시각 비교':'두 가지 종료 시각 비교',
-    ja:startIsOpen?'二つの開始時刻を比べる':'二つの終了時刻を比べる',
+  options.append(dateWindowText('summary',l=>({
+    en:startIsOpen&&endIsOpen?'Compare both repeated times':startIsOpen?'Compare the two possible starts':'Compare the two possible finishes',
+    ko:startIsOpen&&endIsOpen?'겹치는 시작·종료 시각 비교':startIsOpen?'두 가지 시작 시각 비교':'두 가지 종료 시각 비교',
+    ja:startIsOpen&&endIsOpen?'重複する開始・終了時刻を比べる':startIsOpen?'二つの開始時刻を比べる':'二つの終了時刻を比べる',
    })[l]));
   const fit=row.repeatedSchedulingFit;
   if(fit){
