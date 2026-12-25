@@ -6362,7 +6362,42 @@ const timingGroupCopy={
  ko:{title:'이 조합의 성립 조건',observed:'실제 구성 지지 확인',withheld:'일부 구성 지지 미확정',natal:'원국 월령',current:'조회 시점의 월운',inside:'이 조합 내부',outside:'다른 확정 지지와의 관계',roots:'천간과 통근·생조 근거',retained:'중심 지지에 충이 확인됨',scope:'각 조건을 별도로 확인하며 합화나 전체 강약을 판정하지 않습니다.',none:'해당 관계 없음',relation:{'same-phase':'조합과 같은 오행','generates-group':'조합의 오행을 생함','restrains-group':'조합의 오행을 극함','group-restrains-stem':'조합의 오행에 제어됨','group-generates-stem':'조합의 오행에서 생조를 받음',withheld:'미확정'}},
  ja:{title:'この経路の成立条件',observed:'実際の構成地支を確認',withheld:'一部の構成地支は未確定',natal:'命式の月令',current:'観測時点の月運',inside:'この経路内',outside:'ほかの確定した地支との関係',roots:'天干と通根・生助の根拠',retained:'中心の地支に冲を確認',scope:'条件を個別に確認し、合化や全体の強弱は判定しません。',none:'該当する関係なし',relation:{'same-phase':'組み合わせと同じ五行','generates-group':'組み合わせの五行を生じる','restrains-group':'組み合わせの五行を剋する','group-restrains-stem':'組み合わせの五行に剋される','group-generates-stem':'組み合わせの五行に生じられる',withheld:'未確定'}},
 };
-function renderTimingGroupGrounding(group,route){
+const groupReasoningCopy={
+ en:{title:'Which levels are actually needed?',already:'The three branches are already present in the birth chart; no timing level is needed.',withheld:'The available evidence does not establish the group.',bounded:'Even allowing for the unresolved positions, not enough distinct branches can be supplied.',absent:'The checked birth chart and timing levels do not complete this group.',unknownNatal:'All three branches are observed, but an unresolved natal position may mean the group was already present at birth. The required timing levels are not established.',one:'One of the listed timing levels suffices.',joint:n=>n+' distinct timing levels must supply the missing signs together.',required:'Required across the checked routes',checkedOnly:'An unchecked level may provide another alternative.',suppliers:'Available sources for each missing sign',noSource:'Not observed',alternatives:'one of these',condition:'Conditions in this specific route',contrast:{'membership-withheld':'The physical membership is not fully established. Root or clash conclusions may remain unconfirmed.','aligned-root-and-center-clash':'An aligned visible stem has an exact root, and the central branch also has an observed clash. Both conditions coexist.','center-clash-without-confirmed-aligned-exact-root':'The central branch has a verified clash; an exact root for an aligned visible stem is not confirmed.','aligned-root-no-checked-center-clash':'An exact root supports an aligned visible stem; no center clash is found in the checked positions.','aligned-root-center-clash-unconfirmed':'An exact root is present; the central-branch clash cannot be fully checked.','no-confirmed-aligned-exact-root':'No aligned exact root is confirmed here. This alone does not determine strength or transformation.'}},
+ ko:{title:'성립에 실제로 필요한 운',already:'원국에서 세 지지가 이미 성립하므로 운으로 보완할 필요가 없습니다.',withheld:'확인된 근거만으로는 조합의 성립 여부를 확정할 수 없습니다.',bounded:'미확정 위치를 모두 고려해도 부족한 서로 다른 지지를 채울 수 없습니다.',absent:'확인된 원국과 운으로는 이 조합이 성립하지 않습니다.',unknownNatal:'세 지지는 확인됐지만 미확정 원국 위치에 따라 이미 원국에서 성립했을 수 있습니다. 필요한 운은 단정할 수 없습니다.',one:'아래에 제시한 운 중 하나로 부족한 지지를 채울 수 있습니다.',joint:n=>'부족한 지지를 서로 다른 운 '+n+'개가 함께 채워야 합니다.',required:'확인된 성립 경로에 반드시 포함되는 운',checkedOnly:'미확정 운에 다른 성립 경로가 있을 수 있습니다.',suppliers:'부족한 지지별 확인된 운',noSource:'확인된 운에 없음',alternatives:'중 하나',condition:'이 성립 경로의 조건',contrast:{'membership-withheld':'일부 실제 구성 지지가 미확정입니다. 통근이나 충의 확인도 제한될 수 있습니다.','aligned-root-and-center-clash':'조합과 같은 오행의 천간에 통근 근거가 있고, 중심 지지에는 충도 확인됩니다. 두 조건은 함께 성립합니다.','center-clash-without-confirmed-aligned-exact-root':'중심 지지에 충이 확인되며, 조합과 같은 오행의 천간이 정확히 통근하는 근거는 확인되지 않습니다.','aligned-root-no-checked-center-clash':'조합과 같은 오행의 천간에 통근 근거가 있고, 확인한 위치에는 중심 지지의 충이 없습니다.','aligned-root-center-clash-unconfirmed':'통근 근거는 확인됐지만 중심 지지의 충 여부는 모두 확인할 수 없습니다.','no-confirmed-aligned-exact-root':'조합과 같은 오행의 천간이 정확히 통근하는 근거를 확인하지 못했습니다. 이 조건만으로 강약이나 합화를 판정하지 않습니다.'}},
+ ja:{title:'成立に実際に必要な運',already:'命式で三支がそろっているため、運による補完は不要です。',withheld:'確認できた根拠だけでは成立を確定できません。',bounded:'未確定の位置をすべて考慮しても、不足する異なる地支を補うことができません。',absent:'確認した命式と運では、この組み合わせは成立しません。',unknownNatal:'三支は確認できますが、未確定の命式の位置によっては元から成立している可能性があります。必要な運は断定できません。',one:'以下の運のうち一つで不足する地支を補うことができます。',joint:n=>'不足する地支を異なる'+n+'つの運がともに補う必要があります。',required:'確認した成立経路のすべてに含まれる運',checkedOnly:'未確認の運に別の経路がある可能性があります。',suppliers:'不足する地支ごとの確認済みの運',noSource:'確認した運にはなし',alternatives:'のいずれか',condition:'この成立経路の条件',contrast:{'membership-withheld':'実際の構成地支が一部未確定です。通根や冲についても確認が限られる場合があります。','aligned-root-and-center-clash':'組み合わせと同じ五行の天干に通根があり、中心の地支には冲も確認できます。二つの条件は併存します。','center-clash-without-confirmed-aligned-exact-root':'中心の地支に冲が確認でき、同じ五行の天干の通根は確認できません。','aligned-root-no-checked-center-clash':'同じ五行の天干に通根があり、確認した位置では中心の地支の冲はありません。','aligned-root-center-clash-unconfirmed':'通根は確認できますが、中心の地支の冲についてはすべて確認できません。','no-confirmed-aligned-exact-root':'組み合わせと同じ五行の天干の通根は確認できません。この条件だけで強弱や合化を判定しません。'}},
+};
+function renderGroupSourceRequirements(view){
+ if(!view)return null;
+ const section=node('div');section.dataset.timingGroupRequirements=view.status;
+ const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(groupReasoningCopy[l],l),cls);
+ const labels=(levels,l)=>levels.map(level=>nativeTimingLevel[l][level]).join(' / ');
+ const message=t('p',(c,l)=>{
+  switch(view.status){
+   case 'already-natal':return c.already;
+   case 'observed-with-unresolved-natal-completion':return c.unknownNatal;
+   case 'checked-absent':return c.absent;
+   case 'bounded-absent':return c.bounded;
+   case 'timing-completion':return view.minimumCountAmongChecked===1?c.one:c.joint(view.minimumCountAmongChecked);
+   default:return c.withheld;
+  }
+ },'marker-lens');message.dataset.timingGroupRequiredCount=String(view.minimumCountAmongChecked??'withheld');section.append(message);
+ if(view.status==='timing-completion'&&view.requiredAmongChecked?.length){const required=t('p',(c,l)=>c.required+': '+labels(view.requiredAmongChecked,l),'marker-lens');required.dataset.timingGroupRequiredLevels=view.requiredAmongChecked.join(',');section.append(required);}
+ if(view.status==='timing-completion'&&view.requiredAcrossAllLevels===null)section.append(t('p',c=>c.checkedOnly,'marker-lens'));
+ if(view.suppliers.length&&view.status!=='already-natal'){
+  const row=t('p',(c,l)=>c.suppliers+': '+view.suppliers.map(x=>resultSign(x.sign,'branch',l)+' '+(x.levels.length?labels(x.levels,l)+(x.levels.length>1?' '+c.alternatives:''):c.noSource)).join('; '),'marker-lens');row.dataset.timingGroupSupplierSummary=view.suppliers.map(x=>x.sign+'='+x.levels.join(',')).join(';');section.append(row);
+ }
+ return section;
+}
+function renderRouteConditionSummary(view){
+ if(!view||view.status!=='checked-conditions')return null;
+ const text=dateWindowText('p',l=>groupReasoningCopy[l].condition+': '+groupReasoningCopy[l].contrast[view.contrast],'marker-lens');
+ text.dataset.timingGroupConditionSummary=view.contrast;
+ text.dataset.membership=view.membership;text.dataset.exactRoot=view.exactRoot;text.dataset.centerClash=view.centerClash;
+ return text;
+}
+
+function renderTimingGroupGrounding(group,route,reasoning){
  if(!group||!route)return null;
  const t=(tag,fn,cls)=>dateWindowText(tag,l=>fn(timingGroupCopy[l],l),cls);
  const id=(p,l)=>nativeTimingLevel[l][p]??resultPosition(p,l);
@@ -6372,6 +6407,7 @@ function renderTimingGroupGrounding(group,route){
  const body=node('div');panel.append(body);
  panel.addEventListener('toggle',()=>{
   if(!panel.open||body.childElementCount)return;
+  const condition=renderRouteConditionSummary(reasoning);if(condition)body.append(condition);
   body.append(t('p',c=>c.scope,'marker-lens'));
   const members=node('ul');members.dataset.timingGroupMembers='';
   const roles=group.id==='three-harmony'?['growth','king','storage']:['opening','center','turning'];
@@ -6408,7 +6444,7 @@ function renderTimingGroupGrounding(group,route){
  });return panel;
 }
 
-function renderObservedBranchRoutes(view,grounding){
+function renderObservedBranchRoutes(view,grounding,reasoning){
  if(view?.status!=='checked'||!view.groups.length)return null;
  const details=node('details',null,'tg-trace');details.dataset.observedBranchRoutes='';
  const copy={en:{title:'Which periods supply a missing branch?',scope:'For each branch group, a route uses one available period for each branch not already in that birth chart. When two periods supply the same branch, they are alternatives, not two contributions. These are rule checks, not a score or a predicted event.',unchecked:'Not checked here',anchor:'Confirmed birth anchor',existing:'In a checked birth chart, this group is already present without a period.',absent:'A checked birth chart cannot establish this group with the available periods.',routes:'Available routes for one birth-chart condition:',guide:'Try the year or day branch example'},ko:{title:'운에서 채워지는 지지는 무엇인가요?',scope:'원국에 없는 지지를 어느 운이 채우는지 확인합니다. 같은 지지가 두 운에서 나타나면 서로 다른 가능한 경로이며, 두 번 채워지는 것은 아닙니다. 점수나 사건 예측이 아닌 구성 조건의 확인입니다.',unchecked:'확인하지 못한 운',anchor:'확정 원국 지지',existing:'확인된 원국에 이미 이 조합이 성립하므로 운이 필요하지 않습니다.',absent:'확인된 원국과 현재 운만으로는 이 조합이 성립하지 않습니다.',routes:'한 가지 가능한 원국 조건에서의 구성 경로',guide:'연운·일운 지지 예시 보기'},ja:{title:'不足する地支はどの運で補われますか？',scope:'命式にない地支をどの運が補うか確認します。同じ地支が二つの運にある場合は別々の候補経路であり、二重の寄与ではありません。点数や出来事の予測ではなく、構成条件の確認です。',unchecked:'未確認の運',anchor:'命式の確定した地支',existing:'確認した命式にこの組み合わせが既にあり、運による補完は不要です。',absent:'確認した命式と現在の運では、この組み合わせは成立しません。',routes:'一つの命式条件での候補経路',guide:'年運・日運の地支の例を見る'}};
@@ -6422,6 +6458,7 @@ function renderObservedBranchRoutes(view,grounding){
   heading.append(theory,dateWindowText('span',l=>' ('+group.signs.map(sign=>resultSign(sign,'branch',l)).join(' / ')+')'));
   section.append(heading,dateWindowText('p',l=>copy[l].anchor+': '+group.anchors.map(row=>resultPosition(row.position,l)+' '+resultSign(row.sign,'branch',l)).join(' / '),'marker-lens'));
   const grounded=grounding?.groups.find(x=>x.id===group.id&&x.signs.join('/')===group.signs.join('/'));
+  const reason=reasoning?.groups.find(x=>x.id===group.id&&x.signs.join('/')===group.signs.join('/'));const sources=renderGroupSourceRequirements(reason?.requirements);if(sources)section.append(sources);
   const list=node('ul');
   for(const [patternIndex,pattern] of group.patterns.entries()){
    if(pattern.status==='already-natal'){
@@ -6438,7 +6475,8 @@ function renderObservedBranchRoutes(view,grounding){
     const choice=dateWindowText('li',l=>route.map(step=>nativeTimingLevel[l][step.level]+' '+resultSign(step.sign,'branch',l)).join(' + '));
     choice.dataset.observedBranchRoute=route.map(step=>step.level).join(',');
     const record=grounded?.patterns[patternIndex]?.routes.find(x=>JSON.stringify(x.route)===JSON.stringify(route));
-    const trace=renderTimingGroupGrounding(grounded,record);if(trace)choice.append(trace);
+    const condition=reason?.patterns[patternIndex]?.routes.find(x=>x.routeKey===route.map(step=>step.level+'/'+step.sign).join('|'));
+    const trace=renderTimingGroupGrounding(grounded,record,condition);if(trace)choice.append(trace);
     choices.append(choice);
    }
    row.append(choices);list.append(row);
@@ -6491,7 +6529,7 @@ function renderLongFlow(view){
  if(view.observedDaeunGroups&&view.observedDaeunGroups.status!=='not-selected')block.append(renderObservedDaeunGroups(view.observedDaeunGroups));
  const roleContrast=renderObservedDecadeRoleContrast(at.decadeRoles);
  if(roleContrast)block.append(roleContrast);
- const branchRoutes=renderObservedBranchRoutes(view.observedBranchRoutes,view.groupGrounding);
+ const branchRoutes=renderObservedBranchRoutes(view.observedBranchRoutes,view.groupGrounding,view.groupReasoning);
  if(branchRoutes)block.append(branchRoutes);
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }

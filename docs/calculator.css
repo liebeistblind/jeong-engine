@@ -747,3 +747,6 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 #naming-result [data-naming-group-context] .tg-trace{margin-inline-start:0;min-width:0}
 #naming-result [data-naming-group-context] ul{padding-inline-start:1rem;margin-block:.35rem}
 #naming-result [data-naming-group-context] li{min-width:0}
+
+/* Keep conditional source and route evidence within the existing timing disclosure. */
+[data-timing-group-requirements],[data-timing-group-condition-summary]{min-width:0;overflow-wrap:anywhere}

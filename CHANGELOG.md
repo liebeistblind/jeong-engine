@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.621.0
+
+- Derive the minimum checked timing sources needed to complete each physical group and distinguish necessary levels from substitutable alternatives. Preserve each route’s visible stem relation, exact aligned roots and center clashes independently; unconfirmed natal positions do not establish exclusive necessity.
+
 ## 0.620.0
 
 - Compare name sound and meaning hypotheses with physical natal three-harmony and seasonal-meeting groups, preserving actual branch positions, root witnesses and each feasible whole-chart candidate. Symbolic name phases do not fill missing physical signs or determine transformation.

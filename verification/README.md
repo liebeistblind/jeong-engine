@@ -172,3 +172,7 @@ The meeting-overlap parity checks all 28,561 four-position natal known/unknown b
 The route-contact scope parity checks all 16 known/selected endpoint combinations and proves symmetry, withholding when one endpoint is unknown, exclusion of outside-only pairs, and distinction between two selected positions and one selected position. These are structural evidence rules, not measures of strength or predictive accuracy.
 
 - GroupSlotBound.lean verifies that an unresolved physical position can furnish at most one missing distinct branch. check-group-slot-bound.mjs compares all 27 nonzero missing-sign and unknown-slot bounds with the occupied group projector.
+
+- AlternativeSufficiency.lean proves that either substitute source is sufficient for one missing sign, whereas another distinct missing sign requires its own source. All twelve Boolean source masks are compared with the implemented classifier.
+
+- Run `node verification/check-group-source-oracle.mjs` to independently enumerate all 390,625 abstract eight-slot assignments (three target branches, one other checked branch, or an unresolved slot). The subset oracle checks minimum sufficient routes, mandatory layers, uncertainty bounds and status classifications. It verifies the symbolic rule contract, not prediction accuracy or the probabilities of actual birth charts.

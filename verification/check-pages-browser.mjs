@@ -12567,6 +12567,48 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Naming compares identical symbolic phases with different actual natal groups, preserves physical root witnesses and selected whole-clock chart positions across all six contexts.');
 
+// Future isolated reasoning release: test actual conclusions inside the existing route disclosure.
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+  const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form'),context=p.locator('[data-observed-branch-routes]');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function applyBirth(date,time,rule='midnight'){
+   await birth.locator('#birth-date').fill(date);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   if(time){await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill(time);}else await birth.locator('#birth-time-unknown').check();
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption(rule);
+   await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+  }
+  async function apply(date){await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill('12:00');await timing.locator('button[type=submit]').click();await context.waitFor({state:'visible'});await open(context);}
+  const route=(levels,id)=>context.locator('[data-observed-branch-route="'+levels+'"] [data-timing-group-grounding="'+id+'"]');
+  const summary=r=>r.locator('[data-timing-group-condition-summary]');
+  await applyBirth('1994-01-07','00:10');await timing.locator('.timing-settings-open').click();await timing.locator('[name=direction]').selectOption('forward');await timing.locator('#timing-observation-settings .chart-settings-apply').click();
+  await apply('2024-07-07');
+  const sources=context.locator('[data-timing-group-requirements]:has([data-timing-group-supplier-summary="Sin=ilun;Jin=daeun,seun"])');
+  assert.equal(await sources.getAttribute('data-timing-group-requirements'),'timing-completion');assert.equal(await sources.locator('[data-timing-group-required-count]').getAttribute('data-timing-group-required-count'),'2');assert.equal(await sources.locator('[data-timing-group-required-levels]').getAttribute('data-timing-group-required-levels'),'ilun');
+  const a=route('daeun,ilun','three-harmony/Water'),b=route('seun,ilun','three-harmony/Water');await open(a);await open(b);
+  for(const r of [a,b]){assert.equal(await summary(r).getAttribute('data-timing-group-condition-summary'),'aligned-root-no-checked-center-clash');assert.equal(await summary(r).getAttribute('data-exact-root'),'observed');assert.equal(await summary(r).getAttribute('data-center-clash'),'checked-absent');}
+  const titles={en:/Conditions in this specific route/u,ko:/이 성립 경로의 조건/u,ja:/この成立経路の条件/u};
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(context);await open(a);await open(b);assert.match(await summary(a).innerText(),titles[locale]);assert.equal(await sources.locator('[data-timing-group-required-levels]').getAttribute('data-timing-group-required-levels'),'ilun');assert.ok(await a.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+  await applyBirth('1994-02-04','16:10');await apply('2024-07-02');
+  const wood=route('seun,ilun','seasonal-meeting/Wood');await open(wood);assert.equal(await summary(wood).getAttribute('data-timing-group-condition-summary'),'aligned-root-and-center-clash');assert.equal(await summary(wood).getAttribute('data-exact-root'),'observed');assert.equal(await summary(wood).getAttribute('data-center-clash'),'observed');await open(wood.locator('[data-timing-group-stem-details]'));const witness=wood.locator('[data-timing-group-stem=seun] [data-timing-group-root-witness="month/hidden/principal"][data-kind=exact-stem-root]');await witness.waitFor({state:'visible'});assert.equal(await witness.count(),1);
+  await applyBirth('1994-03-18','','late-rat');await apply('2024-07-01');
+  const partial=route('wolun','three-harmony/Fire'),both=route('wolun,ilun','three-harmony/Fire');await open(partial);await open(both);
+  assert.equal(await summary(partial).getAttribute('data-membership'),'withheld');assert.equal(await summary(both).getAttribute('data-membership'),'observed');
+  const req=context.locator('[data-timing-group-requirements]:has([data-timing-group-supplier-summary="In=ilun;O=wolun"])');assert.equal(await req.getAttribute('data-timing-group-requirements'),'observed-with-unresolved-natal-completion');assert.equal(await req.locator('[data-timing-group-required-levels]').count(),0);
+  await applyBirth('1994-04-05','09:31');await apply('2024-07-01');
+  const pending=context.locator('[data-timing-group-requirements]:has([data-timing-group-supplier-summary="In=ilun;Myo=;Jin=seun"])');
+  assert.equal(await pending.getAttribute('data-timing-group-requirements'),'withheld');assert.equal(await pending.locator('[data-timing-group-required-count]').getAttribute('data-timing-group-required-count'),'withheld');
+  assert.equal(await pending.locator('[data-timing-group-required-levels]').count(),0);
+  const unresolved=route('seun,ilun','seasonal-meeting/Wood');await open(unresolved);assert.equal(await summary(unresolved).getAttribute('data-membership'),'withheld');
+  await assertLanguage(p,'en','timing.html');
+ }finally{await ctx.close();}
+}
+console.log('Timing summarizes actual required and substitutable sources and independent aligned roots or center clashes, without concluding withheld natal membership in all six contexts.');
+
+
 
 
 
