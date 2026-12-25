@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.606.0",
+  "version": "0.607.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -98,6 +98,7 @@
     "reading-timed-secondary-context.mjs",
     "relationship-analysis.mjs",
     "relationship-climate-context.mjs",
+    "relationship-balance-routes.mjs",
     "relationship-conditional-source-roles.mjs",
     "relationship-conditional-timeline.mjs",
     "relationship-joint-periods.mjs",
