@@ -12691,6 +12691,61 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Naming compares identical symbolic phases with different actual natal groups, preserves physical root witnesses and selected whole-clock chart positions across all six contexts.');
 
+// One name occurrence cannot borrow two incompatible symbolic alternatives.
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/naming.html');await settled(p,lang);
+  const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function applyBirth(time){
+   await open(p.locator('#naming-birth-step'));await birth.locator('[name=date]').fill('1994-01-07');await birth.locator('[name=time]').fill(time);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#naming-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await settings.locator('[name=recordedBirthClock]').check();
+   await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+  }
+  async function applyName(two=false){
+   for(let i=0;i<4;i++)await form.evaluate(e=>{for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;});
+   await form.locator('[name=given-name]').fill(two?'Charles Charlie':'Charles');
+   const given=form.locator('fieldset:has([name=given-name])');
+   await given.locator('[data-naming-syllable="1"] select').selectOption('tʃ');
+   if(two){
+    if(!await given.locator('[data-naming-syllable="2"] select').count())await given.locator('.naming-sound-actions button').first().click();
+    await given.locator('[data-naming-syllable="2"] select').selectOption('tʃ');
+   }else if(await given.locator('[data-naming-syllable="2"] select').count()){
+    // An edited spelling deliberately retains manually declared sounds;
+    // explicitly remove the second occurrence for the one-sound fixture.
+    await given.locator('.naming-sound-actions button').last().click();
+    await given.locator('[data-naming-syllable="2"] select').waitFor({state:'detached'});
+   }
+   await form.locator('[name=given-meaning]').fill('river');await form.locator('[name=given-phase]').selectOption('Water');
+   await form.locator('button[type=submit]').click();
+  }
+  const primary=result.locator('[data-naming-balance-context=primary]'),basis=primary.locator(':scope > [data-naming-group-context]'),joint=basis.locator('[data-naming-joint-group]');
+  const field=(j,k)=>j.locator('[data-naming-joint-group-field="'+k+'"]'),out=j=>j.locator('[data-naming-joint-group-outcome]');
+  const openJoint=async(j,host=basis)=>{await open(primary);await open(host);await open(j);await out(j).locator('h5').waitFor({state:'visible'});};
+  const choose=async j=>{await field(j,'first').selectOption('three-harmony/Metal');await field(j,'second').selectOption('seasonal-meeting/Water');await field(j,'firstRelation').selectOption('forward-restraint');await field(j,'secondRelation').selectOption('forward-generation');};
+  await applyBirth('00:10');await applyName();await openJoint(joint);await choose(joint);
+  assert.equal(await out(joint).getAttribute('data-status'),'separate-only');assert.equal(await out(joint).getAttribute('data-together'),'false');
+  assert.deepEqual(await out(joint).locator('[data-naming-joint-group-side]').evaluateAll(es=>es.map(e=>e.dataset.possible)),['true','true']);
+  const expected={en:/Each can hold separately/u,ko:/두 조건은 각각 가능하지만/u,ja:/それぞれ成立し得ます/u};
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await openJoint(joint);
+   assert.match(await out(joint).locator('.naming-joint-group-conclusion').innerText(),expected[locale]);assert.equal(await field(joint,'firstRelation').inputValue(),'forward-restraint');
+   assert.equal(await out(joint).getAttribute('data-status'),'separate-only');assert.ok(await joint.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');
+  }
+  await field(joint,'channel').selectOption('meaning');await field(joint,'firstRelation').selectOption('reverse-generation');await field(joint,'secondRelation').selectOption('same-phase');
+  assert.equal(await out(joint).getAttribute('data-status'),'declared');
+  await applyName(true);await openJoint(joint);await choose(joint);assert.equal(await out(joint).getAttribute('data-status'),'some-declared-hypotheses');assert.equal(await out(joint).getAttribute('data-together'),'true');
+  await applyBirth('');await applyName();await open(primary);await open(basis);assert.equal(await joint.count(),0);
+  const candidates=primary.locator('[data-naming-balance-candidates]');await open(candidates);
+  const picker=candidates.locator('[data-naming-balance-candidate-select]'),selected=candidates.locator('[data-naming-balance-candidate-result] [data-naming-group-context]'),chosen=selected.locator('[data-naming-joint-group]');
+  await picker.selectOption('0');await openJoint(chosen,selected);await choose(chosen);assert.equal(await out(chosen).getAttribute('data-status'),'separate-only');
+  await picker.selectOption('1');await open(selected);assert.equal(await chosen.count(),0);
+ }finally{await ctx.close();}
+}
+console.log('Naming distinguishes separate versus jointly possible affricate and meaning relations to two physically anchored natal groups, preserves whole-chart candidates and controls across all six contexts.');
+
 // Future isolated reasoning release: test actual conclusions inside the existing route disclosure.
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  const ctx=await browser.newContext({viewport:{width,height:900}});

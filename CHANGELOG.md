@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.624.0
+
+- Compare two existing natal group structures under one consistent set of symbolic name sound or meaning hypotheses, distinguishing separately possible from jointly attainable relations on the same whole chart; no name changes physical group membership.
+
 ## 0.623.0
 
 - Derive the duration of necessary and substitute timing sources within an occupied date-selection window, and distinguish continuously observed group membership from an unchanged checked branch route. Preserve repeated-clock alternatives and unconfirmed natal completion.
