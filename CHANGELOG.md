@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.626.0
+
+- Compare named directional Ten-God paths from each person’s Day Stem, separating own natal structures and counterpart evidence. A bounded whole-chart-pair query distinguishes jointly attainable exact paths from separately possible conditions without selecting a birth hour or changing compatibility temperature.
+
 ## 0.625.0
 
 - In timing analysis, distinguish a branch group supported by every represented feasible natal route pattern from one supported only under certain patterns; report universally required checked periods separately from conditional requirements, and preserve unconfirmed birth positions.

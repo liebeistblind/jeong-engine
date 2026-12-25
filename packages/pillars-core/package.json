@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.625.0",
+  "version": "0.626.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -161,6 +161,7 @@
     "condition-synthesis.mjs",
     "group-reasoning.mjs",
     "naming-joint-group.mjs",
-    "timing-conditional-group-coverage.mjs"
+    "timing-conditional-group-coverage.mjs",
+    "relationship-named-role-routes.mjs"
   ]
 }
