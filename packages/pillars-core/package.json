@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.637.0",
+  "version": "0.638.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -97,6 +97,7 @@
     "naming-grounding.mjs",
     "naming-structural-paths.mjs",
     "naming-structural-conjunction.mjs",
+    "naming-distinct-occurrences.mjs",
     "naming-structural-picker.mjs",
     "naming-channel-availability.mjs",
     "natal-named-role-mechanisms.mjs",

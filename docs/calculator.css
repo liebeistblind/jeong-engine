@@ -846,3 +846,7 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 [data-shared-role-result] li{margin-block:.35rem;overflow-wrap:anywhere}
 @media(max-width:960px){.shared-role-settings{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.shared-role-settings{grid-template-columns:minmax(0,1fr)}}
+
+.naming-distinct-occurrence-summary{border-block-start:1px solid var(--rule);margin-block:.65rem;padding-block:.55rem .15rem}.naming-distinct-occurrence-summary h5{margin:0 0 .35rem}.naming-distinct-occurrence-summary p{margin:.25rem 0;overflow-wrap:anywhere}
+
+.naming-distinct-assignment{font-size:.88rem;line-height:1.5;margin:.25rem 0 .5rem;padding-inline-start:1.2rem}.naming-distinct-assignment li{margin:.2rem 0;overflow-wrap:anywhere}html[lang=ko] .naming-distinct-occurrence-summary,html[lang=ko] .naming-distinct-assignment{word-break:keep-all}

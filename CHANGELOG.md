@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.638.0
+
+- Extend the optional Naming multi-path beta with distinct-occurrence matching. A name can contain all relevant symbolic phases but not enough separate occurrences to cover distinct natal witnesses; overlapping physical endpoints are counted once. Compare maximum explicitly supported matches with an upper bound for unresolved entries, preserving the original phase conjunction and leaving name ratings unchanged.
+
 ## 0.637.0
 
 - Compare exact selected Ten God paths for two separately retained natal charts on a shared actual time interval. Distinguish individual duration from overlapping and continuous duration, and mark unresolved Daeun intervals as bounds rather than as a chosen birth second or a relationship-temperature change.

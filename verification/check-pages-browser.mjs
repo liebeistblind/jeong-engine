@@ -12959,10 +12959,25 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const together=[["Jeong","wealth-generates-authority","year/hidden/principal","month/hidden/principal","Sin","Gye","Yu","Ja"],["Jeong","hurting-officer-generates-wealth","day/hidden/carryover","hour/hidden/carryover","Mu","Sin","Hae","Sul"],["Jeong","wealth-generates-authority","hour/stem","month/hidden/principal","Gyeong","Gye",null,"Ja"]];
   for(const [i,x] of together.entries()){await row(i).locator('[data-naming-conjunction-mechanism]').selectOption(x[1]);await row(i).locator('[data-naming-conjunction-day]').selectOption(x[0]);await row(i).locator('[data-naming-conjunction-source]').selectOption(JSON.stringify([x[2],x[4],x[6]]));await target(i).selectOption(JSON.stringify(x));}
   await panel.locator('[data-naming-conjunction-run]').click();assert.equal(await out.getAttribute('data-status'),'joint-on-some-chart-and-explicit-hypothesis');assert.ok(Number(await out.getAttribute('data-joint-candidates'))>0);assert.equal(await out.locator('[data-naming-conjunction-conflict]').count(),0);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert.equal(await out.getAttribute('data-distinct-candidates'),'0');assert.equal(await out.getAttribute('data-distinct-upper'),'0');
+  await open(out.locator('details'));const covered=out.locator('[data-naming-conjunction-candidate][data-physical-all="true"]');await covered.first().waitFor({state:'visible'});assert.equal(await covered.count(),1);assert.equal(await covered.getAttribute('data-distinct-required'),'5');assert.equal(await covered.getAttribute('data-distinct-matched'),'3');
+  await p.locator('#site-locale').selectOption(lang);await settled(p,lang);assert.match(await out.innerText(),{en:/Separate name evidence/,ko:/이름 요소별 개별 대응/,ja:/名前の要素ごとの個別対応/}[lang]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,lang,'naming.html');
+  // The same exact natal chart candidate and same five-element set, with
+  // independent name occurrences for three separate Metal sites.
+  await form.locator('[name=given-name]').fill('Ben Charles Sam Sarah Hill');
+  for(const [i,value] of ['b','tʃ','s','s','h'].entries()){
+   const select=given.locator('[data-naming-syllable="'+(i+1)+'"] select');if(!await select.count())await given.locator('.naming-sound-actions button').first().click();await select.selectOption(value);
+  }
+  await form.locator('button[type=submit]').click();await open(primary);await open(panel);await panel.locator('[data-naming-conjunction-add]').click();
+  for(const [i,x] of together.entries()){await row(i).locator('[data-naming-conjunction-mechanism]').selectOption(x[1]);await row(i).locator('[data-naming-conjunction-day]').selectOption(x[0]);await row(i).locator('[data-naming-conjunction-source]').selectOption(JSON.stringify([x[2],x[4],x[6]]));await target(i).selectOption(JSON.stringify(x));}
+  await panel.locator('[data-naming-conjunction-run]').click();assert.equal(await out.getAttribute('data-distinct-candidates'),'1');assert.equal(await out.getAttribute('data-distinct-upper'),'1');await open(out.locator('details'));await covered.first().waitFor({state:'visible'});assert.equal(await covered.getAttribute('data-distinct-matched'),'5');assert.equal(await covered.getAttribute('data-distinct-required'),'5');
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await out.getAttribute('data-distinct-candidates'),'1');assert.match(await out.innerText(),{en:/Separate name evidence/,ko:/이름 요소별 개별 대응/,ja:/名前の要素ごとの個別対応/}[locale]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');}
+
 
  }finally{await ctx.close();}
 }
 console.log('Naming exact multi-path conditions use one whole natal chart and one consistent name phase hypothesis, identify minimal incompatible sets, and preserve progressive controls in all six contexts.');
+console.log('Naming distinct occurrence beta distinguishes three from five physical matches without changing phase conjunction and retains localized evidence in all six contexts.');
 
 
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){

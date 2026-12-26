@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
+import {maximumNamingOccurrenceMatch} from '../packages/pillars-core/naming-distinct-occurrences.mjs';
+const r=spawnSync(process.env.LEAN??'lean',['--run',fileURLToPath(new URL('./NamingDistinctOccurrences.lean',import.meta.url))],{encoding:'utf8',maxBuffer:2*1024*1024});assert.equal(r.status,0,r.stderr+r.stdout.slice(0,2000));let n=0;
+for(const line of r.stdout.trim().split('\n')){const [a,b,c,x,y,z,expected]=line.split(' ').map(Number),need=[a,b,c],options=[x,y,z],matched=maximumNamingOccurrenceMatch(need,options);assert.equal(matched.matched,expected,line);assert.equal(new Set(matched.pairs.map(p=>p.witness)).size,expected);assert.equal(new Set(matched.pairs.map(p=>p.occurrence)).size,expected);for(const p of matched.pairs)assert.ok(need[p.witness]&options[p.occurrence]);n++;}
+assert.equal(n,13824);console.log('Independent Lean exhaustive distinct occurrence matching: '+n+' cases with actual JavaScript augmenting-path assignments.');

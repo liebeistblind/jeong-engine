@@ -1,0 +1,29 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {maximumNamingOccurrenceMatch} from './naming-distinct-occurrences.mjs';
+import {prepareNamingStructuralConjunction,queryNamingStructuralConjunction} from './naming-structural-conjunction.mjs';
+import {namingNatalContext} from './naming-natal-context.mjs';import {reviewNamingParts} from './naming-review.mjs';
+const paths=[["Jeong","wealth-generates-authority","year/hidden/principal","month/hidden/principal","Sin","Gye","Yu","Ja"],["Jeong","hurting-officer-generates-wealth","day/hidden/carryover","hour/hidden/carryover","Mu","Sin","Hae","Sul"],["Jeong","wealth-generates-authority","hour/stem","month/hidden/principal","Gyeong","Gye",null,"Ja"]].map(x=>({path:JSON.stringify(x),side:'both'}));
+const basis=namingNatalContext({birthDate:'1994-01-01',birthTime:'',dayRule:'midnight',zone:'Asia/Seoul'}).structuralBasis;
+function run(onsets){const review=reviewNamingParts([{kind:'given',onsets}]);return queryNamingStructuralConjunction(prepareNamingStructuralConjunction(basis,review),paths);}
+test('distinct natal sites are not collapsed to the same phase and a shared physical site counts once',()=>{
+ const r=run(['b','tʃ','h']);assert.equal(r.jointPossible,true);assert.equal(r.distinctOccurrenceCoverage.confirmedCandidates,0);
+ const [w]=r.rows.filter(x=>x.physicalAll);assert.equal(w.distinct.required,5);assert.equal(w.distinct.confirmed,3);assert.equal(w.distinct.upper,3);assert.equal(w.distinct.status,'insufficient-distinct-occurrences');
+ const yes=run(['b','tʃ','s','s','h']);assert.equal(yes.distinctOccurrenceCoverage.confirmedCandidates,1);const [p]=yes.rows.filter(x=>x.physicalAll);
+ assert.equal(p.distinct.required,5);assert.equal(p.distinct.confirmed,5);assert.equal(new Set(p.distinct.assignment.map(x=>x.witness)).size,5);assert.equal(new Set(p.distinct.assignment.map(x=>x.occurrence)).size,5);
+ assert.equal(p.distinct.status,'distinct-occurrences-supported');assert.equal(yes.selectedChart,null);assert.equal(yes.nameAddsPhysicalRoot,false);
+});
+test('unresolved evidence can raise an upper bound but neutral sound cannot',()=>{
+ const unknown=run(['b','s','s',null,'h']),neutral=run(['b','s','s','','h']);
+ const a=unknown.rows.find(x=>x.physicalAll).distinct,b=neutral.rows.find(x=>x.physicalAll).distinct;
+ assert.deepEqual([a.confirmed,a.upper,a.status],[4,5,'distinct-occurrences-unconfirmed']);
+ assert.deepEqual([b.confirmed,b.upper,b.status],[4,4,'insufficient-distinct-occurrences']);
+ assert.equal(unknown.distinctOccurrenceCoverage.confirmedCandidates,0);assert.equal(unknown.distinctOccurrenceCoverage.possibleCandidatesIncludingUnknown,1);
+ assert.equal(neutral.distinctOccurrenceCoverage.possibleCandidatesIncludingUnknown,0);
+});
+test('one alternative occurrence fills only one site and augmenting paths avoid greedy loss',()=>{
+ assert.deepEqual(maximumNamingOccurrenceMatch([1,2],[3]),{matched:1,pairs:[{witness:0,occurrence:0}]});
+ assert.deepEqual(maximumNamingOccurrenceMatch([1,2],[3,1]),{matched:2,pairs:[{witness:0,occurrence:1},{witness:1,occurrence:0}]});
+ assert.equal(maximumNamingOccurrenceMatch([4,4],[4,4]).matched,2);assert.equal(maximumNamingOccurrenceMatch([4,4],[4]).matched,1);
+ for(const invalid of [[0],[3],[32],[null],Array(13).fill(1)])assert.equal(maximumNamingOccurrenceMatch(invalid,[1]),null);
+ assert.equal(maximumNamingOccurrenceMatch([1],[32]),null);assert.equal(maximumNamingOccurrenceMatch([1],Array(145).fill(1)),null);
+});
