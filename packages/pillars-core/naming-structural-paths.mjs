@@ -4,14 +4,17 @@ const positions=['year','month','day','hour'];
 const chartKey=c=>positions.every(p=>typeof c?.[p]==='string')?positions.map(p=>c[p]).join('|'):null;
 const physicalMatches=(c,confirmed)=>positions.every(p=>{const w=c?.physical?.witnesses, stem=w?.[p+'/stem'],branch=w?.[p+'/branch'];const a=confirmed?.witnesses?.[p+'/stem'],b=confirmed?.witnesses?.[p+'/branch'];return stem&&branch&&c.chart?.[p]===stem.stem+' '+branch.branch&&(!a||a.stem===stem.stem)&&(!b||b.branch===branch.branch);});
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
+const checkedNamingBases=new WeakSet();
+const rememberBasis=x=>{const v=freeze(x);checkedNamingBases.add(v);return v;};
+export const isPreparedNamingStructuralBasis=x=>checkedNamingBases.has(x);
 // One physical chart basis is reusable across every spelling/pronunciation.
 export function prepareNamingStructuralPaths(grounding){
  const confirmed=natalNamedRoleMechanisms(grounding?.confirmed);
- if(grounding?.candidates==null)return freeze({confirmed,candidates:null});
- if(!Array.isArray(grounding.candidates)||!grounding.candidates.length||grounding.candidates.length>64)return freeze({confirmed,candidates:null,candidateStatus:'invalid-candidate-domain'});
+ if(grounding?.candidates==null)return rememberBasis({confirmed,candidates:null});
+ if(!Array.isArray(grounding.candidates)||!grounding.candidates.length||grounding.candidates.length>64)return rememberBasis({confirmed,candidates:null,candidateStatus:'invalid-candidate-domain'});
  const cases=Array.from(grounding.candidates,c=>({chart:c?.chart?{...c.chart}:null,key:physicalMatches(c,grounding.confirmed)?chartKey(c?.chart):null,natal:natalNamedRoleMechanisms(c?.physical)}));
- if(cases.some(c=>!c.key||c.natal.status!=='checked-natal-named-role-paths'||c.natal.missing.length)||new Set(cases.map(c=>c.key)).size!==cases.length)return freeze({confirmed,candidates:null,candidateStatus:'invalid-candidate-domain'});
- return freeze({confirmed,candidates:cases,candidateStatus:'compared'});
+ if(cases.some(c=>!c.key||c.natal.status!=='checked-natal-named-role-paths'||c.natal.missing.length)||new Set(cases.map(c=>c.key)).size!==cases.length)return rememberBasis({confirmed,candidates:null,candidateStatus:'invalid-candidate-domain'});
+ return rememberBasis({confirmed,candidates:cases,candidateStatus:'compared'});
 }
 export function namePhaseEvidence(review,channel){
  if(!['sound','meaning'].includes(channel))throw RangeError('Choose sound or meaning.');

@@ -779,3 +779,22 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 [data-timing-conditional-month-study] label{display:grid;gap:0.25rem}
 [data-timing-conditional-month-study] select{inline-size:100%}
 [data-timing-conditional-month-study] button{white-space:normal;overflow-wrap:anywhere}
+
+.naming-conjunction-panel{min-inline-size:0;overflow-wrap:anywhere}
+.naming-conjunction-panel>label{display:grid;gap:.3rem;max-inline-size:18rem;margin:.65rem 0}
+.naming-conjunction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem .85rem;border:1px solid var(--rule);border-radius:.5rem;background:var(--sheet);padding:.7rem .8rem;margin:.65rem 0;min-inline-size:0}
+.naming-conjunction-grid>legend{padding:0 .3rem;font-weight:650;color:var(--moss);font-size:.88rem}
+.naming-conjunction-grid>label{display:grid;gap:.25rem;min-inline-size:0}
+.naming-conjunction-panel label>span{font-size:.84rem;font-weight:650;color:var(--ink)}
+.naming-conjunction-panel select,.naming-conjunction-panel button{box-sizing:border-box;font:inherit;font-size:.86rem;min-block-size:40px;max-inline-size:100%;border:1px solid var(--rule);border-radius:5px;color:var(--ink);background:var(--paper);padding:.35rem .55rem}
+.naming-conjunction-panel select{inline-size:100%;min-inline-size:0}
+.naming-conjunction-panel button{cursor:pointer;font-weight:650}
+.naming-conjunction-panel button:disabled{opacity:.55;cursor:not-allowed}
+.naming-conjunction-panel :is(select,button):focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.naming-conjunction-panel button:not(:disabled):hover{border-color:var(--moss)}
+.naming-conjunction-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.8rem 0}
+.naming-conjunction-actions [data-naming-conjunction-run]{background:var(--moss);color:#fffdf7;border-color:var(--moss)}
+.naming-conjunction-panel [data-naming-conjunction-result]:not(:empty){background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:.65rem .8rem}
+.naming-conjunction-panel [data-naming-conjunction-result]>p{margin:.25rem 0 .5rem}
+.naming-conjunction-panel [data-naming-conjunction-candidate]{margin:.6rem 0;border-block-start:1px solid var(--rule);padding-block-start:.5rem}
+@media(max-width:500px){.naming-conjunction-grid{grid-template-columns:minmax(0,1fr);gap:.45rem;padding:.6rem}.naming-conjunction-panel [data-naming-conjunction-result]:not(:empty){padding:.55rem}.naming-conjunction-actions [data-naming-conjunction-run]{flex:1 0 100%}}

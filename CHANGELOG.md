@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.633.0
+
+- Compare two to six exact natal Ten God paths against one whole birth-chart candidate and one consistent symbolic sound or meaning hypothesis. Detect independently possible but jointly incompatible conditions without assigning a birth hour, adding a natal root, or changing name ratings.
+- Add progressive path selection by mechanism, reference Day Stem and exact source and target. Distinguish missing, unclassified and vowel-starting sound evidence; verify the independent physical path and phase-assignment oracle.
+
 ## 0.632.0
 
 - Optimize the beta monthly Timing study by directly accumulating candidate-local elapsed path masks from validated canonical natal and period witnesses. Reuse the same immutable named-role definition table as the detailed timing report rather than assembling discarded root reports for each slice. Exact path identities, candidate scopes, duration results and withheld states remain unchanged.
