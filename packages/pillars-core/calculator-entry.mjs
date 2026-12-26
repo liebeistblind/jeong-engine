@@ -8032,9 +8032,9 @@ function renderTimingConditionalMonthStudy(birth,first,second,direction){
  ja:{knownNote:'分単位で記録された出生時刻を基準に、最大32日間の経路を比較します。その1分間のどの時点でも同じ大運になる区間だけを確認します。',knownChart:'入力された命式',source:'起点',path:'終点',chooseDay:'基準の日干を選択',chooseSource:'起点を選択',chooseTarget:'終点を選択',jointMinimum:'同時成立の累積最短時間（秒）',shared:'同時成立の累積時間',stableWarning:'確認できた持続時間は下限です。一部の大運の区間は未確定です。',knownUnconfirmed:'確認した時間だけでは条件を満たすか確定できません。残りの大運は未確定のため、不成立とは判断しません。',knownConfirmed:'この命式で確認された同時成立の累積時間は、必要な条件を満たします。',knownMissing:'確認した範囲で必要な持続時間を満たしません。',unresolvedDaeun:'大運の未確定時間',beforeFirst:'最初の大運の開始前',knownDetails:'命式で確認した持続時間'}
  };
  const modeledCopy={
-  en:{heading:'Including the modeled Daeun transition',note:'Recheck the same conditions for each possible instant within the recorded birth minute. These bounds use the same birth chart; they do not select a birth second or express a probability.',all:'The conditions meet the required duration throughout the modeled alternatives.',some:'Some modeled birth instants meet all the requested durations; others do not.',none:'No modeled birth instant meets all the requested durations together.',range:'Possible duration range'},
-  ko:{heading:'대운 전환 시점을 포함한 조건 검증',note:'같은 원국과 조건을 유지하고, 기록된 출생 1분의 가능한 시점별로 대운 전환을 다시 계산합니다. 출생 초를 특정하거나 확률로 환산하지 않습니다.',all:'모든 전환 시점에서 요구한 지속 시간을 충족합니다.',some:'전환 시점에 따라 모든 조건을 충족하는 경우와 그렇지 않은 경우가 나뉩니다.',none:'어느 전환 시점에서도 요구한 지속 시간의 조건을 모두 충족하지 못합니다.',range:'가능한 지속 시간 범위'},
-  ja:{heading:'大運の切り替わりを含めた条件の検証',note:'同じ命式と条件のまま、記録された出生時刻の1分間に含まれる各時点について大運の切り替わりを再計算します。出生時刻の秒を特定したり、確率を示したりするものではありません。',all:'モデル上のすべての切り替わり時点で必要な持続時間を満たします。',some:'切り替わり時点によって、すべての条件を満たす場合と満たさない場合があります。',none:'モデル上のどの切り替わり時点でも、必要な持続時間の条件をすべて満たすことはありません。',range:'起こり得る持続時間の範囲'}
+  en:{heading:'Including the modeled Daeun transition',note:'Recheck the same conditions for each possible instant within the recorded birth minute. These bounds use the same birth chart; they do not select a birth second or express a probability.',all:'The conditions meet the required duration throughout the modeled alternatives.',some:'Some modeled birth instants meet all the requested durations; others do not.',none:'No modeled birth instant meets all the requested durations together.',range:'Total duration',sharedName:'Shared paths',longest:'Longest continuous time',continuityMinimum:'Modeled continuous minimum (seconds; 0 = off)',continuityNote:'The optional continuous threshold applies only to the modeled result below. Separate runs are not added to meet it.'},
+  ko:{heading:'대운 전환과 조건 검증',note:'같은 원국과 조건을 유지하고, 기록된 출생 1분의 가능한 시점별로 대운 전환을 다시 계산합니다. 출생 초를 특정하거나 확률로 환산하지 않습니다.',all:'모든 전환 시점에서 요구한 지속 시간을 충족합니다.',some:'전환 시점에 따라 모든 조건을 충족하는 경우와 그렇지 않은 경우가 나뉩니다.',none:'어느 전환 시점에서도 요구한 지속 시간의 조건을 모두 충족하지 못합니다.',range:'누적 시간',sharedName:'동시 성립',longest:'최장 연속 시간',continuityMinimum:'연속 최소 시간(초, 0은 미적용)',continuityNote:'연속 시간 조건은 아래 대운 전환 모델에서만 적용합니다. 떨어져 있는 두 구간을 합쳐 연속 시간으로 계산하지 않습니다.'},
+  ja:{heading:'大運の切り替わりを含めた条件の検証',note:'同じ命式と条件のまま、記録された出生時刻の1分間に含まれる各時点について大運の切り替わりを再計算します。出生時刻の秒を特定したり、確率を示したりするものではありません。',all:'モデル上のすべての切り替わり時点で必要な持続時間を満たします。',some:'切り替わり時点によって、すべての条件を満たす場合と満たさない場合があります。',none:'モデル上のどの切り替わり時点でも、必要な持続時間の条件をすべて満たすことはありません。',range:'累積時間',sharedName:'同時成立',longest:'最長の連続時間',continuityMinimum:'モデルの連続最短時間（秒、0は指定なし）',continuityNote:'連続時間の条件は下の大運モデルの結果にのみ適用します。離れた区間をつないで数えることはありません。'}
  };
  for(const lang of ['en','ko','ja'])Object.assign(copy[lang],additions[lang],modeledCopy[lang]);
  const ids=['eating-god-controls-seven-killings','hurting-officer-controls-seven-killings','hurting-officer-resource','direct-officer-resource','seven-killings-resource','eating-god-generates-wealth','hurting-officer-generates-wealth','wealth-generates-authority'];
@@ -8057,7 +8057,7 @@ function renderTimingConditionalMonthStudy(birth,first,second,direction){
   const add=button('add'),remove=button('remove'),run=button('run');add.dataset.timingMonthAdd='';remove.dataset.timingMonthRemove='';run.dataset.timingMonthRun='';
   const label=(key,input)=>{const l=node('label');l.append(t('span',c=>c[key]),input);return l;};
   const number=()=>{const q=node('input');q.type='number';q.min='1';q.step='1';q.max=String(Math.floor(v.elapsedMs/1000));q.value=String(Math.min(60,Math.floor(v.elapsedMs/1000)));return q;};
-  const joint=number();joint.dataset.timingMonthJointMinimum='';buttons.append(label('jointMinimum',joint),add,remove,run);body.append(controls,buttons,out);
+  const joint=number();joint.dataset.timingMonthJointMinimum='';const minimums=node('div',null,'timing-month-threshold-grid');minimums.append(label('jointMinimum',joint));const continuous=known&&v.modeledEdgeScope?number():null;if(continuous){continuous.min='0';continuous.value='0';continuous.dataset.timingMonthContinuousMinimum='';minimums.append(label('continuityMinimum',continuous));}buttons.append(minimums,add,remove,run);body.append(controls,buttons,out);
   const endpoint=(position,stem,branch,c,l)=>{const [p,axis,slot]=position.split('/');return (nativeTimingLevel[l][p]??resultPosition(p,l))+' · '+(axis==='stem'?c.visible:c[slot])+' · '+resultSign(stem,'stem',l)+(branch?' ('+resultSign(branch,'branch',l)+')':'');};
   const reset=()=>{out.replaceChildren();delete out.dataset.status;delete out.dataset.jointCandidates;delete out.dataset.confirmedJoint;add.disabled=rows.length>=6;remove.disabled=rows.length<=2;};
   function appendRow(){const i=rows.length,row=node('fieldset',null,'timing-month-grid');row.dataset.timingMonthCondition=String(i);row.append(t('legend',c=>c.condition+' '+(i+1)));
@@ -8071,24 +8071,28 @@ function renderTimingConditionalMonthStudy(birth,first,second,direction){
    mechanism.addEventListener('change',updateDay);day.addEventListener('change',updateSource);source.addEventListener('change',updateTarget);path.addEventListener('change',reset);min.addEventListener('input',reset);
    row.append(label('mechanism',mechanism),label('day',day),label('source',source),label('path',path),label('minimum',min));rows.push({row,path,min});controls.append(row);updateDay();
   }
-  joint.addEventListener('input',reset);add.addEventListener('click',()=>{if(rows.length<6)appendRow()});remove.addEventListener('click',()=>{if(rows.length>2){rows.pop().row.remove();reset();}});
+  joint.addEventListener('input',reset);continuous?.addEventListener('input',reset);add.addEventListener('click',()=>{if(rows.length<6)appendRow()});remove.addEventListener('click',()=>{if(rows.length>2){rows.pop().row.remove();reset();}});
   run.addEventListener('click',()=>{
    reset();const valid=q=>Number.isSafeInteger(q.valueAsNumber)&&q.valueAsNumber>0&&q.valueAsNumber*1000<=v.elapsedMs;
-   if(!valid(joint)||rows.some(x=>!x.path.value||!valid(x.min))||new Set(rows.map(x=>x.path.value)).size!==rows.length){out.append(t('p',c=>c.incomplete,'marker-lens'));return;}
-   const conditions=rows.map(x=>({path:x.path.value,minimumMs:x.min.valueAsNumber*1000})),jointMinimum=joint.valueAsNumber*1000;
+   if(!valid(joint)||continuous&&(!Number.isSafeInteger(continuous.valueAsNumber)||continuous.valueAsNumber<0||continuous.valueAsNumber*1000>v.elapsedMs)||rows.some(x=>!x.path.value||!valid(x.min))||new Set(rows.map(x=>x.path.value)).size!==rows.length){out.append(t('p',c=>c.incomplete,'marker-lens'));return;}
+   const conditions=rows.map(x=>({path:x.path.value,minimumMs:x.min.valueAsNumber*1000})),jointMinimum=joint.valueAsNumber*1000,continuousMinimum=(continuous?.valueAsNumber??0)*1000;
    const result=v.query(conditions,jointMinimum);out.dataset.status=result.status;if(result.status==='withheld'){out.append(t('p',c=>c.unavailable,'marker-lens'));return;}
    const jointCount=result.rows.filter(r=>r.joint).length;if(known)out.dataset.confirmedJoint=String(result.observedJointPossible);else out.dataset.jointCandidates=String(jointCount);const state={'joint-in-every-evaluated-candidate':'every','jointly-observed-on-same-candidate-and-time':'joint','separate-whole-candidates-only':'separate','same-candidate-insufficient-shared-time':'time','one-or-more-duration-conditions-not-observed':'missing'}[result.status]??'unavailable';
    out.append(t('p',c=>known?(result.status==='known-minute-duration-unconfirmed'?c.knownUnconfirmed:result.jointPossible?c.knownConfirmed:c.knownMissing):c[state],'marker-lens'));
    if(!known)out.append(t('p',(c,l)=>c.found+': '+jointCount+' / '+v.candidateCount));
    if(known&&result.stableDurationOnly)out.append(t('p',c=>c.stableWarning,'marker-lens'));
-   if(known&&v.modeledEdgeScope&&conditions.some(x=>JSON.parse(x.path)[2].split('>').some(pos=>pos.startsWith('daeun/')))){
-    const model=v.queryModeled(conditions,jointMinimum);
+   if(known&&v.modeledEdgeScope&&(continuousMinimum>0||conditions.some(x=>JSON.parse(x.path)[2].split('>').some(pos=>pos.startsWith('daeun/'))))){
+    const model=v.queryModeled(conditions,jointMinimum,continuousMinimum);
     if(model.status!=='withheld'){
      const section=node('section',null,'timing-month-modeled-result');section.dataset.timingModeledEdgeResult=model.status;
      section.append(t('h5',c=>c.heading),t('p',c=>c.note,'marker-lens'),t('p',c=>c[model.every?'all':model.possible?'some':'none'],'marker-lens'));
+     if(continuousMinimum>0)section.append(t('p',c=>c.continuityNote,'marker-lens'));
+     const readable=(x,l)=>{const units={en:['d','h','m','s'],ko:['일','시간','분','초'],ja:['日','時間','分','秒']}[l],parts=[],nf=new Intl.NumberFormat(l,{maximumFractionDigits:3});for(const [i,factor] of [86400000,3600000,60000].entries()){const n=Math.floor(x/factor);if(n){parts.push(nf.format(n)+units[i]);x-=n*factor;}}if(x||!parts.length)parts.push(nf.format(x/1000)+units[3]);return parts.join(' ');};
+     const rangeText=(bound,l)=>readable(bound.minMs,l)+(bound.minMs===bound.maxMs?'':' – '+readable(bound.maxMs,l));
      const list=node('ul');for(const [i,bound] of [...model.individualBounds,model.sharedBounds].entries()){
-      const item=t('li',(c,l)=>(i===model.individualBounds.length?c.shared:c.condition+' '+(i+1))+' · '+c.range+': '+duration(bound.minMs,l)+(bound.minMs===bound.maxMs?'':' – '+duration(bound.maxMs,l)));
-      item.dataset.timingModeledDuration=i===model.individualBounds.length?'shared':String(i+1);item.dataset.minMs=String(bound.minMs);item.dataset.maxMs=String(bound.maxMs);list.append(item);
+      const cont=[...model.individualContinuousBounds,model.sharedContinuousBounds][i],item=node('li');
+      item.append(t('strong',c=>i===model.individualBounds.length?c.sharedName:c.condition+' '+(i+1)),t('p',(c,l)=>c.range+': '+rangeText(bound,l)),t('p',(c,l)=>c.longest+': '+rangeText(cont,l),'marker-lens'));
+      item.dataset.timingModeledDuration=i===model.individualBounds.length?'shared':String(i+1);item.dataset.minMs=String(bound.minMs);item.dataset.maxMs=String(bound.maxMs);item.dataset.continuousMinMs=String(cont.minMs);item.dataset.continuousMaxMs=String(cont.maxMs);list.append(item);
      }section.append(list);out.append(section);
     }
    }

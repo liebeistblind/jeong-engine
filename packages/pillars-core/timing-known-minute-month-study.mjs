@@ -25,7 +25,7 @@ export function prepareTimingKnownMinuteMonthStudy(birth,first,second,options={}
  const modeled=raw.uncertainDaeunMs>0&&raw.uncertainDaeunMs===raw.unresolvedDaeunMs?prepareRecordedMinuteVariableEdgeStudy(birth,first,second,options):null;
  const exactModeled=modeled?.status==='prepared-recorded-minute-variable-edge-study'?modeled:null;
  const study=freeze({modeledEdgeScope:exactModeled?.scope??null,modeledEdgeRange:exactModeled?.edgeRange??null,
-  queryModeled(conditions,minimumJointMs){return exactModeled?exactModeled.query(conditions,minimumJointMs):withheld('single-verified-modeled-edge-required');},
+  queryModeled(conditions,minimumJointMs,minimumContinuousMs=0){return exactModeled?exactModeled.query(conditions,minimumJointMs,minimumContinuousMs):withheld('single-verified-modeled-edge-required');},
   status:'prepared-known-minute-month-study',scope:'stable-recorded-minute-path-duration',startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,periodCoverage:{...raw.coverage},candidateCount:1,mechanisms,uncertainDaeunMs:raw.uncertainDaeunMs,unresolvedDaeunMs:raw.unresolvedDaeunMs,notActiveDaeunMs:raw.notActiveDaeunMs,birthSecondSelected:false,countsAreProbabilities:false,
   query(conditions,minimumJointMs){
    const result=lookup.query(conditions,minimumJointMs);if(result.status==='withheld')return result;

@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.638.0",
+  "version": "0.639.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -184,6 +184,7 @@
     "timing-known-minute-month-study.mjs",
     "timing-known-minute-variable-edge.mjs",
     "timing-known-minute-edge-thresholds.mjs",
+    "timing-known-minute-continuity.mjs",
     "timing-month-picker.mjs"
   ]
 }

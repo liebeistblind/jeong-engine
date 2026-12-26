@@ -13081,11 +13081,23 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const modeled=out.locator('[data-timing-modeled-edge-result]');assert.equal(await modeled.getAttribute('data-timing-modeled-edge-result'),'no-modeled-birth-instant-meets-all');assert.deepEqual(await modeled.locator('[data-timing-modeled-duration]').evaluateAll(es=>es.map(e=>[e.dataset.minMs,e.dataset.maxMs])),[['1047281317','1054646044'],['327753956','335118683'],['0','0']]);
   for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/not a proof of absence/u,ko:/불성립으로 판단하지 않습니다/u,ja:/不成立とは判断しません/u}[locale]);assert.match(await modeled.innerText(),{en:/No modeled birth instant/u,ko:/어느 전환 시점에서도/u,ja:/どの切り替わり時点でも/u}[locale]);assert.equal(await row(1).locator('[data-timing-month-path]').inputValue(),JSON.stringify(uncertain[1]));assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
   await select(exact);assert.equal(await modeled.count(),0);assert.equal(await out.getAttribute('data-status'),'joint-in-every-evaluated-candidate');assert.equal(await out.getAttribute('data-confirmed-joint'),'true');assert.equal(await out.getAttribute('data-joint-candidates'),null);assert.equal(await out.locator('[data-timing-month-conflict]').count(),0);await open(out.locator('details'));assert.equal(await out.locator('[data-timing-month-candidate]').count(),1);assert.ok(Number(await out.locator('[data-timing-month-candidate]').getAttribute('data-overlap-ms'))>60000);
+  const moving=[["Gap","direct-officer-resource","daeun/branch/intermediate>daeun/branch/carryover","Sin","Gye","Chuk","Chuk"],["Gap","direct-officer-resource","daeun/branch/intermediate>ilun/branch/carryover","Sin","Im","Chuk","Ja"]];
+  await panel.locator('[data-timing-month-joint-minimum]').fill('90000');await select(moving);
+  const shared=modeled.locator('[data-timing-modeled-duration=shared]'),continuous=panel.locator('[data-timing-month-continuous-minimum]');
+  assert.equal(await modeled.getAttribute('data-timing-modeled-edge-result'),'every-modeled-birth-instant-meets-all');
+  assert.deepEqual([await shared.getAttribute('data-min-ms'),await shared.getAttribute('data-max-ms')],['96881317','104246044']);
+  assert.deepEqual([await shared.getAttribute('data-continuous-min-ms'),await shared.getAttribute('data-continuous-max-ms')],['53681317','61046044']);
+  await continuous.fill('50000');await panel.locator('[data-timing-month-run]').click();assert.equal(await modeled.getAttribute('data-timing-modeled-edge-result'),'every-modeled-birth-instant-meets-all');
+  await continuous.fill('60000');await panel.locator('[data-timing-month-run]').click();assert.equal(await modeled.getAttribute('data-timing-modeled-edge-result'),'some-modeled-birth-instants-meet-all');
+  await continuous.fill('70000');await panel.locator('[data-timing-month-run]').click();assert.equal(await modeled.getAttribute('data-timing-modeled-edge-result'),'no-modeled-birth-instant-meets-all');
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await modeled.innerText(),{en:/Longest continuous time/u,ko:/최장 연속 시간/u,ja:/最長の連続時間/u}[locale]);assert.equal(await continuous.inputValue(),'70000');assert.equal(await shared.getAttribute('data-continuous-max-ms'),'61046044');assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  }finally{await ctx.close();}
 }
 console.log('Timing known recorded-minute study confirms stable Daeun, preserves calendar-only paths, and withholds unconfirmed duration failures without guessing a birth second in all six contexts.');
 console.log('Timing modeled recorded-minute edge compares all durations on the same birth chart, confirms zero possible shared time across opposite Daeun paths, and preserves localized stable evidence in all six contexts.');
+console.log('Timing modeled continuous-run beta separates cumulative overlap from uninterrupted shared time, tests every, some and no modeled instant on the same birth chart, and preserves locales in all six contexts.');
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  const ctx=await browser.newContext({viewport:{width,height:900}});
  try{

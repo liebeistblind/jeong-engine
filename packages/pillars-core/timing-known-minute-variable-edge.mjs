@@ -10,6 +10,7 @@ import {periodRootExposure} from './timing-root-exposure.mjs';
 import {timedNamedRoleRoutes} from './timed-named-role-routes.mjs';
 import {prepareKnownMinuteMonthlyRoleBasis} from './timing-known-minute-role-basis.mjs';
 import {exactEdgeFeasibleRanges} from './timing-known-minute-edge-thresholds.mjs';
+import {edgeContinuityProfiles,longestAtModeledEdge} from './timing-known-minute-continuity.mjs';
 import {intersectRecordedMinuteCohorts} from './date-cohort-intervals.mjs';
 const withheld=reason=>Object.freeze({status:'withheld',reason});
 const totalAlternatives=60000;
@@ -71,14 +72,14 @@ export function prepareRecordedMinuteVariableEdgeStudy(birth,first,second,option
  function find(value,strict=false){let a=0,b=totalAlternatives;while(a<b){const m=(a+b)>>1,t=edge(m);if(t<value||strict&&t===value)a=m+1;else b=m;}return a;}
  // Range extrema occur at adjacent feasible modeled edge samples around
  // each fixed slice cutover (piecewise affine), plus the two exact extremes.
- const orders=new Set([0,59999]);for(const s of slices){for(const t of [s.lo,s.hi])if(t>low&&t<high){const at=find(t);if(at<60000)orders.add(at);if(at>0)orders.add(at-1);}}
+ const orders=new Set([0,59999]);for(const s of slices){for(const t of [s.lo,s.hi])if(t>=low&&t<=high){const at=find(t),after=find(t,true);if(at<60000)orders.add(at);if(at>0)orders.add(at-1);if(after<60000)orders.add(after);}}
  const extremaEdges=[...orders].map(edge);
  function durations(paths,t){let individual=Array(paths.length).fill(0),shared=0;for(const s of slices){const d=s.hi-s.lo,b=Math.max(0,Math.min(d,t-s.lo)),a=d-b;const old=paths.map(k=>s.before.has(k)),next=paths.map(k=>s.after.has(k));for(let i=0;i<paths.length;i++)individual[i]+=(old[i]?b:0)+(next[i]?a:0);shared+=(old.every(Boolean)?b:0)+(next.every(Boolean)?a:0);}return [...individual,shared];}
- function queryInternal(conditions,minimumJointMs){
-   if(!Array.isArray(conditions)||conditions.length<2||conditions.length>6||!isPos(minimumJointMs)||minimumJointMs>raw.elapsedMs||Array.from(conditions).some(c=>!c||!keySet.has(c.path)||!isPos(c.minimumMs)||c.minimumMs>raw.elapsedMs)||new Set(conditions.map(x=>x.path)).size!==conditions.length)return withheld('invalid-condition-domain');
+ function queryInternal(conditions,minimumJointMs,minimumContinuousMs=0){
+   if(!Array.isArray(conditions)||conditions.length<2||conditions.length>6||!isPos(minimumJointMs)||minimumJointMs>raw.elapsedMs||!Number.isSafeInteger(minimumContinuousMs)||minimumContinuousMs<0||minimumContinuousMs>raw.elapsedMs||Array.from(conditions).some(c=>!c||!keySet.has(c.path)||!isPos(c.minimumMs)||c.minimumMs>raw.elapsedMs)||new Set(conditions.map(x=>x.path)).size!==conditions.length)return withheld('invalid-condition-domain');
    const paths=conditions.map(c=>c.path);
    try{
-    const ranges=exactEdgeFeasibleRanges(slices,conditions,minimumJointMs);
+    const ranges=exactEdgeFeasibleRanges(slices,conditions,minimumJointMs,minimumContinuousMs);
     if(ranges.length&&ranges[0].lo===start&&low<start)ranges[0].lo=low;
     if(ranges.length&&ranges.at(-1).hi===end&&high>end)ranges.at(-1).hi=high;
     const feasibleRanges=ranges.map(r=>({lo:Math.max(r.lo,low),hi:Math.min(r.hi,high)})).filter(r=>r.lo<=r.hi);
@@ -87,11 +88,19 @@ export function prepareRecordedMinuteVariableEdgeStudy(birth,first,second,option
     cohorts.sort((a,b)=>a.lo-b.lo);
     const bounds=Array.from({length:paths.length+1},()=>({minMs:Infinity,maxMs:0}));
     for(const t of extremaEdges)for(const [i,d] of durations(paths,t).entries()){bounds[i].minMs=Math.min(bounds[i].minMs,d);bounds[i].maxMs=Math.max(bounds[i].maxMs,d);}
-    return {cohorts,result:{status:feasible===0?'no-modeled-birth-instant-meets-all':feasible===totalAlternatives?'every-modeled-birth-instant-meets-all':'some-modeled-birth-instants-meet-all',individualBounds:bounds.slice(0,-1),sharedBounds:bounds.at(-1),every:feasible===totalAlternatives,possible:feasible>0,selectedBirthClock:null,countsAreProbabilities:false,scope:firstActive?'modeled-first-active-edge':'modeled-single-edge-including-clipped-window'}};
+    // Interior longest runs are monotone within each fixed slice.
+    // Include exact cutovers and nearest alternatives on both sides,
+    // since a zero-length inactive segment can remove an apparent gap.
+    const profiles=[...paths.map(k=>[k]),paths].map(p=>edgeContinuityProfiles(slices,p)),continuousBounds=profiles.map(()=>({minMs:Infinity,maxMs:0}));
+    for(const t of extremaEdges)for(const [i,p] of profiles.entries()){
+     const d=longestAtModeledEdge(slices,p,t);
+     continuousBounds[i].minMs=Math.min(continuousBounds[i].minMs,d);continuousBounds[i].maxMs=Math.max(continuousBounds[i].maxMs,d);
+    }
+    return {cohorts,result:{status:feasible===0?'no-modeled-birth-instant-meets-all':feasible===totalAlternatives?'every-modeled-birth-instant-meets-all':'some-modeled-birth-instants-meet-all',individualBounds:bounds.slice(0,-1),sharedBounds:bounds.at(-1),individualContinuousBounds:continuousBounds.slice(0,-1),sharedContinuousBounds:continuousBounds.at(-1),minimumContinuousMs,every:feasible===totalAlternatives,possible:feasible>0,selectedBirthClock:null,countsAreProbabilities:false,scope:firstActive?'modeled-first-active-edge':'modeled-single-edge-including-clipped-window'}};
    }catch{return withheld('unverified-variable-edge-query');}
   }
  const study=Object.freeze({status:'prepared-recorded-minute-variable-edge-study',scope:firstActive?'first-modeled-daeun-edge':'single-active-daeun-edge-including-clipped-window',basis:raw.basis,startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,uncertainDaeunMs:raw.uncertainDaeunMs,edgeRange:Object.freeze([stamp(low),stamp(high)]),keys:Object.freeze(keys),selectedBirthClock:null,countsAreProbabilities:false,
-  query(conditions,minimumJointMs){const checked=queryInternal(conditions,minimumJointMs);return checked.result??checked;}});
+  query(conditions,minimumJointMs,minimumContinuousMs=0){const checked=queryInternal(conditions,minimumJointMs,minimumContinuousMs);return checked.result??checked;}});
  cohortQueries.set(study,{birthBasis:JSON.stringify([raw.basis,model.earliestUtc,model.termUtc,daeun.direction]),run:queryInternal});
  return study;
 }
