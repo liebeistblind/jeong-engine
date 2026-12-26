@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {dayPillarReferenceFor,hiddenStemsFor} from '../packages/pillars-core/index.mjs';
 import {prepareRelationshipSharedRoleWindow as prepare} from '../packages/pillars-core/relationship-shared-role-window.mjs';
 import {prepareKnownMinuteMonthlyRoleBasis as raw} from '../packages/pillars-core/timing-known-minute-role-basis.mjs';
 const zone='Asia/Seoul',birth=(birthDate,birthTime='10:10',z=zone)=>({birthDate,birthTime,zone:z,dayRule:'midnight'}),obs=(date,time='12:00',z=zone)=>({date,time,zone:z,dayRule:'midnight'});
@@ -9,7 +10,26 @@ const cases=[
  [birth('1990-06-15','15:25','America/New_York'),birth('1993-01-15','18:05','Europe/London'),obs('2024-03-09','06:00','America/New_York'),obs('2024-03-12','06:00','America/New_York'),'forward','reverse'],
  [birth('1990-06-15','15:25','America/New_York'),birth('1993-01-15','18:05','Europe/London'),obs('2024-11-02','06:00','America/New_York'),obs('2024-11-05','06:00','America/New_York'),'',''],
 ];
-function intervals(r,path,upper){const isD=JSON.parse(path)[2].split('>').some(x=>x.startsWith('daeun/'));return r.slices.filter(s=>s.pathKeys.includes(path)||upper&&isD&&!['stable','before-first'].includes(s.daeunStatus)).map(s=>[Date.parse(s.startUtc),Date.parse(s.endExclusiveUtc)]);}
+// Independent physical-roster oracle: construct the fixed calendar endpoint inventory.
+const fixedRosters=new WeakMap();
+function intervals(r,path,upper){
+ const [,,position,fromStem,toStem,fromBranch,toBranch]=JSON.parse(path),endpoints=position.split('>'),isD=endpoints.some(x=>x.startsWith('daeun/'));
+ return r.slices.filter(slice=>{
+  if(slice.pathKeys.includes(path))return true;
+  if(!upper||!isD||['stable','before-first'].includes(slice.daeunStatus))return false;
+  let roster=fixedRosters.get(slice);
+  if(!roster){roster=new Set();
+  for(const level of ['seun','wolun','ilun']){
+   const [stem,branch]=slice.checked[level].split(' '),p=dayPillarReferenceFor(stem,branch);
+   assert.ok(p);
+   roster.add(JSON.stringify([level+'/stem/visible',p.stem,null]));
+   for(const h of hiddenStemsFor(p.branch))roster.add(JSON.stringify([level+'/branch/'+h.role,h.stem,p.branch]));
+  }
+  fixedRosters.set(slice,roster);}
+  return endpoints.every((id,i)=>!['seun','wolun','ilun'].includes(id.split('/')[0])||roster.has(JSON.stringify([id,i?toStem:fromStem,i?toBranch:fromBranch])));
+ }).map(s=>[Date.parse(s.startUtc),Date.parse(s.endExclusiveUtc)]);
+}
+
 function duration(rows){const sorted=rows.slice().sort((a,b)=>a[0]-b[0]),merged=[];for(const [a,b] of sorted){const x=merged.at(-1);if(x&&a<=x[1])x[1]=Math.max(x[1],b);else merged.push([a,b]);}return [merged.reduce((n,[a,b])=>n+b-a,0),Math.max(0,...merged.map(([a,b])=>b-a))];}
 const overlap=(xs,ys)=>xs.flatMap(([a,b])=>ys.flatMap(([c,d])=>Math.max(a,c)<Math.min(b,d)?[[Math.max(a,c),Math.min(b,d)]]:[]));
 

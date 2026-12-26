@@ -49,3 +49,24 @@ test('single-path group output preserves 0.637 semantics; invalid duplicates and
  for(const pathsA of [[],[pathA,pathA],['invalid'],Array(1),[pathA,pathA,pathA,pathA]])assert.equal(v.queryGroups({...req,pathsA,pathsB:[shared]}).status,'withheld');
  assert.equal(conjunctRoleActivity([true,null]),null);assert.equal(conjunctRoleActivity([false,null]),false);assert.equal(conjunctRoleActivity([true,true,true]),true);assert.equal(conjunctRoleActivity([null,null,null]),null);assert.equal(conjunctRoleActivity(Array(2)),undefined);
 });
+
+test('a checked visible stem or hidden branch rules out a path even while personal Daeun is unresolved',()=>{
+ const v=prepare(a,b,start,end,opts),thresholds={minimumA:1,minimumB:1,minimumJoint:1,minimumContinuous:1};
+ const paths=[
+ ['["Gap","seven-killings-resource","ilun/stem/visible>daeun/branch/carryover","Gyeong","Gye",null,"Chuk"]',129600000],
+ ['["Gap","wealth-generates-authority","daeun/branch/principal>ilun/stem/visible","Gi","Gyeong","Chuk",null]',129600000],
+ ['["Gap","direct-officer-resource","daeun/branch/intermediate>ilun/branch/carryover","Sin","Gye","Chuk","Chuk"]',86400000],
+ ['["Gap","direct-officer-resource","ilun/branch/intermediate>daeun/branch/carryover","Sin","Gye","Chuk","Chuk"]',86400000],
+ ];
+ for(const [path,ms] of paths){
+  const q=v.query({...thresholds,pathA:path,pathB:shared});
+  assert.equal(q.individualA.minMs,ms,path);
+  assert.equal(q.individualA.maxMs,ms,path);
+  assert.equal(q.shared.maxMs,ms,path);
+  assert.equal(v.query({...thresholds,pathA:path,pathB:shared,minimumJoint:ms+1}).excluded,true);
+  const {pathEvidenceA,pathEvidenceB,...single}=v.queryGroups({...thresholds,pathsA:[path],pathsB:[shared]});
+  assert.deepEqual(single,q);assert.equal(pathEvidenceA[0].maxMs,ms);
+  const rev=prepare(b,a,start,end,opts).query({...thresholds,pathA:shared,pathB:path});
+  assert.deepEqual(rev.shared,q.shared);
+ }
+});

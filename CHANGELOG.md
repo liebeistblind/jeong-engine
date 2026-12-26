@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.644.0
+
+- Tighten two-chart Ten God path duration bounds when a personal Daeun is unresolved: a contradictory checked visible stem or hidden-stem branch in Seun, Wolun or Ilun now excludes that interval even from the upper bound. Keep compatible missing evidence uncertain and preserve the shared-time comparison and relationship temperature.
+
 ## 0.643.0
 
 - Extend the optional monthly Timing candidate study with uninterrupted shared duration thresholds and per-path longest runs for unknown-hour and recorded-minute charts. Preserve cumulative defaults, whole-chart identity and withheld Daeun semantics; independently compare checked and modeled results.

@@ -3,7 +3,24 @@
 import {prepareKnownMinuteMonthlyRoleBasis} from './timing-known-minute-role-basis.mjs';
 const reject=reason=>Object.freeze({status:'withheld',reason});
 const deepFreeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(deepFreeze);Object.freeze(x);}return x;};
-const hasDaeun=key=>JSON.parse(key)[2].split('>').some(x=>x.startsWith('daeun/'));
+const checkedLevels=new Set(['seun','wolun','ilun']);
+// Only registered paths from the checked roster can reach this query. A
+// visible endpoint needs its exact stem; a hidden endpoint needs its exact
+// branch (the canonical slot and stem then follow from that branch).
+export function matchesKnownRoleEndpoint(pillar,axis,stem,branch){
+ if(typeof pillar!=='string')return null;
+ const [visible,earth,...rest]=pillar.split(' ');
+ if(!visible||!earth||rest.length)return null;
+ return axis==='stem'?visible===stem:axis==='branch'?earth===branch:null;
+}
+function describePath(key){
+ const [,,positions,fromStem,toStem,fromBranch,toBranch]=JSON.parse(key);
+ const endpoints=positions.split('>').map((id,i)=>{
+  const [level,axis]=id.split('/');
+  return {level,axis,stem:i?toStem:fromStem,branch:i?toBranch:fromBranch};
+ });
+ return {key,usesDaeun:endpoints.some(e=>e.level==='daeun'),checkedEndpoints:endpoints.filter(e=>checkedLevels.has(e.level))};
+}
 const persons=new WeakSet();
 export const isPreparedRelationshipRoleWindowPerson=x=>persons.has(x);
 const threshold=(x,total)=>Number.isSafeInteger(x)&&x>0&&x<=total;
@@ -14,7 +31,14 @@ function read(birth,first,second,direction){
  for(const key of keys){const [day,mechanism,positions,fromStem,toStem,fromBranch,toBranch]=JSON.parse(key);(mechanisms[mechanism]??=[]).push({key,day,mechanism,positions,fromStem,toStem,fromBranch,toBranch});}
  return {...raw,keys,mechanisms,slices:raw.slices.map(s=>({...s,lo:Date.parse(s.startUtc),hi:Date.parse(s.endExclusiveUtc),keySet:new Set(s.pathKeys)}))};
 }
-const activity=(slice,key,usesDaeun)=>slice.keySet.has(key)?true:usesDaeun&&!['stable','before-first'].includes(slice.daeunStatus)?null:false;
+function activity(slice,path){
+ if(slice.keySet.has(path.key))return true;
+ if(!path.usesDaeun||['stable','before-first'].includes(slice.daeunStatus))return false;
+ // A missing decade cannot make a contradictory *known* endpoint possible.
+ // If the known endpoints agree, the missing decade still stays unresolved.
+ if(path.checkedEndpoints.some(e=>matchesKnownRoleEndpoint(slice.checked[e.level],e.axis,e.stem,e.branch)===false))return false;
+ return null;
+}
 // Ternary interval evidence. Lower bounds count only verified true slices;
 // upper bounds include unresolved slices, NOT a claimed feasible birth time.
 export function accumulateRelationshipRoleWindow(slices){
@@ -42,11 +66,11 @@ export function conjunctRoleActivity(values){
  return values.includes(false)?false:values.every(v=>v===true)?true:null;
 }
 function groupDuration(r,paths){
- const daeun=paths.map(hasDaeun);
- return r.slices.map(s=>({...s,group:conjunctRoleActivity(paths.map((p,i)=>activity(s,p,daeun[i])))}));
+ const descriptors=paths.map(describePath);
+ return r.slices.map(s=>({...s,group:conjunctRoleActivity(descriptors.map(p=>activity(s,p)))}));
 }
 function summarizeOne(r,path){
- const usesDaeun=hasDaeun(path),out=accumulateRelationshipRoleWindow(r.slices.map(s=>({lo:s.lo,hi:s.hi,a:activity(s,path,usesDaeun),b:true})));
+ const descriptor=describePath(path),out=accumulateRelationshipRoleWindow(r.slices.map(s=>({lo:s.lo,hi:s.hi,a:activity(s,descriptor),b:true})));
  if(!out||out.elapsedMs!==r.elapsedMs)return null;
  const {lo,hi,...bounds}=out.a;
  return {path,...bounds};
@@ -59,8 +83,8 @@ export function prepareRelationshipSharedRoleWindow(a,b,first,second,{directionA
  return Object.freeze({status:'prepared-relationship-shared-role-window',startUtc:x.startUtc,endExclusiveUtc:x.endExclusiveUtc,elapsedMs:x.elapsedMs,people:Object.freeze(views),birthSecondSelected:false,temperatureAltered:false,countsAreProbabilities:false,
  query({pathA,pathB,minimumA,minimumB,minimumJoint,minimumContinuous=minimumJoint}={}){
   if(!x.keys.has(pathA)||!y.keys.has(pathB)||![minimumA,minimumB,minimumJoint,minimumContinuous].every(t=>threshold(t,x.elapsedMs)))return reject('invalid-exact-duration-conditions');
-  const [da,db]=[pathA,pathB].map(hasDaeun),pairs=[];let i=0,j=0;
-  while(i<x.slices.length&&j<y.slices.length){const a=x.slices[i],b=y.slices[j],lo=Math.max(a.lo,b.lo),hi=Math.min(a.hi,b.hi);if(lo>=hi)return reject('actual-time-alignment-failed');pairs.push({lo,hi,a:activity(a,pathA,da),b:activity(b,pathB,db)});if(a.hi<=b.hi)i++;if(b.hi<=a.hi)j++;}
+  const [da,db]=[pathA,pathB].map(describePath),pairs=[];let i=0,j=0;
+  while(i<x.slices.length&&j<y.slices.length){const a=x.slices[i],b=y.slices[j],lo=Math.max(a.lo,b.lo),hi=Math.min(a.hi,b.hi);if(lo>=hi)return reject('actual-time-alignment-failed');pairs.push({lo,hi,a:activity(a,da),b:activity(b,db)});if(a.hi<=b.hi)i++;if(b.hi<=a.hi)j++;}
   const out=accumulateRelationshipRoleWindow(pairs);if(!out||out.elapsedMs!==x.elapsedMs||i!==x.slices.length||j!==y.slices.length)return reject('incomplete-common-window');
   const clean=({lo,hi,...r})=>r,rows=[out.a,out.b,out.joint].map(clean),bounds=[...rows.map(q=>q.minMs),out.joint.longestMinMs],upper=[...rows.map(q=>q.maxMs),out.joint.longestMaxMs],limits=[minimumA,minimumB,minimumJoint,minimumContinuous];
   const aEnough=rows[0].minMs>=minimumA,bEnough=rows[1].minMs>=minimumB;
