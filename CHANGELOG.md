@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.640.0
+
+- Extend the optional two-chart shared-role study with up to three distinct exact paths for each person. Distinguish separately occurring paths from concurrent paths within one chart, and compare the two groups on the same actual interval. Show path-specific and group duration bounds, leaving relationship temperature and birth-clock uncertainty unchanged.
+
 ## 0.639.0
 
 - Extend the recorded-minute Timing beta with the longest continuous duration for each selected physical path and their actual shared run. Count separated intervals only toward cumulative time; evaluate optional continuous thresholds against the same modeled Daeun edge rather than mixing alternatives. Preserve the confirmed cumulative analysis and do not infer a birth second.

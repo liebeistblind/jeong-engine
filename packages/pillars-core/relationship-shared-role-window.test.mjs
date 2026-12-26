@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {prepareRelationshipSharedRoleWindow as prepare,accumulateRelationshipRoleWindow as accumulate} from './relationship-shared-role-window.mjs';
+import {prepareRelationshipSharedRoleWindow as prepare,accumulateRelationshipRoleWindow as accumulate,conjunctRoleActivity} from './relationship-shared-role-window.mjs';
 import {prepareTimingMonthPicker} from './timing-month-picker.mjs';
 const zone='Asia/Seoul',a={birthDate:'1994-03-09',birthTime:'10:10',zone,dayRule:'midnight'},b={...a,birthDate:'1994-03-18'},start={date:'2015-03-25',time:'12:00',zone,dayRule:'midnight'},end={date:'2015-04-10',time:'12:00',zone,dayRule:'midnight'},opts={directionA:'reverse',directionB:'reverse'};
 const pathA=JSON.stringify(["Gap","direct-officer-resource","year/hidden/carryover>ilun/branch/carryover","Sin","Im","Sul","Ja"]),different=JSON.stringify(["Gye","direct-officer-resource","hour/hidden/carryover>ilun/branch/intermediate","Mu","Sin","Sa","Chuk"]),shared=JSON.stringify(["Gye","eating-god-controls-seven-killings","day/hidden/principal>seun/branch/principal","Eul","Gi","Myo","Mi"]),moving=JSON.stringify(["Gap","hurting-officer-resource","daeun/branch/carryover>year/hidden/intermediate","Gye","Jeong","Chuk","Sul"]);
@@ -25,4 +25,27 @@ test('malformed and insufficient birth/interval domains remain withheld',()=>{
  assert.equal(prepare(a,b,start,{...end,date:'2015-07-01'},opts).status,'withheld');
  const v=prepare(a,b,start,end,opts);for(const q of [{pathA:'fake'}, {minimumA:0},{minimumContinuous:1.25},{minimumJoint:v.elapsedMs+1}])assert.equal(v.query({...req,...q}).status,'withheld');
  for(const r of [[],[null],[{lo:0,hi:2,a:true,b:false},{lo:3,hi:4,a:true,b:true}],[{lo:0,hi:2,a:1,b:false}]])assert.equal(accumulate(r),null);
+});
+
+const groupFixture={"a1":"[\"Gap\",\"direct-officer-resource\",\"year/hidden/carryover>ilun/branch/carryover\",\"Sin\",\"Im\",\"Sul\",\"Ja\"]","a2":"[\"Gap\",\"direct-officer-resource\",\"ilun/branch/intermediate>ilun/branch/carryover\",\"Sin\",\"Gye\",\"Chuk\",\"Chuk\"]","a3":"[\"Gap\",\"eating-god-controls-seven-killings\",\"day/hidden/carryover>ilun/stem/visible\",\"Byeong\",\"Gyeong\",\"O\",null]","b1":"[\"Gye\",\"direct-officer-resource\",\"hour/hidden/carryover>ilun/stem/visible\",\"Mu\",\"Gyeong\",\"Sa\",null]","b2":"[\"Gye\",\"direct-officer-resource\",\"hour/hidden/carryover>ilun/branch/carryover\",\"Mu\",\"Sin\",\"Sa\",\"Sul\"]","b3":"[\"Gye\",\"direct-officer-resource\",\"year/hidden/principal>ilun/stem/visible\",\"Mu\",\"Gyeong\",\"Sul\",null]"};
+
+test('real distinct paths can individually exist without ever coexisting in person A',()=>{
+ const v=prepare(a,b,start,end,opts),{a1,a2,b1}=groupFixture;
+ const q=v.queryGroups({pathsA:[a1,a2],pathsB:[b1],minimumA:1,minimumB:1,minimumJoint:1,minimumContinuous:1});
+ assert.equal(q.status,'duration-condition-excluded');assert.deepEqual(q.pathEvidenceA.map(x=>x.minMs),[129600000,172800000]);assert.equal(q.individualA.minMs,0);assert.equal(q.shared.maxMs,0);
+});
+test('compound groups in A and B can each persist while never coexisting across the two charts',()=>{
+ const v=prepare(a,b,start,end,opts),{a1,a3,b1,b2,b3}=groupFixture,thresholds={minimumA:1,minimumB:1,minimumJoint:1,minimumContinuous:1};
+ const q=v.queryGroups({...thresholds,pathsA:[a1,a3],pathsB:[b1,b2]});
+ assert.equal(q.status,'individual-durations-but-insufficient-overlap');assert.equal(q.individualA.minMs,43200000);assert.equal(q.individualB.minMs,86400000);assert.equal(q.shared.maxMs,0);
+ const r=v.queryGroups({...thresholds,pathsA:[a1,a3],pathsB:[b1,b3]});assert.equal(r.status,'confirmed-shared-interval');assert.equal(r.shared.minMs,43200000);assert.equal(r.shared.longestMinMs,43200000);
+ assert.equal(v.queryGroups({...thresholds,pathsA:[a1,a3],pathsB:[b1,b3],minimumContinuous:43200001}).excluded,true);
+ const rev=v.queryGroups({...thresholds,pathsA:[a3,a1],pathsB:[b3,b1]});assert.deepEqual([rev.individualA,rev.individualB,rev.shared],[r.individualA,r.individualB,r.shared]);
+});
+test('single-path group output preserves 0.637 semantics; invalid duplicates and unknowns fail closed',()=>{
+ const v=prepare(a,b,start,end,opts);for(const pathB of [different,shared])for(const path of [pathA,moving]){
+ const q=v.query({...req,pathA:path,pathB}),r=v.queryGroups({...req,pathsA:[path],pathsB:[pathB]});const {pathEvidenceA,pathEvidenceB,...legacy}=r;assert.deepEqual(legacy,q);assert.equal(pathEvidenceA.length,1);assert.equal(pathEvidenceB.length,1);
+ }
+ for(const pathsA of [[],[pathA,pathA],['invalid'],Array(1),[pathA,pathA,pathA,pathA]])assert.equal(v.queryGroups({...req,pathsA,pathsB:[shared]}).status,'withheld');
+ assert.equal(conjunctRoleActivity([true,null]),null);assert.equal(conjunctRoleActivity([false,null]),false);assert.equal(conjunctRoleActivity([true,true,true]),true);assert.equal(conjunctRoleActivity([null,null,null]),null);assert.equal(conjunctRoleActivity(Array(2)),undefined);
 });

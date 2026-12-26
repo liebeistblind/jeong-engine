@@ -34,6 +34,23 @@ export function accumulateRelationshipRoleWindow(slices){
  }
  return {elapsedMs:elapsed,a:counters[0],b:counters[1],joint:counters[2]};
 }
+// A group is a conjunction of actual distinct paths, not a sum of their
+// separate durations. A known false path rules out a slice even if another
+// path is unresolved. Unknown paths never become confirmed by conjunction.
+export function conjunctRoleActivity(values){
+ if(!Array.isArray(values)||!values.length||Array.from(values).some(v=>![true,false,null].includes(v)))return undefined;
+ return values.includes(false)?false:values.every(v=>v===true)?true:null;
+}
+function groupDuration(r,paths){
+ const daeun=paths.map(hasDaeun);
+ return r.slices.map(s=>({...s,group:conjunctRoleActivity(paths.map((p,i)=>activity(s,p,daeun[i])))}));
+}
+function summarizeOne(r,path){
+ const usesDaeun=hasDaeun(path),out=accumulateRelationshipRoleWindow(r.slices.map(s=>({lo:s.lo,hi:s.hi,a:activity(s,path,usesDaeun),b:true})));
+ if(!out||out.elapsedMs!==r.elapsedMs)return null;
+ const {lo,hi,...bounds}=out.a;
+ return {path,...bounds};
+}
 export function prepareRelationshipSharedRoleWindow(a,b,first,second,{directionA='',directionB=''}={}){
  let x,y;try{x=read(a,first,second,directionA);y=read(b,first,second,directionB);}catch{return reject('unavailable-whole-birth-window');}
  if(x.status!=='checked-known-minute-month'||y.status!=='checked-known-minute-month')return reject('both-recorded-minute-bases-required');
@@ -49,6 +66,19 @@ export function prepareRelationshipSharedRoleWindow(a,b,first,second,{directionA
   const aEnough=rows[0].minMs>=minimumA,bEnough=rows[1].minMs>=minimumB;
   const confirmed=bounds.every((n,k)=>n>=limits[k]),excluded=upper.some((n,k)=>n<limits[k]);
   return {status:confirmed?'confirmed-shared-interval':excluded?aEnough&&bEnough?'individual-durations-but-insufficient-overlap':'duration-condition-excluded':'shared-interval-unconfirmed',confirmed,excluded,individualA:rows[0],individualB:rows[1],shared:rows[2],elapsedMs:out.elapsedMs,birthSecondSelected:false,temperatureAltered:false,countsAreProbabilities:false};
+ },
+ queryGroups({pathsA,pathsB,minimumA,minimumB,minimumJoint,minimumContinuous=minimumJoint}={}){
+  const valid=(paths,r)=>Array.isArray(paths)&&paths.length>=1&&paths.length<=3&&Array.from(paths).every(p=>r.keys.has(p))&&new Set(paths).size===paths.length;
+  if(!valid(pathsA,x)||!valid(pathsB,y)||![minimumA,minimumB,minimumJoint,minimumContinuous].every(t=>threshold(t,x.elapsedMs)))return reject('invalid-exact-group-duration-conditions');
+  const aSlices=groupDuration(x,pathsA),bSlices=groupDuration(y,pathsB),pairs=[];let i=0,j=0;
+  while(i<aSlices.length&&j<bSlices.length){const a=aSlices[i],b=bSlices[j],lo=Math.max(a.lo,b.lo),hi=Math.min(a.hi,b.hi);if(lo>=hi)return reject('actual-time-alignment-failed');pairs.push({lo,hi,a:a.group,b:b.group});if(a.hi<=b.hi)i++;if(b.hi<=a.hi)j++;}
+  const out=accumulateRelationshipRoleWindow(pairs);
+  if(!out||out.elapsedMs!==x.elapsedMs||i!==aSlices.length||j!==bSlices.length)return reject('incomplete-common-window');
+  const clean=({lo,hi,...r})=>r,rows=[out.a,out.b,out.joint].map(clean),low=[...rows.map(q=>q.minMs),out.joint.longestMinMs],high=[...rows.map(q=>q.maxMs),out.joint.longestMaxMs],limits=[minimumA,minimumB,minimumJoint,minimumContinuous];
+  const confirmed=low.every((n,k)=>n>=limits[k]),excluded=high.some((n,k)=>n<limits[k]),aEnough=rows[0].minMs>=minimumA,bEnough=rows[1].minMs>=minimumB;
+  const evidenceA=pathsA.map(p=>summarizeOne(x,p)),evidenceB=pathsB.map(p=>summarizeOne(y,p));
+  if([...evidenceA,...evidenceB].includes(null))return reject('incomplete-path-duration');
+  return {status:confirmed?'confirmed-shared-interval':excluded?aEnough&&bEnough?'individual-durations-but-insufficient-overlap':'duration-condition-excluded':'shared-interval-unconfirmed',confirmed,excluded,individualA:rows[0],individualB:rows[1],shared:rows[2],pathEvidenceA:evidenceA,pathEvidenceB:evidenceB,elapsedMs:out.elapsedMs,birthSecondSelected:false,temperatureAltered:false,countsAreProbabilities:false};
  }
  });
 }
