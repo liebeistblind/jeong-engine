@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {classifyRecordedMinuteDaeun} from '../packages/pillars-core/timing-known-minute-role-basis.mjs';
+const p=spawnSync(process.env.LEAN??'lean',['--run',fileURLToPath(new URL('./KnownMinuteDaeunStability.lean',import.meta.url))],{encoding:'utf8'});
+assert.equal(p.status,0,p.stderr+p.stdout);
+const statuses=['current','before-first','before-birth','after-coverage','direction-not-selected'],expected=['stable','before-first','before-birth','outside-modeled-coverage','conditional-minute','unconfirmed'];
+const row=(s,o,q)=>s===5?null:{status:statuses[s],order:o+1,pillar:{pillar:q===0?'Gap Ja':'Eul Chuk'}};
+let n=0;for(const line of p.stdout.trim().split('\n')){const [a,b,ao,bo,ap,bp,result]=line.split(' ').map(Number);assert.equal(classifyRecordedMinuteDaeun(row(a,ao,ap),row(b,bo,bp)),expected[result]);n++;}assert.equal(n,576);
+console.log('Known recorded-minute Daeun endpoint agreement and withholding: Lean monotone interval proof and 576 implementation parity cases.');

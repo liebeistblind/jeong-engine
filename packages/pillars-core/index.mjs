@@ -65,7 +65,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.633.0';
+export const CORE_VERSION='0.634.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1426,3 +1426,5 @@ export {checkedNamedRoleIntervals,occupiedNamedRolePathsForComparison} from './t
 export {prepareRelationshipNamedRoleBirthDomain} from './relationship-analysis.mjs';
 
 export {prepareTimingConditionalMonthStudy} from "./timing-conditional-month-study.mjs";
+export {prepareTimingKnownMinuteMonthStudy} from './timing-known-minute-month-study.mjs';
+export {prepareTimingMonthPicker} from './timing-month-picker.mjs';

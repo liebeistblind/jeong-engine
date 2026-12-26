@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.634.0
+
+- Extend the optional monthly Timing beta to a recorded birth minute. Compare exact named Ten God paths on the recorded natal chart using checked annual, monthly and daily intervals and only those Daeun portions that remain stable throughout the recorded minute. Keep unconfirmed Daeun duration distinct from a checked interval before the first modeled Daeun, and do not infer an exact birth second.
+- A duration observed under stable evidence is a lower bound if Daeun coverage is incomplete. Do not report unmet lower-bound thresholds or conflicting sets as proof of absence. Calendar-only paths retain exact elapsed durations.
+- Use progressive selection of mechanism, reference Day Stem, actual source and target in both birth-time modes, and identify the shared duration as cumulative rather than continuous. Give the optional study a responsive full-width card and preserve existing short comparison results.
+
 ## 0.633.0
 
 - Compare two to six exact natal Ten God paths against one whole birth-chart candidate and one consistent symbolic sound or meaning hypothesis. Detect independently possible but jointly incompatible conditions without assigning a birth hour, adding a natal root, or changing name ratings.

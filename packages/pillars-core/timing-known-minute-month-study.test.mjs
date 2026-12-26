@@ -1,0 +1,28 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {prepareTimingKnownMinuteMonthStudy,prepareTimingConditionalMonthStudy} from './index.mjs';
+import {prepareKnownMinuteMonthlyRoleBasis} from './timing-known-minute-role-basis.mjs';
+const zone='Asia/Seoul',birth={birthDate:'1994-03-09',birthTime:'10:10',zone,dayRule:'midnight'},a={date:'2015-03-25',time:'12:00',zone},b={date:'2015-04-10',time:'12:00',zone};
+const paths=[["Gap","hurting-officer-resource","daeun/branch/carryover>year/hidden/intermediate","Gye","Jeong","Chuk","Sul"],["Gap","hurting-officer-resource","daeun/branch/carryover>year/hidden/intermediate","Im","Jeong","Ja","Sul"]].map(path=>JSON.stringify(path));
+test('confirmed known-minute calendar and stable Daeun durations retain exact physical path without guessing seconds',()=>{
+ const v=prepareTimingKnownMinuteMonthStudy(birth,a,b,{direction:'reverse'}),raw=prepareKnownMinuteMonthlyRoleBasis(birth,a,b,{direction:'reverse'});
+ assert.equal(v.status,'prepared-known-minute-month-study');assert.equal(v.candidateCount,1);assert.equal(v.birthSecondSelected,false);assert.equal(v.countsAreProbabilities,false);
+ assert.equal(v.uncertainDaeunMs,7364727);assert.equal(v.unresolvedDaeunMs,7364727);assert.equal(v.periodCoverage.daeun,1375035273);assert.equal(v.periodCoverage.seun,v.elapsedMs);assert.equal(v.periodCoverage.wolun,v.elapsedMs);assert.equal(v.periodCoverage.ilun,v.elapsedMs);
+ const q=v.query(paths.map(path=>({path,minimumMs:60000})),60000);assert.equal(q.status,'known-minute-duration-unconfirmed');assert.equal(q.jointPossible,null);assert.equal(q.observedJointPossible,false);assert.deepEqual(q.minimalConflicts,[]);assert.equal(q.pairs[0].possible,null);
+ assert.deepEqual(q.rows[0].individualMs,paths.map(p=>raw.slices.filter(s=>s.pathKeys.includes(p)).reduce((n,s)=>n+s.elapsedMs,0)));assert.equal(q.rows[0].overlapMs,0);
+ assert.ok(q.rows[0].individualMs.every(x=>x>60000));assert.equal(q.selectedBirthClock,null);
+});
+test('calendar-only paths remain exact even if Daeun is withheld or not selected',()=>{
+ const raw=prepareKnownMinuteMonthlyRoleBasis(birth,a,b,{direction:'reverse'});const same=raw.slices.find(s=>s.pathKeys.filter(k=>!JSON.parse(k)[2].includes('daeun/')).length>=2).pathKeys.filter(k=>!JSON.parse(k)[2].includes('daeun/')).slice(0,2);
+ const v=prepareTimingKnownMinuteMonthStudy(birth,a,b,{direction:'reverse'}),w=prepareTimingKnownMinuteMonthStudy(birth,a,b,{direction:''});
+ const req=same.map(path=>({path,minimumMs:60000})),q=v.query(req,60000),z=w.query(req,60000);assert.deepEqual(q,z);assert.equal(q.stableDurationOnly,false);assert.equal(q.jointPossible,true);
+ assert.equal(w.periodCoverage.daeun,0);assert.ok(Object.values(w.mechanisms).flat().every(x=>!x.positions.includes('daeun/')));
+});
+test('first active vs finite coverage end and unsupported inputs stay distinct',()=>{
+ const before=prepareTimingKnownMinuteMonthStudy(birth,{date:'1995-04-05',time:'12:00',zone},{date:'1995-04-08',time:'12:00',zone},{direction:'reverse'}),after=prepareTimingKnownMinuteMonthStudy(birth,{date:'2095-04-04',time:'12:00',zone},{date:'2095-04-07',time:'12:00',zone},{direction:'reverse'});
+ assert.equal(before.status,'prepared-known-minute-month-study');assert.equal(before.uncertainDaeunMs,7364727);assert.equal(before.unresolvedDaeunMs,before.uncertainDaeunMs);assert.ok(before.notActiveDaeunMs>0);
+ assert.equal(after.status,'prepared-known-minute-month-study');assert.equal(after.uncertainDaeunMs,7364727);assert.ok(after.unresolvedDaeunMs>after.uncertainDaeunMs);assert.equal(after.notActiveDaeunMs,0);
+ assert.equal(prepareTimingKnownMinuteMonthStudy({...birth,birthTime:''},a,b,{direction:'reverse'}).status,'withheld');
+ assert.equal(prepareTimingKnownMinuteMonthStudy({...birth,birthLongitude:127.5},a,b,{direction:'reverse'}).status,'withheld');
+ assert.equal(prepareTimingKnownMinuteMonthStudy(birth,a,{date:'2015-06-01',time:'12:00',zone},{direction:'reverse'}).status,'withheld');
+ assert.equal(prepareTimingConditionalMonthStudy(birth,a,b).status,'withheld');
+});

@@ -798,3 +798,23 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 .naming-conjunction-panel [data-naming-conjunction-result]>p{margin:.25rem 0 .5rem}
 .naming-conjunction-panel [data-naming-conjunction-candidate]{margin:.6rem 0;border-block-start:1px solid var(--rule);padding-block-start:.5rem}
 @media(max-width:500px){.naming-conjunction-grid{grid-template-columns:minmax(0,1fr);gap:.45rem;padding:.6rem}.naming-conjunction-panel [data-naming-conjunction-result]:not(:empty){padding:.55rem}.naming-conjunction-actions [data-naming-conjunction-run]{flex:1 0 100%}}
+
+.timing-month-study {min-inline-size:0;overflow-wrap:anywhere}
+.timing-month-study .timing-month-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem .85rem;border:1px solid var(--rule);border-radius:.5rem;background:var(--sheet);padding:.7rem .8rem;margin:.65rem 0}
+.timing-month-grid>legend {padding:0 .3rem;font-weight:650;color:var(--moss);font-size:.88rem}
+.timing-month-study label>span{font-size:.84rem;font-weight:650;color:var(--ink)}
+.timing-month-study :is(select,input,button){box-sizing:border-box;font:inherit;font-size:.86rem;min-block-size:40px;max-inline-size:100%;border:1px solid var(--rule);border-radius:5px;color:var(--ink);background:var(--paper);padding:.35rem .55rem}
+.timing-month-study :is(select,input){inline-size:100%;min-inline-size:0}
+.timing-month-study button{cursor:pointer;font-weight:650}
+.timing-month-study :is(button,select):disabled{opacity:.6;cursor:not-allowed}
+.timing-month-study :is(select,input,button):focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.timing-month-study button:not(:disabled):hover{border-color:var(--moss)}
+.timing-month-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.8rem 0;align-items:end}
+.timing-month-actions>label{flex:1 1 100%;max-inline-size:20rem}
+.timing-month-actions [data-timing-month-run]{background:var(--moss);color:#fffdf7;border-color:var(--moss)}
+.timing-month-study [data-timing-conditional-month-result]:not(:empty){background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:.65rem .8rem}
+@media(max-width:500px){.timing-month-study .timing-month-grid{grid-template-columns:minmax(0,1fr);gap:.45rem;padding:.6rem}.timing-month-actions [data-timing-month-run]{flex:1 0 100%}.timing-month-study [data-timing-conditional-month-result]:not(:empty){padding:.55rem}}
+#personal-timing-comparison .timing-month-card{grid-column:1/-1;min-inline-size:0}
+.timing-month-condition-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:.65rem;align-items:start}
+.timing-month-study .timing-month-grid{margin:0}
+.timing-month-study [data-timing-conditional-month-coverage]{font-variant-numeric:tabular-nums}

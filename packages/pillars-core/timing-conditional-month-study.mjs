@@ -5,6 +5,8 @@ import {compactCandidatePathIndex,prepareCompactCandidateLookup} from './timing-
 const withheld=reason=>Object.freeze({status:'withheld',reason});
 const levels=['daeun','seun','wolun','ilun'];
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
+const preparedStudies=new WeakSet();
+export const isPreparedTimingConditionalMonthStudy=x=>preparedStudies.has(x);
 export function prepareTimingConditionalMonthStudy(birth,first,second,options={}){
  const raw=prepareConditionalRoleIndexDirect(birth,first,second,options);
  if(raw.status!=='prepared-conditional-role-duration-index')return withheld(raw.reason);
@@ -17,7 +19,8 @@ export function prepareTimingConditionalMonthStudy(birth,first,second,options={}
  for(const k of compact.keys){const parsed=JSON.parse(k);const [day,mechanism,positions,fromStem,toStem,fromBranch,toBranch]=parsed;
   (mechanisms[mechanism]??=[]).push({key:k,day,positions,fromStem,toStem,fromBranch,toBranch});
  }
- return freeze({status:'prepared-conditional-month-study',scope:'same-whole-civil-chart-and-actual-elapsed-time',startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,
+ const study=freeze({status:'prepared-conditional-month-study',scope:'same-whole-civil-chart-and-actual-elapsed-time',startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,
   periodCoverage:{...raw.periodCoverage},candidateCount:compact.cases.length,mechanisms,selectedBirthClock:null,countsAreProbabilities:false,
   query(conditions,minimumJointMs){return lookup.query(conditions,minimumJointMs);}});
+ preparedStudies.add(study);return study;
 }
