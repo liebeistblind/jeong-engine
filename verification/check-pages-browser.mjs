@@ -12932,6 +12932,34 @@ console.log('Date Selection distinguishes named Ten God occupied-path union from
 
 console.log('Naming distinguishes the actual natal Ten God path from a symbolic name phase hypothesis, retains separate candidate charts, and preserves multilingual controls in all six contexts.');
 
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+  const birth=p.locator('#chart-form'),form=p.locator('#layered-timing-form');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  await birth.locator('[name=zone]').selectOption('Asia/Seoul');await birth.locator('#birth-date').fill('1994-01-07');await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill('00:10');
+  await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+  await form.locator('[name=observationZone]').selectOption('Asia/Seoul');await form.locator('.timing-settings-open').click();const options=form.locator('#timing-observation-settings');await options.locator('[name=direction]').selectOption('forward');await options.locator('.chart-settings-apply').click();await options.waitFor({state:'hidden'});
+  const compare=p.locator('#personal-timing-comparison'),panel=compare.locator('[data-timing-named-role-duration]');
+  async function apply(a,t,b,z){await form.locator('[name=date]').fill(a);await form.locator('[name=time]').fill(t);await form.locator('button[type=submit]').click();await open(compare);await compare.locator('[name=comparisonDate]').fill(b);await compare.locator('[name=comparisonTime]').fill(z);await compare.locator('button[type=submit]').click();await open(panel);await panel.locator('[data-timing-named-role-coverage]').first().waitFor({state:'visible'});}
+  await apply('2024-07-06','22:00','2024-07-07','02:00');
+  assert.equal(await panel.getAttribute('data-status'),'compared');assert.equal(await panel.getAttribute('data-elapsed-ms'),'14400000');
+  assert.deepEqual(await panel.locator('[data-timing-named-role-coverage]').evaluateAll(es=>es.map(e=>e.dataset.elapsedMs)),Array(4).fill('14400000'));
+  const m=panel.locator('[data-timing-named-role-mechanism=seven-killings-resource]');await open(m);await m.locator('[data-timing-named-role-state=observed]').waitFor({state:'visible'});
+  assert.equal(await m.getAttribute('data-observed-throughout'),'true');assert.equal(await m.getAttribute('data-common-exact-path'),'false');assert.equal(await m.getAttribute('data-named-role-presentation'),'allChanged');
+  assert.equal(await m.locator('[data-timing-named-role-state=observed]').getAttribute('data-elapsed-ms'),'14400000');
+  await open(m.locator(':scope > details').first());const paths=m.locator('[data-timing-named-role-path]');await paths.first().waitFor({state:'visible'});assert.equal(await paths.count(),24);
+  const exact=await paths.evaluateAll(es=>es.map(e=>e.dataset.elapsedMs));assert.ok(exact.includes('4807101')&&exact.includes('9592899'));
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await panel.locator(':scope > summary').innerText(),{en:/Ten God paths across the observed interval/,ko:/두 시각 사이의 십성 작용/,ja:/二つの時点の間における通変星/}[locale]);assert.equal(await m.getAttribute('data-common-exact-path'),'false');assert.deepEqual(await paths.evaluateAll(es=>es.map(e=>e.dataset.elapsedMs)),exact);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+  await apply('2024-02-01','12:00','2024-03-01','12:00');assert.equal(await panel.getAttribute('data-elapsed-ms'),'2505600000');assert.equal(await panel.locator('[data-timing-named-role-coverage=ilun]').getAttribute('data-elapsed-ms'),'0');
+  const h=panel.locator('[data-timing-named-role-mechanism=hurting-officer-controls-seven-killings]');await open(h);await h.locator('[data-timing-named-role-state=observed]').waitFor({state:'visible'});assert.ok(await h.locator('[data-timing-named-role-handoff="2024-02-04T08:26:49.630Z"]').count()>0);
+ }finally{await ctx.close();}
+}
+console.log('Timing traces exact occupied named Ten God paths, checked period coverage, distinct path durations, and real handoffs in all six locale and width contexts.');
+
+
 
 
 

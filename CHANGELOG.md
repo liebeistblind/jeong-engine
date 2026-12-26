@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.629.0
+
+- Fortune timing comparison examines actual elapsed UTC intervals of the checked Daeun, Seun, Wolun and Ilun paths. It separates duration of the mechanism from duration of any exact ten-god path, identifies witnessed handoffs, and leaves unavailable period coverage unchecked.
+- The existing comparison supplies a reusable private calculation basis; detailed named-role duration is computed on demand and cannot borrow a caller-edited interval.
+
 ## 0.628.0
 
 - Naming compares the symbolic pronunciation and meaning phases with exact natal Ten God paths without treating a name as a new stem or root. A single consistent phase hypothesis is required for both endpoints; actual birth-chart candidates remain separate.

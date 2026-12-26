@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.628.0",
+  "version": "0.629.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -166,6 +166,7 @@
     "timing-conditional-group-coverage.mjs",
     "relationship-named-role-routes.mjs",
     "timed-named-role-routes.mjs",
+    "timing-occupied-named-role-paths.mjs",
     "date-occupied-named-role-paths.mjs"
   ]
 }

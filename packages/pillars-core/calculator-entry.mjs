@@ -1,3 +1,4 @@
+import {occupiedNamedRolePathsForComparison} from './timing-occupied-named-role-paths.mjs';
 import {restorePeriodRootExposure} from './timing-root-exposure.mjs';
 import {createOccupiedNamedRolePaths} from './date-occupied-named-role-paths.mjs';
 import {dateRouteContinuityCopy,dateRouteContinuityPresentation,dateNamedRoleContinuityCopy,dateNamedRolePresentation} from './date-route-continuity-copy.mjs';
@@ -7986,6 +7987,32 @@ function renderDateRootExposure(result,dict,zone){
  });
  return panel;
 }
+function renderTimingNamedRoleDuration(compared,zone){
+ const panel=node('details',null,'tg-trace');panel.dataset.timingNamedRoleDuration='';
+ const copy={
+  en:{title:'Ten God paths across the observed interval',note:'The calculation follows actual checked period boundaries, not just the endpoints. Overlapping paths count once per mechanism; neither their duration nor a counter-role establishes a prediction or a completed pattern.',total:'Elapsed time',coverage:'Checked period coverage',observed:'Observed path',absent:'Checked, no path',withheld:'Unconfirmed interval',unavailable:'Not checked for this interval',noDay:'The reference Day Stem is unconfirmed.',noInterval:'A checked, positive interval with two entered times is required.',paths:'Exact paths and elapsed time',handoffs:'Confirmed path changes',visible:'visible stem',carryover:'carryover hidden stem',intermediate:'intermediate hidden stem',principal:'principal hidden stem',names:['Eating God restrains Seven Killings','Hurting Officer restrains Seven Killings','Resource restrains Hurting Officer','Direct Officer generates Resource','Seven Killings generates Resource','Eating God generates Wealth','Hurting Officer generates Wealth','Wealth generates Authority'],continuity:{allCommon:'At least one exact physical path remains throughout the checked interval.',allChanged:'The mechanism is observed throughout, but its exact physical paths change.',absent:'No timed path was found in the fully checked interval.',unconfirmed:'A timed path is unconfirmed throughout.',partialObserved:'A timed path is observed for part of the interval, with checked absence elsewhere.',partialUnconfirmed:'A path is observed for part of the interval; the remaining time is unconfirmed.',mixedAbsence:'Checked time has no path; the other time is unconfirmed.'}},
+  ko:{title:'두 시각 사이의 십성 작용과 지속 시간',note:'두 시점의 간지만 대조하지 않고 그 사이에 실제로 바뀐 운을 따라 계산합니다. 여러 경로가 겹쳐도 같은 시간을 중복 집계하지 않으며, 지속 시간이나 반대 작용만으로 격국 성립 또는 길흉을 판정하지 않습니다.',total:'실제 경과 시간',coverage:'운별로 확인된 시간',observed:'경로가 확인된 시간',absent:'확인 결과 경로가 없는 시간',withheld:'미확정 시간',unavailable:'이 구간에서는 확인하지 못함',noDay:'기준 일간이 확정되지 않았습니다.',noInterval:'시각이 입력된 두 조회 결과 사이의 양의 경과 시간을 확인해야 합니다.',paths:'실제 십성 경로와 지속 시간',handoffs:'확인된 경로 전환',visible:'천간',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',names:['식신제살','상관제살','상관패인','정관생인','편관생인','식신생재','상관생재','재생관살'],continuity:{allCommon:'전체 구간에 걸쳐 유지되는 동일한 경로가 있습니다.',allChanged:'구간 내내 작용이 확인되지만 실제 경로는 바뀝니다.',absent:'전체 구간을 확인했으며 운의 해당 경로는 없습니다.',unconfirmed:'전체 구간에서 운의 해당 경로를 확정하지 못했습니다.',partialObserved:'일부 시간에는 확인되고 다른 확인된 시간에는 해당하지 않습니다.',partialUnconfirmed:'일부 시간에는 확인되며 나머지 시간은 미확정입니다.',mixedAbsence:'확인된 시간에는 경로가 없고 나머지 시간은 미확정입니다.'}},
+  ja:{title:'二つの時点の間における通変星の作用と持続時間',note:'両端の干支だけでなく、実際に運が切り替わった境界を追って計算します。複数の経路が重なる時間は一度だけ集計し、持続時間や反対の作用から格局の成立や吉凶を断定しません。',total:'実際の経過時間',coverage:'各運の確認時間',observed:'経路を確認した時間',absent:'該当なしを確認した時間',withheld:'未確定の時間',unavailable:'この区間では確認できない',noDay:'基準となる日干が未確定です。',noInterval:'時刻が入力された二つの観測時点の間に、確認可能な正の経過時間が必要です。',paths:'実際の通変星の経路と持続時間',handoffs:'確認した経路の切り替わり',visible:'天干',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',names:['食神制殺','傷官制殺','傷官佩印','正官生印','偏官生印','食神生財','傷官生財','財生官殺'],continuity:{allCommon:'全区間を通じて同一の経路が維持されます。',allChanged:'全区間で作用を確認できますが、実際の経路は変わります。',absent:'全区間を確認し、運による該当経路はありません。',unconfirmed:'全区間の該当経路を確定できません。',partialObserved:'一部の時間帯で確認でき、別の確認した時間帯では該当しません。',partialUnconfirmed:'一部の時間帯は確認でき、残りは未確定です。',mixedAbsence:'確認した時間帯には該当経路がなく、残りは未確定です。'}}
+ };
+ const ids=['eating-god-controls-seven-killings','hurting-officer-controls-seven-killings','hurting-officer-resource','direct-officer-resource','seven-killings-resource','eating-god-generates-wealth','hurting-officer-generates-wealth','wealth-generates-authority'];
+ const t=(tag,f,cls)=>dateWindowText(tag,l=>f(copy[l],l),cls);
+ const duration=(ms,l)=>{const days=Math.floor(ms/86400000),r=ms%86400000;if(!days)return dateElapsedDuration(ms,l);const prefix=new Intl.NumberFormat(l).format(days)+(l==='en'?(days===1?' day':' days'):l==='ko'?'일':'日');return prefix+(r?' '+dateElapsedDuration(r,l):'');};
+ const endpoint=(id,sign,branch,c,l)=>{const [pos,axis,slot]=id.split('/');return (nativeTimingLevel[l][pos]??resultPosition(pos,l))+' · '+(axis==='stem'?c.visible:c[slot])+' · '+resultSign(sign,'stem',l)+(branch?' ('+resultSign(branch,'branch',l)+')':'');};
+ panel.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ panel.addEventListener('toggle',()=>{if(!panel.open||panel.dataset.rendered)return;panel.dataset.rendered='true';
+  const v=occupiedNamedRolePathsForComparison(compared);panel.dataset.status=v.status;
+  if(v.status!=='compared'){panel.append(t('p',c=>v.reason==='day-stem-unconfirmed'?c.noDay:c.noInterval,'marker-lens'));return;}
+  panel.dataset.elapsedMs=String(v.elapsedMs);panel.append(t('p',(c,l)=>c.total+': '+duration(v.elapsedMs,l),'marker-lens'),t('h4',c=>c.coverage));
+  const coverage=node('ul');for(const [level,ms] of Object.entries(v.coverage)){const row=t('li',(c,l)=>nativeTimingLevel[l][level]+': '+(ms?duration(ms,l):c.unavailable));row.dataset.timingNamedRoleCoverage=level;row.dataset.elapsedMs=String(ms);coverage.append(row);}panel.append(coverage);
+  for(const m of v.mechanisms){const d=node('details',null,'tg-trace');d.dataset.timingNamedRoleMechanism=m.id;d.dataset.observedThroughout=String(m.observedThroughout);d.dataset.commonExactPath=String(!!m.commonExactPathThroughout?.length);d.append(t('summary',(c,l)=>c.names[ids.indexOf(m.id)]+' · '+duration(m.durations.observed,l)));
+   d.addEventListener('toggle',()=>{if(!d.open||d.dataset.rendered)return;d.dataset.rendered='true';const state=dateNamedRolePresentation(m);d.dataset.namedRolePresentation=state;d.append(t('p',c=>c.continuity[state],'marker-lens'));
+    const list=node('ul');for(const [key,ms] of Object.entries(m.durations)){const row=t('li',(c,l)=>c[key==='checked-absent'?'absent':key]+': '+duration(ms,l));row.dataset.timingNamedRoleState=key;row.dataset.elapsedMs=String(ms);list.append(row);}d.append(list);
+    if(m.paths.length){const paths=node('details',null,'tg-trace');paths.append(t('summary',c=>c.paths));paths.addEventListener('toggle',()=>{if(!paths.open||paths.dataset.rendered)return;paths.dataset.rendered='true';const rows=node('ul');for(const x of m.paths){const q=x.path;const row=t('li',(c,l)=>endpoint(q.from,q.fromSign,q.fromBranch,c,l)+' → '+endpoint(q.to,q.toSign,q.toBranch,c,l)+' · '+duration(x.elapsedMs,l));row.dataset.timingNamedRolePath=x.identity;row.dataset.elapsedMs=String(x.elapsedMs);rows.append(row);}paths.append(rows);});d.append(paths);}
+    const handoffs=v.handoffs.filter(h=>h.id===m.id);if(handoffs.length){const part=node('details',null,'tg-trace');part.append(t('summary',c=>c.handoffs));const rows=node('ul');for(const h of handoffs){const row=t('li',(_,l)=>dateConcurrentClock(h.atUtc,zone,l,{includeYear:true}));row.dataset.timingNamedRoleHandoff=h.atUtc;rows.append(row);}part.append(rows);d.append(part);}
+   });panel.append(d);}
+ });return panel;
+}
+
 function renderDateNamedRoleDuration(window,collector){
  if(!window||!collector||window.status==='outside-plan')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.dateNamedRoleDuration='';
@@ -9085,6 +9112,7 @@ function renderPersonalTimingComparison(birth,baseline,direction){
     renderJointLongTimingPath(view.jointLongPath,baseline.zone);
    if(jointPath)backdrop.append(jointPath);
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
+   backdrop.append(renderTimingNamedRoleDuration(view,baseline.zone));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
    const possibleRoles=renderConditionalSolarDailyRoles(view.conditionalShortTiming,baseline.zone);

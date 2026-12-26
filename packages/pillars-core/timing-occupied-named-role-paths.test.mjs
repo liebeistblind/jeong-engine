@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {checkedNamedRoleIntervals,mergeCheckedTimingIntervals} from './timing-occupied-named-role-paths.mjs';
+const zone='Asia/Seoul',birth={birthDate:'1994-01-07',birthTime:'00:10',zone,dayRule:'midnight'},a={date:'2024-07-06',time:'22:00',zone},b={date:'2024-07-07',time:'02:00',zone};
+test('exact four-hour path has full named-role union yet no one common exact path',()=>{const x=checkedNamedRoleIntervals(birth,a,b,{direction:'forward'}),m=x.mechanisms.find(x=>x.id==='seven-killings-resource');assert.equal(x.elapsedMs,14400000);assert.deepEqual(Object.values(x.coverage),Array(4).fill(14400000));assert.equal(m.observedThroughout,true);assert.deepEqual(m.commonExactPathThroughout,[]);});
+test('long comparison never manufactures daily occupied evidence',()=>{const r=checkedNamedRoleIntervals(birth,{date:'2024-02-01',time:'12:00',zone},{date:'2025-02-05',time:'12:00',zone},{direction:'forward'});assert.equal(r.status,'compared');assert.equal(r.coverage.ilun,0);assert.equal(r.coverage.daeun,r.elapsedMs);assert.ok(r.slices.every(s=>s.checkedPillars.ilun===null));});
+test('unknown birth hour keeps Day-based paths but Daeun unavailable',()=>{const r=checkedNamedRoleIntervals({...birth,birthTime:''},a,b,{direction:'forward'});assert.equal(r.status,'compared');assert.equal(r.coverage.daeun,0);assert.ok(r.slices.every(s=>s.checkedPillars.daeun===null));});
+test('ambiguous Day and unentered observations fail closed',()=>{const q=checkedNamedRoleIntervals({...birth,birthDate:'1994-03-18',birthTime:'',dayRule:'late-rat'},a,b);assert.equal(q.reason,'day-stem-unconfirmed');assert.equal(checkedNamedRoleIntervals(birth,{...a,time:''},b).status,'withheld');assert.equal(checkedNamedRoleIntervals(birth,b,a).status,'withheld');});
+test('actual recorded term minute cannot supply definite personal Daeun',()=>{const q=checkedNamedRoleIntervals({...birth,birthDate:'1994-04-05',birthTime:'09:31'},a,b,{direction:'forward'});assert.equal(q.status,'compared');assert.equal(q.coverage.daeun,0);});
+test('missing or torn interval rejected and unavailable clocks remain null',()=>{const s=[{lo:0,hi:6,value:{seun:'S',wolun:'W'}}];assert.equal(mergeCheckedTimingIntervals(s,[{lo:1,hi:6,value:'D'}],null,0,6),null);const p=mergeCheckedTimingIntervals(s,[{lo:0,hi:2,value:'D1'},{lo:2,hi:6,value:'D2'}],null,0,6);assert.deepEqual(p.map(x=>[x.lo,x.hi,x.checked.daeun]),[[0,2,null],[2,6,null]]);});
+
+test('a prepared comparison uses its own private checked snapshot, never caller-edited paths or a copied object',async()=>{
+ const {comparePersonalTimingObservations}=await import('./timing-analysis.mjs');const {occupiedNamedRolePathsForComparison}=await import('./timing-occupied-named-role-paths.mjs');
+ const opts={direction:'forward'},v=comparePersonalTimingObservations(birth,a,b,opts),copy=structuredClone(v);
+ assert.equal(occupiedNamedRolePathsForComparison(copy).reason,'checked-engine-comparison-required');
+ v.solarPathBetween.spans.splice(0);const x=occupiedNamedRolePathsForComparison(v);assert.equal(x.status,'compared');assert.equal(x.elapsedMs,14400000);assert.ok(Object.isFrozen(x));assert.equal(occupiedNamedRolePathsForComparison(v),x);assert.deepEqual(x,checkedNamedRoleIntervals(birth,a,b,opts));
+});

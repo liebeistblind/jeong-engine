@@ -1,3 +1,4 @@
+import {rememberTimingNamedRoleBasis} from './timing-occupied-named-role-paths.mjs';
 import {HIDDEN_STEM_PROFILE} from './hidden-stems.mjs';
 import {timingClimateContextFor,compareTimingClimateContexts} from './timing-climate-context.mjs';
 import {timingBalanceContextFor,compareTimingBalanceContexts} from './timing-balance-routes.mjs';
@@ -1314,7 +1315,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
    conditionalRootGroups:rootCasePaths?conditionalRootPatterns(candidateCharts,rootCasePaths,id):null,
    timeline:integratedQuestionTimeline(occupiedLifeQuestions.find(row=>row.id===id),before,shortQuestionPath?.spans)}];
  }));
- return {profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
+ const comparison={profile,before:a.observation,after:b.observation,layers,themeCoverage,themes,
   questionReadings,careerReading:questionReadings['career-transition'],
   dailyActivationChange,lifeQuestionChanges:compareLifeQuestions(a.lifeQuestions,b.lifeQuestions,{
    compareEndpointPeriods:a.observation.timeMode==='entered'&&b.observation.timeMode==='entered',
@@ -1324,6 +1325,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   ilunBetween,jointPersonalPath,conditionalShortTiming,conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions,
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
+ rememberTimingNamedRoleBasis(comparison,prepared);return comparison;
 }
 
 function compareIntegratedBirthCases(candidates,first,second){
