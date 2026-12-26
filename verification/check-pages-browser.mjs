@@ -12897,6 +12897,41 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Date Selection distinguishes named Ten God occupied-path union from exact path continuity, separately repeated clock durations, unresolved Day roles and actual group absence in all six contexts.');
 
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/naming.html');await settled(p,lang);
+   const birth=p.locator('#naming-birth-form'),form=p.locator('#naming-form'),result=p.locator('#naming-result');
+   const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+   async function applyBirth(date,time,dayRule){
+    await open(p.locator('#naming-birth-step'));await birth.locator('[name=date]').fill(date);await birth.locator('[name=time]').fill(time);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#naming-settings');await settings.locator('[name=dayRule]').selectOption(dayRule);await settings.locator('[name=recordedBirthClock]').check();
+    await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+   }
+   async function applyName(){
+    for(let i=0;i<4;i++)await form.evaluate(e=>{for(const d of e.querySelectorAll('details:not([open])'))if(d.getClientRects().length)d.open=true;});
+    await form.locator('[name=given-name]').fill('Ben Charles');const given=form.locator('fieldset:has([name=given-name])'),family=form.locator('#naming-family-part');
+    await given.locator('[data-naming-syllable="1"] select').selectOption('b');if(!await given.locator('[data-naming-syllable="2"] select').count())await given.locator('.naming-sound-actions button').first().click();
+    await given.locator('[data-naming-syllable="2"] select').selectOption('tʃ');await open(family);await family.locator('[name=family-name]').fill('Hill');await family.locator('[data-naming-syllable="1"] select').selectOption('h');
+    await form.locator('[name=given-meaning]').fill('river');await form.locator('[name=given-phase]').selectOption('Water');await form.locator('button[type=submit]').click();
+   }
+   const primary=result.locator('[data-naming-balance-context=primary]'),panel=primary.locator(':scope > [data-naming-named-role-paths]');
+   const field=(host,key)=>host.locator('[data-naming-named-role-'+key+']');
+   async function inspect(host,ids){
+    const id='direct-officer-resource',sound=ids.map(x=>[x,'some-explicit-hypotheses']),meaning=ids.map(x=>[x,'unconfirmed']);await open(host);await field(host,'mechanism').selectOption(id);
+    const paths=host.locator('[data-naming-named-role-path]');const actual=()=>paths.evaluateAll(es=>es.map(e=>[e.dataset.namingNamedRolePath,e.dataset.jointReference]));assert.deepEqual(await actual(),sound);
+    for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await host.locator(':scope > summary').innerText(),{en:/Exact natal Ten God paths/,ko:/원국의 십성 작용/,ja:/命式の通変星の作用/}[locale]);assert.deepEqual(await actual(),sound);assert.ok(await host.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');}
+    await field(host,'channel').selectOption('meaning');assert.deepEqual(await actual(),meaning);await field(host,'channel').selectOption('sound');
+   }
+   await applyBirth('1994-03-18','12:10','midnight');await applyName();await open(primary);await inspect(panel,['year/hidden/principal>year/hidden/carryover','hour/stem>year/hidden/carryover']);
+   await applyBirth('1994-03-18','','late-rat');await applyName();await open(primary);await open(panel);assert.equal(await panel.locator('[data-naming-named-role-path]').count(),0);
+   const candidates=primary.locator('[data-naming-balance-candidates]');await open(candidates);await candidates.locator('[data-naming-balance-candidate-select]').selectOption('0');const chosen=candidates.locator('[data-naming-balance-candidate-result] > [data-naming-named-role-paths]');await inspect(chosen,['year/hidden/principal>year/hidden/carryover']);
+   
+  }finally{await ctx.close();}
+ }
+
+console.log('Naming distinguishes the actual natal Ten God path from a symbolic name phase hypothesis, retains separate candidate charts, and preserves multilingual controls in all six contexts.');
+
 
 
 

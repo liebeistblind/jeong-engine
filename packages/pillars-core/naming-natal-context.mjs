@@ -5,6 +5,8 @@ import {groundedNamingCandidates,namingGroundingBasisFor} from './naming-groundi
 import {namingGroupBasisFor} from './naming-group-context.mjs';
 import {compactNameGroupComparison} from './naming-group-compact.mjs';
 import {namingPhaseRelation} from './naming-review.mjs';
+import {prepareNamingStructuralPaths} from './naming-structural-paths.mjs';
+export {namingStructuralPathAt} from './naming-structural-paths.mjs';
 
 export const NAMING_NATAL_CONTEXT_PROFILE='jeong-naming-birth-chart-context@3';
 export const NAMING_PHASE_CLOCK_PROFILE='jeong-naming-feasible-phase-presence@1';
@@ -98,7 +100,7 @@ export function namingNatalContext(input){
  const balanceBasis={confirmed:natalBalanceRoutesFor(reading),candidates:phaseClockCoverage?.status==='checked'?[...new Map(balanceCandidates.map(x=>[JSON.stringify(x.chart),x])).values()]:null};
  const groundingBasis=namingGroundingBasisFor(reading,phaseClockCoverage?.status==='checked'?[...new Map(physicalCandidates.map(x=>[JSON.stringify(x.chart),x])).values()]:null);
  const groupBasis=namingGroupBasisFor({balanceBasis,groundingBasis});
- return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',balanceBasis,groundingBasis,groupBasis,
+ return {profile:NAMING_NATAL_CONTEXT_PROFILE,status:confirmedSigns===8?'complete':'partial',balanceBasis,groundingBasis,groupBasis,structuralBasis:prepareNamingStructuralPaths(groundingBasis),
   dayStem,monthBranch,birthBasis,positions,confirmedSigns,totalSigns:8,visibleLocations,hiddenLocations,hiddenPositionsChecked,birthClock:reading.birthClock,
   solarMinuteBoundary:birthSolarMinuteBoundary(reading.birthClock),
   ...(phaseClockCoverage?{phaseClockCoverage}:{})};

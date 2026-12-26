@@ -227,11 +227,11 @@ function conditionalNamingSoundContext(entries){
 export function reviewNamingParts(parts){
  if(!Array.isArray(parts)||!parts.length||parts.length>12)throw RangeError('Review one to twelve parts in spoken order.');
  const sounds=[],meanings=[];
- parts.forEach((entry,i)=>{
+ Array.from(parts).forEach((entry,i)=>{
   if(!entry||!kinds.includes(entry.kind))throw TypeError('Choose a supported name part.');
   const onsets=entry.onsets??[null];
   if(!Array.isArray(onsets)||!onsets.length||onsets.length>12)throw RangeError('Give one entry per observed syllable.');
-  onsets.forEach((onset,j)=>sounds.push({part:i,kind:entry.kind,syllable:j,...reviewDeclaredOnset(onset)}));
+  Array.from(onsets).forEach((onset,j)=>sounds.push({part:i,kind:entry.kind,syllable:j,...reviewDeclaredOnset(onset)}));
   meanings.push({part:i,kind:entry.kind,...meaningNote(entry.meaning)});
  });
  const conditional=conditionalNamingSoundContext(sounds);
@@ -244,8 +244,8 @@ export function compareNamingPronunciations(parts,pronunciations){
  if(!Array.isArray(parts)||parts.some(part=>Object.hasOwn(part??{},'onsets')))
   throw TypeError('Declare the name parts and meanings separately from their pronunciations.');
  if(!Array.isArray(pronunciations)||pronunciations.length<2||pronunciations.length>8||
-    pronunciations.some(row=>!Array.isArray(row)||row.length!==parts.length||
-     row.some(onsets=>!Array.isArray(onsets))))
+    Array.from(pronunciations).some(row=>!Array.isArray(row)||row.length!==parts.length||
+     Array.from(row).some(onsets=>!Array.isArray(onsets))))
   throw RangeError('Give two to eight spoken alternatives, each with a syllable list for every part.');
  const meanings=reviewNamingParts(parts).meanings;
  const variants=pronunciations.map(row=>reviewNamingParts(parts.map((part,i)=>({kind:part.kind,onsets:row[i]}))).sounds);

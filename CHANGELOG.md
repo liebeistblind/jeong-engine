@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.628.0
+
+- Naming compares the symbolic pronunciation and meaning phases with exact natal Ten God paths without treating a name as a new stem or root. A single consistent phase hypothesis is required for both endpoints; actual birth-chart candidates remain separate.
+- Preserve missing pronunciation positions rather than silently joining the syllables on either side of an undeclared sound.
+
 ## 0.627.0
 
 - Date Selection now traces named Ten God mechanisms over the actual occupied intervals of a booking. It reports union duration, exact path durations, and continuity without double-counting alternative routes or merging repeated clock alternatives.

@@ -1,4 +1,5 @@
 import {jointNameGroupCondition} from './naming-joint-group.mjs';
+import {namingStructuralPathAt} from './naming-structural-paths.mjs';
 import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {bindSettingsSubmit} from './settings-dialog-submit.mjs';
 import {namingBalanceCandidateAt} from './naming-balance-routes.mjs';
@@ -1393,7 +1394,34 @@ function showNamingGroupContext(context,basis,parts,chart=null){
  return panel;
 }
 
-function showNamingBalanceContext(view,parts,alternate=false,grounding=null,groupContext=null){
+const namedMechanismsCopy={
+ en:{title:'Exact natal Ten God paths and symbolic name phases',note:'Only the birth chart supplies exact Ten Gods, stems and hidden-stem positions. The name can refer to their phases symbolically; even matching both phases does not establish a complete pattern, strength, or outcome.',sound:'Pronunciation',meaning:'Meaning',channel:'Name evidence',mechanism:'Natal mechanism to inspect',from:'Source phase',to:'Target phase',joint:'Both phases under one hypothesis',counter:'Natal counter-role condition',withheld:'The Day Stem or whole chart is not confirmed.',noName:'No evidence entered for this name channel.',noPaths:'No confirmed exact natal pair for this mechanism.',visible:'visible stem',carryover:'initial hidden stem',intermediate:'middle hidden stem',principal:'principal hidden stem',states:{observed:'Observed natal paths','checked-absent':'Not found in checked evidence',withheld:'Unconfirmed','not-specified':'No absence condition','counter-role-observed':'A counter-role is present',declared:'Declared phase evidence','all-explicit-hypotheses':'Under every explicit hypothesis','some-explicit-hypotheses':'Under some explicit hypotheses',unconfirmed:'Unconfirmed'},role:['Peer','Rival','Eating God','Hurting Officer','Indirect Wealth','Direct Wealth','Seven Killings','Direct Officer','Indirect Resource','Direct Resource'],mechanisms:['Eating God controls Seven Killings','Hurting Officer controls Seven Killings','Resource with Hurting Officer','Direct Officer generates Resource','Seven Killings generates Resource','Eating God generates Wealth','Hurting Officer generates Wealth','Wealth generates Authority']},
+ ko:{title:'원국의 십성 작용과 이름 오행',note:'실제 십성과 천간·지장간의 위치는 원국에서만 확인합니다. 이름의 오행은 그 작용을 상징적으로 참조하며, 두 오행이 함께 나타나더라도 격국 성립이나 강약·길흉을 단정하지 않습니다.',sound:'발음',meaning:'뜻',channel:'이름 정보',mechanism:'확인할 원국 작용',from:'작용을 시작하는 오행',to:'작용의 대상 오행',joint:'하나의 발음·뜻 가정에서 두 오행이 동시에 해당',counter:'원국에서 별도로 확인할 반대 작용',withheld:'일간 또는 명식이 확정되지 않았습니다.',noName:'선택한 이름 정보에 입력된 근거가 없습니다.',noPaths:'이 작용에 해당하는 원국 십성 조합이 확인되지 않았습니다.',visible:'천간',carryover:'여기',intermediate:'중기',principal:'본기',states:{observed:'원국에서 확인','checked-absent':'확인 결과 해당 없음',withheld:'미확정','not-specified':'별도의 부재 조건 없음','counter-role-observed':'반대 작용에 해당하는 십성이 있음',declared:'입력한 오행이 해당','all-explicit-hypotheses':'모든 명시적 가정에서 해당','some-explicit-hypotheses':'일부 명시적 가정에서 해당',unconfirmed:'미확정'},role:['비견','겁재','식신','상관','편재','정재','편관','정관','편인','정인'],mechanisms:['식신제살','상관제살','상관패인','관인상생','살인상생','식신생재','상관생재','재생관살']},
+ ja:{title:'命式の通変星の作用と名前の五行',note:'実際の通変星・天干・蔵干の位置は命式に由来します。名前の五行はその作用を象徴的に参照するもので、両方の五行が対応していても格局の成立、強弱、吉凶を断定しません。',sound:'発音',meaning:'意味',channel:'名前の情報',mechanism:'確認する命式の作用',from:'作用する五行',to:'作用を受ける五行',joint:'一つの仮定で両方の五行に対応',counter:'命式で別に確認する反対の作用',withheld:'日干または命式が確定していません。',noName:'選択した名前の情報には入力された根拠がありません。',noPaths:'この作用に該当する命式の通変星の組は確認できません。',visible:'天干',carryover:'余気',intermediate:'中気',principal:'本気',states:{observed:'命式で確認','checked-absent':'確認の結果、該当なし',withheld:'未確定','not-specified':'別の不在条件なし','counter-role-observed':'反対作用に該当する通変星あり',declared:'入力した五行が対応','all-explicit-hypotheses':'全ての明示的な仮定で対応','some-explicit-hypotheses':'一部の明示的な仮定で対応',unconfirmed:'未確定'},role:['比肩','劫財','食神','傷官','偏財','正財','偏官','正官','偏印','印綬'],mechanisms:['食神制殺','傷官制殺','傷官佩印','官印相生','殺印相生','食神生財','傷官生財','財生官殺']}
+};
+const namedRoleOrder=['peer','rival','eating-god','hurting-officer','indirect-wealth','direct-wealth','seven-killings','direct-officer','indirect-resource','direct-resource'];
+function showNamingNamedPaths(basis,review,chart=null,alternate=false){
+ if(!basis||!review)return null;
+ const t=(tag,fn,cls)=>localizedNamingNote(tag,l=>fn(namedMechanismsCopy[l],l),cls);
+ const d=el('details');d.className='tg-trace';d.dataset.namingNamedRolePaths='';d.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ const index=chart?basis.candidates?.findIndex(x=>['year','month','day','hour'].every(p=>x.chart[p]===chart[p]))??-1:null;
+ const channel=el('select');channel.dataset.namingNamedRoleChannel='';for(const key of alternate?['sound']:['sound','meaning']){const opt=t('option',c=>c[key]);opt.value=key;channel.append(opt);}
+ const mechanism=el('select');mechanism.dataset.namingNamedRoleMechanism='';const outcome=el('div');outcome.dataset.namingNamedRoleResult='';
+ const label=(s,input)=>{const l=el('label');l.append(t('span',c=>c[s]),input);return l;};
+ const channelLabel=label('channel',channel),mechanismLabel=label('mechanism',mechanism);d.append(channelLabel,mechanismLabel,outcome);
+ const render=()=>{const view=namingStructuralPathAt(basis,review,index,channel.value);outcome.replaceChildren();
+  channelLabel.hidden=view.status!=='compared'&&view.reason!=='invalid-name-channel';
+  if(view.status!=='compared'||!view.occurrences.some(o=>o.phaseOptions.length)){mechanismLabel.hidden=true;outcome.append(t('p',c=>view.reason&&view.reason!=='invalid-name-channel'?c.withheld:c.noName,'marker-lens'));return;}
+  mechanismLabel.hidden=false;if(!mechanism.options.length)for(const [i,m] of view.mechanisms.entries()){const o=t('option',c=>c.mechanisms[i]);o.value=m.id;mechanism.append(o);}
+  const m=view.mechanisms.find(x=>x.id===mechanism.value)??view.mechanisms[0];outcome.append(t('p',(c)=>c.states[m.state]+' · '+c.counter+': '+c.states[m.absenceCriterion],'marker-lens'));
+  if(!m.paths.length){outcome.append(t('p',c=>c.noPaths));return;}
+  const describe=(w,c,l)=>namingJointWitnessCopy[l][w.position]+' '+c[w.slot]+' '+namingSignToken(w.stem,l,'stem')+(w.branch?' ('+namingSignToken(w.branch,l,'branch')+')':'')+' · '+c.role[namedRoleOrder.indexOf(w.role)];
+  const list=el('ul');for(const p of m.paths){const row=el('li');row.dataset.namingNamedRolePath=p.id;row.dataset.jointReference=p.jointReference;row.append(t('strong',(c,l)=>describe(view.witnesses[p.from],c,l)+' → '+describe(view.witnesses[p.to],c,l)));const details=el('ul');for(const [key,phase,status] of [['from',p.fromPhase,p.fromReference],['to',p.toPhase,p.toReference],['joint',null,p.jointReference]]){const line=t('li',(c,l)=>c[key]+(phase?' ('+localNamingPhase(phase,l)+')':'')+': '+c.states[status]);details.append(line);}row.append(details);list.append(row);}outcome.append(list);
+ };
+ d.addEventListener('toggle',()=>{if(d.open&&!outcome.childNodes.length)render();});channel.addEventListener('change',render);mechanism.addEventListener('change',render);return d;
+}
+
+function showNamingBalanceContext(view,parts,alternate=false,grounding=null,groupContext=null,structuralBasis=null,structuralReview=null){
  if(!view)return null;
  const t=(tag,fn,cls)=>localizedNamingNote(tag,l=>fn(namingBalanceCopy[l],l),cls);
  const panel=el('details');panel.className='tg-trace';panel.dataset.namingBalanceContext=alternate?'alternate':'primary';
@@ -1483,6 +1511,7 @@ function showNamingBalanceContext(view,parts,alternate=false,grounding=null,grou
  };
  panel.append(render(view.confirmed,grounding?.confirmed));
  const group=showNamingGroupContext(groupContext,groupContext?.confirmed,parts);if(group)panel.append(group);
+ const named=showNamingNamedPaths(structuralBasis,structuralReview,null,alternate);if(named)panel.append(named);
  if(view.candidates?.totalCases){
   const candidate=el('details');candidate.className='tg-trace';candidate.dataset.namingBalanceCandidates=String(view.candidates.totalCases);
   candidate.append(t('summary',c=>c.candidates(view.candidates.totalCases)),t('p',c=>c.candidateNote,'marker-lens'));
@@ -1493,7 +1522,7 @@ function showNamingBalanceContext(view,parts,alternate=false,grounding=null,grou
   }
   label.append(prompt,select);candidate.append(label);
   const picked=el('div');picked.dataset.namingBalanceCandidateResult='';candidate.append(picked);
-  select.addEventListener('change',()=>{picked.replaceChildren();if(select.value==='')return;const row=namingBalanceCandidateAt(view.candidates,Number(select.value));if(!row)return;picked.append(t('p',(_,l)=>chartLabel(row.chart,l),'marker-lens'),render(row,grounding?.candidates?.status==='compared'?grounding.candidates.cases[Number(select.value)]:null));const selected=namingGroupCandidateByChart(groupContext,row.chart),group=showNamingGroupContext(groupContext,selected?.basis,parts,row.chart);if(group)picked.append(group);});
+  select.addEventListener('change',()=>{picked.replaceChildren();if(select.value==='')return;const row=namingBalanceCandidateAt(view.candidates,Number(select.value));if(!row)return;picked.append(t('p',(_,l)=>chartLabel(row.chart,l),'marker-lens'),render(row,grounding?.candidates?.status==='compared'?grounding.candidates.cases[Number(select.value)]:null));const selected=namingGroupCandidateByChart(groupContext,row.chart),group=showNamingGroupContext(groupContext,selected?.basis,parts,row.chart);if(group)picked.append(group);const named=showNamingNamedPaths(structuralBasis,structuralReview,row.chart,alternate);if(named)picked.append(named);});
   panel.append(candidate);
  }
  return panel;
@@ -2675,8 +2704,8 @@ form.addEventListener('submit',event=>{
    alternateView=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}):null;
    otherRows=alternateView?.sounds??null;
    card.append(renderNamingChartComparison(chartView,parts,alternateView));
-   const primaryBalance=showNamingBalanceContext(chartView.balanceContext,parts,false,chartView.groundingContext,chartView.groupContext);if(primaryBalance)card.append(primaryBalance);
-   const alternativeBalance=showNamingBalanceContext(alternateView?.balanceContext,parts,true,alternateView?.groundingContext,alternateView?.groupContext);if(alternativeBalance)card.append(alternativeBalance);
+   const primaryBalance=showNamingBalanceContext(chartView.balanceContext,parts,false,chartView.groundingContext,chartView.groupContext,natal.structuralBasis,review);if(primaryBalance)card.append(primaryBalance);
+   const alternativeBalance=showNamingBalanceContext(alternateView?.balanceContext,parts,true,alternateView?.groundingContext,alternateView?.groupContext,natal.structuralBasis,alternatives?{sounds:alternatives.variants[1],meanings:{entries:[]}}:null);if(alternativeBalance)card.append(alternativeBalance);
   }
   if(hasPrimary)listRows(card,'Declared sounds',review.sounds.entries,review.sounds.adjacent,parts);
   const conditionalPrimary=showConditionalAffricateContext(review.sounds,chartView,parts);if(conditionalPrimary)card.append(conditionalPrimary);
