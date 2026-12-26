@@ -825,3 +825,5 @@ export function compareReviewedDateEvidence(review,firstDate,secondDate){
   ...(review.hourBranches?{possibleHourBranchWindowEvidence:comparePossibleBranchWindows(review.hourBranches,first,second)}:{}),
   ...(conditionalDualContacts?{conditionalDualContacts}:{}),...(conditionalStemSwaps?{conditionalStemSwaps}:{})};
 }
+
+export {createOccupiedNamedRolePaths} from './date-occupied-named-role-paths.mjs';

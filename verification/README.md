@@ -190,3 +190,5 @@ The Lean check distinguishes full timing-completion membership from continuity o
 - Conditional timing group coverage: `check-pattern-requirement.mjs` checks 256 route-roster cases against Lean. `check-timing-conditional-group-oracle.mjs` independently enumerates all checked period subsets for actual synthetic natal/timing inputs. Deduplicated route patterns are neither probabilities nor counts of birth charts.
 
 - Directional named relationship-role paths: `check-relationship-role-product.mjs` checks the exact candidate-pair product intersection contract against Lean. `check-relationship-named-role-oracle.mjs` independently reconstructs the two role rosters and verifies exact pair membership for observed candidate conditions. No candidate count is a probability or relationship outcome.
+
+- Occupied named Ten God paths: `check-occupied-named-role-union.mjs` checks the exact union of overlapping path durations against Lean. `check-date-named-role-oracle.mjs` independently reconstructs the role roster and actual interval paths, including separate repeated-clock alternatives. The structural observations do not determine date rankings or event outcomes.

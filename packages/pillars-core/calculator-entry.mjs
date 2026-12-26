@@ -1,4 +1,6 @@
 import {restorePeriodRootExposure} from './timing-root-exposure.mjs';
+import {createOccupiedNamedRolePaths} from './date-occupied-named-role-paths.mjs';
+import {dateRouteContinuityCopy,dateRouteContinuityPresentation,dateNamedRoleContinuityCopy,dateNamedRolePresentation} from './date-route-continuity-copy.mjs';
 import {natalGroupedInteractionsFromPhysical} from './natal-group-context.mjs';
 import {koreanLunarErrorText} from './korean-lunar-errors.mjs';
 import {readingSharedRootRouteSummaries} from './reading-root-branch-groups.mjs';
@@ -7984,6 +7986,39 @@ function renderDateRootExposure(result,dict,zone){
  });
  return panel;
 }
+function renderDateNamedRoleDuration(window,collector){
+ if(!window||!collector||window.status==='outside-plan')return null;
+ const panel=node('details',null,'tg-trace');panel.dataset.dateNamedRoleDuration='';
+ const copy={
+  en:{title:'Ten God paths during the booking',note:'Each actual interval counts once per mechanism. Different paths can overlap, so their durations must not be added. This does not rank dates or establish an outcome.',observed:'Observed',absent:'Checked, not found',withheld:'Unconfirmed',noDay:'The reference Day Stem is unconfirmed; role paths cannot be determined.',paths:'Exact paths and observed durations',visible:'Visible stem',carryover:'Carryover hidden stem',intermediate:'Intermediate hidden stem',principal:'Principal hidden stem',names:['Eating God restrains Seven Killings','Hurting Officer restrains Seven Killings','Resource restrains Hurting Officer','Direct Officer generates Resource','Seven Killings generates Resource','Eating God generates Wealth','Hurting Officer generates Wealth','Wealth generates Authority']},
+  ko:{title:'일정 중 십성 복합 경로',note:'복합 경로가 확인된 실제 시간은 한 번만 집계합니다. 서로 다른 경로가 같은 시간에 나타날 수 있어 경로별 시간을 합산하지 않습니다. 날짜의 순위나 결과를 판정하는 항목이 아닙니다.',observed:'확인된 시간',absent:'해당 경로가 없는 시간',withheld:'미확정 시간',noDay:'기준 일간을 확인할 수 없어 십성 경로를 확정할 수 없습니다.',paths:'실제 경로와 확인된 시간',visible:'천간',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',names:['식신제살','상관제살','상관패인','정관생인','편관생인','식신생재','상관생재','재생관']},
+  ja:{title:'予定中の通変星の複合経路',note:'同じ複合経路が確認された実際の時間は一度だけ集計します。異なる経路が重なるため、経路ごとの時間は合計しません。日取りの順位や結果を判定するものではありません。',observed:'確認できた時間',absent:'該当しない時間',withheld:'未確定の時間',noDay:'基準となる日干が未確定のため、通変星の経路を確定できません。',paths:'実際の経路と確認時間',visible:'天干',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',names:['食神制殺','傷官制殺','傷官佩印','正官生印','偏官生印','食神生財','傷官生財','財生官']}
+ };
+ const ids=['eating-god-controls-seven-killings','hurting-officer-controls-seven-killings','hurting-officer-resource','direct-officer-resource','seven-killings-resource','eating-god-generates-wealth','hurting-officer-generates-wealth','wealth-generates-authority'];
+ const t=(tag,f,cls)=>dateWindowText(tag,l=>f(copy[l],l),cls);
+ const endpoint=(id,sign,branch,c,l)=>{const parts=id.split('/'),position=parts[0],slot=parts.at(-1),name=nativeTimingLevel[l][position]??resultPosition(position,l);return name+' · '+(parts[1]==='stem'?c.visible:c[slot])+' · '+resultSign(sign,'stem',l)+(branch?' ('+resultSign(branch,'branch',l)+')':'');};
+ panel.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ const display=w=>{
+  const section=node('section');section.dataset.dateNamedRoleWindow=w?.status??'withheld';
+  if(w?.status!=='compared'){section.append(t('p',(c,l)=>w?.reason==='day-stem-unconfirmed'?c.noDay:dateBalanceCopy[l].unconfirmed,'marker-lens'));return section;}
+  section.dataset.elapsedMs=String(w.elapsedMs);
+  section.append(t('p',(_,l)=>dateBalanceCopy[l].actual+': '+dateElapsedDuration(w.elapsedMs,l),'marker-lens'));
+  for(const m of w.mechanisms){
+   const d=node('details',null,'tg-trace');d.dataset.dateNamedRoleMechanism=m.id;d.dataset.observedThroughout=String(m.observedThroughout);d.dataset.commonExactPath=String(!!m.commonExactPathThroughout?.length);
+   d.append(t('summary',(c,l)=>c.names[ids.indexOf(m.id)]+' · '+dateElapsedDuration(m.durations.observed,l)));
+   d.addEventListener('toggle',()=>{if(!d.open||d.dataset.rendered)return;d.dataset.rendered='true';
+    const presentation=dateNamedRolePresentation(m);d.dataset.namedRolePresentation=presentation;d.append(t('p',(_,l)=>dateNamedRoleContinuityCopy[l][presentation],'marker-lens'));
+    const durations=node('ul');for(const [state,ms] of Object.entries(m.durations)){const item=t('li',(c,l)=>c[state==='checked-absent'?'absent':state]+': '+dateElapsedDuration(ms,l));item.dataset.dateNamedRoleState=state;item.dataset.elapsedMs=String(ms);durations.append(item);}d.append(durations);
+    if(m.paths.length){const p=node('details',null,'tg-trace');p.append(t('summary',c=>c.paths));p.addEventListener('toggle',()=>{if(!p.open||p.dataset.rendered)return;p.dataset.rendered='true';const list=node('ul');for(const row of m.paths){const q=row.path;const item=t('li',(c,l)=>endpoint(q.from,q.fromSign,q.fromBranch,c,l)+' → '+endpoint(q.to,q.toSign,q.toBranch,c,l)+' · '+dateElapsedDuration(row.elapsedMs,l));item.dataset.dateNamedRolePath=row.identity;item.dataset.elapsedMs=String(row.elapsedMs);list.append(item);}p.append(list);});d.append(p);}
+   });section.append(d);
+  }return section;
+ };
+ panel.addEventListener('toggle',()=>{if(!panel.open||panel.dataset.rendered)return;panel.dataset.rendered='true';
+  const result=collector.row(window);
+  if(result.status==='conditional-clocks'){panel.append(t('p',(_,l)=>dateBalanceCopy[l].options,'marker-lens'));for(const a of result.alternatives){const s=node('section');s.dataset.dateNamedRoleAlternative=a.id;const [start,end]=a.id.split('-');s.append(t('h5',(_,l)=>{const c=dateBalanceCopy[l];return c.start+': '+c[start]+' / '+c.finish+': '+c[end];}));if(a.window)s.append(display(a.window));else s.append(t('p',(_,l)=>dateBalanceCopy[l][a.status==='excluded-before-ready'?'excluded':a.status==='nonpositive-interval'?'nonpositive':'unconfirmed'],'marker-lens'));panel.append(s);}}else panel.append(display(result));
+ });
+ return panel;
+}
 const dateOccupiedGroupCopy={
  en:{title:'Three harmony and seasonal meeting during the booking',note:'Count each actual interval once for a group. Alternative completing levels can cover the same time; their durations are not added. These are structural observations, not a date ranking.',other:'Other checked and unconfirmed groups',routes:'Completing timing routes (may overlap)',intervals:'Group conditions by actual interval',missing:'Unfilled signs',unknownNatal:'Unconfirmed natal positions',unknownPeriods:'Unchecked timing levels',natal:'Natal positions',states:{'natal-complete':'Already complete in natal chart','timing-completion':'Completed by timing levels','observed-with-unresolved-natal-completion':'Three signs observed; natal completion uncertain','withheld':'Completion unconfirmed','bounded-absent':'Cannot complete even with unchecked positions','checked-absent':'Checked, not complete'}},
  ko:{title:'일정 중 삼합·방합 성립 시간',note:'한 조합의 실제 성립 시간은 한 번만 집계합니다. 서로 다른 운의 조합이 같은 시간에 성립할 수 있으므로 각 시간을 합산하지 않습니다. 날짜의 순위를 매기는 항목은 아닙니다.',other:'그 밖의 확인·미확정 조합',routes:'성립에 관여한 운의 조합(시간 중복 가능)',intervals:'실제 시간대별 성립 근거',missing:'아직 채워지지 않은 지지',unknownNatal:'미확정 원국 위치',unknownPeriods:'확인되지 않은 운',natal:'원국 위치',states:{'natal-complete':'원국에 이미 성립','timing-completion':'운에서 성립','observed-with-unresolved-natal-completion':'세 지지는 확인되나 원국 완성 여부 미확정','withheld':'성립 여부 미확정','bounded-absent':'미확정 위치를 고려해도 성립 불가','checked-absent':'확인 결과 미성립'}},
@@ -8001,7 +8036,8 @@ function renderDateOccupiedNecessity(g,zone){
  const t=(tag,f,cls)=>dateWindowText(tag,l=>f(words[l],l),cls);
  const section=node('section',null,'date-group-necessity');section.dataset.dateOccupiedNecessity=g.id+'/'+g.phase;
  section.dataset.routeContinuity=g.unchangedCheckedRouteThroughout===null?'withheld':String(g.unchangedCheckedRouteThroughout);
- section.append(t('h5',c=>c.title),t('p',c=>g.unchangedCheckedRouteThroughout===null?c.partial:g.unchangedCheckedRouteThroughout?c.continuous:c.changed,'marker-lens'));
+ const presentation=dateRouteContinuityPresentation(g);section.dataset.routeDisplay=presentation;
+ section.append(t('h5',c=>c.title),t('p',(_,l)=>dateRouteContinuityCopy[l][presentation],'marker-lens'));
  const list=node('ul');
  for(const [level,values] of Object.entries(g.levelDurations)){
   const item=node('li');item.dataset.dateNecessityLevel=level;item.append(t('strong',(_,l)=>nativeTimingLevel[l][level]));
@@ -16661,6 +16697,7 @@ function paintDateReviewResult(r){
    });
    jump.append(label,choice,go);dateReviewResults.append(jump);
   }
+  const occupiedNamedRoleCollector=createOccupiedNamedRolePaths(r);
   for(const row of r.rows){
    const detail=node('details',null,'tg-trace date-review-day');
    dateCards.set(row.date,detail);
@@ -16675,7 +16712,7 @@ function paintDateReviewResult(r){
    const balance=renderDateBalanceWindow(row.balanceWindow,r.balanceEvidence,clock.zone);
    if(balance)detail.append(balance);
    const roots=renderDateRootExposure(row.rootExposureWindow,r.rootExposureEvidence,clock.zone);
-   if(roots)detail.append(roots);
+   if(roots){detail.append(roots);roots.addEventListener('toggle',()=>{if(!roots.open||roots.dataset.namedRoleAttached)return;roots.dataset.namedRoleAttached='true';const named=renderDateNamedRoleDuration(row.rootExposureWindow,occupiedNamedRoleCollector);if(named)roots.append(named);});}
    const groups=renderDateOccupiedGroups(row.occupiedGroupWindow,r.occupiedGroupEvidence,clock.zone);if(groups)detail.append(groups);
    if(row.reason==='solar-cycle-range')detail.append(node('p',dateReviewReasons[row.reason],'marker-lens'));
    detail.open=row===initial;

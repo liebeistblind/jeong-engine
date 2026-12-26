@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.627.0
+
+- Date Selection now traces named Ten God mechanisms over the actual occupied intervals of a booking. It reports union duration, exact path durations, and continuity without double-counting alternative routes or merging repeated clock alternatives.
+- Clarifies the distinction between a group already complete in the natal chart, a checked incomplete interval, and a genuinely unconfirmed timing route. Prior date calculations and ranking remain unchanged.
+
 ## 0.626.0
 
 - Compare named directional Ten-God paths from each person’s Day Stem, separating own natal structures and counterpart evidence. A bounded whole-chart-pair query distinguishes jointly attainable exact paths from separately possible conditions without selecting a birth hour or changing compatibility temperature.
