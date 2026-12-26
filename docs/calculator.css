@@ -771,3 +771,11 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 #relationship-results [data-relationship-conjunction-condition]>label{min-inline-size:0;max-inline-size:100%}
 #relationship-results [data-relationship-conjunction-condition] select{font:inherit;box-sizing:border-box;min-inline-size:0;max-inline-size:100%;inline-size:100%}
 #relationship-results [data-relationship-named-conjunction] button{box-sizing:border-box;min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* Optional bounded monthly timing study: prevent long exact path controls from widening cards. */
+[data-timing-conditional-month-study],[data-timing-conditional-month-body]{min-inline-size:0;overflow-wrap:anywhere}
+[data-timing-conditional-month-study] fieldset{min-inline-size:0;margin-block:0.65rem;padding:0.6rem}
+[data-timing-conditional-month-study] :is(label,select,input,button){box-sizing:border-box;min-inline-size:0;max-inline-size:100%}
+[data-timing-conditional-month-study] label{display:grid;gap:0.25rem}
+[data-timing-conditional-month-study] select{inline-size:100%}
+[data-timing-conditional-month-study] button{white-space:normal;overflow-wrap:anywhere}

@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.630.0",
+  "version": "0.631.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -167,6 +167,11 @@
     "relationship-named-role-routes.mjs",
     "timed-named-role-routes.mjs",
     "timing-occupied-named-role-paths.mjs",
-    "date-occupied-named-role-paths.mjs"
+    "date-occupied-named-role-paths.mjs",
+    "extended-ilun-calendar-window.mjs",
+    "timing-conditional-occupied-roles.mjs",
+    "timing-conditional-duration-conjunction.mjs",
+    "timing-compact-candidate-path-index.mjs",
+    "timing-conditional-month-study.mjs"
   ]
 }

@@ -1,3 +1,4 @@
+import {prepareTimingConditionalMonthStudy} from './timing-conditional-month-study.mjs';
 import {occupiedNamedRolePathsForComparison} from './timing-occupied-named-role-paths.mjs';
 import {restorePeriodRootExposure} from './timing-root-exposure.mjs';
 import {createOccupiedNamedRolePaths} from './date-occupied-named-role-paths.mjs';
@@ -8013,6 +8014,55 @@ function renderTimingNamedRoleDuration(compared,zone){
  });return panel;
 }
 
+function renderTimingConditionalMonthStudy(birth,first,second,direction){
+ const panel=node('details',null,'tg-trace');panel.dataset.timingConditionalMonthStudy='';
+ const copy={
+ en:{title:'Test several paths across a monthly interval',note:'With an unknown birth time, compare exact paths only on the same whole candidate chart and during the same elapsed time. Up to 32 days are checked. Daeun remains unconfirmed; candidate counts are not probabilities.',prepare:'Prepare interval study',unavailable:'The entered birth and observation information does not support a checked interval study.',candidates:'Whole candidate charts',elapsed:'Checked elapsed time',coverage:'Period coverage',notChecked:'Unconfirmed',condition:'Condition',mechanism:'Ten God mechanism',path:'Exact physical path',choose:'Choose an exact path',minimum:'Minimum time for this condition (seconds)',jointMinimum:'Minimum shared time (seconds)',add:'Add condition',remove:'Remove last',run:'Compare conditions',incomplete:'Choose distinct paths and valid positive durations within the interval.',joint:'All conditions share the required time on at least one whole chart.',every:'Every evaluated whole chart has the required shared time.',separate:'The individual conditions occur, but not on one whole chart.',time:'One chart meets the individual durations, but the shared time is insufficient.',missing:'At least one required duration was not observed in the checked scope.',pairs:'Every two conditions can share time, but all of them cannot.',found:'Whole charts meeting the shared time',conflicts:'Smallest conflicting sets',details:'Candidate-by-candidate elapsed times',individual:'Individual duration',shared:'Shared duration',day:'Reference Day Stem',visible:'visible stem',carryover:'initial hidden stem',intermediate:'middle hidden stem',principal:'principal hidden stem',names:['Eating God restrains Seven Killings','Hurting Officer restrains Seven Killings','Resource restrains Hurting Officer','Direct Officer generates Resource','Seven Killings generates Resource','Eating God generates Wealth','Hurting Officer generates Wealth','Wealth generates Authority']},
+ ko:{title:'월간 구간에서 여러 십성 경로의 동시 성립 확인',note:'출생 시각이 미상일 때 동일한 후보 명식에서 실제로 같은 시간에 나타나는 경로만 대조합니다. 최대 32일을 확인하며 대운은 미확정으로 남깁니다. 후보 명식 수는 출생 시각의 확률이 아닙니다.',prepare:'구간 분석 준비',unavailable:'현재 출생 정보와 관측 시각으로는 구간 분석을 확인할 수 없습니다.',candidates:'전체 후보 명식',elapsed:'확인된 경과 시간',coverage:'운별 확인 범위',notChecked:'미확정',condition:'조건',mechanism:'십성 작용',path:'실제 십성 경로',choose:'실제 경로 선택',minimum:'개별 조건 최소 시간(초)',jointMinimum:'동시 성립 최소 시간(초)',add:'조건 추가',remove:'마지막 조건 삭제',run:'조건 비교',incomplete:'서로 다른 경로와 구간 안의 양의 지속 시간을 선택하세요.',joint:'동일한 후보 명식에서 모든 조건이 함께 성립하는 시간이 있습니다.',every:'확인한 모든 후보 명식에서 요구한 동시 성립 시간을 충족합니다.',separate:'개별 조건은 확인되지만 한 명식에서 모두 성립하지 않습니다.',time:'한 명식에서 개별 지속 시간을 충족하지만 동시에 성립하는 시간은 부족합니다.',missing:'확인한 범위에서 하나 이상의 요구 지속 시간이 충족되지 않습니다.',pairs:'두 조건씩은 동시에 성립할 수 있지만 전체 조건은 함께 성립하지 않습니다.',found:'동시 성립 시간을 충족한 후보 명식 수',conflicts:'더 줄일 수 없는 충돌 조건 묶음',details:'후보 명식별 지속 시간',individual:'개별 지속 시간',shared:'동시 성립 시간',day:'기준 일간',visible:'천간',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',names:['식신제살','상관제살','상관패인','정관생인','편관생인','식신생재','상관생재','재생관살']},
+ ja:{title:'月単位の期間で複数の作用が同時に成立するか',note:'出生時刻が不明の場合、同じ候補命式で実際に重なる時間の経路を比較します。最大32日間を確認し、大運は未確定のままです。候補命式の数は出生時刻の確率ではありません。',prepare:'期間分析を準備',unavailable:'入力された出生情報と観測時刻では、期間分析を確認できません。',candidates:'候補命式の数',elapsed:'確認した経過時間',coverage:'各運の確認範囲',notChecked:'未確定',condition:'条件',mechanism:'通変星の作用',path:'実際の経路',choose:'実際の経路を選択',minimum:'各条件の最短時間（秒）',jointMinimum:'同時成立の最短時間（秒）',add:'条件を追加',remove:'最後の条件を削除',run:'条件を比較',incomplete:'異なる経路と期間内の正の持続時間を指定してください。',joint:'同じ候補命式ですべての条件が同時に成立する時間があります。',every:'確認したすべての候補命式で必要な同時成立時間を満たします。',separate:'個別の条件は確認できますが、一つの命式ですべては成立しません。',time:'一つの命式で個別の持続時間を満たしますが、同時成立時間が不足します。',missing:'確認した範囲で一つ以上の必要な持続時間を満たしません。',pairs:'二条件ずつは同時に成立し得ますが、全条件は同時に成立しません。',found:'同時成立時間を満たした候補命式の数',conflicts:'これ以上減らせない衝突条件の組',details:'候補命式ごとの持続時間',individual:'個別の持続時間',shared:'同時成立時間',day:'基準の日干',visible:'天干',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',names:['食神制殺','傷官制殺','傷官佩印','正官生印','偏官生印','食神生財','傷官生財','財生官殺']}
+ };
+ const ids=['eating-god-controls-seven-killings','hurting-officer-controls-seven-killings','hurting-officer-resource','direct-officer-resource','seven-killings-resource','eating-god-generates-wealth','hurting-officer-generates-wealth','wealth-generates-authority'];
+ const t=(tag,f,cls)=>dateWindowText(tag,l=>f(copy[l],l),cls);
+ const seconds=(ms,l)=>new Intl.NumberFormat(l,{maximumFractionDigits:3}).format(ms/1000)+(l==='en'?' s':l==='ko'?'초':'秒');
+ const button=key=>{const b=t('button',c=>c[key]);b.type='button';return b;};
+ panel.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ const prepare=button('prepare');prepare.dataset.timingConditionalMonthPrepare='';panel.append(prepare);
+ const body=node('div');body.dataset.timingConditionalMonthBody='';panel.append(body);
+ prepare.addEventListener('click',()=>{
+  if(panel.dataset.prepared)return;panel.dataset.prepared='true';prepare.disabled=true;
+  const v=prepareTimingConditionalMonthStudy(birth,first,second,{direction});panel.dataset.status=v.status;
+  if(v.status!=='prepared-conditional-month-study'){body.append(t('p',c=>c.unavailable,'marker-lens'));return;}
+  panel.dataset.candidates=String(v.candidateCount);panel.dataset.elapsedMs=String(v.elapsedMs);
+  body.append(t('p',(c,l)=>c.candidates+': '+v.candidateCount+' · '+c.elapsed+': '+seconds(v.elapsedMs,l),'marker-lens'));
+  const coverage=node('ul');for(const [level,ms] of Object.entries(v.periodCoverage)){const row=t('li',(c,l)=>nativeTimingLevel[l][level]+': '+(ms?seconds(ms,l):c.notChecked));row.dataset.timingConditionalMonthCoverage=level;row.dataset.elapsedMs=String(ms);coverage.append(row);}body.append(coverage);
+  const controls=node('div'),out=node('div');out.dataset.timingConditionalMonthResult='';out.setAttribute('role','status');const buttons=node('div',null,'date-field-grid'),rows=[];
+  const add=button('add'),remove=button('remove'),run=button('run');add.dataset.timingMonthAdd='';remove.dataset.timingMonthRemove='';run.dataset.timingMonthRun='';
+  const label=(key,input)=>{const l=node('label');l.append(t('span',c=>c[key]),input);return l;};
+  const number=()=>{const q=node('input');q.type='number';q.min='1';q.step='1';q.max=String(Math.floor(v.elapsedMs/1000));q.value=String(Math.min(60,Math.floor(v.elapsedMs/1000)));return q;};
+  const joint=number();joint.dataset.timingMonthJointMinimum='';buttons.append(label('jointMinimum',joint),add,remove,run);body.append(controls,buttons,out);
+  const endpoint=(position,stem,branch,c,l)=>{const [p,axis,slot]=position.split('/');return (nativeTimingLevel[l][p]??resultPosition(p,l))+' · '+(axis==='stem'?c.visible:c[slot])+' · '+resultSign(stem,'stem',l)+(branch?' ('+resultSign(branch,'branch',l)+')':'');};
+  const pathLabel=(q,c,l)=>{const [from,to]=q.positions.split('>');return c.day+' '+resultSign(q.day,'stem',l)+' · '+endpoint(from,q.fromStem,q.fromBranch,c,l)+' → '+endpoint(to,q.toStem,q.toBranch,c,l);};
+  const reset=()=>{out.replaceChildren();delete out.dataset.status;delete out.dataset.jointCandidates;add.disabled=rows.length>=6;remove.disabled=rows.length<=2;};
+  function appendRow(){const i=rows.length,row=node('fieldset',null,'date-field-grid');row.dataset.timingMonthCondition=String(i);row.append(t('legend',c=>c.condition+' '+(i+1)));
+   const mechanism=node('select'),path=node('select'),min=number();mechanism.dataset.timingMonthMechanism='';path.dataset.timingMonthPath='';min.dataset.timingMonthMinimum='';
+   for(const id of ids.filter(id=>v.mechanisms[id]?.length)){const q=t('option',c=>c.names[ids.indexOf(id)]);q.value=id;mechanism.append(q);}
+   const update=()=>{path.replaceChildren();const blank=t('option',c=>c.choose);blank.value='';path.append(blank);for(const q of v.mechanisms[mechanism.value]??[]){const o=t('option',(c,l)=>pathLabel(q,c,l));o.value=q.key;path.append(o);}reset();};
+   mechanism.addEventListener('change',update);path.addEventListener('change',reset);min.addEventListener('input',reset);row.append(label('mechanism',mechanism),label('path',path),label('minimum',min));rows.push({row,path,min});controls.append(row);update();
+  }
+  joint.addEventListener('input',reset);add.addEventListener('click',()=>{if(rows.length<6)appendRow()});remove.addEventListener('click',()=>{if(rows.length>2){rows.pop().row.remove();reset();}});
+  run.addEventListener('click',()=>{
+   reset();const valid=q=>Number.isSafeInteger(q.valueAsNumber)&&q.valueAsNumber>0&&q.valueAsNumber*1000<=v.elapsedMs;
+   if(!valid(joint)||rows.some(x=>!x.path.value||!valid(x.min))||new Set(rows.map(x=>x.path.value)).size!==rows.length){out.append(t('p',c=>c.incomplete,'marker-lens'));return;}
+   const result=v.query(rows.map(x=>({path:x.path.value,minimumMs:x.min.valueAsNumber*1000})),joint.valueAsNumber*1000);out.dataset.status=result.status;if(result.status==='withheld'){out.append(t('p',c=>c.unavailable,'marker-lens'));return;}
+   const jointCount=result.rows.filter(r=>r.joint).length;out.dataset.jointCandidates=String(jointCount);const state={'joint-in-every-evaluated-candidate':'every','jointly-observed-on-same-candidate-and-time':'joint','separate-whole-candidates-only':'separate','same-candidate-insufficient-shared-time':'time','one-or-more-duration-conditions-not-observed':'missing'}[result.status]??'unavailable';
+   out.append(t('p',c=>c[state],'marker-lens'),t('p',(c,l)=>c.found+': '+jointCount+' / '+v.candidateCount));
+   if(result.allPairsPossible&&!result.jointPossible)out.append(t('p',c=>c.pairs,'marker-lens'));
+   if(result.minimalConflicts.length){out.append(t('h5',c=>c.conflicts));const list=node('ul');for(const group of result.minimalConflicts){const item=t('li',c=>group.map(i=>c.condition+' '+(i+1)).join(' + '));item.dataset.timingMonthConflict=group.map(i=>i+1).join(',');list.append(item);}out.append(list);}
+   const detail=node('details',null,'tg-trace');detail.append(t('summary',c=>c.details));for(const r of result.rows){const item=t('p',(c,l)=>r.basis.split('|').map(p=>untimedPillarText(p,l)).join(' / ')+' · '+r.individualMs.map((ms,i)=>c.condition+' '+(i+1)+': '+seconds(ms,l)).join(' / ')+' · '+c.shared+': '+seconds(r.overlapMs,l),'marker-lens');item.dataset.timingMonthCandidate=r.basis;item.dataset.overlapMs=String(r.overlapMs);detail.append(item);}out.append(detail);
+  });appendRow();appendRow();
+ });return panel;
+}
+
 function renderDateNamedRoleDuration(window,collector){
  if(!window||!collector||window.status==='outside-plan')return null;
  const panel=node('details',null,'tg-trace');panel.dataset.dateNamedRoleDuration='';
@@ -9113,6 +9163,9 @@ function renderPersonalTimingComparison(birth,baseline,direction){
    if(jointPath)backdrop.append(jointPath);
    backdrop.append(renderIlunInsideObservations(view.ilunBetween,baseline.zone));
    backdrop.append(renderTimingNamedRoleDuration(view,baseline.zone));
+   const elapsed=Date.parse(view.after.utc)-Date.parse(view.before.utc);
+   if(!birth.birthTime&&(birth.birthLongitude==null||birth.birthLongitude==='')&&view.before.timeMode==='entered'&&view.after.timeMode==='entered'&&elapsed>=1000&&elapsed<=32*86400000)
+    backdrop.append(renderTimingConditionalMonthStudy(birth,{...baseline},{date:date.value,time:time.value,fold:fold.value,zone:baseline.zone},direction));
    const conditional=renderPairedConditionalDecades(birth,view,direction);
    if(conditional)backdrop.append(conditional);
    const possibleRoles=renderConditionalSolarDailyRoles(view.conditionalShortTiming,baseline.zone);

@@ -12981,6 +12981,34 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Relationship distinguishes pairwise compatibility from the full exact conjunction on real whole chart candidates, exposes the minimal conflict, and retains temperature and locale controls in six contexts.');
 
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+  const birth=p.locator('#chart-form'),form=p.locator('#layered-timing-form');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  await birth.locator('[name=zone]').selectOption('Asia/Seoul');await birth.locator('#birth-date').fill('1994-03-18');await birth.locator('#birth-time-unknown').check();
+  await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('late-rat');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+  await form.locator('[name=observationZone]').selectOption('Asia/Seoul');await form.locator('[name=date]').fill('2024-02-01');await form.locator('[name=time]').fill('12:00');await form.locator('button[type=submit]').click();
+  const compare=p.locator('#personal-timing-comparison');await open(compare);await compare.locator('[name=comparisonDate]').fill('2024-03-01');await compare.locator('[name=comparisonTime]').fill('12:00');await compare.locator('button[type=submit]').click();
+  const panel=compare.locator('[data-timing-conditional-month-study]');await open(panel);assert.equal(await panel.getAttribute('data-prepared'),null);
+  await panel.locator('[data-timing-conditional-month-prepare]').click();await panel.locator('[data-timing-month-condition]').first().waitFor({state:'visible'});
+  assert.equal(await panel.getAttribute('data-status'),'prepared-conditional-month-study');assert.equal(await panel.getAttribute('data-candidates'),'13');assert.equal(await panel.getAttribute('data-elapsed-ms'),'2505600000');
+  assert.deepEqual(await panel.locator('[data-timing-conditional-month-coverage]').evaluateAll(es=>es.map(e=>e.dataset.elapsedMs)),['0','2505600000','2505600000','2505600000']);
+  const legacy=compare.locator('[data-timing-named-role-duration]');await open(legacy);await compare.locator('[data-timing-named-role-duration][data-status=withheld]').waitFor({state:'visible'});assert.equal(await legacy.getAttribute('data-status'),'withheld');assert.equal(await legacy.locator('[data-timing-named-role-coverage]').count(),0);
+  const row=i=>panel.locator('[data-timing-month-condition="'+i+'"]'),out=panel.locator('[data-timing-conditional-month-result]');
+  const separate=[["Gye","wealth-generates-authority","hour/hidden/carryover>ilun/branch/carryover","Byeong","Mu","O","Sa"],["Gye","wealth-generates-authority","ilun/branch/carryover>ilun/stem/visible","Jeong","Gi","Mi",null]];
+  const joint=[["Gap","eating-god-generates-wealth","ilun/stem/visible>wolun/branch/principal","Byeong","Gi",null,"Chuk"],["Gap","hurting-officer-resource","wolun/branch/carryover>year/hidden/intermediate","Gye","Jeong","Chuk","Sul"]];
+  async function select(paths){for(const [i,x] of paths.entries()){await row(i).locator('[data-timing-month-mechanism]').selectOption(x[1]);await row(i).locator('[data-timing-month-path]').selectOption(JSON.stringify(x));}await panel.locator('[data-timing-month-run]').click();}
+  await select(separate);assert.equal(await out.getAttribute('data-status'),'same-candidate-insufficient-shared-time');assert.equal(await out.getAttribute('data-joint-candidates'),'0');assert.ok(await out.locator('[data-timing-month-conflict="1,2"]').count());
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/shared time is insufficient/u,ko:/동시에 성립하는 시간은 부족/u,ja:/同時成立時間が不足/u}[locale]);assert.equal(await row(1).locator('[data-timing-month-path]').inputValue(),JSON.stringify(separate[1]));assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+  await select(joint);assert.equal(await out.getAttribute('data-status'),'jointly-observed-on-same-candidate-and-time');assert.equal(await out.getAttribute('data-joint-candidates'),'1');await open(out.locator('details'));assert.equal(await out.locator('[data-timing-month-candidate]').count(),13);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ }finally{await ctx.close();}
+}
+console.log('Timing monthly conditional study retains one whole candidate and actual shared duration, checks 32-day bounded Ilun without changing legacy coverage, and preserves controls in all six contexts.');
+
+
 
 
 

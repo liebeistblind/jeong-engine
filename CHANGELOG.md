@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.631.0
+
+- Add an optional bounded monthly Timing study for an unknown birth hour. Compare up to six exact Ten God path conditions against the same whole candidate chart and shared elapsed interval while preserving annual, monthly and daily calendar coverage and withholding Daeun. A shared path dictionary retains exact identity and candidate-specific duration without materializing the full path history in the interface. The legacy 72-hour comparison remains unchanged.
+- Verify calendar transitions, weighted conjunction and dictionary identity, including independent historical clock transitions and malformed input rejection.
+
 ## 0.630.0
 
 - Relationship analysis evaluates up to six exact directional Ten God path requirements on the same whole candidate chart pair. The query distinguishes individually possible and pairwise compatible conditions from a jointly attainable set, and identifies minimal conflicting subsets without changing relationship temperature or assigning a birth hour.
