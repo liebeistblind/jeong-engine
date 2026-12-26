@@ -13,6 +13,22 @@ function mechanismsFor(keys){
  const result={};for(const key of keys){const [day,mechanism,positions,fromStem,toStem,fromBranch,toBranch]=JSON.parse(key);(result[mechanism]??=[]).push({key,day,mechanism,positions,fromStem,toStem,fromBranch,toBranch});}
  return result;
 }
+// A repeated day may contain the same exact path in separate occupied
+// intervals. Measure runs over actual UTC and never bridge the intervening day.
+export function stableBookingRunBounds(slices,paths){
+ if(!Array.isArray(slices)||!slices.length||!Array.isArray(paths)||!paths.length||new Set(paths).size!==paths.length||Array.from(paths).some(p=>typeof p!=='string'||!p))return null;
+ const lists=[...paths.map(p=>[p]),paths],totals=lists.map(()=>0),longest=lists.map(()=>0),run=lists.map(()=>0);
+ let cursor=Date.parse(slices[0]?.startUtc),elapsed=0;
+ if(!Number.isSafeInteger(cursor))return null;
+ for(const s of slices){
+  if(!s||!Array.isArray(s.pathKeys))return null;
+  const a=Date.parse(s.startUtc),b=Date.parse(s.endExclusiveUtc),d=b-a;if(a!==cursor||!Number.isSafeInteger(b)||d<=0||d!==s.elapsedMs||new Set(s.pathKeys).size!==s.pathKeys.length)return null;
+  const keys=new Set(s.pathKeys);for(const [i,list] of lists.entries()){
+   if(list.every(k=>keys.has(k))){totals[i]+=d;run[i]+=d;longest[i]=Math.max(longest[i],run[i]);}else run[i]=0;
+  }cursor=b;elapsed+=d;
+ }
+ return {elapsedMs:elapsed,totals,longest};
+}
 export function prepareKnownMinuteBookingCohorts(birth,specs){
  if(!Array.isArray(specs)||specs.length<2||specs.length>14||new Set(specs.map(s=>s?.id)).size!==specs.length)return withheld('distinct-booking-specs-required');
  let basis=null;const windows=[],internal=[];
@@ -35,7 +51,7 @@ export function prepareKnownMinuteBookingCohorts(birth,specs){
    if(study.elapsedMs!==w.elapsedMs||study.startUtc!==w.slices[0].startUtc||study.endExclusiveUtc!==w.slices.at(-1).endExclusiveUtc)return withheld('actual-duration-disagreement');
   }catch{return withheld('checked-practical-window-required');}
   if(basis!==null&&basis!==study.basis)return withheld('same-recorded-chart-required');basis=study.basis;
-  internal.push({id:spec.id,study,stable});
+  internal.push({id:spec.id,study,stable,raw});
   windows.push({id:spec.id,date:row.date,fit:row.fit.status,actualStartUtc:study.startUtc,actualEndUtc:study.endExclusiveUtc,elapsedMs:study.elapsedMs,mode:stable?'stable':'variable',mechanisms:mechanismsFor(study.keys)});
  }
  freeze(windows);for(const window of windows)bookingWindows.add(window);
@@ -43,16 +59,19 @@ export function prepareKnownMinuteBookingCohorts(birth,specs){
   query(requests){
    if(!Array.isArray(requests)||requests.length!==internal.length||new Set(requests.map(q=>q?.id)).size!==internal.length)return withheld('one-query-per-booking-required');
    const queries=[];
-   for(const {id,study,stable} of internal){
+   for(const {id,study,stable,raw} of internal){
     const q=requests.find(x=>x?.id===id);if(!q)return withheld('unknown-booking');
+    const continuous=q.minimumContinuousMs??0;if(!Number.isSafeInteger(continuous)||continuous<0||continuous>study.elapsedMs)return withheld('invalid-continuous-duration');
     if(stable){
      const v=stable.query(q.conditions,q.minimumJointMs);if(v.status==='withheld'||v.stableDurationOnly||v.rows?.length!==1||typeof v.jointPossible!=='boolean')return withheld(v.reason??'stable-query-unverified');
-     const row=v.rows[0],possible=v.jointPossible;
-     queries.push({stableResult:{status:possible?'every-modeled-birth-instant-meets-all':'no-modeled-birth-instant-meets-all',possible,every:possible,individualBounds:row.individualMs.map(ms=>({minMs:ms,maxMs:ms})),sharedBounds:{minMs:row.overlapMs,maxMs:row.overlapMs}}});
-    }else queries.push({study,conditions:q.conditions,minimumJointMs:q.minimumJointMs});
+     const row=v.rows[0],runs=stableBookingRunBounds(raw.slices,q.conditions.map(c=>c.path));
+     if(!runs||runs.elapsedMs!==study.elapsedMs||runs.totals.at(-1)!==row.overlapMs||row.individualMs.some((ms,i)=>ms!==runs.totals[i]))return withheld('stable-run-duration-disagreement');
+     const possible=v.jointPossible&&runs.longest.at(-1)>=continuous,exact=ms=>({minMs:ms,maxMs:ms});
+     queries.push({stableResult:{status:possible?'every-modeled-birth-instant-meets-all':'no-modeled-birth-instant-meets-all',possible,every:possible,individualBounds:row.individualMs.map(exact),sharedBounds:exact(row.overlapMs),individualContinuousBounds:runs.longest.slice(0,-1).map(exact),sharedContinuousBounds:exact(runs.longest.at(-1)),minimumContinuousMs:continuous}});
+    }else queries.push({study,conditions:q.conditions,minimumJointMs:q.minimumJointMs,minimumContinuousMs:continuous});
    }
    const compared=compareRecordedMinuteCohortQueries(queries);if(compared.status==='withheld')return compared;
-   return {status:compared.status,commonPossible:compared.commonPossible,results:compared.results.map((x,i)=>({id:windows[i].id,date:windows[i].date,fit:windows[i].fit,actualStartUtc:windows[i].actualStartUtc,actualEndUtc:windows[i].actualEndUtc,elapsedMs:windows[i].elapsedMs,status:x.status,possible:x.possible,every:x.every,individualBounds:x.individualBounds,sharedBounds:x.sharedBounds})),rankingAltered:false,selectedClock:null,countsAreProbabilities:false};
+   return {status:compared.status,commonPossible:compared.commonPossible,results:compared.results.map((x,i)=>({id:windows[i].id,date:windows[i].date,fit:windows[i].fit,actualStartUtc:windows[i].actualStartUtc,actualEndUtc:windows[i].actualEndUtc,elapsedMs:windows[i].elapsedMs,status:x.status,possible:x.possible,every:x.every,individualBounds:x.individualBounds,sharedBounds:x.sharedBounds,individualContinuousBounds:x.individualContinuousBounds,sharedContinuousBounds:x.sharedContinuousBounds,minimumContinuousMs:x.minimumContinuousMs})),rankingAltered:false,selectedClock:null,countsAreProbabilities:false};
   }
  });
 }

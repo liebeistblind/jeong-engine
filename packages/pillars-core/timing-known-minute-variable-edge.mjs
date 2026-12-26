@@ -115,7 +115,7 @@ export function compareRecordedMinuteCohortQueries(queries){
   const checked=q?.study?cohortQueries.get(q.study):null;let row,intervals;
   if(checked){
    if(basis!==null&&basis!==checked.birthBasis)return withheld('same-recorded-minute-required');basis=checked.birthBasis;
-   const v=checked.run(q.conditions,q.minimumJointMs);if(!v.result)return v;row=v.result;intervals=v.cohorts;
+   const v=checked.run(q.conditions,q.minimumJointMs,q.minimumContinuousMs??0);if(!v.result)return v;row=v.result;intervals=v.cohorts;
   }else if(q?.stableResult&&typeof q.stableResult.possible==='boolean'){
    row=q.stableResult;intervals=row.possible?[{lo:0,hi:60000}]:[];
   }else return withheld('unverified-booking-query');

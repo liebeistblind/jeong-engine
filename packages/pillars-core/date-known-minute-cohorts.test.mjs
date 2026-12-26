@@ -31,3 +31,26 @@ test('second-zone endpoint constraints are not silently bypassed by the modeled 
  const inside=specs.map(s=>({...s,options:{...s.options,viewerZone:'UTC',viewerStartFrom:'03:00',viewerStartUntil:'10:00',viewerEndFrom:'04:00',viewerEndUntil:'10:00'}}));
  assert.equal(prepareKnownMinuteBookingCohorts(birth,inside).status,'prepared-known-minute-booking-cohorts');
 });
+
+test('actual midnight rollback separates accumulated time from uninterrupted time, retaining both reviewed windows',()=>{
+ const zone='America/St_Johns',date='2010-11-07';
+ const o={start:date,end:date,zone,dayRule:'midnight',time:'00:00',windowEnd:'00:05',endDayOffset:0,minimumMinutes:1,endFold:'later'};
+ const a={id:'A',options:{...o,fold:'earlier'}},b={id:'B',options:{...o,fold:'later'}};
+ const p=[["Gap","direct-officer-resource","ilun/branch/principal>daeun/branch/carryover","Sin","Gye","Yu","Chuk"],["Gap","direct-officer-resource","ilun/stem/visible>daeun/branch/carryover","Sin","Gye",null,"Chuk"]];
+ const v=prepareKnownMinuteBookingCohorts(birth,[a,b]);assert.equal(v.status,'prepared-known-minute-booking-cohorts');assert.deepEqual(v.windows.map(w=>[w.mode,w.elapsedMs]),[['stable',3900000],['stable',300000]]);
+ const query=(x,y)=>v.query([{id:'A',conditions:p.map(path=>({path:JSON.stringify(path),minimumMs:300000})),minimumJointMs:300000,minimumContinuousMs:x},{id:'B',conditions:p.map(path=>({path:JSON.stringify(path),minimumMs:300000})),minimumJointMs:300000,minimumContinuousMs:y}]);
+ const ok=query(300000,300000),no=query(300001,300000);
+ assert.equal(ok.status,'same-recorded-minute-cohort-possible');assert.equal(no.status,'at-least-one-window-cannot-meet-conditions');
+ assert.deepEqual(ok.results.map(x=>x.sharedBounds),[{minMs:360000,maxMs:360000},{minMs:300000,maxMs:300000}]);
+ assert.deepEqual(ok.results.map(x=>x.sharedContinuousBounds),[{minMs:300000,maxMs:300000},{minMs:300000,maxMs:300000}]);
+ assert.equal(no.results[0].possible,false);assert.equal(no.results[1].possible,true);assert.equal(no.rankingAltered,false);
+ assert.equal(query(-1,0).status,'withheld');assert.equal(query(0,301000).status,'withheld');assert.equal(query(0,0).status,'same-recorded-minute-cohort-possible');
+ assert.equal(prepareKnownMinuteBookingCohorts(birth,[{...a,options:{...o,fold:''}},b]).status,'withheld');
+});
+test('continuous threshold uses the same feasible recorded minute for both modeled edges',()=>{
+ const v=prepareKnownMinuteBookingCohorts(birth,[make('A','15:20','16:20'),make('B','14:55','15:55')]);
+ const both=(m)=>v.query([req('A',prior,5),req('B',incoming,5)].map(x=>({...x,minimumContinuousMs:m*60000})));
+ assert.equal(both(5).status,'same-recorded-minute-cohort-possible');
+ const q=both(50);assert.equal(q.status,'separate-modeled-cohorts-only');assert.equal(q.commonPossible,false);assert.ok(q.results.every(x=>x.possible&&!x.every&&x.sharedContinuousBounds.minMs===x.sharedBounds.minMs&&x.sharedContinuousBounds.maxMs===x.sharedBounds.maxMs));
+ assert.equal(q.selectedClock,null);assert.equal(q.countsAreProbabilities,false);
+});

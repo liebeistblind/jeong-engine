@@ -860,3 +860,6 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 .date-cohort-beta .shared-role-path-heading button{min-block-size:40px;padding:.25rem .45rem;font-size:.85rem;inline-size:auto}
 .date-cohort-beta [data-shared-role-add]{margin-block:.4rem;min-block-size:40px;font-size:.85rem}
 .date-cohort-beta :is([data-shared-role-add],[data-shared-role-remove]):disabled{opacity:.45;cursor:default}
+
+[data-date-cohort-window] label[hidden]{display:none!important}
+[data-date-cohort-range]{overflow-wrap:anywhere;margin-block:.35rem}

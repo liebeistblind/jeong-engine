@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.641.0
+
+- Extend the optional Date Selection two-window study with uninterrupted duration thresholds on the same recorded birth minute. Explicitly distinguish separated intervals from one continuous run, retain the practical scheduling checks, and independently resolve repeated start and finish clocks in each booking.
+
 ## 0.640.0
 
 - Extend the optional two-chart shared-role study with up to three distinct exact paths for each person. Distinguish separately occurring paths from concurrent paths within one chart, and compare the two groups on the same actual interval. Show path-specific and group duration bounds, leaving relationship temperature and birth-clock uncertainty unchanged.

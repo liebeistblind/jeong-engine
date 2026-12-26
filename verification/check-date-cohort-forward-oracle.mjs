@@ -20,10 +20,10 @@ for(const [d1,t1,e1,d2,t2,e2] of cases){
  const times=study.windows.map(x=>[Date.parse(x.actualStartUtc),Date.parse(x.actualEndUtc)]);
  for(const minutes of [1,5,10,15,20,23]){
   const minimum=minutes*60000;
-  const q=study.query(['A','B'].map((id,i)=>({id,conditions:paths[i].map(path=>({path,minimumMs:minimum})),minimumJointMs:minimum})));assert.notEqual(q.status,'withheld');
+  const q=study.query(['A','B'].map((id,i)=>({id,conditions:paths[i].map(path=>({path,minimumMs:minimum})),minimumJointMs:minimum})));assert.notEqual(q.status,'withheld');const continuous=study.query(['A','B'].map((id,i)=>({id,conditions:paths[i].map(path=>({path,minimumMs:1})),minimumJointMs:1,minimumContinuousMs:minimum})));
   let a=0,b=0,c=0;const bounds=[{minMs:Infinity,maxMs:0},{minMs:Infinity,maxMs:0}];
   for(const e of edges){const ds=[Math.max(0,Math.min(times[0][1],e)-times[0][0]),Math.max(0,times[1][1]-Math.max(times[1][0],e))];for(const [i,d] of ds.entries()){bounds[i].minMs=Math.min(bounds[i].minMs,d);bounds[i].maxMs=Math.max(bounds[i].maxMs,d);}if(ds[0]>=minimum)a++;if(ds[1]>=minimum)b++;if(ds[0]>=minimum&&ds[1]>=minimum)c++;}
-  assert.deepEqual(q.results.map(x=>x.sharedBounds),bounds);assert.deepEqual(q.results.map(x=>x.possible),[a>0,b>0]);assert.deepEqual(q.results.map(x=>x.every),[a===60000,b===60000]);assert.equal(q.commonPossible,c>0);assert.equal(q.status,a&&b?(c?'same-recorded-minute-cohort-possible':'separate-modeled-cohorts-only'):'at-least-one-window-cannot-meet-conditions');assert.doesNotMatch(JSON.stringify(q),/privateFeasibleCohorts|privateCommonCohorts|birthOffset|birthUtc/);
+  assert.deepEqual(q.results.map(x=>x.sharedBounds),bounds);assert.deepEqual(q.results.map(x=>x.possible),[a>0,b>0]);assert.deepEqual(q.results.map(x=>x.every),[a===60000,b===60000]);assert.equal(q.commonPossible,c>0);assert.equal(q.status,a&&b?(c?'same-recorded-minute-cohort-possible':'separate-modeled-cohorts-only'):'at-least-one-window-cannot-meet-conditions');assert.doesNotMatch(JSON.stringify(q),/privateFeasibleCohorts|privateCommonCohorts|birthOffset|birthUtc/);assert.equal(continuous.status,q.status);assert.equal(continuous.commonPossible,q.commonPossible);assert.deepEqual(continuous.results.map(x=>x.possible),q.results.map(x=>x.possible));assert.deepEqual(continuous.results.map(x=>x.sharedContinuousBounds),bounds);
   report.queries++;report.candidateChecks+=edges.length;report.boundComparisons+=2;if(c)report.common++;else if(a&&b)report.separate++;else report.unmet++;
  }
 }
