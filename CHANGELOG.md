@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.643.0
+
+- Extend the optional monthly Timing candidate study with uninterrupted shared duration thresholds and per-path longest runs for unknown-hour and recorded-minute charts. Preserve cumulative defaults, whole-chart identity and withheld Daeun semantics; independently compare checked and modeled results.
+
 ## 0.642.0
 
 - Extend the optional Naming distinct-occurrence study with exact minimum and maximum matching capacity over every consistent explicit name-phase assignment, keeping unresolved-entry upper bounds separate. Show charts supported by all versus at least one explicit hypothesis and concrete assignments witnessing the range.

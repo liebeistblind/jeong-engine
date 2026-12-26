@@ -27,8 +27,8 @@ export function prepareTimingKnownMinuteMonthStudy(birth,first,second,options={}
  const study=freeze({modeledEdgeScope:exactModeled?.scope??null,modeledEdgeRange:exactModeled?.edgeRange??null,
   queryModeled(conditions,minimumJointMs,minimumContinuousMs=0){return exactModeled?exactModeled.query(conditions,minimumJointMs,minimumContinuousMs):withheld('single-verified-modeled-edge-required');},
   status:'prepared-known-minute-month-study',scope:'stable-recorded-minute-path-duration',startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,periodCoverage:{...raw.coverage},candidateCount:1,mechanisms,uncertainDaeunMs:raw.uncertainDaeunMs,unresolvedDaeunMs:raw.unresolvedDaeunMs,notActiveDaeunMs:raw.notActiveDaeunMs,birthSecondSelected:false,countsAreProbabilities:false,
-  query(conditions,minimumJointMs){
-   const result=lookup.query(conditions,minimumJointMs);if(result.status==='withheld')return result;
+  query(conditions,minimumJointMs,minimumContinuousMs){
+   const result=lookup.query(conditions,minimumJointMs,minimumContinuousMs);if(result.status==='withheld')return result;
    const partial=raw.unresolvedDaeunMs>0&&conditions.some(c=>daeunPath(c.path));
    // A confirmed duration is a lower bound when the required Daeun was not
    // checked throughout. Never present a failed lower-bound threshold as

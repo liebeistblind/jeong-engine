@@ -13058,9 +13058,18 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   await select(separate);assert.equal(await out.getAttribute('data-status'),'same-candidate-insufficient-shared-time');assert.equal(await out.getAttribute('data-joint-candidates'),'0');assert.ok(await out.locator('[data-timing-month-conflict="1,2"]').count());
   for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/shared time is insufficient/u,ko:/동시에 성립하는 시간은 부족/u,ja:/同時成立時間が不足/u}[locale]);assert.equal(await row(1).locator('[data-timing-month-path]').inputValue(),JSON.stringify(separate[1]));assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
   await select(joint);assert.equal(await out.getAttribute('data-status'),'jointly-observed-on-same-candidate-and-time');assert.equal(await out.getAttribute('data-joint-candidates'),'1');await open(out.locator('details'));assert.equal(await out.locator('[data-timing-month-candidate]').count(),13);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  const recurrence=[["Gye","eating-god-controls-seven-killings","month/hidden/principal>ilun/branch/principal","Eul","Gi","Myo","Mi"],["Gye","eating-god-controls-seven-killings","day/hidden/principal>ilun/branch/principal","Eul","Gi","Myo","Mi"]];
+  for(const q of await panel.locator('[data-timing-month-minimum]').all())await q.fill('86400');
+  const sharedMinimum=panel.locator('[data-timing-month-joint-minimum]'),continuousMinimum=panel.locator('[data-timing-month-continuous-minimum]');
+  await sharedMinimum.fill('172800');await continuousMinimum.fill('86400');await select(recurrence);assert.equal(await out.getAttribute('data-joint-candidates'),'12');
+  await continuousMinimum.fill('86401');await panel.locator('[data-timing-month-run]').click();assert.equal(await out.getAttribute('data-joint-candidates'),'0');assert.equal(await out.getAttribute('data-status'),'same-candidate-insufficient-shared-time');await open(out.locator('details'));
+  const recurrenceRows=out.locator('[data-timing-month-candidate][data-overlap-ms="212400000"]');assert.equal(await recurrenceRows.count(),12);assert.equal(await recurrenceRows.first().getAttribute('data-overlap-continuous-ms'),'86400000');
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await continuousMinimum.inputValue(),'86401');assert.match(await out.innerText(),{en:/longest shared run does not meet/u,ko:/연속 시간이 부족/u,ja:/連続時間の条件を満たす命式はありません/u}[locale]);assert.match(await recurrenceRows.first().innerText(),{en:/Longest continuous time/u,ko:/최장 연속 시간/u,ja:/最長の連続時間/u}[locale]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+ 
  }finally{await ctx.close();}
 }
 console.log('Timing monthly conditional study retains one whole candidate and actual shared duration, checks 32-day bounded Ilun without changing legacy coverage, and preserves controls in all six contexts.');
+console.log('Timing monthly unknown-hour continuity distinguishes 59 cumulative hours from 24 uninterrupted hours, rejects a longer threshold in every candidate, and preserves all six localized contexts.');
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  const ctx=await browser.newContext({viewport:{width,height:900}});
  try{

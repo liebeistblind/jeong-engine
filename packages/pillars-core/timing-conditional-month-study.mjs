@@ -21,6 +21,6 @@ export function prepareTimingConditionalMonthStudy(birth,first,second,options={}
  }
  const study=freeze({status:'prepared-conditional-month-study',scope:'same-whole-civil-chart-and-actual-elapsed-time',startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,
   periodCoverage:{...raw.periodCoverage},candidateCount:compact.cases.length,mechanisms,selectedBirthClock:null,countsAreProbabilities:false,
-  query(conditions,minimumJointMs){return lookup.query(conditions,minimumJointMs);}});
+  query(conditions,minimumJointMs,minimumContinuousMs){return lookup.query(conditions,minimumJointMs,minimumContinuousMs);}});
  preparedStudies.add(study);return study;
 }

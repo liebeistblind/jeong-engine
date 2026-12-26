@@ -863,3 +863,10 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 
 [data-date-cohort-window] label[hidden]{display:none!important}
 [data-date-cohort-range]{overflow-wrap:anywhere;margin-block:.35rem}
+
+.timing-month-candidate{min-inline-size:0;border-block-end:1px solid var(--rule);padding-block:.55rem;overflow-wrap:anywhere}
+.timing-month-candidate>strong{display:block;font-size:.88rem;line-height:1.5}
+.timing-month-candidate>p{margin:.15rem 0 .3rem}
+.timing-month-candidate>ul{margin:.2rem 0;padding-inline-start:1.2rem}
+.timing-month-candidate>ul>li{margin:.12rem 0;line-height:1.45}
+html[lang=ko] .timing-month-candidate{word-break:keep-all}

@@ -37,3 +37,15 @@ test('direct beta accumulator matches complete validated masks without retaining
  const old=prepareConditionalRoleDurationIndex(prepareConditionalOccupiedRolePaths(birth,a,b)),direct=prepareConditionalRoleIndexDirect(birth,a,b);
  assert.deepEqual(compactCandidatePathIndex(direct),compactCandidatePathIndex(old));assert.equal(Object.hasOwn(direct,'slices'),false);assert.equal(direct.periodCoverage.daeun,0);assert.ok(Object.isFrozen(TIMED_NAMED_ROLE_DEFINITIONS)&&TIMED_NAMED_ROLE_DEFINITIONS.every(row=>Object.isFrozen(row)&&row.slice(1).every(Object.isFrozen)));
 });
+test('monthly unknown-hour shared recurrence cannot satisfy a longer uninterrupted condition',()=>{
+ const study=prepareTimingConditionalMonthStudy(birth,a,b),paths=[
+ ["Gye","eating-god-controls-seven-killings","month/hidden/principal>ilun/branch/principal","Eul","Gi","Myo","Mi"],
+ ["Gye","eating-god-controls-seven-killings","day/hidden/principal>ilun/branch/principal","Eul","Gi","Myo","Mi"]
+ ].map(path=>({path:JSON.stringify(path),minimumMs:86400000}));
+ const cumulative=study.query(paths,172800000,0),positive=study.query(paths,172800000,86400000),negative=study.query(paths,172800000,86400001);
+ assert.equal(cumulative.rows.filter(r=>r.joint).length,12);assert.equal(positive.rows.filter(r=>r.joint).length,12);assert.equal(negative.rows.filter(r=>r.joint).length,0);
+ assert.equal(negative.sameCandidatePossible,true);assert.equal(negative.jointPossible,false);assert.equal(negative.rows.filter(r=>r.cumulativeJoint).length,12);
+ assert.deepEqual(negative.rows.filter(r=>r.overlapMs>0).map(r=>[r.overlapMs,r.overlapContinuousMs]),Array(12).fill([212400000,86400000]));
+ assert.deepEqual(negative.rows.find(r=>r.overlapMs===0).individualContinuousMs,[0,0]);
+ assert.equal(study.query(paths,172800000,-1).status,'withheld');assert.equal(study.query(paths,172800000,study.elapsedMs+1).status,'withheld');assert.equal(study.query(paths,172800000,null).status,'withheld');
+});

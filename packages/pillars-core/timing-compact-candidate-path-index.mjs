@@ -32,10 +32,10 @@ export function prepareCompactCandidateLookup(input){
  const compact=freeze({status:input.status,elapsedMs:input.elapsedMs,keys:input.keys.slice(),cases:input.cases.map(c=>({basis:c.basis,dayStem:c.dayStem,durations:c.durations.slice(),pathIds:c.pathIds.slice(),masks:c.masks.slice()}))});
  const ids=new Map(compact.keys.map((k,i)=>[k,i]));
  function lookup(c,id){let lo=0,hi=c.pathIds.length;while(lo<hi){const m=(lo+hi)>>1;if(c.pathIds[m]<id)lo=m+1;else hi=m}return c.pathIds[lo]===id?c.masks[lo]:undefined;}
- return Object.freeze({status:'prepared-shared-path-dictionary',query(conditions,minimumJointMs){
+ return Object.freeze({status:'prepared-shared-path-dictionary',query(conditions,minimumJointMs,minimumContinuousMs){
   if(!Array.isArray(conditions)||conditions.length<2||conditions.length>6||Array.from(conditions).some(c=>!c||!validText(c.path)||!validInt(c.minimumMs)||c.minimumMs>compact.elapsedMs))return withheld('invalid-condition-domain');
   if(conditions.some(c=>!ids.has(c.path)))return withheld('exact-path-unavailable');
   const cases=compact.cases.map(c=>({basis:c.basis,dayStem:c.dayStem,durations:c.durations,masks:Object.fromEntries(conditions.flatMap(x=>{const mask=lookup(c,ids.get(x.path));return mask===undefined?[]:[[x.path,mask]]}))}));
-  return queryConditionalDurationConjunction({status:'prepared-conditional-role-duration-index',elapsedMs:compact.elapsedMs,cases},conditions,minimumJointMs);
+  return queryConditionalDurationConjunction({status:'prepared-conditional-role-duration-index',elapsedMs:compact.elapsedMs,cases},conditions,minimumJointMs,minimumContinuousMs);
  }});
 }

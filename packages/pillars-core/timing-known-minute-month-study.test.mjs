@@ -26,3 +26,10 @@ test('first active vs finite coverage end and unsupported inputs stay distinct',
  assert.equal(prepareTimingKnownMinuteMonthStudy(birth,a,{date:'2015-06-01',time:'12:00',zone},{direction:'reverse'}).status,'withheld');
  assert.equal(prepareTimingConditionalMonthStudy(birth,a,b).status,'withheld');
 });
+test('known minute continuous lower bound keeps unresolved Daeun separate and exact calendar paths independent',()=>{
+ const v=prepareTimingKnownMinuteMonthStudy(birth,a,b,{direction:'reverse'}),req=paths.map(path=>({path,minimumMs:60000}));
+ const q=v.query(req,60000,86400000);assert.equal(q.status,'known-minute-duration-unconfirmed');assert.equal(q.jointPossible,null);assert.equal(q.rows[0].overlapContinuousMs,0);assert.deepEqual(q.minimalConflicts,[]);
+ const raw=prepareKnownMinuteMonthlyRoleBasis(birth,a,b,{direction:'reverse'}),same=raw.slices.find(s=>s.pathKeys.filter(k=>!JSON.parse(k)[2].includes('daeun/')).length>=2).pathKeys.filter(k=>!JSON.parse(k)[2].includes('daeun/')).slice(0,2);
+ const exact=same.map(path=>({path,minimumMs:60000})),w=prepareTimingKnownMinuteMonthStudy(birth,a,b,{direction:''});
+ assert.deepEqual(v.query(exact,60000,60000),w.query(exact,60000,60000));
+});
