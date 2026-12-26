@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.635.0
+
+- Extend the recorded-minute monthly Timing beta with a verified single moving Daeun boundary, including a first modeled Daeun and a clipped observation window. Check two to six exact physical paths against the same modeled birth instant, with exact minimum and maximum individual and shared cumulative durations. Do not combine different possible birth instants or turn them into probabilities.
+- Keep the confirmed-duration calculation and the original path controls unchanged. Show the modeled alternative result separately when a Daeun transition is relevant, and withhold unsupported or finite-coverage boundaries. Use the same calendar and Daeun rounding conventions as the existing engine.
+- Verify integer threshold intersection with Lean and JavaScript, and distinguish an impossible shared duration from an unconfirmed stable lower bound.
+
 ## 0.634.0
 
 - Extend the optional monthly Timing beta to a recorded birth minute. Compare exact named Ten God paths on the recorded natal chart using checked annual, monthly and daily intervals and only those Daeun portions that remain stable throughout the recorded minute. Keep unconfirmed Daeun duration distinct from a checked interval before the first modeled Daeun, and do not infer an exact birth second.

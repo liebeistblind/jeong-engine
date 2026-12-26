@@ -2,6 +2,7 @@
 // The same actual natal chart is retained. Uncertain Daeun time is excluded
 // from confirmed path durations; no birth second is filled in.
 import {prepareKnownMinuteMonthlyRoleBasis} from './timing-known-minute-role-basis.mjs';
+import {prepareRecordedMinuteVariableEdgeStudy} from './timing-known-minute-variable-edge.mjs';
 import {compactCandidatePathIndex,prepareCompactCandidateLookup} from './timing-compact-candidate-path-index.mjs';
 const withheld=reason=>Object.freeze({status:'withheld',reason});
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
@@ -21,7 +22,11 @@ export function prepareTimingKnownMinuteMonthStudy(birth,first,second,options={}
  const lookup=prepareCompactCandidateLookup(compact);
  if(lookup.status!=='prepared-shared-path-dictionary')return withheld(lookup.reason);
  const mechanisms={};for(const key of compact.keys){const [day,mechanism,positions,fromStem,toStem,fromBranch,toBranch]=JSON.parse(key);(mechanisms[mechanism]??=[]).push({key,day,mechanism,positions,fromStem,toStem,fromBranch,toBranch});}
- const study=freeze({status:'prepared-known-minute-month-study',scope:'stable-recorded-minute-path-duration',startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,periodCoverage:{...raw.coverage},candidateCount:1,mechanisms,uncertainDaeunMs:raw.uncertainDaeunMs,unresolvedDaeunMs:raw.unresolvedDaeunMs,notActiveDaeunMs:raw.notActiveDaeunMs,birthSecondSelected:false,countsAreProbabilities:false,
+ const modeled=raw.uncertainDaeunMs>0&&raw.uncertainDaeunMs===raw.unresolvedDaeunMs?prepareRecordedMinuteVariableEdgeStudy(birth,first,second,options):null;
+ const exactModeled=modeled?.status==='prepared-recorded-minute-variable-edge-study'?modeled:null;
+ const study=freeze({modeledEdgeScope:exactModeled?.scope??null,modeledEdgeRange:exactModeled?.edgeRange??null,
+  queryModeled(conditions,minimumJointMs){return exactModeled?exactModeled.query(conditions,minimumJointMs):withheld('single-verified-modeled-edge-required');},
+  status:'prepared-known-minute-month-study',scope:'stable-recorded-minute-path-duration',startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,periodCoverage:{...raw.coverage},candidateCount:1,mechanisms,uncertainDaeunMs:raw.uncertainDaeunMs,unresolvedDaeunMs:raw.unresolvedDaeunMs,notActiveDaeunMs:raw.notActiveDaeunMs,birthSecondSelected:false,countsAreProbabilities:false,
   query(conditions,minimumJointMs){
    const result=lookup.query(conditions,minimumJointMs);if(result.status==='withheld')return result;
    const partial=raw.unresolvedDaeunMs>0&&conditions.some(c=>daeunPath(c.path));
