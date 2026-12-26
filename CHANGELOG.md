@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.630.0
+
+- Relationship analysis evaluates up to six exact directional Ten God path requirements on the same whole candidate chart pair. The query distinguishes individually possible and pairwise compatible conditions from a jointly attainable set, and identifies minimal conflicting subsets without changing relationship temperature or assigning a birth hour.
+- Reject missing or malformed rows in whole candidate domains instead of skipping or throwing while reading a missing pillar.
+
 ## 0.629.0
 
 - Fortune timing comparison examines actual elapsed UTC intervals of the checked Daeun, Seun, Wolun and Ilun paths. It separates duration of the mechanism from duration of any exact ten-god path, identifies witnessed handoffs, and leaves unavailable period coverage unchecked.

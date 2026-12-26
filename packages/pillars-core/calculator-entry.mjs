@@ -21,7 +21,7 @@ import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipSca
 import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates,occupiedGroupNecessityFor} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
-import {relationshipNamedRoleRoutes,analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
+import {prepareRelationshipNamedRoleBirthDomain,relationshipNamedRoleConditionOptions,queryRelationshipNamedRoleConjunction,relationshipNamedRoleRoutes,analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipPerspectiveRoles,relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {traditionalPartnerSymbolFor,possibleHourPartnerSymbolsFor} from './traditional-partner-symbol.mjs';
 import {conditionalGroupPatternCoverage,analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
@@ -9658,6 +9658,42 @@ function renderRelationshipNamedMechanismTrace(rootExposure){
  });
  return box;
 }
+function showRelationshipNamedConjunction(root,birthA,birthB){
+ const panel=node('details',null,'tg-trace');panel.dataset.relationshipNamedConjunction='';
+ const copy={
+  en:{title:'Can several Ten God conditions hold together?',note:'Choose exact cross-chart paths. Each condition must hold on the same whole pair of possible birth charts. Counts are distinct chart pairs, not birth-time probabilities or relationship scores.',unavailable:'The current birth information does not supply a checked complete candidate domain.',condition:'Condition',reference:'Reference Day Stem',mechanism:'Named mechanism',from:'Source position and sign',to:'Target position and sign',choose:'Choose an exact position and sign',add:'Add condition',remove:'Remove last condition',run:'Compare conditions',incomplete:'Select a source and target for every condition.',joint:'All conditions can hold on the same whole chart pair.',separate:'Each condition can occur, but no single whole chart pair satisfies them all.',pairwise:'Every two conditions can hold together, yet no one whole chart pair satisfies the entire set.',missing:'At least one condition is not observed in the checked chart candidates.',found:'Distinct chart pairs satisfying every condition',conflicts:'Smallest conflicting sets of conditions',visible:'visible stem',carryover:'initial hidden stem',intermediate:'middle hidden stem',principal:'principal hidden stem',names:['Eating God restrains Seven Killings','Hurting Officer restrains Seven Killings','Resource restrains Hurting Officer','Direct Officer generates Resource','Seven Killings generates Resource','Eating God generates Wealth','Hurting Officer generates Wealth','Wealth generates Authority']},
+  ko:{title:'여러 십성 작용이 동시에 성립하는지 확인',note:'명식 사이의 실제 십성 경로를 선택합니다. 각각 다른 후보가 아니라 같은 두 명식에서 모든 조건이 성립하는지 확인합니다. 후보 명식 쌍의 수는 출생 시각의 확률이나 궁합 점수가 아닙니다.',unavailable:'현재 출생 정보로는 확인 가능한 전체 후보 명식을 구성하지 못했습니다.',condition:'조건',reference:'기준 일간',mechanism:'십성 작용',from:'작용의 출발 위치와 글자',to:'작용의 대상 위치와 글자',choose:'정확한 위치와 글자 선택',add:'조건 추가',remove:'마지막 조건 삭제',run:'조건 비교',incomplete:'모든 조건의 출발점과 대상을 선택하세요.',joint:'모든 조건을 동시에 만족하는 동일한 명식 쌍이 있습니다.',separate:'각 조건은 성립할 수 있지만 모든 조건이 동시에 성립하는 동일한 명식 쌍은 없습니다.',pairwise:'두 조건씩 묶으면 각각 성립 가능한 명식 쌍이 있지만, 전체 조건을 동시에 만족하는 한 쌍은 없습니다.',missing:'확인한 후보 명식에서 하나 이상의 조건이 성립하지 않습니다.',found:'모든 조건이 동시에 성립하는 후보 명식 쌍 수',conflicts:'더 줄일 수 없는 충돌 조건 묶음',visible:'천간',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',names:['식신제살','상관제살','상관패인','정관생인','편관생인','식신생재','상관생재','재생관살']},
+  ja:{title:'複数の通変星の作用は同時に成立するか',note:'二つの命式を結ぶ実際の通変星の経路を選びます。条件ごとに異なる候補を採るのではなく、同じ二つの命式ですべての条件が成立するか確認します。候補命式の組数は出生時刻の確率や相性の得点ではありません。',unavailable:'現在の出生情報では確認できる完全な候補命式の集合を構成できません。',condition:'条件',reference:'基準の日干',mechanism:'通変星の作用',from:'作用の起点と干支',to:'作用の対象となる位置と干支',choose:'正確な位置と干支を選択',add:'条件を追加',remove:'最後の条件を削除',run:'条件を比較',incomplete:'各条件の起点と対象を選択してください。',joint:'すべての条件が同じ命式の組で同時に成立します。',separate:'各条件は成立し得ますが、すべての条件が同時に成立する命式の組はありません。',pairwise:'任意の二条件はそれぞれ同時に成立し得ますが、全条件を同時に満たす一組はありません。',missing:'確認できた候補命式では一つ以上の条件が成立しません。',found:'全条件が同時に成立する候補命式の組数',conflicts:'これ以上減らせない衝突条件の組',visible:'天干',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',names:['食神制殺','傷官制殺','傷官佩印','正官生印','偏官生印','食神生財','傷官生財','財生官殺']}
+ };
+ const ids=['eating-god-controls-seven-killings','hurting-officer-controls-seven-killings','hurting-officer-resource','direct-officer-resource','seven-killings-resource','eating-god-generates-wealth','hurting-officer-generates-wealth','wealth-generates-authority'];
+ const t=(tag,f,cls)=>dateWindowText(tag,l=>f(copy[l],l),cls);panel.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ panel.addEventListener('toggle',()=>{if(!panel.open||panel.dataset.rendered)return;panel.dataset.rendered='true';
+  const idx=prepareRelationshipNamedRoleBirthDomain(root,birthA,birthB);panel.dataset.status=idx.status;if(idx.status!=='prepared-relationship-named-role-candidates'){panel.append(t('p',c=>c.unavailable,'marker-lens'));return;}
+  const controls=node('div'),out=node('div');out.dataset.relationshipNamedConjunctionResult='';out.setAttribute('role','status');const buttons=node('div',null,'date-field-grid'),rows=[];
+  const button=key=>{const b=t('button',c=>c[key]);b.type='button';return b;};const add=button('add'),remove=button('remove'),run=button('run');
+  add.dataset.relationshipConjunctionAdd='';remove.dataset.relationshipConjunctionRemove='';run.dataset.relationshipConjunctionRun='';buttons.append(add,remove,run);panel.append(controls,buttons,out);
+  const label=(key,input)=>{const l=node('label');l.append(t('span',c=>c[key]),input);return l;};
+  const endpointLabel=(q,c,l)=>{const [person,position,axis,slot]=q.id.split('/');return person.toUpperCase()+' · '+resultPosition(position,l)+' · '+(axis==='stem'?c.visible:c[slot])+' · '+resultSign(q.stem,'stem',l)+(q.branch?' ('+resultSign(q.branch,'branch',l)+')':'');};
+  const reset=()=>{out.replaceChildren();delete out.dataset.status;delete out.dataset.jointPairs;delete out.dataset.allPairsPossible;add.disabled=rows.length>=6;remove.disabled=rows.length<=2;};
+  function appendRow(){const i=rows.length,row=node('fieldset',null,'date-field-grid');row.dataset.relationshipConjunctionCondition=String(i);row.append(t('legend',c=>c.condition+' '+(i+1)));
+   const ref=node('select'),mechanism=node('select'),from=node('select'),to=node('select');for(const [k,v] of Object.entries({reference:ref,mechanism,from,to}))v.dataset.relationshipConjunctionField=k;
+   for(const id of ['a','b']){const o=node('option',id.toUpperCase());o.value=id;ref.append(o);}for(const [i,id] of ids.entries()){const o=t('option',c=>c.names[i]);o.value=id;mechanism.append(o);}
+   function options(field,choices){field.replaceChildren();const blank=t('option',c=>c.choose);blank.value='';field.append(blank);for(const q of choices??[]){const o=t('option',(c,l)=>endpointLabel(q,c,l));o.value=JSON.stringify(q);field.append(o);}}
+   function sources(){const v=relationshipNamedRoleConditionOptions(idx,{reference:ref.value,mechanism:mechanism.value});options(from,v.sources);options(to,[]);reset();}
+   function targets(){const q=from.value?JSON.parse(from.value):null;const v=q?relationshipNamedRoleConditionOptions(idx,{reference:ref.value,mechanism:mechanism.value,from:q}):null;options(to,v?.targets);reset();}
+   ref.addEventListener('change',sources);mechanism.addEventListener('change',sources);from.addEventListener('change',targets);to.addEventListener('change',reset);
+   row.append(label('reference',ref),label('mechanism',mechanism),label('from',from),label('to',to));rows.push({row,ref,mechanism,from,to});controls.append(row);sources();
+  }
+  add.addEventListener('click',()=>{if(rows.length<6)appendRow();});remove.addEventListener('click',()=>{if(rows.length>2){rows.pop().row.remove();reset();}});
+  run.addEventListener('click',()=>{out.replaceChildren();if(rows.some(x=>!x.from.value||!x.to.value)){out.append(t('p',c=>c.incomplete,'marker-lens'));return;}
+   const conditions=rows.map(x=>({reference:x.ref.value,mechanism:x.mechanism.value,from:JSON.parse(x.from.value),to:JSON.parse(x.to.value)})),v=queryRelationshipNamedRoleConjunction(idx,conditions);out.dataset.status=v.status;
+   if(v.status==='withheld'){out.append(t('p',c=>c.unavailable,'marker-lens'));return;}
+   out.dataset.jointPairs=String(v.distinctJointPairs);out.dataset.allPairsPossible=String(v.allPairsPossible);out.append(t('p',c=>v.status==='jointly-observed-on-same-chart-pair'?c.joint:v.status==='one-or-more-conditions-not-observed'?c.missing:v.allPairsPossible?c.pairwise:c.separate,'marker-lens'),t('p',(c,l)=>c.found+': '+new Intl.NumberFormat(l).format(v.distinctJointPairs)));
+   if(v.minimalConflicts.length){out.append(t('h5',c=>c.conflicts));const list=node('ul');for(const ids of v.minimalConflicts){const item=t('li',c=>ids.map(i=>c.condition+' '+(i+1)).join(' + '));item.dataset.relationshipConjunctionConflict=ids.map(i=>i+1).join(',');list.append(item);}out.append(list);}
+  });appendRow();appendRow();
+ });return panel;
+}
+
 function showRelationshipPositionRoles(positions,birthA,birthB,rootExposure){
  const box=node('details',null,'tg-trace');box.id='relationship-position-roles';
  box.append(node('summary','Trace Ten Gods across all four positions'),
@@ -9717,6 +9753,7 @@ function showRelationshipPositionRoles(positions,birthA,birthB,rootExposure){
   card.append(list);columns.append(card);
  }
  box.append(columns);
+ const conjunction=showRelationshipNamedConjunction(rootExposure,birthA,birthB);if(conjunction)box.append(conjunction);
  const possible=showConditionalRoleOptions(positions,birthA,birthB);
  if(possible)box.append(possible);
  const named=renderRelationshipNamedMechanismTrace(rootExposure);if(named)box.append(named);

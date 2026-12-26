@@ -12959,6 +12959,29 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Timing traces exact occupied named Ten God paths, checked period coverage, distinct path durations, and real handoffs in all six locale and width contexts.');
 
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/relationship.html');await settled(p,lang);
+  const a=p.locator('#chart-form'),b=p.locator('#relationship-form');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');await a.locator('#birth-date').fill('1994-01-01');if(await a.locator('#birth-time').isEnabled())await a.locator('#birth-time').fill('');await b.locator('[name=date]').fill('1994-01-07');await b.locator('[name=time]').fill('');await b.locator('[name=lens]').selectOption('partners');
+  for(const [form,isA] of [[a,true],[b,false]]){await form.locator(isA?'.chart-settings-open':'.comparison-settings-open').click();const d=form.locator(isA?'#chart-settings':'#comparison-birth-settings');await d.locator('[name=dayRule]').selectOption('late-rat');await d.locator('.chart-settings-apply').click();await d.waitFor({state:'hidden'});}
+  await b.locator('button[type=submit]').click();const evidence=p.locator('#relationship-evidence-details'),positions=evidence.locator('#relationship-position-roles'),panel=positions.locator('[data-relationship-named-conjunction]');await open(evidence);await open(positions);await open(panel);
+  const row=i=>panel.locator('[data-relationship-conjunction-condition="'+i+'"]'),field=(i,key)=>row(i).locator('[data-relationship-conjunction-field="'+key+'"]');
+  await field(0,'reference').waitFor({state:'visible'});await panel.locator('[data-relationship-conjunction-add]').click();
+  const triple=[{reference:'a',mechanism:'hurting-officer-controls-seven-killings',from:{id:'a/day/hidden/carryover',stem:'Mu',branch:'Hae'},to:{id:'b/day/stem',stem:'Gye',branch:null}},{reference:'a',mechanism:'hurting-officer-controls-seven-killings',from:{id:'a/day/hidden/carryover',stem:'Mu',branch:'Hae'},to:{id:'b/hour/hidden/principal',stem:'Gye',branch:'Ja'}},{reference:'a',mechanism:'hurting-officer-resource',from:{id:'b/hour/stem',stem:'Gap',branch:null},to:{id:'a/day/hidden/carryover',stem:'Mu',branch:'Hae'}}];
+  for(const [i,q] of triple.entries()){await field(i,'reference').selectOption(q.reference);await field(i,'mechanism').selectOption(q.mechanism);await field(i,'from').selectOption(JSON.stringify(q.from));await field(i,'to').selectOption(JSON.stringify(q.to));}
+  const temp=p.locator('[data-relationship-overview-temperature]'),before=await temp.getAttribute('data-relationship-overview-temperature'),out=panel.locator('[data-relationship-named-conjunction-result]');await panel.locator('[data-relationship-conjunction-run]').click();
+  assert.equal(await out.getAttribute('data-status'),'separate-chart-pairs-only');assert.equal(await out.getAttribute('data-all-pairs-possible'),'true');assert.equal(await out.getAttribute('data-joint-pairs'),'0');assert.equal(await out.locator('[data-relationship-conjunction-conflict="1,2,3"]').count(),1);
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/Every two conditions can hold together/u,ko:/두 조건씩 묶으면/u,ja:/任意の二条件は/u}[locale]);assert.equal(await field(2,'from').inputValue(),JSON.stringify(triple[2].from));assert.equal(await out.getAttribute('data-joint-pairs'),'0');assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'relationship.html');}
+  await panel.locator('[data-relationship-conjunction-remove]').click();await panel.locator('[data-relationship-conjunction-run]').click();assert.equal(await out.getAttribute('data-status'),'jointly-observed-on-same-chart-pair');assert.ok(Number(await out.getAttribute('data-joint-pairs'))>0);assert.equal(await temp.getAttribute('data-relationship-overview-temperature'),before);
+ }finally{await ctx.close();}
+}
+console.log('Relationship distinguishes pairwise compatibility from the full exact conjunction on real whole chart candidates, exposes the minimal conflict, and retains temperature and locale controls in six contexts.');
+
+
 
 
 

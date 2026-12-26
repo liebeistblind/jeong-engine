@@ -89,6 +89,7 @@ function preparePerson(confirmed,candidates){
  if(!Array.isArray(candidates)||!candidates.length||candidates.length>64)return null;
  const unique=new Map();
  for(const c of candidates){
+  if(!c||typeof c!=='object'||Array.isArray(c))return null;
   if(!positions.every(p=>canonicalPillar(c[p])&&(!confirmed[p+'/stem']||confirmed[p+'/stem'].stem===c[p].stem)&&(!confirmed[p+'/branch']||confirmed[p+'/branch'].branch===c[p].branch)))return null;
   const r=candidateRoot(c),v=checkedRoster(r.witnesses);if(!v||positions.some(p=>!v.availability[p].visible||!v.availability[p].hidden))return null;
   unique.set(basisKey(c),v);
@@ -141,4 +142,71 @@ export function queryRelationshipNamedRoleCandidates(index,{first,second}={}){
  for(const x of a)for(const y of b){const aa=intersectRolePairMasks(x.a,y.a),bb=intersectRolePairMasks(x.b,y.b);if(nonempty(aa)&&nonempty(bb))joint.push({firstReferenceDay:x.referenceDay,secondReferenceDay:y.referenceDay,a:aa,b:bb});}
  return {status:!a.length||!b.length?'one-or-both-conditions-not-observed':joint.length?'jointly-observed-on-same-chart-pair':'separate-chart-pairs-only',
   first,second,firstProducts:a,secondProducts:b,jointProducts:joint,unknownBirthTimeSelected:false,countsAreProbabilities:false,temperatureAltered:false};
+}
+
+// Joint constraints are intersections of actual whole-candidate products. A
+// reference Day Stem remains fixed across every condition for that person.
+// For up to six conditions the subset table also identifies minimal conflicts.
+const validMask=m=>Array.isArray(m)&&m.length===2&&Array.from(m).every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff);
+function validPreparedRoleIndex(index){
+ return index?.status==='prepared-relationship-named-role-candidates'&&persons.every(p=>{
+  const d=index.people?.[p];return d&&Array.isArray(d.charts)&&d.charts.length&&d.charts.length<=64&&validMask(d.allMask)&&nonempty(d.allMask)&&d.dayMasks&&d.witnessMasks&&Object.entries(d.dayMasks).every(([day,mask])=>!!(dayPillarReferenceFor(day,'Ja')??dayPillarReferenceFor(day,'Chuk'))&&validMask(mask))&&Object.values(d.witnessMasks).every(validMask);
+ });
+}
+const productCount=m=>m.reduce((n,x)=>{let v=x>>>0;while(v){v=(v&(v-1))>>>0;n++;}return n;},0);
+function addConditionToProducts(previous,condition,products){
+ const reference=condition.reference,out=new Map();
+ for(const a of previous)for(const b of products){
+  if(a.referenceDays[reference]&&a.referenceDays[reference]!==b.referenceDay)continue;
+  const am=intersectRolePairMasks(a.a,b.a),bm=intersectRolePairMasks(a.b,b.b);
+  if(!nonempty(am)||!nonempty(bm))continue;
+  const referenceDays={...a.referenceDays,[reference]:b.referenceDay};
+  const key=JSON.stringify([referenceDays.a??null,referenceDays.b??null,am,bm]);
+  if(!out.has(key))out.set(key,{referenceDays,a:am,b:bm});
+ }
+ return [...out.values()];
+}
+export function queryRelationshipNamedRoleConjunction(index,conditions){
+ if(!validPreparedRoleIndex(index))return withheld('invalid-prepared-domain');
+ if(!Array.isArray(conditions)||conditions.length<2||conditions.length>6)return withheld('invalid-condition-domain');
+ const rows=Array.from(conditions,c=>factors(index,c));
+ if(rows.some(x=>!x))return withheld('invalid-exact-role-query');
+ const n=rows.length,all=(1<<n)-1,table=new Map([[0,[{referenceDays:{},a:index.people.a.allMask,b:index.people.b.allMask}]]]);
+ for(let mask=1;mask<=all;mask++){
+  const bit=mask&-mask,i=31-Math.clz32(bit);table.set(mask,addConditionToProducts(table.get(mask^bit),conditions[i],rows[i]));
+ }
+ const asIndices=mask=>conditions.flatMap((_,i)=>mask&(1<<i)?[i]:[]);
+ const minimalConflicts=[];for(let mask=1;mask<=all;mask++){
+  if(table.get(mask).length)continue;
+  const members=asIndices(mask);if(members.every(i=>table.get(mask^(1<<i)).length))minimalConflicts.push(members);
+ }
+ const joint=table.get(all),individuallyObserved=rows.map(x=>x.length>0),pairs=[];
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)pairs.push({first:i,second:j,possible:table.get((1<<i)|(1<<j)).length>0});
+ // Distinct reference-Day partitions are disjoint, so product counts here
+ // count actual distinct sign pairs, never birth-time likelihoods.
+ const distinctJointPairs=joint.reduce((sum,p)=>sum+productCount(p.a)*productCount(p.b),0);
+ return {status:!individuallyObserved.every(Boolean)?'one-or-more-conditions-not-observed':joint.length?'jointly-observed-on-same-chart-pair':'separate-chart-pairs-only',
+  conditionCount:n,individuallyObserved,pairs,allPairsPossible:pairs.every(x=>x.possible),minimalConflicts,jointProducts:joint,distinctJointPairs,
+  unknownBirthTimeSelected:false,countsAreProbabilities:false,temperatureAltered:false};
+}
+
+// The advanced interface offers actual cross-chart source/target endpoints,
+// not independent stems assembled into a fictitious whole chart.
+export function relationshipNamedRoleConditionOptions(index,{reference,mechanism,from=null}={}){
+ if(!validPreparedRoleIndex(index)||!persons.includes(reference))return withheld('invalid-prepared-domain');
+ const spec=specs.find(s=>s[0]===mechanism);if(!spec)return withheld('invalid-exact-role-query');
+ const source=from===null?null:endpoint(from);if(from!==null&&!source)return withheld('invalid-exact-role-query');
+ const available=persons.flatMap(person=>Object.keys(index.people[person].witnessMasks).flatMap(key=>{
+  let row;try{row=JSON.parse(key);}catch{return [];}
+  if(!Array.isArray(row)||row.length!==3)return [];
+  const [id,stem,branch]=row,q={id:person+'/'+id,stem,branch},e=endpoint(q);return e&&!(person===reference&&id==='day/stem')?[{q,e}]:[];
+ }));
+ const sources=new Map(),targets=new Map();
+ const eligible=(day,row,roles)=>{const w=row.e;if(!roles.includes(tenGodFor(day,w.stem).id))return false;const m=index.people[w.person].witnessMasks[w.key];return nonempty(w.person===reference?intersectRolePairMasks(m,index.people[reference].dayMasks[day]):m);};
+ for(const day of Object.keys(index.people[reference].dayMasks)){
+  const left=available.filter(row=>eligible(day,row,spec[1])),right=available.filter(row=>eligible(day,row,spec[2]));
+  for(const x of left){const others=right.filter(y=>x.e.person!==y.e.person);if(!others.length)continue;sources.set(JSON.stringify(x.q),x.q);
+   if(source&&source.person===x.e.person&&source.key===x.e.key)for(const y of others)targets.set(JSON.stringify(y.q),y.q);}
+ }
+ return {status:'compared',reference,mechanism,sources:[...sources.values()],targets:[...targets.values()],countsAreProbabilities:false};
 }

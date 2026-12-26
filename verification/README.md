@@ -196,3 +196,5 @@ The Lean check distinguishes full timing-completion membership from continuity o
 - Named roles in Naming: `check-naming-structural-paths-oracle.mjs` independently reconstructs physical Ten God paths and exhaustively enumerates symbolic phase assignments; `check-naming-structural-phase.mjs` compares the existing Lean phase-presence theorem against the Naming engine’s new implementation. A name does not supply a natal stem, polarity or root.
 
 - Timing occupied named-role paths: `check-timing-named-role-interval-merge.mjs` verifies the intersection of checked time partitions against Lean. `check-timing-occupied-named-role-oracle.mjs` independently reconstructs each physical role roster and exact path durations, including actual handoffs and Date Selection parity.
+
+- Relationship exact multi-condition query: `check-relationship-role-conjunction.mjs` verifies the membership of an arbitrary finite conjunction and high-bit mask intersections. `check-relationship-named-conjunction-oracle.mjs` independently enumerates actual whole-chart pair membership and every subset, including pairwise-compatible but jointly impossible conditions.

@@ -763,3 +763,11 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 #date-review-results .date-group-necessity{min-width:0;overflow-wrap:anywhere;margin-block:.65rem}
 #date-review-results .date-group-necessity ul{padding-inline-start:1rem;margin-block:.25rem}
 #date-review-results .date-group-necessity li{min-width:0;margin-block:.2rem}
+
+/* Exact conjunction controls keep even long localized sign options inside the card. */
+#relationship-results [data-relationship-named-conjunction]{min-inline-size:0;overflow-wrap:anywhere}
+#relationship-results [data-relationship-conjunction-condition]{box-sizing:border-box;min-inline-size:0;max-inline-size:100%;margin:.65rem 0;padding:.5rem;border:1px solid var(--rule)}
+#relationship-results [data-relationship-conjunction-condition] legend{max-inline-size:100%;padding:0 .25rem;font-weight:650;overflow-wrap:anywhere}
+#relationship-results [data-relationship-conjunction-condition]>label{min-inline-size:0;max-inline-size:100%}
+#relationship-results [data-relationship-conjunction-condition] select{font:inherit;box-sizing:border-box;min-inline-size:0;max-inline-size:100%;inline-size:100%}
+#relationship-results [data-relationship-named-conjunction] button{box-sizing:border-box;min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}

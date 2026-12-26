@@ -1,3 +1,4 @@
+import {prepareRelationshipNamedRoleCandidates as prepareNamedDomain} from './relationship-named-role-routes.mjs';
 import {crossNatalRootExposure} from './relationship-root-exposure.mjs';
 import {relationshipGroupGrounding} from './relationship-group-grounding.mjs';
 import {conditionalRolePaths} from './relationship-conditional-source-roles.mjs';
@@ -1547,4 +1548,16 @@ export function compareRelationshipTimingObservations(birthA,birthB,{first,secon
   jointDailyPeriodEvidence,dailyClockChanges:(daily??dailyWithoutSolar)?.clockChanges??null,solarDailyPeriodEvidence,dailyOnlyPeriodEvidence,singleDecadeDailyEvidence,singleDecadeSolarEvidence,staggeredDecadeSolarEvidence,staggeredDecadeDailyEvidence,questionShortElapsed,questionShortJointElapsed,questionShortOneDecadeElapsed,questionShortStaggeredDecades,questionProgression:relationshipQuestionProgression(contextLens,a,b,prepared,[first,second],questionShortElapsed),cueRoleTiming:{before:a.cueRoleTiming,after:b.cueRoleTiming}};
 }
 
-export {relationshipNamedRoleRoutes,prepareRelationshipNamedRoleCandidates,queryRelationshipNamedRoleCandidates} from './relationship-named-role-routes.mjs';
+export {relationshipNamedRoleRoutes,prepareRelationshipNamedRoleCandidates,queryRelationshipNamedRoleCandidates,queryRelationshipNamedRoleConjunction,relationshipNamedRoleConditionOptions} from './relationship-named-role-routes.mjs';
+
+// Enumerate only genuine complete whole-candidate charts for each input.
+// Recorded-minute solar boundaries are not silently given a representative
+// instant, and every confirmed sign is rechecked by the prepared index.
+export function prepareRelationshipNamedRoleBirthDomain(root,a,b){
+ const candidates={};let recordedMinute=false;
+ try{for(const [person,birth] of [['a',a],['b',b]]){
+  if(birth?.birthTime){const r=chart(birth);recordedMinute||=!!birthSolarMinuteBoundary(r.birthClock);candidates[person]=r.pillars?[r.pillars]:[];}
+  else candidates[person]=natalClockCoverageFor(birth).charts;
+ }}catch{return {status:'withheld',reason:'inconsistent-or-unavailable-whole-candidate-domain'};}
+ return prepareNamedDomain(root,candidates,{recordedMinute});
+}

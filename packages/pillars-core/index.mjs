@@ -65,7 +65,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.629.0';
+export const CORE_VERSION='0.630.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1411,7 +1411,7 @@ export {compareParallelRoots,PARALLEL_ROOT_PROFILE} from './parallel-root-study.
 
 export {conditionalGroupPatternCoverage} from './timing-conditional-group-coverage.mjs';
 
-export {relationshipNamedRoleRoutes,prepareRelationshipNamedRoleCandidates,queryRelationshipNamedRoleCandidates} from './relationship-named-role-routes.mjs';
+export {relationshipNamedRoleRoutes,prepareRelationshipNamedRoleCandidates,queryRelationshipNamedRoleCandidates,queryRelationshipNamedRoleConjunction,relationshipNamedRoleConditionOptions} from './relationship-named-role-routes.mjs';
 
 export {createOccupiedNamedRolePaths} from './date-occupied-named-role-paths.mjs';
 
@@ -1419,3 +1419,5 @@ export {natalNamedRoleMechanisms} from './natal-named-role-mechanisms.mjs';
 export {prepareNamingStructuralPaths,namePhaseEvidence,namingStructuralPathAt} from './naming-structural-paths.mjs';
 
 export {checkedNamedRoleIntervals,occupiedNamedRolePathsForComparison} from './timing-occupied-named-role-paths.mjs';
+
+export {prepareRelationshipNamedRoleBirthDomain} from './relationship-analysis.mjs';
