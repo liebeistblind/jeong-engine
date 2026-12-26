@@ -1,3 +1,4 @@
+import {prepareKnownMinuteBookingCohorts} from './date-known-minute-cohorts.mjs';
 import {prepareTimingConditionalMonthStudy} from './timing-conditional-month-study.mjs';
 import {prepareTimingKnownMinuteMonthStudy} from './timing-known-minute-month-study.mjs';
 import {prepareTimingMonthPicker} from './timing-month-picker.mjs';
@@ -16770,6 +16771,60 @@ function dateNatalSolarMinuteNote(edge){
  }
  return note;
 }
+function renderDateBookingCohortBeta(review,birth){
+ if(!birth?.birthTime||!review.rows.length||!(birth.daeunDirection||birth.daeunSex))return null;
+ const panel=node('details',null,'tg-trace date-cohort-beta');panel.dataset.dateCohortBeta='';
+ const copy={
+ en:{title:'Compare two booking windows on one recorded birth minute (Beta)',note:'Choose two independent same-day windows. Compare the duration of exact Ten God paths on the same birth chart, including a modeled Daeun transition where supported. This does not rank dates or infer the birth second.',a:'Window A',b:'Window B',date:'Date',start:'Start',end:'Finish',prepare:'Prepare windows',invalid:'Choose complete, reviewed booking windows and distinct paths with positive durations.',condition:'Condition',mechanism:'Ten God mechanism',source:'Source',target:'Target',choose:'Choose',minimum:'Minimum duration (seconds)',shared:'Minimum shared duration (seconds)',compare:'Compare conditions',same:'The selected conditions can hold in both windows under the same modeled birth minute.',separate:'Each window can meet its own conditions, but they cannot both do so under the same modeled birth instant.',missing:'At least one window cannot meet the selected conditions.',stable:'Stable Daeun',variable:'Modeled transition',bounds:'Shared duration range',fit:'Actual booking time',visible:'visible stem',carryover:'initial hidden stem',intermediate:'middle hidden stem',principal:'principal hidden stem',names:['Eating God restrains Seven Killings','Hurting Officer restrains Seven Killings','Resource restrains Hurting Officer','Direct Officer generates Resource','Seven Killings generates Resource','Eating God generates Wealth','Hurting Officer generates Wealth','Wealth generates Authority']},
+ ko:{title:'두 일정의 대운 조건 비교 (베타)',note:'같은 날 시작하고 끝나는 일정 두 개를 각각 입력하세요. 동일한 원국에서 십성 경로의 지속 시간을 비교하고, 확인 가능한 대운 전환도 고려합니다. 날짜의 순위를 매기거나 출생 초를 특정하지 않습니다.',a:'일정 A',b:'일정 B',date:'날짜',start:'시작 시각',end:'종료 시각',prepare:'일정 분석 준비',invalid:'확인 가능한 일정과 서로 다른 경로, 양의 지속 시간을 입력하세요.',condition:'조건',mechanism:'십성 작용',source:'출발 위치',target:'도착 위치',choose:'선택',minimum:'개별 최소 시간(초)',shared:'동시 성립 최소 시간(초)',compare:'조건 비교',same:'동일한 출생 분의 가능한 시점에서 두 일정의 조건을 함께 충족할 수 있습니다.',separate:'두 일정은 각각 조건을 충족할 수 있지만, 같은 출생 시점에서는 두 일정의 조건을 모두 충족하지 못합니다.',missing:'하나 이상의 일정이 선택한 조건을 충족하지 못합니다.',stable:'확정 대운',variable:'대운 전환',bounds:'동시 성립 시간 범위',fit:'실제 일정 시간',visible:'천간',carryover:'지장간 여기',intermediate:'지장간 중기',principal:'지장간 본기',names:['식신제살','상관제살','상관패인','정관생인','편관생인','식신생재','상관생재','재생관살']},
+ ja:{title:'同じ出生時刻の1分間で二つの予定を比較（ベータ）',note:'同じ日に始まり終わる二つの予定をそれぞれ入力します。同じ命式で通変星の経路が続く時間を比較し、確認できる大運の切り替わりも考慮します。日取りの順位や出生時刻の秒を決めるものではありません。',a:'予定A',b:'予定B',date:'日付',start:'開始時刻',end:'終了時刻',prepare:'予定分析を準備',invalid:'確認可能な予定と、異なる経路、正の持続時間を入力してください。',condition:'条件',mechanism:'通変星の作用',source:'起点',target:'終点',choose:'選択',minimum:'各条件の最短時間（秒）',shared:'同時成立の最短時間（秒）',compare:'条件を比較',same:'記録された出生時刻の1分間の同じ時点で、両方の予定の条件を満たすことができます。',separate:'それぞれの予定は条件を満たせますが、同じ出生時点ですべての条件を満たすことはできません。',missing:'少なくとも一つの予定で選択した条件を満たすことができません。',stable:'確定した大運',variable:'大運の切り替わり',bounds:'同時成立時間の範囲',fit:'実際の予定時間',visible:'天干',carryover:'蔵干の余気',intermediate:'蔵干の中気',principal:'蔵干の本気',names:['食神制殺','傷官制殺','傷官佩印','正官生印','偏官生印','食神生財','傷官生財','財生官']}
+ };
+ const ids=['eating-god-controls-seven-killings','hurting-officer-controls-seven-killings','hurting-officer-resource','direct-officer-resource','seven-killings-resource','eating-god-generates-wealth','hurting-officer-generates-wealth','wealth-generates-authority'];
+ const t=(tag,f,cls)=>dateWindowText(tag,l=>f(copy[l],l),cls),label=(key,el)=>{const l=node('label');l.append(t('span',c=>c[key]),el);return l;},button=key=>{const b=t('button',c=>c[key]);b.type='button';return b;};
+ panel.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ const fields=new FormData(dateReviewForm),{unavailableDateList,endFold,endDayOffset,...base}=Object.fromEntries(fields);
+ panel.addEventListener('toggle',()=>{if(!panel.open||panel.dataset.rendered)return;panel.dataset.rendered='true';
+  const options={...base,zone:review.clock.zone,dayRule:review.clock.dayRule,unavailableDates:unavailableDateList.split(',').map(x=>x.trim()).filter(Boolean),preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
+  const cards=node('div',null,'date-cohort-columns'),selectors=[],pathBody=node('div'),result=node('div');result.dataset.dateCohortResult='';result.setAttribute('role','status');
+  const prepare=button('prepare');prepare.dataset.dateCohortPrepare='';
+  function reset(){pathBody.replaceChildren();result.replaceChildren();delete result.dataset.status;}
+  for(const [i,id] of ['A','B'].entries()){
+   const card=node('fieldset',null,'date-cohort-card');card.dataset.dateCohortWindow=id;card.append(t('legend',c=>c[id.toLowerCase()]));
+   const date=node('input'),start=node('input'),end=node('input');date.type='date';start.type=end.type='time';date.value=review.rows[i]?.date??review.rows[0].date;start.value=base.time||'09:00';end.value=base.windowEnd||'10:00';
+   date.dataset.dateCohortDate='';start.dataset.dateCohortStart='';end.dataset.dateCohortEnd='';for(const q of [date,start,end])q.addEventListener('input',reset);
+   card.append(label('date',date),label('start',start),label('end',end));cards.append(card);selectors.push({id,date,start,end});
+  }panel.append(cards,prepare,pathBody,result);
+  prepare.addEventListener('click',()=>{
+   reset();const v=prepareKnownMinuteBookingCohorts(birth,selectors.map(x=>({id:x.id,options:{...options,start:x.date.value,end:x.date.value,time:x.start.value,windowEnd:x.end.value,endDayOffset:0,fold:'',endFold:''}})));
+   if(v.status!=='prepared-known-minute-booking-cohorts'){result.dataset.status='withheld';result.append(t('p',(c,l)=>v.reason==='outside-viewer-clock-window'?({en:'At least one window does not satisfy the selected second-zone clock bounds.',ko:'한 일정 이상이 제2 시간대의 시각 조건을 충족하지 않습니다.',ja:'少なくとも一つの予定が第2時間帯の時刻条件を満たしていません。'})[l]:c.invalid,'marker-lens'));return;}
+   const rows=[],group=node('div',null,'date-cohort-columns'),run=button('compare');run.dataset.dateCohortRun='';
+   const endpoint=(q,c,l)=>{const [pos,axis,slot]=q.position.split('/');return (nativeTimingLevel[l][pos]??resultPosition(pos,l))+' · '+(axis==='stem'?c.visible:c[slot])+' · '+resultSign(q.stem,'stem',l)+(q.branch?' ('+resultSign(q.branch,'branch',l)+')':'');};
+   for(const w of v.windows){
+    const card=node('section',null,'date-cohort-card'),picker=prepareTimingMonthPicker(w);if(picker.status!=='prepared-timing-month-picker'){result.append(t('p',c=>c.invalid,'marker-lens'));return;}
+    card.dataset.dateCohortPaths=w.id;card.append(t('h5',c=>c[w.id.toLowerCase()]),t('p',(c,l)=>c.fit+': '+dateElapsedDuration(w.elapsedMs,l)+' · '+c[w.mode],'marker-lens'),t('p',(_,l)=>({en:w.fit==='preferred-fit'?'Matches your schedule preferences.':'Fits required scheduling conditions.',ko:w.fit==='preferred-fit'?'선호 일정 조건도 충족합니다.':'필수 일정 조건을 충족합니다.',ja:w.fit==='preferred-fit'?'希望の日程条件も満たします。':'必須の日程条件を満たします。'})[l],'marker-lens'));
+    const cond=[];const number=()=>{const q=node('input');q.type='number';q.min='1';q.step='1';q.max=String(Math.floor(w.elapsedMs/1000));q.value=String(Math.min(60,Math.floor(w.elapsedMs/1000)));return q;};
+    const setOptions=(el,items,render,value)=>{el.replaceChildren();const blank=t('option',c=>c.choose);blank.value='';el.append(blank);for(const q of items){const opt=t('option',(c,l)=>render(q,c,l));opt.value=value(q);el.append(opt);}};
+    for(let i=0;i<2;i++){
+     const line=node('fieldset',null,'date-cohort-condition');line.dataset.dateCohortCondition=String(i);line.append(t('legend',c=>c.condition+' '+(i+1)));
+     const mechanism=node('select'),source=node('select'),target=node('select'),min=number();mechanism.dataset.dateCohortMechanism='';source.dataset.dateCohortSource='';target.dataset.dateCohortPath='';min.dataset.dateCohortMinimum='';
+     setOptions(mechanism,picker.mechanisms,(id,c)=>c.names[ids.indexOf(id)],x=>x);const clean=()=>{result.replaceChildren();delete result.dataset.status;};
+     const day=()=>picker.choose({mechanism:mechanism.value}).referenceDays[0];
+     mechanism.addEventListener('change',()=>{const p=picker.choose({mechanism:mechanism.value,day:day()});setOptions(source,p.sources??[],endpoint,x=>JSON.stringify(x));setOptions(target,[],endpoint,x=>x.key);clean();});
+     source.addEventListener('change',()=>{const p=source.value?picker.choose({mechanism:mechanism.value,day:day(),source:JSON.parse(source.value)}):null;setOptions(target,p?.targets??[],(q,c,l)=>endpoint(q.target,c,l),q=>q.key);clean();});
+     target.addEventListener('change',clean);min.addEventListener('input',clean);line.append(label('mechanism',mechanism),label('source',source),label('target',target),label('minimum',min));cond.push({target,min});card.append(line);
+    }
+    const joint=number();joint.dataset.dateCohortJoint='';joint.addEventListener('input',()=>{result.replaceChildren();delete result.dataset.status;});card.append(label('shared',joint));group.append(card);rows.push({id:w.id,w,cond,joint});
+   }pathBody.append(group,run);
+   run.addEventListener('click',()=>{result.replaceChildren();const valid=(q,ms)=>Number.isSafeInteger(q.valueAsNumber)&&q.valueAsNumber>0&&q.valueAsNumber*1000<=ms;
+    if(rows.some(r=>!valid(r.joint,r.w.elapsedMs)||r.cond.some(c=>!c.target.value||!valid(c.min,r.w.elapsedMs))||r.cond[0].target.value===r.cond[1].target.value)){result.dataset.status='withheld';result.append(t('p',c=>c.invalid,'marker-lens'));return;}
+    const q=v.query(rows.map(r=>({id:r.id,conditions:r.cond.map(c=>({path:c.target.value,minimumMs:c.min.valueAsNumber*1000})),minimumJointMs:r.joint.valueAsNumber*1000})));
+    result.dataset.status=q.status;if(q.status==='withheld'){result.append(t('p',c=>c.invalid,'marker-lens'));return;}
+    result.append(t('p',c=>c[q.commonPossible?'same':q.status==='separate-modeled-cohorts-only'?'separate':'missing'],'marker-lens'));const list=node('ul');for(const x of q.results){const a=t('li',(c,l)=>c[x.id.toLowerCase()]+' · '+c.bounds+': '+dateElapsedDuration(x.sharedBounds.minMs,l)+(x.sharedBounds.minMs===x.sharedBounds.maxMs?'':' – '+dateElapsedDuration(x.sharedBounds.maxMs,l)));a.dataset.dateCohortRange=x.id;a.dataset.minMs=String(x.sharedBounds.minMs);a.dataset.maxMs=String(x.sharedBounds.maxMs);list.append(a);}result.append(list);
+   });
+  });
+ });return panel;
+}
+
 function paintDateReviewResult(r){
  if(!r)return;
  clearDateReview();
@@ -16899,6 +16954,7 @@ function paintDateReviewResult(r){
   if(dedicated&&personal){
    const compare=showPairedDateRules(r);
    if(compare)dateReviewResults.append(compare);
+   const cohort=renderDateBookingCohortBeta(r,dailyCalendarContext?.chartInput);if(cohort)dateReviewResults.append(cohort);
    const practical=node('details',null,'calendar-trace');practical.dataset.dateResultSchedule='';
    practical.append(dateWindowText('summary',l=>({en:'Scheduling constraints',ko:'일정 조건',ja:'日程条件'})[l]),datePlanSummary(r),prompt);
    dateReviewResults.append(practical);

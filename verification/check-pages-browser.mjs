@@ -13071,6 +13071,36 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Timing known recorded-minute study confirms stable Daeun, preserves calendar-only paths, and withholds unconfirmed duration failures without guessing a birth second in all six contexts.');
 console.log('Timing modeled recorded-minute edge compares all durations on the same birth chart, confirms zero possible shared time across opposite Daeun paths, and preserves localized stable evidence in all six contexts.');
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});
+ try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/date-selection.html');await settled(p,lang);
+  const birth=p.locator('#chart-form'),birthOptions=p.locator('#date-birth-options'),f=p.locator('#date-review-form');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  await open(birthOptions);await birth.locator('#birth-date').fill('1994-03-09');await birth.locator('[name=zone]').selectOption('Asia/Seoul');await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill('10:10');
+  await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('midnight');
+  await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await open(settings.locator('#daeun-options'));await settings.locator('[name=daeunDirection]').selectOption('reverse');await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});if(await birth.locator('button[type=submit]').isVisible())await birth.locator('button[type=submit]').click();
+  await f.locator('[name=zone]').selectOption('Asia/Seoul');await f.locator('[name=start]').fill('2015-04-06');await f.locator('[name=end]').fill('2015-04-06');await f.locator('[name=time]').fill('15:20');
+  await f.locator('.date-review-settings-open').click();const dialog=f.locator('#date-review-settings');await open(dialog.locator('#date-time-options'));await dialog.locator('[name=windowEnd]').fill('16:20');await dialog.locator('[name=endDayOffset]').selectOption('0');await dialog.locator('[name=minimumMinutes]').fill('1');await dialog.locator('[name=fold]').selectOption('');await dialog.locator('[name=endFold]').selectOption('');await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});await f.locator('button[type=submit]').click();
+  const beta=p.locator('[data-date-cohort-beta]');await open(beta);
+  const b=beta.locator('[data-date-cohort-window=B]');await b.locator('[data-date-cohort-start]').fill('14:55');await b.locator('[data-date-cohort-end]').fill('15:55');await beta.locator('[data-date-cohort-prepare]').click();
+  const aPath=["Gap","hurting-officer-resource","daeun/branch/carryover>year/hidden/intermediate","Gye","Jeong","Chuk","Sul"],bPath=["Gap","hurting-officer-resource","daeun/branch/carryover>year/hidden/intermediate","Im","Jeong","Ja","Sul"],common=["Gap","direct-officer-resource","year/hidden/carryover>ilun/branch/carryover","Sin","Im","Sul","Ja"];
+  for(const [id,path] of [['A',aPath],['B',bPath]]){const card=beta.locator('[data-date-cohort-paths='+id+']');await card.waitFor({state:'visible'});for(const [i,q] of [path,common].entries()){
+   const row=card.locator('[data-date-cohort-condition="'+i+'"]');await row.locator('[data-date-cohort-mechanism]').selectOption(q[1]);await row.locator('[data-date-cohort-source]').selectOption(JSON.stringify({position:q[2].split('>')[0],stem:q[3],branch:q[5]}));await row.locator('[data-date-cohort-path]').selectOption(JSON.stringify(q));await row.locator('[data-date-cohort-minimum]').fill('3000');}
+   await card.locator('[data-date-cohort-joint]').fill('3000');
+  }
+  const out=beta.locator('[data-date-cohort-result]');await beta.locator('[data-date-cohort-run]').click();assert.equal(await out.getAttribute('data-status'),'separate-modeled-cohorts-only');assert.equal(await out.locator('[data-date-cohort-range]').count(),2);
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/cannot both do so/u,ko:/같은 출생 시점에서는/u,ja:/同じ出生時点ですべて/u}[locale]);assert.ok(await beta.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'date-selection.html');}
+  for(const q of await beta.locator('[data-date-cohort-minimum], [data-date-cohort-joint]').all())await q.fill('300');
+  await beta.locator('[data-date-cohort-run]').click();assert.equal(await out.getAttribute('data-status'),'same-recorded-minute-cohort-possible');assert.ok(await beta.locator('input,select,button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=40)));
+  await f.locator('.date-review-settings-open').click();await open(dialog.locator('#date-time-options'));await dialog.locator('[name=viewerZone]').selectOption('UTC');await open(dialog.locator('#date-viewer-start-window'));await dialog.locator('[name=viewerStartFrom]').fill('03:00');await dialog.locator('[name=viewerStartUntil]').fill('04:00');await dialog.locator('.chart-settings-apply').click();await dialog.waitFor({state:'hidden'});await f.locator('button[type=submit]').click();
+  const restricted=p.locator('[data-date-cohort-beta]');await open(restricted);await restricted.locator('[data-date-cohort-prepare]').click();const blocked=restricted.locator('[data-date-cohort-result]');assert.equal(await blocked.getAttribute('data-status'),'withheld');assert.match(await blocked.innerText(),/does not satisfy the selected second-zone clock bounds/u);
+
+ }finally{await ctx.close();}
+}
+console.log('Date Selection beta checks two independently reviewed windows on one recorded minute, distinguishes separate versus common modeled conditions, preserves controls and locale in all six contexts.');
+
 
 
 

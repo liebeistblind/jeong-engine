@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.636.0
+
+- Add an optional Date Selection beta for two independently specified, reviewed same-day booking windows. Compare exact named-role durations against one retained recorded birth minute, including fully checked stable windows and supported moving Daeun edges.
+- Distinguish conditions that are individually possible under different modeled instants from conditions that can both occur under one instant. Keep practical scheduling fit separate, and never return an inferred birth second, probability, or private candidate offsets.
+- Use compact separately labeled booking inputs and progressive condition selection; preserve the existing date shortlist and comparison tools.
+
 ## 0.635.0
 
 - Extend the recorded-minute monthly Timing beta with a verified single moving Daeun boundary, including a first modeled Daeun and a clipped observation window. Check two to six exact physical paths against the same modeled birth instant, with exact minimum and maximum individual and shared cumulative durations. Do not combine different possible birth instants or turn them into probabilities.
