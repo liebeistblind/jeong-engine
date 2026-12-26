@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.632.0
+
+- Optimize the beta monthly Timing study by directly accumulating candidate-local elapsed path masks from validated canonical natal and period witnesses. Reuse the same immutable named-role definition table as the detailed timing report rather than assembling discarded root reports for each slice. Exact path identities, candidate scopes, duration results and withheld states remain unchanged.
+- Retain the beta label on the optional monthly study and add independent direct-versus-full-path equivalence checks.
+
 ## 0.631.0
 
 - Add an optional bounded monthly Timing study for an unknown birth hour. Compare up to six exact Ten God path conditions against the same whole candidate chart and shared elapsed interval while preserving annual, monthly and daily calendar coverage and withholding Daeun. A shared path dictionary retains exact identity and candidate-specific duration without materializing the full path history in the interface. The legacy 72-hour comparison remains unchanged.

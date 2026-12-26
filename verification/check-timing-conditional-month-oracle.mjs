@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import {performance} from 'node:perf_hooks';import {gzipSync} from 'node:zlib';
 import {natalClockCoverageFor,dayPillarReferenceFor,hiddenStemsFor} from '../packages/pillars-core/index.mjs';
 import {comparePersonalTimingObservations} from '../packages/pillars-core/timing-analysis.mjs';
-import {prepareConditionalOccupiedRolePaths,prepareConditionalRoleDurationIndex} from '../packages/pillars-core/timing-conditional-occupied-roles.mjs';
+import {prepareConditionalOccupiedRolePaths,prepareConditionalRoleDurationIndex,prepareConditionalRoleIndexDirect} from '../packages/pillars-core/timing-conditional-occupied-roles.mjs';
 import {queryConditionalDurationConjunction} from '../packages/pillars-core/timing-conditional-duration-conjunction.mjs';
 import {compactCandidatePathIndex,prepareCompactCandidateLookup} from '../packages/pillars-core/timing-compact-candidate-path-index.mjs';
 const H=3600000,D=24*H,anchor=Date.UTC(2000,0,7),phases=['Wood','Fire','Earth','Metal','Water'],pos=['year','month','day','hour'],levels=['seun','wolun','ilun'];
@@ -31,7 +31,7 @@ for(const [zone,date,endDate] of dates)for(const dayRule of ['midnight','late-ra
    slices.push({paths,ms:s.elapsedMs});stats.slices++;
   }models.push({basis:c.basis,slices});stats.charts++;
  }
- const idx=prepareConditionalRoleDurationIndex(raw);assert.equal(idx.status,'prepared-conditional-role-duration-index');const keys=[...new Set(models.flatMap(c=>c.slices.flatMap(s=>[...s.paths])))].sort(),queryLatencies=[],compactLatencies=[],compact=compactCandidatePathIndex(idx),lookup=prepareCompactCandidateLookup(compact);
+ const idx=prepareConditionalRoleDurationIndex(raw);assert.equal(idx.status,'prepared-conditional-role-duration-index');const direct=prepareConditionalRoleIndexDirect(birth,first,second);assert.deepEqual(compactCandidatePathIndex(direct),compactCandidatePathIndex(idx));assert.deepEqual(direct.periodCoverage,raw.periodCoverage);const keys=[...new Set(models.flatMap(c=>c.slices.flatMap(s=>[...s.paths])))].sort(),queryLatencies=[],compactLatencies=[],compact=compactCandidatePathIndex(idx),lookup=prepareCompactCandidateLookup(compact);
  for(let j=0;j<40;j++){const choice=[...new Set(Array.from({length:4},(_,k)=>keys[(j*137+k*37)%keys.length]))];if(choice.length!==4)continue;const conditions=choice.map((path,k)=>({path,minimumMs:k%2?D:1}));const t=performance.now(),q=queryConditionalDurationConjunction(idx,conditions,H);queryLatencies.push(performance.now()-t);const ct=performance.now(),cq=lookup.query(conditions,H);compactLatencies.push(performance.now()-ct);assert.deepEqual(cq,q);
   assert.equal(q.rows.length,models.length);
   for(const [i,c] of models.entries()){const m=conditions.map(x=>c.slices.filter(s=>s.paths.has(x.path)).reduce((a,s)=>a+s.ms,0)),joint=c.slices.filter(s=>conditions.every(x=>s.paths.has(x.path))).reduce((a,s)=>a+s.ms,0);assert.deepEqual(q.rows[i].individualMs,m);assert.equal(q.rows[i].overlapMs,joint);assert.equal(q.rows[i].joint,m.every((x,k)=>x>=conditions[k].minimumMs)&&joint>=H);}

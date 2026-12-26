@@ -15,6 +15,7 @@ const definitions=[
  ['hurting-officer-generates-wealth',['hurting-officer'],wealth,[]],
  ['wealth-generates-authority',wealth,auth,[]]
 ];
+export const TIMED_NAMED_ROLE_DEFINITIONS=Object.freeze(definitions.map(([id,from,to,absence])=>Object.freeze([id,Object.freeze([...from]),Object.freeze([...to]),Object.freeze([...absence])])));
 const withheld=reason=>({status:'withheld',reason,mechanisms:[]}),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const scope=(source,target)=>source.kind==='natal'?target.kind==='natal'?'natal':'natal-to-period':target.kind==='natal'?'period-to-natal':source.position===target.position?'same-period':'cross-period';
 const status=(specified,ids,unknown)=>!specified?'not-specified':ids.length?'counter-role-observed':unknown.length?'withheld':'checked-absent';
@@ -47,11 +48,11 @@ export function timedNamedRoleRoutes(timing){
  const day=b.w['day/stem'];if(!day)return withheld('day-stem-unconfirmed');
  const witnesses={};for(const [id,w] of Object.entries(b.w)){if(id==='day/stem'||!w.stem)continue;witnesses[id]=witnessBox(id,w,day.stem);}
  const list=Object.values(witnesses),unknownNatal=positions.flatMap(p=>['visible','hidden'].filter(axis=>!(p==='day'&&axis==='visible')&&!b.available[p][axis]).map(axis=>p+'/'+axis)),unknownPeriods=levels.filter(l=>!b.available[l].visible||!b.available[l].hidden);
- const mechanisms=definitions.map(([id,from,to,absence])=>{
+ const mechanisms=TIMED_NAMED_ROLE_DEFINITIONS.map(([id,from,to,absence])=>{
   const a=list.filter(w=>from.includes(w.role)),z=list.filter(w=>to.includes(w.role)),counter=list.filter(w=>absence.includes(w.role)),pairs=a.flatMap(x=>z.map(y=>route(x,y)));
   const natalCounter=counter.filter(w=>w.kind==='natal').map(w=>w.id),periodCounter=counter.filter(w=>w.kind==='period').map(w=>w.id);
   const scopes=Object.fromEntries(['natal','natal-to-period','period-to-natal','same-period','cross-period'].map(k=>[k,pairs.filter(p=>p.scope===k).length]));
-  return {id,sourceRoles:from,targetRoles:to,absenceRoles:absence,pairs,scopes,
+  return {id,sourceRoles:[...from],targetRoles:[...to],absenceRoles:[...absence],pairs,scopes,
    natalCriterion:status(absence.length>0,natalCounter,unknownNatal),periodCounterStatus:status(absence.length>0,periodCounter,unknownPeriods),
    natalCounter,periodCounter,fullPattern:'not-determined'};
  });

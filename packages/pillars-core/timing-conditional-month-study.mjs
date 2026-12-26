@@ -1,15 +1,15 @@
 // The application retains only a compact candidate-path index after preparing
 // a bounded, checked calendar interval; detail queries do not retain raw slices.
-import {prepareConditionalOccupiedRolePaths,prepareConditionalRoleDurationIndex} from './timing-conditional-occupied-roles.mjs';
+import {prepareConditionalRoleIndexDirect} from './timing-conditional-occupied-roles.mjs';
 import {compactCandidatePathIndex,prepareCompactCandidateLookup} from './timing-compact-candidate-path-index.mjs';
 const withheld=reason=>Object.freeze({status:'withheld',reason});
 const levels=['daeun','seun','wolun','ilun'];
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 export function prepareTimingConditionalMonthStudy(birth,first,second,options={}){
- const raw=prepareConditionalOccupiedRolePaths(birth,first,second,options);
- if(raw.status!=='conditional-occupied-named-role-paths')return withheld(raw.reason);
+ const raw=prepareConditionalRoleIndexDirect(birth,first,second,options);
+ if(raw.status!=='prepared-conditional-role-duration-index')return withheld(raw.reason);
  if(raw.periodCoverage.daeun!==0||levels.slice(1).some(l=>raw.periodCoverage[l]!==raw.elapsedMs))return withheld('complete-calendar-window-required');
- const compact=compactCandidatePathIndex(prepareConditionalRoleDurationIndex(raw));
+ const compact=compactCandidatePathIndex(raw);
  if(compact.status!=='shared-path-dictionary')return withheld(compact.reason);
  const lookup=prepareCompactCandidateLookup(compact);
  if(lookup.status!=='prepared-shared-path-dictionary')return withheld(lookup.reason);

@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {prepareTimingConditionalMonthStudy} from './index.mjs';
 import {comparePersonalTimingObservations} from './timing-analysis.mjs';
 import {extendedIlunCalendarWindow} from './extended-ilun-calendar-window.mjs';
-import {prepareConditionalOccupiedRolePaths,prepareConditionalRoleDurationIndex} from './timing-conditional-occupied-roles.mjs';
+import {prepareConditionalOccupiedRolePaths,prepareConditionalRoleDurationIndex,prepareConditionalRoleIndexDirect} from './timing-conditional-occupied-roles.mjs';
 import {queryConditionalDurationConjunction} from './timing-conditional-duration-conjunction.mjs';
 const zone='Asia/Seoul',birth={birthDate:'1994-03-18',birthTime:'',zone,dayRule:'late-rat'},a={date:'2024-02-01',time:'12:00',zone},b={date:'2024-03-01',time:'12:00',zone};
 test('checked monthly candidate study does not change the legacy short-day scope or guess Daeun',()=>{
@@ -29,4 +29,11 @@ test('inapplicable or unentered observations and unbounded ranges are withheld',
  assert.equal(prepareTimingConditionalMonthStudy(birth,a,{date:'2024-05-01',time:'12:00',zone}).reason,'conditional-month-window-too-long');
  assert.equal(prepareTimingConditionalMonthStudy(birth,b,a).status,'withheld');
  assert.equal(prepareTimingConditionalMonthStudy({...birth,birthLongitude:127.5},a,b).status,'withheld');
+});
+
+import {compactCandidatePathIndex} from './timing-compact-candidate-path-index.mjs';
+import {TIMED_NAMED_ROLE_DEFINITIONS} from './timed-named-role-routes.mjs';
+test('direct beta accumulator matches complete validated masks without retaining raw slices',()=>{
+ const old=prepareConditionalRoleDurationIndex(prepareConditionalOccupiedRolePaths(birth,a,b)),direct=prepareConditionalRoleIndexDirect(birth,a,b);
+ assert.deepEqual(compactCandidatePathIndex(direct),compactCandidatePathIndex(old));assert.equal(Object.hasOwn(direct,'slices'),false);assert.equal(direct.periodCoverage.daeun,0);assert.ok(Object.isFrozen(TIMED_NAMED_ROLE_DEFINITIONS)&&TIMED_NAMED_ROLE_DEFINITIONS.every(row=>Object.isFrozen(row)&&row.slice(1).every(Object.isFrozen)));
 });

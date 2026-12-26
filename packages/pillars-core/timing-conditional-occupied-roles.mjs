@@ -1,11 +1,12 @@
 import {extendedIlunCalendarWindow} from './extended-ilun-calendar-window.mjs';
 // Conditional Fortune candidate-domain continuity. Same whole civil chart on
 // every slice and same UTC interval for a joint result. Daeun never filled.
-import {chart,natalClockCoverageFor,natalRootExposureFor,natalBalanceRoutesFor,dayPillarReferenceFor,hiddenStemsFor} from './index.mjs';
+import {chart,natalClockCoverageFor,natalRootExposureFor,natalBalanceRoutesFor,dayPillarReferenceFor,hiddenStemsFor,tenGodFor} from './index.mjs';
 import {comparePersonalTimingObservations} from './timing-analysis.mjs';
 import {timingBalanceContextFor} from './timing-balance-routes.mjs';
-import {periodRootExposure} from './timing-root-exposure.mjs';
-import {timedNamedRoleRoutes} from './timed-named-role-routes.mjs';
+import {periodRootExposure,physicalPeriodWitnesses} from './timing-root-exposure.mjs';
+import {natalNamedRoleMechanisms} from './natal-named-role-mechanisms.mjs';
+import {timedNamedRoleRoutes,TIMED_NAMED_ROLE_DEFINITIONS} from './timed-named-role-routes.mjs';
 import {summarizeNamedRoleSlices} from './date-occupied-named-role-paths.mjs';
 import {mergeCheckedTimingIntervals} from './timing-occupied-named-role-paths.mjs';
 const pos=['year','month','day','hour'],levels=['daeun','seun','wolun','ilun'];
@@ -24,7 +25,7 @@ function matching(c,root){
   return !!v&&!!dayPillarReferenceFor(v.stem,v.branch)&&(!s||s.stem===v.stem)&&(!b||b.branch===v.branch);
  });
 }
-export function prepareConditionalOccupiedRolePaths(birth,first,second,options={}){
+function prepareConditionalOccupiedRoleBasis(birth,first,second,options={}){
  if(!birth||birth.birthTime||birth.birthLongitude!=null&&birth.birthLongitude!=='')return withheld('whole-civil-candidate-domain-required');
  let comparison,root,domain;
  try{
@@ -41,6 +42,11 @@ export function prepareConditionalOccupiedRolePaths(birth,first,second,options={
  if(comparison.ilunBetween?.reason==='span-too-long'&&end-start<=32*86400000){const extra=extendedIlunCalendarWindow({zone:comparison.before.zone,dayRule:comparison.before.dayRule},start,end);if(extra.status!=='checked')return withheld('extended-daily-calendar-not-checked');daily=frames(extra.segments,x=>pillar(x.pillar));if(!daily)return withheld('extended-daily-calendar-inconsistent');}
  if(!solar||comparison.ilunBetween?.status==='checked'&&!daily)return withheld('invalid-checked-interval');
  const pieces=mergeCheckedTimingIntervals(solar,daily,null,start,end);if(!pieces)return withheld('incomplete-checked-interval');
+ return {status:'checked-conditional-occupied-basis',comparison,domain,start,end,daily,pieces};
+}
+export function prepareConditionalOccupiedRolePaths(birth,first,second,options={}){
+ const basis=prepareConditionalOccupiedRoleBasis(birth,first,second,options);if(basis.status!=='checked-conditional-occupied-basis')return basis;
+ const {comparison,domain,start,end,daily,pieces}=basis;
  const bound=p=>p?{status:'at-observation',pillar:p}:{status:'withheld',pillar:null},cases=[];
  for(const c of domain){
   const full={pillars:c,hiddenStems:{byPillar:Object.fromEntries(pos.map(p=>[p,hiddenStemsFor(c[p].branch)]))}},natal=natalBalanceRoutesFor(full),physical=natalRootExposureFor(full),day=physical.witnesses['day/stem']?.stem;
@@ -107,4 +113,50 @@ export function queryConditionalRoleDurationIndex(index,{first,second,minimumMs}
  });
  const a=rows.some(x=>x.firstMeets),b=rows.some(x=>x.secondMeets),same=rows.some(x=>x.firstMeets&&x.secondMeets),joint=rows.some(x=>x.jointMeets),all=rows.every(x=>x.jointMeets);
  return {status:!a||!b?'one-or-both-duration-conditions-not-observed':!same?'separate-whole-candidates-only':!joint?'same-candidate-separate-time-only':all?'joint-in-every-evaluated-candidate':'jointly-observed-on-same-candidate-and-time',rows,firstPossible:a,secondPossible:b,sameCandidatePossible:same,jointPossible:joint,allCandidatesJoint:all,minimumMs,selectedBirthClock:null,countsAreProbabilities:false};
+}
+
+
+// The beta month-study query needs exact path masks, not the full root
+// report at every occupied slice. Validate the same basis, then keep only
+// canonical physical witnesses and candidate-local elapsed bit masks.
+export const unionConditionalPathMask=(previous,sliceBit)=>previous|sliceBit;
+export function prepareConditionalRoleIndexDirect(birth,first,second,options={}){
+ const basis=prepareConditionalOccupiedRoleBasis(birth,first,second,options);if(basis.status!=='checked-conditional-occupied-basis')return basis;
+ const {comparison,domain,start,end,daily,pieces}=basis;
+ const cases=[],durations=pieces.map(p=>p.hi-p.lo),periodCache=new Map(),roleCache=new Map();
+ function byRole(day,stem){const k=day+'/'+stem;if(!roleCache.has(k))roleCache.set(k,tenGodFor(day,stem).id);return roleCache.get(k);}
+ function period(day,level,pillar){
+  if(!pillar)return [];
+  const cacheKey=day+'/'+level+'/'+pillar.pillar;if(periodCache.has(cacheKey))return periodCache.get(cacheKey);
+  // The interval basis checked the actual calendar sign. This helper's
+  // anchor-withheld mode returns only its canonical physical roster;
+  // we assign roles against the separately verified candidate Day Stem.
+  const expected=physicalPeriodWitnesses(level,{status:'anchor-withheld',pillar:pillar.pillar});
+  if(!expected)return null;
+  const roster=Object.entries(expected).filter(([,x])=>x.stem).map(([id,x])=>({id,stem:x.stem,branch:x.branch??null,role:byRole(day,x.stem),period:true}));
+  periodCache.set(cacheKey,roster);return roster;
+ }
+ for(const c of domain){
+  const full={pillars:c,hiddenStems:{byPillar:Object.fromEntries(pos.map(p=>[p,hiddenStemsFor(c[p].branch)]))}},physical=natalRootExposureFor(full),natal=natalNamedRoleMechanisms(physical),day=natal.dayStem;
+  if(natal.status!=='checked-natal-named-role-paths'||natal.missing.length||!day)return withheld('incomplete-whole-candidate');
+  const base=Object.values(natal.witnesses).map(w=>({id:w.id,stem:w.stem,branch:w.branch,role:w.role,period:false}));
+  const masks=new Map(),group=(rows,roles)=>rows.filter(x=>roles.includes(x.role));
+  for(const [i,p] of pieces.entries()){
+   const rosters=['seun','wolun','ilun'].map(level=>period(day,level,p.checked[level]));
+   if(rosters.some(x=>x===null))return withheld('invalid-checked-period-roster');
+   const roster=[...base,...rosters.flat()],bit=1n<<BigInt(i),seen=new Set();
+   for(const [id,from,to] of TIMED_NAMED_ROLE_DEFINITIONS){
+    const left=group(roster,from),right=group(roster,to);
+    for(const x of left)for(const y of right){
+     if(!x.period&&!y.period)continue;
+     const k=JSON.stringify([day,id,x.id+'>'+y.id,x.stem,y.stem,x.branch,y.branch]);
+     if(seen.has(k))return withheld('duplicate-physical-path-within-slice');
+     seen.add(k);masks.set(k,unionConditionalPathMask(masks.get(k)??0n,bit));
+    }
+   }
+  }
+  cases.push({basis:key(c),dayStem:day,durations:durations.slice(),masks:Object.fromEntries([...masks].map(([k,v])=>[k,v.toString(16)]))});
+ }
+ return {status:'prepared-conditional-role-duration-index',elapsedMs:end-start,cases,startUtc:comparison.before.utc,endExclusiveUtc:comparison.after.utc,
+  periodCoverage:{daeun:0,seun:end-start,wolun:end-start,ilun:daily?end-start:0},selectedBirthClock:null,countsAreProbabilities:false};
 }
