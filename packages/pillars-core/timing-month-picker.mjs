@@ -1,3 +1,4 @@
+import {isPreparedRelationshipRoleWindowPerson} from './relationship-shared-role-window.mjs';
 import {isPreparedKnownMinuteBookingWindow} from './date-known-minute-cohorts.mjs';
 import {isPreparedTimingConditionalMonthStudy} from './timing-conditional-month-study.mjs';
 import {isPreparedTimingKnownMinuteMonthStudy} from './timing-known-minute-month-study.mjs';
@@ -9,7 +10,7 @@ const signature=x=>JSON.stringify([x.position,x.stem,x.branch]);
 const distinct=(list,key)=>[...new Map(list.map(x=>[key(x),x])).values()];
 const rejected=reason=>({status:'withheld',reason,referenceDays:[],sources:[],targets:[]});
 export function prepareTimingMonthPicker(study){
- if(!(isPreparedTimingConditionalMonthStudy(study)||isPreparedTimingKnownMinuteMonthStudy(study)||isPreparedKnownMinuteBookingWindow(study))||!Object.isFrozen(study)||!study.mechanisms)return rejected('actual-study-required');
+ if(!(isPreparedTimingConditionalMonthStudy(study)||isPreparedTimingKnownMinuteMonthStudy(study)||isPreparedKnownMinuteBookingWindow(study)||isPreparedRelationshipRoleWindowPerson(study))||!Object.isFrozen(study)||!study.mechanisms)return rejected('actual-study-required');
  const records=[];
  for(const [mechanism,paths] of Object.entries(study.mechanisms)){
   if(!idOrder.includes(mechanism)||!Array.isArray(paths))return rejected('invalid-mechanism');

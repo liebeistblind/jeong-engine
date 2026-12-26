@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.637.0
+
+- Compare exact selected Ten God paths for two separately retained natal charts on a shared actual time interval. Distinguish individual duration from overlapping and continuous duration, and mark unresolved Daeun intervals as bounds rather than as a chosen birth second or a relationship-temperature change.
+
 ## 0.636.0
 
 - Add an optional Date Selection beta for two independently specified, reviewed same-day booking windows. Compare exact named-role durations against one retained recorded birth minute, including fully checked stable windows and supported moving Daeun edges.

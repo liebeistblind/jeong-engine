@@ -13100,6 +13100,29 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }finally{await ctx.close();}
 }
 console.log('Date Selection beta checks two independently reviewed windows on one recorded minute, distinguishes separate versus common modeled conditions, preserves controls and locale in all six contexts.');
+// Compare actual shared timing intervals from two independently retained natal charts.
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/relationship.html');await settled(p,lang);
+  const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');await a.locator('#birth-date').fill('1994-03-09');await a.locator('#birth-time-unknown').uncheck();await a.locator('#birth-time').fill('10:10');await b.locator('[name=date]').fill('1994-03-18');await b.locator('[name=time]').fill('10:10');await b.locator('[name=lens]').selectOption('partners');
+  for(const [form,isA] of [[a,true],[b,false]]){await form.locator(isA?'.chart-settings-open':'.comparison-settings-open').click();const d=form.locator(isA?'#chart-settings':'#comparison-birth-settings');if(isA)await open(d.locator('#birth-longitude-options'));await d.locator('[name=recordedBirthClock]').check();await d.locator('[name=dayRule]').selectOption('midnight');await d.locator('.chart-settings-apply').click();await d.waitFor({state:'hidden'});}
+  await b.locator('button[type=submit]').click();const panel=p.locator('[data-relationship-shared-role-window]');await open(panel);
+  const field=k=>panel.locator('[data-shared-role-field="'+k+'"]');for(const [k,v] of [['startDate','2015-03-25'],['startTime','12:00'],['endDate','2015-04-10'],['endTime','12:00']])await field(k).fill(v);
+  for(const [k,v] of [['zone','Asia/Seoul'],['cutoff','midnight'],['directionA','reverse'],['directionB','reverse']])await field(k).selectOption(v);
+  assert.equal(await panel.locator('[data-shared-role-fold]:visible').count(),0);assert.equal(await panel.locator('.shared-role-settings').count(),1);await panel.locator('[data-shared-role-prepare]').click();
+  const pathA=["Gap","direct-officer-resource","year/hidden/carryover>ilun/branch/carryover","Sin","Im","Sul","Ja"],sepB=["Gye","direct-officer-resource","hour/hidden/carryover>ilun/branch/intermediate","Mu","Sin","Sa","Chuk"],shared=["Gye","eating-god-controls-seven-killings","day/hidden/principal>seun/branch/principal","Eul","Gi","Myo","Mi"],moving=["Gap","hurting-officer-resource","daeun/branch/carryover>year/hidden/intermediate","Gye","Jeong","Chuk","Sul"];
+  const select=async(id,q)=>{const card=panel.locator('[data-shared-role-person='+id+']');await card.waitFor({state:'visible'});await card.locator('[data-shared-role-mechanism]').selectOption(q[1]);await card.locator('[data-shared-role-source]').selectOption(JSON.stringify({position:q[2].split('>')[0],stem:q[3],branch:q[5]}));await card.locator('[data-shared-role-path]').selectOption(JSON.stringify(q));};
+  const out=panel.locator('[data-shared-role-result]'),run=panel.locator('[data-shared-role-run]'),overlap=out.locator('[data-shared-role-duration=both]'),temp=p.locator('[data-relationship-overview-temperature]'),before=await temp.getAttribute('data-relationship-overview-temperature');
+  await select('A',pathA);await select('B',sepB);await run.click();assert.equal(await out.getAttribute('data-status'),'individual-durations-but-insufficient-overlap');assert.equal(await overlap.getAttribute('data-lower-ms'),'0');assert.equal(await overlap.getAttribute('data-upper-ms'),'0');
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/Both individual durations/u,ko:/각자의 조건은 성립/u,ja:/個別の条件は成立/u}[locale]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'relationship.html');}
+  await select('B',shared);await run.click();assert.equal(await out.getAttribute('data-status'),'confirmed-shared-interval');assert.equal(await overlap.getAttribute('data-lower-ms'),'129600000');assert.equal(await overlap.getAttribute('data-longest-lower-ms'),'86400000');assert.match(await overlap.innerText(),/1d/);await p.locator('#site-locale').selectOption('ko');await settled(p,'ko');assert.match(await overlap.innerText(),/1일 12시간/);await p.locator('#site-locale').selectOption('en');await settled(p,'en');
+  await select('A',moving);await panel.locator('[data-shared-role-joint]').fill('1050000');await run.click();assert.equal(await out.getAttribute('data-status'),'shared-interval-unconfirmed');assert.equal(await overlap.getAttribute('data-lower-ms'),'1047281317');assert.equal(await overlap.getAttribute('data-upper-ms'),'1054646044');assert.equal(await temp.getAttribute('data-relationship-overview-temperature'),before);
+  assert.ok(await panel.locator('input,select,button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=40)));
+ }finally{await ctx.close();}
+}
+console.log('Relationship shared-role beta compares individual, simultaneous and continuous physical durations, preserves unresolved Daeun bounds and temperature in all six contexts.');
+
 
 
 

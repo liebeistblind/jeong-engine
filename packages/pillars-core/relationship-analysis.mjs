@@ -1561,3 +1561,5 @@ export function prepareRelationshipNamedRoleBirthDomain(root,a,b){
  }}catch{return {status:'withheld',reason:'inconsistent-or-unavailable-whole-candidate-domain'};}
  return prepareNamedDomain(root,candidates,{recordedMinute});
 }
+
+export {prepareRelationshipSharedRoleWindow} from './relationship-shared-role-window.mjs';
