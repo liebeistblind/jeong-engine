@@ -12970,14 +12970,20 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }
   await form.locator('button[type=submit]').click();await open(primary);await open(panel);await panel.locator('[data-naming-conjunction-add]').click();
   for(const [i,x] of together.entries()){await row(i).locator('[data-naming-conjunction-mechanism]').selectOption(x[1]);await row(i).locator('[data-naming-conjunction-day]').selectOption(x[0]);await row(i).locator('[data-naming-conjunction-source]').selectOption(JSON.stringify([x[2],x[4],x[6]]));await target(i).selectOption(JSON.stringify(x));}
-  await panel.locator('[data-naming-conjunction-run]').click();assert.equal(await out.getAttribute('data-distinct-candidates'),'1');assert.equal(await out.getAttribute('data-distinct-upper'),'1');await open(out.locator('details'));await covered.first().waitFor({state:'visible'});assert.equal(await covered.getAttribute('data-distinct-matched'),'5');assert.equal(await covered.getAttribute('data-distinct-required'),'5');
-  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await out.getAttribute('data-distinct-candidates'),'1');assert.match(await out.innerText(),{en:/Separate name evidence/,ko:/이름 요소별 개별 대응/,ja:/名前の要素ごとの個別対応/}[locale]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');}
-
+  await panel.locator('[data-naming-conjunction-run]').click();assert.equal(await out.getAttribute('data-distinct-candidates'),'1');assert.equal(await out.getAttribute('data-distinct-upper'),'1');await open(out.locator('details'));await covered.first().waitFor({state:'visible'});assert.equal(await covered.getAttribute('data-distinct-matched'),'5');assert.equal(await covered.getAttribute('data-distinct-required'),'5');assert.equal(await covered.getAttribute('data-distinct-minimum'),'4');assert.equal(await covered.getAttribute('data-distinct-maximum'),'5');assert.equal(await out.getAttribute('data-distinct-every'),'0');
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await out.getAttribute('data-distinct-candidates'),'1');assert.match(await out.innerText(),{en:/Separate name evidence/,ko:/이름 요소별 개별 대응/,ja:/名前の要素ごとの個別対応/}[locale]);assert.match(await covered.innerText(),{en:/Matching positions across explicit hypotheses: 4–5/,ko:/오행 가정별 대응 범위: 4–5/,ja:/明示した五行の仮定による対応位置数の範囲: 4–5/}[locale]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'naming.html');}
+  // Resolve both ambiguous and fixed sound choices without changing the chart.
+  await given.locator('[data-naming-syllable="2"] select').selectOption('s');
+  await form.locator('button[type=submit]').click();await open(primary);await open(panel);await panel.locator('[data-naming-conjunction-add]').click();
+  for(const [i,x] of together.entries()){await row(i).locator('[data-naming-conjunction-mechanism]').selectOption(x[1]);await row(i).locator('[data-naming-conjunction-day]').selectOption(x[0]);await row(i).locator('[data-naming-conjunction-source]').selectOption(JSON.stringify([x[2],x[4],x[6]]));await target(i).selectOption(JSON.stringify(x));}
+  await panel.locator('[data-naming-conjunction-run]').click();assert.equal(await out.getAttribute('data-distinct-every'),'1');await open(out.locator('details'));await covered.first().waitFor({state:'visible'});assert.equal(await covered.getAttribute('data-distinct-minimum'),'5');assert.equal(await covered.getAttribute('data-distinct-maximum'),'5');
+  assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
 
  }finally{await ctx.close();}
 }
 console.log('Naming exact multi-path conditions use one whole natal chart and one consistent name phase hypothesis, identify minimal incompatible sets, and preserve progressive controls in all six contexts.');
 console.log('Naming distinct occurrence beta distinguishes three from five physical matches without changing phase conjunction and retains localized evidence in all six contexts.');
+console.log('Naming occurrence ranges distinguish four-to-five from five guaranteed exact natal matches and preserve the three-language controls in all six contexts.');
 
 
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){

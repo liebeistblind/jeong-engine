@@ -17,6 +17,24 @@ export function maximumNamingOccurrenceMatch(needs,options){
  const pairs=assigned.flatMap((i,j)=>i===-1?[]:[{witness:i,occurrence:j}]).sort((a,b)=>a.witness-b.witness);
  return {matched:pairs.length,pairs};
 }
+// Each explicit name occurrence takes exactly one phase. The worst matching
+// count is the smallest demand outside a phase subset plus the number of
+// nonzero occurrence masks forced inside it. Only 32 subsets are necessary.
+// A minimizing concrete assignment is also returned for independent checking.
+export function namingOccurrenceRange(needs,options){
+ const best=maximumNamingOccurrenceMatch(needs,options);
+ if(!best)return null;
+ let minimum=needs.length,critical=0;
+ for(let subset=0;subset<32;subset++){
+  const bound=needs.filter(n=>!(n&subset)).length+options.filter(m=>m!==0&&(m&subset)===m).length;
+  if(bound<minimum){minimum=bound;critical=subset;}
+ }
+ const bits=[1,2,4,8,16];
+ const minimumAssignment=options.map(m=>bits.find(b=>(m&b)!==0&&!(b&critical))??bits.find(b=>(m&b)!==0)??0);
+ const maximumByOccurrence=new Map(best.pairs.map(x=>[x.occurrence,needs[x.witness]]));
+ const maximumAssignment=options.map((m,i)=>maximumByOccurrence.get(i)??bits.find(b=>(m&b)!==0)??0);
+ return {minimum,maximum:best.matched,minimumAssignment,maximumAssignment};
+}
 // Requirements are the exact physical endpoints of paths already checked
 // on this chart. Deduplicate an overlapping endpoint, not its phase.
 export function distinctNamingOccurrenceEvidence(paths,requirements,occurrences){
@@ -33,8 +51,8 @@ export function distinctNamingOccurrenceEvidence(paths,requirements,occurrences)
   }
  }
  const needs=[...endpoints.values()],ids=[...endpoints.keys()];
- const choices=occurrences.map(o=>o.mask),known=maximumNamingOccurrenceMatch(needs,choices),upper=maximumNamingOccurrenceMatch(needs,occurrences.map(o=>o.unresolved?31:o.mask));
- if(!known||!upper)return null;
+ const choices=occurrences.map(o=>o.mask),range=namingOccurrenceRange(needs,choices),known=maximumNamingOccurrenceMatch(needs,choices),upper=maximumNamingOccurrenceMatch(needs,occurrences.map(o=>o.unresolved?31:o.mask));
+ if(!known||!upper||!range)return null;
  const status=known.matched===needs.length?'distinct-occurrences-supported':upper.matched===needs.length?'distinct-occurrences-unconfirmed':'insufficient-distinct-occurrences';
- return {status,required:needs.length,confirmed:known.matched,upper:upper.matched,assignment:known.pairs.map(({witness,occurrence})=>({witness:ids[witness],occurrence:occurrences[occurrence].index,phaseMask:needs[witness]}))};
+ return {status,required:needs.length,confirmed:known.matched,upper:upper.matched,explicitRange:{minimum:range.minimum,maximum:range.maximum,minimumAssignment:range.minimumAssignment.map((phaseMask,i)=>({occurrence:occurrences[i].index,phaseMask})),maximumAssignment:range.maximumAssignment.map((phaseMask,i)=>({occurrence:occurrences[i].index,phaseMask}))},assignment:known.pairs.map(({witness,occurrence})=>({witness:ids[witness],occurrence:occurrences[occurrence].index,phaseMask:needs[witness]}))};
 }

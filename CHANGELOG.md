@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.642.0
+
+- Extend the optional Naming distinct-occurrence study with exact minimum and maximum matching capacity over every consistent explicit name-phase assignment, keeping unresolved-entry upper bounds separate. Show charts supported by all versus at least one explicit hypothesis and concrete assignments witnessing the range.
+
 ## 0.641.0
 
 - Extend the optional Date Selection two-window study with uninterrupted duration thresholds on the same recorded birth minute. Explicitly distinguish separated intervals from one continuous run, retain the practical scheduling checks, and independently resolve repeated start and finish clocks in each booking.

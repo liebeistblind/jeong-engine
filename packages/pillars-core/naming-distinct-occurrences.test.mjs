@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {maximumNamingOccurrenceMatch} from './naming-distinct-occurrences.mjs';
+import {maximumNamingOccurrenceMatch,namingOccurrenceRange} from './naming-distinct-occurrences.mjs';
 import {prepareNamingStructuralConjunction,queryNamingStructuralConjunction} from './naming-structural-conjunction.mjs';
 import {namingNatalContext} from './naming-natal-context.mjs';import {reviewNamingParts} from './naming-review.mjs';
 const paths=[["Jeong","wealth-generates-authority","year/hidden/principal","month/hidden/principal","Sin","Gye","Yu","Ja"],["Jeong","hurting-officer-generates-wealth","day/hidden/carryover","hour/hidden/carryover","Mu","Sin","Hae","Sul"],["Jeong","wealth-generates-authority","hour/stem","month/hidden/principal","Gyeong","Gye",null,"Ja"]].map(x=>({path:JSON.stringify(x),side:'both'}));
@@ -26,4 +26,24 @@ test('one alternative occurrence fills only one site and augmenting paths avoid 
  assert.equal(maximumNamingOccurrenceMatch([4,4],[4,4]).matched,2);assert.equal(maximumNamingOccurrenceMatch([4,4],[4]).matched,1);
  for(const invalid of [[0],[3],[32],[null],Array(13).fill(1)])assert.equal(maximumNamingOccurrenceMatch(invalid,[1]),null);
  assert.equal(maximumNamingOccurrenceMatch([1],[32]),null);assert.equal(maximumNamingOccurrenceMatch([1],Array(145).fill(1)),null);
+});
+
+test('exact range distinguishes a possible full match from one guaranteed across explicit hypotheses',()=>{
+ for(const [onsets,min,max,every] of [
+  [['b','tʃ','s','s','h'],4,5,0], [['b','tʃ','s','tʃ','h'],3,5,0], [['b','s','s','s','h'],5,5,1],
+  [['b','s','s',null,'h'],4,4,0], [['b','s','s','','h'],4,4,0]
+ ]){
+  const r=run(onsets),v=r.rows.find(x=>x.physicalAll).distinct;
+  assert.deepEqual([v.explicitRange.minimum,v.explicitRange.maximum,r.distinctOccurrenceCoverage.allExplicitHypothesesCandidates],[min,max,every]);
+  const source=prepareNamingStructuralConjunction(basis,reviewNamingParts([{kind:'given',onsets}]));
+  for(const [bound,assignment] of [[min,v.explicitRange.minimumAssignment],[max,v.explicitRange.maximumAssignment]]){
+   for(const {occurrence,phaseMask} of assignment){const a=source.occurrences.find(x=>x.index===occurrence);assert.ok(a.mask===0?phaseMask===0:[1,2,4,8,16].includes(phaseMask)&&(a.mask&phaseMask)!==0);}
+   assert.equal(maximumNamingOccurrenceMatch([8,16,4,8,8],assignment.map(a=>a.phaseMask)).matched,bound);
+  }
+ }
+});
+test('empty and missing choices stay absent and invalid domains are withheld',()=>{
+ assert.deepEqual(namingOccurrenceRange([],[]),{minimum:0,maximum:0,minimumAssignment:[],maximumAssignment:[]});
+ assert.deepEqual(namingOccurrenceRange([1,2],[1,3,0]),{minimum:1,maximum:2,minimumAssignment:[1,1,0],maximumAssignment:[1,2,0]});
+ assert.equal(namingOccurrenceRange([3],[1]),null);assert.equal(namingOccurrenceRange([1],[32]),null);
 });
