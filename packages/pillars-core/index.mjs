@@ -78,7 +78,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.658.0';
+export const CORE_VERSION='0.659.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -327,6 +327,16 @@ export function natalMarkerIndexFor(reading){
  ];
  for(const [section,markers] of sets){
   for(const marker of markers??[]){
+   if(marker.id==='hyosin'){
+    // The primary Day-stem comparison can differ from the historical fixed
+    // pair roster. The compact display must follow the primary rule only.
+    const view=marker.dayStemView;
+    for(const position of positions){
+     const match=view?.byPillar?.[position];
+     if(match?.match===true)append(position,{id:'hyosin',profile:view.profile,scope:'day-stem-principal'},section,{anchor:view.anchor,principalStem:match.stem});
+    }
+    continue;
+   }
    for(const position of positions)if(marker.byPillar?.[position]?.match===true)append(position,marker,section);
   }
  }

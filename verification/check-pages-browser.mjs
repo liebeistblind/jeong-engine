@@ -47,6 +47,15 @@ const assertLanguage=async(p,lang,route)=>{
  },{lang,cases:localeCases[route]});
  assert.deepEqual([result.html,result.selected],[lang,lang],route);
  assert.ok(result.title.length>6,route+' missing title');
+ if(route==='hyosin.html'){
+  const lesson=p.locator('#derive');
+  const copy=await lesson.innerText();
+  assert.match(copy,{
+   en:/eight valid pairs: Byeong In.*Gye Yu.*excluded before the lookup/su,
+   ko:/여덟 간지는 병인.*계유.*처음부터 조회 대상에서 제외/su,
+   ja:/八組は丙寅.*癸酉.*照合の対象からあらかじめ除外/su,
+  }[lang]);
+ }
  if(route==='wolun.html'){
   const lesson=p.locator('#wolun-winter-three-boundaries');
   assert.match(await lesson.innerText(),{

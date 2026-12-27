@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.659.0
+
+- Restrict whole-pillar marker lookups to the sixty valid stem–branch pairs. Reject impossible inputs before looking up fixed markers or own-pillar resource comparisons; keep independent, valid partial-sign evidence separate. Existing calculated legal charts and period outputs are unchanged.
+- Exclude four unreachable entries from the recorded Hyosin comparison without inventing replacement pairs. Retain the existing comparison profile identifier and explicitly document the valid domain. Correct the compact birth-chart marker to follow the primary Day-stem Indirect Resource rule, independently of the fixed comparison. Add exhaustive engine checks and a matching Lean enumeration.
+
 ## 0.658.0
 
 - Add experimental relationship stem allocation across the actual eight physical positions of two independent whole birth charts. Compare contacts across charts, within each chart, or together; retain every maximum disjoint assignment and distinguish individual feasibility from coexistence in the same candidate pair. Uncertain recorded birth minutes remain unresolved.

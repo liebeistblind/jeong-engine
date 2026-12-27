@@ -1,3 +1,16 @@
+// A calculated physical pillar has one of the sixty legal stem/branch pairs.
+// Independent Day-to-target branch rules are a different domain.
+const stemRing='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' ');
+const branchRing='Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' ');
+export function isLegalPhysicalPillar(stem,branch){
+ const s=stemRing.indexOf(stem),b=branchRing.indexOf(branch);
+ return s>=0&&b>=0&&s%2===b%2;
+}
+const validPair=p=>!!p&&isLegalPhysicalPillar(p.stem,p.branch);
+const invalidKnownPair=p=>p?.stem!=null&&p?.branch!=null&&!validPair(p);
+const validSingle=(p,kind)=>!invalidKnownPair(p)&&
+ (kind==='stem'?stemRing:branchRing).includes(p?.[kind])?p[kind]:null;
+const agreedPair=(signs,position)=>({stem:signs[position].stem.value,branch:signs[position].branch.value});
 export const BAEKHO_PROFILE='kr-baekho-seven-pillar-pairs@1';
 
 const baekhoPairs=new Set(['Gap Jin','Eul Mi','Byeong Sul','Jeong Chuk','Mu Jin','Im Sul','Gye Chuk']);
@@ -18,7 +31,9 @@ const hyeonchimBranches=new Set(['Myo','O','Mi','Sin']);
 export const HYOSIN_PROFILE='kr-hyosin-twelve-fixed-pairs@1';
 export const HYOSIN_DAY_INDIRECT_PROFILE='kr-hyosin-day-stem-indirect-resource@1';
 export const HYOSIN_RESOURCE_COMPARISON='kr-hyosin-own-stem-principal-resource@1';
-const hyosinPairs=new Set(['Gap Hae','Eul Ja','Byeong In','Jeong Myo','Mu Sa','Gi O','Gyeong Jin','Gyeong Sul','Sin Mi','Sin Chuk','Im Sin','Gye Yu']);
+// Preserve the recorded twelve-entry profile identifier; invalid combinations
+// are excluded from the runtime lookup, never silently replaced with others.
+const hyosinPairs=new Set(['Byeong In','Jeong Myo','Gyeong Jin','Gyeong Sul','Sin Mi','Sin Chuk','Im Sin','Gye Yu']);
 export const YANGCHA_PROFILE='kr-yangcha-day-hour-pairs@1';
 export const EUMCHAK_PROFILE='kr-eumchak-all-pillar-pairs@1';
 const yangchaPairs=new Set(['Byeong Ja','Byeong O','Im Jin','Im Sul','Mu In','Mu Sin']);
@@ -35,7 +50,7 @@ const myeongyePairs=new Set(earthRoster.flatMap(([stems,branches])=>stems.split(
 const positions=['year','month','day','hour'];
 
 function matchPair(pillar,roster){
- if(!pillar)return null;
+ if(!validPair(pillar))return null;
  const {stem,branch}=pillar;
  return {stem,branch,match:roster.has(stem+' '+branch)};
 }
@@ -48,7 +63,8 @@ function compareWrittenSigns(pillars,agreedSigns=null){
  const occurrences=[],unresolved=[];
  for(const position of positions){
   for(const [kind,roster] of [['stem',hyeonchimStems],['branch',hyeonchimBranches]]){
-   const sign=agreedSigns?agreedSigns[position][kind].value:pillars[position]?.[kind];
+   const raw=agreedSigns?agreedPair(agreedSigns,position):pillars?.[position];
+   const sign=validSingle(raw,kind);
    if(!sign)unresolved.push({position,kind});
    else if(roster.has(sign))occurrences.push({position,kind,sign});
   }
@@ -67,7 +83,7 @@ function hyosinDayView(dayStem,targets,readPrincipal){
 function hyosinOwnView(pillars,readPrincipal){
  if(!readPrincipal)return null;
  return {profile:HYOSIN_RESOURCE_COMPARISON,
-  byPillar:Object.fromEntries(positions.map(p=>[p,pillars[p]?readPrincipal(pillars[p].stem,pillars[p].branch):null]))};
+  byPillar:Object.fromEntries(positions.map(p=>[p,validPair(pillars[p])?readPrincipal(pillars[p].stem,pillars[p].branch):null]))};
 }
 
 /** Check fixed pairs on a period pillar; retain the wider period-only Yangcha scope. */
@@ -97,7 +113,7 @@ export function pillarPairMarkersForChart(pillars,readPrincipal=null){
    dayComparison:compared&&{profile:GWAEGANG_DAY_COMPARISON,...compared}},
   {...marker('hyeonchim',HYEONCHIM_PROFILE,pillars,hyeonchimPairs),signComparison:compareWrittenSigns(pillars)},
   {...marker('hyosin',HYOSIN_PROFILE,pillars,hyosinPairs),
-   dayStemView:hyosinDayView(pillars.day?.stem,Object.fromEntries(positions.map(p=>[p,pillars[p]?.branch])),readPrincipal),
+   dayStemView:hyosinDayView(validSingle(pillars.day,'stem'),Object.fromEntries(positions.map(p=>[p,validSingle(pillars[p],'branch')])),readPrincipal),
    principalComparison:hyosinOwnView(pillars,readPrincipal)},
  ];
 }
@@ -105,9 +121,9 @@ export function pillarPairMarkersForChart(pillars,readPrincipal=null){
 export function confirmedPillarPairMarkersFor(agreement,readPrincipal){
  if(!agreement)return null;
  const branchStatus=Object.fromEntries(positions.map(p=>[p,agreement.signs[p].branch.status]));
- const targets=Object.fromEntries(positions.map(p=>[p,agreement.signs[p].branch.value]));
+ const targets=Object.fromEntries(positions.map(p=>[p,validSingle(agreedPair(agreement.signs,p),'branch')]));
  const markers=pillarPairMarkersForChart(agreement.pillars).map(marker=>marker.id==='hyosin'?{
-  ...marker,dayStemView:hyosinDayView(agreement.signs.day.stem.value,targets,readPrincipal),
+  ...marker,dayStemView:hyosinDayView(validSingle(agreedPair(agreement.signs,'day'),'stem'),targets,readPrincipal),
   principalComparison:hyosinOwnView(agreement.pillars,readPrincipal),
  }:marker.id==='hyeonchim'?{...marker,signComparison:compareWrittenSigns(null,agreement.signs)}:marker);
  return {markers,positionStatus:agreement.statuses,branchStatus};

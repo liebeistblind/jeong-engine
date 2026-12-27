@@ -11,7 +11,8 @@ test('Myeongye joins all twenty valid Earth-branch pillars, never an invalid pol
  for(const [si,stem] of stems.entries())for(const [bi,branch] of branches.entries()){
   const r=pick(pillarPairMarkersForChart({day:{stem,branch}}));
   assert.equal(r.profile,MYEONGYE_PROFILE);
-  const expected=[1,4,7,10].includes(bi)&&si%2===bi%2;
+  if(si%2!==bi%2){assert.equal(r.byPillar.day,null,'An impossible whole pillar must be withheld before lookup');continue;}
+  const expected=[1,4,7,10].includes(bi);
   assert.equal(r.byPillar.day.match,expected);
   if(expected)hits++;
  }
