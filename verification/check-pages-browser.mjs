@@ -11918,6 +11918,10 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    const climate=p.locator('[data-natal-climate-observation]'),monthClimate=climate.locator('[data-climate-month-status]');
    const climateLabels={en:/Thermal and moisture evidence/u,ko:/조후의 한난·조습 근거/u,ja:/調候の寒暖・燥湿の根拠/u};
    const getMonthClimate=()=>monthClimate.evaluate(e=>[e.dataset.climateMonthStatus,e.dataset.thermal,e.dataset.moisture]);
+   const vector=climate.locator('[data-natal-climate-vector]'),total=vector.locator('[data-climate-vector-part=total]');
+   const readVector=()=>total.evaluate(e=>[e.dataset.thermal,e.dataset.moisture,e.dataset.distance,e.dataset.band]);
+   const vectorLabels={en:/Climate balance model/u,ko:/조후 균형 모형/u,ja:/調候の均衡モデル/u};
+
    const readCounts=async axis=>climate.locator('[data-climate-axis='+axis+']').evaluate(e=>e.dataset.climateAxis==='thermal'?[e.dataset.cold,e.dataset.warm,e.dataset.unclassified]:[e.dataset.dry,e.dataset.moist,e.dataset.unclassified]);
 
    const label={en:/Seasonal phase state:/u,ko:/월지와 일간 오행 관계/u,ja:/月支と日干の五行関係/u};
@@ -11927,6 +11931,8 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    await climate.locator(':scope > summary').click();
    assert.equal(await climate.locator('[data-climate-slot]').count(),8);
    assert.ok(await climate.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.deepEqual(await readVector(),['3','-2','5','mild']);
+   assert.match(await vector.innerText(),vectorLabels[lang]);
 
    const detail=root.locator('..');await root.click();assert.ok(await detail.evaluate(e=>e.open));
    const support=detail.locator('[data-natal-support-components]');await support.locator(':scope > summary').click();
@@ -11941,6 +11947,9 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    await calculate('09:31');assert.deepEqual(await read(),['withheld','minute-conditional']);
    assert.deepEqual(await getMonthClimate(),['withheld','unassigned','unassigned']);
    assert.equal(await climate.locator('[data-climate-slot="month/stem"]').getAttribute('data-climate-status'),'withheld');
+   assert.equal(await vector.getAttribute('data-natal-climate-vector'),'withheld');
+   assert.equal(await total.count(),0);
+
    assert.match(await climate.locator(':scope > summary').innerText(),climateLabels[next]);
 
    assert.equal(await support.locator('[data-natal-support-part=month]').getAttribute('data-support-state'),'withheld');
@@ -11948,7 +11957,31 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    assert.deepEqual(await bounds.evaluate(e=>[e.dataset.natalSurroundingSupport,e.dataset.minimum,e.dataset.maximum]),['unresolved','1','2']);
    assert.match(await root.innerText(),{en:/solar term falls within the recorded birth minute/u,ko:/1분 안에 절입이 있어/u,ja:/1分以内に節入り/u}[next]);
    await calculate('09:32');assert.deepEqual(await read(),['sang','compared']);assert.match(await root.innerText(),label[next]);
+   assert.deepEqual(await readVector(),['0','1','1','mild']);
+
    await calculate('');assert.deepEqual(await read(),['withheld','withheld']);assert.match(await root.innerText(),{en:/is unresolved/u,ko:/미확정/u,ja:/未確定/u}[next]);
+   if(!await climate.evaluate(e=>e.open))await climate.locator(':scope > summary').click();
+   const possible=vector.locator('[data-climate-candidate-vectors]');
+   await possible.locator(':scope > summary').click();
+   const set=possible.locator('[data-climate-candidate-count]');await set.waitFor({state:'visible'});
+   assert.equal(await set.getAttribute('data-climate-candidate-count'),'14');
+   assert.equal(await set.getAttribute('data-climate-distinct-vectors'),'8');
+   assert.deepEqual(new Set(await set.locator('[data-climate-candidate-vector]').evaluateAll(xs=>xs.map(x=>x.dataset.climateCandidateVector))),new Set(['3/-2','1/0','2/0','0/1','0/0','1/-1','-2/3','-1/2']));
+   assert.equal(await set.locator('[data-climate-candidate-vector]').evaluateAll(xs=>xs.reduce((n,x)=>n+Number(x.dataset.charts),0)),14);
+   const headers={en:['Warmth / moisture','Distance','Charts'],ko:['한난 / 조습','거리','명식 수'],ja:['寒暖 / 燥湿','距離','命式数']};
+   const readHeaders=()=>set.locator('table thead th').allTextContents();
+   assert.deepEqual(await readHeaders(),headers[next]);
+   const rowsBefore=await set.locator('[data-climate-candidate-vector]').evaluateAll(xs=>xs.map(x=>[x.dataset.climateCandidateVector,x.dataset.distance,x.dataset.charts]));
+   await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+   assert.deepEqual(await readHeaders(),headers[lang]);
+   assert.deepEqual(await set.locator('[data-climate-candidate-vector]').evaluateAll(xs=>xs.map(x=>[x.dataset.climateCandidateVector,x.dataset.distance,x.dataset.charts])),rowsBefore);
+   assert.ok(await possible.evaluate(e=>e.open));
+   await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.deepEqual(await readHeaders(),headers[next]);
+
+   assert.ok(await possible.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await assertLanguage(p,next,'calculator.html');
+
    assert.equal(await p.locator('.natal-basics-table td[data-position=hour][data-field=stem] a').count(),0);
    await p.locator('#birth-date').fill('1994-03-18');await calculate('');
    assert.deepEqual(await read(),['withheld','withheld']); // default late-rat convention can leave the Day Stem unresolved
@@ -11963,9 +11996,11 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    await p.locator('#birth-date').fill('2000-01-11');await calculate('10:10');
    assert.deepEqual(await getMonthClimate(),['checked','cold','moist']);
    assert.deepEqual(await readCounts('thermal'),['2','5','1']);assert.deepEqual(await readCounts('moisture'),['4','3','1']);
+   assert.deepEqual(await readVector(),['1','1','2','mild']);
    await p.locator('#birth-date').fill('2000-01-12');await calculate('10:10');
    assert.deepEqual(await getMonthClimate(),['checked','cold','moist']);
    assert.deepEqual(await readCounts('thermal'),['4','4','0']);assert.deepEqual(await readCounts('moisture'),['3','4','1']);
+   assert.deepEqual(await readVector(),['-2','3','5','mild']);
    if(!await climate.evaluate(e=>e.open))await climate.locator(':scope > summary').click();
    assert.equal(await climate.locator('[data-climate-slot]').count(),8);
    assert.ok(await climate.evaluate(e=>e.scrollWidth<=e.clientWidth+1));

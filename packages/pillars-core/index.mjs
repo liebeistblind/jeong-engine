@@ -16,6 +16,8 @@ import {balanceRoutesFromBasics,NATAL_BALANCE_ROUTE_PROFILE,routeEvidenceState} 
 export {NATAL_BALANCE_ROUTE_PROFILE,routeEvidenceState};
 import {climateObservationsFromBasics,climateSignMembership,NATAL_CLIMATE_PROFILE} from './natal-climate-observation.mjs';
 export {climateSignMembership,NATAL_CLIMATE_PROFILE};
+import {proposedClimateVector,climateVectorsFromClockCoverage,CLIMATE_VECTOR_PROFILE} from './natal-climate-vector.mjs';
+export {CLIMATE_VECTOR_PROFILE};
 import {rootExposureFromBasics,NATAL_ROOT_EXPOSURE_PROFILE} from './natal-root-exposure.mjs';
 import {natalGroupedInteractionsFromPhysical} from './natal-group-context.mjs';
 export {NATAL_ROOT_EXPOSURE_PROFILE};
@@ -65,7 +67,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.650.0';
+export const CORE_VERSION='0.651.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -392,6 +394,14 @@ export function natalBalanceRoutesFor(reading){
 /** Qualitative thermal and moisture membership of confirmed visible natal signs only. */
 export function natalClimateObservationsFor(reading){
  return climateObservationsFromBasics(natalBasicsFor(reading),{withheldSlots:natalConditionalVisibleSlots(reading)});
+}
+/** Proposed two-axis climate computation; no empirical prediction or balancing-sign ruling. */
+export function natalClimateVectorFor(reading){return proposedClimateVector(natalClimateObservationsFor(reading));}
+/** Possible whole recorded-clock charts only, not birth probabilities. */
+export function natalClimateVectorPossibilitiesFor(input){
+ const baseline=natalClimateVectorFor(chart(input));
+ if(input.birthTime)return {profile:CLIMATE_VECTOR_PROFILE,mode:'recorded-minute',baseline,candidates:null};
+ return climateVectorsFromClockCoverage(baseline,natalClockCoverageFor(input,{hourWindows:true}));
 }
 /** Physical stem roots and exposure, with conditional natal positions withheld. */
 export function natalRootExposureFor(reading){

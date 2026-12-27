@@ -23,7 +23,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalClimateVectorFor,natalClimateVectorPossibilitiesFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates,occupiedGroupNecessityFor} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {prepareRelationshipNamedRoleBirthDomain,relationshipNamedRoleConditionOptions,queryRelationshipNamedRoleConjunction,relationshipNamedRoleRoutes,analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -188,7 +188,66 @@ function visibleSupportDetail(evidence){
  return detail;
 }
 
-function natalClimateDetail(evidence){
+const natalClimateVectorCopy={
+ en:{
+  title:'Climate balance model (beta)',axis:'Warmth / moisture',season:'Seasonal reference',subtotal:'Visible-sign subtotal',total:'Combined vector',distance:'Deviation',mild:'Small',elevated:'Intermediate',extreme:'Large',withheld:'Full result withheld: some birth-chart positions are unresolved.',candidateTitle:'Possible whole-chart vectors',candidateCount:(n,m)=>n+' possible charts · '+m+' distinct vectors',vectorColumn:'Warmth / moisture',distanceColumn:'Distance',chartColumn:'Charts',scope:'This beta adds a separate seasonal reference (Month Branch ×2) to the visible-sign contributions. Positive indicates warmth or moisture; negative indicates cold or dryness. It does not measure weather or select a balancing element.',candidateScope:'Each row is a joint result for one or more feasible recorded-minute charts, not independently combined axes or a birth-time probability.',unavailable:'No supported recorded-clock candidates were found.',error:'The possible charts could not be checked.'
+ },
+ ko:{
+  title:'조후 균형 모형 (베타)',axis:'한난 / 조습',season:'월지의 계절 가중치',subtotal:'확인된 간지 성분의 합',total:'합성 벡터',distance:'불균형 거리',mild:'작음',elevated:'중간',extreme:'큼',withheld:'원국에 미확정 자리가 있어 전체 조후 판정은 보류합니다.',candidateTitle:'가능한 명식별 조후 벡터',candidateCount:(n,m)=>'가능한 명식 '+n+'개 · 서로 다른 벡터 '+m+'가지',vectorColumn:'한난 / 조습',distanceColumn:'거리',chartColumn:'명식 수',scope:'간지 성분의 합에 월지의 계절값(×2)을 더하는 실험적 모형입니다. 양수는 온난·습윤, 음수는 한랭·건조 방향을 뜻하며, 실제 기후나 용신을 판정하지 않습니다.',candidateScope:'각 결과는 가능한 출생 시각(분 단위)의 동일한 명식에서 계산했습니다. 두 축을 따로 조합하거나 출생 시각의 확률로 해석하지 않습니다.',unavailable:'계산 가능한 출생 시각 후보가 없습니다.',error:'가능한 명식을 확인하지 못했습니다.'
+ },
+ ja:{
+  title:'調候の均衡モデル（ベータ版）',axis:'寒暖 / 燥湿',season:'月支の季節補正',subtotal:'確定した干支成分の合計',total:'合成ベクトル',distance:'偏りの大きさ',mild:'小',elevated:'中',extreme:'大',withheld:'未確定の位置があるため、命式全体の調候判定は保留します。',candidateTitle:'可能な命式ごとの調候ベクトル',candidateCount:(n,m)=>'可能な命式 '+n+'件・異なるベクトル '+m+'種類',vectorColumn:'寒暖 / 燥湿',distanceColumn:'距離',chartColumn:'命式数',scope:'干支成分の合計に月支の季節補正値（×2）を加える試験的なモデルです。正の値は温暖・湿潤、負の値は寒冷・乾燥を表します。実際の気候や用神は判定しません。',candidateScope:'各結果は分単位で成立しうる同一の命式から計算しています。二つの軸を別々に組み合わせたり、出生時刻の確率と解釈したりはしません。',unavailable:'計算可能な出生時刻の候補がありません。',error:'可能な命式を確認できませんでした。'
+ }
+};
+function natalClimateVectorDetail(view,chartInput){
+ const block=node('div',null,'marker-lens');block.dataset.natalClimateVector=view.status;
+ const signed=n=>n>0?'+'+n:String(n).replace('-','−');
+ const pair=v=>signed(v.T)+' / '+signed(v.M);
+ const line=(key,v)=>{
+  const el=dateWindowText('p',l=>natalClimateVectorCopy[l][key]+': '+pair(v));
+  el.dataset.climateVectorPart=key;el.dataset.thermal=String(v.T);el.dataset.moisture=String(v.M);return el;
+ };
+ block.append(dateWindowText('strong',l=>natalClimateVectorCopy[l].title),
+  dateWindowText('p',l=>natalClimateVectorCopy[l].axis));
+ if(view.baseline.vector)block.append(line('season',view.baseline.vector));
+ block.append(line('subtotal',view.visibleSubtotal));
+ if(view.result){
+  const total=line('total',view.result);total.dataset.distance=String(view.result.distance);total.dataset.band=view.result.band;
+  block.append(total,dateWindowText('p',l=>{const t=natalClimateVectorCopy[l];return t.distance+': '+view.result.distance+' · '+t[view.result.band];}));
+ }else block.append(dateWindowText('p',l=>natalClimateVectorCopy[l].withheld));
+ block.append(dateWindowText('p',l=>natalClimateVectorCopy[l].scope));
+ if(chartInput&&!chartInput.birthTime&&view.status==='withheld'){
+  const details=node('details',null,'calendar-trace');details.dataset.climateCandidateVectors='';
+  const output=node('div');
+  details.append(dateWindowText('summary',l=>natalClimateVectorCopy[l].candidateTitle),output);
+  details.addEventListener('toggle',()=>{
+   if(!details.open||output.childNodes.length)return;
+   try{
+    const result=natalClimateVectorPossibilitiesFor(chartInput);
+    if(!result.candidates?.length){output.append(dateWindowText('p',l=>natalClimateVectorCopy[l].unavailable));return;}
+    output.dataset.climateCandidateCount=String(result.candidates.length);
+    output.dataset.climateDistinctVectors=String(result.outcomes.length);
+    output.append(dateWindowText('p',l=>natalClimateVectorCopy[l].candidateCount(result.candidates.length,result.outcomes.length)),
+      dateWindowText('p',l=>natalClimateVectorCopy[l].candidateScope));
+    const table=node('table',null,'climate-vector-table'),head=node('thead'),header=node('tr'),body=node('tbody');
+    for(const key of ['vectorColumn','distanceColumn','chartColumn']){
+     const th=dateWindowText('th',l=>natalClimateVectorCopy[l][key]);th.scope='col';header.append(th);
+    }
+    head.append(header);table.append(head,body);
+    for(const row of result.outcomes){
+     const tr=node('tr');tr.dataset.climateCandidateVector=row.T+'/'+row.M;
+     tr.dataset.distance=String(row.distance);tr.dataset.charts=String(row.chartSignatures.length);
+     tr.append(node('td',pair(row)),node('td',String(row.distance)),node('td',String(row.chartSignatures.length)));body.append(tr);
+    }
+    output.append(table);
+   }catch{output.append(dateWindowText('p',l=>natalClimateVectorCopy[l].error));}
+  });
+  block.append(details);
+ }
+ return block;
+}
+
+function natalClimateDetail(evidence,vector,chartInput){
  const copy={
   en:{title:'Thermal and moisture evidence (Johu)',month:'Solar Month Branch',coverage:'Confirmed visible signs',thermal:'Thermal',moisture:'Moisture',cold:'Cold',warm:'Warm',dry:'Dry',moist:'Moist',unclassified:'No assigned category',withheld:'Withheld',year:'Year',monthPillar:'Month',day:'Day',hour:'Hour',stem:'stem',branch:'branch',scope:'These are symbolic sign categories, not weather measurements. The month and individual positions stay separate. Hidden stems and balancing elements are not assessed here.'},
   ko:{title:'조후의 한난·조습 근거',month:'월지',coverage:'확인된 천간·지지',thermal:'한난',moisture:'조습',cold:'한(寒)',warm:'열(熱)',dry:'조(燥)',moist:'습(濕)',unclassified:'해당 분류 없음',withheld:'미확정',year:'연주',monthPillar:'월주',day:'일주',hour:'시주',stem:'천간',branch:'지지',scope:'간지의 명리적 분류를 나타내며 실제 기온이나 습도를 뜻하지 않습니다. 월지와 각 자리의 근거를 구분하며 지장간 및 조후용신은 여기에서 판정하지 않습니다.'},
@@ -214,7 +273,7 @@ function natalClimateDetail(evidence){
   item.dataset.climateSlot=row.position+'/'+row.axis;item.dataset.climateStatus=row.status;
   item.dataset.thermal=row.thermal??'unassigned';item.dataset.moisture=row.moisture??'unassigned';list.append(item);
  }
- detail.append(list,dateWindowText('p',l=>copy[l].scope,'marker-lens'));
+ detail.append(list,dateWindowText('p',l=>copy[l].scope,'marker-lens'),natalClimateVectorDetail(vector,chartInput));
  return detail;
 }
 
@@ -406,7 +465,7 @@ function seasonalPhaseDetails(seasonal,support,routes){
  return detail;
 }
 
-function renderNatalBasics(reading){
+function renderNatalBasics(reading,chartInput){
  const panel=get('natal-basic-panel'),mount=get('natal-basic-summary');
  const columns=[...natalBasicsFor(reading)].reverse(),markerIndex=natalMarkerIndexFor(reading);
  const table=node('table',null,'natal-basics-table');
@@ -530,7 +589,7 @@ function renderNatalBasics(reading){
  if(toolView==='calendar'){
   more.id='natal-extra-rows';table.append(more);
   const balance=natalBalanceRoutesFor(reading),seasonal=seasonalPhaseDetails(reading.seasonalPhase,balance.support,balance);if(seasonal)mount.append(seasonal);
-  mount.append(natalClimateDetail(natalClimateObservationsFor(reading)));
+  mount.append(natalClimateDetail(natalClimateObservationsFor(reading),natalClimateVectorFor(reading),chartInput));
   const physical=natalRootExposureFor(reading);mount.append(natalRootExposureDetail(physical));
   const grouped=natalGroupedInteractionDetail(natalGroupedInteractionsFromPhysical(physical));if(grouped)mount.append(grouped);
   const panel=get('calendar-natal-actions');
@@ -17910,7 +17969,7 @@ function update({skipBirth=false,prepared=null}={}){
   renderBirthClock(result.birthClock);
   renderBirthHourPossibilities(chartInput);
   if(calendarLayout){get('calendar-compact-relations').replaceChildren();get('calendar-compact-voids').replaceChildren();}
-  renderNatalBasics(result);
+  renderNatalBasics(result,chartInput);
   const natalDayStem=result.pillars?.day?.stem??result.candidateAgreement?.signs.day.stem.value??null;
   dailyCalendarContext={zone:result.zone,dayRule:result.dayRule,natalDayStem,chartInput,daeun:result.daeun};
   analysisPanel.hidden=toolView!=='timing';

@@ -141,6 +141,7 @@ The parity script checks all 120 ordered Day Stem / Month Branch pairs. JavaScri
 
     node verification/check-natal-support-bounds.mjs
     node verification/check-natal-climate-membership.mjs
+    node verification/check-natal-climate-vector.mjs
     node verification/check-timing-climate-comparison.mjs
 
 The reference checks combinatorial uncertainty for the five specified positions only. It does not estimate the probability of a birth time or the likelihood of any actual chart configuration. The API returns Month and Day visible support separately; hidden stems, root strength, competing interactions and full strength are not substituted for the visible-slot count.
@@ -210,3 +211,5 @@ The beta monthly study uses a direct accumulator in 0.632. Run `node verificatio
 ## Known recorded-minute Daeun stability
 
 [KnownMinuteDaeunStability.lean](KnownMinuteDaeunStability.lean) proves agreement at endpoints of a monotone or antitone period interval, and that checked portions and the uncertain boundary partition add to the full duration exactly once. The independent JavaScript parity check compares 576 endpoint-state combinations against the actual stable/conditional/withheld classifier. Before-first and outside finite modeled coverage remain distinct. The proof does not establish a precise birth second, an empirical prediction, or coverage outside the modeled range.
+
+`NatalClimateVector.lean` proves that distance does not uniquely identify a two-coordinate vector, that a missing witness is distinct from a checked zero, and that the explicitly proposed distance bands have the expected boundaries. `check-natal-climate-vector.mjs` compares 441 distinct vector results with the executable core. These properties establish the arithmetic contract, not the validity of a prediction or quantitative historical doctrine.

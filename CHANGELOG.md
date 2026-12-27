@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.651.0
+
+- Add an explicitly experimental Johu (Climate) vector model that keeps warmth and moisture separate. Each visible sign has a physical witness; the Month Branch supplies a separate proposed seasonal reference. The vector retains direction even when two distances match.
+- Withhold the whole-chart vector when a recorded birth minute crosses an unresolved solar boundary. For unknown birth time, enumerate feasible whole recorded-minute charts, group only identical two-axis results, and retain chart identities and actual clock windows without assigning birth probabilities.
+- Expose the compact model within the existing Manse climate evidence panel in English, Korean and Japanese. This is a symbolic model rather than a measured climate, health or predictive assessment; effective balancing signs are not yet evaluated.
+- Verify the finite distance grid independently in Lean and check actual birth charts and historical clock cases in JavaScript.
+
 ## 0.650.0
 
 - Compare two to four branch groups on the same actual natal candidate and confirmed observed periods. Include groups already complete at birth, distinguish individually and jointly attainable routes, and report shared, required and substitutable period sources without double counting, selecting a birth time or inferring a transformation.

@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.650.0",
+  "version": "0.651.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -105,6 +105,7 @@
     "naming-natal-context.mjs",
     "seasonal-phase.mjs",
     "natal-climate-observation.mjs",
+    "natal-climate-vector.mjs",
     "natal-support-components.mjs",
     "natal-balance-routes.mjs",
     "natal-root-exposure.mjs",
