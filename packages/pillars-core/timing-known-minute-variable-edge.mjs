@@ -12,6 +12,7 @@ import {prepareKnownMinuteMonthlyRoleBasis} from './timing-known-minute-role-bas
 import {exactEdgeFeasibleRanges} from './timing-known-minute-edge-thresholds.mjs';
 import {edgeContinuityProfiles,longestAtModeledEdge} from './timing-known-minute-continuity.mjs';
 import {intersectRecordedMinuteCohorts} from './date-cohort-intervals.mjs';
+import {commonExtremaOrders} from './date-common-cohort-extrema.mjs';
 const withheld=reason=>Object.freeze({status:'withheld',reason});
 const totalAlternatives=60000;
 const cohortQueries=new WeakMap();
@@ -86,17 +87,28 @@ export function prepareRecordedMinuteVariableEdgeStudy(birth,first,second,option
     let feasible=0;const cohorts=[];
     for(const r of feasibleRanges){const a=find(r.lo),b=find(r.hi,true);feasible+=b-a;if(b>a)cohorts.push(daeun.direction==='forward'?{lo:60000-b,hi:60000-a}:{lo:a,hi:b});}
     cohorts.sort((a,b)=>a.lo-b.lo);
-    const bounds=Array.from({length:paths.length+1},()=>({minMs:Infinity,maxMs:0}));
-    for(const t of extremaEdges)for(const [i,d] of durations(paths,t).entries()){bounds[i].minMs=Math.min(bounds[i].minMs,d);bounds[i].maxMs=Math.max(bounds[i].maxMs,d);}
-    // Interior longest runs are monotone within each fixed slice.
-    // Include exact cutovers and nearest alternatives on both sides,
-    // since a zero-length inactive segment can remove an apparent gap.
-    const profiles=[...paths.map(k=>[k]),paths].map(p=>edgeContinuityProfiles(slices,p)),continuousBounds=profiles.map(()=>({minMs:Infinity,maxMs:0}));
-    for(const t of extremaEdges)for(const [i,p] of profiles.entries()){
-     const d=longestAtModeledEdge(slices,p,t);
-     continuousBounds[i].minMs=Math.min(continuousBounds[i].minMs,d);continuousBounds[i].maxMs=Math.max(continuousBounds[i].maxMs,d);
+    const profiles=[...paths.map(k=>[k]),paths].map(p=>edgeContinuityProfiles(slices,p));
+    function summarize(models){
+     if(!models.length)return null;
+     const bounds=Array.from({length:paths.length+1},()=>({minMs:Infinity,maxMs:0})),continuousBounds=profiles.map(()=>({minMs:Infinity,maxMs:0}));
+     for(const t of models){
+      for(const [i,d] of durations(paths,t).entries()){bounds[i].minMs=Math.min(bounds[i].minMs,d);bounds[i].maxMs=Math.max(bounds[i].maxMs,d);}
+      for(const [i,p] of profiles.entries()){
+       const d=longestAtModeledEdge(slices,p,t);continuousBounds[i].minMs=Math.min(continuousBounds[i].minMs,d);continuousBounds[i].maxMs=Math.max(continuousBounds[i].maxMs,d);
+      }
+     }
+     return {individualBounds:bounds.slice(0,-1),sharedBounds:bounds.at(-1),individualContinuousBounds:continuousBounds.slice(0,-1),sharedContinuousBounds:continuousBounds.at(-1)};
     }
-    return {cohorts,result:{status:feasible===0?'no-modeled-birth-instant-meets-all':feasible===totalAlternatives?'every-modeled-birth-instant-meets-all':'some-modeled-birth-instants-meet-all',individualBounds:bounds.slice(0,-1),sharedBounds:bounds.at(-1),individualContinuousBounds:continuousBounds.slice(0,-1),sharedContinuousBounds:continuousBounds.at(-1),minimumContinuousMs,every:feasible===totalAlternatives,possible:feasible>0,selectedBirthClock:null,countsAreProbabilities:false,scope:firstActive?'modeled-first-active-edge':'modeled-single-edge-including-clipped-window'}};
+    // Restrict to the intersection of every booking's feasible *same birth
+    // minute* models. The private intervals remain inside this closure. For
+    // each disjoint cohort inspect its endpoints and every critical order
+    // within it, including exact calendar cutovers and neighboring samples.
+    function summarizeCommon(common){
+     const picked=commonExtremaOrders(common,[...orders],daeun.direction==='forward',totalAlternatives);
+     if(!picked?.length)return null;
+     return summarize(picked.map(edge));
+    }
+    return {cohorts,summarizeCommon,result:{status:feasible===0?'no-modeled-birth-instant-meets-all':feasible===totalAlternatives?'every-modeled-birth-instant-meets-all':'some-modeled-birth-instants-meet-all',...summarize(extremaEdges),minimumContinuousMs,every:feasible===totalAlternatives,possible:feasible>0,selectedBirthClock:null,countsAreProbabilities:false,scope:firstActive?'modeled-first-active-edge':'modeled-single-edge-including-clipped-window'}};
    }catch{return withheld('unverified-variable-edge-query');}
   }
  const study=Object.freeze({status:'prepared-recorded-minute-variable-edge-study',scope:firstActive?'first-modeled-daeun-edge':'single-active-daeun-edge-including-clipped-window',basis:raw.basis,startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,uncertainDaeunMs:raw.uncertainDaeunMs,edgeRange:Object.freeze([stamp(low),stamp(high)]),keys:Object.freeze(keys),selectedBirthClock:null,countsAreProbabilities:false,
@@ -110,16 +122,20 @@ export function prepareRecordedMinuteVariableEdgeStudy(birth,first,second,option
 // prepared by the verified model and belong to the same anchor and minute.
 export function compareRecordedMinuteCohortQueries(queries){
  if(!Array.isArray(queries)||queries.length<2||queries.length>14)return withheld('distinct-booking-specs-required');
- let basis=null,common=[{lo:0,hi:60000}];const results=[];
+ let basis=null,common=[{lo:0,hi:60000}];const results=[],summaries=[];
  for(const q of queries){
   const checked=q?.study?cohortQueries.get(q.study):null;let row,intervals;
   if(checked){
    if(basis!==null&&basis!==checked.birthBasis)return withheld('same-recorded-minute-required');basis=checked.birthBasis;
-   const v=checked.run(q.conditions,q.minimumJointMs,q.minimumContinuousMs??0);if(!v.result)return v;row=v.result;intervals=v.cohorts;
+   const v=checked.run(q.conditions,q.minimumJointMs,q.minimumContinuousMs??0);if(!v.result)return v;row=v.result;intervals=v.cohorts;summaries.push(v.summarizeCommon);
   }else if(q?.stableResult&&typeof q.stableResult.possible==='boolean'){
-   row=q.stableResult;intervals=row.possible?[{lo:0,hi:60000}]:[];
+   row=q.stableResult;intervals=row.possible?[{lo:0,hi:60000}]:[];summaries.push(()=>({individualBounds:row.individualBounds,sharedBounds:row.sharedBounds,individualContinuousBounds:row.individualContinuousBounds,sharedContinuousBounds:row.sharedContinuousBounds}));
   }else return withheld('unverified-booking-query');
   common=intersectRecordedMinuteCohorts(common,intervals);results.push(row);
  }
- return {status:results.every(r=>r.possible)?common.length?'same-recorded-minute-cohort-possible':'separate-modeled-cohorts-only':'at-least-one-window-cannot-meet-conditions',commonPossible:common.length>0,results,selectedBirthClock:null,countsAreProbabilities:false};
+ const commonPossible=common.length>0,commonEvery=common.reduce((n,r)=>n+r.hi-r.lo,0)===totalAlternatives;
+ let commonBounds;
+ try{commonBounds=commonPossible?summaries.map(fn=>fn(common)):results.map(()=>null);}catch{return withheld('unverified-common-duration-range');}
+ if(commonPossible&&commonBounds.some(x=>!x||!x.sharedBounds||!x.sharedContinuousBounds))return withheld('unverified-common-duration-range');
+ return {status:results.every(r=>r.possible)?commonPossible?'same-recorded-minute-cohort-possible':'separate-modeled-cohorts-only':'at-least-one-window-cannot-meet-conditions',commonPossible,commonEvery,results:results.map((row,i)=>({...row,commonBounds:commonBounds[i]})),selectedBirthClock:null,countsAreProbabilities:false};
 }

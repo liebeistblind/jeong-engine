@@ -54,3 +54,30 @@ test('continuous threshold uses the same feasible recorded minute for both model
  const q=both(50);assert.equal(q.status,'separate-modeled-cohorts-only');assert.equal(q.commonPossible,false);assert.ok(q.results.every(x=>x.possible&&!x.every&&x.sharedContinuousBounds.minMs===x.sharedBounds.minMs&&x.sharedContinuousBounds.maxMs===x.sharedBounds.maxMs));
  assert.equal(q.selectedClock,null);assert.equal(q.countsAreProbabilities,false);
 });
+
+test('jointly feasible birth-minute alternatives narrow both booking ranges without replacing global bounds',()=>{
+ const v=prepareKnownMinuteBookingCohorts(birth,[make('A','15:20','16:20'),make('B','14:55','15:55')]);
+ const q=v.query([req('A',prior,5),req('B',incoming,5)].map(x=>({...x,minimumContinuousMs:300000})));
+ assert.equal(q.commonPossible,true);assert.equal(q.commonEvery,false);
+ assert.deepEqual(q.results.map(x=>x.sharedBounds),[{minMs:0,maxMs:3600000},{minMs:0,maxMs:3600000}]);
+ const expected=[{minMs:300066,maxMs:1799918},{minMs:300082,maxMs:1799934}];
+ assert.deepEqual(q.results.map(x=>x.commonBounds.sharedBounds),expected);
+ assert.deepEqual(q.results.map(x=>x.commonBounds.sharedContinuousBounds),expected);
+ assert.deepEqual(q.results.map(x=>x.commonBounds.individualBounds[1]),[{minMs:3600000,maxMs:3600000},{minMs:3600000,maxMs:3600000}]);
+ const no=v.query([req('A',prior,30),req('B',incoming,30)]);
+ assert.equal(no.commonPossible,false);assert.equal(no.commonEvery,false);assert.ok(no.results.every(x=>x.possible&&x.commonBounds===null));
+ const stable=prepareKnownMinuteBookingCohorts(birth,[make('A','13:00','14:00'),make('B','17:00','18:00')]).query([req('A',prior,60),req('B',incoming,60)]);
+ assert.equal(stable.commonEvery,true);assert.ok(stable.results.every(x=>x.commonBounds.sharedBounds.minMs===3600000&&x.commonBounds.sharedContinuousBounds.maxMs===3600000));
+ assert.doesNotMatch(JSON.stringify(q),/privateFeasibleCohorts|privateCommonCohorts|birthOffset|birthUtc|summarizeCommon/);
+ assert.equal(q.rankingAltered,false);assert.equal(q.selectedClock,null);
+});
+test('forward-order cohort restriction agrees with independently enumerated window extrema',()=>{
+ const b={...birth,birthTime:'02:15',daeunDirection:'forward'},d='2023-04-14';
+ const spec=(id,time,windowEnd)=>({id,options:{start:d,end:d,zone,dayRule:'midnight',time,windowEnd,endDayOffset:0,minimumMinutes:1}});
+ const v=prepareKnownMinuteBookingCohorts(b,[spec('A','23:30','23:59'),spec('B','23:35','23:59')]);assert.equal(v.status,'prepared-known-minute-booking-cohorts');
+ const paths=v.windows.map((w,i)=>Object.values(w.mechanisms).flat().filter(p=>p.positions.split('>').some((slot,j)=>slot.startsWith('daeun/branch')&&(j?p.toBranch:p.fromBranch)===(i?'O':'Sa'))).slice(0,2).map(p=>p.key));
+ const q=v.query(['A','B'].map((id,i)=>({id,conditions:paths[i].map(path=>({path,minimumMs:60000})),minimumJointMs:60000,minimumContinuousMs:60000})));
+ assert.equal(q.commonPossible,true);assert.equal(q.commonEvery,false);
+ assert.deepEqual(q.results.map(x=>x.commonBounds.sharedBounds),[{minMs:60085,maxMs:1679913},{minMs:60087,maxMs:1440000}]);
+ assert.deepEqual(q.results.map(x=>x.commonBounds.sharedContinuousBounds),q.results.map(x=>x.commonBounds.sharedBounds));
+});

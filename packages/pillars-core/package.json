@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.644.0",
+  "version": "0.645.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -73,6 +73,7 @@
     "date-daeun-window.mjs",
     "date-known-minute-cohorts.mjs",
     "date-cohort-intervals.mjs",
+    "date-common-cohort-extrema.mjs",
     "date-occupied-rule-duration.mjs",
     "date-paired-rule-duration.mjs",
     "date-plan.mjs",
