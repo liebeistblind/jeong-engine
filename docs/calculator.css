@@ -918,3 +918,11 @@ html[lang=ko] .timing-month-candidate{word-break:keep-all}
 .climate-vector-table th{font-weight:650;color:var(--muted)}
 .climate-vector-table tbody tr:last-child td{border-block-end:0}
 @media(max-width:390px){.climate-vector-table{font-size:.75rem}.climate-vector-table :is(th,td){padding:.25rem .1rem}}
+
+.climate-support-pick{display:block;max-inline-size:100%;inline-size:100%;min-inline-size:0;margin:.3rem 0 .5rem;font:inherit}
+.climate-support-item{margin:.35rem 0;padding:.4rem .5rem}
+.climate-support-item summary{font-size:.84rem;overflow-wrap:anywhere}
+
+/* Keep Korean evidence headings and technical terms readable on narrow screens. */
+html[lang=ko] [data-natal-climate-support] :is(summary,p,label),html[lang=ko] [data-natal-structural-strength] :is(summary,p,label,th,td){word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:390px){[data-natal-climate-support] .climate-support-item{padding-inline:.45rem}[data-natal-structural-strength] .strength-evidence-table :is(th,td):first-child{width:29%}}

@@ -18,6 +18,8 @@ import {climateObservationsFromBasics,climateSignMembership,NATAL_CLIMATE_PROFIL
 export {climateSignMembership,NATAL_CLIMATE_PROFILE};
 import {proposedClimateVector,climateVectorsFromClockCoverage,CLIMATE_VECTOR_PROFILE} from './natal-climate-vector.mjs';
 export {CLIMATE_VECTOR_PROFILE};
+import {climateSupportEvidence,climateContactSensitivity,remainingClimateSupport,climateSupportFromCoverage,CLIMATE_BALANCE_EVIDENCE_PROFILE,CLIMATE_SENSITIVITY_PROFILE,candidateRootClaim} from './natal-climate-support.mjs';
+export {CLIMATE_BALANCE_EVIDENCE_PROFILE,CLIMATE_SENSITIVITY_PROFILE,candidateRootClaim};
 import {rootExposureFromBasics,NATAL_ROOT_EXPOSURE_PROFILE} from './natal-root-exposure.mjs';
 import {natalGroupedInteractionsFromPhysical} from './natal-group-context.mjs';
 export {NATAL_ROOT_EXPOSURE_PROFILE};
@@ -69,7 +71,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.652.0';
+export const CORE_VERSION='0.653.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -414,6 +416,23 @@ export function natalClimateVectorPossibilitiesFor(input){
  if(input.birthTime)return {profile:CLIMATE_VECTOR_PROFILE,mode:'recorded-minute',baseline,candidates:null};
  return climateVectorsFromClockCoverage(baseline,natalClockCoverageFor(input,{hourWindows:true}));
 }
+/** Physical climate-support evidence and explicitly conditional contact sensitivity. */
+export function natalClimateSupportFor(reading){
+ const vector=natalClimateVectorFor(reading);
+ const roots=natalRootExposureFor(reading);
+ const support=climateSupportEvidence(vector,roots,reading.natalInteractions?.events??reading.confirmedNatalInteractions?.events,climateSignMembership);
+ const sensitivity=climateContactSensitivity(vector,support);
+ return {vector,support,sensitivity,remainingSupport:remainingClimateSupport(sensitivity,support)};
+}
+/** The two axes, roots and contacts share one exact feasible birth chart. */
+export function natalClimateSupportPossibilitiesFor(input){
+ const reading=chart(input),baseline=natalClimateSupportFor(reading);
+ if(input.birthTime)return {mode:'recorded-minute',baseline,candidates:null};
+ const coverage=natalClockCoverageFor(input,{hourWindows:true});
+ const climate=climateVectorsFromClockCoverage(baseline.vector,coverage);
+ return {mode:'possible-recorded-minute-charts',baseline,...climateSupportFromCoverage(climate,coverage,{hiddenStemsFor,stemMembership:climateSignMembership})};
+}
+
 /** Physical stem roots and exposure, with conditional natal positions withheld. */
 export function natalRootExposureFor(reading){
  return rootExposureFromBasics(natalBasicsFor(reading),{withheldSlots:natalConditionalVisibleSlots(reading),hiddenStemsFor});

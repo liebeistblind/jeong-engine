@@ -12089,6 +12089,46 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
   }finally{await ctx.close();}
  }
  console.log('Geokgak keeps the same natal Day Branch for the four period tables, withholds uncertain targets, and uses localized guide links in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const form=p.locator('#chart-form'),climate=p.locator('[data-natal-climate-observation]'),support=climate.locator('[data-natal-climate-support]'),body=support.locator('[data-climate-support-result]');
+   const unknown=p.locator('#birth-time-unknown');
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await p.locator('#daeun-sex').selectOption('male');await form.locator('select[name=dayRule]').selectOption('midnight');
+   async function calculate(date,time){
+    await p.locator('#birth-date').fill(date);if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await form.locator('button[type=submit]').click();await climate.waitFor({state:'visible'});
+    if(!await climate.evaluate(e=>e.open))await climate.locator(':scope > summary').click();
+    if(!await support.evaluate(e=>e.open))await support.locator(':scope > summary').click();
+    await body.waitFor({state:'visible'});
+   }
+   const label={en:/Climate support and conditional contacts/u,ko:/조후 보완 근거와 조건/u,ja:/調候を補う根拠と条件/u};
+   const year=body.locator('[data-climate-support-witness="year/stem"]');
+   const vec=climate.locator('[data-climate-vector-part=total]');
+   const read=()=>vec.evaluate(e=>[e.dataset.thermal,e.dataset.moisture,e.dataset.distance]);
+   await calculate('1990-03-18','02:10');
+   assert.match(await support.locator(':scope > summary').innerText(),label[lang]);assert.deepEqual(await read(),['0','1','1']);assert.equal(await year.getAttribute('data-exact-roots'),'0');
+   await calculate('1990-03-18','18:10');assert.deepEqual(await read(),['0','1','1']);assert.equal(await year.getAttribute('data-exact-roots'),'1');
+   if(lang==='en')assert.match(await year.locator(':scope > summary').innerText(),/Year stem Gyeong/u);
+   await year.locator(':scope > summary').click();assert.ok(await year.locator('[data-hypothetical-retained]').count());
+   await form.locator('select[name=dayRule]').selectOption('late-rat');await calculate('1994-04-05','');
+   assert.equal(await body.getAttribute('data-climate-support-state'),'withheld');
+   const picker=support.locator('[data-climate-support-pick]');
+   assert.equal(await picker.inputValue(),'');assert.equal(await picker.locator('option').count(),15);
+   const key=await picker.locator('option').nth(1).getAttribute('value');await picker.selectOption(key);
+   if(lang==='en')assert.equal(await picker.locator('option').nth(1).innerText(),key.split('|').reverse().join(' / '));
+   assert.equal(await body.getAttribute('data-climate-support-candidate'),key);assert.equal(await body.getAttribute('data-climate-support-state'),'modeled');
+   const rows=()=>body.locator('[data-climate-support-witness]').evaluateAll(xs=>xs.map(x=>[x.dataset.climateSupportWitness,x.dataset.exactRoots,x.dataset.phaseRoots]));
+   const before=await rows();const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await picker.inputValue(),key);assert.deepEqual(await rows(),before);assert.match(await support.locator(':scope > summary').innerText(),label[next]);
+   await picker.selectOption('');assert.equal(await body.getAttribute('data-climate-support-state'),'withheld');assert.equal(await body.getAttribute('data-climate-support-candidate'),'');
+   assert.ok(await support.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'calculator.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Climate support preserves exact root evidence when vectors are equal and keeps selected same-chart candidates across locale changes in all six contexts.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{

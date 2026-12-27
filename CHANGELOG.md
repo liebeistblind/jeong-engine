@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.653.0
+
+- Extend the proposed two-axis Johu model with physically located stem exposure and exact or same-phase root evidence. Distinct directional contributions and detected stem/branch contacts remain separate; hidden stems do not add unmodeled weights.
+- Test conditional removal of one visible contribution and hypothetical retention of roots not involved in a detected clash, counting each physical occurrence once even with repeated contacts. List separately the already-counted remaining contributors that would moderate a worsened axis. Do not infer actual root damage, binding, transformation, rescue or a balancing element from detection alone.
+- Preserve each feasible whole-chart candidate and its own vector, roots and contacts. Equal-distance or equal-vector candidates do not share root witnesses. Missing inputs remain withheld. Add a localized, optional evidence detail to Manse.
+
 ## 0.652.0
 
 - Add Geokgak as a directed two-step lookup from the natal Day Branch to confirmed Year, Month and Hour branches. All four period tables use the same birth anchor. Missing or conditionally unresolved positions remain withheld rather than counted as a negative result.

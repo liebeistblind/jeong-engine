@@ -215,3 +215,5 @@ The beta monthly study uses a direct accumulator in 0.632. Run `node verificatio
 `NatalClimateVector.lean` proves that distance does not uniquely identify a two-coordinate vector, that a missing witness is distinct from a checked zero, and that the explicitly proposed distance bands have the expected boundaries. `check-natal-climate-vector.mjs` compares 441 distinct vector results with the executable core. These properties establish the arithmetic contract, not the validity of a prediction or quantitative historical doctrine.
 
 `Geokgak.lean` and `check-geokgak.mjs` compare a directed two-step Day-Branch lookup over all 144 ordered pairs, prove the target is unique and not symmetric, and distinguish withheld inputs from a non-match.
+
+`ConditionalClimateSupport.lean` and `check-conditional-climate-support.mjs` prove physical-root partition and duplicate contact invariants and compare 192 exact synthetic cases with the executable conditional model. A detected contact does not establish damage.

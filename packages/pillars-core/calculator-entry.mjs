@@ -23,7 +23,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalClimateVectorFor,natalClimateVectorPossibilitiesFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalClimateVectorFor,natalClimateVectorPossibilitiesFor,natalClimateSupportFor,natalClimateSupportPossibilitiesFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates,occupiedGroupNecessityFor} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {prepareRelationshipNamedRoleBirthDomain,relationshipNamedRoleConditionOptions,queryRelationshipNamedRoleConjunction,relationshipNamedRoleRoutes,analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -247,7 +247,74 @@ function natalClimateVectorDetail(view,chartInput){
  return block;
 }
 
-function natalClimateDetail(evidence,vector,chartInput){
+const climateSupportCopy={
+ en:{title:'Climate support and conditional contacts (beta)',scope:'Visible stems, roots and detected contacts are checked by physical position. The examples of a missing contribution or affected root are conditional simulations, not findings of damage, transformation or an actual balancing element.',pick:'Feasible birth chart',baseline:'Confirmed positions only',withheld:'Overall vector withheld',exact:'Exact roots',phase:'Same-phase roots',unresolved:'Unresolved root positions',noRoots:'None observed',contacts:'Detected root contacts',direct:'Detected stem contacts',binding:'Stem combination',stemClash:'Stem clash',branchClash:'Branch clash',retained:'Exact roots if clashing roots were unavailable',delta:'Distance change if this visible contribution were unavailable',remaining:'Other already-counted contributing stems under that condition',noOther:'No other confirmed contributor in this model',year:'Year',month:'Month',day:'Day',hour:'Hour',stem:'stem',carryover:'Carryover',intermediate:'Middle',principal:'Principal',candidate:'Joint vector',error:'Climate support could not be checked.'},
+ ko:{title:'조후 보완 근거와 조건 (베타)',scope:'천간·통근·합충의 근거를 실제 위치별로 확인합니다. 성분이나 뿌리가 없다고 가정한 결과는 조건부 모의 계산이며 실제 손상·합화·용신 판정은 아닙니다.',pick:'가능한 원국 선택',baseline:'확인된 자리만 보기',withheld:'전체 조후 벡터 미확정',exact:'같은 천간 통근',phase:'같은 오행 통근',unresolved:'미확정 통근 자리',noRoots:'확인된 근거 없음',contacts:'통근 지지의 충 접촉',direct:'천간의 합·충',binding:'천간합',stemClash:'천간충',branchClash:'육충',retained:'충에 걸린 뿌리가 작용하지 않는다고 가정할 때 남는 동일 천간 통근',delta:'이 천간의 성분이 없다고 가정한 불균형 거리 변화',remaining:'그 조건에서 이미 포함된 다른 보완 근거',noOther:'이 모형에서 확인된 다른 근거 없음',year:'연',month:'월',day:'일',hour:'시',stem:'간',carryover:'여기',intermediate:'중기',principal:'본기',candidate:'명식 조후 벡터',error:'조후 보완 근거를 확인하지 못했습니다.'},
+ ja:{title:'調候を補う根拠と条件（ベータ版）',scope:'天干・通根・合や冲を実際の位置ごとに確認します。成分や根が働かないと仮定した結果は条件付きの試算であり、実際の損傷・合化・用神判定ではありません。',pick:'可能な命式を選択',baseline:'確定した位置のみ',withheld:'命式全体のベクトルは未確定',exact:'同じ天干の通根',phase:'同じ五行の通根',unresolved:'未確定の通根位置',noRoots:'確認できた根拠なし',contacts:'通根の地支にある冲',direct:'天干の合・冲',binding:'干合',stemClash:'天干の冲',branchClash:'六冲',retained:'冲の根が働かないと仮定した場合に残る同干の根',delta:'この天干成分がなかった場合の偏りの変化',remaining:'その条件で既に含まれる別の補完根拠',noOther:'このモデルで別の根拠は未確認',year:'年',month:'月',day:'日',hour:'時',stem:'干',carryover:'余気',intermediate:'中気',principal:'本気',candidate:'命式の調候ベクトル',error:'調候を補う根拠を確認できませんでした。'}
+};
+function natalClimateSupportDetail(reading,chartInput){
+ const detail=node('details',null,'calendar-trace');detail.dataset.natalClimateSupport='';
+ const output=node('div'),t=l=>climateSupportCopy[l];
+ detail.append(dateWindowText('summary',l=>t(l).title),output);
+ const sign=(v,l)=>branchOverlapGlyph(v,l,false);
+ const stemName=(id,stem,l)=>t(l)[id.split('/')[0]]+(l==='en'?' ':'')+t(l).stem+' '+sign(stem,l);
+ const signed=n=>n>0?'+'+n:String(n).replace('-','−');
+ const render=(container,view)=>{
+  container.replaceChildren();
+  const vector=view.vector?.result??view.vector,support=view.support,sensitivity=view.sensitivity;
+  const total=vector&&Number.isInteger(vector.T)?vector:null;
+  container.dataset.climateSupportState=total?'modeled':'withheld';
+  container.append(dateWindowText('p',l=>total?t(l).candidate+': '+signed(total.T)+' / '+signed(total.M):t(l).withheld,'marker-lens'));
+  for(const s of support.visibleStems){
+   const item=node('details',null,'calendar-trace climate-support-item'),q=sensitivity.stems.find(x=>x.witness===s.witness);
+   item.dataset.climateSupportWitness=s.witness;item.dataset.exactRoots=String(q.exactRoots.observed.length);item.dataset.phaseRoots=String(q.samePhaseRoots.observed.length);
+   item.append(dateWindowText('summary',l=>stemName(s.witness,s.stem,l)+' · '+t(l).exact+' '+q.exactRoots.observed.length+' / '+t(l).phase+' '+q.samePhaseRoots.observed.length));
+   const rootLabels=(ids,l)=>ids.length?ids.map(id=>{const h=support.hiddenStems.find(x=>x.witness===id),parts=id.split('/');return t(l)[parts[0]]+' '+t(l)[parts[2]]+(h?' '+sign(h.stem,l):'');}).join(' · '):t(l).noRoots;
+   item.append(dateWindowText('p',l=>t(l).exact+': '+rootLabels(q.exactRoots.observed,l)),dateWindowText('p',l=>t(l).phase+': '+rootLabels(q.samePhaseRoots.observed,l)));
+   if(q.withheldRootBranches.length)item.append(dateWindowText('p',l=>t(l).unresolved+': '+q.withheldRootBranches.map(id=>t(l)[id.split('/')[0]]).join(' · ')));
+   const contactLabel=(ids,l)=>ids.map(id=>{
+    const contact=support.contacts.find(c=>c.id===id);
+    if(!contact)return '';
+    const rule=contact.rule==='stem-combination'?t(l).binding:contact.rule==='stem-clash'?t(l).stemClash:t(l).branchClash;
+    return rule+' ('+contact.positions.map(k=>t(l)[k.split('/')[0]]).join(' / ')+')';
+   }).filter(Boolean).join(' · ');
+   if(q.directBindingIds.length||q.directClashIds.length)item.append(dateWindowText('p',l=>t(l).direct+': '+contactLabel([...q.directBindingIds,...q.directClashIds],l)));
+   if(q.rootContactIds.length){
+    item.append(dateWindowText('p',l=>t(l).contacts+': '+contactLabel(q.rootContactIds,l)));
+    const retained=dateWindowText('p',l=>t(l).retained+': '+rootLabels(q.exactRoots.hypotheticalRetained,l));
+    retained.dataset.hypotheticalRetained=String(q.exactRoots.hypotheticalRetained.length);item.append(retained);
+   }
+   if(q.suppression){
+    const line=dateWindowText('p',l=>t(l).delta+': '+signed(q.suppression.deltaDistance));line.dataset.climateSuppressionDelta=String(q.suppression.deltaDistance);item.append(line);
+    const remain=view.remainingSupport.find(x=>x.primaryWitness===s.witness);
+    if(remain)item.append(dateWindowText('p',l=>t(l).remaining+': '+(remain.alternatives.length?remain.alternatives.map(a=>stemName(a.witness,a.stem,l)).join(' · '):t(l).noOther)));
+   }
+   container.append(item);
+  }
+ };
+ detail.addEventListener('toggle',()=>{
+  if(!detail.open||output.childNodes.length)return;
+  try{
+   output.append(dateWindowText('p',l=>t(l).scope,'marker-lens'));
+   const result=chartInput&&!chartInput.birthTime?natalClimateSupportPossibilitiesFor(chartInput):{baseline:natalClimateSupportFor(reading),candidates:null};
+   const body=node('div');body.dataset.climateSupportResult='';
+   if(result.candidates?.length){
+    const select=node('select');select.className='climate-support-pick';select.dataset.climateSupportPick='';
+    const label=node('label');label.append(dateWindowText('span',l=>t(l).pick));
+    const first=dateWindowText('option',l=>t(l).baseline);first.value='';select.append(first);
+    for(const c of result.candidates){
+     const option=dateWindowText('option',l=>c.signature.split('|').reverse().map(x=>untimedPillarText(x,l)).join(' / '));option.value=c.signature;select.append(option);
+    }
+    label.append(select);output.append(label);
+    select.addEventListener('change',()=>{const selected=result.candidates.find(x=>x.signature===select.value);render(body,selected??result.baseline);body.dataset.climateSupportCandidate=selected?.signature??'';});
+   }
+   output.append(body);render(body,result.baseline);body.dataset.climateSupportCandidate='';
+  }catch{output.replaceChildren(dateWindowText('p',l=>t(l).error,'marker-lens'));}
+ });
+ return detail;
+}
+
+function natalClimateDetail(evidence,vector,chartInput,reading){
  const copy={
   en:{title:'Thermal and moisture evidence (Johu)',month:'Solar Month Branch',coverage:'Confirmed visible signs',thermal:'Thermal',moisture:'Moisture',cold:'Cold',warm:'Warm',dry:'Dry',moist:'Moist',unclassified:'No assigned category',withheld:'Withheld',year:'Year',monthPillar:'Month',day:'Day',hour:'Hour',stem:'stem',branch:'branch',scope:'These are symbolic sign categories, not weather measurements. The month and individual positions stay separate. Hidden stems and balancing elements are not assessed here.'},
   ko:{title:'조후의 한난·조습 근거',month:'월지',coverage:'확인된 천간·지지',thermal:'한난',moisture:'조습',cold:'한(寒)',warm:'열(熱)',dry:'조(燥)',moist:'습(濕)',unclassified:'해당 분류 없음',withheld:'미확정',year:'연주',monthPillar:'월주',day:'일주',hour:'시주',stem:'천간',branch:'지지',scope:'간지의 명리적 분류를 나타내며 실제 기온이나 습도를 뜻하지 않습니다. 월지와 각 자리의 근거를 구분하며 지장간 및 조후용신은 여기에서 판정하지 않습니다.'},
@@ -273,7 +340,7 @@ function natalClimateDetail(evidence,vector,chartInput){
   item.dataset.climateSlot=row.position+'/'+row.axis;item.dataset.climateStatus=row.status;
   item.dataset.thermal=row.thermal??'unassigned';item.dataset.moisture=row.moisture??'unassigned';list.append(item);
  }
- detail.append(list,dateWindowText('p',l=>copy[l].scope,'marker-lens'),natalClimateVectorDetail(vector,chartInput));
+ detail.append(list,dateWindowText('p',l=>copy[l].scope,'marker-lens'),natalClimateVectorDetail(vector,chartInput),natalClimateSupportDetail(reading,chartInput));
  return detail;
 }
 
@@ -589,7 +656,7 @@ function renderNatalBasics(reading,chartInput){
  if(toolView==='calendar'){
   more.id='natal-extra-rows';table.append(more);
   const balance=natalBalanceRoutesFor(reading),seasonal=seasonalPhaseDetails(reading.seasonalPhase,balance.support,balance);if(seasonal)mount.append(seasonal);
-  mount.append(natalClimateDetail(natalClimateObservationsFor(reading),natalClimateVectorFor(reading),chartInput));
+  mount.append(natalClimateDetail(natalClimateObservationsFor(reading),natalClimateVectorFor(reading),chartInput,reading));
   const physical=natalRootExposureFor(reading);mount.append(natalRootExposureDetail(physical));
   const grouped=natalGroupedInteractionDetail(natalGroupedInteractionsFromPhysical(physical));if(grouped)mount.append(grouped);
   const panel=get('calendar-natal-actions');
