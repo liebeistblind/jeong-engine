@@ -12301,6 +12301,40 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
   }finally{await ctx.close();}
  }
  console.log('Timing stem exclusion sensitivity preserves physical hypothetical omissions, distinct allocation witnesses, unresolved periods and locale state in all nine contexts.');
+ {
+const titles={en:/Stem combinations between charts \(beta\)/u,ko:/궁합의 천간합 \(베타\)/u,ja:/相性と天干の合（ベータ版）/u};
+const x='A/month~A/hour/Fire',y='A/hour~B/day/Fire';
+const settle=async(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/relationship.html');await settle(p,lang);
+   const form=p.locator('#relationship-form'),panel=p.locator('[data-relationship-stem-allocation]'),model=panel.locator('[data-relationship-stem-model]'),a=panel.locator('[data-relationship-stem-candidate=A]'),b=panel.locator('[data-relationship-stem-candidate=B]');
+   await p.locator('#birth-date').fill('1994-04-05');await p.locator('#birth-time-unknown').uncheck();await p.locator('#birth-time').fill('10:10');await p.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   await form.locator('[name=date]').fill('2000-01-01');await form.locator('[name=time]').fill('10:10');await form.locator('[name=zone]').selectOption('Asia/Seoul');await form.locator('button[type=submit]').click();
+   async function open(){await panel.waitFor({state:'visible'});if(!await panel.evaluate(x=>x.open))await panel.locator(':scope > summary').click();await model.waitFor({state:'visible'});}
+   await open();assert.match(await panel.locator(':scope > summary').innerText(),titles[lang]);assert.notEqual(await a.inputValue(),'');assert.notEqual(await b.inputValue(),'');assert.match(await a.locator('option:checked').innerText(),{en:/^Gye Sa · Sin Yu · Mu Jin · Gap Sul$/u,ko:/^계사 · 신유 · 무진 · 갑술$/u,ja:/^癸巳 · 辛酉 · 戊辰 · 甲戌$/u}[lang]);
+   const first=panel.locator('[data-relationship-stem-choice=first]'),second=panel.locator('[data-relationship-stem-choice=second]');
+   const exact=await panel.locator('[data-relationship-stem-contact="'+x+'"]').innerText();assert.match(exact,{en:/Month Mu.*Hour Gye/u,ko:/월주 무.*시주 계/u,ja:/月柱 戊.*時柱 癸/u}[lang]);
+   if(width===1280)assert.equal(await panel.locator('.relationship-stem-chart-controls').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
+   await first.selectOption(x);await second.selectOption(y);const joint=panel.locator('[data-relationship-stem-joint]');
+   assert.equal(await joint.getAttribute('data-relationship-stem-joint'),'0');assert.ok(await joint.locator('dd').evaluateAll(xs=>xs.every(e=>e.clientWidth>=22&&e.getBoundingClientRect().right<=e.parentElement.getBoundingClientRect().right+1)));const dds=await joint.locator('dd').allTextContents();assert.deepEqual(dds,['1 / 1','1 / 1','0 / 1','1 / 1']);
+   
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settle(p,next);
+   assert.match(await panel.locator(':scope > summary').innerText(),titles[next]);assert.equal(await first.inputValue(),x);assert.equal(await second.inputValue(),y);assert.equal(await joint.getAttribute('data-relationship-stem-joint'),'0');
+   const visible=await panel.innerText();if(next==='ko')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(visible,/[\u3040-\u30ff\uac00-\ud7a3]/u);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await p.locator('#site-locale').selectOption(lang);await p.goto(base+'/relationship.html');await settle(p,lang);
+   await p.locator('#birth-date').fill('1994-04-05');await p.locator('#birth-time').fill('');await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await form.locator('[name=date]').fill('2000-01-01');await form.locator('[name=time]').fill('10:10');await form.locator('[name=zone]').selectOption('Asia/Seoul');await form.locator('button[type=submit]').click();await open();
+   assert.equal(await a.inputValue(),'');assert.notEqual(await b.inputValue(),'');const choices=await a.locator('option').count();assert.ok(choices>5);assert.equal(await panel.locator('[data-relationship-stem-contact]').count(),0);const candidate=await a.locator('option').nth(1).getAttribute('value');await a.selectOption(candidate);
+   assert.notEqual(await a.inputValue(),'');assert.ok(await panel.locator('[data-relationship-stem-contact]').count()>0);await model.selectOption('cross');
+   
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  }finally{await ctx.close();}
+ }
+
+ console.log('Relationship stem allocation preserves physical competition, candidate coverage and directional scope in all nine localized contexts.');
+ }
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});

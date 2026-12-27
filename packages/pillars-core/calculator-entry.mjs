@@ -1,3 +1,4 @@
+import {relationshipStemAllocationFor,queryRelationshipStemAllocation} from './relationship-stem-allocation.mjs';
 import {timingStemEffectsFor} from './timing-stem-effects.mjs';
 import {timingStemAllocationFor,queryTimingStemAllocation} from './timing-stem-calendar-adapter.mjs';
 import {prepareRelationshipSharedRoleWindow} from './relationship-shared-role-window.mjs';
@@ -14478,6 +14479,70 @@ function readFirstRelationshipBirth(){
  }catch{return fail('clock',fields.zone);}
  return a;
 }
+// Entry-file fragment: uses the existing node/dateWindowText/resultSign helpers.
+// Inject only after the actual verified parent; do not attach to the frozen preview.
+const relationshipStemCopy={
+ en:{title:'Stem combinations between charts (beta)',intro:'One heavenly stem can belong to several potential combinations. The model keeps every largest set of non-overlapping pairs; it does not establish transformation or relationship quality.',model:'Scope',cross:'Across the two charts',within:'Within each chart',joint:'Both, with shared positions',counts:'Whole-chart pairs',maximum:'Maximum number of pairs',chooseA:'Chart A candidate',chooseB:'Chart B candidate',select:'All candidates',contacts:'Detected contacts',none:'No contacts in this chart pair.',always:'Every maximum assignment',sometimes:'Some maximum assignments',never:'No maximum assignment',first:'First contact',second:'Second contact',pick:'Choose a contact',compare:'Compare the selected contacts in the same birth-chart pair.',individual:'Possible separately',simultaneous:'Possible together',separate:'Possible using separately optimized scopes',scope:'These are candidate counts, not probabilities. Separately optimized scopes do not establish joint feasibility.',invalid:'The required birth-chart evidence is unresolved.',guide:'Stem combination rules',positions:{year:'Year',month:'Month',day:'Day',hour:'Hour'},phases:{Wood:'Wood',Fire:'Fire',Earth:'Earth',Metal:'Metal',Water:'Water'}},
+ ko:{title:'궁합의 천간합 (베타)',intro:'하나의 천간이 여러 합에 관여할 수 있습니다. 같은 위치를 한 번씩만 사용해 동시에 가능한 최대 합을 모두 찾습니다. 실제 합화나 관계의 좋고 나쁨을 판정하지 않습니다.',model:'분석 범위',cross:'두 명식 사이의 합',within:'각 원국 내부의 합',joint:'원국 내부와 명식 사이의 합',counts:'가능한 명식 쌍',maximum:'동시 배정 가능한 최대 합',chooseA:'A 명식 후보',chooseB:'B 명식 후보',select:'모든 후보',contacts:'확인된 합',none:'이 명식 쌍에는 해당하는 천간합이 없습니다.',always:'모든 최대 배정에 포함',sometimes:'일부 최대 배정에 포함',never:'최대 배정에는 포함되지 않음',first:'첫 번째 합',second:'두 번째 합',pick:'합 선택',compare:'같은 명식 쌍에서 두 합을 동시에 배정할 수 있는지 살펴봅니다.',individual:'개별 배정 가능',simultaneous:'동시 배정 가능',separate:'범위를 따로 최적화한 경우',scope:'명식 후보의 개수이며 확률이 아닙니다. 각 범위에서 따로 가능한 결과를 동시에 가능하다고 볼 수는 없습니다.',invalid:'필요한 출생 정보로 명식을 확인할 수 없습니다.',guide:'천간합 이론',positions:{year:'년주',month:'월주',day:'일주',hour:'시주'},phases:{Wood:'목',Fire:'화',Earth:'토',Metal:'금',Water:'수'}},
+ ja:{title:'相性と天干の合（ベータ版）',intro:'一つの天干が複数の合に関わる場合があります。同じ位置を一度だけ使い、合の数が最大となるすべての組み合わせを調べます。実際の合化や相性の良し悪しを判定するものではありません。',model:'分析範囲',cross:'二つの命式の間の合',within:'各命式の内部の合',joint:'命式内部と命式間の合',counts:'命式候補の組数',maximum:'同時に割り当てられる合の最大数',chooseA:'Aの命式候補',chooseB:'Bの命式候補',select:'すべての候補',contacts:'確認された合',none:'この命式の組には該当する天干の合がありません。',always:'すべての最大割り当てに含まれる',sometimes:'一部の最大割り当てに含まれる',never:'最大割り当てには含まれない',first:'一つ目の合',second:'二つ目の合',pick:'合を選択',compare:'同じ命式の組で二つの合を同時に割り当てられるか確認します。',individual:'個別に割り当て可能',simultaneous:'同時に割り当て可能',separate:'分析範囲を別々に最適化した場合',scope:'候補の組数であり、確率ではありません。別々に成立する結果が同時に成立するとは限りません。',invalid:'必要な出生情報から命式を確認できませんでした。',guide:'天干の合の理論',positions:{year:'年柱',month:'月柱',day:'日柱',hour:'時柱'},phases:{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}}
+};
+function renderRelationshipStemAllocation(birthA,birthB){
+ const copy=relationshipStemCopy,t=(tag,key,cls)=>dateWindowText(tag,l=>copy[l][key],cls);
+ const detail=node('details',null,'hidden-card calendar-trace relationship-stem-allocation');detail.dataset.relationshipStemAllocation='';
+ detail.append(t('summary','title'));const body=node('div');detail.append(body);
+ const statusName={'indispensable-in-model':'always','alternative-in-model':'sometimes','absent-in-optimal-model':'never'};
+ const place=(slot,l)=>{const [person,p]=slot.split('/');return person+' · '+copy[l].positions[p];};
+ const contact=(e,l,exact=false)=>e.positions.map((p,i)=>place(p,l)+(exact&&e.signs?.[i]?' '+resultSign(e.signs[i],'stem',l):'')).join(' / ')+' ('+copy[l].phases[e.phase]+')';
+ const signChart=(s,l)=>s.split('|').reverse().map(p=>{const [stem,branch]=p.split(' ');return resultSign(stem,'stem',l)+(l==='en'?' ':'')+resultSign(branch,'branch',l);}).join(' · ');
+ const addOption=(select,value,label)=>{const option=dateWindowText('option',label);option.value=value;select.append(option);};
+ const label=(key,control)=>{const el=node('label');el.append(t('span',key),control);return el;};
+ const range=values=>{const min=Math.min(...values),max=Math.max(...values);return min===max?String(max):min+'–'+max;};
+ const stat=(dl,key,number)=>dl.append(t('dt',key),node('dd',String(number)));
+ detail.addEventListener('toggle',()=>{
+  if(!detail.open||body.childNodes.length)return;
+  body.append(t('p','intro','marker-lens'));
+  let view;try{view=relationshipStemAllocationFor(birthA,birthB);}catch{body.append(t('p','invalid','marker-lens'));return;}
+  body.dataset.relationshipStemStatus=view.status;
+  if(view.status!=='checked-model'){body.append(t('p','invalid','marker-lens'));return;}
+  const controls=node('div',null,'relationship-stem-controls relationship-stem-chart-controls'),model=node('select'),chooseA=node('select'),chooseB=node('select');
+  model.dataset.relationshipStemModel='';chooseA.dataset.relationshipStemCandidate='A';chooseB.dataset.relationshipStemCandidate='B';
+  for(const key of ['cross','within','joint'])addOption(model,key,l=>copy[l][key]);model.value='joint';
+  for(const [key,control] of [['a',chooseA],['b',chooseB]]){
+   const signatures=[...new Set(view.rows.map(r=>r[key]))];
+   if(signatures.length>1)addOption(control,'',l=>copy[l].select);
+   for(const signature of signatures)addOption(control,signature,l=>signChart(signature,l));
+  }
+  controls.append(label('model',model),label('chooseA',chooseA),label('chooseB',chooseB));body.append(controls);
+  const result=node('div'),query=node('div');result.dataset.relationshipStemSummary='';body.append(result,query);
+  const guide=t('a','guide','theory-link');guide.href='natal-interactions.html#stem-combination';body.append(guide);
+  function paint(){
+   result.replaceChildren();query.replaceChildren();
+   const m=model.value,rowsInScope=view.rows.filter(r=>(!chooseA.value||r.a===chooseA.value)&&(!chooseB.value||r.b===chooseB.value)),selected=rowsInScope.length===1?rowsInScope[0]:null,list=node('dl',null,'birth-date-pair');
+   stat(list,'counts',rowsInScope.length+' / '+view.rows.length);stat(list,'maximum',range(rowsInScope.map(r=>r[m].maximum.size)));result.append(list);
+   if(selected){
+    const edges=selected[m].contacts;if(!edges.length)result.append(t('p','none'));
+    else{result.append(t('h4','contacts'));const ul=node('ul',null,'relationship-stem-contact-list');for(const e of edges){const li=dateWindowText('li',l=>contact(e,l,true)+' · '+copy[l][statusName[e.status]]);li.dataset.relationshipStemContact=e.id;ul.append(li);}result.append(ul);}
+   }
+   const options=[...new Map(rowsInScope.flatMap(r=>r[m].contacts).map(e=>[e.id,e])).values()];if(options.length<2)return;
+   const pick=node('div',null,'relationship-stem-controls'),first=node('select'),second=node('select'),answer=node('div');answer.setAttribute('aria-live','polite');first.dataset.relationshipStemChoice='first';second.dataset.relationshipStemChoice='second';
+   for(const select of [first,second]){addOption(select,'',l=>copy[l].pick);for(const e of options)addOption(select,e.id,l=>contact(e,l,Boolean(selected)));}
+   pick.append(label('first',first),label('second',second));query.append(t('p','compare','marker-lens'),pick,answer,t('p','scope','marker-lens'));
+   function assess(){
+    answer.replaceChildren();for(const [self,other] of [[first,second],[second,first]])for(const option of self.options)option.disabled=!!option.value&&option.value===other.value;
+    if(!first.value||!second.value||first.value===second.value)return;
+    const q=queryRelationshipStemAllocation(view,[first.value,second.value],{model:m});if(q.status!=='checked-model')return;
+    const s=node('dl',null,'birth-date-pair'),rows=q.rows.filter(r=>(!chooseA.value||r.a===chooseA.value)&&(!chooseB.value||r.b===chooseB.value));
+    for(let i=0;i<2;i++)s.append(dateWindowText('dt',l=>copy[l].individual+' · '+(i+1)),node('dd',rows.filter(r=>r.individual[i]).length+' / '+rows.length));
+    stat(s,'simultaneous',rows.filter(r=>r.joint).length+' / '+rows.length);if(m==='joint')stat(s,'separate',rows.filter(r=>r.separateJoint).length+' / '+rows.length);
+    s.dataset.relationshipStemJoint=String(rows.filter(r=>r.joint).length);answer.append(s);
+   }
+   first.addEventListener('change',assess);second.addEventListener('change',assess);
+  }
+  for(const control of [model,chooseA,chooseB])control.addEventListener('change',paint);paint();
+ });
+ return detail;
+}
+
 relationshipForm.addEventListener('submit',event=>{
  event.preventDefault();
  const a=toolView==='relationship'?readFirstRelationshipBirth():dailyCalendarContext?.chartInput;
@@ -14516,7 +14581,7 @@ relationshipForm.addEventListener('submit',event=>{
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);
    if(observation){relationshipResults.append(observation.scope);observation.recheck();}
-   relationshipResults.append(showRelationshipSharedRoleWindow(a,b),evidence);
+   relationshipResults.append(renderRelationshipStemAllocation(a,b),showRelationshipSharedRoleWindow(a,b),evidence);
   }
   evidence.append(showRelationshipTemperature(r.temperature,a,b,r.pairs),node('h3','Day Stem roles in both directions'));
   const bridge=displayRelationshipPhaseBridge(r.roles);

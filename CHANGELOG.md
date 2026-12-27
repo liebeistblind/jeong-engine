@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.658.0
+
+- Add experimental relationship stem allocation across the actual eight physical positions of two independent whole birth charts. Compare contacts across charts, within each chart, or together; retain every maximum disjoint assignment and distinguish individual feasibility from coexistence in the same candidate pair. Uncertain recorded birth minutes remain unresolved.
+- Reuse independent four-slot within-chart matching work and exact cross-chart contacts without merging directional Ten Gods, position witnesses or unknown birth-clock candidates. Provide localized optional A/B chart and contact comparison controls with independent exhaustive and Lean verification.
+
 ## 0.657.0
 
 - Add experimental timing-stem exclusion sensitivity tied to actual maximum physical allocations. Compare the existing symbolic climate and structural models under explicit hypothetical non-Day natal stem omissions; keep the original chart, branch, root, season and Day anchor unchanged. Retain all distinct physical assignment witnesses.

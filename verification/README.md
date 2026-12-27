@@ -230,3 +230,7 @@ The beta monthly study uses a direct accumulator in 0.632. Run `node verificatio
 `TimedStemMatching.lean` enumerates all 764 matchings of eight physical positions, proves the disjointness and capacity bound, and checks 192 finite comparisons against the three actual JavaScript model scopes. The rules are model assumptions and do not establish real-world effects. Run `node verification/check-timed-stem-allocation.mjs`.
 
 `TimedStemExclusionArithmetic.lean` proves five general arithmetic properties and independently evaluates 8,640 finite cases. No claim about actual transformation or measured strength is made. Run `node verification/check-timed-exclusion-arithmetic.mjs`.
+
+### Relationship physical stem scope
+
+`RelationshipStemScope.lean` independently enumerates 764 disjoint matchings of eight physical positions and compares entire optimal assignment sets across the three scopes. `WithinMatchingProduct.lean` proves that the independent within-chart optimum is the product of the two maxima on disjoint rosters. The relationship guard separately checks physical repeated stems and directional Ten Gods; it does not treat a combined assignment as an empirical relationship measure.

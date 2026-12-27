@@ -947,3 +947,18 @@ html[lang=ko] [data-natal-climate-support] :is(summary,p,label),html[lang=ko] [d
 [data-timing-stem-effects] .timing-stem-effect-rows ul{padding-inline-start:1.05rem;margin:.35rem 0;overflow-wrap:anywhere;font-size:.8rem}
 #layered-timing-results [data-timing-stem-effects] .birth-date-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem .45rem;margin:.35rem 0}
 #layered-timing-results [data-timing-stem-effects] .birth-date-pair dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+.relationship-stem-allocation .relationship-stem-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.75rem 0}
+.relationship-stem-allocation .relationship-stem-controls label{display:grid;min-width:0;gap:.3rem}
+.relationship-stem-allocation .relationship-stem-controls select{width:100%;min-width:0;max-width:100%;font:inherit;box-sizing:border-box;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-height:36px;padding:.32rem .4rem}
+.relationship-stem-allocation .relationship-stem-contact-list{display:grid;gap:.3rem;margin:.5rem 0;padding-inline-start:1.25rem;overflow-wrap:anywhere}
+.relationship-stem-allocation .birth-date-pair{max-width:44rem;grid-template-columns:minmax(0,1fr) max-content;align-items:start;gap:.3rem .55rem;margin:.6rem 0}
+.relationship-stem-allocation .birth-date-pair dt{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.relationship-stem-allocation .birth-date-pair dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.relationship-stem-allocation .relationship-stem-controls label{font-size:.85rem;color:var(--muted)}
+.relationship-stem-allocation .relationship-stem-controls select:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+@media(max-width:600px){.relationship-stem-allocation .relationship-stem-controls{grid-template-columns:minmax(0,1fr)}}
+
+@media(min-width:900px){.relationship-stem-allocation .relationship-stem-chart-controls{grid-template-columns:repeat(3,minmax(0,1fr));max-width:72rem}}
+/* Keep complete romanized pillar labels readable in the narrower English candidate selectors. */
+@media(max-width:360px){html[lang=en] .relationship-stem-allocation select[data-relationship-stem-candidate]{font-size:.78rem}}
