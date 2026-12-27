@@ -135,7 +135,7 @@ const natalMarkerTerms={
  hyeoprok:['협록','夾禄'],cheonbok:['천복귀인','天福貴人'],cheongwan:['천관귀인','天官貴人'],mungok:['문곡귀인','文曲貴人'],
  baekho:['백호살','白虎殺'],gwaegang:['괴강살','魁罡殺'],hyeonchim:['현침살','懸針殺'],hyosin:['효신살','梟神殺'],
  yangcha:['양차','陽差'],eumchak:['음착','陰錯'],goran:['고란살','孤鸞殺'],myeongye:['명예살','名誉殺'],
- cheonmun:['천문성','天門星'],dohwa:['도화살','桃花殺'],yeokma:['역마살','駅馬殺'],wonjin:['원진','怨嗔'],
+ geokgak:['격각살','隔角殺'],cheonmun:['천문성','天門星'],dohwa:['도화살','桃花殺'],yeokma:['역마살','駅馬殺'],wonjin:['원진','怨嗔'],
  gwimun:['귀문','鬼門'],yangin:['양인살','羊刃'],bin:['비인살','飛刃'],cheonui:['천의성','天医'],gugin:['국인귀인','国印貴人'],
  'gwan-gwi-hakgwan':['관귀학관','官貴学館'], 'heavenly-net':['천라','天羅'],'earthly-net':['지망','地網'],
 };
@@ -148,7 +148,7 @@ function natalSummaryTerm(term,kind){
  return link;
 }
 function markerGuideHref(id){
- return ['yangcha','eumchak'].includes(id)?'yangcha-eumchak.html#rosters':id+'.html';
+ return id==='geokgak'?'natal-interactions.html#geokgak':['yangcha','eumchak'].includes(id)?'yangcha-eumchak.html#rosters':id+'.html';
 }
 function natalMarkerLink(match){
  const labels=match.id==='yangin'&&match.scope==='yin-comparison'?['음인 비교','陰刃の比較']:natalMarkerTerms[match.id];
@@ -546,7 +546,7 @@ function renderNatalBasics(reading,chartInput){
    const group=node('ul',null,'natal-basic-matches');
    for(const match of matches){
     const title=match.label??match.id.split('-').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
-    const link=node('a',title);link.href='#'+match.section;
+    const link=node('a',title);link.href=match.id==='geokgak'?markerGuideHref(match.id):'#'+match.section;
     const item=node('li');item.append(link);
     if(match.scope==='yin-comparison')item.append(node('small',' (Yin comparison)'));
     if(match.peers?.length)item.append(node('small',' · '+match.peers.join(', ')));
@@ -2688,6 +2688,15 @@ function renderObservedPillarFields(pillar,fields,slot,period='Daily'){
     if(Object.values(check.anchors).some(value=>value===null))line.append(' (unsettled natal anchors withheld)');
     add(rows,label+' evidence',line);
    }
+  }
+  if(fields.symbolic.geokgak){
+   const g=fields.symbolic.geokgak,dd=node('dd');dd.dataset.observedGeokgak=g.status;
+   const label=natalMarkerLink({id:'geokgak',label:'Geokgak'});
+   dd.append(label,' · ',dateWindowText('span',l=>{
+    const t={en:{withheld:'Day Branch unresolved',match:'Match',none:'No match'},ko:{withheld:'원국 일지 미확정',match:'해당',none:'해당 없음'},ja:{withheld:'日支未確定',match:'該当',none:'該当なし'}}[l];
+    return g.status==='withheld'?t.withheld:branchOverlapGlyph(g.anchor,l,true)+' → '+branchOverlapGlyph(g.expected,l,true)+' · '+t[g.matched?'match':'none'];
+   }));
+   rows.append(dateWindowText('dt',l=>({en:'Natal Day Branch marker',ko:'일지 기준 신살',ja:'日支を基準とする神殺'})[l]),dd);
   }
   if(fields.symbolic.targetPair&&fields.symbolic.cheonmun){
    add(rows,'Fixed period checks',confirmed([...fields.symbolic.targetPair,{id:'cheonmun',evidence:fields.symbolic.cheonmun}]));
@@ -17595,6 +17604,7 @@ function fortuneMarkerLinks(f,cheonbok){
  for(const id of ['dohwa','yeokma'])if(sym.movement[id].evidence.reasons.length)matches.set(id,{id});
  if(sym.cheonmun.match)matches.set('cheonmun',{id:'cheonmun'});
  if(sym.hyosin?.match)matches.set('hyosin',{id:'hyosin'});
+ if(sym.geokgak?.matched===true)matches.set('geokgak',{id:'geokgak'});
  if(cheonbok?.match)matches.set('cheonbok',{id:'cheonbok',label:'Cheonbok'});
  for(const m of matches.values()){
   const label=m.label??m.id.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');

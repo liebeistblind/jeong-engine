@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.652.0
+
+- Add Geokgak as a directed two-step lookup from the natal Day Branch to confirmed Year, Month and Hour branches. All four period tables use the same birth anchor. Missing or conditionally unresolved positions remain withheld rather than counted as a negative result.
+- Link the compact marker to a localized rule guide and preserve its distinct physical evidence, without adding a score or prediction.
+
 ## 0.651.0
 
 - Add an explicitly experimental Johu (Climate) vector model that keeps warmth and moisture separate. Each visible sign has a physical witness; the Month Branch supplies a separate proposed seasonal reference. The vector retains direction even when two distances match.

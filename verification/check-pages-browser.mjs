@@ -12045,6 +12045,50 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  console.log('Manse separates the seasonal phase observation from full strength, recorded-minute and unknown anchor cases in all six contexts.');
  console.log('Manse separates visible month and day support, five surrounding slots and conservative unknown bounds in all six contexts.');
  console.log('Manse distinguishes month and visible thermal/moisture evidence on equal-phase charts and withholds unknown slots in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>{if(!localStorage.getItem('jeong.site.locale'))localStorage.setItem('jeong.site.locale',l);},lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const form=p.locator('#chart-form');
+   await p.locator('#birth-date').fill('1994-03-18');await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await p.locator('#daeun-sex').selectOption('male');
+   await form.locator('select[name=dayRule]').selectOption('midnight');
+   const natal=p.locator('#natal-basic-summary'),marker=natal.locator('tr[data-natal-display-field=symbolic] td[data-position=hour] a[href="natal-interactions.html#geokgak"]');
+   const unknown=p.locator('#birth-time-unknown');
+   const calculate=async time=>{
+    if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await form.locator('button[type=submit]').click();await natal.locator('table').waitFor({state:'visible'});
+   };
+   await calculate('10:10');
+   const opts=p.locator('#calendar-natal-actions details');if(!await opts.evaluate(e=>e.open))await opts.locator(':scope > summary').click();
+   await opts.locator('input[name=natal-display-markers]').check();
+   const labels={en:'Geokgak',ko:'격각살',ja:'隔角殺'};
+   assert.equal(await marker.count(),1);assert.equal(await marker.textContent(),labels[lang]);
+   const checkPeriods=async enabled=>{
+    let matched=0;
+    for(const id of ['daeun','seun','wolun','ilun']){
+     const t=p.locator('[data-fortune-table='+id+']');if(!await t.count())continue;
+     const rows=await t.evaluate(e=>{
+      const branches=[...e.querySelectorAll('[data-fortune-row=branch] [data-fortune-cell]')];
+      return branches.map(b=>{const cell=[...e.querySelectorAll('[data-fortune-row=markers] [data-fortune-cell]')].find(x=>x.dataset.fortuneCell===b.dataset.fortuneCell);return {target:b.querySelector('a')?.getAttribute('href')==='branches.html#branch-sa',hit:cell?.querySelectorAll('a[href="natal-interactions.html#geokgak"]').length??0};});
+     });
+     for(const row of rows){assert.equal(row.hit,enabled&&row.target?1:0,id);matched+=row.hit;}
+    }
+    if(enabled)assert.ok(matched>0);
+   };
+   await checkPeriods(true);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await marker.textContent(),labels[next]);await checkPeriods(true);
+   await calculate('12:10');assert.equal(await marker.count(),0);await checkPeriods(true);
+   await calculate('');assert.equal(await marker.count(),0);await checkPeriods(true);
+   await form.locator('select[name=dayRule]').selectOption('late-rat');await calculate('');assert.equal(await marker.count(),0);await checkPeriods(false);
+   await assertLanguage(p,next,'calculator.html');
+   await p.goto(base+'/natal-interactions.html#geokgak');await settled(p,next);const guide=p.locator('#geokgak');
+   assert.match(await guide.innerText(),{en:/Geokgak: two branches forward/u,ko:/격각살: 일지에서 순행 두 칸/u,ja:/隔角殺：日支から順に二つ先/u}[next]);
+   await assertLanguage(p,next,'natal-interactions.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Geokgak keeps the same natal Day Branch for the four period tables, withholds uncertain targets, and uses localized guide links in all six contexts.');
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{

@@ -39,6 +39,8 @@ export {voidBranchesFor,VOID_BRANCHES_PROFILE} from './void-branches.mjs';
 import {cheonmunForChart,confirmedCheonmunFor} from './cheonmun.mjs';
 export {CHEONMUN_PROFILE,CHEONMUN_THRESHOLD_PROFILE} from './cheonmun.mjs';
 import {yeokmaForChart} from './yeokma.mjs';
+import {geokgakForPillars,geokgakMatch,GEOKGAK_PROFILE} from './geokgak.mjs';
+export {GEOKGAK_PROFILE,geokgakMatch};
 export {YEOKMA_PROFILE} from './yeokma.mjs';
 import {dohwaForChart} from './dohwa.mjs';
 export {DOHWA_PROFILE} from './dohwa.mjs';
@@ -67,7 +69,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.651.0';
+export const CORE_VERSION='0.652.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -326,6 +328,8 @@ export function natalMarkerIndexFor(reading){
    if(reasons?.length)append(position,{id,profile:view.profile},id+'-layer',{reasons:[...reasons]});
   }
  }
+ const geokgak=natalGeokgakFor(reading);
+ for(const [position,evidence] of Object.entries(geokgak.byPillar))if(evidence.matched===true)append(position,{id:'geokgak',profile:geokgak.profile,scope:'day-branch-forward-two'},'geokgak',{anchorWitness:geokgak.anchorWitness,targetWitness:evidence.targetWitness,anchor:evidence.anchor,target:evidence.target});
  const interactions=reading.natalInteractions??reading.confirmedNatalInteractions;
  for(const event of interactions?.events??[]){
   if(event.category!=='symbolic-marker')continue;
@@ -397,6 +401,13 @@ export function natalClimateObservationsFor(reading){
 }
 /** Proposed two-axis climate computation; no empirical prediction or balancing-sign ruling. */
 export function natalClimateVectorFor(reading){return proposedClimateVector(natalClimateObservationsFor(reading));}
+/** Directed natal Day-Branch rule. Withhold year/month targets at conditional solar boundaries. */
+export function natalGeokgakFor(reading){
+ const rows=natalBasicsFor(reading),withheld=natalConditionalVisibleSlots(reading);
+ const pillars=Object.fromEntries(rows.map(row=>[row.position,{branch:row.branch?.branch??null}]));
+ return geokgakForPillars(pillars,{withheldPositions:rows.filter(row=>withheld.includes(row.position+'/branch')).map(row=>row.position)});
+}
+
 /** Possible whole recorded-clock charts only, not birth probabilities. */
 export function natalClimateVectorPossibilitiesFor(input){
  const baseline=natalClimateVectorFor(chart(input));
@@ -1115,6 +1126,7 @@ export function periodPillarFields(pillar,{dayStem=null,dayBranch=null,yearBranc
    movement,
    targetPair:pillarPairMarkerEvidenceForPeriod(pillar),
    cheonmun:cheonmunForChart({period:pillar}).byPillar.period,
+   geokgak:{profile:GEOKGAK_PROFILE,anchorWitness:'day/branch',targetWitness:'period/branch',...geokgakMatch(dayBranch,pillar.branch)},
    hyosin:periodHyosin?{anchor:dayStem,principal:periodHyosin.stem,role:periodHyosin.role,match:periodHyosin.match}:null,
   },
   stemTenGod:natal?tenGodFor(dayStem,pillar.stem):null,
@@ -1372,7 +1384,7 @@ export function chart(input,{currentInstant=null}={}){
      .map(([position,signs])=>[position,{stem:signs.stem.value,branch:signs.branch.value}])):null;
     const agreedDayStem=candidateAgreement?.signs.day.stem.value;
     const visible=Object.fromEntries(Object.entries(candidateAgreement?.signs??{}).map(([k,row])=>[k,row.stem]));
-    return {...base,candidateAgreement,seasonalPhase:seasonalPhaseFor(agreedDayStem,candidateAgreement?.signs.month.branch.value),confirmedNatalInteractions,confirmedHiddenStems,hiddenStemVisibility:hiddenStemVisibility(confirmedHiddenStems,visible),dayStemRoots:dayStemRootEvidence(agreedDayStem?stemDetails(agreedDayStem):null,confirmedHiddenStems),confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:dohwaForChart(confirmedSigns),yeokma:yeokmaForChart(confirmedSigns),cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection,candidateAgreement,automaticDaeunSex),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold,confirmedSigns,currentInstant)),note:'Birth time is unknown and more than one chart is possible.'};
+    return {...base,candidateAgreement,seasonalPhase:seasonalPhaseFor(agreedDayStem,candidateAgreement?.signs.month.branch.value),confirmedNatalInteractions,confirmedHiddenStems,hiddenStemVisibility:hiddenStemVisibility(confirmedHiddenStems,visible),dayStemRoots:dayStemRootEvidence(agreedDayStem?stemDetails(agreedDayStem):null,confirmedHiddenStems),confirmedTenGods:tenGodLayerFromConfirmedSigns(candidateAgreement,confirmedHiddenStems),confirmedTwelveStages:confirmedTwelveStagesFor(candidateAgreement),confirmedBranchMarkers:confirmedBranchMarkersFor(candidateAgreement),confirmedDayStemMarkers:confirmedDayStemMarkersFor(candidateAgreement),confirmedMonthBranchMarkers:confirmedMonthBranchMarkersFor(candidateAgreement),confirmedVoidBranches:confirmedVoidBranchesFor(candidateAgreement,selection.candidates),confirmedCheonmun:confirmedCheonmunFor(candidateAgreement),confirmedPillarPairMarkers:confirmedPillarPairMarkersFor(candidateAgreement,hyosinPrincipalFor),pillars:null,summary:null,hiddenStems:null,tenGods:null,twelveSpirits:null,twelveStages:null,natalInteractions:null,voidBranches:null,dayStemMarkers:null,dohwa:dohwaForChart(confirmedSigns),yeokma:yeokmaForChart(confirmedSigns),geokgak:geokgakForPillars(confirmedSigns),cheonmun:null,monthBranchMarkers:null,pillarPairMarkers:null,daeun:daeunWithUnknownClock(selection,birthDate,zone,dayRule,daeunDirection,candidateAgreement,automaticDaeunSex),seun:partialOverlay(seunLayer(null,annualYear),'annualSign'),wolun:partialOverlay(monthlyOverlay(null,monthlyYear,monthlyOrdinal)),ilun:partialOverlay(dailyOverlay(null,ilunDate,ilunTime,zone,dayRule,ilunFold,confirmedSigns,currentInstant)),note:'Birth time is unknown and more than one chart is possible.'};
   }
   const c=birthUtc!==null?around(birthUtc):null;
   const hiddenStems=hiddenLayer(selection.pillars);
@@ -1381,7 +1393,7 @@ export function chart(input,{currentInstant=null}={}){
   const minuteEdge=c?.next.at>birthUtc&&c.next.at<=birthUtc+MIN-1?birthSolarMinuteBoundary(birthClock):null;
   const seasonalPhase=minuteEdge?{...seasonal,status:'minute-conditional',state:null,nominalState:seasonal.state,
    reason:'solar-term-within-recorded-minute',boundaryUtc:minuteEdge.utc}:seasonal;
-  return {...base,pillars:selection.pillars,seasonalPhase,summary:summarize(selection.pillars),hiddenStems,hiddenStemVisibility:hiddenStemVisibility(hiddenStems,visible),dayStemRoots:dayStemRootEvidence(stemDetails(selection.pillars.day.stem),hiddenStems),tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),dohwa:dohwaForChart(selection.pillars),yeokma:yeokmaForChart(selection.pillars),cheonmun:cheonmunForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),pillarPairMarkers:pillarPairMarkersForChart(selection.pillars,hyosinPrincipalFor),
+  return {...base,pillars:selection.pillars,seasonalPhase,summary:summarize(selection.pillars),hiddenStems,hiddenStemVisibility:hiddenStemVisibility(hiddenStems,visible),dayStemRoots:dayStemRootEvidence(stemDetails(selection.pillars.day.stem),hiddenStems),tenGods:tenGodLayer(selection.pillars,hiddenStems),twelveSpirits:twelveSpiritsForChart(selection.pillars),twelveStages:twelveStagesForChart(selection.pillars),natalInteractions:natalInteractionsForChart(selection.pillars),voidBranches:voidBranchesForChart(selection.pillars),dayStemMarkers:dayStemMarkersForChart(selection.pillars),dohwa:dohwaForChart(selection.pillars),yeokma:yeokmaForChart(selection.pillars),geokgak:geokgakForPillars(selection.pillars,{withheldPositions:minuteEdge?['month',...(minuteEdge.before.year!==minuteEdge.after.year?['year']:[])]:[]}),cheonmun:cheonmunForChart(selection.pillars),monthBranchMarkers:monthBranchMarkersForChart(selection.pillars),pillarPairMarkers:pillarPairMarkersForChart(selection.pillars,hyosinPrincipalFor),
     daeun:daeunLayer(selection.pillars,automaticDaeunSex?daeunDirectionFromYear(selection.pillars.year,automaticDaeunSex):daeunDirection,birthUtc,c,selection.pillars,selection.clockMinuteEdges),seun:seunLayer(selection.pillars,annualYear),wolun:monthlyOverlay(selection.pillars,monthlyYear,monthlyOrdinal),ilun:dailyOverlay(selection.pillars,ilunDate,ilunTime,zone,dayRule,ilunFold,selection.pillars,currentInstant),
     solarBoundary:c?{previous:c.prev.name,previousUtc:new Date(c.prev.at).toISOString(),next:c.next.name,nextUtc:new Date(c.next.at).toISOString()}:null,
     note:birthUtc===null?'Birth hour unknown. The hour pillar was withheld.':birthClock.clockBasis==='mean-solar'?'Mean solar time applied to the birth day and hour. Year and month still use the recorded instant.':'Recorded civil clock time. No longitude adjustment applied.'};
