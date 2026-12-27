@@ -35,6 +35,21 @@ export function namingOccurrenceRange(needs,options){
  const maximumAssignment=options.map((m,i)=>maximumByOccurrence.get(i)??bits.find(b=>(m&b)!==0)??0);
  return {minimum,maximum:best.matched,minimumAssignment,maximumAssignment};
 }
+// Five-phase Hall certificate: count the same physical name occurrence
+// only once even if its mask intersects more than one required phase.
+// Every inclusion-minimal subset with the maximal positive deficiency is
+// retained; this is evidence of capacity, not a new rating.
+export function namingPhaseBottleneck(needs,options){
+ if(!Array.isArray(needs)||needs.length>12||Array.from(needs).some(m=>!onePhase(m))||!Array.isArray(options)||options.length>144||Array.from(options).some(m=>!validMask(m)))return null;
+ let deficit=0;const candidates=[];
+ for(let phaseMask=1;phaseMask<32;phaseMask++){
+  const witnesses=needs.flatMap((m,i)=>m&phaseMask?[i]:[]),occurrences=options.flatMap((m,i)=>m&phaseMask?[i]:[]);
+  const missing=witnesses.length-occurrences.length;
+  if(missing>0){deficit=Math.max(deficit,missing);candidates.push({phaseMask,witnesses,occurrences,needed:witnesses.length,available:occurrences.length,missing});}
+ }
+ const max=candidates.filter(x=>x.missing===deficit);
+ return {deficit,bottlenecks:max.filter(r=>!max.some(x=>x.phaseMask!==r.phaseMask&&(x.phaseMask&r.phaseMask)===x.phaseMask))};
+}
 // Requirements are the exact physical endpoints of paths already checked
 // on this chart. Deduplicate an overlapping endpoint, not its phase.
 export function distinctNamingOccurrenceEvidence(paths,requirements,occurrences){
@@ -51,8 +66,15 @@ export function distinctNamingOccurrenceEvidence(paths,requirements,occurrences)
   }
  }
  const needs=[...endpoints.values()],ids=[...endpoints.keys()];
- const choices=occurrences.map(o=>o.mask),range=namingOccurrenceRange(needs,choices),known=maximumNamingOccurrenceMatch(needs,choices),upper=maximumNamingOccurrenceMatch(needs,occurrences.map(o=>o.unresolved?31:o.mask));
+ const choices=occurrences.map(o=>o.mask),optimistic=occurrences.map(o=>o.unresolved?31:o.mask),range=namingOccurrenceRange(needs,choices),known=maximumNamingOccurrenceMatch(needs,choices),upper=maximumNamingOccurrenceMatch(needs,optimistic);
  if(!known||!upper||!range)return null;
+ const physicalCertificate=(options,matching)=>{
+  const result=namingPhaseBottleneck(needs,options);
+  if(!result||result.deficit!==needs.length-matching)return null;
+  return {deficit:result.deficit,bottlenecks:result.bottlenecks.map(({witnesses,occurrences:indices,...g})=>({...g,witnesses:witnesses.map(i=>({id:ids[i],phaseMask:needs[i]})),occurrences:indices.map(i=>({index:occurrences[i].index,phaseMask:options[i],unresolved:occurrences[i].unresolved}))}))};
+ };
+ const bottlenecks={explicitMaximum:physicalCertificate(choices,known.matched),includingUnresolved:physicalCertificate(optimistic,upper.matched),minimumAssignment:physicalCertificate(range.minimumAssignment,range.minimum)};
+ if(Object.values(bottlenecks).some(x=>x===null))return null;
  const status=known.matched===needs.length?'distinct-occurrences-supported':upper.matched===needs.length?'distinct-occurrences-unconfirmed':'insufficient-distinct-occurrences';
- return {status,required:needs.length,confirmed:known.matched,upper:upper.matched,explicitRange:{minimum:range.minimum,maximum:range.maximum,minimumAssignment:range.minimumAssignment.map((phaseMask,i)=>({occurrence:occurrences[i].index,phaseMask})),maximumAssignment:range.maximumAssignment.map((phaseMask,i)=>({occurrence:occurrences[i].index,phaseMask}))},assignment:known.pairs.map(({witness,occurrence})=>({witness:ids[witness],occurrence:occurrences[occurrence].index,phaseMask:needs[witness]}))};
+ return {status,required:needs.length,confirmed:known.matched,upper:upper.matched,bottlenecks,explicitRange:{minimum:range.minimum,maximum:range.maximum,minimumAssignment:range.minimumAssignment.map((phaseMask,i)=>({occurrence:occurrences[i].index,phaseMask})),maximumAssignment:range.maximumAssignment.map((phaseMask,i)=>({occurrence:occurrences[i].index,phaseMask}))},assignment:known.pairs.map(({witness,occurrence})=>({witness:ids[witness],occurrence:occurrences[occurrence].index,phaseMask:needs[witness]}))};
 }

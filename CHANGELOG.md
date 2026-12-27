@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.647.0
+
+- Explain distinct-occurrence Naming shortages using physical natal positions and compatible name entries grouped by jointly limiting Five-Phase sets. Preserve explicit maximum, conditional unresolved upper bound, and minimum-assignment evidence separately without changing previous matching results or rating names.
+
 ## 0.646.0
 
 - Require every selected same-person relationship duration path to fit one legal Daeun pillar at the same instant, even when its decade is unresolved. Incompatible stem, enclosing branch or illegal stem–branch pair rules out the group without suppressing its individual path evidence, while distinct hidden slots in the same branch remain compatible and the two charts stay independent.

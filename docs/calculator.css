@@ -870,6 +870,13 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 
 .naming-distinct-assignment{font-size:.88rem;line-height:1.5;margin:.25rem 0 .5rem;padding-inline-start:1.2rem}.naming-distinct-assignment li{margin:.2rem 0;overflow-wrap:anywhere}html[lang=ko] .naming-distinct-occurrence-summary,html[lang=ko] .naming-distinct-assignment{word-break:keep-all}
 
+/* Compact evidence within the expanded Naming candidate, never a new score. */
+.naming-bottleneck{margin:.6rem 0;padding:.6rem .65rem;border:1px solid var(--rule);border-radius:8px;min-inline-size:0;overflow-wrap:anywhere}
+.naming-bottleneck h6{font-size:.9rem;margin:0 0 .2rem}.naming-bottleneck p{margin:.25rem 0;font-size:.85rem;line-height:1.45}
+.naming-bottleneck-scenario{padding:.45rem 0;border-block-start:1px solid var(--rule);margin-block-start:.45rem;min-inline-size:0}.naming-bottleneck-scenario>strong{display:block;font-size:.87rem;line-height:1.4}
+.naming-bottleneck-group{margin:.4rem 0;padding:.35rem .45rem;border-inline-start:2px solid var(--rule);min-inline-size:0}
+.naming-bottleneck-phases{font-size:.86rem}.naming-bottleneck-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem .7rem;margin:.35rem 0;padding:0;max-inline-size:26rem}.naming-bottleneck-counts>div{display:grid;gap:.1rem;text-align:start;min-inline-size:0}.naming-bottleneck-counts dt{font-size:.72rem;line-height:1.3;min-inline-size:0;overflow-wrap:anywhere}.naming-bottleneck-counts dd{font-size:1rem;line-height:1.2;font-weight:650;margin:0}.naming-bottleneck-counts>div:last-child dd{font-weight:700}
+html[lang=ko] .naming-bottleneck{word-break:keep-all;overflow-wrap:anywhere}
 .timing-month-threshold-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));flex:1 1 100%;gap:.55rem .85rem;min-inline-size:0}.timing-month-threshold-grid label{display:grid;gap:.25rem;min-inline-size:0}.timing-month-modeled-result>ul>li{margin:.45rem 0}.timing-month-modeled-result>ul>li>p{margin:.1rem 0}.timing-month-modeled-result>ul>li>strong{display:block;font-weight:650}html[lang=ko] .timing-month-threshold-grid,html[lang=ko] .timing-month-modeled-result{word-break:keep-all;overflow-wrap:anywhere}
 
 /* Optional conjunctive paths remain inside each person's single card. */
