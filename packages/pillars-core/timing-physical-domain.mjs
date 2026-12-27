@@ -5,8 +5,10 @@ import {currentDaeun} from './current-calendar-periods.mjs';
 import {dateDaeunMinuteModel} from './date-daeun-window.mjs';
 import {requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 const withheld=reason=>({status:'withheld',reason,charts:[]});
-const admitted=new WeakSet(),freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
+const admitted=new WeakSet(),inputs=new WeakMap(),freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 export function isTimingPhysicalDomain(value){return admitted.has(value);}
+// The original sanitized request is tied to the immutable trusted basis only.
+export function timingPhysicalDomainInputs(value){return inputs.get(value)??null;}
 const DAY=86400000,HOUR=3600000;
 function localKey(wall,dayRule){return [Math.floor((wall+(dayRule==='late-rat'?HOUR:0))/DAY),Math.floor((wall+HOUR)/(2*HOUR))];}
 function knownBirthMinuteStable(reading){
@@ -42,5 +44,5 @@ export function resolveTimingPhysicalDomain(birth,observation,{direction='',orde
   }else unavailable.push('daeun');
  }
  const basis=freeze(structuredClone({status:'checked',charts,observed,unavailable,inactive,observationUtc:observedAt.observationUtc,timeMode:observedAt.timeMode}));
- admitted.add(basis);return basis;
+ admitted.add(basis);inputs.set(basis,freeze(structuredClone({birth:{...input,daeunSex},direction})));return basis;
 }

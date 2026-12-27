@@ -78,7 +78,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.660.0';
+export const CORE_VERSION='0.661.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -740,7 +740,7 @@ function walkDaeunBirthMinutes({birthDate,zone,at},directions,read,secondAt=null
     const first=outcome(at);
     return [direction,secondAt===null?first:{...first,later:outcome(secondAt)}];
    }));
-   read(anchor.month,values,birthUtc,anchor);occurrences++;
+   read(anchor.month,values,birthUtc,anchor,minute,solar.prev,solar.next);occurrences++;
   }
  }
  return occurrences;
@@ -778,6 +778,93 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
   (a.order??0)-(b.order??0)||a.month.localeCompare(b.month));
  return {profile:DAEUN_PROFILE,direction,observationUtc,occurrences,options,
   status:options.length===0?'no-supported-clock':options.length===1?'same-modeled-outcome':'multiple-modeled-outcomes'};
+}
+
+/**
+ * Research: retain exact whole-chart identity when enumerating recorded civil
+ * minute observations. A sampled minute is not a continuous-time proof.
+ * Never derive a birth-clock probability from occurrence counts.
+ */
+export function daeunCandidateObservationPossibilities(birth,observationUtc,direction){
+ const sexRule=direction==='birth-rule'?birth?.daeunSex:'';
+ if(direction==='birth-rule'&&!['male','female'].includes(sexRule))fail('Choose the explicit traditional Daeun rule input.');
+ if(!['forward','reverse','birth-rule'].includes(direction))fail('Choose one Daeun direction.');
+ const input=unknownDaeunObservation(birth,observationUtc);
+ if(!input)return null;
+ const dayRule=birth.dayRule??'midnight';if(!['midnight','late-rat'].includes(dayRule))fail('Use a supported day boundary.');
+ const longitude=parseBirthLongitude(birth.birthLongitude),wall=readCivil(input.birthDate),groups=new Map();
+ const occurrences=walkDaeunBirthMinutes(input,[direction],(month,values,birthUtc,anchor,minute,term)=>{
+  const ref=longitude===null?wall+minute*MIN:birthUtc+Math.round(longitude*240)*1000;
+  const p=pillarsAt(birthUtc,input.zone,dayRule,true,ref,term);
+  const signature=[p.year.pillar,p.month.pillar,p.day.pillar,p.hour.pillar].join('|');
+  if(p.month.pillar!==month)throw Error('Daeun and natal Month disagree');
+  const actualDirection=anchor.derived??direction,{status,order,pillar}=values[actualDirection];
+  const key=[signature,actualDirection,status,order,pillar].join('|');
+  let row=groups.get(key);if(!row){row={signature,month,direction:actualDirection,status,order,pillar,occurrences:0,firstUtc:null,lastUtc:null};groups.set(key,row);}
+  const utc=new Date(birthUtc).toISOString();row.occurrences++;if(row.firstUtc===null||utc<row.firstUtc)row.firstUtc=utc;if(row.lastUtc===null||utc>row.lastUtc)row.lastUtc=utc;
+ },null,sexRule);
+ return {profile:'kr-daeun-whole-chart-recorded-minute-research@1',status:occurrences?'sampled-recorded-minutes':'no-supported-clock',direction,observationUtc,occurrences,options:[...groups.values()],selectedBirthClock:null,countsAreProbabilities:false,continuousBirthSeconds:'unresolved'};
+}
+
+/**
+ * Experimental exact integer-millisecond Daeun intervals for stable recorded
+ * minutes. Same term, historical civil offset and natal pillar at endpoints;
+ * reject crossing minutes rather than combining different anchors. The
+ * covered domain is recorded-minute intervals only, not all continuous
+ * possible birth instants of an arbitrary civil date.
+ */
+export function daeunStableRecordedMinuteIntervals(birth,observationUtc,direction){
+ const sexRule=direction==='birth-rule'?birth?.daeunSex:'';
+ if(direction==='birth-rule'&&!['male','female'].includes(sexRule))fail('Choose the explicit traditional Daeun rule input.');
+ if(!['forward','reverse','birth-rule'].includes(direction))fail('Choose one Daeun direction.');
+ const input=unknownDaeunObservation(birth,observationUtc);
+ if(!input)return null;
+ const dayRule=birth.dayRule??'midnight';if(!['midnight','late-rat'].includes(dayRule))fail('Use a supported day boundary.');
+ const longitude=parseBirthLongitude(birth.birthLongitude),wall=readCivil(input.birthDate),groups=new Map(),sampledGroups=new Map(),withheld=[];
+ const rank=r=>r.status==='before-first'?0:r.status==='active'?r.order:r.status==='after-coverage'?11:null;
+ const key=r=>[r.status,r.order??null,r.pillar?.pillar??null].join('|');
+ let splitCount=0,coveredMs=0,minuteCount=0;
+ const occurrences=walkDaeunBirthMinutes(input,[direction],(month,values,start,anchor,minute,prev,next)=>{
+  const last=start+MIN-1,ref=longitude===null?wall+minute*MIN:start+Math.round(longitude*240)*1000;
+  const signatureOf=(utc,ref)=>{const p=pillarsAt(utc,input.zone,dayRule,true,ref,prev);return [p.year.pillar,p.month.pillar,p.day.pillar,p.hour.pillar].join('|');};
+  const signature=signatureOf(start,ref),tail=civilClockAt(last,input.zone),startClock=civilClockAt(start,input.zone);
+  const sampleDirection=anchor.derived??direction,nominal=values[sampleDirection],sampleKey=[signature,sampleDirection,nominal.status,nominal.order,nominal.pillar].join('|');
+  const sr=sampledGroups.get(sampleKey)??{signature,month,direction:sampleDirection,status:nominal.status,order:nominal.order,pillar:nominal.pillar,occurrences:0,firstUtc:null,lastUtc:null};
+  const utc=new Date(start).toISOString();sr.occurrences++;if(sr.firstUtc===null||utc<sr.firstUtc)sr.firstUtc=utc;if(sr.lastUtc===null||utc>sr.lastUtc)sr.lastUtc=utc;sampledGroups.set(sampleKey,sr);
+
+  if(last>=next.at||tail.date!==startClock.date||tail.time.slice(0,5)!==startClock.time.slice(0,5)||tail.offsetSeconds!==startClock.offsetSeconds||signatureOf(last,ref+MIN-1)!==signature){
+   withheld.push({signature,firstUtc:new Date(start).toISOString(),reason:'calendar-or-clock-boundary'});return;
+  }
+  const actualDirection=anchor.derived??direction,term=actualDirection==='forward'?next:prev,sequence=anchor.sequences[actualDirection];
+  const outcome=utc=>{
+   if(utc>input.at)return {status:'before-birth',order:null,pillar:null};
+   return daeunPeriodAtAge({periods:daeunAgeTrack(sequence,daeunStartAge(term,utc))},(input.at-utc)/DAEUN_ELAPSED_YEAR_MS);
+  };
+  const spans=[];
+  const append=(a,b,outcome)=>{if(b>a)spans.push({a,b,outcome});};
+  let cursor=start,end=Math.min(last+1,input.at+1);
+  while(cursor<end){
+   const first=outcome(cursor),final=outcome(end-1),a=rank(first),b=rank(final);
+   if(a===null||b===null||(actualDirection==='forward'&&a>b)||(actualDirection==='reverse'&&a<b))throw Error('Modeled Daeun rank is not monotone');
+   if(key(first)===key(final)){append(cursor,end,first);cursor=end;continue;}
+   let lo=cursor,hi=end-1;
+   while(hi-lo>1){const mid=lo+Math.floor((hi-lo)/2);if(key(outcome(mid))===key(first))lo=mid;else hi=mid;}
+   append(cursor,hi,first);cursor=hi;
+  }
+  if(end<last+1)append(Math.max(start,end),last+1,{status:'before-birth',order:null,pillar:null});
+  if(spans.reduce((n,s)=>n+s.b-s.a,0)!==MIN)throw Error('Minute coverage mismatch');
+  if(key(spans[0].outcome)!==key(values[actualDirection].modeled))throw Error('Nominal recorded-minute result differs');
+  const rows=groups.get(signature)??{signature,minuteOccurrences:0,modeledMs:0,periods:new Map()};
+  rows.minuteOccurrences++;rows.modeledMs+=MIN;
+  for(const {a,b,outcome:r} of spans){
+   const k=key(r),row=rows.periods.get(k)??{status:r.status,order:r.order??null,pillar:r.pillar?.pillar??null,modeledMs:0,firstUtc:null,lastUtc:null};
+   const firstUtc=new Date(a).toISOString(),lastUtc=new Date(b-1).toISOString();row.modeledMs+=b-a;
+   if(row.firstUtc===null||firstUtc<row.firstUtc)row.firstUtc=firstUtc;if(row.lastUtc===null||lastUtc>row.lastUtc)row.lastUtc=lastUtc;rows.periods.set(k,row);
+  }
+  groups.set(signature,rows);minuteCount++;coveredMs+=MIN;if(spans.length>1)splitCount++;
+ },null,sexRule);
+ return {profile:'kr-daeun-stable-recorded-minute-intervals-research@1',status:'conditional-modeled-intervals',direction,observationUtc,occurrences,coveredMinutes:minuteCount,coveredMs,splitCount,withheld,
+ rows:[...groups.values()].map(r=>({...r,periods:[...r.periods.values()]})),sampledOptions:[...sampledGroups.values()],selectedBirthClock:null,countsAreProbabilities:false,minuteStabilityBasis:'same-checked-endpoints-under-fixed-term-and-offset',continuousDateCoverage:'not-asserted'};
 }
 
 /** Pair outcomes only when a single feasible civil birth clock supplies both.

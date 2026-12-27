@@ -4,7 +4,7 @@ import {voidBranchesFor} from './void-branches.mjs';
 import {cheoneulFor} from './day-stem-markers.mjs';
 const natal=['year','month','day','hour'],periods=['daeun','seun','wolun','ilun'],positions=[...natal,...periods],anchors=['year','day'];
 const families={harmony:['six-harmony','three-harmony','seasonal-meeting'],clash:['six-clash'],punishment:['mutual-punishment','self-punishment','punishment-trio']};
-const trusted=new WeakSet(),freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){for(const v of Object.values(x))freeze(v);Object.freeze(x);}return x;};
+const trusted=new WeakSet(),derived=new WeakMap(),freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){for(const v of Object.values(x))freeze(v);Object.freeze(x);}return x;};
 const withheld=reason=>({status:'withheld',reason,candidates:[]});
 const key=slots=>slots.some(p=>periods.includes(p))?'timing-involved':'natal-only';
 const status=(w,u)=>w.length?'observed':u?'withheld':'checked-absent';
@@ -40,13 +40,14 @@ export function timingHaegongFor(birth,observation,options={}){
 }
 export function timingHaegongFromPhysicalDomain(resolved){
  if(!isTimingPhysicalDomain(resolved))return withheld('trusted-physical-domain-required');
+ if(derived.has(resolved))return derived.get(resolved);
  const {charts,observed,unavailable,inactive}=resolved;
  if(!charts.length||charts.length>64)return withheld('complete-birth-domain-required');
  const candidates=charts.map(p=>({signature:natal.map(k=>p[k].pillar).join('|'),views:evidence(p,observed,unavailable,inactive)}));
  const out=freeze({profile:'kr-timed-haegong-evidence-research@1',status:'evidence-only',observationUtc:resolved.observationUtc,timeMode:resolved.timeMode,
   observed:Object.fromEntries(Object.entries(observed).map(([p,v])=>[p,v.pillar])),unavailable,inactive,candidates,actualVoidRemoval:'unresolved',
   scope:'Anchor Year/Day and target physical slot stay distinct. Complete branch relation or noble-marker contact is evidence only; no void removal or life outcome is established.'});
- trusted.add(out);return out;
+ trusted.add(out);derived.set(resolved,out);return out;
 }
 export function queryTimingHaegong(view,{anchor,target,scope='combined',required=[]}={}){
  if(!trusted.has(view))return withheld('trusted-domain-required');

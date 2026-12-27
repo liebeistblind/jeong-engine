@@ -12348,6 +12348,49 @@ const titles={en:/Void branches & contact evidence/,ko:/공망과 해공 근거/
  }
 
  console.log('Timing Haegong preserves independent Year/Day anchors, candidate selection, scope-specific partial contacts and locale state in all nine contexts.');
+
+ {
+const titles={en:/Conditional decade evidence/,ko:/미확정 대운의 조건별 근거/,ja:/未確定の大運の条件別根拠/};
+ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),unknown=p.locator('#birth-time-unknown'),form=p.locator('#layered-timing-form'),panel=p.locator('[data-timing-haegong]'),cond=panel.locator('[data-haegong-conditional-daeun]');
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   async function open(d){if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
+   async function calc(date,time){
+    await p.locator('#birth-date').fill(date);if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('late-rat');
+    await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();
+    await birth.locator('button[type=submit]').click();await form.locator('[name=date]').fill('2020-03-14');await form.locator('[name=time]').fill('11:06');await form.locator('.timing-settings-open').click();await form.locator('[name=direction]').selectOption('forward');await form.locator('#timing-observation-settings .chart-settings-apply').click();await form.locator('button[type=submit]').click();await panel.waitFor();await open(panel);await panel.locator('[data-timing-haegong-physical-target=hour]').waitFor({state:'visible'});
+   }
+   const target=panel.locator('[data-timing-haegong-target]'),candidate=panel.locator('[data-timing-haegong-candidate]'),one=panel.locator('[data-timing-haegong-family=first]'),two=panel.locator('[data-timing-haegong-family=second]'),scope=panel.locator('[data-timing-haegong-scope]');
+   await calc('1994-02-17','16:10');assert.equal(await cond.count(),0);
+   await calc('1994-03-18','');await cond.waitFor({state:'visible'});await target.selectOption('daeun');await one.selectOption('noble');assert.equal(await candidate.inputValue(),'');
+   await open(cond);const all=cond.locator('[data-haegong-conditional-count=noble]');await all.waitFor({state:'visible'});assert.match(await cond.locator(':scope > summary').innerText(),titles[lang]);
+   const nums=(await all.getAttribute('data-counts')).split('/').map(Number);assert.equal(nums.reduce((n,x)=>n+x,0),13);assert.ok(nums[2]>0);
+   const sig='Gap Sul|Jeong Myo|Gye Myo|Jeong Sa';await candidate.selectOption(sig);const selected=cond.locator('[data-haegong-conditional-selected=noble]');assert.equal(await selected.getAttribute('data-state'),'retained-model-support');assert.equal(await selected.getAttribute('data-modeled-ms'),'4229898');
+   if(process.env.JEONG_CONDITIONAL_DAEUN_PROOF)await cond.screenshot({path:process.env.JEONG_CONDITIONAL_DAEUN_PROOF+'-selected-'+width+'-'+lang+'.png'});
+   await two.selectOption('clash');const joint=cond.locator('[data-haegong-conditional-count=joint]');await joint.waitFor({state:'visible'});const jointCounts=await joint.getAttribute('data-counts');assert.equal(jointCounts.split('/').map(Number).reduce((n,x)=>n+x,0),13);
+   const jointState=await cond.locator('[data-haegong-conditional-selected=joint]').getAttribute('data-state');
+   assert.equal(jointCounts,'0/12/0/1');assert.equal(jointState,'excluded-in-relaxed-domain');
+   const rows=cond.locator('.birth-date-pair');assert.equal(await rows.locator('dt').count(),3);
+   const columns=await rows.evaluate(e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length);assert.equal(columns,width<=480?1:2);
+   const position=await rows.evaluate(e=>[...e.querySelectorAll('dt')].map(dt=>{const dd=dt.nextElementSibling,a=dt.getBoundingClientRect(),b=dd.getBoundingClientRect();return [a.left,a.top,b.left,b.top];}));
+   if(width<=480)assert.ok(position.every(([ax,ay,bx,by])=>Math.abs(ax-bx)<=1&&by>ay));else assert.ok(position.every(([ax,ay,bx,by])=>bx>ax&&Math.abs(ay-by)<=1));
+   assert.ok(await cond.locator(':scope > summary > span').isVisible());
+   if(process.env.JEONG_CONDITIONAL_DAEUN_PROOF)await cond.screenshot({path:process.env.JEONG_CONDITIONAL_DAEUN_PROOF+'-joint-'+width+'-'+lang+'.png'});
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await candidate.inputValue(),sig);assert.equal(await target.inputValue(),'daeun');assert.equal(await joint.getAttribute('data-counts'),jointCounts);assert.equal(await cond.locator('[data-haegong-conditional-selected=joint]').getAttribute('data-state'),jointState);assert.match(await cond.locator(':scope > summary').innerText(),titles[next]);
+   const visible=await cond.innerText();if(next==='ko')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(visible,/[\u3040-\u30ff\uac00-\ud7a3]/u);
+   assert.ok(await cond.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await candidate.selectOption('');assert.equal(await cond.locator('[data-haegong-conditional-selected]').count(),0);await target.selectOption('');assert.equal(await joint.count(),0);
+   await assertLanguage(p,next,'timing.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Timing conditional Haegong uses actual possible Daeun within each candidate, distinguishes retained support from logical exclusion and unresolved evidence, and preserves all nine localized responsive contexts.');
+ }
  }
  {
 const titles={en:/Stem combinations between charts \(beta\)/u,ko:/궁합의 천간합 \(베타\)/u,ja:/相性と天干の合（ベータ版）/u};

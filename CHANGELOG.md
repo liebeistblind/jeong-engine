@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.661.0
+
+- Extend the timing void/contact beta to the possible actual Decade pillars of the same unresolved birth-chart candidate. Keep stable recorded-minute intervals under checked calendar conditions separate from a deliberately relaxed twelve-branch domain; exclude a joint combination only when its stated physical constraints cannot coexist. Preserve possible model support without assigning a birth-time probability or declaring void removal.
+- Expose compact localized conditional support, the selected candidate and modeled Decade witnesses; verify independent actual-interval boundaries and positive, negative and withheld cases.
+- Shorten the monthly path comparison heading in all three languages while retaining its original scope and calculations.
+
 ## 0.660.0
 
 - Keep the monthly conditional comparison heading within its panel at narrow widths, including Japanese font metrics, without clipping the text.

@@ -979,3 +979,16 @@ html[lang=ko] [data-natal-climate-support] :is(summary,p,label),html[lang=ko] [d
 [data-timing-haegong] .timing-haegong-selected-chart{display:none}
 [data-timing-haegong] .timing-haegong-result-heading{font-size:.91rem;margin:.7rem 0 .25rem;color:var(--ink)}
 @media(max-width:360px){[data-timing-haegong] .timing-haegong-selected-chart:not(:empty){display:block;color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}[data-timing-haegong] .timing-haegong-selected-chart p{margin:.25rem 0 .5rem}}
+
+/* The conditional model is optional and reuses the existing evidence hierarchy. */
+[data-haegong-conditional-daeun]{margin:.8rem 0 .65rem;border-block-start:1px solid var(--rule);padding-top:.6rem;min-width:0}
+[data-haegong-conditional-daeun]>summary{display:flex;align-items:baseline;gap:.38rem;cursor:pointer;font-size:.94rem;font-weight:650;list-style:none}
+[data-haegong-conditional-daeun]>summary::-webkit-details-marker{display:none}
+[data-haegong-conditional-daeun]>summary::before{content:"";flex:0 0 .42rem;width:.42rem;height:.42rem;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(-45deg);margin-inline-end:.05rem}
+[data-haegong-conditional-daeun][open]>summary::before{transform:rotate(45deg)}
+[data-haegong-conditional-daeun]>summary span{min-width:0;overflow-wrap:break-word}
+#layered-timing-results [data-haegong-conditional-daeun] .birth-date-pair{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:.35rem .6rem}
+#layered-timing-results [data-haegong-conditional-daeun] .birth-date-pair dd{min-width:0;overflow-wrap:break-word}
+[data-haegong-conditional-daeun] [data-haegong-conditional-count]{overflow-wrap:break-word}
+html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wrap:break-word}
+@media(max-width:480px){#layered-timing-results [data-haegong-conditional-daeun] .birth-date-pair{grid-template-columns:minmax(0,1fr);gap:.15rem}#layered-timing-results [data-haegong-conditional-daeun] .birth-date-pair dt{font-weight:650;min-width:0}#layered-timing-results [data-haegong-conditional-daeun] .birth-date-pair dd{padding-bottom:.35rem;margin:0 0 .25rem;border-block-end:1px solid var(--rule)}}

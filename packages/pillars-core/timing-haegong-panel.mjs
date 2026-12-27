@@ -1,4 +1,5 @@
 import {timingHaegongFromPhysicalDomain,queryTimingHaegong,summarizeTimingVoidTargets} from './timing-haegong.mjs';
+import {renderConditionalDaeunHaegong} from './timing-haegong-actual-daeun-panel.mjs';
 const positions=['hour','day','month','year','daeun','seun','wolun','ilun'];
 const copy={
  en:{title:'Void branches & contact evidence (beta)',intro:'Calculate Year- and Day-anchored void matches separately. Branch contacts and the Day-stem Noble Person are possible contextual evidence, not proof that a void has been released.',cand:'Birth-chart candidate',choose:'All feasible charts',physical:'Physical position',year:'Year anchor',day:'Day anchor',target:'Target position',pick:'Choose a position',scope:'Contact scope',natal:'Birth chart only',timing:'Includes incoming periods',combined:'Both',first:'First condition',second:'Additional condition',none:'None',harmony:'Complete harmony',clash:'Clash',punishment:'Complete punishment',noble:'Noble Person (Day stem)',joint:'Both conditions together',individual:'Each condition',observed:'Observed',excluded:'Not present',withheld:'Unresolved',inactive:'No active period',matched:'Void match',no:'No match',conditional:'Conditional block',confirmed:'Confirmed block',error:'The required complete chart or observation could not be established.',guide:'Void-branch guide',effects:'Contact evidence only; actual void removal is not established.',partial:'Partial contact (not a complete condition)',chooseTarget:'Select a position to inspect its contacts.',positions:{year:'Year',month:'Month',day:'Day',hour:'Hour',daeun:'Decade',seun:'Yearly',wolun:'Monthly',ilun:'Daily'},relations:{'six-harmony':'Six harmony','three-harmony':'Three harmony','seasonal-meeting':'Seasonal meeting','six-clash':'Six clash','mutual-punishment':'Mutual punishment','self-punishment':'Self-punishment','punishment-trio':'Complete punishment trio','half-combination':'Half combination','punishment-pair':'Punishment pair','cheoneul':'Noble Person'}},
@@ -37,6 +38,7 @@ export function renderTimingHaegongPanel(loadBasis,{node,text,resultSign,chartLa
   for(const [key,select] of [['year',anchor],['target',target],['scope',scope],['first',one],['second',two]]){const l=key==='year'?text('label',l=>l==='ko'?'공망 기준':l==='ja'?'空亡の基準':'Void anchor'):t('label',key);l.append(select);controls.append(l);}
   body.append(controls);
   const detail=node('div');detail.dataset.timingHaegongResult='';body.append(detail);
+  let pendingQuery=null;const conditional=renderConditionalDaeunHaegong(loadBasis,()=>pendingQuery,{node,text,resultSign,chartLabel});if(conditional)body.append(conditional.detail);
   const guide=t('a','guide','theory-link');guide.href='void-branches.html';body.append(guide,t('p','effects','marker-lens'));
   const fullState=(state,l)=>copy[l][statusKey[state]];const shortState=(state,l)=>tableStateCopy[l][state]??fullState(state,l);
   const counts=(c,l,short=false)=>['matched','checked-non-match','withheld','inactive'].filter(k=>c[k]).map(k=>(short?shortState(k,l):fullState(k,l))+' '+c[k]).join(' · ');
@@ -59,10 +61,11 @@ export function renderTimingHaegongPanel(loadBasis,{node,text,resultSign,chartLa
    }
   }
   function paintQuery(){
-   detail.replaceChildren();delete detail.dataset.timingHaegongJoint;delete detail.dataset.timingHaegongSelectedState;if(!target.value){detail.append(t('p','chooseTarget','marker-lens'));return;}
+   detail.replaceChildren();delete detail.dataset.timingHaegongJoint;delete detail.dataset.timingHaegongSelectedState;pendingQuery=null;if(!target.value){detail.append(t('p','chooseTarget','marker-lens'));conditional?.paint();return;}
    if(two.value===one.value)two.value='';
    const selected=v.candidates.find(c=>c.signature===chart.value),required=[one.value,...(two.value?[two.value]:[])],q=queryTimingHaegong(v,{anchor:anchor.value,target:target.value,scope:scope.value,required});
    detail.dataset.timingHaegongJoint=[q.joint.observed,q.joint.excluded,q.joint.withheld].join('/');
+   pendingQuery={question:{anchor:anchor.value,target:target.value,scope:scope.value,required},signature:chart.value};conditional?.paint();
    if(v.candidates.length>1)detail.append(text('h4',l=>resultLabels[l].cohort(v.candidates.length),'timing-haegong-result-heading'));
    for(const x of q.individual)detail.append(text('p',l=>copy[l].individual+' · '+copy[l][x.family]+': '+states(x,l),'marker-lens'));
    if(required.length>1)detail.append(text('p',l=>copy[l].joint+': '+states(q.joint,l),'marker-lens'));
