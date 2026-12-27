@@ -1,6 +1,8 @@
 import {relationshipStemAllocationFor,queryRelationshipStemAllocation} from './relationship-stem-allocation.mjs';
 import {timingStemEffectsFor} from './timing-stem-effects.mjs';
-import {timingStemAllocationFor,queryTimingStemAllocation} from './timing-stem-calendar-adapter.mjs';
+import {timingStemAllocationFor,timingStemAllocationFromPhysicalDomain,queryTimingStemAllocation} from './timing-stem-calendar-adapter.mjs';
+import {resolveTimingPhysicalDomain} from './timing-physical-domain.mjs';
+import {renderTimingHaegongPanel} from './timing-haegong-panel.mjs';
 import {prepareRelationshipSharedRoleWindow} from './relationship-shared-role-window.mjs';
 import {prepareKnownMinuteBookingCohorts} from './date-known-minute-cohorts.mjs';
 import {prepareTimingConditionalMonthStudy} from './timing-conditional-month-study.mjs';
@@ -6938,14 +6940,14 @@ const timingStemCopy={
   open:'天干の合を比較',model:'分析範囲',natal:'命式のみ',cross:'命式と運の間',all:'運同士の合も含む',checked:'確認済みの運',missing:'未確定の運',inactive:'該当する大運なし',none:'なし',candidate:'命式の候補',maximum:'同時に割り当てられる合の最大数',range:'命式候補ごとの範囲',chooseChart:'確認する命式',choose:'命式を選択',contacts:'確認された合',noContacts:'この命式には該当する天干の合がありません。',select:'二つの合を選び、同じ命式で同時に割り当てられるかを確認します。',first:'一つ目の合',second:'二つ目の合',pick:'合を選択',joint:'確認済み範囲で同時成立',individual:'個別に成立可能',whole:'すべての運を含む判定',possible:'可能',excluded:'不可能',withheld:'保留',limit:'未確定の運によって割り当てが変わるため、全体の判定は保留します。',
   noon:'観測時刻は現地の正午です。',exact:'入力された現地時刻を基準にします。',error:'必要な命式や時刻の根拠を確認できませんでした。',boundary:'出生時刻の同じ一分間に命式が切り替わる境界があり、一つの命式には確定できません。',indispensable:'すべての最大割り当てに含まれる',alternative:'一部の最大割り当てに含まれる',absent:'最大割り当てには含まれない',positions:{year:'年柱',month:'月柱',day:'日柱',hour:'時柱',daeun:'大運',seun:'年運',wolun:'月運',ilun:'日運'}},
 };
-function renderTimingStemAllocation(birth,observation,options){
+function renderTimingStemAllocation(birth,observation,options,loadBasis=null){
  const t=(tag,key,cls)=>dateWindowText(tag,l=>timingStemCopy[l][key],cls);
  const detail=node('details',null,'hidden-card calendar-trace');detail.dataset.timingStemAllocation='';
  detail.append(t('summary','title'));const body=node('div');detail.append(body);
  detail.addEventListener('toggle',()=>{
   if(!detail.open||body.childNodes.length)return;
   body.append(t('p','intro','marker-lens'));
-  let view;try{view=timingStemAllocationFor(birth,observation,options);}catch{body.append(t('p','error','marker-lens'));return;}
+  let view;try{view=loadBasis?timingStemAllocationFromPhysicalDomain(loadBasis()):timingStemAllocationFor(birth,observation,options);}catch{body.append(t('p','error','marker-lens'));return;}
   body.dataset.timingStemStatus=view.status;
   if(view.status!=='checked-model'){body.append(t('p',view.reason==='recorded-minute-chart-unverified'?'boundary':'error','marker-lens'));return;}
   body.dataset.timingStemCoverage=[Object.keys(view.observed).length,view.unavailable.length,view.inactive.length].join('/');
@@ -9855,7 +9857,10 @@ analysisForm.addEventListener('submit',event=>{
   }
   const natalMinute=timingNatalSolarMinuteNote(reading.natalSolarMinute);
   if(natalMinute)analysisResults.append(natalMinute);
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow,conditionalGroupPatternCoverage(reading),reading.observation.timeMode),renderTimingStemAllocation(birth,{date,time,fold,zone},{direction:requestedDirection,order:requestedDirection&&order?Number(order):null}));
+  const currentPhysicalObservation={date,time,fold,zone},currentPhysicalOptions={direction:requestedDirection,order:requestedDirection&&order?Number(order):null};
+  let physicalBasis;
+  const loadPhysicalBasis=()=>physicalBasis??=resolveTimingPhysicalDomain(birth,currentPhysicalObservation,currentPhysicalOptions);
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow,conditionalGroupPatternCoverage(reading),reading.observation.timeMode),renderTimingStemAllocation(birth,currentPhysicalObservation,currentPhysicalOptions,loadPhysicalBasis),renderTimingHaegongPanel(loadPhysicalBasis,{node,text:dateWindowText,resultSign,chartLabel:(signature,l)=>signature.split('|').reverse().map(p=>untimedPillarText(p,l)).join(' / ')}));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);

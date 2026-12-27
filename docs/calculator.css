@@ -774,6 +774,7 @@ button.relationship-pair-action:focus-visible{outline:2px solid var(--accent);ou
 
 /* Optional bounded monthly timing study: prevent long exact path controls from widening cards. */
 [data-timing-conditional-month-study],[data-timing-conditional-month-body]{min-inline-size:0;overflow-wrap:anywhere}
+[data-timing-conditional-month-study]>summary{box-sizing:border-box;max-inline-size:100%;padding-inline-end:.4rem;overflow-wrap:anywhere;word-break:break-word}
 [data-timing-conditional-month-study] fieldset{min-inline-size:0;margin-block:0.65rem;padding:0.6rem}
 [data-timing-conditional-month-study] :is(label,select,input,button){box-sizing:border-box;min-inline-size:0;max-inline-size:100%}
 [data-timing-conditional-month-study] label{display:grid;gap:0.25rem}
@@ -962,3 +963,19 @@ html[lang=ko] [data-natal-climate-support] :is(summary,p,label),html[lang=ko] [d
 @media(min-width:900px){.relationship-stem-allocation .relationship-stem-chart-controls{grid-template-columns:repeat(3,minmax(0,1fr));max-width:72rem}}
 /* Keep complete romanized pillar labels readable in the narrower English candidate selectors. */
 @media(max-width:360px){html[lang=en] .relationship-stem-allocation select[data-relationship-stem-candidate]{font-size:.78rem}}
+
+/* Compact contact research uses the same input and typography system as other timing options. */
+[data-timing-haegong] .stem-allocation-controls label{font-size:.85rem;color:var(--muted)}
+[data-timing-haegong] .stem-allocation-controls select{font:inherit;box-sizing:border-box;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-height:36px;padding:.32rem .4rem}
+[data-timing-haegong] .stem-allocation-controls select:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+#layered-timing-results [data-timing-haegong] .birth-date-pair{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:.3rem .55rem;margin:.55rem 0 .8rem}
+#layered-timing-results [data-timing-haegong] .birth-date-pair dd{margin:0;min-width:0;overflow-wrap:anywhere}
+[data-timing-haegong] .timing-haegong-table-wrap{min-width:0;max-width:100%;margin:.45rem 0}
+[data-timing-haegong] .daeun-direction-table{table-layout:fixed;overflow-wrap:anywhere}
+[data-timing-haegong] .marker-lens,[data-timing-haegong] li{overflow-wrap:anywhere}
+@media(max-width:480px){[data-timing-haegong] .daeun-direction-table :is(th,td){padding:.38rem .3rem}}
+
+[data-timing-haegong] .timing-haegong-screen-reader{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+[data-timing-haegong] .timing-haegong-selected-chart{display:none}
+[data-timing-haegong] .timing-haegong-result-heading{font-size:.91rem;margin:.7rem 0 .25rem;color:var(--ink)}
+@media(max-width:360px){[data-timing-haegong] .timing-haegong-selected-chart:not(:empty){display:block;color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}[data-timing-haegong] .timing-haegong-selected-chart p{margin:.25rem 0 .5rem}}

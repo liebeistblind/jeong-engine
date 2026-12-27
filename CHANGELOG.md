@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.660.0
+
+- Keep the monthly conditional comparison heading within its panel at narrow widths, including Japanese font metrics, without clipping the text.
+- Add a beta timing model for independent Year- and Day-anchored void branches, using actual natal and current period positions from the same trusted calendar domain as the existing stem-allocation model. Preserve the two anchor flags without counting a shared physical position twice. Distinguish full branch contacts, Day-stem Noble Person evidence, scoped partial contacts and unavailable period positions without treating contact as proof of void removal.
+- Compare selected evidence conditions within the same feasible whole chart. Preserve unknown birth-clock candidates without choosing one, separate aggregate evidence from the selected candidate, and expose consistent responsive English, Korean and Japanese timing controls. Verify physical positions, scope and existing stem parity independently with JavaScript and Lean.
+
 ## 0.659.0
 
 - Restrict whole-pillar marker lookups to the sixty valid stem–branch pairs. Reject impossible inputs before looking up fixed markers or own-pillar resource comparisons; keep independent, valid partial-sign evidence separate. Existing calculated legal charts and period outputs are unchanged.

@@ -12311,6 +12311,45 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  }
  console.log('Timing stem exclusion sensitivity preserves physical hypothetical omissions, distinct allocation witnesses, unresolved periods and locale state in all nine contexts.');
  {
+const titles={en:/Void branches & contact evidence/,ko:/공망과 해공 근거/,ja:/空亡と解空の根拠/};
+ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(20000);
+   await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),unknown=p.locator('#birth-time-unknown'),form=p.locator('#layered-timing-form'),panel=p.locator('[data-timing-haegong]');
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   async function open(d){if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
+   async function calc(date,time){
+    await p.locator('#birth-date').fill(date);if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('late-rat');
+    await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();
+    await birth.locator('button[type=submit]').click();await form.locator('[name=date]').fill('2026-12-27');await form.locator('[name=time]').fill('10:00');await form.locator('.timing-settings-open').click();await form.locator('[name=direction]').selectOption('forward');await form.locator('#timing-observation-settings .chart-settings-apply').click();await form.locator('button[type=submit]').click();await panel.waitFor();await open(panel);await panel.locator('[data-timing-haegong-physical-target=hour]').waitFor({state:'visible'});
+   }
+   const hour=panel.locator('[data-timing-haegong-physical-target=hour]'),anchor=panel.locator('[data-timing-haegong-anchor]'),target=panel.locator('[data-timing-haegong-target]'),candidate=panel.locator('[data-timing-haegong-candidate]'),one=panel.locator('[data-timing-haegong-family=first]'),two=panel.locator('[data-timing-haegong-family=second]'),result=panel.locator('[data-timing-haegong-result]');
+   const flags=()=>hour.locator('td').evaluateAll(xs=>xs.map(x=>x.dataset.state));
+   async function query(){await target.selectOption('hour');await one.selectOption('harmony');await two.selectOption('clash');}
+   await calc('1994-02-17','16:10');
+   assert.match(await panel.locator(':scope > summary').innerText(),titles[lang]);assert.equal(await hour.count(),1);assert.deepEqual(await flags(),['matched','matched']);
+   await query();assert.equal(await result.getAttribute('data-timing-haegong-joint'),'1/0/0');await anchor.selectOption('year');assert.equal(await result.getAttribute('data-timing-haegong-joint'),'1/0/0');assert.deepEqual(await flags(),['matched','matched']);
+   await calc('1994-03-18','');assert.equal(await candidate.inputValue(),'');assert.equal(await candidate.locator('option').count(),14);await query();assert.equal(await result.getAttribute('data-timing-haegong-joint'),'0/11/2');
+   const dayBlock=panel.locator('[data-timing-haegong-block=day]');assert.equal(await dayBlock.getAttribute('data-state'),'conditional');
+   const sig='Gap Sul|Jeong Myo|Gye Myo|Jeong Sa';await candidate.selectOption(sig);assert.deepEqual(await flags(),['checked-non-match','matched']);assert.equal(await dayBlock.getAttribute('data-state'),'confirmed');
+   const selectedText=panel.locator('[data-timing-haegong-selected-chart]');assert.equal(await selectedText.isVisible(),width===320);assert.ok((await selectedText.textContent()).length>5);
+   assert.equal(await result.locator('h4').count(),2);
+   const scope=panel.locator('[data-timing-haegong-scope]');for(const [selection,expected] of [['natal','natal-only'],['timing','timing-involved']]){await scope.selectOption(selection);assert.ok((await panel.locator('[data-timing-haegong-partial] li').evaluateAll(ls=>ls.map(l=>l.dataset.scope))).every(s=>s===expected));}await scope.selectOption('combined');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await candidate.inputValue(),sig);assert.equal(await target.inputValue(),'hour');assert.equal(await result.getAttribute('data-timing-haegong-joint'),'0/11/2');assert.match(await panel.locator(':scope > summary').innerText(),titles[next]);assert.equal(await dayBlock.getAttribute('data-state'),'confirmed');await candidate.selectOption('');assert.equal(await dayBlock.getAttribute('data-state'),'conditional');assert.equal(await result.getAttribute('data-timing-haegong-selected-state'),null);assert.equal(await result.locator('h4').count(),1);assert.equal(await selectedText.textContent(),'');await candidate.selectOption(sig);
+   const visible=await panel.innerText();if(next==='ko')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(visible,/[\u3040-\u30ff\uac00-\ud7a3]/u);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await assertLanguage(p,next,'timing.html');
+   console.log(JSON.stringify({width,lang,dual:true,unknown:13,joint:'0/11/2',localeRetained:true}));
+  }finally{await ctx.close();}
+ }
+
+ console.log('Timing Haegong preserves independent Year/Day anchors, candidate selection, scope-specific partial contacts and locale state in all nine contexts.');
+ }
+ {
 const titles={en:/Stem combinations between charts \(beta\)/u,ko:/궁합의 천간합 \(베타\)/u,ja:/相性と天干の合（ベータ版）/u};
 const x='A/month~A/hour/Fire',y='A/hour~B/day/Fire';
 const settle=async(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
@@ -13392,7 +13431,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const joint=[["Gap","eating-god-generates-wealth","ilun/stem/visible>wolun/branch/principal","Byeong","Gi",null,"Chuk"],["Gap","hurting-officer-resource","wolun/branch/carryover>year/hidden/intermediate","Gye","Jeong","Chuk","Sul"]];
   async function select(paths){for(const [i,x] of paths.entries()){await row(i).locator('[data-timing-month-mechanism]').selectOption(x[1]);await row(i).locator('[data-timing-month-day]').selectOption(x[0]);await row(i).locator('[data-timing-month-source]').selectOption(JSON.stringify({position:x[2].split('>')[0],stem:x[3],branch:x[5]}));await row(i).locator('[data-timing-month-path]').selectOption(JSON.stringify(x));}await panel.locator('[data-timing-month-run]').click();}
   await select(separate);assert.equal(await out.getAttribute('data-status'),'same-candidate-insufficient-shared-time');assert.equal(await out.getAttribute('data-joint-candidates'),'0');assert.ok(await out.locator('[data-timing-month-conflict="1,2"]').count());
-  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/shared time is insufficient/u,ko:/동시에 성립하는 시간은 부족/u,ja:/同時成立時間が不足/u}[locale]);assert.equal(await row(1).locator('[data-timing-month-path]').inputValue(),JSON.stringify(separate[1]));assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/shared time is insufficient/u,ko:/동시에 성립하는 시간은 부족/u,ja:/同時成立時間が不足/u}[locale]);assert.equal(await row(1).locator('[data-timing-month-path]').inputValue(),JSON.stringify(separate[1]));assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await panel.locator(':scope > summary').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
   await select(joint);assert.equal(await out.getAttribute('data-status'),'jointly-observed-on-same-candidate-and-time');assert.equal(await out.getAttribute('data-joint-candidates'),'1');await open(out.locator('details'));assert.equal(await out.locator('[data-timing-month-candidate]').count(),13);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   const recurrence=[["Gye","eating-god-controls-seven-killings","month/hidden/principal>ilun/branch/principal","Eul","Gi","Myo","Mi"],["Gye","eating-god-controls-seven-killings","day/hidden/principal>ilun/branch/principal","Eul","Gi","Myo","Mi"]];
   for(const q of await panel.locator('[data-timing-month-minimum]').all())await q.fill('86400');
@@ -13400,7 +13439,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   await sharedMinimum.fill('172800');await continuousMinimum.fill('86400');await select(recurrence);assert.equal(await out.getAttribute('data-joint-candidates'),'12');
   await continuousMinimum.fill('86401');await panel.locator('[data-timing-month-run]').click();assert.equal(await out.getAttribute('data-joint-candidates'),'0');assert.equal(await out.getAttribute('data-status'),'same-candidate-insufficient-shared-time');await open(out.locator('details'));
   const recurrenceRows=out.locator('[data-timing-month-candidate][data-overlap-ms="212400000"]');assert.equal(await recurrenceRows.count(),12);assert.equal(await recurrenceRows.first().getAttribute('data-overlap-continuous-ms'),'86400000');
-  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await continuousMinimum.inputValue(),'86401');assert.match(await out.innerText(),{en:/longest shared run does not meet/u,ko:/연속 시간이 부족/u,ja:/連続時間の条件を満たす命式はありません/u}[locale]);assert.match(await recurrenceRows.first().innerText(),{en:/Longest continuous time/u,ko:/최장 연속 시간/u,ja:/最長の連続時間/u}[locale]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await continuousMinimum.inputValue(),'86401');assert.match(await out.innerText(),{en:/longest shared run does not meet/u,ko:/연속 시간이 부족/u,ja:/連続時間の条件を満たす命式はありません/u}[locale]);assert.match(await recurrenceRows.first().innerText(),{en:/Longest continuous time/u,ko:/최장 연속 시간/u,ja:/最長の連続時間/u}[locale]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await panel.locator(':scope > summary').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
  
  }finally{await ctx.close();}
 }

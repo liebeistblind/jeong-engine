@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.659.0",
+  "version": "0.660.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -20,6 +20,7 @@
     "./timing-group-grounding": "./timing-group-grounding.mjs",
     "./relationship-group-grounding": "./relationship-group-grounding.mjs",
     "./timing-stem-allocation": "./timing-stem-calendar-adapter.mjs",
+    "./timing-haegong": "./timing-haegong.mjs",
     "./timing-stem-effects": "./timing-stem-effects.mjs",
     "./relationship-stem-allocation": "./relationship-stem-allocation.mjs"
   },
@@ -202,6 +203,8 @@
     "natal-stem-allocation.mjs",
     "timing-stem-allocation.mjs",
     "timing-stem-calendar-adapter.mjs",
+    "timing-physical-domain.mjs",
+    "timing-haegong.mjs",
     "timing-stem-effects.mjs",
     "physical-stem-matching.mjs",
     "relationship-stem-allocation.mjs"
