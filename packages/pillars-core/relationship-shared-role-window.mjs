@@ -1,5 +1,6 @@
 // Compare two whole independently calculated natal rosters at the SAME
 // occupied instants, not the intersection of two separate duration totals.
+import {dayPillarReferenceFor,hiddenStemsFor,BRANCH_LABELS} from './index.mjs';
 import {prepareKnownMinuteMonthlyRoleBasis} from './timing-known-minute-role-basis.mjs';
 const reject=reason=>Object.freeze({status:'withheld',reason});
 const deepFreeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(deepFreeze);Object.freeze(x);}return x;};
@@ -16,10 +17,10 @@ export function matchesKnownRoleEndpoint(pillar,axis,stem,branch){
 function describePath(key){
  const [,,positions,fromStem,toStem,fromBranch,toBranch]=JSON.parse(key);
  const endpoints=positions.split('>').map((id,i)=>{
-  const [level,axis]=id.split('/');
-  return {level,axis,stem:i?toStem:fromStem,branch:i?toBranch:fromBranch};
+  const [level,axis,slot]=id.split('/');
+  return {level,axis,slot,stem:i?toStem:fromStem,branch:i?toBranch:fromBranch};
  });
- return {key,usesDaeun:endpoints.some(e=>e.level==='daeun'),checkedEndpoints:endpoints.filter(e=>checkedLevels.has(e.level))};
+ return {key,usesDaeun:endpoints.some(e=>e.level==='daeun'),checkedEndpoints:endpoints.filter(e=>checkedLevels.has(e.level)),daeunEndpoints:endpoints.filter(e=>e.level==='daeun')};
 }
 const persons=new WeakSet();
 export const isPreparedRelationshipRoleWindowPerson=x=>persons.has(x);
@@ -65,9 +66,29 @@ export function conjunctRoleActivity(values){
  if(!Array.isArray(values)||!values.length||Array.from(values).some(v=>![true,false,null].includes(v)))return undefined;
  return values.includes(false)?false:values.every(v=>v===true)?true:null;
 }
-function groupDuration(r,paths){
- const descriptors=paths.map(describePath);
- return r.slices.map(s=>({...s,group:conjunctRoleActivity(descriptors.map(p=>activity(s,p)))}));
+// Every selected path in one person's group has to use the same actual
+// decade pillar. Compare the exact visible stem and enclosing hidden branch,
+// not the hidden stems themselves: different canonical slots may coexist.
+// This is an impossibility check, not a guess at the missing decade.
+export function oneLegalDecadePillar(endpoints){
+ if(!Array.isArray(endpoints))return false;
+ let visible=null,branch=null;
+ for(const e of endpoints){
+  if(!e)return false;
+  if(e.axis==='stem'){
+   if(!dayPillarReferenceFor(e.stem,'Ja')&&!dayPillarReferenceFor(e.stem,'Chuk'))return false;
+   if(visible!==null&&visible!==e.stem)return false;
+   visible=e.stem;
+  }else if(e.axis==='branch'){
+   if(branch!==null&&branch!==e.branch)return false;
+   if(!Object.hasOwn(BRANCH_LABELS,e.branch)||!hiddenStemsFor(e.branch).some(h=>h.role===e.slot&&h.stem===e.stem))return false;
+   branch=e.branch;
+  }else return false;
+ }
+ return visible===null||branch===null||Boolean(dayPillarReferenceFor(visible,branch));
+}
+function groupDuration(r,descriptors,coherent){
+ return r.slices.map(s=>({...s,group:coherent?conjunctRoleActivity(descriptors.map(p=>activity(s,p))):false}));
 }
 function summarizeOne(r,path){
  const descriptor=describePath(path),out=accumulateRelationshipRoleWindow(r.slices.map(s=>({lo:s.lo,hi:s.hi,a:activity(s,descriptor),b:true})));
@@ -94,7 +115,8 @@ export function prepareRelationshipSharedRoleWindow(a,b,first,second,{directionA
  queryGroups({pathsA,pathsB,minimumA,minimumB,minimumJoint,minimumContinuous=minimumJoint}={}){
   const valid=(paths,r)=>Array.isArray(paths)&&paths.length>=1&&paths.length<=3&&Array.from(paths).every(p=>r.keys.has(p))&&new Set(paths).size===paths.length;
   if(!valid(pathsA,x)||!valid(pathsB,y)||![minimumA,minimumB,minimumJoint,minimumContinuous].every(t=>threshold(t,x.elapsedMs)))return reject('invalid-exact-group-duration-conditions');
-  const aSlices=groupDuration(x,pathsA),bSlices=groupDuration(y,pathsB),pairs=[];let i=0,j=0;
+  const da=pathsA.map(describePath),db=pathsB.map(describePath),coherentA=oneLegalDecadePillar(da.flatMap(p=>p.daeunEndpoints)),coherentB=oneLegalDecadePillar(db.flatMap(p=>p.daeunEndpoints));
+  const aSlices=groupDuration(x,da,coherentA),bSlices=groupDuration(y,db,coherentB),pairs=[];let i=0,j=0;
   while(i<aSlices.length&&j<bSlices.length){const a=aSlices[i],b=bSlices[j],lo=Math.max(a.lo,b.lo),hi=Math.min(a.hi,b.hi);if(lo>=hi)return reject('actual-time-alignment-failed');pairs.push({lo,hi,a:a.group,b:b.group});if(a.hi<=b.hi)i++;if(b.hi<=a.hi)j++;}
   const out=accumulateRelationshipRoleWindow(pairs);
   if(!out||out.elapsedMs!==x.elapsedMs||i!==aSlices.length||j!==bSlices.length)return reject('incomplete-common-window');
@@ -102,7 +124,7 @@ export function prepareRelationshipSharedRoleWindow(a,b,first,second,{directionA
   const confirmed=low.every((n,k)=>n>=limits[k]),excluded=high.some((n,k)=>n<limits[k]),aEnough=rows[0].minMs>=minimumA,bEnough=rows[1].minMs>=minimumB;
   const evidenceA=pathsA.map(p=>summarizeOne(x,p)),evidenceB=pathsB.map(p=>summarizeOne(y,p));
   if([...evidenceA,...evidenceB].includes(null))return reject('incomplete-path-duration');
-  return {status:confirmed?'confirmed-shared-interval':excluded?aEnough&&bEnough?'individual-durations-but-insufficient-overlap':'duration-condition-excluded':'shared-interval-unconfirmed',confirmed,excluded,individualA:rows[0],individualB:rows[1],shared:rows[2],pathEvidenceA:evidenceA,pathEvidenceB:evidenceB,elapsedMs:out.elapsedMs,birthSecondSelected:false,temperatureAltered:false,countsAreProbabilities:false};
+  return {status:confirmed?'confirmed-shared-interval':excluded?aEnough&&bEnough?'individual-durations-but-insufficient-overlap':'duration-condition-excluded':'shared-interval-unconfirmed',confirmed,excluded,individualA:rows[0],individualB:rows[1],shared:rows[2],pathEvidenceA:evidenceA,pathEvidenceB:evidenceB,...(!coherentA||!coherentB?{conflictingDaeunGroups:[...(!coherentA?['A']:[]),...(!coherentB?['B']:[])]}:{}),elapsedMs:out.elapsedMs,birthSecondSelected:false,temperatureAltered:false,countsAreProbabilities:false};
  }
  });
 }

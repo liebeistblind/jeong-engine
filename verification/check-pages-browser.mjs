@@ -13190,6 +13190,14 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   await panel.locator('[data-shared-role-joint]').fill('60');await panel.locator('[data-shared-role-person=A] [data-shared-role-add]').click();
   await select('A',group.a1);await select('A',group.a2,1);await select('B',group.b1);await run.click();
   assert.equal(await out.getAttribute('data-status'),'duration-condition-excluded');assert.equal(await out.locator('[data-shared-role-duration=A]').getAttribute('data-lower-ms'),'0');assert.deepEqual(await out.locator('[data-shared-role-path-evidence=A]').evaluateAll(xs=>xs.map(x=>x.dataset.lowerMs)),['129600000','172800000']);
+  const decadeA=["Gap","direct-officer-resource","daeun/branch/intermediate>daeun/branch/carryover","Sin","Gye","Chuk","Chuk"],decadeB=["Gap","direct-officer-resource","year/hidden/carryover>daeun/branch/carryover","Sin","Im","Sul","Ja"],sameDecade=["Gap","direct-officer-resource","daeun/branch/intermediate>ilun/branch/carryover","Sin","Im","Chuk","Ja"];
+  await select('A',decadeA);await select('A',decadeB,1);await select('B',shared);await run.click();assert.equal(await out.getAttribute('data-status'),'duration-condition-excluded');assert.equal(await overlap.getAttribute('data-upper-ms'),'0');
+  assert.equal(await out.locator('[data-shared-role-duration=A]').getAttribute('data-upper-ms'),'0');const conflict=out.locator('[data-shared-role-decade-conflict=A]');
+  assert.equal(await conflict.count(),1);assert.equal(await out.locator('[data-shared-role-decade-conflict=B]').count(),0);
+  assert.ok((await out.locator('[data-shared-role-path-evidence=A]').evaluateAll(xs=>xs.map(x=>[Number(x.dataset.lowerMs),Number(x.dataset.upperMs)]))).every(([lo,hi])=>hi>lo));
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await conflict.innerText(),{en:/incompatible signs of the same Daeun pillar/u,ko:/같은 대운에서 함께 나타날 수 없는 간지/u,ja:/同じ大運の干支として両立しない/u}[locale]);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'relationship.html');}
+  await select('A',sameDecade,1);await run.click();assert.equal(await out.locator('[data-shared-role-decade-conflict]').count(),0);assert.equal(await overlap.getAttribute('data-lower-ms'),'96881317');assert.equal(await overlap.getAttribute('data-upper-ms'),'104246044');
+  await select('A',group.a1);await select('A',group.a2,1);await select('B',group.b1);
   await select('A',group.a3,1);await panel.locator('[data-shared-role-person=B] [data-shared-role-add]').click();await select('B',group.b2,1);await run.click();
   assert.equal(await out.getAttribute('data-status'),'individual-durations-but-insufficient-overlap');assert.equal(await overlap.getAttribute('data-lower-ms'),'0');assert.equal(await out.locator('[data-shared-role-duration=A]').getAttribute('data-lower-ms'),'43200000');assert.equal(await out.locator('[data-shared-role-duration=B]').getAttribute('data-lower-ms'),'86400000');
   await select('B',group.b3,1);await run.click();assert.equal(await out.getAttribute('data-status'),'confirmed-shared-interval');assert.equal(await overlap.getAttribute('data-lower-ms'),'43200000');assert.equal(await overlap.getAttribute('data-longest-lower-ms'),'43200000');
@@ -13200,6 +13208,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Relationship shared-role beta compares individual, simultaneous and continuous physical durations, preserves unresolved Daeun bounds and temperature in all six contexts; compound paths distinguish within-chart conflict from cross-chart overlap.');
 console.log('Relationship beta excludes contradictory known calendar endpoints from a missing Daeun upper bound, preserves unresolved compatible endpoints and relationship temperature in all six contexts.');
+console.log('Relationship beta rejects incompatible same-person Daeun group demands even when each path remains individually unresolved, preserves same-branch distinct slots and both charts in all six contexts.');
 
 
 

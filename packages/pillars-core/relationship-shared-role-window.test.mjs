@@ -70,3 +70,30 @@ test('a checked visible stem or hidden branch rules out a path even while person
   assert.deepEqual(rev.shared,q.shared);
  }
 });
+
+test('contradictory enclosing decade branches cannot jointly hold, but distinct slots in one branch remain admissible',()=>{
+ const v=prepare(a,b,start,end,opts),t={minimumA:1,minimumB:1,minimumJoint:1,minimumContinuous:1};
+ const x='["Gap","direct-officer-resource","daeun/branch/intermediate>daeun/branch/carryover","Sin","Gye","Chuk","Chuk"]',y='["Gap","direct-officer-resource","year/hidden/carryover>daeun/branch/carryover","Sin","Im","Sul","Ja"]';
+ const q=v.queryGroups({...t,pathsA:[x,y],pathsB:[shared]});
+ assert.equal(q.status,'duration-condition-excluded');assert.deepEqual(q.conflictingDaeunGroups,['A']);
+ assert.deepEqual(q.individualA,{minMs:0,maxMs:0,longestMinMs:0,longestMaxMs:0});assert.deepEqual(q.shared,q.individualA);
+ assert.ok(q.pathEvidenceA.every(x=>x.maxMs>x.minMs));
+ for(const [i,path] of [x,y].entries())assert.deepEqual(Object.fromEntries(Object.entries(q.pathEvidenceA[i]).filter(([k])=>k!=='path')),v.query({...t,pathA:path,pathB:shared}).individualA);
+ const compatible='["Gap","direct-officer-resource","daeun/branch/intermediate>ilun/branch/carryover","Sin","Im","Chuk","Ja"]';
+ const same=v.queryGroups({...t,pathsA:[x,compatible],pathsB:[shared]});
+ assert.equal(same.conflictingDaeunGroups,undefined);assert.equal(same.individualA.minMs,96881317);assert.equal(same.individualA.maxMs,104246044);
+ const swapped=prepare(b,a,start,end,opts).queryGroups({...t,pathsA:[shared],pathsB:[y,x]});
+ assert.deepEqual(swapped.conflictingDaeunGroups,['B']);assert.deepEqual(swapped.shared,q.shared);assert.equal(swapped.temperatureAltered,false);
+ const differentB='["Gye","direct-officer-resource","daeun/branch/carryover>daeun/branch/intermediate","Mu","Gyeong","Sa","Sa"]';
+ const independent=prepare(a,b,start,end,{...opts,directionB:'forward'}).queryGroups({...t,pathsA:[x,compatible],pathsB:[differentB]});assert.equal(independent.conflictingDaeunGroups,undefined);assert.deepEqual(independent.shared,same.shared);
+
+});
+test('different visible decade stems and an invalid stem-branch pair cannot be combined even while Daeun is unresolved',()=>{
+ const af={...a,birthTime:'02:15'},first={...start,date:'2023-04-13'},last={...end,date:'2023-04-18'},o={directionA:'forward',directionB:'reverse'},v=prepare(af,b,first,last,o),t={minimumA:1,minimumB:1,minimumJoint:1,minimumContinuous:1};
+ const g='["Gap","eating-god-generates-wealth","daeun/branch/principal>daeun/stem/visible","Byeong","Gi","Sa",null]',k='["Gap","eating-god-controls-seven-killings","day/hidden/carryover>daeun/stem/visible","Byeong","Gyeong","O",null]',branch='["Gap","eating-god-controls-seven-killings","daeun/branch/principal>daeun/branch/intermediate","Byeong","Gyeong","Sa","Sa"]',B='["Gye","eating-god-generates-wealth","seun/branch/principal>hour/hidden/principal","Eul","Byeong","Myo","Sa"]';
+ for(const pathsA of [[g,k],[branch,k]]){
+  const q=v.queryGroups({...t,pathsA,pathsB:[B]});assert.equal(q.status,'duration-condition-excluded');assert.deepEqual(q.conflictingDaeunGroups,['A']);assert.equal(q.individualA.maxMs,0);assert.equal(q.shared.longestMaxMs,0);assert.ok(q.pathEvidenceA.every(x=>x.maxMs>0));assert.equal(q.birthSecondSelected,false);
+ }
+ const same='["Gap","eating-god-controls-seven-killings","day/hidden/carryover>daeun/branch/intermediate","Byeong","Gyeong","O","Sa"]';
+ const legal=v.queryGroups({...t,pathsA:[branch,same],pathsB:[B]});assert.equal(legal.conflictingDaeunGroups,undefined);assert.equal(legal.shared.minMs,127685122);assert.equal(legal.shared.maxMs,134929851);
+});

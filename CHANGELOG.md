@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.646.0
+
+- Require every selected same-person relationship duration path to fit one legal Daeun pillar at the same instant, even when its decade is unresolved. Incompatible stem, enclosing branch or illegal stem–branch pair rules out the group without suppressing its individual path evidence, while distinct hidden slots in the same branch remain compatible and the two charts stay independent.
+
 ## 0.645.0
 
 - Extend the optional two-window Date Selection study with exact cumulative and uninterrupted duration ranges restricted to the same modeled birth instant satisfying all booked-window conditions. Preserve the all-model ranges, distinguish every/some/no common models, and refrain from selecting a birth second or changing ranking.

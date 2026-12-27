@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {dayPillarReferenceFor,hiddenStemsFor} from '../packages/pillars-core/index.mjs';
+import {dayPillarReferenceFor,dayPillarReferenceAt,hiddenStemsFor} from '../packages/pillars-core/index.mjs';
 import {prepareRelationshipSharedRoleWindow as prepare} from '../packages/pillars-core/relationship-shared-role-window.mjs';
 import {prepareKnownMinuteMonthlyRoleBasis as raw} from '../packages/pillars-core/timing-known-minute-role-basis.mjs';
 const zone='Asia/Seoul',birth=(birthDate,birthTime='10:10',z=zone)=>({birthDate,birthTime,zone:z,dayRule:'midnight'}),obs=(date,time='12:00',z=zone)=>({date,time,zone:z,dayRule:'midnight'});
@@ -33,7 +33,18 @@ function intervals(r,path,upper){
 function duration(rows){const sorted=rows.slice().sort((a,b)=>a[0]-b[0]),merged=[];for(const [a,b] of sorted){const x=merged.at(-1);if(x&&a<=x[1])x[1]=Math.max(x[1],b);else merged.push([a,b]);}return [merged.reduce((n,[a,b])=>n+b-a,0),Math.max(0,...merged.map(([a,b])=>b-a))];}
 const overlap=(xs,ys)=>xs.flatMap(([a,b])=>ys.flatMap(([c,d])=>Math.max(a,c)<Math.min(b,d)?[[Math.max(a,c),Math.min(b,d)]]:[]));
 
-function groupIntervals(r,paths,bound){return paths.map(p=>intervals(r,p,bound)).reduce(overlap);}
+// Independently enumerate one legal Daeun pillar roster per person's group.
+const legalDecadeRosters=Array.from({length:60},(_,i)=>{
+ const p=dayPillarReferenceAt(i+1),keys=[JSON.stringify(['daeun/stem/visible',p.stem,null])];
+ for(const h of hiddenStemsFor(p.branch))keys.push(JSON.stringify(['daeun/branch/'+h.role,h.stem,p.branch]));
+ return new Set(keys);
+});
+function coherent(paths){
+ const demands=paths.flatMap(path=>{const [,,positions,fs,ts,fb,tb]=JSON.parse(path);return positions.split('>').flatMap((id,i)=>id.startsWith('daeun/')?[JSON.stringify([id,i?ts:fs,i?tb:fb])]:[]);});
+ return legalDecadeRosters.some(roster=>demands.every(d=>roster.has(d)));
+}
+function groupIntervals(r,paths,bound){return coherent(paths)?paths.map(p=>intervals(r,p,bound)).reduce(overlap):[];}
+
 const summarize=(low,high)=>{const [minMs,longestMinMs]=duration(low),[maxMs,longestMaxMs]=duration(high);return {minMs,maxMs,longestMinMs,longestMaxMs};};
 let domains=0,queries=0,thresholdChecks=0,individualEvidence=0,byStatus={};
 for(const [a,b,first,second,directionA,directionB] of cases){
@@ -55,6 +66,7 @@ for(const [a,b,first,second,directionA,directionB] of cases){
    assert.deepEqual([q.individualA,q.individualB,q.shared],expected);assert.deepEqual(q.pathEvidenceA,evidence(x,pathsA));assert.deepEqual(q.pathEvidenceB,evidence(y,pathsB));
    const limits=[1,1,req.minimumJoint,req.minimumContinuous],low=[...expected.map(r=>r.minMs),expected[2].longestMinMs],high=[...expected.map(r=>r.maxMs),expected[2].longestMaxMs];
    assert.equal(q.confirmed,low.every((n,i)=>n>=limits[i]));assert.equal(q.excluded,high.some((n,i)=>n<limits[i]));assert.equal(q.temperatureAltered,false);assert.equal(q.birthSecondSelected,false);
+   const conflicts=[...(!coherent(pathsA)?['A']:[]),...(!coherent(pathsB)?['B']:[])];assert.deepEqual(q.conflictingDaeunGroups??[],conflicts);
    byStatus[q.status]=(byStatus[q.status]??0)+1;individualEvidence+=pathsA.length+pathsB.length;thresholdChecks++;
   }queries++;
  }domains++;
