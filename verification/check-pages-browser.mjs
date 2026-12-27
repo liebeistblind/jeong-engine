@@ -12240,6 +12240,45 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  }
  console.log('Manse distinguishes competing stem contacts, adjacent and all-contact allocations, same-chart joint feasibility, recorded-minute withholding and selected candidate across all six contexts.');
 
+ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),unknown=p.locator('#birth-time-unknown'),form=p.locator('#layered-timing-form'),detail=p.locator('[data-timing-stem-allocation]'),body=detail.locator('[data-timing-stem-status]');
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   async function calculate(date,time,rule,order='1'){
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption(rule);
+    const civil=settings.locator('[name=recordedBirthClock]');if(await civil.count()){const advanced=settings.locator('#birth-longitude-options');if(!await advanced.evaluate(e=>e.open))await advanced.locator(':scope > summary').click();await civil.check();}
+    await settings.locator('.chart-settings-apply').click();
+    await p.locator('#birth-date').fill(date);if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await birth.locator('button[type=submit]').click();
+    await form.locator('[name=date]').fill('2026-12-27');await form.locator('[name=time]').fill('10:00');
+    await form.locator('.timing-settings-open').click();await form.locator('[name=direction]').selectOption('forward');
+    if(time&&order)await form.locator('[name=order]').selectOption(order);else if(await form.locator('[name=order]').isEnabled())await form.locator('[name=order]').selectOption('');
+    await form.locator('#timing-observation-settings .chart-settings-apply').click();await form.locator('button[type=submit]').click();
+    await detail.waitFor({state:'visible'});if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();await body.waitFor({state:'visible'});
+   }
+   const title={en:/Timing stem combinations \(beta\)/u,ko:/원국과 운의 천간합 \(베타\)/u,ja:/命式と運の天干の合（ベータ版）/u};
+   const result=detail.locator('[data-timing-stem-query-result]'),a=detail.locator('[data-timing-stem-contact-query=first]'),b=detail.locator('[data-timing-stem-contact-query=second]');
+   await calculate('1994-03-02','10:10','midnight');assert.match(await detail.locator(':scope > summary').innerText(),title[lang]);
+   assert.equal(await body.getAttribute('data-timing-stem-coverage'),'4/0/0');assert.equal(await detail.locator('[data-timing-stem-model-summary]').getAttribute('data-timing-stem-maximum'),'1/1');
+   await a.selectOption('hour/daeun/Metal');await b.selectOption('hour/wolun/Metal');assert.equal(await result.getAttribute('data-timing-stem-joint'),'0/0/1/0');
+   assert.deepEqual(await detail.locator('[data-timing-stem-contact]').evaluateAll(es=>es.map(e=>[e.dataset.timingStemContact,e.dataset.timingStemContactStatus])),[['hour/daeun/Metal','alternative-in-model'],['hour/wolun/Metal','alternative-in-model']]);
+   await calculate('1994-03-02','10:10','midnight','9');assert.equal(await body.getAttribute('data-timing-stem-coverage'),'4/0/0');await a.selectOption('hour/daeun/Metal');await b.selectOption('hour/wolun/Metal');assert.equal(await result.getAttribute('data-timing-stem-joint'),'0/0/1/0');
+   await calculate('1994-04-05','','late-rat','');assert.equal(await body.getAttribute('data-timing-stem-coverage'),'3/1/0');
+   const candidate=detail.locator('[data-timing-stem-candidate]');assert.equal(await candidate.inputValue(),'');assert.equal(await candidate.locator('option').count(),15);
+   const signature=await candidate.locator('option').nth(1).getAttribute('value');await candidate.selectOption(signature);await a.selectOption('day/seun/Water');await b.selectOption('hour/seun/Water');assert.equal(await result.getAttribute('data-timing-stem-joint'),'0/0/0/14');
+   if(process.env.JEONG_TIMED_STEM_PROOF)await detail.screenshot({path:process.env.JEONG_TIMED_STEM_PROOF+'-'+width+'-'+lang+'.png'});
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await candidate.inputValue(),signature);assert.equal(await a.inputValue(),'day/seun/Water');assert.equal(await b.inputValue(),'hour/seun/Water');assert.equal(await result.getAttribute('data-timing-stem-joint'),'0/0/0/14');assert.match(await detail.locator(':scope > summary').innerText(),title[next]);
+   const localized=await detail.innerText();if(next==='ko')assert.doesNotMatch(localized,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(localized,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(localized,/[\u3040-\u30ff\uac00-\ud7a3]/u);
+   assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+   await calculate('1994-04-05','09:31','midnight');assert.equal(await body.getAttribute('data-timing-stem-status'),'withheld');assert.equal(await detail.locator('[data-timing-stem-query-result]').count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing stem allocation respects actual versus selected Daeun, same-candidate competition, checked versus unresolved periods and all nine localized contexts.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{

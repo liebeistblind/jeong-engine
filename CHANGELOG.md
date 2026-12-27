@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.656.0
+
+- Add an experimental eight-position heavenly-stem allocation model to the timing engine. Distinguish birth-chart, incoming-period and period-only contacts; retain all maximal disjoint allocations, show simultaneous feasibility per complete chart, and keep unchecked active periods separate from a known absence. The selected comparison decade never replaces the actual observation decade.
+- Connect the model to the calendar with explicit local-time/fold and withheld birth-minute boundaries; add localized optional timing evidence and independent exhaustive and Lean checks.
+
 ## 0.655.0
 
 - Recover only explicitly transient network or response-body transport errors in the read-only publication gate using at most one retry per GET within its existing deadline. Authorization failures, rate limits, malformed payloads, and uncertain publication evidence still fail closed.

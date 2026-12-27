@@ -224,3 +224,7 @@ The beta monthly study uses a direct accumulator in 0.632. Run `node verificatio
 ## Proposed heavenly-stem allocation
 
 `StemCombinationMatching.lean` enumerates every finite graph over four positions and every disjoint allocation. Adjacent-only and all-contact maximum allocations are compared to the actual JavaScript solver with `node verification/check-stem-allocation.mjs`. These consequences of a one-position-capacity assumption do not prove actual binding, transformation, or priority over a clash.
+
+### Timed stem allocation
+
+`TimedStemMatching.lean` enumerates all 764 matchings of eight physical positions, proves the disjointness and capacity bound, and checks 192 finite comparisons against the three actual JavaScript model scopes. The rules are model assumptions and do not establish real-world effects. Run `node verification/check-timed-stem-allocation.mjs`.

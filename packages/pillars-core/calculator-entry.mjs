@@ -1,3 +1,4 @@
+import {timingStemAllocationFor,queryTimingStemAllocation} from './timing-stem-calendar-adapter.mjs';
 import {prepareRelationshipSharedRoleWindow} from './relationship-shared-role-window.mjs';
 import {prepareKnownMinuteBookingCohorts} from './date-known-minute-cohorts.mjs';
 import {prepareTimingConditionalMonthStudy} from './timing-conditional-month-study.mjs';
@@ -6894,6 +6895,67 @@ function renderLongFlow(view,coverage,observationMode){
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 
+const timingStemCopy={
+ en:{title:'Timing stem combinations (beta)',intro:'A stem may have several potential partners. Each position is used once in this model, which retains every largest assignment. This does not establish binding or transformation.',
+  open:'Compare combinations',model:'Model scope',natal:'Birth chart only',cross:'Birth + incoming periods',all:'Include period pairs',checked:'Checked periods',missing:'Unresolved periods',inactive:'No active period',none:'None',candidate:'Birth-chart candidates',maximum:'Maximum compatible pairs',range:'Across the candidates',chooseChart:'Inspect a birth-chart candidate',choose:'Choose a candidate',contacts:'Detected combinations',noContacts:'No combination contacts in this candidate.',select:'Select two different contacts to compare their simultaneous feasibility.',first:'First contact',second:'Second contact',pick:'Choose a contact',joint:'Jointly feasible (checked)',individual:'Separately possible',whole:'Across all active periods',possible:'Possible',excluded:'Excluded',withheld:'Unresolved',limit:'Unresolved active periods may change the optimal assignment; the checked subset cannot settle the whole result.',
+  noon:'The observation uses local noon.',exact:'The observation uses your entered local time.',error:'The required chart or clock evidence could not be established.',boundary:'The recorded birth minute may contain a chart boundary. No whole chart was selected.',indispensable:'Every maximum assignment',alternative:'Some maximum assignments',absent:'No maximum assignment',positions:{year:'Year',month:'Month',day:'Day',hour:'Hour',daeun:'Decade',seun:'Yearly',wolun:'Monthly',ilun:'Daily'}},
+ ko:{title:'원국과 운의 천간합 (베타)',intro:'하나의 천간이 여러 합에 걸릴 수 있습니다. 각 위치를 한 번씩만 사용해 가장 많은 합이 동시에 가능한 모든 조합을 살펴봅니다. 합화나 실제 효력을 판정하는 모형은 아닙니다.',
+  open:'천간합 비교',model:'분석 범위',natal:'원국만',cross:'원국과 운 사이',all:'운끼리의 합도 포함',checked:'확인된 운',missing:'미확정 운',inactive:'해당 대운 없음',none:'없음',candidate:'명식 후보',maximum:'동시 배정 가능한 최대 합',range:'명식 후보별 범위',chooseChart:'자세히 볼 명식',choose:'명식 선택',contacts:'확인된 합',noContacts:'이 명식에서는 해당하는 천간합이 없습니다.',select:'합 두 개를 골라 같은 명식에서 동시에 배정 가능한지 비교하세요.',first:'첫 번째 합',second:'두 번째 합',pick:'합 선택',joint:'확인된 범위의 동시 성립',individual:'개별 성립 가능',whole:'전체 운을 포함한 판정',possible:'가능',excluded:'불가능',withheld:'보류',limit:'아직 확인되지 않은 운에 따라 배정이 달라질 수 있으므로 전체 판정은 보류합니다.',
+  noon:'조회 기준은 현지 정오입니다.',exact:'입력한 현지 시각을 기준으로 계산합니다.',error:'필요한 명식 또는 시각 정보를 확인할 수 없습니다.',boundary:'출생 시각의 같은 분 안에 명식이 달라지는 경계가 있어 하나의 명식을 확정하지 않습니다.',indispensable:'모든 최대 배정에 포함',alternative:'일부 최대 배정에 포함',absent:'최대 배정에는 포함되지 않음',positions:{year:'년주',month:'월주',day:'일주',hour:'시주',daeun:'대운',seun:'세운',wolun:'월운',ilun:'일운'}},
+ ja:{title:'命式と運の天干の合（ベータ版）',intro:'一つの天干が複数の合に関わる場合があります。各位置を一度だけ使い、合の数が最大となるすべての割り当てを調べます。合化や実際の作用を確定するものではありません。',
+  open:'天干の合を比較',model:'分析範囲',natal:'命式のみ',cross:'命式と運の間',all:'運同士の合も含む',checked:'確認済みの運',missing:'未確定の運',inactive:'該当する大運なし',none:'なし',candidate:'命式の候補',maximum:'同時に割り当てられる合の最大数',range:'命式候補ごとの範囲',chooseChart:'確認する命式',choose:'命式を選択',contacts:'確認された合',noContacts:'この命式には該当する天干の合がありません。',select:'二つの合を選び、同じ命式で同時に割り当てられるかを確認します。',first:'一つ目の合',second:'二つ目の合',pick:'合を選択',joint:'確認済み範囲で同時成立',individual:'個別に成立可能',whole:'すべての運を含む判定',possible:'可能',excluded:'不可能',withheld:'保留',limit:'未確定の運によって割り当てが変わるため、全体の判定は保留します。',
+  noon:'観測時刻は現地の正午です。',exact:'入力された現地時刻を基準にします。',error:'必要な命式や時刻の根拠を確認できませんでした。',boundary:'出生時刻の同じ一分間に命式が切り替わる境界があり、一つの命式には確定できません。',indispensable:'すべての最大割り当てに含まれる',alternative:'一部の最大割り当てに含まれる',absent:'最大割り当てには含まれない',positions:{year:'年柱',month:'月柱',day:'日柱',hour:'時柱',daeun:'大運',seun:'年運',wolun:'月運',ilun:'日運'}},
+};
+function renderTimingStemAllocation(birth,observation,options){
+ const t=(tag,key,cls)=>dateWindowText(tag,l=>timingStemCopy[l][key],cls);
+ const detail=node('details',null,'hidden-card calendar-trace');detail.dataset.timingStemAllocation='';
+ detail.append(t('summary','title'));const body=node('div');detail.append(body);
+ detail.addEventListener('toggle',()=>{
+  if(!detail.open||body.childNodes.length)return;
+  body.append(t('p','intro','marker-lens'));
+  let view;try{view=timingStemAllocationFor(birth,observation,options);}catch{body.append(t('p','error','marker-lens'));return;}
+  body.dataset.timingStemStatus=view.status;
+  if(view.status!=='checked-model'){body.append(t('p',view.reason==='recorded-minute-chart-unverified'?'boundary':'error','marker-lens'));return;}
+  body.dataset.timingStemCoverage=[Object.keys(view.observed).length,view.unavailable.length,view.inactive.length].join('/');
+  body.append(t('p',view.timeMode==='local-noon'?'noon':'exact','marker-lens'));
+  const roster=node('dl',null,'birth-date-pair');
+  const periodNames=(list,l)=>list.length?list.map(p=>timingStemCopy[l].positions[p]).join(' · '):timingStemCopy[l].none;
+  for(const [key,list] of [['checked',Object.keys(view.observed)],['missing',view.unavailable],['inactive',view.inactive]])if(key==='checked'||list.length)roster.append(t('dt',key),dateWindowText('dd',l=>periodNames(list,l)));
+  roster.append(t('dt','candidate'),dateWindowText('dd',()=>view.candidates.length));body.append(roster);
+  const controls=node('div',null,'stem-allocation-controls'),model=node('select'),candidate=node('select');model.dataset.timingStemModel='';candidate.dataset.timingStemCandidate='';
+  const ml=t('label','model');for(const key of ['cross','all','natal']){const o=t('option',key);o.value=key;model.append(o);}ml.append(model);controls.append(ml);
+  const cl=t('label','chooseChart');if(view.candidates.length>1){const o=t('option','choose');o.value='';candidate.append(o);}for(const c of view.candidates){const o=dateWindowText('option',l=>c.signature.split('|').reverse().map(p=>untimedPillarText(p,l)).join(' / '));o.value=c.signature;candidate.append(o);}cl.append(candidate);if(view.candidates.length>1)controls.append(cl);body.append(controls);
+  const output=node('div'),query=node('div');output.dataset.timingStemModelSummary='';query.dataset.timingStemQuery='';body.append(output,query);
+  const phaseNames={en:{Wood:'Wood',Fire:'Fire',Earth:'Earth',Metal:'Metal',Water:'Water'},ko:{Wood:'목',Fire:'화',Earth:'토',Metal:'금',Water:'수'},ja:{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}};
+  const pair=(edge,l,signs=false)=>edge.positions.map((p,i)=>timingStemCopy[l].positions[p]+(signs?' '+resultSign(edge.signs[i],'stem',l):'')).join(' · ')+' ('+phaseNames[l][edge.phase]+')';
+  const states={'indispensable-in-model':'indispensable','alternative-in-model':'alternative','absent-in-optimal-model':'absent'};
+  function renderModel(){
+   output.replaceChildren();const m=model.value,rows=view.candidates.map(c=>c[m].maximum.size),min=Math.min(...rows),max=Math.max(...rows);
+   output.dataset.timingStemMaximum=[min,max].join('/');output.append(dateWindowText('p',l=>timingStemCopy[l].maximum+': '+(min===max?min:min+'–'+max)+' ('+timingStemCopy[l].range+')','marker-lens'));
+   const c=view.candidates.find(c=>c.signature===candidate.value);if(!c)return;
+   if(view.candidates.length>1)output.append(dateWindowText('p',l=>c.signature.split('|').reverse().map(p=>untimedPillarText(p,l)).join(' · '),'timing-stem-selected-chart'));
+   const g=c[m];const list=node('ul',null,'stem-allocation-contacts');list.dataset.timingStemContacts=String(g.contacts.length);
+   if(!g.contacts.length){output.append(t('p','noContacts','marker-lens'));return;}
+   output.append(t('h4','contacts'));for(const e of g.contacts){const li=node('li');li.dataset.timingStemContact=e.id;li.dataset.timingStemContactStatus=e.allocationStatus;li.append(dateWindowText('strong',l=>pair(e,l,true)),dateWindowText('small',l=>timingStemCopy[l][states[e.allocationStatus]]));list.append(li);}output.append(list);
+  }
+  function renderQuery(){
+   query.replaceChildren();const m=model.value,edges=view.catalog[m];if(edges.length<2)return;
+   query.append(t('p','select','marker-lens'));const row=node('div',null,'stem-allocation-controls');const controls=[];
+   for(const key of ['first','second']){const label=t('label',key),select=node('select');select.dataset.timingStemContactQuery=key;const empty=t('option','pick');empty.value='';select.append(empty);for(const e of edges){const o=dateWindowText('option',l=>pair(e,l));o.value=e.id;select.append(o);}label.append(select);row.append(label);controls.push(select);}
+   const result=node('div');result.dataset.timingStemQueryResult='';query.append(row,result);
+   function show(){result.replaceChildren();delete result.dataset.timingStemJoint;if(!controls[0].value||!controls[1].value||controls[0].value===controls[1].value)return;
+    const q=queryTimingStemAllocation(view,controls.map(s=>s.value),{model:m});if(q.status!=='checked-model')return;
+    result.dataset.timingStemJoint=[q.checkedJoint,q.whole.possible,q.whole.excluded,q.whole.withheld].join('/');
+    result.append(dateWindowText('p',l=>timingStemCopy[l].joint+': '+q.checkedJoint+' / '+q.candidateCount,'marker-lens'));
+    for(const v of q.checkedIndividual)result.append(dateWindowText('p',l=>timingStemCopy[l].individual+': '+pair(edges.find(e=>e.id===v.id),l)+' · '+v.count+' / '+q.candidateCount,'marker-lens'));
+    result.append(dateWindowText('p',l=>timingStemCopy[l].whole+': '+['possible','excluded','withheld'].map(k=>timingStemCopy[l][k]+' '+q.whole[k]).join(' · '),'marker-lens'));
+    if(q.whole.withheld)result.append(t('p','limit','marker-lens'));
+   }for(const c of controls)c.addEventListener('change',show);
+  }
+  model.addEventListener('change',()=>{renderModel();renderQuery();});candidate.addEventListener('change',renderModel);renderModel();renderQuery();
+ });return detail;
+}
+
 const toolResultCopy={
  en:{positions:{year:'Year',month:'Month',day:'Day',hour:'Hour'},axes:{stem:'stem',branch:'branch'},levelJoin:' and ',first:'First date',later:'Later date',
   visible:'visible stem',principal:'principal hidden stem',lanes:{coordination:'coordination',adjustment:'adjustment'},
@@ -9761,7 +9823,7 @@ analysisForm.addEventListener('submit',event=>{
   }
   const natalMinute=timingNatalSolarMinuteNote(reading.natalSolarMinute);
   if(natalMinute)analysisResults.append(natalMinute);
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow,conditionalGroupPatternCoverage(reading),reading.observation.timeMode));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow,conditionalGroupPatternCoverage(reading),reading.observation.timeMode),renderTimingStemAllocation(birth,{date,time,fold,zone},{direction:requestedDirection,order:requestedDirection&&order?Number(order):null}));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);
