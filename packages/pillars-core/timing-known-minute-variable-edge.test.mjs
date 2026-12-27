@@ -9,7 +9,7 @@ test('variable recorded-minute edge disambiguates separately confirmed paths wit
  const v=prepareTimingKnownMinuteMonthStudy(birth,a,b,{direction:'reverse'}),q=v.queryModeled(req(paths,60000),60000);
  assert.equal(v.modeledEdgeScope,'single-active-daeun-edge-including-clipped-window');
  assert.deepEqual(v.modeledEdgeRange,['2015-04-06T05:54:41.317Z','2015-04-06T07:57:26.044Z']);
- assert.equal(v.query(req(paths,60000),60000).status,'known-minute-duration-unconfirmed');
+ assert.equal(v.query(req(paths,60000),60000).status,'known-minute-duration-excluded');
  assert.equal(q.status,'no-modeled-birth-instant-meets-all');assert.deepEqual(q.sharedBounds,{minMs:0,maxMs:0});
  assert.deepEqual(q.individualBounds,[{minMs:1047281317,maxMs:1054646044},{minMs:327753956,maxMs:335118683}]);
  assert.equal(q.selectedBirthClock,null);assert.equal(q.countsAreProbabilities,false);

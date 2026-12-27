@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.647.0",
+  "version": "0.648.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -182,6 +182,7 @@
     "timing-compact-candidate-path-index.mjs",
     "timing-conditional-month-study.mjs",
     "timing-known-minute-role-basis.mjs",
+    "timing-known-minute-structural-bounds.mjs",
     "timing-known-minute-month-study.mjs",
     "timing-known-minute-variable-edge.mjs",
     "timing-known-minute-edge-thresholds.mjs",

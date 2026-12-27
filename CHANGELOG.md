@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.648.0
+
+- Narrow recorded-minute monthly Timing uncertainty using known calendar endpoints, one legal shared Daeun pillar, cumulative and uninterrupted duration bounds, and only proven minimal conflicts. Preserve observed lower durations and the separate exact modeled-birth-minute analysis; a compatible upper bound is not a feasible-birth proof.
+
 ## 0.647.0
 
 - Explain distinct-occurrence Naming shortages using physical natal positions and compatible name entries grouped by jointly limiting Five-Phase sets. Preserve explicit maximum, conditional unresolved upper bound, and minimum-assignment evidence separately without changing previous matching results or rating names.

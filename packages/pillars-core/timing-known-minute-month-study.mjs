@@ -4,6 +4,7 @@
 import {prepareKnownMinuteMonthlyRoleBasis} from './timing-known-minute-role-basis.mjs';
 import {prepareRecordedMinuteVariableEdgeStudy} from './timing-known-minute-variable-edge.mjs';
 import {compactCandidatePathIndex,prepareCompactCandidateLookup} from './timing-compact-candidate-path-index.mjs';
+import {prepareKnownMinuteStructuralBounds} from './timing-known-minute-structural-bounds.mjs';
 const withheld=reason=>Object.freeze({status:'withheld',reason});
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 function daeunPath(k){try{return JSON.parse(k)[2].split('>').some(x=>x.startsWith('daeun/'));}catch{return false;}}
@@ -21,6 +22,8 @@ export function prepareTimingKnownMinuteMonthStudy(birth,first,second,options={}
  if(compact.status!=='shared-path-dictionary')return withheld(compact.reason);
  const lookup=prepareCompactCandidateLookup(compact);
  if(lookup.status!=='prepared-shared-path-dictionary')return withheld(lookup.reason);
+ const unresolvedDaeunMs=raw.unresolvedDaeunMs,structural=unresolvedDaeunMs>0?prepareKnownMinuteStructuralBounds(raw,masks):null;
+ if(unresolvedDaeunMs>0&&!structural)return withheld('invalid-structural-bound-basis');
  const mechanisms={};for(const key of compact.keys){const [day,mechanism,positions,fromStem,toStem,fromBranch,toBranch]=JSON.parse(key);(mechanisms[mechanism]??=[]).push({key,day,mechanism,positions,fromStem,toStem,fromBranch,toBranch});}
  const modeled=raw.uncertainDaeunMs>0&&raw.uncertainDaeunMs===raw.unresolvedDaeunMs?prepareRecordedMinuteVariableEdgeStudy(birth,first,second,options):null;
  const exactModeled=modeled?.status==='prepared-recorded-minute-variable-edge-study'?modeled:null;
@@ -29,20 +32,21 @@ export function prepareTimingKnownMinuteMonthStudy(birth,first,second,options={}
   status:'prepared-known-minute-month-study',scope:'stable-recorded-minute-path-duration',startUtc:raw.startUtc,endExclusiveUtc:raw.endExclusiveUtc,elapsedMs:raw.elapsedMs,periodCoverage:{...raw.coverage},candidateCount:1,mechanisms,uncertainDaeunMs:raw.uncertainDaeunMs,unresolvedDaeunMs:raw.unresolvedDaeunMs,notActiveDaeunMs:raw.notActiveDaeunMs,birthSecondSelected:false,countsAreProbabilities:false,
   query(conditions,minimumJointMs,minimumContinuousMs){
    const result=lookup.query(conditions,minimumJointMs,minimumContinuousMs);if(result.status==='withheld')return result;
-   const partial=raw.unresolvedDaeunMs>0&&conditions.some(c=>daeunPath(c.path));
-   // A confirmed duration is a lower bound when the required Daeun was not
-   // checked throughout. Never present a failed lower-bound threshold as
-   // a proof that the modeled alternatives cannot satisfy it.
-   if(partial&&!result.jointPossible){
-    const uncertain=conditions.map(c=>daeunPath(c.path));
-    return {...result,status:'known-minute-duration-unconfirmed',observedJointPossible:false,jointPossible:null,everyCandidateJoint:null,
-      individualPossible:result.individualPossible.map((yes,i)=>yes||!uncertain[i]?yes:null),
-      sameCandidatePossible:result.sameCandidatePossible?true:null,
-      pairs:result.pairs.map(x=>({...x,possible:!x.possible&&(uncertain[x.first]||uncertain[x.second])?null:x.possible})),
-      allPairsPossible:result.allPairsPossible?true:null,minimalConflicts:[],
-      stableDurationOnly:true,unresolvedDaeunMs:raw.unresolvedDaeunMs,birthSecondSelected:false};
-   }
-   return {...result,observedJointPossible:result.jointPossible,stableDurationOnly:partial,unresolvedDaeunMs:partial?raw.unresolvedDaeunMs:0,birthSecondSelected:false};
+   const partial=unresolvedDaeunMs>0&&conditions.some(c=>daeunPath(c.path));
+   if(!partial)return {...result,observedJointPossible:result.jointPossible,stableDurationOnly:false,unresolvedDaeunMs:0,birthSecondSelected:false};
+   const proof=structural.query(conditions,minimumJointMs,minimumContinuousMs??0);
+   if(!proof)return withheld('invalid-structural-duration-domain');
+   // A failed observed lower threshold may still be possible. Only a
+   // contradictory physical requirement or insufficient upper bound proves
+   // failure. Compatibility per slice cannot confirm a single birth instant.
+   const pairStates=result.pairs.map(x=>({...x,possible:proof.subsets[(1<<x.first)|(1<<x.second)].status}));
+   const allPairsPossible=pairStates.every(x=>x.possible===true)?true:pairStates.some(x=>x.possible===false)?false:null;
+   const joint=proof.shared.status;
+   const status=joint===true?result.status:joint===false?'known-minute-duration-excluded':'known-minute-duration-unconfirmed';
+   return {...result,status,observedJointPossible:result.jointPossible,jointPossible:joint,everyCandidateJoint:joint,
+     individualPossible:proof.individual.map(x=>x.status),sameCandidatePossible:proof.sameCandidate,pairs:pairStates,allPairsPossible,minimalConflicts:proof.conflicts,
+     structuralBounds:{individual:proof.individual.map(({lower,upper})=>({lower,upper})),shared:{lower:proof.shared.lower,upper:proof.shared.upper,coherentDaeun:proof.shared.coherent},upperIsFeasibilityProof:false},
+     stableDurationOnly:true,unresolvedDaeunMs,birthSecondSelected:false};
   }});
  preparedStudies.add(study);return study;
 }
