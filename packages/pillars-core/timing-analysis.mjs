@@ -21,6 +21,8 @@ import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-intera
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
 import {minimumObservedBranchRoutes} from './timing-branch-routes.mjs';
+import {prepareJointGroupEvidence,stableJointGroupDaeun} from './timing-joint-group-evidence.mjs';
+export {queryJointGroupEvidence} from './timing-joint-group-evidence.mjs';
 import {timingGroupGrounding} from './timing-group-grounding.mjs';
 import {timingGroupReasoning} from './group-reasoning.mjs';
 import {compareObservedBranchRoutes} from './timing-branch-route-change.mjs';
@@ -29,7 +31,7 @@ import {observedClassicalOfficerCase} from './timing-classical-officer-case.mjs'
 import {compareClassicalOfficerPlacement} from './classical-natal-placement.mjs';
 import {compareDailySignals,dailyCountsAcrossCivilCandidates,dailyDetailsAcrossClocks,dailySignalFor} from './daily-signal.mjs';
 
-export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@6';
+export const TIMING_ANALYSIS_PROFILE='jeong-layered-timing-evidence@7';
 // These integrated lenses have explicit natal positions and verified role evidence.
 const integratedQuestionIds=['career-transition','resource-commitment','family-boundaries'];
 const positions=['year','month','day','hour'];
@@ -709,11 +711,13 @@ function analyzePreparedTimingLayers(prepared,observation){
  const careerReading=questionReadings['career-transition'];
  const balanceContext=timingBalanceContextFor(natalBalance,layers,natalSolarMinute&&activeDaeun.pillar?{status:'birth-minute-conditional'}:activeDaeun);
  const rootExposure=periodRootExposure(natalRootExposure,balanceContext);
- const observedBranchRoutes=minimumObservedBranchRoutes(branchAnchors.known,
-  branchAnchors.unsettled.length?(getCandidates()??[]):[reading.pillars],
+ const wholeBranchCandidates=branchAnchors.unsettled.length?(getCandidates()??[]):[reading.pillars];
+ const observedBranchRoutes=minimumObservedBranchRoutes(branchAnchors.known,wholeBranchCandidates,
   Object.fromEntries(Object.entries({...observedLongerLayers,ilun:layers.ilun}).map(([level,view])=>[level,view.pillar?.branch??null])));
  const groupGrounding=timingGroupGrounding({longFlow:{observedBranchRoutes},balanceContext,rootExposure,observation:{timeMode:timing.timeMode}});
  const groupReasoning=timingGroupReasoning({rootExposure},groupGrounding);
+ const excludeDaeun=!!activeDaeun.pillar&&(!stableJointGroupDaeun(reading.daeun,reading.birthClock,timing.observationUtc));
+ const jointGroupEvidence=prepareJointGroupEvidence({natalSolarMinute,rootExposure,longFlow:{observedBranchRoutes}},wholeBranchCandidates,{excludeDaeun});
  return {profile:TIMING_ANALYSIS_PROFILE,ruleProfile:NATAL_INTERACTION_PROFILE,
   ...(natalSolarMinute?{natalSolarMinute}:{}),observation:{
   utc:timing.observationUtc,timeMode:timing.timeMode,date:observation.date,zone:observationZone,dayRule:reading.dayRule,
@@ -723,7 +727,7 @@ function analyzePreparedTimingLayers(prepared,observation){
  longFlow:{...summarizeLongFlow(byPosition,layers),referenceOrder:order,atObservation:observedLongFlow,questions:longerQuestions(layers),rolePatterns:longerRolePatterns(layers),branchGroups:longerBranchGroups(layers,branchAnchors),
   concurrentSolarGroups:solarAvailable?concurrentSolarBranchGroups(layers,branchAnchors,getCandidates):null,
   observedDaeunGroups:solarAvailable?observedDaeunBranchGroups(layers,branchAnchors):null,
-  observedBranchRoutes,groupGrounding,groupReasoning},
+  observedBranchRoutes,groupGrounding,groupReasoning,jointGroupEvidence},
  dailySolarGroups:solarAvailable?dailySolarBranchGroups(layers,branchAnchors,getCandidates):null,
  nextSolarTransitions:solar.next,enteredSolarTransitions:solar.entered};
 }

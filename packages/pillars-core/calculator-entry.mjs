@@ -29,7 +29,7 @@ import {workedCalendarExample,workedDateExample,workedRelationshipExample,worked
 import {prepareRelationshipNamedRoleBirthDomain,relationshipNamedRoleConditionOptions,queryRelationshipNamedRoleConjunction,relationshipNamedRoleRoutes,analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
 import {relationshipPerspectiveRoles,relationshipReading,visibleDayPhaseBridge} from './relationship-reading.mjs';
 import {traditionalPartnerSymbolFor,possibleHourPartnerSymbolsFor} from './traditional-partner-symbol.mjs';
-import {conditionalGroupPatternCoverage,analyzeTimingLayers,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
+import {conditionalGroupPatternCoverage,analyzeTimingLayers,queryJointGroupEvidence,compareFeasibleTimingRoleObservations,comparePersonalTimingObservations,summarizeStructuralCutover} from './timing-analysis.mjs';
 import {timingReadingQuestion} from './timing-reading-prompts.mjs';
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
@@ -6519,7 +6519,49 @@ function renderObservedBranchRoutes(view,grounding,reasoning,coverage){
  return details;
 }
 
-function renderLongFlow(view,coverage){
+function renderJointGroupEvidence(model,observationMode){
+ if(model?.status!=='prepared-joint-group-evidence'||model.groups.length<2)return null;
+ const section=node('section',null,'timing-joint-groups');section.dataset.timingJointGroups='';
+ const copy={
+  en:{title:'Groups that can coexist',choose:'Groups to compare',scope:'Choose two to four groups. Check whether they can all form in the same birth chart using the periods confirmed at this observation.',noon:'No observation time was entered; the calculation uses local noon, not the entire day.',hint:'Choose at least two groups.',checked:'Periods checked',unchecked:'Periods not checked',minute:'The recorded birth minute does not establish one active Daeun at this observation; it is not used in these counts.',individual:'Each group on its own',joint:'All chosen groups together',count:(n,total)=>`${n} of ${total} chart candidates`,every:'All checked chart candidates support these groups together.',some:'Only some checked chart candidates support all chosen groups together.',separate:'Each group is possible on its own, but none of the same chart candidates supports all of them together.',absent:'At least one group is not established with the checked periods.',origin:'Formation basis',natal:'Already in the birth chart',timing:'Completed by the periods',sets:'Alternative sets of periods',required:'Periods required together',additional:'Additional required periods when considered together',none:'No period is required in every qualifying route',min:'Fewest distinct periods needed',shared:'Repeated period contributions counted only once',range:(a,b)=>a===b?String(a):`${a}–${b}`,note:'A count of chart candidates is not a probability. Alternative routes may share candidates; do not add their counts. Formation does not determine transformation or an outcome.'},
+  ko:{title:'함께 성립하는 삼합·방합',choose:'비교할 조합',scope:'두 개에서 네 개까지 선택하세요. 같은 원국에서 현재 확인된 운을 바탕으로 모든 조합이 함께 성립하는지 비교합니다.',noon:'조회 시각을 입력하지 않은 경우 현지 정오를 기준으로 계산합니다. 하루 전체의 성립 여부를 뜻하지 않습니다.',hint:'두 개 이상 선택하세요.',checked:'확인한 운',unchecked:'미확인 운',minute:'기록된 출생 시각 범위에서 대운을 하나로 확인하지 못해 이번 조합 검증에서 제외합니다.',individual:'개별 성립',joint:'동시 성립',count:(n,total)=>`${total}개 명식 중 ${n}개`,every:'확인한 모든 명식에서 선택한 조합이 함께 성립합니다.',some:'확인한 명식 중 일부에서만 선택한 조합이 함께 성립합니다.',separate:'각 조합은 성립할 수 있지만 모두 함께 성립하는 명식은 없습니다.',absent:'확인된 운만으로는 성립하지 않는 조합이 있습니다.',origin:'성립 근거',natal:'원국에서 성립',timing:'운에서 보완',sets:'가능한 운의 조합',required:'동시 성립에 반드시 필요한 운',additional:'함께 고려할 때 추가로 필요한 운',none:'모든 성립 경로에 공통으로 필요한 운은 없음',min:'필요한 운의 최소 개수',shared:'서로 중복되는 운의 기여는 한 번만 집계',range:(a,b)=>a===b?`${a}개`:`${a}~${b}개`,note:'명식의 개수는 확률이 아닙니다. 경로마다 같은 명식이 포함될 수 있으므로 개수를 합산하지 않습니다. 조합의 성립 여부만 확인하며 합화나 길흉을 확정하지 않습니다.'},
+  ja:{title:'同時に成立する三合・方合',choose:'比較する組み合わせ',scope:'二つから四つまで選び、同じ命式に対して、この時点で確認した運によりすべての組み合わせが同時に成立するかを比較します。',noon:'観測時刻が未入力の場合は現地の正午を基準に計算します。一日を通した成立を意味するものではありません。',hint:'二つ以上選んでください。',checked:'確認した運',unchecked:'未確認の運',minute:'記録された出生時刻の範囲で大運を一つに特定できないため、この組み合わせの確認から除きます。',individual:'個別の成立',joint:'同時成立',count:(n,total)=>`${total}件の命式候補のうち${n}件`,every:'確認したすべての命式候補で、選んだ組み合わせが同時に成立します。',some:'確認した一部の命式候補でのみ、選んだ組み合わせが同時に成立します。',separate:'個別には成立し得ますが、すべてが同時に成立する命式候補はありません。',absent:'確認済みの運だけでは成立しない組み合わせがあります。',origin:'成立の根拠',natal:'命式内で成立',timing:'運によって補完',sets:'成立に使える運の組み合わせ',required:'同時成立に必須の運',additional:'同時に考慮する場合に追加で必要な運',none:'すべての成立経路に共通して必須の運はありません',min:'必要な運の最小数',shared:'重複する運の寄与は一度だけ数える',range:(a,b)=>a===b?`${a}個`:`${a}～${b}個`,note:'命式候補の件数は確率ではありません。異なる経路に同じ命式候補が含まれることがあるため、件数は合算しません。組み合わせの成立のみを確認し、合化や吉凶は確定しません。'}
+ };
+ const t=(tag,f,cls)=>dateWindowText(tag,l=>f(copy[l],l),cls);
+ const groupLabel=(g,l)=>resultRule(g.label,l)+' ('+g.signs.map(s=>resultSign(s,'branch',l)).join(l==='en'?' / ':'·')+')';
+ const levelText=(ls,l)=>ls.map(s=>nativeTimingLevel[l][s]).join(' / ');
+ section.append(t('h5',c=>c.title),t('p',c=>c.scope,'marker-lens'));
+ if(observationMode==='local-noon')section.append(t('p',c=>c.noon,'marker-lens'));
+ if(model.checkedLevels.length)section.append(t('p',(c,l)=>c.checked+': '+levelText(model.checkedLevels,l),'marker-lens'));
+ if(model.unavailableLevels.length)section.append(t('p',(c,l)=>c.unchecked+': '+levelText(model.unavailableLevels,l),'marker-lens'));
+ if(model.unavailableDaeunReason)section.append(t('p',c=>c.minute,'marker-lens'));
+ const choices=node('fieldset',null,'timing-joint-group-choices');choices.append(t('legend',c=>c.choose));
+ const inputs=model.groups.map((g,i)=>{const label=node('label'),input=node('input');input.type='checkbox';input.checked=i<2;input.value=g.key;label.append(input,t('span',(_,l)=>groupLabel(g,l)));choices.append(label);return input;});
+ const out=node('div',null,'timing-joint-group-results');out.setAttribute('aria-live','polite');section.append(choices,out);
+ const render=()=>{
+  const keys=inputs.filter(x=>x.checked).map(x=>x.value);for(const x of inputs)x.disabled=keys.length>=4&&!x.checked;
+  out.replaceChildren();delete out.dataset.jointStatus;delete out.dataset.qualified;delete out.dataset.candidates;delete out.dataset.requiredLevels;delete out.dataset.minimum;delete out.dataset.shared;delete out.dataset.additionalLevels;if(keys.length<2){out.append(t('p',c=>c.hint,'marker-lens'));return;}
+  const r=queryJointGroupEvidence(model,keys);if(r.status==='withheld')return;
+  out.dataset.jointStatus=r.status;out.dataset.qualified=String(r.qualifiedCandidates);out.dataset.candidates=String(r.candidateCount);if(r.qualifiedCandidates){out.dataset.requiredLevels=r.requiredWhenJoint.join(',');out.dataset.additionalLevels=r.additionalRequiredWhenJoint.join(',');out.dataset.minimum=r.minimumRange.join(',');out.dataset.shared=r.sharedSavingsRange.join(',');}
+  const statusKey={'every-candidate-joint':'every','some-candidates-joint':'some','separate-candidates-only':'separate','one-or-more-groups-not-established-with-checked-sources':'absent'}[r.status];
+  const summary=node('div',null,'timing-joint-group-summary');
+  const individual=node('section');individual.append(t('h6',c=>c.individual));const rows=node('ul');
+  for(const row of r.individual){const g=model.groups.find(g=>g.key===row.key);const item=t('li',(c,l)=>groupLabel(g,l)+': '+c.count(row.candidates,r.candidateCount));item.dataset.jointGroupIndividual=row.key;item.dataset.groupCandidates=String(row.candidates);rows.append(item);}individual.append(rows);summary.append(individual);
+  const joint=node('section');joint.append(t('h6',c=>c.joint),t('strong',c=>c.count(r.qualifiedCandidates,r.candidateCount)),t('p',c=>c[statusKey]));summary.append(joint);out.append(summary);
+  if(r.qualifiedCandidates){
+   out.append(t('p',(c,l)=>r.requiredWhenJoint.length?c.required+': '+levelText(r.requiredWhenJoint,l):c.none));
+   if(r.additionalRequiredWhenJoint.length)out.append(t('p',(c,l)=>c.additional+': '+levelText(r.additionalRequiredWhenJoint,l)));
+   out.append(t('p',c=>c.min+': '+c.range(...r.minimumRange)));
+   if(r.sharedSavingsRange[1]>0)out.append(t('p',c=>c.shared+': '+c.range(...r.sharedSavingsRange)));
+   out.append(t('h6',c=>c.sets));const routes=node('ul');for(const row of r.sourceSets){const item=t('li',(c,l)=>(row.levels.length?levelText(row.levels,l):c.natal)+' · '+c.count(row.candidates,r.candidateCount));item.dataset.jointGroupSourceSet=row.levels.join(',');routes.append(item);}out.append(routes);
+   out.append(t('h6',c=>c.origin));const origins=node('ul');for(const row of r.origins)origins.append(t('li',(c,l)=>row.groups.map((origin,i)=>groupLabel(model.groups.find(g=>g.key===keys[i]),l)+': '+c[origin]).join('; ')+' · '+c.count(row.candidates,r.candidateCount)));out.append(origins);
+  }
+  out.append(t('p',c=>c.note,'marker-lens'));
+ };
+ for(const input of inputs)input.addEventListener('change',render);render();return section;
+}
+
+function renderLongFlow(view,coverage,observationMode){
  const block=node('section',null,'hidden-card');block.id='timing-long-flow';
  const title=node('h3','Longer flow: decade, year and month');title.id='timing-long-flow-title';
  block.setAttribute('aria-labelledby',title.id);
@@ -6562,6 +6604,7 @@ function renderLongFlow(view,coverage){
  if(roleContrast)block.append(roleContrast);
  const branchRoutes=renderObservedBranchRoutes(view.observedBranchRoutes,view.groupGrounding,view.groupReasoning,coverage);
  if(branchRoutes)block.append(branchRoutes);
+ const jointGroups=renderJointGroupEvidence(view.jointGroupEvidence,observationMode);if(jointGroups)block.append(jointGroups);
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 
@@ -9432,7 +9475,7 @@ analysisForm.addEventListener('submit',event=>{
   }
   const natalMinute=timingNatalSolarMinuteNote(reading.natalSolarMinute);
   if(natalMinute)analysisResults.append(natalMinute);
-  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow,conditionalGroupPatternCoverage(reading)));
+  analysisResults.append(renderLifeQuestions(reading.lifeQuestions,reading.questionReadings),renderTimingOutlook(reading.outlook,zone,reading.daeunTransitions,reading.ilunTransitions,reading.boundaryTimeline,reading.layers.daeun.coverageEdge,reading.ilunWindow,reading.dailyActivation,reading.dailyActivationPossibilities,reading.dailyActivationExamples,reading.natalRoleContext.contextualRolePairs,reading.ilunCivilObservation),renderPersonalTimingComparison(birth,{date,time,fold,zone,utc:reading.observation.utc},requestedDirection),pillars,renderTimingClimateContext(reading.climateContext),renderTimingBalanceContext(reading.balanceContext),renderTimingRootExposure(reading.rootExposure),renderLongFlow(reading.longFlow,conditionalGroupPatternCoverage(reading),reading.observation.timeMode));
   if(reading.classicalOfficerCase)analysisResults.append(renderObservedOfficerCase(reading.classicalOfficerCase));
   const placement=reading.classicalNatalPlacement?renderClassicalNatalPlacement(reading.classicalNatalPlacement):null;
   if(placement)analysisResults.append(placement);

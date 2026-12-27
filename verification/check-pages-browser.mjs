@@ -13270,6 +13270,49 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  }finally{await ctx.close();}
 }
 console.log('Timing summarizes actual required and substitutable sources and independent aligned roots or center clashes, without concluding withheld natal membership in all six contexts.');
+// Joint structural routes use one actual whole chart and a distinct physical period set.
+for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+  const birth=p.locator('#chart-form'),timing=p.locator('#layered-timing-form'),panel=p.locator('[data-timing-joint-groups]');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function applyBirth(date,time){
+   await birth.locator('#birth-date').fill(date);await birth.locator('[name=zone]').selectOption('Asia/Seoul');
+   if(time){await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill(time);}else await birth.locator('#birth-time-unknown').check();
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('midnight');
+   await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();
+  }
+  async function apply(date,time){await timing.locator('[name=date]').fill(date);await timing.locator('[name=time]').fill(time);await timing.locator('button[type=submit]').click();await panel.waitFor({state:'visible'});}
+  const out=panel.locator('.timing-joint-group-results'),pick=key=>panel.locator('input[type=checkbox][value="'+key+'"]');
+  const selected=()=>panel.locator('input:checked').evaluateAll(xs=>xs.map(x=>x.value));
+  const set=async keys=>{for(const key of await selected())if(!keys.includes(key))await pick(key).uncheck();for(const key of keys)if(!await pick(key).isChecked())await pick(key).check();};
+  const summer='seasonal-meeting/Sa/O/Mi',autumn='seasonal-meeting/Sin/Yu/Sul',natal='three-harmony/Sa/Yu/Chuk';
+  await applyBirth('1994-01-07','');await timing.locator('.timing-settings-open').click();await timing.locator('[name=direction]').selectOption('forward');await timing.locator('#timing-observation-settings .chart-settings-apply').click();await apply('2024-07-07','');
+  assert.equal((await selected()).length,2);await set([summer,autumn]);
+  assert.equal(await out.getAttribute('data-joint-status'),'separate-candidates-only');assert.equal(await out.getAttribute('data-qualified'),'0');assert.equal(await out.getAttribute('data-candidates'),'12');assert.deepEqual(await out.locator('[data-joint-group-individual]').evaluateAll(e=>e.map(x=>x.dataset.groupCandidates)),['1','1']);
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await out.getAttribute('data-qualified'),'0');assert.deepEqual(new Set(await selected()),new Set([summer,autumn]));
+   assert.match(await out.innerText(),{ko:/모두 함께 성립하는 명식은 없습니다/u,ja:/すべてが同時に成立する命式候補はありません/u,en:/none of the same chart candidates supports all of them/u}[locale]);
+   assert.match(await panel.innerText(),{ko:/현지 정오/u,ja:/現地の正午/u,en:/local noon/u}[locale]);if(locale!=='en')assert.ok(!/[A-Za-z]{2}/u.test(await panel.innerText()));
+   await assertLanguage(p,locale,'timing.html');
+  }
+  await set([natal,summer]);assert.equal(await out.getAttribute('data-joint-status'),'some-candidates-joint');assert.equal(await out.getAttribute('data-qualified'),'1');assert.equal(await out.locator('[data-joint-group-individual="'+natal+'"]').getAttribute('data-group-candidates'),'12');assert.equal(await out.getAttribute('data-minimum'),'1,1');
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/Already in the birth chart/u,ko:/원국에서 성립/u,ja:/命式内で成立/u}[locale]);assert.equal(await out.getAttribute('data-qualified'),'1');if(locale!=='en')assert.ok(!/[A-Za-z]{2}/u.test(await panel.innerText()));
+  }
+  await set([summer]);assert.equal(await out.getAttribute('data-joint-status'),null);assert.equal(await out.getAttribute('data-minimum'),null);assert.match(await out.innerText(),/Choose at least two groups/u);
+  await set([natal,summer,autumn]);assert.equal(await out.getAttribute('data-qualified'),'0');
+  assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await panel.locator('label').evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=39)));
+  await applyBirth('1994-03-18','10:10');await apply('2024-06-07','12:00');await set(['three-harmony/In/O/Sul','seasonal-meeting/In/Myo/Jin']);
+  assert.equal(await out.getAttribute('data-qualified'),'1');assert.equal(await out.getAttribute('data-candidates'),'1');assert.equal(await out.getAttribute('data-minimum'),'3,3');assert.equal(await out.getAttribute('data-shared'),'1,1');assert.equal(await out.getAttribute('data-required-levels'),'seun,ilun');assert.deepEqual(new Set(await out.locator('[data-joint-group-source-set]').evaluateAll(es=>es.map(e=>e.dataset.jointGroupSourceSet))),new Set(['daeun,seun,ilun','seun,wolun,ilun']));
+  for(const locale of ['ko','ja','en']){
+   await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.equal(await out.getAttribute('data-minimum'),'3,3');assert.match(await out.innerText(),{ko:/동시 성립에 반드시 필요한 운/u,ja:/同時成立に必須の運/u,en:/Periods required together/u}[locale]);if(locale!=='en')assert.ok(!/[A-Za-z]{2}/u.test(await panel.innerText()));await assertLanguage(p,locale,'timing.html');
+  }
+  assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ }finally{await ctx.close();}
+}
+console.log('Timing joint-group comparisons distinguish a natal group and mutually exclusive alternative charts, preserve shared and substitute period sources and localized controls in all six contexts.');
+
 
 
 
