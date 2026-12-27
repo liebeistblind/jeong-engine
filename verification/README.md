@@ -220,3 +220,7 @@ The beta monthly study uses a direct accumulator in 0.632. Run `node verificatio
 
 
 `StructuralStrengthSpectrum.lean` compares all 661 candidate numerators and the middle band with the executable strength threshold model. `StrengthUncertaintyAxes.lean` checks 1,555 finite observation states, including that a partially missing axis cannot establish stability. They test the proposed modeling rules, not their empirical validity.
+
+## Proposed heavenly-stem allocation
+
+`StemCombinationMatching.lean` enumerates every finite graph over four positions and every disjoint allocation. Adjacent-only and all-contact maximum allocations are compared to the actual JavaScript solver with `node verification/check-stem-allocation.mjs`. These consequences of a one-position-capacity assumption do not prove actual binding, transformation, or priority over a clash.

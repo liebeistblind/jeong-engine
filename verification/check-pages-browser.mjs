@@ -12130,7 +12130,7 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  }
  console.log('Climate support preserves exact root evidence when vectors are equal and keeps selected same-chart candidates across locale changes in all six contexts.');
 
- for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{
    await ctx.addInitScript(l=>{if(!localStorage.getItem('jeong.site.locale'))localStorage.setItem('jeong.site.locale',l);},lang);
@@ -12158,7 +12158,23 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    assert.equal(await body.locator('[data-strength-witness]').count(),7);
    assert.equal(await body.locator('[data-strength-witness="day/stem"]').count(),0);
    assert.equal(await body.locator('[data-strength-contact]').count(),2);
-   assert.ok(await body.locator('.strength-evidence-table').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const strengthTable=body.locator('.strength-evidence-table');
+   const assertStrengthTableFit=async()=>{
+    const widths=await strengthTable.evaluate(e=>({table:[e.clientWidth,e.scrollWidth],cells:[...e.querySelectorAll('th,td')].map(c=>[c.innerText,c.clientWidth,c.scrollWidth]),hidden:[...e.querySelectorAll('th,td')].filter(c=>!c.checkVisibility()||['hidden','clip'].includes(getComputedStyle(c).overflowX)).map(c=>c.innerText)}));
+    assert.ok(widths.table[0]>0&&widths.table[1]<=widths.table[0]+1,JSON.stringify({width,lang,widths}));
+    assert.ok(widths.cells.every(([,client,scroll])=>client>0&&scroll<=client+1),JSON.stringify({width,lang,widths}));
+    assert.deepEqual(widths.hidden,[]);
+   };
+   await assertStrengthTableFit();
+   if(width<=390){
+    // Different installed fonts and larger text must remain readable rather
+    // than depending on platform-specific narrow glyph metrics.
+    for(const content of ['.strength-evidence-table{font-family:monospace!important;font-size:1.07rem!important}','.strength-evidence-table{font-family:system-ui!important;font-size:1.15rem!important}','.strength-evidence-table{font-family:"Noto Sans CJK JP","Noto Sans CJK KR",sans-serif!important;font-size:1.05rem!important}']){
+     const stress=await p.addStyleTag({content});
+     try{await assertStrengthTableFit();assert.equal(await body.locator('[data-strength-witness]').count(),7);}
+     finally{await stress.evaluate(e=>e.remove());}
+    }
+   }
    await calculate('1994-04-05','09:31','midnight');
    assert.equal(await body.getAttribute('data-strength-grade'),'withheld');
    assert.equal(await detail.locator('[data-strength-clock]').getAttribute('data-strength-clock-checked'),'0');
@@ -12188,7 +12204,41 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
    assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'calculator.html');
   }finally{await ctx.close();}
  }
- console.log('Structural strength separates seasonal and modeled grades, fixed-profile clock variation and fixed-chart weight sensitivity, recorded-minute withholding, physical constituent evidence and locale retention in all six contexts.');
+ console.log('Structural strength separates seasonal and modeled grades, fixed-profile clock variation and fixed-chart weight sensitivity, recorded-minute withholding, physical constituent evidence and locale retention in all nine contexts; narrow-table font stress preserves every cell.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>{if(!localStorage.getItem('jeong.site.locale'))localStorage.setItem('jeong.site.locale',l);},lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const form=p.locator('#chart-form'),unknown=p.locator('#birth-time-unknown'),detail=p.locator('[data-natal-stem-allocation]'),body=detail.locator('[data-stem-allocation-chart]');
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await p.locator('#daeun-sex').selectOption('male');
+   async function calculate(date,time,rule){
+    await form.locator('select[name=dayRule]').selectOption(rule);
+    await p.locator('#birth-date').fill(date);if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await form.locator('button[type=submit]').click();await detail.waitFor({state:'visible'});
+    if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();await body.waitFor({state:'visible'});
+    assert.equal(await detail.locator('[data-stem-allocation-error]').count(),0);
+   }
+   const title={en:/Stem combinations · competing contacts \(beta\)/u,ko:/천간합과 경합 관계 \(베타\)/u,ja:/天干の干合と競合（ベータ版）/u};
+   await calculate('1988-02-18','02:10','midnight');assert.match(await detail.locator(':scope > summary').innerText(),title[lang]);
+   assert.equal(await body.getAttribute('data-stem-allocation-complete'),'true');assert.equal(await body.getAttribute('data-stem-allocation-contacts'),'2');
+   assert.deepEqual(await body.locator('[data-stem-allocation-edge]').evaluateAll(xs=>xs.map(x=>[x.dataset.stemAllocationEdge,x.dataset.stemAllocationAll])),[['year/day/Fire','alternative-in-model'],['year/hour/Fire','alternative-in-model']]);
+   assert.equal(await body.locator('[data-stem-allocation-model="all"]').getAttribute('data-stem-allocation-max'),'1');assert.equal(await body.locator('[data-stem-allocation-model="direct"]').getAttribute('data-stem-allocation-max'),'0');
+   const joint=detail.locator('[data-stem-allocation-joint]'),result=joint.locator('[data-stem-allocation-joint-result]'),first=joint.locator('[data-stem-allocation-query="first"]'),second=joint.locator('[data-stem-allocation-query="second"]');
+   await joint.locator(':scope > summary').click();await first.selectOption('year/day/Fire');await second.selectOption('year/hour/Fire');assert.equal(await result.getAttribute('data-stem-allocation-joint-counts'),'0/1/0');
+   await calculate('1994-04-05','09:31','midnight');assert.equal(await body.getAttribute('data-stem-allocation-complete'),'false');assert.equal(await detail.locator('[data-stem-allocation-candidate]').count(),0);
+   await calculate('1994-04-05','','late-rat');assert.equal(await body.getAttribute('data-stem-allocation-complete'),'false');const picker=detail.locator('[data-stem-allocation-candidate]');assert.equal(await picker.inputValue(),'');assert.equal(await picker.locator('option').count(),15);
+   const signature='Gap Sul|Jeong Myo|Sin Yu|Gi Chuk';await picker.selectOption(signature);assert.equal(await body.getAttribute('data-stem-allocation-chart'),signature);assert.equal(await body.getAttribute('data-stem-allocation-contacts'),'1');assert.equal(await body.getAttribute('data-stem-allocation-complete'),'true');
+   await joint.locator(':scope > summary').click();await first.selectOption('year/hour/Earth');await second.selectOption('month/hour/Wood');assert.equal(await result.getAttribute('data-stem-allocation-joint-counts'),'0/14/0');
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.match(await detail.locator(':scope > summary').innerText(),title[next]);
+   assert.equal(await picker.inputValue(),signature);assert.equal(await first.inputValue(),'year/hour/Earth');assert.equal(await second.inputValue(),'month/hour/Wood');assert.equal(await result.getAttribute('data-stem-allocation-joint-counts'),'0/14/0');
+   assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'calculator.html');
+   const localized=await detail.innerText();if(next==='ko')assert.doesNotMatch(localized,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(localized,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(localized,/[\u3040-\u30ff\uac00-\ud7a3]/u);
+   await picker.selectOption('');assert.equal(await body.getAttribute('data-stem-allocation-complete'),'false');assert.equal(await result.getAttribute('data-stem-allocation-joint-counts'),'0/14/0');
+  }finally{await ctx.close();}
+ }
+ console.log('Manse distinguishes competing stem contacts, adjacent and all-contact allocations, same-chart joint feasibility, recorded-minute withholding and selected candidate across all six contexts.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});

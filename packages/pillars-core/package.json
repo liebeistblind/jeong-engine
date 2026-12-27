@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.654.0",
+  "version": "0.655.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -195,6 +195,7 @@
     "timing-known-minute-variable-edge.mjs",
     "timing-known-minute-edge-thresholds.mjs",
     "timing-known-minute-continuity.mjs",
-    "timing-month-picker.mjs"
+    "timing-month-picker.mjs",
+    "natal-stem-allocation.mjs"
   ]
 }

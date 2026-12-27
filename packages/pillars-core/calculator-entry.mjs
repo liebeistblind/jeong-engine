@@ -23,7 +23,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalClimateVectorFor,natalClimateVectorPossibilitiesFor,natalClimateSupportFor,natalClimateSupportPossibilitiesFor,natalStructuralStrengthFor,natalStructuralStrengthPossibilitiesFor,STRENGTH_MODELS,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalClimateVectorFor,natalClimateVectorPossibilitiesFor,natalClimateSupportFor,natalClimateSupportPossibilitiesFor,natalStructuralStrengthFor,natalStructuralStrengthPossibilitiesFor,natalStemAllocationFor,natalStemAllocationPossibilitiesFor,jointStemAllocation,STRENGTH_MODELS,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates,occupiedGroupNecessityFor} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {prepareRelationshipNamedRoleBirthDomain,relationshipNamedRoleConditionOptions,queryRelationshipNamedRoleConjunction,relationshipNamedRoleRoutes,analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -598,6 +598,71 @@ function natalStructuralStrengthDetail(reading,chartInput){
  return detail;
 }
 
+const natalStemAllocationCopy={
+ en:{title:'Stem combinations · competing contacts (beta)',scope:'Each stem position can belong to at most one pair in this proposed allocation model. The model compares adjacent pairs with all observed pairs. It does not establish actual binding, transformation or priority over a clash.',selected:'Chart evidence',confirmed:'Confirmed positions only',unknown:'Unresolved stem positions',none:'No combination among the confirmed stems.',adjacent:'Adjacent pairs',all:'All observed pairs',maximum:'Maximum disjoint pairs',alternatives:'Optimal allocations',empty:'No pair',competition:'Competing for the same position',clash:'Coexisting stem clash',joint:'Joint allocation check',jointScope:'Both selected pairs must belong to one optimal allocation in the same complete chart. Counts are not probabilities.',choose:'Choose a pair',first:'First pair',second:'Second pair',compare:'Allocation model',distinct:'Choose two different pairs.',result:'Jointly possible / excluded / withheld',individ:'Individually possible',error:'Stem allocation evidence could not be calculated.',required:'Present in every optimal allocation',alternative:'One of the alternatives',absent:'Absent from all optimal allocations',outside:'Not adjacent',phase:{Wood:'Wood',Fire:'Fire',Earth:'Earth',Metal:'Metal',Water:'Water'}},
+ ko:{title:'천간합과 경합 관계 (베타)',scope:'하나의 천간 위치를 두 합에 중복 배정하지 않는 가설입니다. 이웃한 천간끼리의 합과 전체 천간의 합을 비교하며, 실제 합의 성립이나 합화·충의 우선순위까지 확정하지는 않습니다.',selected:'명식 선택',confirmed:'확정된 명식 정보만 보기',unknown:'미확정 천간 위치',none:'확정된 천간 사이에 합이 없습니다.',adjacent:'인접한 합',all:'전체 합',maximum:'중복 없는 최대 합 수',alternatives:'가능한 최대 배정',empty:'합 없음',competition:'같은 위치를 두고 경합',clash:'동시에 관찰된 천간충',joint:'복합 조건 비교',jointScope:'두 합이 같은 완전한 명식의 동일한 최대 배정에서 함께 성립하는지 비교합니다. 명식 수는 확률이 아닙니다.',choose:'천간합 선택',first:'첫 번째 합',second:'두 번째 합',compare:'배정 기준',distinct:'서로 다른 두 합을 선택하세요.',result:'동시 가능 / 제외 / 보류',individ:'개별 가능',error:'천간합의 배정 관계를 계산하지 못했습니다.',required:'모든 최대 배정에 포함',alternative:'여러 배정 중 하나',absent:'최대 배정에서 제외',outside:'인접하지 않음',phase:{Wood:'목',Fire:'화',Earth:'토',Metal:'금',Water:'수'}},
+ ja:{title:'天干の干合と競合（ベータ版）',scope:'一つの天干の位置を二つの干合に重複して割り当てない仮説です。隣り合う天干の干合と、確認されたすべての干合を比較します。実際の干合や合化、冲との優先関係を確定するものではありません。',selected:'命式の選択',confirmed:'確定した命式情報のみ',unknown:'未確定の天干の位置',none:'確定した天干の間に干合はありません。',adjacent:'隣接する干合',all:'すべての干合',maximum:'重複のない干合の最大数',alternatives:'最大数を満たす組み合わせ',empty:'干合なし',competition:'同じ位置をめぐる競合',clash:'同時に確認された天干の冲',joint:'複合条件の比較',jointScope:'二つの干合が同一の完全な命式・同一の最大割り当てでともに成立するかを調べます。命式の件数は確率ではありません。',choose:'干合を選択',first:'一つ目の干合',second:'二つ目の干合',compare:'割り当ての条件',distinct:'異なる二つの干合を選択してください。',result:'同時に可能 / 除外 / 保留',individ:'個別に可能',error:'干合の割り当てを計算できませんでした。',required:'すべての最大割り当てに含まれる',alternative:'複数の割り当てのうちの一つ',absent:'最大割り当てから除外',outside:'隣接していない',phase:{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}}
+};
+function natalStemAllocationDetail(reading,chartInput){
+ const t=l=>natalStemAllocationCopy[l],detail=node('details',null,'calendar-trace'),output=node('div');detail.dataset.natalStemAllocation='';
+ detail.append(dateWindowText('summary',l=>t(l).title),output);
+ const pairName=(edge,l)=>edge.positions.map((p,i)=>chartPositionName(p,l)+' '+branchOverlapGlyph(edge.signs[i],l,false)).join(' · ')+' ('+t(l).phase[edge.phase]+')';
+ const queryPairName=(edge,l)=>edge.positions.map(p=>chartPositionName(p,l)).join(' · ')+' ('+t(l).phase[edge.phase]+')';
+ const states={'indispensable-in-model':'required','alternative-in-model':'alternative','absent-in-optimal-model':'absent','outside-adjacent-only-model':'outside'};
+ function renderGraph(body,g){
+  body.replaceChildren();body.dataset.stemAllocationComplete=String(g.complete);body.dataset.stemAllocationContacts=String(g.edges.length);
+  if(g.unknownPositions.length)body.append(dateWindowText('p',l=>t(l).unknown+': '+g.unknownPositions.map(x=>chartPositionName(x,l)).join(' / '),'marker-lens'));
+  if(!g.edges.length)body.append(dateWindowText('p',l=>t(l).none,'marker-lens'));
+  const byId=new Map(g.edges.map(e=>[e.id,e]));
+  const list=node('ul',null,'stem-allocation-contacts');
+  for(const e of g.edges){
+   const li=node('li');li.dataset.stemAllocationEdge=e.id;li.dataset.stemAllocationAll=e.allContacts;li.dataset.stemAllocationAdjacent=e.adjacencyOnly;
+   li.append(dateWindowText('strong',l=>pairName(e,l)),dateWindowText('small',l=>t(l).all+': '+t(l)[states[e.allContacts]]+' · '+t(l).adjacent+': '+t(l)[states[e.adjacencyOnly]]));
+   if(e.competesWith.length)li.append(dateWindowText('small',l=>t(l).competition+': '+e.competesWith.map(id=>pairName(byId.get(id),l)).join(' / ')));
+   if(e.coexistingClashes.length)li.append(dateWindowText('small',l=>t(l).clash+': '+e.coexistingClashes.map(c=>c.positions.map((p,i)=>chartPositionName(p,l)+' '+branchOverlapGlyph(c.signs[i],l,false)).join(' · ')).join(' / ')));
+   list.append(li);
+  }
+  if(g.edges.length)body.append(list);
+  const grid=node('div',null,'stem-allocation-models');
+  for(const [key,label] of [['direct','adjacent'],['all','all']]){
+   const box=node('section');box.dataset.stemAllocationModel=key;box.dataset.stemAllocationMax=String(g[key].size);
+   box.append(dateWindowText('h4',l=>t(l)[label]),dateWindowText('p',l=>t(l).maximum+': '+g[key].size));
+   const routes=node('ol');for(const route of g[key].assignments){
+    const li=dateWindowText('li',l=>route.length?route.map(id=>pairName(byId.get(id),l)).join(' / '):t(l).empty);li.dataset.stemAllocationRoute=route.join('|');routes.append(li);
+   }box.append(routes);grid.append(box);
+  }body.append(grid);
+ }
+ detail.addEventListener('toggle',()=>{
+  if(!detail.open||output.childNodes.length)return;
+  try{
+   const q=chartInput?natalStemAllocationPossibilitiesFor(chartInput):{baseline:natalStemAllocationFor(reading),candidates:null};
+   output.append(dateWindowText('p',l=>t(l).scope,'marker-lens'));
+   const body=node('div');body.dataset.stemAllocationChart='';
+   if(q.candidates?.length){
+    const label=dateWindowText('label',l=>t(l).selected),select=node('select');select.dataset.stemAllocationCandidate='';
+    const initial=dateWindowText('option',l=>t(l).confirmed);initial.value='';select.append(initial);
+    for(const c of q.candidates){const o=dateWindowText('option',l=>c.signature.split('|').reverse().map(x=>untimedPillarText(x,l)).join(' / '));o.value=c.signature;select.append(o);}
+    label.append(select);output.append(label);select.addEventListener('change',()=>{const chosen=q.candidates.find(c=>c.signature===select.value);renderGraph(body,chosen?.graph??q.baseline);body.dataset.stemAllocationChart=chosen?.signature??'';});
+   }
+   output.append(body);renderGraph(body,q.baseline);
+   const edges=new Map((q.candidates??[{graph:q.baseline}]).flatMap(c=>c.graph.edges).map(e=>[e.id,e]));
+   if(edges.size>=2){
+    const joint=node('details',null,'calendar-trace');joint.dataset.stemAllocationJoint='';joint.append(dateWindowText('summary',l=>t(l).joint),dateWindowText('p',l=>t(l).jointScope,'marker-lens'));
+    const controls=node('div',null,'stem-allocation-controls');
+    const chooser=key=>{const label=dateWindowText('label',l=>t(l)[key]),select=node('select');select.dataset.stemAllocationQuery=key;const empty=dateWindowText('option',l=>t(l).choose);empty.value='';select.append(empty);for(const [id,e] of edges){const option=dateWindowText('option',l=>queryPairName(e,l));option.value=id;select.append(option);}label.append(select);controls.append(label);return select;};
+    const first=chooser('first'),second=chooser('second'),model=node('select');model.dataset.stemAllocationQuery='model';
+    const ml=dateWindowText('label',l=>t(l).compare);for(const [value,key] of [['all','all'],['direct','adjacent']]){const o=dateWindowText('option',l=>t(l)[key]);o.value=value;model.append(o);}ml.append(model);controls.append(ml);
+    const result=node('div');result.dataset.stemAllocationJointResult='';
+    function update(){result.replaceChildren();delete result.dataset.stemAllocationJointCounts;if(!first.value||!second.value||first.value===second.value){result.append(dateWindowText('p',l=>t(l).distinct,'marker-lens'));return;}
+     const j=jointStemAllocation(q,[first.value,second.value],{model:model.value}),v=j.joint;result.dataset.stemAllocationJointCounts=[v.possible.length,v.excluded.length,v.withheld.length].join('/');
+     result.append(dateWindowText('p',l=>t(l).result+': '+v.possible.length+' / '+v.excluded.length+' / '+v.withheld.length+' ('+j.expected+')','marker-lens'));
+     for(const i of j.individual)result.append(dateWindowText('p',l=>t(l).individ+': '+queryPairName(edges.get(i.id),l)+' · '+i.possible.length+' / '+j.expected,'marker-lens'));
+    }for(const x of [first,second,model])x.addEventListener('change',update);joint.append(controls,result);output.append(joint);update();
+   }
+  }catch{output.replaceChildren(dateWindowText('p',l=>t(l).error,'marker-lens'));output.dataset.stemAllocationError='true';}
+ });return detail;
+}
+
 function seasonalPhaseDetails(seasonal,support,routes){
  if(!seasonal)return null;
  const detail=node('details',null,'calendar-trace');
@@ -744,6 +809,7 @@ function renderNatalBasics(reading,chartInput){
   mount.append(natalClimateDetail(natalClimateObservationsFor(reading),natalClimateVectorFor(reading),chartInput,reading));
   const physical=natalRootExposureFor(reading);mount.append(natalRootExposureDetail(physical));
   const grouped=natalGroupedInteractionDetail(natalGroupedInteractionsFromPhysical(physical));if(grouped)mount.append(grouped);
+  mount.append(natalStemAllocationDetail(reading,chartInput));
   const panel=get('calendar-natal-actions');
   const prior=panel.querySelector('details')?.open??false;
   const settings=node('details',null,'calendar-natal-display');settings.open=prior;

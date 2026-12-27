@@ -5,6 +5,16 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.655.0
+
+- Recover only explicitly transient network or response-body transport errors in the read-only publication gate using at most one retry per GET within its existing deadline. Authorization failures, rate limits, malformed payloads, and uncertain publication evidence still fail closed.
+
+- Make the structural-strength evidence table adapt to narrow viewports and different browser font metrics without clipping its unit column or changing its calculated evidence.
+
+- Add a proposed allocation model for heavenly-stem combination contacts. Each physical stem position can occur in at most one pair; compare adjacent-only and all-contact optimal allocations, preserve competing contacts and coexisting clashes, and never infer actual binding, transformation or priority from matching alone.
+- Check whether selected contacts can coexist within one allocation of one complete chart. Keep each feasible birth chart separate and withhold unresolved recorded-minute positions. Expose the evidence in a localized compact optional Manse panel.
+- Verify all finite four-position graph allocations against independent Lean reference and actual chart examples.
+
 ## 0.654.0
 
 - Introduce a proposed structural-strength model, distinct from seasonal standing. Normalize hidden-stem evidence once per branch and give other visible stems an explicitly proposed contribution according to physical root evidence. Keep actual strength, binding, root damage and predictive conclusions unestablished.

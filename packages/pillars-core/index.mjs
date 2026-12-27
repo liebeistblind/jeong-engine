@@ -40,6 +40,8 @@ export {twelveSpiritFor,TWELVE_SPIRITS_PROFILE} from './twelve-spirits.mjs';
 import {twelveStagesForChart,confirmedTwelveStagesFor} from './twelve-stages.mjs';
 export {twelveStageFor,TWELVE_STAGES_PROFILES,TWELVE_STAGE_TERMS} from './twelve-stages.mjs';
 import {natalInteractionsForChart,natalInteractionRulesFor} from './natal-interactions.mjs';
+import {stemAllocationGraph} from './natal-stem-allocation.mjs';
+export {jointStemAllocation} from './natal-stem-allocation.mjs';
 export {natalInteractionRulesFor,NATAL_INTERACTION_PROFILE,NATAL_INTERACTION_RULES} from './natal-interactions.mjs';
 import {voidBranchesForChart,confirmedVoidBranchesFor} from './void-branches.mjs';
 export {voidBranchesFor,VOID_BRANCHES_PROFILE} from './void-branches.mjs';
@@ -76,7 +78,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.654.0';
+export const CORE_VERSION='0.655.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -464,6 +466,18 @@ export function natalStructuralStrengthPossibilitiesFor(input,{activeProfile=STR
  return {profile:STRENGTH_PROFILE,mode:known?'recorded-minute':'possible-recorded-minute-charts',baseline,candidates,
   axes:strengthUncertaintyMatrix({chartIds,profileIds,observations,activeProfile}),
   scope:'Proposed structural model and explicitly separate clock/weight variation; not a measured strength or forecast.'};
+}
+/** Observed stem contacts and proposed disjoint allocations, not actual effects. */
+export function natalStemAllocationFor(reading){
+ const withheld=new Set(natalConditionalVisibleSlots(reading));
+ const pillars=Object.fromEntries(natalBasicsFor(reading).filter(row=>row.stem&&!withheld.has(row.position+'/stem')).map(row=>[row.position,{stem:row.stem.stem}]));
+ return stemAllocationGraph(pillars);
+}
+/** Each possible whole chart retains its own physical allocation; do not merge candidates. */
+export function natalStemAllocationPossibilitiesFor(input){
+ const baseline=natalStemAllocationFor(chart(input));
+ if(input.birthTime)return {mode:'recorded-minute',baseline,candidates:null};
+ return {mode:'possible-recorded-minute-charts',baseline,candidates:natalClockCoverageFor(input).charts.map(p=>({signature:['year','month','day','hour'].map(k=>p[k].pillar).join('|'),graph:stemAllocationGraph(p)}))};
 }
 /** Conditional group context from the same confirmed natal physical basis. */
 export function natalGroupedInteractionsFor(reading){return natalGroupedInteractionsFromPhysical(natalRootExposureFor(reading));}

@@ -925,10 +925,12 @@ html[lang=ko] .timing-month-candidate{word-break:keep-all}
 
 .strength-evidence-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.82rem;margin:.35rem 0;font-variant-numeric:tabular-nums}
 .strength-evidence-table :is(th,td){text-align:left;vertical-align:top;padding:.28rem .18rem;border-block-end:1px solid var(--rule);overflow-wrap:anywhere}
-.strength-evidence-table :is(th,td):first-child{width:27%}.strength-evidence-table :is(th,td):last-child{width:17%;text-align:right;white-space:nowrap}
+.strength-evidence-table :is(th,td):first-child{width:27%}.strength-evidence-table :is(th,td):last-child{width:21%;text-align:right;white-space:normal;overflow-wrap:anywhere}
 .strength-evidence-table th{font-weight:650;color:var(--muted)}.strength-evidence-table tbody tr:last-child :is(th,td){border-block-end:0}
-@media(max-width:390px){.strength-evidence-table{font-size:.74rem}.strength-evidence-table :is(th,td){padding:.24rem .1rem}}
+@media(max-width:390px){.strength-evidence-table{font-size:.74rem}.strength-evidence-table :is(th,td){padding:.24rem .1rem}.strength-evidence-table :is(th,td):last-child{width:24%}}
 [data-natal-structural-strength] ul{padding-inline-start:1.2rem;margin:.3rem 0}.strength-evidence-table td{min-inline-size:0}
+
+.stem-allocation-contacts{list-style:none;padding:0;margin:.35rem 0}.stem-allocation-contacts li{padding:.38rem 0;border-block-end:1px solid var(--rule)}.stem-allocation-contacts li:last-child{border:0}.stem-allocation-contacts small{display:block;color:var(--muted);margin-block-start:.12rem;overflow-wrap:anywhere}.stem-allocation-models,.stem-allocation-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem;margin:.45rem 0}.stem-allocation-models section{border:1px solid var(--rule);padding:.45rem .55rem;border-radius:.45rem;min-width:0}.stem-allocation-models h4,.stem-allocation-models p,.stem-allocation-models ol{margin:.2rem 0}.stem-allocation-models ol{padding-inline-start:1.1rem}.stem-allocation-models li{overflow-wrap:anywhere}.stem-allocation-controls label,[data-natal-stem-allocation]>div>label{display:grid;gap:.25rem;min-width:0}.stem-allocation-controls select,[data-stem-allocation-candidate]{min-width:0;max-width:100%;width:100%}
 
 /* Keep Korean evidence headings and technical terms readable on narrow screens. */
 html[lang=ko] [data-natal-climate-support] :is(summary,p,label),html[lang=ko] [data-natal-structural-strength] :is(summary,p,label,th,td){word-break:keep-all;overflow-wrap:anywhere}
