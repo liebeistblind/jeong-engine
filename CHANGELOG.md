@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.662.0
+
+- Extend conditional timing void/contact review to multiple distinct anchor, target, scope and contact conditions on the same complete natal candidate and the same modeled Decade pillar. Combine conditions without aggregating incompatible chart hypotheses, and distinguish retained support, logical exclusion, and sample-only unresolved evidence.
+- Reuse the checked physical model for the selected candidate and saved conditions, and expose compact localized add, remove and clear controls with a joint comparison and conflict explanation.
+- Verify the combined constraints independently, preserve the single-condition results, and keep withheld minutes and sampled occurrences distinct from a probability or a claim of actual void removal.
+
 ## 0.661.0
 
 - Extend the timing void/contact beta to the possible actual Decade pillars of the same unresolved birth-chart candidate. Keep stable recorded-minute intervals under checked calendar conditions separate from a deliberately relaxed twelve-branch domain; exclude a joint combination only when its stated physical constraints cannot coexist. Preserve possible model support without assigning a birth-time probability or declaring void removal.

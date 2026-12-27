@@ -61,7 +61,7 @@ export function renderTimingHaegongPanel(loadBasis,{node,text,resultSign,chartLa
    }
   }
   function paintQuery(){
-   detail.replaceChildren();delete detail.dataset.timingHaegongJoint;delete detail.dataset.timingHaegongSelectedState;pendingQuery=null;if(!target.value){detail.append(t('p','chooseTarget','marker-lens'));conditional?.paint();return;}
+   detail.replaceChildren();delete detail.dataset.timingHaegongJoint;delete detail.dataset.timingHaegongSelectedState;pendingQuery=null;if(!target.value){pendingQuery={question:null,signature:chart.value};detail.append(t('p','chooseTarget','marker-lens'));conditional?.paint();return;}
    if(two.value===one.value)two.value='';
    const selected=v.candidates.find(c=>c.signature===chart.value),required=[one.value,...(two.value?[two.value]:[])],q=queryTimingHaegong(v,{anchor:anchor.value,target:target.value,scope:scope.value,required});
    detail.dataset.timingHaegongJoint=[q.joint.observed,q.joint.excluded,q.joint.withheld].join('/');

@@ -12390,6 +12390,46 @@ const titles={en:/Conditional decade evidence/,ko:/미확정 대운의 조건별
   }finally{await ctx.close();}
  }
  console.log('Timing conditional Haegong uses actual possible Daeun within each candidate, distinguishes retained support from logical exclusion and unresolved evidence, and preserves all nine localized responsive contexts.');
+
+ {
+const titles={en:/Compare multiple conditions/u,ko:/복합 조건 비교/u,ja:/複数条件の比較/u};
+ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});try{
+  await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/timing.html');await settled(p,lang);
+  const birth=p.locator('#chart-form'),form=p.locator('#layered-timing-form'),panel=p.locator('[data-timing-haegong]'),conditional=panel.locator('[data-haegong-conditional-daeun]'),multi=conditional.locator('[data-haegong-multi-conditions]');
+  const target=panel.locator('[data-timing-haegong-target]'),anchor=panel.locator('[data-timing-haegong-anchor]'),scope=panel.locator('[data-timing-haegong-scope]'),one=panel.locator('[data-timing-haegong-family=first]'),two=panel.locator('[data-timing-haegong-family=second]'),cand=panel.locator('[data-timing-haegong-candidate]');
+  const saved=multi.locator('[data-haegong-multi-saved] li'),add=multi.locator('[data-haegong-multi-add]'),clear=multi.locator('[data-haegong-multi-clear]'),joint=multi.locator('[data-haegong-multi-joint]'),selected=multi.locator('[data-haegong-multi-selected]'),conflict=multi.locator('[data-haegong-multi-conflict]');
+  const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+  async function calc(date,time,lon,direction,obsDate,obsTime){
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await p.locator('#birth-date').fill(date);
+   const unknown=p.locator('#birth-time-unknown');if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+   await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption('late-rat');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('[name=birthLongitude]').fill(lon??'');await settings.locator('.chart-settings-apply').click();
+   await birth.locator('button[type=submit]').click();await form.locator('[name=date]').fill(obsDate);await form.locator('[name=time]').fill(obsTime);await form.locator('.timing-settings-open').click();await form.locator('[name=direction]').selectOption(direction);await form.locator('#timing-observation-settings .chart-settings-apply').click();await form.locator('button[type=submit]').click();await open(panel);
+  }
+  async function set(a,t,s,f){await anchor.selectOption(a);await target.selectOption(t);await scope.selectOption(s);await one.selectOption(f);await two.selectOption('');}
+  await calc('1994-02-17','16:10',null,'forward','2020-03-14','11:06');assert.equal(await conditional.count(),0);
+  await calc('1994-03-18','',null,'forward','2020-03-14','11:06');await open(conditional);
+  await set('day','hour','combined','clash');await open(multi);assert.match(await multi.locator(':scope > summary').innerText(),titles[lang]);assert.equal(await add.isEnabled(),true);
+  await add.click();assert.equal(await saved.count(),1);assert.equal(await add.isDisabled(),true);assert.ok(await multi.locator('[data-haegong-multi-remove="1"]').evaluate(e=>document.activeElement===e));
+  await set('day','daeun','combined','noble');await add.click();assert.equal(await saved.count(),2);assert.equal(await add.isDisabled(),true);assert.deepEqual(await saved.locator('.haegong-multi-index').allTextContents(),['1','2']);assert.ok(await saved.evaluateAll(es=>es.every(e=>{const i=e.querySelector('.haegong-multi-index').getBoundingClientRect(),l=e.querySelector('.haegong-multi-label').getBoundingClientRect();return l.left>i.left&&Math.abs(l.top-i.top)<3;})));assert.equal(await add.evaluate(e=>getComputedStyle(e).borderRadius),'5px');
+  const no='Gap Sul|Jeong Myo|Gye Myo|Jeong Sa',yes='Gap Sul|Jeong Myo|Gye Myo|Byeong Jin';
+  await cand.selectOption(no);assert.equal(await selected.getAttribute('data-haegong-multi-selected'),'excluded-in-relaxed-domain');assert.equal(await selected.getAttribute('data-modeled-ms'),'0');assert.equal(await conflict.getAttribute('data-haegong-multi-conflict'),'1,2');const counts=await joint.getAttribute('data-haegong-multi-joint');assert.equal(counts.split('/').map(Number).reduce((n,v)=>n+v,0),13);
+  if(process.env.JEONG_MULTI_HAEGONG_PROOF)await multi.screenshot({path:process.env.JEONG_MULTI_HAEGONG_PROOF+'-excluded-'+width+'-'+lang+'.png'});
+  await cand.selectOption(yes);assert.equal(await selected.getAttribute('data-haegong-multi-selected'),'retained-model-support');assert.equal(await selected.getAttribute('data-modeled-ms'),'7200000');assert.equal(await conflict.count(),0);
+  const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await saved.count(),2);assert.equal(await cand.inputValue(),yes);assert.equal(await joint.getAttribute('data-haegong-multi-joint'),counts);assert.match(await multi.locator(':scope > summary').innerText(),titles[next]);assert.equal(await selected.getAttribute('data-modeled-ms'),'7200000');
+  const visible=await multi.innerText();if(next==='ko')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(visible,/[\u3040-\u30ff\uac00-\ud7a3]/u);
+  if(process.env.JEONG_MULTI_HAEGONG_PROOF)await multi.screenshot({path:process.env.JEONG_MULTI_HAEGONG_PROOF+'-supported-'+width+'-'+next+'.png'});
+  await target.selectOption('');assert.equal(await saved.count(),2);assert.equal(await selected.getAttribute('data-modeled-ms'),'7200000');assert.equal(await add.isDisabled(),true);
+  await multi.locator('[data-haegong-multi-remove="2"]').click();assert.equal(await saved.count(),1);assert.equal(await joint.count(),0);
+  await clear.click();assert.equal(await saved.count(),0);assert.equal(await joint.count(),0);
+  await calc('1994-04-05','','127.47','reverse','2026-12-27','10:00');await open(conditional);await set('day','daeun','combined','clash');await open(multi);assert.equal(await saved.count(),0);await add.click();await set('day','daeun','timing','punishment');await add.click();await cand.selectOption('Gap Sul|Jeong Myo|Sin Yu|Gye Sa');
+  assert.equal(await selected.getAttribute('data-haegong-multi-selected'),'no-support-in-retained-model-unresolved-outside');assert.equal(await selected.getAttribute('data-modeled-ms'),'0');assert.equal(await selected.getAttribute('data-sampled-occurrences'),'1');assert.ok(await multi.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  if(process.env.JEONG_MULTI_HAEGONG_PROOF)await multi.screenshot({path:process.env.JEONG_MULTI_HAEGONG_PROOF+'-sample-only-'+width+'-'+next+'.png'});
+  await assertLanguage(p,next,'timing.html');
+ }finally{await ctx.close();}
+ }
+ console.log('Timing multi-condition Haegong preserves same-candidate contradiction, exact joint modeled support and sample-only evidence, saved controls, responsive rows and all nine localized contexts.');
+ }
  }
  }
  {
