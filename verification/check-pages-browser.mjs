@@ -12467,6 +12467,40 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
  console.log('Relationship stem allocation preserves physical competition, candidate coverage and directional scope in all nine localized contexts.');
  }
 
+ {
+ const out=process.env.JEONG_RELATIONSHIP_HAEGONG_PROOF;
+ const settled=(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+const titles={en:/Void contacts between charts/u,ko:/궁합의 공망·해공 조건/u,ja:/相性の空亡・解空条件/u};
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+ const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/relationship.html');await settled(p,lang);
+ const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),panel=p.locator('[data-relationship-haegong]'),field=k=>panel.locator('[data-relationship-haegong-field='+k+']'),add=panel.locator('[data-relationship-haegong-add]'),clear=panel.locator('[data-relationship-haegong-clear]'),result=panel.locator('[data-relationship-haegong-result]'),saved=panel.locator('.haegong-multi-saved li'),chooseA=panel.locator('[data-relationship-haegong-candidate=A]'),chooseB=panel.locator('[data-relationship-haegong-candidate=B]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function clock(form,primary){await form.locator(primary?'.chart-settings-open':'.comparison-settings-open').click();const settings=form.locator(primary?'#chart-settings':'#comparison-birth-settings');await settings.locator('[name=dayRule]').selectOption('late-rat');await open(settings.locator(primary?'#birth-longitude-options':'#relationship-birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});}
+ await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');
+ await clock(a,true);await clock(b,false);
+ async function calc(da,ta,db,tb){await a.locator('#birth-date').fill(da);await a.locator('#birth-time').fill(ta);await b.locator('[name=date]').fill(db);await b.locator('[name=time]').fill(tb);await b.locator('button[type=submit]').click();await open(panel);await field('owner').waitFor({state:'visible'});}
+ async function q(owner,family){await field('owner').selectOption(owner);await field('anchor').selectOption('year');await field('target').selectOption('hour');await field('scope').selectOption('cross');await field('family').selectOption(family);}
+ await calc('1994-02-17','16:10','1994-04-05','');assert.match(await panel.locator(':scope > summary').innerText(),titles[lang]);assert.notEqual(await chooseA.inputValue(),'');assert.equal(await chooseB.inputValue(),'');
+ await q('A','clash');await add.click();assert.equal(await saved.count(),1);assert.equal(await add.isDisabled(),true);await q('B','clash');await add.click();assert.equal(await saved.count(),2);assert.equal(await result.getAttribute('data-conflict'),'1,2');assert.match(await result.getAttribute('data-joint'),/^0\//);
+ const dds=await result.locator('dd').allTextContents();assert.ok(dds[1].startsWith('1 /')&&dds[2].startsWith('1 /'));if(out)await panel.screenshot({path:out+'/conflict-'+width+'-'+lang+'.png'});
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await saved.count(),2);assert.equal(await result.getAttribute('data-conflict'),'1,2');assert.match(await panel.locator(':scope > summary').innerText(),titles[next]);
+ const visible=await panel.innerText();if(next==='ko')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(visible,/[\u3040-\u30ff\uac00-\ud7a3]/u);
+ await field('family').selectOption('noble');assert.equal(await add.isDisabled(),true);await clear.click();assert.equal(await saved.count(),0);
+ await calc('1994-03-18','','1994-04-05','');assert.equal(await saved.count(),0);assert.equal(await chooseA.inputValue(),'');assert.equal(await chooseB.inputValue(),'');
+ await q('A','harmony');await add.click();await q('B','punishment');await add.click();assert.match(await result.getAttribute('data-joint'),/^1\//);assert.equal(await result.getAttribute('data-conflict'),null);
+ if(out)await panel.screenshot({path:out+'/supported-'+width+'-'+next+'.png'});
+ await chooseA.selectOption('Gap Sul|Jeong Myo|Gye Myo|Sin Yu');await chooseB.selectOption('Gap Sul|Mu Jin|Sin Yu|Jeong Yu');assert.equal(await result.getAttribute('data-joint'),'1/1');assert.ok(await panel.locator('[data-relationship-haegong-witness]').count()>=2);
+ assert.ok(await panel.locator(':scope>summary').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ if(out)await panel.screenshot({path:out+'/selected-'+width+'-'+next+'.png'});
+ assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await assertLanguage(p,next,'relationship.html');
+ }finally{await ctx.close();}
+}
+ console.log('Relationship Haegong preserves independent owner anchors, physical cross-chart contacts, same-pair joint contradiction and positive witnesses, and all nine localized responsive contexts.');
+ }
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{

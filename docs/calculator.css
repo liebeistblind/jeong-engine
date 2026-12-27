@@ -1012,3 +1012,27 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .haegong-multi-label{min-width:0;overflow-wrap:break-word}
 .haegong-multi-saved li button{justify-self:end}
 @media(max-width:480px){.haegong-multi-saved li{grid-template-columns:1.25rem minmax(0,1fr);gap:.25rem .45rem}.haegong-multi-saved li button{grid-column:2;justify-self:start;margin:0}}
+
+/* Optional paired chart contact evidence, consistent with the existing theme. */
+.relationship-haegong{min-width:0}
+.relationship-haegong .relationship-stem-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.75rem 0}
+.relationship-haegong .relationship-stem-controls label{display:grid;min-width:0;gap:.3rem;font-size:.85rem;color:var(--muted)}
+.relationship-haegong .relationship-stem-controls select{width:100%;min-width:0;max-width:100%;font:inherit;box-sizing:border-box;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-height:36px;padding:.32rem .4rem}
+.relationship-haegong .haegong-multi-actions button,.relationship-haegong .haegong-multi-saved button{font:inherit;font-size:.77rem;width:auto;min-width:0;max-width:100%;min-block-size:2rem;padding:.32rem .55rem;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:5px;white-space:normal;overflow-wrap:break-word;cursor:pointer}
+.relationship-haegong button[data-relationship-haegong-add]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.relationship-haegong .haegong-multi-actions button:disabled{background:var(--sheet);color:var(--muted);opacity:.65;cursor:not-allowed}
+.relationship-haegong button:focus-visible,.relationship-haegong select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.relationship-haegong .relationship-haegong-witness{border-block-end:1px solid var(--rule);padding-block:.35rem;overflow-wrap:break-word}
+@media(max-width:600px){.relationship-haegong .relationship-stem-controls{grid-template-columns:minmax(0,1fr)}}
+
+.relationship-haegong>summary{display:flex;align-items:baseline;gap:.38rem;list-style:none;min-width:0}
+.relationship-haegong>summary::-webkit-details-marker{display:none}
+.relationship-haegong>summary::before{content:"";flex:0 0 .42rem;width:.42rem;height:.42rem;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(-45deg);margin-inline-end:.05rem}
+.relationship-haegong[open]>summary::before{transform:rotate(45deg)}
+.relationship-haegong>summary span{min-width:0;overflow-wrap:break-word}
+.relationship-haegong .relationship-haegong-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.relationship-haegong .relationship-haegong-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.relationship-haegong .relationship-haegong-controls label:last-child{grid-column:1/-1}}
+
+.relationship-haegong-chart-readback{display:none;overflow-wrap:break-word}
+@media(max-width:600px){.relationship-haegong-chart-readback{display:block}.relationship-haegong-chart-readback p{margin:.2rem 0}}

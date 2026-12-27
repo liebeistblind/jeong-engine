@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.662.0",
+  "version": "0.663.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -23,7 +23,8 @@
     "./timing-haegong": "./timing-haegong.mjs",
     "./timing-haegong-conditional-daeun": "./timing-haegong-actual-daeun-support.mjs",
     "./timing-stem-effects": "./timing-stem-effects.mjs",
-    "./relationship-stem-allocation": "./relationship-stem-allocation.mjs"
+    "./relationship-stem-allocation": "./relationship-stem-allocation.mjs",
+    "./relationship-haegong": "./relationship-haegong-evidence.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -210,6 +211,7 @@
     "timing-haegong-actual-daeun-support.mjs",
     "timing-stem-effects.mjs",
     "physical-stem-matching.mjs",
-    "relationship-stem-allocation.mjs"
+    "relationship-stem-allocation.mjs",
+    "relationship-haegong-evidence.mjs"
   ]
 }

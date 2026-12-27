@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.663.0
+
+- Add a paired-chart void/contact beta with independent Year and Day anchors for each person. Keep physical contacts within one chart and across both charts separate, and restrict Noble evidence to its own Day-stem reference.
+- Compare up to four conditions on the same two complete recorded-minute natal candidates; distinguish individual matches from jointly feasible combinations and expose minimal conflicts with actual selected-pair witnesses.
+- Present compact localized controls and full mobile chart readback without selecting an unknown birth clock or treating candidate counts as relationship probabilities. Verify physical scope, A/B symmetry, counterexamples and responsive results.
+
 ## 0.662.0
 
 - Extend conditional timing void/contact review to multiple distinct anchor, target, scope and contact conditions on the same complete natal candidate and the same modeled Decade pillar. Combine conditions without aggregating incompatible chart hypotheses, and distinguish retained support, logical exclusion, and sample-only unresolved evidence.
