@@ -217,3 +217,6 @@ The beta monthly study uses a direct accumulator in 0.632. Run `node verificatio
 `Geokgak.lean` and `check-geokgak.mjs` compare a directed two-step Day-Branch lookup over all 144 ordered pairs, prove the target is unique and not symmetric, and distinguish withheld inputs from a non-match.
 
 `ConditionalClimateSupport.lean` and `check-conditional-climate-support.mjs` prove physical-root partition and duplicate contact invariants and compare 192 exact synthetic cases with the executable conditional model. A detected contact does not establish damage.
+
+
+`StructuralStrengthSpectrum.lean` compares all 661 candidate numerators and the middle band with the executable strength threshold model. `StrengthUncertaintyAxes.lean` checks 1,555 finite observation states, including that a partially missing axis cannot establish stability. They test the proposed modeling rules, not their empirical validity.

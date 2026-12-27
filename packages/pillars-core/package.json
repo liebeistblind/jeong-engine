@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.653.0",
+  "version": "0.654.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -107,6 +107,9 @@
     "natal-climate-observation.mjs",
     "natal-climate-vector.mjs",
     "natal-climate-support.mjs",
+    "natal-structural-strength.mjs",
+    "natal-strength-profile-sensitivity.mjs",
+    "natal-strength-uncertainty.mjs",
     "climate-candidate-claim.mjs",
     "natal-support-components.mjs",
     "natal-balance-routes.mjs",

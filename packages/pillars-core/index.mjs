@@ -21,6 +21,11 @@ export {CLIMATE_VECTOR_PROFILE};
 import {climateSupportEvidence,climateContactSensitivity,remainingClimateSupport,climateSupportFromCoverage,CLIMATE_BALANCE_EVIDENCE_PROFILE,CLIMATE_SENSITIVITY_PROFILE,candidateRootClaim} from './natal-climate-support.mjs';
 export {CLIMATE_BALANCE_EVIDENCE_PROFILE,CLIMATE_SENSITIVITY_PROFILE,candidateRootClaim};
 import {rootExposureFromBasics,NATAL_ROOT_EXPOSURE_PROFILE} from './natal-root-exposure.mjs';
+import {structuralContactSensitivity,STRENGTH_PROFILE} from './natal-structural-strength.mjs';
+import {modelSensitivity,STRENGTH_MODELS} from './natal-strength-profile-sensitivity.mjs';
+import {strengthUncertaintyMatrix} from './natal-strength-uncertainty.mjs';
+export {STRENGTH_PROFILE,STRENGTH_MODELS};
+
 import {natalGroupedInteractionsFromPhysical} from './natal-group-context.mjs';
 export {NATAL_ROOT_EXPOSURE_PROFILE};
 import {commonNatalPositions} from './natal-confirmation.mjs';
@@ -71,7 +76,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.653.0';
+export const CORE_VERSION='0.654.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -436,6 +441,29 @@ export function natalClimateSupportPossibilitiesFor(input){
 /** Physical stem roots and exposure, with conditional natal positions withheld. */
 export function natalRootExposureFor(reading){
  return rootExposureFromBasics(natalBasicsFor(reading),{withheldSlots:natalConditionalVisibleSlots(reading),hiddenStemsFor});
+}
+/** Experimental strength evidence, explicitly separate from seasonal standing. */
+export function natalStructuralStrengthFor(reading){
+ const measured=structuralContactSensitivity(reading,natalRootExposureFor(reading),reading.seasonalPhase);
+ return {...measured,modelSensitivity:modelSensitivity(measured.baseline)};
+}
+/** Same complete feasible birth charts and separately fixed proposed profiles. */
+export function natalStructuralStrengthPossibilitiesFor(input,{activeProfile=STRENGTH_MODELS[0].id}={}){
+ const reading=chart(input),baseline=natalStructuralStrengthFor(reading);
+ const positions=['year','month','day','hour'];
+ const profileIds=STRENGTH_MODELS.map(x=>x.id),known=!!input.birthTime;
+ const candidates=known?null:natalClockCoverageFor(input).charts.map(p=>{
+  const signature=positions.map(k=>p[k].pillar).join('|');
+  const roots=rootExposureFromBasics(positions.map(position=>({position,stem:{stem:p[position].stem,element:p[position].stemElement,polarity:p[position].stemPolarity},
+   branch:{branch:p[position].branch,element:p[position].branchElement},hiddenStems:hiddenStemsFor(p[position].branch)})),{hiddenStemsFor});
+  const evidence=structuralContactSensitivity({natalInteractions:natalInteractionsForChart(p)},roots,seasonalPhaseFor(p.day.stem,p.month.branch));
+  return {signature,...evidence,modelSensitivity:modelSensitivity(evidence.baseline)};
+ });
+ const considered=candidates??[{signature:'recorded-birth-chart',modelSensitivity:baseline.modelSensitivity}];
+ const chartIds=considered.map(c=>c.signature),observations=considered.flatMap(c=>c.modelSensitivity.results.map(r=>({chartId:c.signature,profileId:r.id,grade:r.grade})));
+ return {profile:STRENGTH_PROFILE,mode:known?'recorded-minute':'possible-recorded-minute-charts',baseline,candidates,
+  axes:strengthUncertaintyMatrix({chartIds,profileIds,observations,activeProfile}),
+  scope:'Proposed structural model and explicitly separate clock/weight variation; not a measured strength or forecast.'};
 }
 /** Conditional group context from the same confirmed natal physical basis. */
 export function natalGroupedInteractionsFor(reading){return natalGroupedInteractionsFromPhysical(natalRootExposureFor(reading));}

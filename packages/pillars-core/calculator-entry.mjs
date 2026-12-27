@@ -23,7 +23,7 @@ import {pairedDateWindowShareCopy} from './date-paired-window-share-copy.mjs';
 import {dateDurationShareContrastCopy,dateWindowShareCopy,dateWindowSharePercent,pairedDateWindowShareLabels} from './date-window-share-copy.mjs';
 import {relationshipOneDecadeSolarCopy,relationshipStaggeredDecadeSolarCopy,relationshipStaggeredDecadeDailyCopy} from './relationship-one-decade-solar-copy.mjs';
 import {RELATIONSHIP_SCALE_LOCALES,RELATIONSHIP_SCALE_LOCALE_KEY,relationshipScaleCopy,relationshipScaleLocale,relationshipScaleDuration} from './relationship-scale-copy.mjs';
-import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalClimateVectorFor,natalClimateVectorPossibilitiesFor,natalClimateSupportFor,natalClimateSupportPossibilitiesFor,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
+import { ChartInputError,chart,birthSolarMinuteBoundary,parseBirthLongitude,ilunFor,birthHourPossibilitiesFor,monthRootClockPossibilitiesFor,dayPillarReferenceFor,readCivil,natalBasicsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClimateObservationsFor,natalClimateVectorFor,natalClimateVectorPossibilitiesFor,natalClimateSupportFor,natalClimateSupportPossibilitiesFor,natalStructuralStrengthFor,natalStructuralStrengthPossibilitiesFor,STRENGTH_MODELS,natalMarkerIndexFor,koreanLunarToGregorian,gregorianToKoreanLunar,dailyCalendarFor,periodPillarFields,cheonbokFor,civilDateAt,todayIlunAt,chartAtCalendarDay,alignedNatalPeriodsForCalendarDay,solarMonthSequenceFor,chartAtSolarMonth,civilMonthsForWolun,solarTimingAtInstant,timingAt,alignedNatalPeriods,compareTimingEndpoints,compareDaeunDirections,civilClockAt,utcOptions,daeunPeriodsAtAge,daeunObservationPossibilities,compareDaeunObservationPossibilities,compareDaeunDirectionsAtObservation,daeunCountedYearView,daeunStartingAgeView,chartAtDaeunYear } from './index.mjs';
 import {compareReviewedDateEvidence,dateShortlistLane,candidateRepeatScope,MAX_CANDIDATE_DATES,reviewCandidateDates,occupiedGroupNecessityFor} from './date-review.mjs';
 import {workedCalendarExample,workedDateExample,workedRelationshipExample,workedTimingExample} from './worked-calendar-examples.mjs';
 import {prepareRelationshipNamedRoleBirthDomain,relationshipNamedRoleConditionOptions,queryRelationshipNamedRoleConjunction,relationshipNamedRoleRoutes,analyzeRelationship,compareConditionalPairOrigins,compareConditionalRelationshipTiming,compareRelationshipTimingObservations,relationshipPairPossibilities,relationshipConditionalRoles,relationshipCueExampleLocations,relationshipCuePossibilities,relationshipNatalCuePossibilities,relationshipTimingContext} from './relationship-analysis.mjs';
@@ -514,6 +514,90 @@ function natalGroupedInteractionDetail(view){
  return panel;
 }
 
+const natalStrengthCopy={
+ en:{title:'Structural strength model (beta)',scope:'The seasonal standing above is separate. This experimental model normalizes each branch to 60 units (principal, middle and early hidden stems weighted 3:2:1) and counts other visible stems as 30/20/5 by their physical root evidence. These are proposed weights, not a validated measurement or prediction.',withheld:'The overall grade is withheld because the recorded birth information does not establish all required positions.',grade:'Modeled grade',middle:'Within the modeled middle band',units:'Model units',clock:'Birth-clock variation at fixed base weights',weight:'Weight sensitivity with each chart fixed',observed:'Observed grades',none:'No complete candidate grade',vary:'Varies',stable:'No change in checked grades',single:'One checked chart',pending:'Unresolved',charts:(n,m)=>n+' of '+m+' charts checked',sensitive:(n,m)=>n+' of '+m+' checked charts change grade under the alternative proposed weights',chosen:'Inspect a possible whole chart',confirmed:'Confirmed information only',breakdown:'Physical contributions',position:'Position',component:'Evidence',contribution:'Units',branch:'branch',stem:'stem',year:'Year',month:'Month',day:'Day',hour:'Hour',principal:'Principal',intermediate:'Middle',carryover:'Early','exact-root':'Exact hidden-stem root','same-phase-root':'Same-phase hidden root','no-matched-root':'No matching hidden root',rootWithheld:'Unresolved root',peer:'Peer',resource:'Resource',output:'Output',wealth:'Wealth',authority:'Authority',profiles:'Experimental weighting comparison',profileBasis:'Hidden-stem ratio (principal:middle:early) / visible-stem units (exact, same-phase, none)',base:'Base model',principalModel:'More weight on principal stems',compactModel:'Shorter middle and early weights',contact:'Conditional contact sensitivity',contactScope:'Only if the indicated physical contributions were unavailable. The calculation does not establish actual binding or root damage.',bind:'Stem combination',stemClash:'Stem clash',branchClash:'Branch clash',error:'Structural strength evidence could not be prepared.',grades:{'sin-yak':'Very weak','so-yak':'Somewhat weak','so-gang':'Somewhat strong','jung-gang':'Strong','sin-wang':'Very strong'}},
+ ko:{title:'원국 강약 모형 (베타)',scope:'위의 왕쇠(월령)는 별도로 봅니다. 지지마다 본기·중기·여기를 3:2:1로 배분해 60단위로 정규화하고, 일간 이외의 천간은 실제 통근 근거에 따라 30/20/5단위를 적용하는 실험 모형입니다. 가중치는 제안값으로, 실제 세력의 측정값이나 예측값이 아닙니다.',withheld:'출생 정보만으로 필요한 모든 자리가 확정되지 않아 원국 전체의 강약 등급을 보류합니다.',grade:'모형의 강약 등급',middle:'모형의 중화 범위에 해당',units:'모형 단위',clock:'기준 가중치에서 생시에 따른 차이',weight:'같은 명식에서 가중치에 따른 차이',observed:'실제로 계산된 모형 등급',none:'완성 명식의 등급 없음',vary:'차이 있음',stable:'확인한 등급의 변화 없음',single:'명식 한 개 확인',pending:'미확정',charts:(n,m)=>m+'개 중 '+n+'개 명식 확인',sensitive:(n,m)=>'확인된 '+m+'개 명식 중 '+n+'개는 다른 제안 가중치에서 등급이 변함',chosen:'가능한 명식 한 개의 근거 확인',confirmed:'확인된 정보만 보기',breakdown:'자리별 기여 근거',position:'자리',component:'근거',contribution:'단위',branch:'지지',stem:'천간',year:'연주',month:'월주',day:'일주',hour:'시주',principal:'본기',intermediate:'중기',carryover:'여기','exact-root':'동일 천간의 통근','same-phase-root':'같은 오행의 통근','no-matched-root':'일치하는 지장간 없음',rootWithheld:'통근 미확정',peer:'비겁',resource:'인성',output:'식상',wealth:'재성',authority:'관성',profiles:'가중치 가설 비교',profileBasis:'지장간 비중(본기:중기:여기) / 천간 단위(동일 근, 같은 오행, 근 없음)',base:'기준 모형',principalModel:'본기 비중을 높인 가설',compactModel:'중기·여기 비중을 낮춘 가설',contact:'합충 조건의 모형 감응',contactScope:'해당 자리의 기여가 사라진다고 가정한 경우만 비교합니다. 실제 합거·파근을 확정하지 않습니다.',bind:'천간합',stemClash:'천간충',branchClash:'육충',error:'강약 근거를 확인하지 못했습니다.',grades:{'sin-yak':'신약','so-yak':'소약','so-gang':'소강','jung-gang':'중강','sin-wang':'신왕'}},
+ ja:{title:'命式の強弱モデル（ベータ版）',scope:'上の旺衰（月令）は別に扱います。地支ごとに本気・中気・余気を3:2:1で配分して60単位に正規化し、日干以外の天干は通根の根拠に応じて30/20/5単位とする試験モデルです。重みは提案値であり、実測値や予測値ではありません。',withheld:'出生情報から必要な位置をすべて確定できないため、命式全体の強弱の段階は保留します。',grade:'モデル上の強弱',middle:'モデルの中和範囲に相当',units:'モデルの単位',clock:'基準の重みでの出生時刻による違い',weight:'同一命式での重みによる違い',observed:'実際に計算できた段階',none:'完全な命式の段階なし',vary:'違いあり',stable:'確認した段階に変化なし',single:'命式1件を確認',pending:'未確定',charts:(n,m)=>m+'件中'+n+'件の命式を確認',sensitive:(n,m)=>'確認した'+m+'件のうち'+n+'件は別の提案重みで段階が変化',chosen:'可能な命式を一つ選んで根拠を確認',confirmed:'確定情報のみ',breakdown:'位置ごとの寄与',position:'位置',component:'根拠',contribution:'単位',branch:'地支',stem:'天干',year:'年柱',month:'月柱',day:'日柱',hour:'時柱',principal:'本気',intermediate:'中気',carryover:'余気','exact-root':'同一天干の通根','same-phase-root':'同じ五行の通根','no-matched-root':'一致する蔵干なし',rootWithheld:'通根未確定',peer:'比劫',resource:'印星',output:'食傷',wealth:'財星',authority:'官星',profiles:'重みの仮説比較',profileBasis:'蔵干の比重（本気:中気:余気） / 天干単位（同一天干、同じ五行、根なし）',base:'基準モデル',principalModel:'本気の比重を高めた仮説',compactModel:'中気・余気の比重を低めた仮説',contact:'干合・冲の条件別感応',contactScope:'該当位置の寄与が失われたと仮定した場合だけを比較します。実際の合去・破根を確定しません。',bind:'干合',stemClash:'天干冲',branchClash:'六冲',error:'強弱の根拠を確認できませんでした。',grades:{'sin-yak':'身弱','so-yak':'小弱','so-gang':'小強','jung-gang':'中強','sin-wang':'身旺'}}
+};
+function natalStructuralStrengthDetail(reading,chartInput){
+ const detail=node('details',null,'calendar-trace');detail.dataset.natalStructuralStrength='';
+ const output=node('div'),t=l=>natalStrengthCopy[l],num=v=>v===null||v===undefined?'—':v>0?'+'+v:String(v).replace('-','−');
+ detail.append(dateWindowText('summary',l=>t(l).title),output);
+ const states={varies:'vary',stable:'stable',single:'single',withheld:'pending'};
+ const profileNames={'ordered-roots-base':'base','principal-emphasis':'principalModel','compact-middle-and-early':'compactModel'};
+ const render=(body,evidence)=>{
+  body.replaceChildren();
+  const b=evidence.baseline,result=b.result;
+  body.dataset.strengthState=b.status;body.dataset.strengthGrade=result?.grade??'withheld';
+  if(!result){body.append(dateWindowText('p',l=>t(l).withheld,'marker-lens'));return;}
+  const label=dateWindowText('p',l=>t(l).grade+': '+t(l).grades[result.grade]+' · '+t(l).units+' '+num(result.numerator)+' / '+result.denominator+(result.middleBand?' · '+t(l).middle:''),'marker-lens');
+  label.dataset.strengthNumerator=String(result.numerator);label.dataset.strengthMiddle=String(result.middleBand);body.append(label);
+  const tableDetail=node('details',null,'calendar-trace'),table=node('table',null,'strength-evidence-table');
+  tableDetail.dataset.strengthBreakdown='';tableDetail.append(dateWindowText('summary',l=>t(l).breakdown));
+  const head=node('thead'),hrow=node('tr');
+  for(const key of ['position','component','contribution']){const th=dateWindowText('th',l=>t(l)[key]);th.scope='col';hrow.append(th);}
+  head.append(hrow);table.append(head);const rows=node('tbody');
+  const add=(id,place,evidenceText,contribution)=>{
+   const tr=node('tr');tr.dataset.strengthWitness=id;tr.dataset.contribution=String(contribution);
+   const h=dateWindowText('th',place);h.scope='row';tr.append(h,dateWindowText('td',evidenceText),node('td',num(contribution)));rows.append(tr);
+  };
+  for(const p of [...b.branches].reverse()){
+   const k=p.witness.split('/')[0];
+   add(p.witness,l=>t(l)[k]+' '+t(l).branch+' '+branchOverlapGlyph(p.branch,l,true),l=>p.components.map(h=>t(l)[h.role]+' '+branchOverlapGlyph(h.stem,l,false)+' '+num(h.contribution)).join(' · '),p.contribution);
+  }
+  for(const s of [...b.stems].reverse()){
+   const k=s.witness.split('/')[0];
+   add(s.witness,l=>t(l)[k]+' '+t(l).stem+' '+branchOverlapGlyph(s.stem,l,false),l=>t(l)[s.rootTier==='withheld'?'rootWithheld':s.rootTier]+' · '+t(l)[s.relation],s.contribution);
+  }
+  table.append(rows);tableDetail.append(table);body.append(tableDetail);
+  const comparison=evidence.modelSensitivity;
+  if(comparison?.results.length){
+   const models=node('details',null,'calendar-trace');models.dataset.strengthWeightModels='';
+   models.append(dateWindowText('summary',l=>t(l).profiles+' · '+t(l)[comparison.sameAcrossTestedModels?'stable':'vary']),dateWindowText('p',l=>t(l).profileBasis,'marker-lens'));
+   const list=node('ul');for(const m of comparison.results){
+    const config=STRENGTH_MODELS.find(x=>x.id===m.id);
+    const hidden=['principal','intermediate','carryover'].map(k=>config.hidden[k]).join(':');
+    const visible=['exact-root','same-phase-root','no-matched-root'].map(k=>config.visible[k]/7).join(' / ');
+    const li=dateWindowText('li',l=>t(l)[profileNames[m.id]]+' · '+t(l).grades[m.grade]+' · '+hidden+' / '+visible);
+    // Exact integer numerator/denominator retained without showing incompatible units as equal scores.
+    li.dataset.strengthProfile=m.id;li.dataset.strengthProfileGrade=m.grade;li.dataset.numerator=String(m.numerator);li.dataset.denominator=String(m.denominator);list.append(li);
+   }models.append(list);body.append(models);
+  }
+  if(evidence.scenarios.length){
+   const contact=node('details',null,'calendar-trace');contact.dataset.strengthContacts='';contact.append(dateWindowText('summary',l=>t(l).contact+' ('+evidence.scenarios.length+')'),dateWindowText('p',l=>t(l).contactScope,'marker-lens'));
+   const list=node('ul');for(const x of evidence.scenarios){
+    const li=dateWindowText('li',l=>t(l)[x.rule==='stem-combination'?'bind':x.rule==='stem-clash'?'stemClash':'branchClash']+' · '+x.id.slice(x.id.indexOf('/')+1).split('|').map(id=>{const [place,axis]=id.split('/');return t(l)[place]+' '+t(l)[axis];}).join(' / ')+' · '+t(l).grades[x.after.grade]+' ('+num(x.difference)+')');
+    li.dataset.strengthContact=x.id;li.dataset.strengthContactDelta=String(x.difference);list.append(li);
+   }contact.append(list);body.append(contact);
+  }
+ };
+ detail.addEventListener('toggle',()=>{
+  if(!detail.open||output.childNodes.length)return;
+  try{
+   output.append(dateWindowText('p',l=>t(l).scope,'marker-lens'));
+   const q=chartInput?natalStructuralStrengthPossibilitiesFor(chartInput):{baseline:natalStructuralStrengthFor(reading),candidates:null,axes:null};
+   const a=q.axes;
+   if(a){
+    const clock=a.activeClock,weight=a.weightsByChart,checked=weight.filter(x=>x.checked>0).length,variable=weight.filter(x=>x.state==='varies').length;
+    const clockLine=dateWindowText('p',l=>t(l).clock+': '+t(l)[states[clock.state]]+' · '+t(l).charts(clock.checked,clock.expected)+(clock.observed.length?' · '+t(l).observed+' '+clock.observed.map(g=>t(l).grades[g]).join(' / '):' · '+t(l).none),'marker-lens');
+    clockLine.dataset.strengthClock=clock.state;clockLine.dataset.strengthClockChecked=String(clock.checked);clockLine.dataset.strengthClockObserved=clock.observed.join('|');output.append(clockLine);
+    const weightLine=dateWindowText('p',l=>t(l).weight+': '+t(l)[states[a.weightSummary]]+(checked?' · '+t(l).sensitive(variable,checked):''),'marker-lens');
+    weightLine.dataset.strengthWeight=a.weightSummary;weightLine.dataset.strengthWeightSensitive=String(variable);weightLine.dataset.strengthWeightChecked=String(checked);output.append(weightLine);
+   }
+   const body=node('div');body.dataset.strengthResult='';
+   if(q.candidates?.length){
+    const label=node('label'),select=node('select');select.className='climate-support-pick';select.dataset.strengthChartPick='';label.append(dateWindowText('span',l=>t(l).chosen));
+    const first=dateWindowText('option',l=>t(l).confirmed);first.value='';select.append(first);
+    for(const c of q.candidates){const o=dateWindowText('option',l=>c.signature.split('|').reverse().map(x=>untimedPillarText(x,l)).join(' / '));o.value=c.signature;select.append(o);}
+    label.append(select);output.append(label);
+    select.addEventListener('change',()=>{const chosen=q.candidates.find(c=>c.signature===select.value);render(body,chosen??q.baseline);body.dataset.strengthCandidate=chosen?.signature??'';});
+   }
+   output.append(body);render(body,q.baseline);body.dataset.strengthCandidate='';
+  }catch{output.replaceChildren(dateWindowText('p',l=>t(l).error,'marker-lens'));output.dataset.strengthError='true';}
+ });
+ return detail;
+}
+
 function seasonalPhaseDetails(seasonal,support,routes){
  if(!seasonal)return null;
  const detail=node('details',null,'calendar-trace');
@@ -656,6 +740,7 @@ function renderNatalBasics(reading,chartInput){
  if(toolView==='calendar'){
   more.id='natal-extra-rows';table.append(more);
   const balance=natalBalanceRoutesFor(reading),seasonal=seasonalPhaseDetails(reading.seasonalPhase,balance.support,balance);if(seasonal)mount.append(seasonal);
+  mount.append(natalStructuralStrengthDetail(reading,chartInput));
   mount.append(natalClimateDetail(natalClimateObservationsFor(reading),natalClimateVectorFor(reading),chartInput,reading));
   const physical=natalRootExposureFor(reading);mount.append(natalRootExposureDetail(physical));
   const grouped=natalGroupedInteractionDetail(natalGroupedInteractionsFromPhysical(physical));if(grouped)mount.append(grouped);

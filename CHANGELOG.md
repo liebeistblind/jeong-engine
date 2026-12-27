@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.654.0
+
+- Introduce a proposed structural-strength model, distinct from seasonal standing. Normalize hidden-stem evidence once per branch and give other visible stems an explicitly proposed contribution according to physical root evidence. Keep actual strength, binding, root damage and predictive conclusions unestablished.
+- Distinguish birth-clock variation at the fixed base weights from same-chart sensitivity under proposed alternative weights. Retain distinct observed grades, withhold missing evidence, and do not assign a birth-time probability.
+- Offer an optional localized Manse evidence panel with seven physical-position contributions, the selected whole-chart candidate, proposed weight comparison and conditional contact sensitivity. Verify ordinal ranges and missing-evidence states independently with Lean.
+
 ## 0.653.0
 
 - Extend the proposed two-axis Johu model with physically located stem exposure and exact or same-phase root evidence. Distinct directional contributions and detected stem/branch contacts remain separate; hidden stems do not add unmodeled weights.

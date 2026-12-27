@@ -12129,6 +12129,67 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
   }finally{await ctx.close();}
  }
  console.log('Climate support preserves exact root evidence when vectors are equal and keeps selected same-chart candidates across locale changes in all six contexts.');
+
+ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>{if(!localStorage.getItem('jeong.site.locale'))localStorage.setItem('jeong.site.locale',l);},lang);
+   const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/calculator.html');await settled(p,lang);
+   const form=p.locator('#chart-form'),unknown=p.locator('#birth-time-unknown'),detail=p.locator('[data-natal-structural-strength]'),body=detail.locator('[data-strength-result]');
+   await p.locator('#birth-time-zone').selectOption('Asia/Seoul');await p.locator('#daeun-sex').selectOption('male');
+   async function calculate(date,time,rule){
+    await form.locator('select[name=dayRule]').selectOption(rule);
+    await p.locator('#birth-date').fill(date);if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await form.locator('button[type=submit]').click();await detail.waitFor({state:'visible'});
+    if(!await detail.evaluate(e=>e.open))await detail.locator(':scope > summary').click();
+    await body.waitFor({state:'visible'});
+    assert.equal(await detail.locator('[data-strength-error]').count(),0);
+   }
+   // The Korean calculator defaults to the standard 127.5° reference; 1988 summer time changes the Hour Pillar.
+   await calculate('1988-06-12','10:10','midnight');
+   const title={en:/Structural strength model \(beta\)/u,ko:/원국 강약 모형 \(베타\)/u,ja:/命式の強弱モデル（ベータ版）/u};
+   assert.match(await detail.locator(':scope > summary').innerText(),title[lang]);
+   assert.equal(await body.getAttribute('data-strength-grade'),'jung-gang');
+   assert.equal(await body.locator('[data-strength-numerator]').getAttribute('data-strength-numerator'),'190');
+   assert.equal(await detail.locator('[data-strength-clock]').getAttribute('data-strength-clock'),'single');
+   assert.equal(await detail.locator('[data-strength-weight]').getAttribute('data-strength-weight'),'varies');
+   assert.equal(await body.locator('[data-strength-profile]').count(),3);
+   await body.locator('[data-strength-breakdown] > summary').click();
+   assert.equal(await body.locator('[data-strength-witness]').count(),7);
+   assert.equal(await body.locator('[data-strength-witness="day/stem"]').count(),0);
+   assert.equal(await body.locator('[data-strength-contact]').count(),2);
+   assert.ok(await body.locator('.strength-evidence-table').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await calculate('1994-04-05','09:31','midnight');
+   assert.equal(await body.getAttribute('data-strength-grade'),'withheld');
+   assert.equal(await detail.locator('[data-strength-clock]').getAttribute('data-strength-clock-checked'),'0');
+   assert.equal(await detail.locator('[data-strength-weight]').getAttribute('data-strength-weight'),'withheld');
+   assert.equal(await body.locator('[data-strength-profile]').count(),0);
+   await calculate('1994-04-05','','late-rat');
+   assert.equal(await body.getAttribute('data-strength-grade'),'withheld');
+   const clock=detail.locator('[data-strength-clock]'),weight=detail.locator('[data-strength-weight]'),picker=detail.locator('[data-strength-chart-pick]');
+   assert.equal(await clock.getAttribute('data-strength-clock'),'varies');
+   assert.equal(await clock.getAttribute('data-strength-clock-checked'),'14');
+   assert.equal(await clock.getAttribute('data-strength-clock-observed'),'so-yak|so-gang|jung-gang');
+   assert.equal(await weight.getAttribute('data-strength-weight'),'varies');
+   assert.equal(await weight.getAttribute('data-strength-weight-sensitive'),'4');
+   assert.equal(await picker.inputValue(),'');assert.equal(await picker.locator('option').count(),15);
+   const signature='Gap Sul|Jeong Myo|Sin Yu|Mu Ja';await picker.selectOption(signature);
+   if(lang==='en')assert.equal(await picker.locator('option:checked').innerText(),'Mu Ja / Sin Yu / Jeong Myo / Gap Sul');
+   assert.equal(await body.getAttribute('data-strength-candidate'),signature);
+   assert.equal(await body.getAttribute('data-strength-grade'),'so-yak');
+   assert.equal(await body.locator('[data-strength-numerator]').getAttribute('data-strength-numerator'),'-70');
+   await body.locator('[data-strength-breakdown] > summary').click();
+   const witnesses=()=>body.locator('[data-strength-witness]').evaluateAll(xs=>xs.map(x=>[x.dataset.strengthWitness,x.dataset.contribution]));
+   const prior=await witnesses();assert.equal(prior.length,7);
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);
+   assert.equal(await picker.inputValue(),signature);assert.deepEqual(await witnesses(),prior);assert.match(await detail.locator(':scope > summary').innerText(),title[next]);
+   assert.equal(await clock.getAttribute('data-strength-clock-checked'),'14');assert.equal(await weight.getAttribute('data-strength-weight-sensitive'),'4');
+   await picker.selectOption('');assert.equal(await body.getAttribute('data-strength-grade'),'withheld');assert.equal(await body.getAttribute('data-strength-candidate'),'');
+   assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'calculator.html');
+  }finally{await ctx.close();}
+ }
+ console.log('Structural strength separates seasonal and modeled grades, fixed-profile clock variation and fixed-chart weight sensitivity, recorded-minute withholding, physical constituent evidence and locale retention in all six contexts.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{

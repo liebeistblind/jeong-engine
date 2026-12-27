@@ -923,6 +923,13 @@ html[lang=ko] .timing-month-candidate{word-break:keep-all}
 .climate-support-item{margin:.35rem 0;padding:.4rem .5rem}
 .climate-support-item summary{font-size:.84rem;overflow-wrap:anywhere}
 
+.strength-evidence-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.82rem;margin:.35rem 0;font-variant-numeric:tabular-nums}
+.strength-evidence-table :is(th,td){text-align:left;vertical-align:top;padding:.28rem .18rem;border-block-end:1px solid var(--rule);overflow-wrap:anywhere}
+.strength-evidence-table :is(th,td):first-child{width:27%}.strength-evidence-table :is(th,td):last-child{width:17%;text-align:right;white-space:nowrap}
+.strength-evidence-table th{font-weight:650;color:var(--muted)}.strength-evidence-table tbody tr:last-child :is(th,td){border-block-end:0}
+@media(max-width:390px){.strength-evidence-table{font-size:.74rem}.strength-evidence-table :is(th,td){padding:.24rem .1rem}}
+[data-natal-structural-strength] ul{padding-inline-start:1.2rem;margin:.3rem 0}.strength-evidence-table td{min-inline-size:0}
+
 /* Keep Korean evidence headings and technical terms readable on narrow screens. */
 html[lang=ko] [data-natal-climate-support] :is(summary,p,label),html[lang=ko] [data-natal-structural-strength] :is(summary,p,label,th,td){word-break:keep-all;overflow-wrap:anywhere}
 @media(max-width:390px){[data-natal-climate-support] .climate-support-item{padding-inline:.45rem}[data-natal-structural-strength] .strength-evidence-table :is(th,td):first-child{width:29%}}
