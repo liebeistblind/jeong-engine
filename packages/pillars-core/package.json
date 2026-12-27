@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.656.0",
+  "version": "0.657.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -19,7 +19,8 @@
     "./natal-group-context": "./natal-group-context.mjs",
     "./timing-group-grounding": "./timing-group-grounding.mjs",
     "./relationship-group-grounding": "./relationship-group-grounding.mjs",
-    "./timing-stem-allocation": "./timing-stem-calendar-adapter.mjs"
+    "./timing-stem-allocation": "./timing-stem-calendar-adapter.mjs",
+    "./timing-stem-effects": "./timing-stem-effects.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -199,6 +200,7 @@
     "timing-month-picker.mjs",
     "natal-stem-allocation.mjs",
     "timing-stem-allocation.mjs",
-    "timing-stem-calendar-adapter.mjs"
+    "timing-stem-calendar-adapter.mjs",
+    "timing-stem-effects.mjs"
   ]
 }

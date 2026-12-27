@@ -12279,6 +12279,29 @@ console.log('Settings keyboard focus: five tools, three locales, short portrait 
  }
  console.log('Timing stem allocation respects actual versus selected Daeun, same-candidate competition, checked versus unresolved periods and all nine localized contexts.');
 
+ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+  const ctx=await browser.newContext({viewport:{width,height:850}});
+  try{
+   await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);const p=await ctx.newPage();p.setDefaultTimeout(15000);await p.goto(base+'/timing.html');await settled(p,lang);
+   const birth=p.locator('#chart-form'),unknown=p.locator('#birth-time-unknown'),form=p.locator('#layered-timing-form'),detail=p.locator('[data-timing-stem-allocation]'),effect=detail.locator('[data-timing-stem-effects]'),model=detail.locator('[data-timing-stem-model]'),candidate=detail.locator('[data-timing-stem-candidate]');await p.locator('#birth-time-zone').selectOption('Asia/Seoul');
+   async function open(d){if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
+   async function calculate(date,time,rule){
+    await p.locator('#birth-date').fill(date);if(time){await unknown.uncheck();await p.locator('#birth-time').fill(time);}else await unknown.check();
+    await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption(rule);
+    const advanced=settings.locator('#birth-longitude-options');await open(advanced);await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await birth.locator('button[type=submit]').click();
+    await form.locator('[name=date]').fill('2026-12-27');await form.locator('[name=time]').fill('10:00');await form.locator('.timing-settings-open').click();await form.locator('[name=direction]').selectOption('forward');await form.locator('#timing-observation-settings .chart-settings-apply').click();await form.locator('button[type=submit]').click();await detail.waitFor({state:'visible'});await open(detail);await model.selectOption('all');await effect.waitFor({state:'visible'});await open(effect);
+   }
+   const titles={en:/Climate & strength \(beta\)/u,ko:/조후·강약 변화 가설 \(베타\)/u,ja:/調候・強弱の変化（ベータ版）/u};
+   await calculate('1994-03-02','10:10','midnight');assert.match(await effect.locator(':scope > summary').innerText(),titles[lang]);const single=effect.locator('[data-timing-stem-effect-mask="4"]');assert.equal(await single.getAttribute('data-timing-stem-effect-vector'),'6/-3/60');assert.equal(await single.locator('[data-timing-stem-effect-witness]').count(),2);await open(single.locator('details'));
+   if(process.env.JEONG_TIMED_EFFECTS_PROOF)await effect.screenshot({path:process.env.JEONG_TIMED_EFFECTS_PROOF+'-known-'+width+'-'+lang+'.png'});
+   await calculate('2000-01-01','','late-rat');assert.equal(await candidate.inputValue(),'');assert.equal(await effect.locator('[data-timing-stem-effect-mask]').count(),0);const signature='Gi Myo|Byeong Ja|Gi Mi|Gap Ja';await candidate.selectOption(signature);const vectors=()=>effect.locator('[data-timing-stem-effect-mask]').evaluateAll(es=>es.map(e=>[e.dataset.timingStemEffectMask,e.dataset.timingStemEffectVector]).sort());assert.deepEqual(await vectors(),[['4','-3/4/-110'],['5','-2/3/-140']]);
+   if(process.env.JEONG_TIMED_EFFECTS_PROOF)await effect.screenshot({path:process.env.JEONG_TIMED_EFFECTS_PROOF+'-unknown-'+width+'-'+lang+'.png'});
+   const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await candidate.inputValue(),signature);assert.equal(await model.inputValue(),'all');assert.deepEqual(await vectors(),[['4','-3/4/-110'],['5','-2/3/-140']]);assert.match(await effect.locator(':scope > summary').innerText(),titles[next]);const localized=await effect.innerText();if(next==='ko')assert.doesNotMatch(localized,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(localized,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(localized,/[\u3040-\u30ff\uac00-\ud7a3]/u);assert.ok(await effect.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,next,'timing.html');
+   await candidate.selectOption('');assert.equal(await effect.locator('[data-timing-stem-effect-mask]').count(),0);assert.equal(await effect.locator('[data-timing-stem-effect-candidate]').count(),0);
+  }finally{await ctx.close();}
+ }
+ console.log('Timing stem exclusion sensitivity preserves physical hypothetical omissions, distinct allocation witnesses, unresolved periods and locale state in all nine contexts.');
+
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});
   try{

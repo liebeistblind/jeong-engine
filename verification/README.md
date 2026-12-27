@@ -228,3 +228,5 @@ The beta monthly study uses a direct accumulator in 0.632. Run `node verificatio
 ### Timed stem allocation
 
 `TimedStemMatching.lean` enumerates all 764 matchings of eight physical positions, proves the disjointness and capacity bound, and checks 192 finite comparisons against the three actual JavaScript model scopes. The rules are model assumptions and do not establish real-world effects. Run `node verification/check-timed-stem-allocation.mjs`.
+
+`TimedStemExclusionArithmetic.lean` proves five general arithmetic properties and independently evaluates 8,640 finite cases. No claim about actual transformation or measured strength is made. Run `node verification/check-timed-exclusion-arithmetic.mjs`.

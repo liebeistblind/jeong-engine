@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.657.0
+
+- Add experimental timing-stem exclusion sensitivity tied to actual maximum physical allocations. Compare the existing symbolic climate and structural models under explicit hypothetical non-Day natal stem omissions; keep the original chart, branch, root, season and Day anchor unchanged. Retain all distinct physical assignment witnesses.
+- Reuse a fixed birth-session arithmetic basis and expose localized evidence under the existing timing stem panel. Independent full recalculation and Lean checks establish arithmetic equivalence, not actual binding or predictions.
+
 ## 0.656.0
 
 - Add an experimental eight-position heavenly-stem allocation model to the timing engine. Distinguish birth-chart, incoming-period and period-only contacts; retain all maximal disjoint allocations, show simultaneous feasibility per complete chart, and keep unchecked active periods separate from a known absence. The selected comparison decade never replaces the actual observation decade.

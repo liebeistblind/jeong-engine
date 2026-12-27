@@ -1,3 +1,4 @@
+import {timingStemEffectsFor} from './timing-stem-effects.mjs';
 import {timingStemAllocationFor,queryTimingStemAllocation} from './timing-stem-calendar-adapter.mjs';
 import {prepareRelationshipSharedRoleWindow} from './relationship-shared-role-window.mjs';
 import {prepareKnownMinuteBookingCohorts} from './date-known-minute-cohorts.mjs';
@@ -6895,6 +6896,36 @@ function renderLongFlow(view,coverage,observationMode){
  block.append(renderLongRolePatterns(view.rolePatterns),renderLongerQuestions(view.questions));return block;
 }
 
+const timingStemEffectCopy={
+ en:{title:'Climate & strength (beta)',intro:'Temporarily omit non-Day natal stems in a model assignment. Branches, roots, season and Day Stem stay fixed; no real binding or transformation is asserted.',scope:'Unresolved periods can alter assignments. Only checked positions contribute here.',select:'Choose a birth-chart candidate above to see its arithmetic. The ranges below compare separate candidates and are not one combined outcome.',temperature:'Warm / cold',moisture:'Moist / dry',strength:'Strength units',baseline:'Birth-chart baseline',removed:'Omitted in model',none:'None',pairs:'Pairing evidence',scenarios:'Distinct arithmetic cases',candidates:'Whole birth-chart candidates',unknown:'The required evidence was not established.',scale:'Positive climate values represent warmth or moisture; negative values represent cold or dryness. Strength is a 330-unit model, not a fortune score.',theory:'Stem combination rules',positions:{year:'Year',month:'Month',day:'Day',hour:'Hour',daeun:'Decade',seun:'Yearly',wolun:'Monthly',ilun:'Daily'},phases:{Wood:'Wood',Fire:'Fire',Earth:'Earth',Metal:'Metal',Water:'Water'}},
+ ko:{title:'조후·강약 변화 가설 (베타)',intro:'최대 합 배정에 포함된 원국 천간 중 일간을 제외한 글자를 잠시 빼고 계산하는 가설입니다. 지지, 통근, 월령, 일간은 그대로 두며 실제 합의 효력이나 합화를 판정하지 않습니다.',scope:'미확정 운에 따라 가능한 배정이 달라질 수 있습니다. 아래 수치는 확인된 위치만 반영한 결과입니다.',select:'위에서 자세히 볼 명식 후보를 고르면 계산 내역을 확인할 수 있습니다. 아래 범위는 후보별 값이며 하나의 결과로 합치지 않습니다.',temperature:'한난',moisture:'조습',strength:'강약 분자',baseline:'원국 기준값',removed:'가상 제외 천간',none:'없음',pairs:'배정 근거',scenarios:'서로 다른 산술 결과',candidates:'전체 명식 후보',unknown:'필요한 근거를 확인할 수 없습니다.',scale:'한난·조습의 양수는 온난·습윤, 음수는 한랭·건조입니다. 강약은 330단위 모형의 값입니다.',theory:'천간합 이론',positions:{year:'년주',month:'월주',day:'일주',hour:'시주',daeun:'대운',seun:'세운',wolun:'월운',ilun:'일운'},phases:{Wood:'목',Fire:'화',Earth:'토',Metal:'금',Water:'수'}},
+ ja:{title:'調候・強弱の変化（ベータ版）',intro:'最大の合の割り当てに含まれる命式の天干のうち、日干を除いたものを仮に外して計算します。地支・通根・月令・日干は変えず、実際の合や合化の作用は判定しません。',scope:'未確定の運によって割り当てが変わることがあります。ここに示す値は確認済みの位置だけに基づきます。',select:'上で確認する命式候補を選ぶと計算の内訳が表示されます。以下は候補ごとの範囲で、単一の結果ではありません。',temperature:'寒暖',moisture:'燥湿',strength:'強弱の分子',baseline:'命式の基準値',removed:'仮に除外した天干',none:'なし',pairs:'割り当ての根拠',scenarios:'異なる計算結果',candidates:'命式の候補',unknown:'必要な根拠を確認できませんでした。',scale:'寒暖・燥湿の正の値は温暖・湿潤、負の値は寒冷・乾燥を表します。強弱は330単位のモデルの値です。',theory:'天干の合の理論',positions:{year:'年柱',month:'月柱',day:'日柱',hour:'時柱',daeun:'大運',seun:'年運',wolun:'月運',ilun:'日運'},phases:{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}},
+};
+function renderTimingStemEffectsPanel(view,modelControl,candidateControl){
+ const t=(tag,key,cls)=>dateWindowText(tag,l=>timingStemEffectCopy[l][key],cls);
+ const detail=node('details',null,'timing-stem-effect-panel calendar-trace');detail.dataset.timingStemEffects='';detail.append(t('summary','title'));
+ const body=node('div');detail.append(body);const byModel=new Map();
+ const range=values=>{const a=Math.min(...values),b=Math.max(...values);return a===b?String(a):`${a}…${b}`;};
+ const row=(list,label,value)=>list.append(t('dt',label),dateWindowText('dd',()=>value));
+ const physicalLabel=(edge,l)=>edge.positions.map((p,i)=>timingStemEffectCopy[l].positions[p]+' '+resultSign(edge.signs[i],'stem',l)).join(' · ')+' ('+timingStemEffectCopy[l].phases[edge.phase]+')';
+ function paint(){
+  if(!detail.open)return;body.replaceChildren();delete body.dataset.timingStemEffectCandidate;body.append(t('p','intro','marker-lens'));
+  const m=modelControl.value;let result=byModel.get(m);if(!result){try{result=timingStemEffectsFor(view,{model:m});}catch{body.append(t('p','unknown','marker-lens'));return;}byModel.set(m,result);}
+  if(result.status!=='counterfactual-only'){body.append(t('p','unknown','marker-lens'));return;}
+  if(m!=='natal'&&result.unavailable.length)body.append(t('p','scope','marker-lens'));
+  const summary=node('dl',null,'birth-date-pair');const selected=result.rows.find(r=>r.signature===candidateControl.value);
+  if(!selected){body.append(t('p','select','marker-lens'));const all=result.rows.flatMap(r=>r.footprints);row(summary,'candidates',String(result.rows.length));row(summary,'scenarios',String(all.length));row(summary,'temperature',range(all.map(f=>f.climate.T)));row(summary,'moisture',range(all.map(f=>f.climate.M)));row(summary,'strength',range(all.map(f=>f.strength.numerator))+' / '+all[0].strength.denominator);body.append(summary);return;}
+  body.dataset.timingStemEffectCandidate=selected.signature;const base=selected.baseline;body.append(t('h4','baseline'));row(summary,'temperature',String(base.climate.T));row(summary,'moisture',String(base.climate.M));row(summary,'strength',base.strength.numerator+' / '+base.strength.denominator);body.append(summary);
+  const source=view.candidates.find(c=>c.signature===selected.signature),contacts=new Map(source[m].contacts.map(e=>[e.id,e]));
+  body.append(t('p','scale','marker-lens'));const link=t('a','theory','theory-link');link.href='natal-interactions.html#stem-combination';body.append(link);const list=node('div',null,'timing-stem-effect-rows');
+  for(const f of selected.footprints){const box=node('section');box.dataset.timingStemEffectMask=String(f.mask);box.dataset.timingStemEffectVector=[f.climate.T,f.climate.M,f.strength.numerator].join('/');box.append(dateWindowText('h5',l=>timingStemEffectCopy[l].removed+': '+(f.removed.length?f.removed.map(p=>timingStemEffectCopy[l].positions[p.split('/')[0]]).join(' · '):timingStemEffectCopy[l].none)));
+   const values=node('dl',null,'birth-date-pair');row(values,'temperature',base.climate.T+' → '+f.climate.T);row(values,'moisture',base.climate.M+' → '+f.climate.M);row(values,'strength',base.strength.numerator+' → '+f.strength.numerator);box.append(values);
+   const d=node('details');d.append(dateWindowText('summary',l=>timingStemEffectCopy[l].pairs+' ('+f.witnesses.length+')'));const items=node('ul');for(const w of f.witnesses){const li=dateWindowText('li',l=>w.ids.length?w.ids.map(id=>physicalLabel(contacts.get(id),l)).join(' / '):timingStemEffectCopy[l].none);li.dataset.timingStemEffectWitness=w.ids.join('|');items.append(li);}d.append(items);box.append(d);list.append(box);
+  }body.append(list);
+ }
+ detail.addEventListener('toggle',paint);modelControl.addEventListener('change',paint);candidateControl.addEventListener('change',paint);return detail;
+}
+
 const timingStemCopy={
  en:{title:'Timing stem combinations (beta)',intro:'A stem may have several potential partners. Each position is used once in this model, which retains every largest assignment. This does not establish binding or transformation.',
   open:'Compare combinations',model:'Model scope',natal:'Birth chart only',cross:'Birth + incoming periods',all:'Include period pairs',checked:'Checked periods',missing:'Unresolved periods',inactive:'No active period',none:'None',candidate:'Birth-chart candidates',maximum:'Maximum compatible pairs',range:'Across the candidates',chooseChart:'Inspect a birth-chart candidate',choose:'Choose a candidate',contacts:'Detected combinations',noContacts:'No combination contacts in this candidate.',select:'Select two different contacts to compare their simultaneous feasibility.',first:'First contact',second:'Second contact',pick:'Choose a contact',joint:'Jointly feasible (checked)',individual:'Separately possible',whole:'Across all active periods',possible:'Possible',excluded:'Excluded',withheld:'Unresolved',limit:'Unresolved active periods may change the optimal assignment; the checked subset cannot settle the whole result.',
@@ -6925,7 +6956,7 @@ function renderTimingStemAllocation(birth,observation,options){
   const controls=node('div',null,'stem-allocation-controls'),model=node('select'),candidate=node('select');model.dataset.timingStemModel='';candidate.dataset.timingStemCandidate='';
   const ml=t('label','model');for(const key of ['cross','all','natal']){const o=t('option',key);o.value=key;model.append(o);}ml.append(model);controls.append(ml);
   const cl=t('label','chooseChart');if(view.candidates.length>1){const o=t('option','choose');o.value='';candidate.append(o);}for(const c of view.candidates){const o=dateWindowText('option',l=>c.signature.split('|').reverse().map(p=>untimedPillarText(p,l)).join(' / '));o.value=c.signature;candidate.append(o);}cl.append(candidate);if(view.candidates.length>1)controls.append(cl);body.append(controls);
-  const output=node('div'),query=node('div');output.dataset.timingStemModelSummary='';query.dataset.timingStemQuery='';body.append(output,query);
+  const output=node('div'),query=node('div');output.dataset.timingStemModelSummary='';query.dataset.timingStemQuery='';body.append(output,query,renderTimingStemEffectsPanel(view,model,candidate));
   const phaseNames={en:{Wood:'Wood',Fire:'Fire',Earth:'Earth',Metal:'Metal',Water:'Water'},ko:{Wood:'목',Fire:'화',Earth:'토',Metal:'금',Water:'수'},ja:{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}};
   const pair=(edge,l,signs=false)=>edge.positions.map((p,i)=>timingStemCopy[l].positions[p]+(signs?' '+resultSign(edge.signs[i],'stem',l):'')).join(' · ')+' ('+phaseNames[l][edge.phase]+')';
   const states={'indispensable-in-model':'indispensable','alternative-in-model':'alternative','absent-in-optimal-model':'absent'};

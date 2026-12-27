@@ -939,3 +939,11 @@ html[lang=ko] [data-natal-climate-support] :is(summary,p,label),html[lang=ko] [d
 [data-timing-stem-allocation] .stem-allocation-controls select{min-width:0;width:100%;max-width:100%}[data-timing-stem-allocation] .birth-date-pair dd{min-width:0;overflow-wrap:anywhere}[data-timing-stem-allocation] .marker-lens{overflow-wrap:anywhere}
 
 #layered-timing-results [data-timing-stem-allocation] .birth-date-pair{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:.3rem .55rem;margin:.55rem 0 .8rem}#layered-timing-results [data-timing-stem-allocation] .birth-date-pair dd{margin:0}[data-timing-stem-allocation] .stem-allocation-controls label{font-size:.85rem;color:var(--muted)}[data-timing-stem-allocation] .stem-allocation-controls select{font:inherit;box-sizing:border-box;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-height:36px;padding:.32rem .4rem}[data-timing-stem-allocation] .stem-allocation-controls select:focus-visible{outline:2px solid var(--moss);outline-offset:2px}[data-timing-stem-allocation] .timing-stem-selected-chart{margin:.25rem 0;color:var(--ink);font-weight:650;overflow-wrap:anywhere}
+
+[data-timing-stem-allocation] .timing-stem-effect-panel{margin:.75rem 0 0;padding:.6rem .7rem;min-width:0}
+[data-timing-stem-effects] .timing-stem-effect-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem;margin:.5rem 0}
+[data-timing-stem-effects] .timing-stem-effect-rows section{min-width:0;border:1px solid var(--rule);border-radius:5px;padding:.45rem .55rem}
+[data-timing-stem-effects] .timing-stem-effect-rows h5{font-size:.86rem;margin:.1rem 0 .25rem;overflow-wrap:anywhere}
+[data-timing-stem-effects] .timing-stem-effect-rows ul{padding-inline-start:1.05rem;margin:.35rem 0;overflow-wrap:anywhere;font-size:.8rem}
+#layered-timing-results [data-timing-stem-effects] .birth-date-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem .45rem;margin:.35rem 0}
+#layered-timing-results [data-timing-stem-effects] .birth-date-pair dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
