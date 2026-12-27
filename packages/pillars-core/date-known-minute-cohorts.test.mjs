@@ -81,3 +81,46 @@ test('forward-order cohort restriction agrees with independently enumerated wind
  assert.deepEqual(q.results.map(x=>x.commonBounds.sharedBounds),[{minMs:60085,maxMs:1679913},{minMs:60087,maxMs:1440000}]);
  assert.deepEqual(q.results.map(x=>x.commonBounds.sharedContinuousBounds),q.results.map(x=>x.commonBounds.sharedBounds));
 });
+
+test('other-booking bounds isolate an excluded own duration from an empty other-model domain',()=>{
+ const a=make('A','15:20','16:20'),b=make('B','14:55','15:55'),c=make('C','13:00','14:00');
+ const v=prepareKnownMinuteBookingCohorts(birth,[a,b,c]);
+ const no=v.query([req('A',prior,50),req('B',incoming,50),req('C',prior,60)]);
+ assert.equal(no.status,'separate-modeled-cohorts-only');
+ assert.ok(no.results.every(r=>r.possible&&r.commonBounds===null));
+ assert.deepEqual(no.results.map(r=>r.otherWindowsBounds?.sharedBounds??null),[{minMs:0,maxMs:0},{minMs:0,maxMs:0},null]);
+ assert.deepEqual(no.results.map(r=>r.otherWindowsBounds?.sharedContinuousBounds??null),[{minMs:0,maxMs:0},{minMs:0,maxMs:0},null]);
+ const yes=v.query([req('A',prior,5),req('B',incoming,5),req('C',prior,60)]);
+ assert.equal(yes.commonPossible,true);assert.equal(yes.commonEvery,false);
+ assert.deepEqual(yes.results.map(r=>r.otherWindowsBounds.sharedBounds),[{minMs:0,maxMs:1799918},{minMs:0,maxMs:1799934},{minMs:3600000,maxMs:3600000}]);
+ assert.equal(yes.results[0].commonBounds.sharedBounds.minMs,300066);
+ assert.equal(yes.results[1].commonBounds.sharedBounds.minMs,300082);
+ assert.equal(yes.rankingAltered,false);assert.equal(yes.selectedClock,null);
+ assert.doesNotMatch(JSON.stringify(yes),/privateFeasibleCohorts|privateCommonCohorts|birthOffset|birthUtc|summarizeCommon/);
+});
+
+test('conditional-only booking ranges keep cumulative six minutes distinct from five continuous minutes',()=>{
+ const o={start:'2010-11-07',end:'2010-11-07',zone:'America/St_Johns',dayRule:'midnight',time:'00:00',windowEnd:'00:05',endDayOffset:0,minimumMinutes:1,endFold:'later'};
+ const paths=[["Gap","direct-officer-resource","ilun/branch/principal>daeun/branch/carryover","Sin","Gye","Yu","Chuk"],["Gap","direct-officer-resource","ilun/stem/visible>daeun/branch/carryover","Sin","Gye",null,"Chuk"]];
+ const v=prepareKnownMinuteBookingCohorts(birth,[{id:'A',options:{...o,fold:'earlier'}},{id:'B',options:{...o,fold:'later'}}]);
+ const q=v.query(['A','B'].map((id,i)=>({id,conditions:paths.map(path=>({path:JSON.stringify(path),minimumMs:300000})),minimumJointMs:300000,minimumContinuousMs:i?300000:300001})));
+ assert.equal(q.status,'at-least-one-window-cannot-meet-conditions');
+ assert.deepEqual(q.results[0].otherWindowsBounds.sharedBounds,{minMs:360000,maxMs:360000});
+ assert.deepEqual(q.results[0].otherWindowsBounds.sharedContinuousBounds,{minMs:300000,maxMs:300000});
+ assert.equal(q.results[1].otherWindowsBounds,null);
+ assert.equal(q.results[0].commonBounds,null);
+});
+
+test('independent date windows can qualify with no appointment-clock overlap',()=>{
+ const a=make('A','13:00','14:00'),b=make('B','17:00','18:00');
+ const next={...b,options:{...b.options,start:'2015-04-07',end:'2015-04-07'}};
+ for(const second of [b,next]){
+  const v=prepareKnownMinuteBookingCohorts(birth,[a,second]);
+  const secondReq=second===b?req('B',incoming,60):{
+   id:'B',conditions:Object.values(v.windows[1].mechanisms).flat().slice(0,2).map(x=>({path:x.key,minimumMs:3600000})),minimumJointMs:3600000,minimumContinuousMs:3600000};
+  const firstReq={...req('A',prior,60),minimumContinuousMs:3600000},q=v.query([firstReq,secondReq]);
+  assert.equal(q.commonEvery,true);
+  assert.ok(q.results.every(r=>r.sharedBounds.minMs===3600000&&r.otherWindowsBounds.sharedBounds.maxMs===3600000&&r.otherWindowsBounds.sharedContinuousBounds.minMs===3600000));
+  assert.ok(Date.parse(q.results[0].actualEndUtc)<=Date.parse(q.results[1].actualStartUtc));
+ }
+});

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.649.0
+
+- Explain why individually attainable booking conditions cannot share one modeled birth chart. Retain the original all-model and common ranges, and separately show within-booking durations conditioned only on the other bookings. Distinguish an empty model domain from a true zero duration, without changing date ranking or inferring a birth second.
+
 ## 0.648.0
 
 - Narrow recorded-minute monthly Timing uncertainty using known calendar endpoints, one legal shared Daeun pillar, cumulative and uninterrupted duration bounds, and only proven minimal conflicts. Preserve observed lower durations and the separate exact modeled-birth-minute analysis; a compatible upper bound is not a feasible-birth proof.

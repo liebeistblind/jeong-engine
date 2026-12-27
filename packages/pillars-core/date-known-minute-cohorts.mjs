@@ -71,7 +71,7 @@ export function prepareKnownMinuteBookingCohorts(birth,specs){
     }else queries.push({study,conditions:q.conditions,minimumJointMs:q.minimumJointMs,minimumContinuousMs:continuous});
    }
    const compared=compareRecordedMinuteCohortQueries(queries);if(compared.status==='withheld')return compared;
-   return {status:compared.status,commonPossible:compared.commonPossible,commonEvery:compared.commonEvery,results:compared.results.map((x,i)=>({id:windows[i].id,date:windows[i].date,fit:windows[i].fit,actualStartUtc:windows[i].actualStartUtc,actualEndUtc:windows[i].actualEndUtc,elapsedMs:windows[i].elapsedMs,status:x.status,possible:x.possible,every:x.every,individualBounds:x.individualBounds,sharedBounds:x.sharedBounds,individualContinuousBounds:x.individualContinuousBounds,sharedContinuousBounds:x.sharedContinuousBounds,minimumContinuousMs:x.minimumContinuousMs,commonBounds:x.commonBounds})),rankingAltered:false,selectedClock:null,countsAreProbabilities:false};
+   return {status:compared.status,commonPossible:compared.commonPossible,commonEvery:compared.commonEvery,results:compared.results.map((x,i)=>({id:windows[i].id,date:windows[i].date,fit:windows[i].fit,actualStartUtc:windows[i].actualStartUtc,actualEndUtc:windows[i].actualEndUtc,elapsedMs:windows[i].elapsedMs,status:x.status,possible:x.possible,every:x.every,individualBounds:x.individualBounds,sharedBounds:x.sharedBounds,individualContinuousBounds:x.individualContinuousBounds,sharedContinuousBounds:x.sharedContinuousBounds,minimumContinuousMs:x.minimumContinuousMs,commonBounds:x.commonBounds,otherWindowsBounds:x.otherWindowsBounds})),rankingAltered:false,selectedClock:null,countsAreProbabilities:false};
   }
  });
 }

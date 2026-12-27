@@ -11,7 +11,7 @@ import {timedNamedRoleRoutes} from './timed-named-role-routes.mjs';
 import {prepareKnownMinuteMonthlyRoleBasis} from './timing-known-minute-role-basis.mjs';
 import {exactEdgeFeasibleRanges} from './timing-known-minute-edge-thresholds.mjs';
 import {edgeContinuityProfiles,longestAtModeledEdge} from './timing-known-minute-continuity.mjs';
-import {intersectRecordedMinuteCohorts} from './date-cohort-intervals.mjs';
+import {intersectRecordedMinuteCohorts,otherRecordedMinuteCohorts} from './date-cohort-intervals.mjs';
 import {commonExtremaOrders} from './date-common-cohort-extrema.mjs';
 const withheld=reason=>Object.freeze({status:'withheld',reason});
 const totalAlternatives=60000;
@@ -122,7 +122,7 @@ export function prepareRecordedMinuteVariableEdgeStudy(birth,first,second,option
 // prepared by the verified model and belong to the same anchor and minute.
 export function compareRecordedMinuteCohortQueries(queries){
  if(!Array.isArray(queries)||queries.length<2||queries.length>14)return withheld('distinct-booking-specs-required');
- let basis=null,common=[{lo:0,hi:60000}];const results=[],summaries=[];
+ let basis=null,common=[{lo:0,hi:60000}];const results=[],summaries=[],cohorts=[];
  for(const q of queries){
   const checked=q?.study?cohortQueries.get(q.study):null;let row,intervals;
   if(checked){
@@ -131,11 +131,29 @@ export function compareRecordedMinuteCohortQueries(queries){
   }else if(q?.stableResult&&typeof q.stableResult.possible==='boolean'){
    row=q.stableResult;intervals=row.possible?[{lo:0,hi:60000}]:[];summaries.push(()=>({individualBounds:row.individualBounds,sharedBounds:row.sharedBounds,individualContinuousBounds:row.individualContinuousBounds,sharedContinuousBounds:row.sharedContinuousBounds}));
   }else return withheld('unverified-booking-query');
-  common=intersectRecordedMinuteCohorts(common,intervals);results.push(row);
+  common=intersectRecordedMinuteCohorts(common,intervals);results.push(row);cohorts.push(intervals);
  }
  const commonPossible=common.length>0,commonEvery=common.reduce((n,r)=>n+r.hi-r.lo,0)===totalAlternatives;
  let commonBounds;
  try{commonBounds=commonPossible?summaries.map(fn=>fn(common)):results.map(()=>null);}catch{return withheld('unverified-common-duration-range');}
  if(commonPossible&&commonBounds.some(x=>!x||!x.sharedBounds||!x.sharedContinuousBounds))return withheld('unverified-common-duration-range');
- return {status:results.every(r=>r.possible)?commonPossible?'same-recorded-minute-cohort-possible':'separate-modeled-cohorts-only':'at-least-one-window-cannot-meet-conditions',commonPossible,commonEvery,results:results.map((row,i)=>({...row,commonBounds:commonBounds[i]})),selectedBirthClock:null,countsAreProbabilities:false};
+ // Conditional ranges on every OTHER window's verified models. Their own
+ // duration requirements remain unapplied to the target row. If the other
+ // windows disagree already, return null rather than a fabricated zero.
+ const others=otherRecordedMinuteCohorts(cohorts,totalAlternatives);
+ if(!others)return withheld('unverified-other-booking-cohorts');
+ const same=(a,b)=>a.length===b.length&&a.every((r,i)=>r.lo===b[i].lo&&r.hi===b[i].hi);
+ let otherWindowsBounds;
+ try{otherWindowsBounds=others.map((domain,i)=>{
+  if(!domain.length)return null;
+  if(same(domain,common))return commonBounds[i];
+  if(domain.length===1&&domain[0].lo===0&&domain[0].hi===totalAlternatives){
+   const {individualBounds,sharedBounds,individualContinuousBounds,sharedContinuousBounds}=results[i];
+   return {individualBounds,sharedBounds,individualContinuousBounds,sharedContinuousBounds};
+  }
+  return summaries[i](domain);
+ });}catch{return withheld('unverified-other-booking-duration-range');}
+ if(otherWindowsBounds.some((x,i)=>others[i].length&&(!x||!x.sharedBounds||!x.sharedContinuousBounds)))return withheld('unverified-other-booking-duration-range');
+
+ return {status:results.every(r=>r.possible)?commonPossible?'same-recorded-minute-cohort-possible':'separate-modeled-cohorts-only':'at-least-one-window-cannot-meet-conditions',commonPossible,commonEvery,results:results.map((row,i)=>({...row,commonBounds:commonBounds[i],otherWindowsBounds:otherWindowsBounds[i]})),selectedBirthClock:null,countsAreProbabilities:false};
 }

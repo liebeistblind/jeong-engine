@@ -13135,10 +13135,14 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    await card.locator('[data-date-cohort-joint]').fill('3000');
   }
   const out=beta.locator('[data-date-cohort-result]');await beta.locator('[data-date-cohort-run]').click();assert.equal(await out.getAttribute('data-status'),'separate-modeled-cohorts-only');assert.equal(await out.locator('[data-date-cohort-range]').count(),2);assert.equal(await out.locator('[data-date-cohort-common-range]').count(),0);assert.equal(await out.getAttribute('data-common-every'),'false');
+  const otherA=out.locator('[data-date-cohort-other-range=A]'),otherB=out.locator('[data-date-cohort-other-range=B]');
+  assert.deepEqual([await otherA.getAttribute('data-other-model'),await otherA.getAttribute('data-max-ms'),await otherB.getAttribute('data-other-model'),await otherB.getAttribute('data-max-ms')],['true','0','true','0']);
+  assert.deepEqual([await otherA.getAttribute('data-continuous-max-ms'),await otherB.getAttribute('data-continuous-max-ms')],['0','0']);
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/Under the other booking’s conditions/u,ko:/다른 일정의 조건만 충족할 때/u,ja:/もう一方の予定の条件を満たす場合/u}[locale]);assert.match(await beta.innerText(),{en:/not as overlap between the two bookings/u,ko:/두 일정이 서로 겹친다는 뜻이 아닙니다/u,ja:/二つの予定が重なる時間ではありません/u}[locale]);}
   for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await out.innerText(),{en:/cannot both do so/u,ko:/같은 출생 시점에서는/u,ja:/同じ出生時点ですべて/u}[locale]);assert.ok(await beta.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'date-selection.html');}
   for(const q of await beta.locator('[data-date-cohort-minimum], [data-date-cohort-joint]').all())await q.fill('300');
   await beta.locator('[data-date-cohort-run]').click();assert.equal(await out.getAttribute('data-status'),'same-recorded-minute-cohort-possible');
-  assert.equal(await out.getAttribute('data-common-every'),'false');const ca=out.locator('[data-date-cohort-common-range=A]'),cb=out.locator('[data-date-cohort-common-range=B]');
+  assert.equal(await out.getAttribute('data-common-every'),'false');assert.equal(await out.locator('[data-date-cohort-other-range]').count(),0);const ca=out.locator('[data-date-cohort-common-range=A]'),cb=out.locator('[data-date-cohort-common-range=B]');
   assert.deepEqual([await ca.getAttribute('data-min-ms'),await ca.getAttribute('data-max-ms'),await cb.getAttribute('data-min-ms'),await cb.getAttribute('data-max-ms')],['300066','1799918','300082','1799934']);
   assert.deepEqual([await ca.getAttribute('data-continuous-min-ms'),await ca.getAttribute('data-continuous-max-ms'),await cb.getAttribute('data-continuous-min-ms'),await cb.getAttribute('data-continuous-max-ms')],['300066','1799918','300082','1799934']);
   assert.deepEqual([await out.locator('[data-date-cohort-range=A]').getAttribute('data-min-ms'),await out.locator('[data-date-cohort-range=A]').getAttribute('data-max-ms')],['0','3600000']);
@@ -13158,6 +13162,10 @@ assert.ok(await beta.locator('input,select,button').evaluateAll(es=>es.filter(e=
   await repeated.locator('[data-date-cohort-run]').click();assert.equal(await repResult.getAttribute('data-status'),'same-recorded-minute-cohort-possible');assert.equal(await repResult.getAttribute('data-common-every'),'true');assert.equal(await repResult.locator('[data-date-cohort-common-range]').count(),0);
   const rA=repResult.locator('[data-date-cohort-range=A]'),rB=repResult.locator('[data-date-cohort-range=B]');assert.deepEqual([await rA.getAttribute('data-min-ms'),await rA.getAttribute('data-continuous-min-ms'),await rB.getAttribute('data-min-ms'),await rB.getAttribute('data-continuous-min-ms')],['360000','300000','300000','300000']);
   await repeated.locator('[data-date-cohort-paths=A] [data-date-cohort-continuous]').fill('301');await repeated.locator('[data-date-cohort-run]').click();assert.equal(await repResult.getAttribute('data-status'),'at-least-one-window-cannot-meet-conditions');assert.equal(await rA.getAttribute('data-continuous-min-ms'),'300000');
+  const roA=repResult.locator('[data-date-cohort-other-range=A]'),roB=repResult.locator('[data-date-cohort-other-range=B]');
+  assert.deepEqual([await roA.getAttribute('data-other-model'),await roA.getAttribute('data-max-ms'),await roA.getAttribute('data-continuous-max-ms'),await roB.getAttribute('data-other-model'),await roB.getAttribute('data-max-ms')],['true','360000','300000','false',null]);
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await roB.innerText(),{en:/No model meets the other booking’s conditions/u,ko:/다른 일정의 조건을 충족하는 모델이 없습니다/u,ja:/もう一方の予定の条件を満たすモデルがありません/u}[locale]);}
+
   for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await repResult.innerText(),{en:/Longest shared run/u,ko:/최장 연속 성립 시간/u,ja:/最長の連続成立時間/u}[locale]);assert.ok(await repeated.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'date-selection.html');}
 
 
@@ -13165,6 +13173,7 @@ assert.ok(await beta.locator('input,select,button').evaluateAll(es=>es.filter(e=
 }
 console.log('Date Selection beta checks two independently reviewed windows on one recorded minute, distinguishes separate versus common modeled conditions, preserves controls and locale in all six contexts; repeated midnight separates accumulated and uninterrupted durations.');
 console.log('Date Selection beta shows distinct all-model versus common qualifying duration and uninterrupted ranges in all six contexts, without inventing a range when the common model is empty.');
+console.log('Date Selection beta distinguishes a zero duration conditional on the other booking from an empty other-booking model domain, with independent cumulative and uninterrupted times in all six contexts.');
 // Compare actual shared timing intervals from two independently retained natal charts.
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  const ctx=await browser.newContext({viewport:{width,height:900}});try{
