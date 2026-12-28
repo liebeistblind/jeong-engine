@@ -1149,3 +1149,14 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .natal-void-model-amount+.natal-void-model-grade::before{content:'·';padding-inline-end:.4rem}
 @media(max-width:480px){.natal-void-model-readout{display:grid;justify-content:stretch;gap:0}.natal-void-model-amount+.natal-void-model-grade::before{content:none;padding:0}}
 
+
+/* Same-candidate climate/strength evidence, within the existing root readout. */
+.natal-void-climate-pair .natal-void-climate-amount{font-variant-numeric:tabular-nums;white-space:nowrap}
+.natal-void-climate-directions{list-style:none;margin:.25rem 0 .45rem;padding:0!important;max-width:42rem;font-size:.84rem}
+.natal-void-climate-directions li{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.35rem .6rem;align-items:start;margin:.2rem 0}
+.natal-void-climate-directions li strong{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.natal-void-climate-caption{font-size:.8rem}
+.natal-void-model-range-readout{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.1rem .25rem;align-items:baseline}
+.natal-void-model-numerators,.natal-void-model-denominator{white-space:nowrap;font-variant-numeric:tabular-nums}
+.natal-void-model-denominator{color:var(--muted)}

@@ -1,3 +1,4 @@
+import {natalVoidClimateSensitivity,pairedClimateStructuralEnvelope} from './natal-void-climate-sensitivity.mjs';
 import {structuralStrength} from './natal-structural-strength.mjs';
 import {chart,civilClockAt,natalClockCoverageFor,birthSolarMinuteBoundary,natalRootExposureFor,hiddenStemsFor,seasonalPhaseFor} from './index.mjs';
 import {natalInteractionRulesFor} from './natal-interactions.mjs';
@@ -78,8 +79,8 @@ export function prepareNatalVoidRootContext(birth){
     // physical branch. This is an explicit hypothesis, not the actual change.
     const omitted=joint?positions.filter(p=>questions.some(q=>q.target===p)):null;
     const roots=rootScope(r.physical,stemPosition,omitted??[]);
-    return {signature:r.signature,individual,joint,evidence,hypotheticalOmittedPositions:omitted,roots:joint?roots:null,baseline:rootScope(r.physical,stemPosition,[]),structural:structuralPair(r.physical,r.season,r.baseline,omitted)};
+    return {signature:r.signature,individual,joint,evidence,hypotheticalOmittedPositions:omitted,roots:joint?roots:null,baseline:rootScope(r.physical,stemPosition,[]),structural:structuralPair(r.physical,r.season,r.baseline,omitted),climate:joint?natalVoidClimateSensitivity(r.p,omitted):null};
    });
-   return {status:'conditional-root-omission-evidence',candidateCount:rows.length,individual:questions.map((_,i)=>rows.filter(r=>r.individual[i]).length),joint:rows.filter(r=>r.joint).length,minimalConflict:minimalConflict(rows,questions.length),rows,countsAreProbabilities:false,actualVoidRemoval:'unresolved',actualRootSuppression:'not-established',strengthChange:'counterfactual-sensitivity-only',structuralEnvelope:structuralEnvelope(rows)};
+   return {status:'conditional-root-omission-evidence',candidateCount:rows.length,individual:questions.map((_,i)=>rows.filter(r=>r.individual[i]).length),joint:rows.filter(r=>r.joint).length,minimalConflict:minimalConflict(rows,questions.length),rows,countsAreProbabilities:false,actualVoidRemoval:'unresolved',actualRootSuppression:'not-established',strengthChange:'counterfactual-sensitivity-only',structuralEnvelope:structuralEnvelope(rows),pairedClimateStructuralEnvelope:pairedClimateStructuralEnvelope(rows)};
   }});
 }

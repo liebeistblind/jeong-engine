@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.667.0
+
+- Extend the same-chart natal void/contact sensitivity comparison with a separate paired climate vector. Keep the Month-derived seasonal reference fixed while recalculating the explicit hypothetical contribution of omitted physical branches; retain the original sign and exposed-root evidence.
+- Compare climate distance and structural strength directions on identical matching natal candidates. Different directions remain visible even when same structural changes coincide; no actual branch removal, climate change or verified personal outcome is asserted.
+- Show localized compact joint direction counts and individual before/after vectors. Counts describe feasible charts rather than birth-time probabilities.
+- Clarify the St. John's calendar example: the earlier and later midnight share the single 00:05 finish.
+
 ## 0.666.0
 
 - Compare up to four distinct natal void and contact conditions on the same complete feasible chart. Under explicit hypothetical branch omission, retain each original exact-root and same-phase hidden-stem witness once; preserve the recorded-minute candidate roster and withhold incomplete domains.
