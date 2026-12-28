@@ -14397,6 +14397,45 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
 }
  console.log('Timing mediation preserves actual incoming generating links, exact natal physical paths, unresolved periods, input invalidation and nine localized responsive contexts.');
  }
+
+ {
+ const {prepareRelationshipMediationDirection:prepare}=await import('../packages/pillars-core/relationship-mediation-direction.mjs');
+const settled=async(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+const input=(birthDate,birthTime='')=>({birthDate,birthTime,zone:'Asia/Seoul',dayRule:'late-rat'}),birthA=input('1994-03-18'),birthB=input('1998-03-18'),m=prepare(birthA,birthB),phases=['Wood','Fire','Earth','Metal','Water'];
+assert.equal(m.status,'prepared-relationship-mediation-direction');
+const candidates={A:[],B:[]};for(const who of ['A','B'])outer:for(const [i,from] of phases.entries())for(const position of ['year','month','day','hour'])for(const slot of ['visible','principal','intermediate','carryover'])for(const axis of ['thermal','moisture','structure']){
+ const q={recipient:who,from,to:phases[(i+2)%5],position,slot,axis,natalScope:'all',distinctNatalPillars:true},r=m.query([q]);
+ if(r.summary.supported>0&&r.rows.some(z=>z.status==='supported'&&z.conditions[0].bridge.triples.length))candidates[who].push({q,r});
+ if(candidates[who].length>=15)break outer;
+}
+assert.ok(candidates.A.length&&candidates.B.length);
+let conflict=null;for(const a of candidates.A){for(const b of candidates.B){const r=m.query([a.q,b.q]);if(r.minimalConflict){conflict={qs:[a.q,b.q],r};break;}}if(conflict)break;}
+assert.ok(conflict,'Need a witnessed separately supporting yet jointly excluded paired condition');
+const pc=candidates.A[0],target=pc.r.rows.find(r=>r.status==='supported'&&r.conditions[0].bridge.triples.length>0),reverse=prepare(birthB,birthA),mirroredQ={...pc.q,recipient:'B'},mirrored=reverse.query([mirroredQ]);assert.deepEqual(mirrored.summary,pc.r.summary);
+const mirrorTarget=mirrored.rows.find(r=>r.a===target.b&&r.b===target.a&&r.profile===target.profile);assert.equal(mirrorTarget.status,'supported');
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});try{await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ const p=await ctx.newPage();p.setDefaultTimeout(25000);await p.goto(base+'/relationship.html');await settled(p,lang);
+ const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),parent=p.locator('[data-relationship-direction]'),panel=p.locator('[data-relationship-mediation]'),field=k=>panel.locator('[data-relationship-mediation-field='+k+']'),action=k=>panel.locator('[data-relationship-mediation-action='+k+']'),result=panel.locator('[data-relationship-mediation-result]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function clock(form,primary){await form.locator(primary?'.chart-settings-open':'.comparison-settings-open').click();const settings=form.locator(primary?'#chart-settings':'#comparison-birth-settings');await settings.locator('[name=dayRule]').selectOption('late-rat');await open(settings.locator(primary?'#birth-longitude-options':'#relationship-birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});}
+ await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');await clock(a,true);await clock(b,false);
+ async function calc(A,B){await a.locator('#birth-date').fill(A.birthDate);await a.locator('#birth-time').fill(A.birthTime);await b.locator('[name=date]').fill(B.birthDate);await b.locator('[name=time]').fill(B.birthTime);await b.locator('button[type=submit]').click();await open(parent);await open(panel);}
+ async function set(qs){if(await action('clear').isEnabled())await action('clear').click();for(const q of qs){for(const [k,v] of [['recipient',q.recipient],['from',q.from],['position',q.position],['slot',q.slot],['axis',q.axis],['scope',q.natalScope]])await field(k).selectOption(v);await field('distinct').setChecked(q.distinctNatalPillars);assert.ok(await action('add').isEnabled());await action('add').click();}await action('compare').click();await p.waitForFunction(()=>!!document.querySelector('[data-relationship-mediation-result]')?.dataset.summary);}
+ const summary=async()=>JSON.parse(await result.getAttribute('data-summary'));
+ function localeCheck(s,l){if(l==='ko')assert.doesNotMatch(s,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(l==='ja')assert.doesNotMatch(s,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(l==='en')assert.doesNotMatch(s,/[\u3040-\u30ff\uac00-\ud7a3]/u);}
+ async function geometry(){assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const tooWide=await panel.locator('select:visible').evaluateAll(es=>es.flatMap(e=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(e).font;return [...e.options].map(o=>({field:e.dataset.relationshipMediationField,text:o.textContent,w:c.measureText(o.textContent).width,available:e.clientWidth-25})).filter(x=>x.w>x.available);}));assert.deepEqual(tooWide,[]);}
+ async function selected(row){await field('a').selectOption(row.a);await field('b').selectOption(row.b);await field('profile').selectOption(row.profile);assert.deepEqual(await summary(),{supported:1,excluded:0,unresolved:0});const e=result.locator('[data-condition="1"]');assert.equal(await e.getAttribute('data-bridge'),'counterpart-bridge-witnessed');await open(e.locator('details'));assert.deepEqual(await e.locator('[data-path]').evaluateAll(es=>es.map(e=>JSON.parse(e.dataset.path))),row.conditions[0].bridge.triples);}
+ await calc(birthA,birthB);const tone=p.locator('[data-relationship-overview-temperature]'),before=await tone.getAttribute('data-relationship-overview-temperature');
+ await set(conflict.qs);assert.deepEqual(await summary(),conflict.r.summary);assert.equal(await result.getAttribute('data-conflict'),'1,2');await open(result.locator('.date-sampled-individual'));assert.ok((await result.innerText()).includes(String(conflict.r.individual[0].supported)+' / '+conflict.r.cellCount));await geometry();localeCheck(await panel.innerText(),lang);
+ await set([pc.q]);assert.deepEqual(await summary(),pc.r.summary);await selected(target);const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await field('a').inputValue(),target.a);assert.equal(await field('b').inputValue(),target.b);assert.equal(await tone.getAttribute('data-relationship-overview-temperature'),before);await geometry();localeCheck(await panel.innerText(),next);
+ await calc(birthB,birthA);await set([mirroredQ]);assert.deepEqual(await summary(),mirrored.summary);await selected(mirrorTarget);await geometry();localeCheck(await panel.innerText(),next);
+ await b.locator('[name=date]').fill('1994-03-19');await action('compare').click();assert.equal(await result.getAttribute('data-summary'),null);await panel.getByText({en:'Birth details changed. Apply the new comparison first.',ko:'출생 정보가 바뀌었습니다. 궁합을 다시 조회하세요.',ja:'出生情報が変わりました。相性を再計算してください。'}[next],{exact:true}).waitFor({state:'visible'});
+ console.log(JSON.stringify({width,lang,positive:pc.q,positiveSummary:pc.r.summary,physicalTriples:target.conditions[0].bridge.triples.length,conflict:conflict.qs,conflictSummary:conflict.r.summary,individual:conflict.r.individual,mirror:true,temperatureUnchanged:true,staleRejected:true}));
+ }finally{await ctx.close();}
+}
+ console.log('Relationship mediation preserves actual counterpart ownership, joint versus independent exclusion, the mirrored comparison, unchanged temperature, and nine localized responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();

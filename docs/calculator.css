@@ -1379,3 +1379,36 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
  #layered-timing-results .timing-mediation .timing-mediation-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
  #layered-timing-results .timing-mediation .timing-mediation-fields.timing-mediation-filters{grid-template-columns:minmax(0,1fr)}
 }
+
+#relationship-results .relationship-mediation{margin-block:.6rem .1rem;min-width:0}
+#relationship-results .relationship-mediation .relationship-mediation-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;max-width:54rem;margin:.5rem 0}
+#relationship-results .relationship-mediation .relationship-mediation-fields label{display:grid;gap:.2rem;font-size:.85rem;color:var(--muted);min-width:0}
+#relationship-results .relationship-mediation .relationship-mediation-fields .relationship-mediation-check{display:flex;align-items:center;gap:.4rem;align-self:end;min-block-size:2.1rem}
+#relationship-results .relationship-mediation select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;padding:.32rem .4rem;min-block-size:2.1rem}
+#relationship-results .relationship-mediation .haegong-multi-actions{max-width:54rem}
+#relationship-results .relationship-mediation [data-relationship-mediation-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+#relationship-results .relationship-mediation .relationship-mediation-fields.relationship-mediation-filters{grid-template-columns:repeat(3,minmax(0,1fr));max-width:54rem}
+#relationship-results .relationship-mediation .multi-stem-metrics{max-width:42rem;margin:.45rem 0}
+#relationship-results .relationship-mediation .relationship-mediation-evidence{max-width:54rem;margin:.45rem 0;min-width:0}
+#relationship-results .relationship-mediation .relationship-mediation-evidence h6{font-size:.88rem;margin:.15rem 0 .35rem;overflow-wrap:break-word}
+#relationship-results .relationship-mediation .relationship-mediation-evidence p{margin:.3rem 0;overflow-wrap:break-word}
+#relationship-results .relationship-mediation .relationship-mediation-paths{padding-inline-start:1.35rem;font-size:.82rem}
+#relationship-results .relationship-mediation .relationship-mediation-paths li{margin:.2rem 0;overflow-wrap:break-word}
+@media(max-width:700px){#relationship-results .relationship-mediation .relationship-mediation-fields,#relationship-results .relationship-mediation .relationship-mediation-fields.relationship-mediation-filters{grid-template-columns:minmax(0,1fr)}#relationship-results .relationship-mediation .haegong-multi-actions{display:grid;grid-template-columns:1fr 1fr}#relationship-results .relationship-mediation [data-relationship-mediation-action=compare]{grid-column:1/-1}}
+#relationship-results .relationship-mediation{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:.55rem;box-sizing:border-box}
+#relationship-results .relationship-mediation>summary{font-weight:650;margin-block:.05rem .25rem}
+#relationship-results .relationship-mediation>p.marker-lens{margin:.25rem 0 .45rem}
+#relationship-results .relationship-mediation .haegong-multi-saved{margin:.45rem 0}
+#relationship-results .relationship-mediation .multi-stem-evidence{border:1px solid var(--rule);border-radius:5px;padding:.45rem;box-sizing:border-box;background:var(--sheet)}
+#relationship-results .relationship-mediation input[type=checkbox]{accent-color:var(--moss)}
+@media(min-width:390px) and (max-width:700px){
+ #relationship-results .relationship-mediation .relationship-mediation-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #relationship-results .relationship-mediation .relationship-mediation-fields.relationship-mediation-filters{grid-template-columns:minmax(0,1fr)}
+}
+
+@media(min-width:390px) and (max-width:700px){#relationship-results .relationship-mediation .relationship-mediation-check{grid-column:1/-1}}
+#relationship-results .relationship-mediation .relationship-mediation-summary{font-size:.88rem;font-weight:650;margin:.55rem 0 .15rem}
+@media(min-width:390px) and (max-width:700px){
+ #relationship-results .relationship-mediation .relationship-mediation-fields.relationship-mediation-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #relationship-results .relationship-mediation .relationship-mediation-filters label:last-child{grid-column:1/-1}
+}

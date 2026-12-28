@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.680.0
+
+- Shorten English mediation selectors to prevent clipping under the narrower mobile layout and wider browser font metrics.
+- Compare the actual counterpart stem as a generating bridge between two restraining natal elements in either receiving chart. Preserve separate A/B ownership, visible and hidden positions, distinct-pillar conditions, and the same chart-pair and strength profile. Joint support does not follow from independent support.
+- Add a localized optional relationship mediation beta, with explicit whole versus filtered combination counts, inspectable physical paths, and unchanged relationship temperature. Birth edits invalidate prior evidence.
+
 ## 0.679.0
 
 - Compare whether an actual incoming stem can serve as the generating middle phase between two restraining natal elements. Keep visible and hidden endpoints, distinct pillars, exact physical pairs and the same natal chart and structural weight profile together. Separate checked absence, unconfirmed periods and actual witnessed paths.

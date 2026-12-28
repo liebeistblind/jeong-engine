@@ -1,3 +1,4 @@
+import {renderRelationshipMediationPanel} from './relationship-mediation-panel.mjs';
 import {prepareRelationshipDirectionMatrix as prepare} from './relationship-direction-matrix.mjs';
 const owners=['A','B'],positions=['year','month','day','hour'],slots=['visible','carryover','intermediate','principal'],axes=['thermal','moisture','structure'],profiles=['ordered-roots-base','principal-emphasis','compact-middle-and-early'];
 const copy={
@@ -19,6 +20,7 @@ export function renderRelationshipDirectionPanel(birthA,birthB,{localText,pillar
  const fields=el('div','date-sampled-fields');fields.append(label('recipient',recipient),label('source',position),label('slot',slot),label('axis',axis));pane.append(fields);
  const saved=el('ol','haegong-multi-saved'),actions=el('div','haegong-multi-actions'),answer=el('div');answer.dataset.relationshipDirectionResult='';answer.setAttribute('aria-live','polite');
  const btn=k=>{const b=t('button',k);b.type='button';b.dataset.relationshipDirectionAction=k;return b;},add=btn('add'),clear=btn('clear'),compare=btn('compare');actions.append(add,clear,compare);pane.append(saved,actions,answer,t('p','note','marker-lens'));
+ pane.append(renderRelationshipMediationPanel(birthA,birthB,{localText,pillar,stemLabel,isCurrent}));
  let selected=[],model=null,result=null,a='',b='',weight='';
  const q=()=>({recipient:recipient.value,position:position.value,slot:slot.value,axis:axis.value}),sync=()=>{add.disabled=selected.length>=6||selected.some(x=>key(x)===key(q()));clear.disabled=compare.disabled=!selected.length;};
  function wipe(){result=null;a=b=weight='';answer.replaceChildren();delete answer.dataset.joint;delete answer.dataset.conflict;}
