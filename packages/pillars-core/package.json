@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.676.0",
+  "version": "0.677.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -45,7 +45,8 @@
     "./direction-reasoning-bundle": "./direction-reasoning-bundle.mjs",
     "./timing-direction-matrix": "./timing-direction-matrix.mjs",
     "./conditional-timing-direction": "./conditional-timing-direction.mjs",
-    "./relationship-direction-matrix": "./relationship-direction-matrix.mjs"
+    "./relationship-direction-matrix": "./relationship-direction-matrix.mjs",
+    "./booking-direction-matrix": "./booking-direction-matrix.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -261,6 +262,7 @@
     "direction-reasoning-bundle.mjs",
     "timing-direction-matrix.mjs",
     "conditional-timing-direction.mjs",
-    "relationship-direction-matrix.mjs"
+    "relationship-direction-matrix.mjs",
+    "booking-direction-matrix.mjs"
   ]
 }

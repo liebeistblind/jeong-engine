@@ -1338,3 +1338,18 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 #relationship-results .relationship-direction [data-relationship-direction-result]>.date-sampled-fields{grid-template-columns:repeat(3,minmax(0,1fr));}
 #relationship-results .relationship-direction .date-sampled-individual{max-inline-size:54rem;}
 @media(max-width:700px){#relationship-results .relationship-direction [data-relationship-direction-result]>.date-sampled-fields{grid-template-columns:minmax(0,1fr);}}
+
+.booking-direction .date-sampled-fields,.booking-direction .haegong-multi-saved,.booking-direction .haegong-multi-actions,.booking-direction [data-booking-direction-result]{max-width:54rem}
+.booking-direction .booking-direction-clocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin:.5rem 0}
+.booking-direction .booking-direction-clocks .multi-stem-evidence{border:1px solid var(--rule);border-radius:.4rem;padding:.45rem .6rem}
+.booking-direction .booking-direction-clocks h6,.booking-direction .timing-direction-profile-results h6{margin:.1rem 0 .25rem}
+.booking-direction .booking-direction-clocks p{margin:.2rem 0}
+.booking-direction .timing-direction-profile-results .multi-stem-evidence{display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr);gap:.55rem;align-items:start}
+.booking-direction .timing-direction-profile-results .multi-stem-metrics{margin:0}
+.booking-direction .haegong-multi-saved li{min-width:0}
+@media(max-width:700px){.booking-direction .booking-direction-clocks,.booking-direction .timing-direction-profile-results .multi-stem-evidence{grid-template-columns:minmax(0,1fr)}.booking-direction .haegong-multi-actions [data-booking-direction-action=compare]{grid-column:1/-1}}
+.booking-direction .haegong-multi-actions button[data-booking-direction-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.booking-direction .timing-direction-profile-results h5{margin:.12rem 0 .2rem;font-size:.88rem}
+.booking-direction .multi-stem-metrics{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.2rem .45rem;align-items:start}
+.booking-direction .multi-stem-metrics dt{min-width:0;overflow-wrap:break-word}
+.booking-direction .multi-stem-metrics dd{margin:0;text-align:end;white-space:nowrap}

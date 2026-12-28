@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.677.0
+
+- Compare actual incoming visible and hidden stems across the occupied booking window with each retained recorded-minute natal path and one fixed climate/strength weighting profile. Keep checked and possible totals and longest continuous support separate, without constructing a duration from incompatible paths.
+- Add an optional localized booking direction panel for unknown birth time. Repeated clock occurrences retain actual elapsed time and minimum-duration status separately from the symbolic comparison; no occurrence is selected implicitly and date rankings remain unchanged.
+
 ## 0.676.0
 
 - Compare the other person's exact visible or hidden stem against each recipient's climate and structural directions on one physical A/B natal pair and one shared declared weighting profile. Distinguish independent support from simultaneous support, and preserve unresolved candidate evidence.
