@@ -14368,6 +14368,35 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){const ctx=
  }finally{await ctx.close();}}
  console.log('Naming direction matrix preserves one hypothetical phase and polarity per occurrence, exact chart/profile alternatives, input invalidation and nine localized responsive contexts.');
  }
+
+ {
+ const {prepareTimingMediationDirection:prepare}=await import('../packages/pillars-core/timing-mediation-direction.mjs');
+const settled=async(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+const b={birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat'},o={date:'2025-07-06',time:'12:00',zone:'Asia/Seoul'},opt={direction:'forward'},phases=['Wood','Fire','Earth','Metal','Water'],m=prepare(b,o,opt);
+assert.equal(m.status,'prepared-timing-mediation-direction');
+const cases=[];for(const [i,from] of phases.entries())for(const level of ['ilun','wolun','seun','daeun'])for(const slot of ['visible','principal','intermediate','carryover'])for(const axis of ['thermal','moisture','structure']){const q={from,to:phases[(i+2)%5],level,slot,axis,natalScope:'all',distinctNatalPillars:true};const r=m.query([q]);cases.push({q,r});}
+const pc=cases.find(c=>c.r.summary.supported>0&&c.r.rows.some(r=>r.status==='supported'&&r.conditions[0].bridge.triples.length>0)),uc=cases.find(c=>c.q.level==='daeun'&&c.r.rows.some(r=>r.conditions[0].bridge.state==='incoming-unresolved'&&r.status==='unresolved'));
+assert.ok(pc&&uc);const target=pc.r.rows.find(r=>r.status==='supported'&&r.conditions[0].bridge.triples.length>0),unknown=uc.r.rows.find(r=>r.conditions[0].bridge.state==='incoming-unresolved'&&r.status==='unresolved');assert.ok(target&&unknown);
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:width>=1280?1100:850}});try{await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ const p=await ctx.newPage();p.setDefaultTimeout(25000);await p.goto(base+'/timing.html');await settled(p,lang);const birth=p.locator('#chart-form'),form=p.locator('#layered-timing-form'),parent=p.locator('[data-timing-direction]'),panel=p.locator('[data-timing-mediation]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ await p.locator('#birth-time-zone').selectOption(b.zone);await p.locator('#birth-date').fill(b.birthDate);await p.locator('#birth-time-unknown').check();await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption(b.dayRule);await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await birth.locator('button[type=submit]').click();await form.locator('[name=date]').fill(o.date);await form.locator('[name=time]').fill(o.time);await form.locator('.timing-settings-open').click();await form.locator('[name=direction]').selectOption('forward');await form.locator('#timing-observation-settings .chart-settings-apply').click();await form.locator('button[type=submit]').click();await open(parent);await open(panel);
+ const field=k=>panel.locator('[data-timing-mediation-field='+k+']'),action=k=>panel.locator('[data-timing-mediation-action='+k+']'),result=panel.locator('[data-timing-mediation-result]');
+ async function set(qs){if(await action('clear').isEnabled())await action('clear').click();for(const x of qs){for(const [k,v] of [['from',x.from],['period',x.level],['slot',x.slot],['axis',x.axis],['scope',x.natalScope]])await field(k).selectOption(v);await field('distinct').setChecked(x.distinctNatalPillars);await action('add').click();}await action('compare').click();await p.waitForFunction(()=>!!document.querySelector('[data-timing-mediation-result]')?.dataset.summary);}
+ async function geometry(){assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const widths=await panel.locator('select:visible').evaluateAll(es=>es.flatMap(e=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(e).font;return [...e.options].map(o=>({field:e.dataset.timingMediationField,text:o.textContent,w:c.measureText(o.textContent).width,available:e.clientWidth-25})).filter(x=>x.w>x.available);}));assert.deepEqual(widths,[]);}
+ function langCheck(shown,l){if(l==='ko')assert.doesNotMatch(shown,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(l==='ja')assert.doesNotMatch(shown,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(l==='en')assert.doesNotMatch(shown,/[\u3040-\u30ff\uac00-\ud7a3]/u);}
+ await set([pc.q]);assert.deepEqual(JSON.parse(await result.getAttribute('data-summary')),pc.r.summary);
+ await geometry();langCheck(await panel.innerText(),lang);
+ await field('chart').selectOption(target.signature);await field('profile').selectOption(target.profile);const e=result.locator('[data-condition="1"]');assert.equal(await e.getAttribute('data-state'),'supported');assert.equal(await e.getAttribute('data-bridge'),'incoming-bridge-witnessed');await open(e.locator('details'));assert.deepEqual(await e.locator('[data-path]').evaluateAll(es=>es.map(e=>JSON.parse(e.dataset.path))),target.conditions[0].bridge.triples);
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await field('chart').inputValue(),target.signature);assert.equal(await field('profile').inputValue(),target.profile);langCheck(await panel.innerText(),next);await geometry();
+ await set([uc.q]);assert.deepEqual(JSON.parse(await result.getAttribute('data-summary')),uc.r.summary);await field('chart').selectOption(unknown.signature);await field('profile').selectOption(unknown.profile);const u=result.locator('[data-condition="1"]');assert.equal(await u.getAttribute('data-bridge'),'incoming-unresolved');assert.equal(await u.getAttribute('data-state'),'unresolved');await geometry();langCheck(await panel.innerText(),next);
+ await form.locator('[name=date]').fill('2025-07-07');await action('compare').click();assert.equal(await result.getAttribute('data-summary'),null);await panel.getByText({en:'Apply the edited birth or timing details first.',ko:'수정한 출생 정보나 운세 조회 시점을 먼저 반영하세요.',ja:'編集した出生情報や照会時点を先に反映してください。'}[next],{exact:true}).waitFor({state:'visible'});
+ console.log(JSON.stringify({width,lang,positive:pc.q,summary:pc.r.summary,physicalTriples:target.conditions[0].bridge.triples.length,withheld:uc.q,withheldSummary:uc.r.summary,localeRetained:true,staleRejected:true}));
+ }finally{await ctx.close();}
+}
+ console.log('Timing mediation preserves actual incoming generating links, exact natal physical paths, unresolved periods, input invalidation and nine localized responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();

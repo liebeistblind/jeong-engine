@@ -1,3 +1,4 @@
+import {renderTimingMediationPanel} from './timing-mediation-panel.mjs';
 import {prepareTimingDirectionMatrix as observed} from './timing-direction-matrix.mjs';
 import {prepareConditionalTimingDirection as conditional} from './conditional-timing-direction.mjs';
 const levels=['daeun','seun','wolun','ilun'],slots=['visible','carryover','intermediate','principal'],axes=['thermal','moisture','structure'];
@@ -11,7 +12,7 @@ const el=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;
 const qKey=q=>[q.level,q.slot,q.axis].join('/');
 const qName=(q,c)=>[c.levels[levels.indexOf(q.level)],c.slots[slots.indexOf(q.slot)],c.axes[axes.indexOf(q.axis)]].join(' · ');
 function timeText(ms,l){const n=ms/60000;return new Intl.NumberFormat(l,{maximumFractionDigits:3}).format(n)+(l==='en'?' min':l==='ko'?'분':'分');}
-export function renderTimingDirectionPanel(birth,observation,direction,{localText,pillar,stemLabel}){
+export function renderTimingDirectionPanel(birth,observation,direction,{localText,pillar,stemLabel,isCurrent}){
  const pane=el('details','tg-trace date-sampled-contact multi-stem-direction timing-direction');pane.dataset.timingDirection='';
  const t=(tag,k,cls)=>localText(tag,l=>copy[l][k],cls),text=(tag,fn,cls)=>localText(tag,l=>fn(copy[l],l),cls);
  pane.append(t('summary','title'),t('p','intro','marker-lens'));
@@ -23,6 +24,7 @@ export function renderTimingDirectionPanel(birth,observation,direction,{localTex
  const fields=el('div','date-sampled-fields');fields.append(label('mode',mode),label('level',level),label('slot',slot),label('axis',axis));pane.append(fields);
  const saved=el('ol','haegong-multi-saved'),actions=el('div','haegong-multi-actions'),answer=el('div');answer.dataset.timingDirectionResult='';
  const btn=k=>{const b=t('button',k);b.type='button';b.dataset.timingDirectionAction=k;return b;};const add=btn('add'),clear=btn('clear'),compare=btn('compare');actions.append(add,clear,compare);pane.append(saved,actions,answer,t('p','note','marker-lens'));
+ const mediation=renderTimingMediationPanel(birth,observation,direction,{localText,pillar,stemLabel,isCurrent});pane.append(mediation);
  const cache=new Map();let selected=[],result=null,sig='',profile='';
  const question=()=>({level:level.value,slot:slot.value,axis:axis.value});
  const sync=()=>{add.disabled=selected.length>=6||selected.some(q=>qKey(q)===qKey(question()));clear.disabled=!selected.length;compare.disabled=!selected.length;};

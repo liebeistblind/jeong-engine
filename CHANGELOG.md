@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.679.0
+
+- Compare whether an actual incoming stem can serve as the generating middle phase between two restraining natal elements. Keep visible and hidden endpoints, distinct pillars, exact physical pairs and the same natal chart and structural weight profile together. Separate checked absence, unconfirmed periods and actual witnessed paths.
+- Add an optional localized mediation-path beta within the timing direction comparison. Inspect the actual physical witnesses without assigning a useful god or changing the existing Fortune assessment. Retain input invalidation and unresolved birth time.
+
 ## 0.678.0
 
 - Compare each named sound or chosen meaning with the chart's climate and structural strength, preserving every hypothetical phase and both stem polarities rather than assigning a physical stem to the name. Multiple directions for one occurrence share the same hypothesis.
