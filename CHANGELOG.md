@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.686.0
+
+- Add candidate-fixed climate and structural-strength sensitivity for actually detected natal contacts, retaining the seasonal baseline and Day Stem. Compare one or several physical witness omissions without counting the same witness twice.
+- Expose fixed-weight-profile contact comparisons and tradeoff paths with exact root evidence. A sensitivity comparison does not establish actual injury, a favorable outcome or a selected interpretation.
+
 ## 0.685.0
 
 - Keep all eight existing sample chart IDs and full result headings while using compact localized selector labels. Preserve selected chart and perspective across share links and language changes.

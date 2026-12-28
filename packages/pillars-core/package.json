@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.685.0",
+  "version": "0.686.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -55,7 +55,10 @@
     "./naming-mediation-direction": "./naming-mediation-direction.mjs",
     "./common-mediation-ir": "./common-mediation-ir.mjs",
     "./booking-common-mediation-read": "./booking-common-mediation-read.mjs",
-    "./mediation-reasoning-bundle": "./mediation-reasoning-bundle.mjs"
+    "./mediation-reasoning-bundle": "./mediation-reasoning-bundle.mjs",
+    "./natal-contact-climate-strength": "./natal-contact-climate-strength.mjs",
+    "./multiple-contact-climate-strength": "./multiple-contact-climate-strength.mjs",
+    "./contact-frontier": "./contact-frontier.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -281,6 +284,9 @@
     "naming-mediation-direction.mjs",
     "common-mediation-ir.mjs",
     "booking-common-mediation-read.mjs",
-    "mediation-reasoning-bundle.mjs"
+    "mediation-reasoning-bundle.mjs",
+    "natal-contact-climate-strength.mjs",
+    "multiple-contact-climate-strength.mjs",
+    "contact-frontier.mjs"
   ]
 }
