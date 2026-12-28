@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.670.0
+
+- Correct sampled date-selection contact inference after the modeled Daeun coverage ends. Retain unknown branches as conservative hypotheses instead of falsely treating the position as inactive. Actual before-birth and before-first boundaries retain explicit absence.
+- Show a localized coverage notice and preserve candidate-specific possible time limits, checked physical path details and existing booking fit. No birth clock or future contact is inferred.
+
 ## 0.669.0
 
 - Compact the Japanese natal storage-branch heading and joint label on narrow screens; check complete, unclipped text with larger glyph metrics after language changes.

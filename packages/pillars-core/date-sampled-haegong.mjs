@@ -101,7 +101,9 @@ export function prepareDateSampledVoidContacts(birth,options){
     // When the baseline has an actual confirmed Daeun, the sampled path must
     // agree; otherwise a contradictory source must not silently overwrite it.
     if(period.daeun.length===0&&active||period.daeun.length===1&&(!active||period.daeun[0]!==branch))return empty('incompatible-confirmed-daeun');
-    const d={...Object.fromEntries(natal.map(k=>[k,[reference[k].branch]])),...period,daeun:active?[branch]:[]};
+    // Beyond modeled Daeun coverage, retain unresolved branches rather than
+    // pretending the position is absent (only the pre-birth/pre-first status is inactive).
+    const d={...Object.fromEntries(natal.map(k=>[k,[reference[k].branch]])),...period,daeun:active?[branch]:dw.status==='after-coverage'?branches:[]};
     const checks=questions.map(q=>{const key=signature+'|'+s.recordRef+'|'+(dw.pillar??dw.status)+'|'+qkey(q);if(!answers.has(key))answers.set(key,evidence(reference,d,q));return answers.get(key);});
     const individual=checks.map(x=>x.state),joint=individual.includes('excluded')||!compatibleOptions(checks.map(x=>x.options))?'excluded':individual.includes('withheld')?'withheld':'observed';
     const next=Math.min(b,de);slices.push({startUtc:stamp(at),endExclusiveUtc:stamp(next),elapsedMs:next-at,recordRef:s.recordRef,sampledDaeun:{status:dw.status,pillar:dw.pillar,order:dw.order},individual,joint,evidence:structuredClone(checks.map(({state,witnesses})=>({state,witnesses})))});at=next;if(at===de)j++;
