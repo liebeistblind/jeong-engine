@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.676.0
+
+- Compare the other person's exact visible or hidden stem against each recipient's climate and structural directions on one physical A/B natal pair and one shared declared weighting profile. Distinguish independent support from simultaneous support, and preserve unresolved candidate evidence.
+- Add a localized relationship comparison panel with named source positions, checked absence, exact physical witnesses and minimal incompatible conditions. Keep the existing relationship temperature separate from these hypotheses.
+
 ## 0.675.0
 
 - Compare actual incoming stems and named hidden positions against the same natal chart and fixed climate/strength weighting profile. Distinguish checked inactive Daeun, absent hidden roles, and unavailable period evidence.

@@ -1321,3 +1321,20 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .timing-direction-profile-results .multi-stem-evidence{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:.65rem;align-items:center;}
 #layered-timing-results .timing-direction .timing-direction-profile-results .multi-stem-metrics{margin:0;}
 @media(max-width:480px){.timing-direction-profile-results .multi-stem-evidence{display:block;}.timing-direction-profile-results .multi-stem-evidence h5{margin-bottom:.3rem;}}
+
+#relationship-results .relationship-direction{min-width:0;}
+#relationship-results .relationship-direction .multi-stem-metrics{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.2rem .55rem;align-items:start;margin:.45rem 0;}
+#relationship-results .relationship-direction .multi-stem-metrics dt{min-width:0;overflow-wrap:break-word;}
+#relationship-results .relationship-direction .multi-stem-metrics dd{margin:0;white-space:nowrap;text-align:end;align-self:start;}
+#relationship-results .relationship-direction .haegong-multi-actions button[data-relationship-direction-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss);}
+#relationship-results .relationship-direction .haegong-multi-actions button,#relationship-results .relationship-direction .haegong-multi-saved button{font:inherit;font-size:.77rem;min-block-size:2rem;padding:.32rem .55rem;border:1px solid var(--rule);border-radius:5px;cursor:pointer;white-space:normal;overflow-wrap:break-word;}
+#relationship-results .relationship-direction .haegong-multi-actions button:disabled{background:var(--sheet);color:var(--muted);opacity:.65;cursor:not-allowed;}
+@media(max-width:480px){#relationship-results .relationship-direction .haegong-multi-actions [data-relationship-direction-action=compare]{grid-column:1/-1;}}
+/* Keep the full-width relationship page, but constrain the interactive
+   evidence controls to a readable measure rather than stretching every cell. */
+#relationship-results .relationship-direction .date-sampled-fields,
+#relationship-results .relationship-direction .haegong-multi-saved,
+#relationship-results .relationship-direction .multi-stem-exact{max-inline-size:54rem;}
+#relationship-results .relationship-direction [data-relationship-direction-result]>.date-sampled-fields{grid-template-columns:repeat(3,minmax(0,1fr));}
+#relationship-results .relationship-direction .date-sampled-individual{max-inline-size:54rem;}
+@media(max-width:700px){#relationship-results .relationship-direction [data-relationship-direction-result]>.date-sampled-fields{grid-template-columns:minmax(0,1fr);}}

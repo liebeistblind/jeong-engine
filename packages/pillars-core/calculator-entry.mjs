@@ -7,6 +7,7 @@ import {renderBookingCommonBranchPanel} from './booking-common-branch-panel.mjs'
 import {relationshipStemAllocationFor,queryRelationshipStemAllocation} from './relationship-stem-allocation.mjs';
 import {renderRelationshipHaegong} from './relationship-haegong-panel.mjs';
 import {renderRelationshipBranchAllocationPanel} from './relationship-branch-allocation-panel.mjs';
+import {renderRelationshipDirectionPanel} from './relationship-direction-panel.mjs';
 import {timingStemEffectsFor} from './timing-stem-effects.mjs';
 import {timingStemAllocationFor,timingStemAllocationFromPhysicalDomain,queryTimingStemAllocation} from './timing-stem-calendar-adapter.mjs';
 import {resolveTimingPhysicalDomain} from './timing-physical-domain.mjs';
@@ -14591,7 +14592,7 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext),renderRelationshipRootExposure(r.rootExposure));
+   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext),renderRelationshipDirectionPanel(a,b,{localText:dateWindowText,pillar:dateResultPillar,stemLabel:(s,l)=>resultSign(s,'stem',l),isCurrent:()=>!!comparedRelationshipFields&&!relationshipEditPending()}),renderRelationshipRootExposure(r.rootExposure));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);
