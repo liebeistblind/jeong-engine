@@ -5,6 +5,14 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.669.0
+
+- Compact the Japanese natal storage-branch heading and joint label on narrow screens; check complete, unclipped text with larger glyph metrics after language changes.
+
+- Compare branch-contact priority on the same whole natal chart and actual Daeun, Seun, Wolun and Ilun positions under an explicit exclusive-position allocation hypothesis. Preserve independent detections, all optimal alternatives, exact joint witnesses and conflicting conditions rather than assigning the same branch twice.
+- Distinguish a checked active Daeun, an explicitly not-yet-active period, an unresolved recorded-minute boundary and an exhausted calendar domain. When a birth clock is unknown, retain actual recorded-minute and modeled birth-time support per candidate without guessing a Daeun or treating candidate counts as probabilities.
+- Expose a shared timing branch-allocation API and a localized optional comparison panel with exact and rule-position conditions, same-chart evidence, responsive controls, and retained language state.
+
 ## 0.668.0
 
 - Track Jin, Sul, Chuk and Mi storage branches as physical chart positions. Preserve stored intermediate stems, exact root alternatives, visible stems of the same element and full group evidence separately from simple pair contacts.

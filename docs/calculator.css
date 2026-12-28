@@ -1175,3 +1175,37 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .natal-vault-root-values{display:grid;gap:.12rem}
 
 .natal-vault-panel .haegong-multi-saved,.natal-vault-panel .natal-vault-candidate-label{max-width:42rem}
+
+/* The advanced timing model remains inside a compact, optional disclosure. */
+.timing-branch-allocation .stem-allocation-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem .65rem;max-width:46rem}
+.timing-branch-allocation .stem-allocation-controls label{min-width:0;display:grid;gap:.25rem;font-size:.88rem}
+.timing-branch-allocation .stem-allocation-controls select{min-width:0;max-width:100%;width:100%;font-size:.86rem}
+.timing-branch-allocation [hidden]{display:none!important}
+.timing-branch-selected-conditions{margin:.35rem 0;padding:0!important;list-style:none;max-width:46rem}
+.timing-branch-selected-conditions li{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:.4rem;margin:.25rem 0;font-size:.84rem}
+.timing-branch-selected-conditions li span,.timing-branch-witness-list li{min-width:0;overflow-wrap:anywhere}
+.timing-branch-selected-conditions li button{padding:.2rem .45rem;font-size:.8rem;min-height:2rem}
+.timing-branch-allocation .haegong-multi-actions{display:flex;flex-wrap:wrap;gap:.4rem;max-width:46rem}
+.timing-branch-allocation .birth-date-pair{max-width:46rem;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem .5rem;align-items:start}
+.timing-branch-allocation .birth-date-pair dt,.timing-branch-allocation .birth-date-pair dd{min-width:0;overflow-wrap:anywhere}
+.timing-branch-allocation .birth-date-pair dd{text-align:end;font-variant-numeric:tabular-nums}
+.timing-branch-witness-list{margin:.3rem 0;padding-inline-start:1.1rem;font-size:.84rem}
+.timing-branch-selected-detail{max-width:46rem;margin-top:.6rem}
+@media(max-width:500px){
+ .timing-branch-allocation .stem-allocation-controls{grid-template-columns:minmax(0,1fr)}
+ .timing-branch-allocation .haegong-multi-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .timing-branch-allocation [data-timing-branch-compare]{grid-column:1/-1}
+ .timing-branch-allocation .haegong-multi-actions button{min-width:0;width:100%}
+}
+/* Use the existing card theme, not browser-native borders or clipped split controls. */
+.timing-branch-allocation .stem-allocation-controls select{font:inherit;font-size:.82rem;box-sizing:border-box;color:var(--ink);background:#fffcf5;border:1px solid var(--rule);border-radius:5px;padding:.35rem 1.6rem .35rem .45rem;min-block-size:34px}
+.timing-branch-allocation .stem-allocation-controls select:focus-visible,.timing-branch-allocation button:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.timing-branch-allocation .timing-branch-condition-controls label[hidden]+label{grid-column:1/-1}
+.timing-branch-allocation .timing-branch-chart-controls{grid-template-columns:minmax(0,1fr)}
+.timing-branch-allocation .timing-branch-chart-readback{font-size:.78rem;color:var(--muted);margin:.22rem 0 .45rem;overflow-wrap:anywhere;font-weight:600}
+.timing-branch-selected-conditions li button{font:inherit;font-size:.78rem;color:var(--ink);background:#f5f2e8;border:1px solid var(--rule);border-radius:5px;cursor:pointer}
+.timing-branch-allocation dl.birth-date-pair{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.25rem .45rem;align-items:start}
+.timing-branch-allocation dl.birth-date-pair dd{text-align:end;align-self:start}
+
+/* Compact optional vault panel: preserve text with room for East Asian fallback fonts. */
+@media(max-width:480px){.calendar-overview #natal-basic-panel .natal-vault-panel{padding-inline:.65rem}.natal-vault-panel>summary{gap:.25rem;line-height:1.35;letter-spacing:normal}}
