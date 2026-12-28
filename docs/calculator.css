@@ -1160,3 +1160,18 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .natal-void-model-range-readout{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.1rem .25rem;align-items:baseline}
 .natal-void-model-numerators,.natal-void-model-denominator{white-space:nowrap;font-variant-numeric:tabular-nums}
 .natal-void-model-denominator{color:var(--muted)}
+
+/* Storage-branch research uses the existing natal interaction detail layout. */
+.natal-vault-controls{grid-template-columns:repeat(2,minmax(0,1fr));max-width:42rem}
+.natal-vault-panel [data-natal-vault-compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.natal-vault-panel .natal-vault-contact-list{padding-inline-start:1.15rem}
+.natal-vault-panel .natal-vault-contact-list>li{margin-block:.35rem}
+.natal-vault-panel .natal-vault-position h5{margin-block:.55rem .22rem}
+.natal-vault-panel .natal-vault-position dl{max-width:42rem}
+@media(max-width:480px){.natal-vault-panel [data-natal-vault-compare]{grid-column:1/-1}.natal-vault-controls{grid-template-columns:minmax(0,1fr)}}
+
+.natal-vault-adjacency{display:inline-block;white-space:nowrap;margin-inline-start:.28rem;color:var(--muted)}
+.natal-vault-group-phase{display:block;color:var(--muted);font-size:.8rem}
+.natal-vault-root-values{display:grid;gap:.12rem}
+
+.natal-vault-panel .haegong-multi-saved,.natal-vault-panel .natal-vault-candidate-label{max-width:42rem}

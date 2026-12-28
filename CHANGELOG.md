@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.668.0
+
+- Track Jin, Sul, Chuk and Mi storage branches as physical chart positions. Preserve stored intermediate stems, exact root alternatives, visible stems of the same element and full group evidence separately from simple pair contacts.
+- Compare up to four conditions on the same complete feasible chart, preserving individual and joint evidence and minimal incompatible sets. When a contacted storage branch is hypothetically omitted, recalculate only that single target under a fixed structural model, never add independent target effects or assume literal opening or root damage.
+- Add localized compact physical target and witness controls inside Manseoryeok, including explicit incomplete birth-clock handling, and expose the checked core API independently of the interface.
+
 ## 0.667.0
 
 - Extend the same-chart natal void/contact sensitivity comparison with a separate paired climate vector. Keep the Month-derived seasonal reference fixed while recalculating the explicit hypothetical contribution of omitted physical branches; retain the original sign and exposed-root evidence.
