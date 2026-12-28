@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.664.0
+
+- Preserve the full browser verification suite while running two independent test sections in parallel in the native Actions job. Require both subprocesses to finish successfully, with serial execution still available for local diagnosis.
+- Add a Korean spelling beta alongside the existing pronunciation study. Map modern Hangul initial letters using an explicit symbolic five-phase profile, distinguish unresolved notation and consonantless modern onsets, and preserve the order of family and given names.
+- Compare selected name syllables with visible natal positions, hidden stems and exact or same-phase roots and exposures on the same feasible whole birth chart. Expose separate and joint matches without selecting an unknown birth time or implying observed name effects.
+- Keep the Korean, English and Japanese interface responsive, compact and readable, verify all modern Hangul syllables independently, preserve prior naming results, and test the actual package exports.
+
 ## 0.663.0
 
 - Add a paired-chart void/contact beta with independent Year and Day anchors for each person. Keep physical contacts within one chart and across both charts separate, and restrict Noble evidence to its own Day-stem reference.

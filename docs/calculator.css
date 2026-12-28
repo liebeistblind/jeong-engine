@@ -1036,3 +1036,43 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 
 .relationship-haegong-chart-readback{display:none;overflow-wrap:break-word}
 @media(max-width:600px){.relationship-haegong-chart-readback{display:block}.relationship-haegong-chart-readback p{margin:.2rem 0}}
+
+/* Independent Korean spelling track, consistent with existing naming theme. */
+.korean-name-panel{min-width:0;margin-block:1rem;overflow-wrap:break-word}
+.korean-name-panel .korean-name-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-block:.65rem}
+.korean-name-panel .korean-name-fields label{display:grid;gap:.2rem;min-width:0;font-size:.85rem;color:var(--muted)}
+.korean-name-panel .korean-name-fields input,.korean-name-panel .korean-name-fields select{width:100%;min-width:0;max-width:100%;box-sizing:border-box;font:inherit;background:var(--sheet);color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:.35rem;min-block-size:2.15rem}
+.korean-name-panel button{font:inherit;font-size:.84rem;width:auto;max-width:100%;border:1px solid var(--rule);border-radius:5px;padding:.38rem .55rem;background:var(--paper);color:var(--ink);cursor:pointer;overflow-wrap:break-word}
+.korean-name-panel button[data-korean-name-compare],.korean-name-panel button[data-korean-name-add]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.korean-name-panel button:disabled{opacity:.65;color:var(--muted);background:var(--sheet);cursor:not-allowed}
+.korean-name-panel button:focus-visible,.korean-name-panel input:focus-visible,.korean-name-panel select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.korean-name-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.8rem;margin-block:.65rem}
+.korean-name-table th,.korean-name-table td{border-block-end:1px solid var(--rule);padding:.35rem .2rem;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.korean-name-cell-label{display:none;color:var(--muted)}
+.korean-name-natal-details{border-block-start:1px solid var(--rule);padding-block:.6rem;margin-block:.65rem}
+@media(max-width:700px){.korean-name-panel .korean-name-fields{grid-template-columns:minmax(0,1fr)}
+.korean-name-table thead{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+.korean-name-table,.korean-name-table tbody{display:block}
+.korean-name-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem .45rem;border-block-end:1px solid var(--rule);padding-block:.35rem}
+.korean-name-table td{display:grid;border:0;padding:.2rem;min-width:0}
+.korean-name-cell-label{display:block;font-size:.69rem}
+.korean-name-table td:last-child{grid-column:1/-1}}
+
+.calc-panel .korean-name-panel{color:var(--ink);background:var(--paper)}
+.calc-panel .korean-name-panel :is(summary,table,td,th,dd,li){color:var(--ink)}
+.calc-panel .korean-name-panel small{color:var(--muted)}
+.korean-name-panel>summary,.korean-name-natal-details>summary{display:flex;align-items:baseline;gap:.38rem;list-style:none;min-width:0;font-weight:650}
+.korean-name-panel>summary::-webkit-details-marker,.korean-name-natal-details>summary::-webkit-details-marker{display:none}
+.korean-name-panel>summary::before,.korean-name-natal-details>summary::before{content:"";flex:0 0 .42rem;width:.42rem;height:.42rem;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(-45deg);margin-inline-end:.05rem}
+.korean-name-panel[open]>summary::before,.korean-name-natal-details[open]>summary::before{transform:rotate(45deg)}
+@media(max-width:700px){.korean-name-table tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+.korean-name-table td:nth-child(4){grid-column:span 2}.korean-name-table td:last-child{grid-column:auto}}
+
+/* Compact two-row mobile syllable readout; keep labels and numbers readable. */
+@media(min-width:900px){.korean-name-panel>.korean-name-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.korean-name-table tr{grid-template-columns:repeat(6,minmax(0,1fr))}
+.korean-name-table td:nth-child(-n+3){grid-column:span 2}
+.korean-name-table td:nth-child(n+4){grid-column:span 3}
+.korean-name-table td{overflow-wrap:normal;word-break:normal}}
+.korean-name-panel .birth-date-pair{grid-template-columns:minmax(0,1fr) max-content;column-gap:.5rem}
+.korean-name-panel .birth-date-pair dd{white-space:nowrap;overflow-wrap:normal;word-break:normal}

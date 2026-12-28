@@ -1,3 +1,4 @@
+import {mountKoreanNamePanel} from './korean-name-panel.mjs';
 import {jointNameGroupCondition} from './naming-joint-group.mjs';
 import {namingStructuralPathAt} from './naming-structural-paths.mjs';
 import {prepareNamingStructuralConjunction,queryNamingStructuralConjunction} from './naming-structural-conjunction.mjs';
@@ -37,6 +38,7 @@ const scope=document.getElementById('naming-comparison-scope');
 const entryTitle=document.getElementById('naming-entry-title');
 const positionLabel=p=>p[0].toUpperCase()+p.slice(1);
 let natal=null,birthRecord=null,confirmedBirthFields=null,practiceMode=false,birthDraft=false;
+const koreanNamePanel=mountKoreanNamePanel(form);
 const birthDraftCopy={
  en:['Birth details not applied. The previous chart and name comparisons are still shown.','Discard edits'],
  ko:['출생 정보 수정 사항이 아직 반영되지 않았습니다. 이전 명식과 작명 결과를 표시하고 있습니다.','수정 취소'],
@@ -85,6 +87,7 @@ function showNamingMode(){
  scope.textContent=practiceMode?'Name-only practice. These results are not compared with a birth chart.':
   natal?'Only the confirmed chart signs are used below.':'Calculate a birth chart to compare a name with its confirmed signs.';
  paintBirthDraft();
+ koreanNamePanel.setContext({birth:birthRecord?{birthDate:birthRecord.date,birthTime:birthRecord.time,zone:birthRecord.zone,dayRule:birthRecord.dayRule,fold:birthRecord.occurrence??'',birthLongitude:birthRecord.birthLongitude}:null,practice:practiceMode,visible:practiceMode||Boolean(natal),inert:birthDraft&&!practiceMode});
 }
 for(const {label,locations} of CHART_ZONE_GROUPS){
  const group=el('optgroup');group.label=label;

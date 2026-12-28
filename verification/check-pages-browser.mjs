@@ -1,3 +1,4 @@
+import {renderExecutionMode,runRenderShards} from './pages-render-runner.mjs';
 import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -5,6 +6,11 @@ import {dirname,extname,join,resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 
+const renderMode=renderExecutionMode(process.argv.slice(2));
+if(renderMode==='parallel'){
+ await runRenderShards(fileURLToPath(import.meta.url));
+ process.exit(0);
+}
 const docs=resolve(dirname(fileURLToPath(import.meta.url)),'../docs');
 const routes=(await readdir(docs)).filter(name=>name.endsWith('.html')).sort();
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml'};
@@ -218,6 +224,8 @@ function intentionalToolNotation(tool,text){
 try{
  assert.ok(routes.length>60,'Full Pages inventory missing');
  browser=await chromium.launch(process.env.JEONG_CHROMIUM_CHANNEL?{channel:process.env.JEONG_CHROMIUM_CHANNEL}:{});
+ // Both blocks run in serial mode; the native parent requires both child exits.
+ if(renderMode!=='B'){
  for(const [lang,route] of [['ko','calculator.html'],['ja','relationship.html']]){
   const ctx=await browser.newContext({viewport:{width:390,height:840}});
   try{
@@ -6535,6 +6543,8 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await c.close();}
  }
  console.log('Relationship separates daily visible agreement from an unchanged hidden contrast in all six contexts.');
+ }
+ if(renderMode!=='A'){
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
@@ -13925,6 +13935,41 @@ console.log('Timing joint-group comparisons distinguish a natal group and mutual
    }
    assert.deepEqual(errors,[]);
   }finally{await ctx.close();}
+ }
+
+ {
+ const {prepareKoreanNameNatalEvidence:prepare}=await import('../packages/pillars-core/korean-name-natal-contact.mjs');
+const titles={en:/Korean name spelling/u,ko:/한글 이름 분석/u,ja:/ハングルの名前分析/u};
+const birth={birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat'},parts=[{part:'family',text:'김'},{part:'given',text:'단민서아'}];
+const q=[{rowIndex:0,kind:'visible-stem',position:'any'},{rowIndex:1,kind:'hidden',position:'day'}],expected=prepare(birth,parts).query(q);assert.equal(expected.status,'korean-orthographic-natal-evidence-only');
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);
+ const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/naming.html');await settled(p,lang);
+ const pane=p.locator('[data-korean-name-panel]'),birthForm=p.locator('#naming-birth-form'),practice=p.locator('#naming-practice-mode'),chart=p.locator('#naming-chart-mode');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ const field=k=>pane.locator('[data-korean-name-field='+k+']'),submit=pane.locator('[data-korean-name-compare]'),rows=pane.locator('[data-korean-name-row]'),natal=pane.locator('[data-korean-name-natal-controls]');
+ assert.equal(await pane.isVisible(),false);await practice.click();await open(pane);assert.match(await pane.locator(':scope > summary').innerText(),titles[lang]);
+ await field('family').fill('김');await field('given').fill('단민서아');await submit.click();assert.equal(await rows.count(),5);assert.deepEqual(await rows.locator('[data-phase]').evaluateAll(es=>es.map(e=>e.dataset.phase)),['Wood','Fire','Earth','Metal','Water']);assert.equal(await natal.count(),0);
+ if(width<=700){assert.ok(await rows.locator('td:last-child > span').evaluateAll(es=>es.filter(n=>n.textContent.trim()!=='—').every(n=>{const r=document.createRange();r.selectNodeContents(n);return r.getClientRects().length===1;})));}
+ if(width>=900)assert.equal(await pane.locator('.korean-name-fields').first().evaluate(e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length),3);
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await field('given').inputValue(),'단민서아');assert.equal(await rows.count(),5);assert.match(await pane.locator(':scope > summary').innerText(),titles[next]);assert.ok(await pane.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ await field('given').fill('아A린');assert.equal(await rows.count(),0);await submit.click();assert.equal(await rows.count(),4);assert.deepEqual(await rows.locator('[data-phase]').evaluateAll(es=>es.map(e=>e.dataset.phase)),['Wood','Water','','Fire']);
+ await chart.click();await birthForm.locator('[name=date]').fill(birth.birthDate);await birthForm.locator('[name=time]').fill('');await birthForm.locator('[name=zone]').selectOption(birth.zone);
+ await birthForm.locator('.chart-settings-open').click();const settings=birthForm.locator('#naming-birth-clock-options').locator('..');
+ await birthForm.locator('[name=dayRule]').selectOption('late-rat');const recorded=birthForm.locator('[name=recordedBirthClock]');if(await recorded.isVisible())await recorded.check();await birthForm.locator('.chart-settings-apply').click();
+ await birthForm.locator('button[type=submit]').click();await open(pane);await field('given').fill('단민서아');await submit.click();await open(natal);
+ const selects=natal.locator('select'),add=natal.locator('[data-korean-name-add]'),joint=natal.locator('[data-korean-name-joint]');
+ await selects.nth(0).selectOption('0');await selects.nth(1).selectOption('visible-stem');await selects.nth(2).selectOption('any');await add.click();assert.equal(await add.isDisabled(),true);
+ await selects.nth(0).selectOption('1');await selects.nth(1).selectOption('hidden');await selects.nth(2).selectOption('day');await add.click();assert.equal(await joint.getAttribute('data-joint'),expected.joint+'/'+expected.candidateCount);
+ assert.ok(await pane.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.ok(await pane.evaluate(e=>{const lum=color=>{const a=color.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*a[0]+.7152*a[1]+.0722*a[2];};const bg=lum(getComputedStyle(e).backgroundColor);return [...e.querySelectorAll('summary,td span,dd,li span')].filter(n=>n.getBoundingClientRect().width&&n.textContent.trim()).every(n=>{const fg=lum(getComputedStyle(n).color);return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)>=4.5;});}));
+ assert.ok(await pane.locator('.birth-date-pair dd').evaluateAll(es=>es.every(n=>{const r=document.createRange();r.selectNodeContents(n);return getComputedStyle(n).whiteSpace==='nowrap'&&r.getClientRects().length===1;})));
+
+ }finally{await ctx.close();}
+}
+ console.log('Korean name spelling beta preserves exact onset symbols, same-candidate birth evidence, locale state and all nine responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();
