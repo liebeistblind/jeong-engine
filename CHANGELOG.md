@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.687.0
+
+- Compare Twelve-Stage, seasonal prosperity, structural-strength grades and exact root evidence on the same whole chart, fixing both the stage convention and proposed strength weights for each cell.
+- Keep conflicting convention clauses, unknown birth-time candidates and canonical claim evidence explicit, without adding stage or season values to the structural numerator.
+
 ## 0.686.0
 
 - Add candidate-fixed climate and structural-strength sensitivity for actually detected natal contacts, retaining the seasonal baseline and Day Stem. Compare one or several physical witness omissions without counting the same witness twice.

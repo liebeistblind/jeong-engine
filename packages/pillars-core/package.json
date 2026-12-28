@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.686.0",
+  "version": "0.687.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -58,7 +58,8 @@
     "./mediation-reasoning-bundle": "./mediation-reasoning-bundle.mjs",
     "./natal-contact-climate-strength": "./natal-contact-climate-strength.mjs",
     "./multiple-contact-climate-strength": "./multiple-contact-climate-strength.mjs",
-    "./contact-frontier": "./contact-frontier.mjs"
+    "./contact-frontier": "./contact-frontier.mjs",
+    "./stage-strength-joint": "./stage-strength-joint.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -287,6 +288,7 @@
     "mediation-reasoning-bundle.mjs",
     "natal-contact-climate-strength.mjs",
     "multiple-contact-climate-strength.mjs",
-    "contact-frontier.mjs"
+    "contact-frontier.mjs",
+    "stage-strength-joint.mjs"
   ]
 }
