@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.682.0
+
+- Compare actual mediation during an occupied booking against one fixed natal time path and strength-weight profile. Count cumulative and continuous support without merging separate repeated civil-clock occurrences.
+- Add a native-language beta result with exact physical witnesses, explicit repeated-clock choice, and standardized time display. The existing date ranking and minimum booking duration remain unchanged.
+
 ## 0.681.0
 
 - Compare actual conditional Daeun mediation on the same whole natal candidate and declared strength weight. Keep preserved modeled birth-time intervals and recorded-minute samples distinct, including sampled-only alternatives and withheld calendar boundaries.

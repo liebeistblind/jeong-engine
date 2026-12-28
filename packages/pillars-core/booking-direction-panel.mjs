@@ -1,3 +1,4 @@
+import {renderBookingMediationPanel} from './booking-mediation-panel.mjs';
 import {prepareBookingDirectionMatrix as prepare} from './booking-direction-matrix.mjs';
 const levels=['daeun','seun','wolun','ilun'],slots=['visible','carryover','intermediate','principal'],axes=['thermal','moisture','structure'];
 const profileIds=['ordered-roots-base','principal-emphasis','compact-middle-and-early'];
@@ -19,6 +20,7 @@ export function renderBookingDirectionPanel({birth,options,rows,isCurrent,localT
  const date=select('date',dates,x=>x),level=select('level',levels,(x,c)=>c.levels[levels.indexOf(x)]),slot=select('slot',slots,(x,c)=>c.slots[slots.indexOf(x)]),axis=select('axis',axes,(x,c)=>c.axes[axes.indexOf(x)]);
  const grid=E('div','date-sampled-fields'),saved=E('ol','haegong-multi-saved'),actions=E('div','haegong-multi-actions'),status=E('p','marker-lens'),answer=E('div');status.setAttribute('role','status');answer.dataset.bookingDirectionResult='';
  const btn=n=>{const b=t('button',n);b.type='button';b.dataset.bookingDirectionAction=n;return b;};const add=btn('add'),clear=btn('clear'),compare=btn('compare');actions.append(add,clear,compare);grid.append(label('date',date),label('level',level),label('slot',slot),label('axis',axis));pane.append(t('summary','title'),t('p','intro','marker-lens'),grid,saved,actions,status,answer,t('p','note','marker-lens'));
+ const mediation=renderBookingMediationPanel({birth,options,isCurrent,localText,elapsed,pillar,stemLabel,selectedDate:()=>date.value});if(mediation?.node)pane.insertBefore(mediation.node,pane.lastElementChild);
  const cache=new Map();let conditions=[],result=null,clockId='',pathId='',profileId='',busy=false,seq=0;
  const question=()=>({level:level.value,slot:slot.value,axis:axis.value}),name=(q,c)=>[c.levels[levels.indexOf(q.level)],c.slots[slots.indexOf(q.slot)],c.axes[axes.indexOf(q.axis)]].join(' · ');
  const clockName=(x,c)=>{const [a,b]=x.split('-');return [a!=='fixed'?c.start+' · '+c[a]:null,b!=='fixed'?c.end+' · '+c[b]:null].filter(Boolean).join(' / ')||c.fixed;};
@@ -48,7 +50,7 @@ export function renderBookingDirectionPanel({birth,options,rows,isCurrent,localT
   const per=E('details');per.append(t('summary','individual'));x.individual.forEach((z,i)=>per.append(text('h6',c=>name(conditions[i],c)),metric(z,durationLabels,durationKeys)));answer.append(per);
   const more=E('details');more.append(t('summary','segments'));for(const s of x.slices){const card=E('section','multi-stem-evidence');const stamp=(t,l)=>new Intl.DateTimeFormat(l,{timeZone:options.zone??birth.zone,hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'shortOffset',hourCycle:'h23'}).format(new Date(t));card.append(text('p',(c,l)=>stamp(s.startUtc,l)+' – '+stamp(s.endExclusiveUtc,l)+' · '+c[s.state]));for(const [i,e] of s.evidence.entries())card.append(text('p',(c,l)=>name(conditions[i],c)+' · '+(e.pillar?pillar(e.pillar,l)+' · ':'')+(e.stem?stemLabel(e.stem,l)+' · ':'')+c.states[e.state],'marker-lens'));more.append(card);}answer.append(more);
  }
- for(const f of [level,slot,axis])f.addEventListener('change',sync);date.addEventListener('change',()=>{reset();sync();});
+ for(const f of [level,slot,axis])f.addEventListener('change',sync);date.addEventListener('change',()=>{reset();mediation?.reset();sync();});
  add.addEventListener('click',()=>{if(add.disabled)return;conditions.push(question());reset();save();});clear.addEventListener('click',()=>{conditions=[];reset();save();});compare.addEventListener('click',()=>{if(compare.disabled)return;reset();busy=true;const token=seq;status.append(t('span','waiting'));sync();setTimeout(()=>{if(token!==seq||!pane.isConnected)return;busy=false;status.replaceChildren();if(!isCurrent()){status.append(t('span','stale'));sync();return;}try{if(!cache.has(date.value))cache.set(date.value,prepare(birth,{...options,start:date.value,end:date.value}));result=cache.get(date.value).query?.(0,conditions);draw();}catch{status.append(t('span','unavailable'));}sync();},0);});
  sync();return pane;
 }

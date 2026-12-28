@@ -1432,3 +1432,18 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 @media(max-width:389px){
  #layered-timing-results .conditional-mediation .conditional-mediation-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+.booking-mediation{border:1px solid var(--rule);border-radius:6px;background:var(--paper);padding:.55rem;box-sizing:border-box;margin:.55rem 0;min-width:0}
+.booking-mediation>summary{font-weight:650}
+.booking-mediation .date-sampled-fields,.booking-mediation .haegong-multi-saved,.booking-mediation .haegong-multi-actions,.booking-mediation [data-booking-mediation-result]{max-width:54rem}
+.booking-mediation .booking-mediation-clocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin:.5rem 0}
+.booking-mediation .booking-mediation-clocks .multi-stem-evidence,.booking-mediation .booking-mediation-path-card{border:1px solid var(--rule);border-radius:5px;padding:.45rem;background:var(--sheet);min-width:0;overflow-wrap:break-word;margin:.35rem 0}
+.booking-mediation .booking-mediation-check{display:flex!important;align-items:center;gap:.4rem;min-width:0}
+.booking-mediation input[type=checkbox]{accent-color:var(--moss)}
+.booking-mediation [data-booking-mediation-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.booking-mediation .timing-mediation-paths{padding-inline-start:1.35rem;font-size:.82rem;overflow-wrap:break-word}
+.booking-mediation h6{margin:.15rem 0 .25rem;font-size:.85rem}
+@media(max-width:389px){.booking-mediation .date-sampled-fields,.booking-mediation .booking-mediation-clocks{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:390px) and (max-width:700px){.booking-mediation .date-sampled-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.booking-mediation .booking-mediation-check{grid-column:1/-1}}
+
+@media(min-width:390px) and (max-width:700px){.booking-mediation [data-booking-mediation-result] .date-sampled-fields{grid-template-columns:minmax(0,1fr)}}

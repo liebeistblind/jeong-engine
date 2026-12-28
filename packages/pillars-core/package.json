@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.681.0",
+  "version": "0.682.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -50,7 +50,8 @@
     "./naming-direction-matrix": "./naming-direction-matrix.mjs",
     "./timing-mediation-direction": "./timing-mediation-direction.mjs",
     "./relationship-mediation-direction": "./relationship-mediation-direction.mjs",
-    "./conditional-mediation-direction": "./conditional-mediation-direction.mjs"
+    "./conditional-mediation-direction": "./conditional-mediation-direction.mjs",
+    "./booking-mediation-direction": "./booking-mediation-direction.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -271,6 +272,7 @@
     "naming-direction-matrix.mjs",
     "timing-mediation-direction.mjs",
     "relationship-mediation-direction.mjs",
-    "conditional-mediation-direction.mjs"
+    "conditional-mediation-direction.mjs",
+    "booking-mediation-direction.mjs"
   ]
 }
