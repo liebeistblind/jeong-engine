@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.684.0
+
+- Add a shared structured mediation interface for point-in-time and occupied-window comparisons across timing, counterpart analysis and symbolic naming. Preserve the same natal chart pair, weight profile and explicitly selected civil-clock occurrence.
+- Resolve accepted evidence claims through indexed canonical witnesses, separating cumulative and continuous occupied-window bounds, symbolic alternatives and physical stem evidence. Reject copied, mismatched or fabricated claims. These comparisons do not establish real-life outcomes.
+
 ## 0.683.0
 
 - Compare symbolic name sound and meaning hypotheses as one internally consistent elemental and yin-yang alternative per occurrence, against the same natal chart and weight profile. Keep genuinely ambiguous outcomes separate from all-supported or all-excluded combinations.

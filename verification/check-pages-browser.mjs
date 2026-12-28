@@ -6545,8 +6545,6 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await c.close();}
  }
  console.log('Relationship separates daily visible agreement from an unchanged hidden contrast in all six contexts.');
- }
- if(renderMode!=='A'){
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});
@@ -9428,6 +9426,8 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   }finally{await c.close();}
  }
  console.log('The manual Timing overlay retains verified Ilun results through invalid or newly ambiguous clocks in all three languages.');
+ }
+ if(renderMode!=='A'){
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const c=await browser.newContext({viewport:{width,height:850}});

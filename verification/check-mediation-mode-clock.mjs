@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
+const r=spawnSync('lean',['--run',fileURLToPath(new URL('./MediationModeClock.lean',import.meta.url))],{encoding:'utf8',timeout:90000,maxBuffer:1e6});assert.equal(r.status,0,r.stderr+'\n'+r.stdout);const rows=r.stdout.trim().split('\n');assert.equal(rows.length,64);let passed=0,mixedMode=0,mixedClock=0,unselectedBooking=0;
+for(const row of rows){const [a,b,c,d,ok]=row.split(' ').map(Number);const expected=Number((a===0?c===0:c!==0)&&a===b&&c===d);assert.equal(ok,expected);if(ok)passed++;if(a!==b){assert.equal(ok,0);mixedMode++;}if(c!==d){assert.equal(ok,0);mixedClock++;}if(a===1&&c===0){assert.equal(ok,0);unselectedBooking++;}}
+assert.equal(passed,4);assert.equal(mixedMode,32);assert.equal(mixedClock,48);assert.equal(unselectedBooking,8);console.log({checked:64,allowed:passed,mixedMode,mixedClock,unselectedBooking});
