@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.678.0
+
+- Compare each named sound or chosen meaning with the chart's climate and structural strength, preserving every hypothetical phase and both stem polarities rather than assigning a physical stem to the name. Multiple directions for one occurrence share the same hypothesis.
+- Add optional localized chart and weight inspection to experimental Naming. Keep supported, excluded and unresolved symbolic alternatives distinct, preserve uncertain birth time, and clear stale results when the inputs change. Existing ranking remains unchanged.
+
 ## 0.677.0
 
 - Compare actual incoming visible and hidden stems across the occupied booking window with each retained recorded-minute natal path and one fixed climate/strength weighting profile. Keep checked and possible totals and longest continuous support separate, without constructing a duration from incompatible paths.

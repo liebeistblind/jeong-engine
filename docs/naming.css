@@ -123,3 +123,30 @@
 #naming-result [data-naming-joint-group-outcome] h5{margin:.55rem 0 .25rem}
 #naming-result .naming-joint-group-conclusion{font-weight:600;margin:.25rem 0;overflow-wrap:anywhere}
 @media(max-width:620px){#naming-result [data-naming-joint-group] .naming-joint-group-fields{grid-template-columns:minmax(0,1fr)}}
+
+.naming-direction .naming-direction-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;max-width:54rem}
+.naming-direction .naming-direction-fields label{display:grid;gap:.25rem;min-width:0}
+.naming-direction select{width:100%;min-width:0}
+.naming-direction .naming-direction-saved{list-style:none;padding:0;max-width:54rem}
+.naming-direction .naming-direction-saved li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--rule)}
+.naming-direction .naming-direction-saved li>span:first-child{font-weight:600}
+.naming-direction .naming-direction-actions{display:flex;gap:.35rem;flex-wrap:wrap;max-width:54rem}
+.naming-direction button{font:inherit;font-size:.8rem;min-block-size:2rem;padding:.35rem .55rem;border:1px solid var(--rule);border-radius:5px;cursor:pointer}
+.naming-direction button:disabled{opacity:.65}
+.naming-direction [data-naming-direction-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.naming-direction .naming-direction-metrics{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.25rem .65rem;max-width:42rem}
+.naming-direction .naming-direction-metrics dd{margin:0;text-align:end;max-width:11rem;overflow-wrap:break-word}
+.naming-direction .naming-direction-evidence{border:1px solid var(--rule);border-radius:.4rem;padding:.55rem;margin:.4rem 0;max-width:54rem}
+.naming-direction .naming-direction-evidence h6{margin:.15rem 0;font-size:.87rem}
+.naming-direction .naming-direction-option{padding:.35rem 0;border-top:1px solid var(--rule)}
+.naming-direction .naming-direction-option .naming-direction-metrics{margin:.25rem 0}
+@media(max-width:700px){.naming-direction .naming-direction-fields{grid-template-columns:minmax(0,1fr);gap:.35rem}.naming-direction .naming-direction-actions{display:grid;grid-template-columns:1fr 1fr}.naming-direction [data-naming-direction-action=compare]{grid-column:1/-1}.naming-direction .naming-direction-metrics dd{max-width:8rem}}
+.naming-direction .naming-direction-fields label{font-size:.85rem;color:var(--muted)}
+.naming-direction select{box-sizing:border-box;max-width:100%;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-block-size:2.1rem;padding:.3rem .4rem}
+.naming-direction :is(button,select):focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.naming-direction .naming-direction-saved{margin:.5rem 0}
+.naming-direction .naming-direction-metrics{margin:.65rem 0;font-variant-numeric:tabular-nums}
+.naming-direction .naming-direction-metrics dt{min-width:0}
+.naming-direction .naming-direction-evidence h6{font-weight:650}
+.naming-direction .naming-direction-option strong{font-size:.87rem}
+@media(min-width:701px){.naming-direction .naming-direction-actions{justify-content:flex-start}.naming-direction .naming-direction-fields:has([data-naming-direction-field=chart]){grid-template-columns:repeat(2,minmax(0,1fr));max-width:42rem}}

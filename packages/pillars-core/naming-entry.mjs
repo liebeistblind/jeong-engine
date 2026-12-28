@@ -1,3 +1,4 @@
+import {renderNamingDirectionPanel} from './naming-direction-panel.mjs';
 import {mountKoreanNamePanel} from './korean-name-panel.mjs';
 import {jointNameGroupCondition} from './naming-joint-group.mjs';
 import {namingStructuralPathAt} from './naming-structural-paths.mjs';
@@ -2793,6 +2794,12 @@ form.addEventListener('submit',event=>{
    alternateView=alternatives?namingComparisonToNatal(natal,{sounds:alternatives.variants[1],meanings:{entries:[]}}):null;
    otherRows=alternateView?.sounds??null;
    card.append(renderNamingChartComparison(chartView,parts,alternateView));
+   const directionStamp=()=>JSON.stringify({fields:[...new FormData(form).entries()],pickers:[...pickers].map(([kind,picker])=>[kind,picker.get()])});
+   const admittedStamp=directionStamp(),admittedBirth=birthRecord;
+   const checkedBirth={birthDate:admittedBirth.date,birthTime:admittedBirth.time,zone:admittedBirth.zone,dayRule:admittedBirth.dayRule,fold:admittedBirth.occurrence??'',birthLongitude:admittedBirth.birthLongitude};
+   const directionPanel=renderNamingDirectionPanel({birth:checkedBirth,parts:parts.map((part,i)=>({...part,onsets:primary[i]})),isCurrent:()=>!birthDraft&&!!birthRecord&&namingBirthBasis.every(key=>Object.is(birthRecord[key],admittedBirth[key]))&&directionStamp()===admittedStamp,localText:localizedNamingNote,phaseLabel:localNamingPhase,pillarLabel:namingPillarToken});
+   if(directionPanel)card.append(directionPanel);
+
    const primaryBalance=showNamingBalanceContext(chartView.balanceContext,parts,false,chartView.groundingContext,chartView.groupContext,natal.structuralBasis,review);if(primaryBalance)card.append(primaryBalance);
    const alternativeBalance=showNamingBalanceContext(alternateView?.balanceContext,parts,true,alternateView?.groundingContext,alternateView?.groupContext,natal.structuralBasis,alternatives?{sounds:alternatives.variants[1],meanings:{entries:[]}}:null);if(alternativeBalance)card.append(alternativeBalance);
   }
