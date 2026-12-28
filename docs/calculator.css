@@ -1209,3 +1209,30 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 
 /* Compact optional vault panel: preserve text with room for East Asian fallback fonts. */
 @media(max-width:480px){.calendar-overview #natal-basic-panel .natal-vault-panel{padding-inline:.65rem}.natal-vault-panel>summary{gap:.25rem;line-height:1.35;letter-spacing:normal}}
+
+/* Optional relationship evidence: use the established Jeong controls and compact geometry. */
+.relationship-branch-allocation{min-width:0;overflow-wrap:break-word}
+.relationship-branch-allocation>summary{display:flex;align-items:baseline;gap:.38rem;list-style:none;min-width:0;font-weight:650;line-height:1.4}
+.relationship-branch-allocation>summary::-webkit-details-marker{display:none}
+.relationship-branch-allocation>summary::before{content:"";flex:0 0 .42rem;width:.42rem;height:.42rem;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(-45deg);margin-inline-end:.05rem}
+.relationship-branch-allocation[open]>summary::before{transform:rotate(45deg)}
+.relationship-branch-allocation .relationship-stem-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.7rem 0;max-width:44rem}
+.relationship-branch-controls .relationship-branch-full{grid-column:1/-1}
+.relationship-branch-allocation .relationship-stem-controls label{display:grid;min-width:0;gap:.25rem;font-size:.85rem;color:var(--muted)}
+.relationship-branch-allocation .relationship-stem-controls select{width:100%;min-width:0;max-width:100%;font:inherit;box-sizing:border-box;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-block-size:2.15rem;padding:.32rem .4rem}
+.relationship-branch-allocation .haegong-multi-actions{display:flex;flex-wrap:wrap;gap:.4rem;max-width:44rem}
+.relationship-branch-allocation :is(.haegong-multi-actions,.haegong-multi-saved) button{font:inherit;font-size:.8rem;width:auto;min-width:0;max-width:100%;min-block-size:2rem;padding:.32rem .55rem;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:5px;white-space:normal;overflow-wrap:break-word;cursor:pointer}
+.relationship-branch-allocation button[data-relationship-branch-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.relationship-branch-allocation button:disabled{background:var(--sheet);color:var(--muted);opacity:.65;cursor:not-allowed}
+.relationship-branch-allocation :is(select,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.relationship-branch-allocation .haegong-multi-saved{max-width:44rem}
+.relationship-branch-allocation .birth-date-pair{max-width:44rem;grid-template-columns:minmax(0,1fr) max-content;gap:.25rem .55rem;align-items:start;margin:.55rem 0}
+.relationship-branch-allocation .birth-date-pair dt{min-width:0;overflow-wrap:break-word}
+.relationship-branch-allocation .birth-date-pair dd{white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums}
+.relationship-branch-selected-detail{border-block-start:1px solid var(--rule);padding-block-start:.55rem;margin-block-start:.65rem;max-width:44rem}
+.relationship-branch-selected-detail h5{margin:.45rem 0 .25rem;font-size:.9rem}
+.relationship-branch-selected-detail p{margin:.2rem 0}
+.relationship-branch-selected-detail ol{font-size:.84rem;padding-inline-start:1.2rem;margin:.45rem 0}
+.relationship-branch-selected-detail .stem-allocation-contacts{font-size:.84rem;margin:.35rem 0}
+@media(max-width:600px){.relationship-branch-allocation .relationship-stem-controls{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.relationship-branch-allocation{padding-inline:.65rem}.relationship-branch-allocation .haegong-multi-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.relationship-branch-allocation .haegong-multi-actions button{width:100%}.relationship-branch-allocation [data-relationship-branch-action=compare]{grid-column:1/-1}}

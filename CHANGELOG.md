@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.671.0
+
+- Introduce a shared physical branch allocation model for timing and relationships. Compare natal and cross-chart evidence without counting the same physical position twice. Preserve all compatible alternatives and explain incompatible joint conditions.
+- Distinguish independent scope support from simultaneous support in a single pair of possible birth charts. Show selected physical witnesses and conditional support in three languages without changing relationship temperature or inferring unknown birth times.
+
 ## 0.670.0
 
 - Correct sampled date-selection contact inference after the modeled Daeun coverage ends. Retain unknown branches as conservative hypotheses instead of falsely treating the position as inactive. Actual before-birth and before-first boundaries retain explicit absence.

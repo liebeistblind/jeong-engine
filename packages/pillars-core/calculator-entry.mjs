@@ -3,6 +3,7 @@ import {renderNatalVoidRootPanel} from './natal-void-root-panel.mjs';
 import {renderDateSampledContactPanel} from './date-sampled-contact-panel.mjs';
 import {relationshipStemAllocationFor,queryRelationshipStemAllocation} from './relationship-stem-allocation.mjs';
 import {renderRelationshipHaegong} from './relationship-haegong-panel.mjs';
+import {renderRelationshipBranchAllocationPanel} from './relationship-branch-allocation-panel.mjs';
 import {timingStemEffectsFor} from './timing-stem-effects.mjs';
 import {timingStemAllocationFor,timingStemAllocationFromPhysicalDomain,queryTimingStemAllocation} from './timing-stem-calendar-adapter.mjs';
 import {resolveTimingPhysicalDomain} from './timing-physical-domain.mjs';
@@ -14591,7 +14592,7 @@ relationshipForm.addEventListener('submit',event=>{
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);
    if(observation){relationshipResults.append(observation.scope);observation.recheck();}
-   relationshipResults.append(renderRelationshipStemAllocation(a,b),renderRelationshipHaegong(a,b,{node,text:dateWindowText,resultSign}),showRelationshipSharedRoleWindow(a,b),evidence);
+   relationshipResults.append(renderRelationshipStemAllocation(a,b),renderRelationshipHaegong(a,b,{node,text:dateWindowText,resultSign}),renderRelationshipBranchAllocationPanel(a,b,{node,text:dateWindowText,resultSign,isCurrent:()=>!!comparedRelationshipFields&&!relationshipEditPending()}),showRelationshipSharedRoleWindow(a,b),evidence);
   }
   evidence.append(showRelationshipTemperature(r.temperature,a,b,r.pairs),node('h3','Day Stem roles in both directions'));
   const bridge=displayRelationshipPhaseBridge(r.roles);
