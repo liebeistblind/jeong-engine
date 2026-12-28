@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.674.0",
+  "version": "0.675.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -42,7 +42,9 @@
     "./multi-axis-profile-sensitivity": "./multi-axis-profile-sensitivity.mjs",
     "./multi-stem-direction": "./multi-stem-direction.mjs",
     "./multi-stem-direction-readout": "./multi-stem-direction-readout.mjs",
-    "./direction-reasoning-bundle": "./direction-reasoning-bundle.mjs"
+    "./direction-reasoning-bundle": "./direction-reasoning-bundle.mjs",
+    "./timing-direction-matrix": "./timing-direction-matrix.mjs",
+    "./conditional-timing-direction": "./conditional-timing-direction.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -255,6 +257,8 @@
     "multi-axis-profile-sensitivity.mjs",
     "multi-stem-direction.mjs",
     "multi-stem-direction-readout.mjs",
-    "direction-reasoning-bundle.mjs"
+    "direction-reasoning-bundle.mjs",
+    "timing-direction-matrix.mjs",
+    "conditional-timing-direction.mjs"
   ]
 }

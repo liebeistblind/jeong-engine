@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.675.0
+
+- Compare actual incoming stems and named hidden positions against the same natal chart and fixed climate/strength weighting profile. Distinguish checked inactive Daeun, absent hidden roles, and unavailable period evidence.
+- For unknown birth time, preserve actual possible decade periods per whole chart, separate modeled birth-time duration from recorded-minute samples, and never add duration across weight profiles. Add a localized Timing comparison panel with selected physical witnesses.
+- Bind endpoint direction comparisons to the same verified birth and period policy; caller-modified results cannot alter the comparison.
+- Await the localized withheld-state message and completed model initialization in the browser oracle; preserve the same strict assertions on the rendered result.
+
 ## 0.674.0
 
 - Compare multiple hypothetical climate and structural directions on one exact natal chart and one fixed strength weighting model; preserve checked exclusion, uncertain cells and minimal incompatible requirements.
