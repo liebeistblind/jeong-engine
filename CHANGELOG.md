@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.685.0
+
+- Keep all eight existing sample chart IDs and full result headings while using compact localized selector labels. Preserve selected chart and perspective across share links and language changes.
+- Adjust paired settings layout for compact mobile and readable larger-font desktop controls without clipping existing options.
+
 ## 0.684.0
 
 - Add a shared structured mediation interface for point-in-time and occupied-window comparisons across timing, counterpart analysis and symbolic naming. Preserve the same natal chart pair, weight profile and explicitly selected civil-clock occurrence.

@@ -14521,6 +14521,26 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){const ctx=
  }finally{await ctx.close();}}
  console.log('Naming mediation preserves consistent symbolic alternatives, actual natal paths, separate sound and meaning, aligned controls and nine localized responsive contexts.');
  }
+
+ {
+ const map={"gap-in-month":["17 Feb 1994 · 10:10 (roots)","1994.02.17 10:10 (통근)","1994/02/17 10:10（通根）"],"gap-sa-month":["28 May 1994 · 10:10 (roots)","1994.05.28 10:10 (통근)","1994/05/28 10:10（通根）"],"same-endpoint":["24 Mar 1994 · 18:10","1994.03.24 18:10","1994/03/24 18:10"],"split-endpoints":["12 Mar 1994 · 06:10","1994.03.12 06:10","1994/03/12 06:10"],"connection-only":["24 Mar 1994 · 12:10","1994.03.24 12:10","1994/03/24 12:10"],"unknown-hour":["24 Mar 1994 · time unknown","1994.03.24 (생시 미상)","1994/03/24（時刻不明）"],"repeat-only":["10 Mar 1992 · 06:10","1992.03.10 06:10","1992/03/10 06:10"],"separate-harmony":["15 Feb 1994 · 06:10","1994.02.15 06:10","1994/02/15 06:10"]};
+const check=page=>page.evaluate(()=>{const c=document.createElement('canvas').getContext('2d'),out=[];for(const e of document.querySelectorAll('#first,#second,#focus,#lens')){const cs=getComputedStyle(e);c.font=cs.font;const available=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-20;for(const o of e.options){const width=c.measureText(o.textContent.trim()).width;if(width>available+1)out.push({control:e.id,text:o.textContent,width,available});}}return {issues:out,viewport:innerWidth,width:document.documentElement.scrollWidth,first:document.querySelector('#first').clientWidth,second:document.querySelector('#second').clientWidth};});
+for(const w of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width:w,height:850}});try{await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());const p=await ctx.newPage();p.setDefaultTimeout(25000);await p.goto(base+'/clash-context.html');const settle=l=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);await settle(lang);
+ const idx=['en','ko','ja'].indexOf(lang),a=p.locator('#first'),b=p.locator('#second');const entries=await a.locator('option').evaluateAll(e=>e.map(x=>[x.value,x.textContent.trim()]));assert.deepEqual(entries,Object.entries(map).map(([k,v])=>[k,v[idx]]));assert.deepEqual(await b.locator('option').evaluateAll(e=>e.map(x=>[x.value,x.textContent.trim()])),entries);
+ assert.equal(await a.inputValue(),'same-endpoint');assert.equal(await b.inputValue(),'split-endpoints');
+ const normal=await check(p);assert.deepEqual(normal.issues,[]);assert.ok(normal.width<=w+1);
+ const stress=await p.addStyleTag({content:'select{font-family:Arial,sans-serif!important;font-size:15.5px!important}'});const big=await check(p);assert.deepEqual(big.issues,[]);assert.ok(big.width<=w+1);
+ await stress.evaluate(e=>e.remove());
+ // Use the actual sample selector and documented share-link query; the IDs and
+ // unknown-time rule fixture must survive locale change and not guess a time.
+ await a.selectOption('gap-in-month');await b.selectOption('unknown-hour');await p.locator('#lens').selectOption('work');const href=await p.locator('#study-share').getAttribute('href');const q=new URL(href,base).searchParams;assert.equal(q.get('a'),'gap-in-month');assert.equal(q.get('b'),'unknown-hour');assert.equal(q.get('lens'),'work');
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settle(next);assert.equal(await a.inputValue(),'gap-in-month');assert.equal(await b.inputValue(),'unknown-hour');assert.equal(await p.locator('#lens').inputValue(),'work');assert.deepEqual((await check(p)).issues,[]);
+ console.log(JSON.stringify({width:w,lang,normal,stress:big,options:entries.length,shareIdsRetained:true,localeRetained:true}));
+ }finally{await ctx.close();}
+}
+ console.log('Clash sample selectors retain eight preset IDs, fit all native-language labels in normal and stressed fonts, and preserve share selection across nine localized responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();

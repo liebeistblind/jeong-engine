@@ -26,3 +26,9 @@
 #shared-observation-lab .comparison-filter input{inline-size:1rem;block-size:1rem;min-block-size:0;padding:0;margin:0;flex:none;accent-color:var(--moss)}
 .observation-evidence-comparison article[hidden]{display:none}
 #birth-fold-control[hidden]{display:none}
+
+/* Keep complete preset labels readable on narrow screens. */
+@media(max-width:440px){.study-controls:has(#first) fieldset{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem}.study-controls:has(#first) fieldset label{display:grid;width:100%;min-width:0}.study-controls:has(#first) fieldset small{width:100%;min-width:0}}
+/* Give the paired settings equal visual breathing room, including long Japanese lens options. */
+.study-controls:has(#first) fieldset{align-content:start;align-items:start}
+@media(min-width:761px){.study-controls:has(#first){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}

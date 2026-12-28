@@ -89,9 +89,11 @@ const panel=(item,num,{value:c,error})=>{
  a.append(el('small','Rule profile: '+result.profile));
  return a;
 };
+// Keep full preset names in result headings; compact only the selector labels.
+const compactPresetSelectLabels=Object.freeze({"gap-in-month":"17 Feb 1994 · 10:10 (roots)","gap-sa-month":"28 May 1994 · 10:10 (roots)","same-endpoint":"24 Mar 1994 · 18:10","split-endpoints":"12 Mar 1994 · 06:10","connection-only":"24 Mar 1994 · 12:10","unknown-hour":"24 Mar 1994 · time unknown","repeat-only":"10 Mar 1992 · 06:10","separate-harmony":"15 Feb 1994 · 06:10"});
 const first=document.querySelector('#first'),second=document.querySelector('#second');
 for(const sel of [first,second])for(const [id,item] of Object.entries(CLASH_PRESETS)){
- const option=el('option',item.name);option.value=id;sel.append(option);
+ const option=el('option',compactPresetSelectLabels[id]??item.name);option.value=id;sel.append(option);
 }
 const shared=readClashPresetSearch(location.search), focus=document.querySelector('#focus');
 first.value=shared.a;second.value=shared.b;focus.value=shared.focus;
