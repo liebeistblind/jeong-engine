@@ -1,3 +1,4 @@
+import {renderDateSampledContactPanel} from './date-sampled-contact-panel.mjs';
 import {relationshipStemAllocationFor,queryRelationshipStemAllocation} from './relationship-stem-allocation.mjs';
 import {renderRelationshipHaegong} from './relationship-haegong-panel.mjs';
 import {timingStemEffectsFor} from './timing-stem-effects.mjs';
@@ -17312,6 +17313,8 @@ function showPairedDateRules(review){
  return scope;
 }
 
+const dateSampledReviewInputs=new WeakMap();
+const dateReviewInputSignature=()=>JSON.stringify([...new FormData(dateReviewForm)]);
 function readDateReviewResult(){
  recheckDateRangeChoices();
  const a=dateChartNeedsUpdate?null:(dailyCalendarContext?.chartInput??null);
@@ -17319,7 +17322,10 @@ function readDateReviewResult(){
  const fields=new FormData(dateReviewForm);
  const {unavailableDateList,endFold,endDayOffset,...candidateFields}=Object.fromEntries(fields);
  const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
- return reviewCandidateDates(a,{...candidateFields,endDayOffset:Number(endDayOffset),endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)});
+ const options={...candidateFields,endDayOffset:Number(endDayOffset),endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
+ const review=reviewCandidateDates(a,options);
+ if(a&&!a.birthTime)dateSampledReviewInputs.set(review,{birth:structuredClone(a),options:structuredClone(options),identity:a,signature:dateReviewInputSignature()});
+ return review;
 }
 function dateNatalSolarMinuteNote(edge){
  if(!edge)return null;
@@ -17566,6 +17572,7 @@ function paintDateReviewResult(r){
    const compare=showPairedDateRules(r);
    if(compare)dateReviewResults.append(compare);
    const cohort=renderDateBookingCohortBeta(r,dailyCalendarContext?.chartInput);if(cohort)dateReviewResults.append(cohort);
+   const sampled=dateSampledReviewInputs.get(r);if(sampled){const panel=renderDateSampledContactPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(panel)dateReviewResults.append(panel);}
    const practical=node('details',null,'calendar-trace');practical.dataset.dateResultSchedule='';
    practical.append(dateWindowText('summary',l=>({en:'Scheduling constraints',ko:'일정 조건',ja:'日程条件'})[l]),datePlanSummary(r),prompt);
    dateReviewResults.append(practical);

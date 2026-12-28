@@ -78,7 +78,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.664.0';
+export const CORE_VERSION='0.665.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -865,6 +865,47 @@ export function daeunStableRecordedMinuteIntervals(birth,observationUtc,directio
  },null,sexRule);
  return {profile:'kr-daeun-stable-recorded-minute-intervals-research@1',status:'conditional-modeled-intervals',direction,observationUtc,occurrences,coveredMinutes:minuteCount,coveredMs,splitCount,withheld,
  rows:[...groups.values()].map(r=>({...r,periods:[...r.periods.values()]})),sampledOptions:[...sampledGroups.values()],selectedBirthClock:null,countsAreProbabilities:false,minuteStabilityBasis:'same-checked-endpoints-under-fixed-term-and-offset',continuousDateCoverage:'not-asserted'};
+}
+
+/** Model an occupied booking interval for each actual recorded civil-minute
+ * sample of the SAME birth chart. Not a continuous birth-second proof.
+ * Group identical physical paths but never combine different chart identities.
+ */
+export function daeunSampledOccupiedPaths(birth,startUtc,endExclusiveUtc,direction){
+ const sexRule=direction==='birth-rule'?birth?.daeunSex:'';
+ if(direction==='birth-rule'&&!['male','female'].includes(sexRule))fail('Choose the explicit traditional Daeun rule input.');
+ if(!['forward','reverse','birth-rule'].includes(direction))fail('Choose one Daeun direction.');
+ const input=unknownDaeunObservation(birth,startUtc);if(!input)return null;
+ const end=typeof endExclusiveUtc==='string'?Date.parse(endExclusiveUtc):NaN;
+ if(!Number.isSafeInteger(end)||new Date(end).toISOString()!==endExclusiveUtc||end<=input.at||end-input.at>2*DAY)fail('Choose an exact occupied interval of up to 48 hours.');
+ const rule=birth.dayRule??'midnight';if(!['midnight','late-rat'].includes(rule))fail('Use a supported day boundary.');
+ const longitude=parseBirthLongitude(birth.birthLongitude),wall=readCivil(input.birthDate),groups=new Map();
+ const rank=r=>r.status==='before-birth'?-1:r.status==='before-first'?0:r.status==='active'?r.order:r.status==='after-coverage'?11:null;
+ const key=r=>[r.status,r.order??null,r.pillar?.pillar??null].join('|');
+ const stamp=x=>new Date(x).toISOString();
+ const occurrences=walkDaeunBirthMinutes(input,[direction],(month,values,birthUtc,anchor,minute,prev,next)=>{
+  const ref=longitude===null?wall+minute*MIN:birthUtc+Math.round(longitude*240)*1000,p=pillarsAt(birthUtc,input.zone,rule,true,ref,prev);
+  const signature=[p.year.pillar,p.month.pillar,p.day.pillar,p.hour.pillar].join('|');if(p.month.pillar!==month)throw Error('Daeun and natal Month disagree');
+  const actualDirection=anchor.derived??direction,term=actualDirection==='forward'?next:prev;
+  const layer={periods:daeunAgeTrack(anchor.sequences[actualDirection],daeunStartAge(term,birthUtc))};
+  const at=ms=>ms<birthUtc?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtAge(layer,(ms-birthUtc)/DAEUN_ELAPSED_YEAR_MS);
+  const spans=[];
+  for(let cursor=input.at;cursor<end;){
+   const first=at(cursor),last=at(end-1);if(rank(first)===null||rank(last)===null||rank(last)<rank(first))throw Error('Daeun occupied rank not monotone');
+   let edge=end;if(key(first)!==key(last)){
+    let lo=cursor,hi=end-1;while(hi-lo>1){const mid=lo+Math.floor((hi-lo)/2);if(key(at(mid))===key(first))lo=mid;else hi=mid;}edge=hi;
+   }
+   if(edge<=cursor||key(at(edge-1))!==key(first))throw Error('Daeun occupied boundary inconsistent');
+   spans.push({startUtc:stamp(cursor),endExclusiveUtc:stamp(edge),elapsedMs:edge-cursor,status:first.status,order:first.order??null,pillar:first.pillar?.pillar??null});
+   cursor=edge;
+  }
+  if(spans.reduce((n,s)=>n+s.elapsedMs,0)!==end-input.at||key(at(input.at))!==key(values[actualDirection].modeled))throw Error('Daeun occupied sample coverage mismatch');
+  const endResult=at(end),endObservation={status:endResult.status,order:endResult.order??null,pillar:endResult.pillar?.pillar??null};
+  const gkey=JSON.stringify([signature,actualDirection,spans,endObservation]),utc=stamp(birthUtc);
+  const row=groups.get(gkey)??{signature,direction:actualDirection,spans,endObservation,occurrences:0,firstSampleUtc:null,lastSampleUtc:null};
+  row.occurrences++;if(row.firstSampleUtc===null||utc<row.firstSampleUtc)row.firstSampleUtc=utc;if(row.lastSampleUtc===null||utc>row.lastSampleUtc)row.lastSampleUtc=utc;groups.set(gkey,row);
+ },null,sexRule);
+ return {profile:'kr-daeun-occupied-recorded-minute-paths-research@1',status:occurrences?'sampled-recorded-minute-paths':'no-supported-clock',startUtc,endExclusiveUtc,elapsedMs:end-input.at,direction,occurrences,rows:[...groups.values()],selectedBirthClock:null,countsAreProbabilities:false,continuousBirthSeconds:'unresolved'};
 }
 
 /** Pair outcomes only when a single feasible civil birth clock supplies both.

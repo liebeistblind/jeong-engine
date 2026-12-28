@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.665.0
+
+- Prepare locked production engine dependencies once before browser verification; fail closed if clean runtime installation or the actual engine import fails. Keep both complete render workers and the existing publisher proof.
+- Add a sampled recorded-minute booking comparison for unknown birth time with an explicit personal Daeun mode. Retain the same complete feasible natal chart and the same actual decade path through every occupied half-open interval, including actual modeled decade transitions.
+- Compare independent Year/Day void references and up to four physical contact conditions within one path; report separate observed and possible cumulative and uninterrupted durations, with repeated event-clock alternatives kept apart. Never select an unknown birth time, merge incompatible paths, or assert actual void release.
+- Provide a compact localized optional date panel with distinct chart/path selectors, full selected-value readback and physical interval witnesses, rejecting stale reviewed input. Verify sample rosters, real repeated clocks, selected physical readouts, strict counterexamples and package exports independently.
+
 ## 0.664.0
 
 - Preserve the full browser verification suite while running two independent test sections in parallel in the native Actions job. Require both subprocesses to finish successfully, with serial execution still available for local diagnosis.

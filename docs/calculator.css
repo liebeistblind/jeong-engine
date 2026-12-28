@@ -1076,3 +1076,36 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .korean-name-table td{overflow-wrap:normal;word-break:normal}}
 .korean-name-panel .birth-date-pair{grid-template-columns:minmax(0,1fr) max-content;column-gap:.5rem}
 .korean-name-panel .birth-date-pair dd{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+
+/* Sampled booking contact controls: one date, compact condition editor, exact selected path. */
+.date-sampled-contact{min-width:0;overflow-wrap:break-word}
+.date-sampled-contact>summary,.date-sampled-individual>summary{display:flex;align-items:baseline;gap:.38rem;min-width:0;list-style:none}
+.date-sampled-contact>summary::-webkit-details-marker,.date-sampled-individual>summary::-webkit-details-marker{display:none}
+.date-sampled-contact>summary::before,.date-sampled-individual>summary::before{content:"";flex:0 0 .42rem;width:.42rem;height:.42rem;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(-45deg);margin-inline-end:.05rem}
+.date-sampled-contact[open]>summary::before,.date-sampled-individual[open]>summary::before{transform:rotate(45deg)}
+.date-sampled-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin-block:.7rem}
+.date-sampled-contact label{display:grid;min-width:0;gap:.25rem;font-size:.85rem;color:var(--muted)}
+.date-sampled-contact select{width:100%;min-width:0;max-width:100%;font:inherit;box-sizing:border-box;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-block-size:2.15rem;padding:.32rem .4rem}
+.date-sampled-contact button{font:inherit;font-size:.8rem;width:auto;max-width:100%;min-block-size:2rem;padding:.32rem .55rem;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:5px;cursor:pointer;overflow-wrap:break-word;white-space:normal}
+.date-sampled-contact button[data-date-sampled-compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.date-sampled-contact button:disabled{background:var(--sheet);color:var(--muted);opacity:.65;cursor:not-allowed}
+.date-sampled-contact :is(button,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.date-sampled-contact [data-date-sampled-result]>label{margin-block:.55rem}
+.date-sampled-contact .date-sampled-counts{grid-template-columns:minmax(0,1fr) max-content;column-gap:.55rem}
+.date-sampled-counts dd{white-space:nowrap;text-align:end}
+.date-sampled-contact .date-sampled-metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:.55rem}
+.date-sampled-contact .date-sampled-metrics dd{min-width:0;overflow-wrap:normal;word-break:normal;text-align:end}
+.date-sampled-individual,.date-sampled-physical{border-block-start:1px solid var(--rule);padding-block:.55rem;margin-block:.7rem}
+.date-sampled-periods{padding-inline-start:1.2rem;min-width:0}.date-sampled-periods>li{border-block-end:1px solid var(--rule);padding-block:.4rem;overflow-wrap:break-word}
+.date-sampled-periods p{margin-block:.2rem}.date-sampled-periods ul{padding-inline-start:1rem}.date-sampled-evidence-state{font-size:.82rem}
+@media(max-width:650px){.date-sampled-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.date-sampled-fields label:first-child{grid-column:1/-1}}
+@media(max-width:420px){.date-sampled-contact .date-sampled-metrics{grid-template-columns:minmax(0,1fr)}.date-sampled-contact .date-sampled-metrics dd{text-align:start;margin-block-end:.35rem}}
+
+/* Readable short selectors with full selected-value readback; compact occupied intervals. */
+.date-sampled-readback{font-size:.8rem;margin-block:.1rem .55rem;overflow-wrap:break-word}
+.date-sampled-interval{display:grid;gap:.15rem;font-size:.83rem;font-weight:600;margin-block-end:.25rem;overflow-wrap:break-word}
+.date-sampled-contact .date-sampled-metrics{grid-template-columns:minmax(0,1fr) minmax(72px,.64fr);align-items:start;row-gap:.3rem}
+.date-sampled-contact .date-sampled-metrics dd{text-align:end;margin-block-end:0;overflow-wrap:normal;word-break:normal}
+@media(max-width:420px){.date-sampled-contact .haegong-multi-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}.date-sampled-contact .haegong-multi-actions button{width:100%;min-width:0}.date-sampled-contact [data-date-sampled-compare]{grid-column:1/-1}}
+
+.date-sampled-contact .haegong-multi-label:lang(ko){word-break:keep-all;overflow-wrap:break-word}

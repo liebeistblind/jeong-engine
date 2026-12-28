@@ -1,4 +1,5 @@
 import {renderExecutionMode,runRenderShards} from './pages-render-runner.mjs';
+import {preparePagesRenderRuntime} from './pages-render-runtime.mjs';
 import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -8,6 +9,7 @@ import {chromium} from 'playwright';
 
 const renderMode=renderExecutionMode(process.argv.slice(2));
 if(renderMode==='parallel'){
+ await preparePagesRenderRuntime(fileURLToPath(import.meta.url));
  await runRenderShards(fileURLToPath(import.meta.url));
  process.exit(0);
 }
@@ -13969,6 +13971,31 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
  }finally{await ctx.close();}
 }
  console.log('Korean name spelling beta preserves exact onset symbols, same-candidate birth evidence, locale state and all nine responsive contexts.');
+ }
+
+ {
+ const {prepareDateSampledVoidContacts:prepare}=await import('../packages/pillars-core/date-sampled-haegong.mjs');
+ const {dateSampledContactReadout:read}=await import('../packages/pillars-core/date-sampled-contact-readout.mjs');
+const titles={en:/Booking contacts \(unknown birth time/u,ko:/생시 미상: 공망/u,ja:/空亡と接触の比較/u};
+const strictQs=[{anchor:'year',target:'daeun',scope:'combined',family:'harmony'},{anchor:'year',target:'daeun',scope:'combined',family:'punishment'}],repeatQs=[{anchor:'day',target:'hour',scope:'combined',family:'harmony'},{anchor:'day',target:'daeun',scope:'timing',family:'clash'}];
+const repeatBirth={birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'midnight',daeunDirection:'forward'},repeatOpts={start:'2010-11-07',end:'2010-11-07',zone:'America/St_Johns',time:'00:00',windowEnd:'00:05',minimumMinutes:10},expected=prepare(repeatBirth,repeatOpts).query(0,repeatQs);assert.equal(expected.status,'conditional-clocks');
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/date-selection.html');await settled(p,lang);const birth=p.locator('#chart-form'),f=p.locator('#date-review-form'),pane=p.locator('[data-date-sampled-contact]');const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function load(b,opts){await open(p.locator('#date-birth-options'));await birth.locator('#birth-date').fill(b.birthDate);await birth.locator('[name=zone]').selectOption(b.zone);const unknown=birth.locator('#birth-time-unknown');if(b.birthTime){await unknown.uncheck();await birth.locator('#birth-time').fill(b.birthTime);}else await unknown.check();await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption(b.dayRule);await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await open(settings.locator('#daeun-options'));await settings.locator('[name=daeunDirection]').selectOption(b.daeunDirection);await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});if(await birth.locator('button[type=submit]').isVisible())await birth.locator('button[type=submit]').click();
+ await f.locator('[name=zone]').selectOption(opts.zone);for(const k of ['start','end','time'])await f.locator('[name='+k+']').fill(opts[k]);await f.locator('.date-review-settings-open').click();const d=f.locator('#date-review-settings');await open(d.locator('#date-time-options'));await d.locator('[name=windowEnd]').fill(opts.windowEnd);await d.locator('[name=endDayOffset]').selectOption(String(opts.endDayOffset??0));await d.locator('[name=minimumMinutes]').fill(String(opts.minimumMinutes??1));await d.locator('[name=fold]').selectOption('');await d.locator('[name=endFold]').selectOption('');await d.locator('.chart-settings-apply').click();await d.waitFor({state:'hidden'});await f.locator('button[type=submit]').click();}
+ const field=name=>pane.locator('[data-date-sampled-field='+name+']'),add=pane.locator('[data-date-sampled-add]'),run=pane.locator('[data-date-sampled-compare]'),joint=pane.locator('[data-date-sampled-joint]'),result=pane.locator('[data-date-sampled-result]');
+ async function set(qs){await open(pane);assert.match(await pane.locator(':scope > summary').innerText(),titles[lang]);for(const q of qs){for(const [k,v] of Object.entries(q))await field(k).selectOption(v);assert.equal(await add.isEnabled(),true);await add.click();assert.equal(await add.isDisabled(),true);}await run.click();}
+ await load({...repeatBirth,birthTime:'10:10'},repeatOpts);assert.equal(await pane.count(),0);
+ await load({...repeatBirth,birthDate:'1994-01-07',dayRule:'late-rat'},{start:'2024-07-06',end:'2024-07-06',zone:'Asia/Seoul',time:'12:00',windowEnd:'12:00',endDayOffset:1});await set(strictQs);await joint.waitFor({state:'visible'});assert.deepEqual(JSON.parse(await joint.getAttribute('data-upper')),{min:0,max:0});
+ await load(repeatBirth,repeatOpts);await set(repeatQs);await field('clock').waitFor({state:'visible'});assert.equal(await field('clock').inputValue(),'');assert.equal(await joint.count(),0);assert.equal(await field('chart').count(),0);
+ const alt=expected.alternatives.find(x=>x.window?.status==='compared'),overview=read(expected,{clockId:alt.id});await field('clock').selectOption(alt.id);assert.deepEqual(JSON.parse(await joint.getAttribute('data-upper')),overview.joint.possibleUpperMs);assert.equal(await result.getAttribute('data-samples'),String(overview.sampledOccurrences));
+ const chart=overview.charts[0].signature;await field('chart').selectOption(chart);const chartView=read(expected,{clockId:alt.id,signature:chart});const path=chartView.paths[0].index;await field('path').selectOption(String(path));const specific=read(expected,{clockId:alt.id,signature:chart,pathIndex:path}),physical=pane.locator('[data-date-sampled-physical]');assert.equal(await physical.locator('.date-sampled-periods>li').count(),specific.selectedPhysicalPath.periods.length);assert.deepEqual(await physical.locator('.date-sampled-periods>li').evaluateAll(es=>es.map(e=>e.dataset.jointState)),specific.selectedPhysicalPath.periods.map(x=>x.joint));
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await field('clock').inputValue(),alt.id);assert.equal(await field('chart').inputValue(),chart);assert.equal(await field('path').inputValue(),String(path));assert.equal(await pane.locator('.date-sampled-readback').count(),2);assert.ok(await field('chart').evaluate(e=>{const v=e.selectedOptions[0].textContent,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),style=getComputedStyle(e);ctx.font=style.font;return ctx.measureText(v).width<=e.clientWidth-32;}));assert.ok(await pane.locator('.date-sampled-periods .date-sampled-interval').evaluateAll(es=>es.every(e=>e.children.length===2)));assert.ok(await pane.locator('.date-sampled-metrics dd').evaluateAll(es=>es.every(e=>e.scrollWidth<=e.clientWidth+1)));assert.match(await pane.locator(':scope > summary').innerText(),titles[next]);const visible=(await pane.innerText()).replace(/\b(?:GMT|UTC)\b/g,'');if(next==='ko')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(next==='ja')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(next==='en')assert.doesNotMatch(visible,/[\u3040-\u30ff\uac00-\ud7a3]/u);
+ assert.ok(await pane.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await f.locator('[name=time]').fill('00:01');await run.click();await pane.locator('[data-date-sampled-status]').getByText({en:'The inputs changed.',ko:'입력값이 바뀌었습니다.',ja:'入力が変わりました。'}[next],{exact:false}).waitFor({state:'visible'});assert.equal(await joint.count(),0);
+ console.log(JSON.stringify({width,lang,strictJointUpper:0,clockAlternatives:expected.alternatives.length,actualPathPeriods:specific.selectedPhysicalPath.periods.length,localeRetained:true,staleCleared:true}));
+ }finally{await ctx.close();}}
+ console.log('Date sampled contact beta preserves actual same-chart Daeun paths, strict joint exclusion, separate repeated clocks, selected physical evidence and all nine localized responsive contexts.');
  }
  }
 }finally{
