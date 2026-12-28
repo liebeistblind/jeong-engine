@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.665.0",
+  "version": "0.666.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -12,6 +12,7 @@
     "./naming-review": "./naming-review.mjs",
     "./korean-name-onsets": "./korean-name-onsets.mjs",
     "./korean-name-natal-contact": "./korean-name-natal-contact.mjs",
+    "./natal-void-root-context": "./natal-haegong-root-context.mjs",
     "./date-sampled-haegong": "./date-sampled-haegong.mjs",
     "./date-sampled-contact-readout": "./date-sampled-contact-readout.mjs",
     "./naming-natal-context": "./naming-natal-context.mjs",
@@ -106,6 +107,7 @@
     "naming-review.mjs",
     "korean-name-onsets.mjs",
     "korean-name-natal-contact.mjs",
+    "natal-haegong-root-context.mjs",
     "date-sampled-haegong.mjs",
     "date-sampled-contact-readout.mjs",
     "naming-balance-routes.mjs",

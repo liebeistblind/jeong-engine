@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.666.0
+
+- Compare up to four distinct natal void and contact conditions on the same complete feasible chart. Under explicit hypothetical branch omission, retain each original exact-root and same-phase hidden-stem witness once; preserve the recorded-minute candidate roster and withhold incomplete domains.
+- Recalculate the existing proposed structural profile on each matching chart with unchanged season and denominator. Trace the signed physical branch and exposed stem contributions, compare paired ranges without mixing extrema, and distinguish omitted from retained evidence. No actual root suppression or strength change is assumed.
+- Add a compact, localized optional comparison inside the existing root evidence readout, with intact mobile model categories, bounded desktop rows, and selected candidate witnesses. Verify formal invariants, independent physical calculations, UI behavior and offline package consumption.
+
 ## 0.665.0
 
 - Prepare locked production engine dependencies once before browser verification; fail closed if clean runtime installation or the actual engine import fails. Keep both complete render workers and the existing publisher proof.
