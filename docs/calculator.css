@@ -1412,3 +1412,23 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
  #relationship-results .relationship-mediation .relationship-mediation-fields.relationship-mediation-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
  #relationship-results .relationship-mediation .relationship-mediation-filters label:last-child{grid-column:1/-1}
 }
+
+#layered-timing-results .conditional-mediation{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:.55rem;box-sizing:border-box;margin:.55rem 0;min-width:0}
+#layered-timing-results .conditional-mediation>summary{font-weight:650}
+#layered-timing-results .conditional-mediation button[data-conditional-mediation-run]{margin:.35rem 0;color:var(--paper);background:var(--moss);border:1px solid var(--moss);border-radius:5px;padding:.45rem .7rem;font:inherit}
+#layered-timing-results .conditional-mediation button[data-conditional-mediation-run]:disabled{opacity:.6}
+#layered-timing-results .conditional-mediation .conditional-mediation-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;max-width:54rem;margin:.45rem 0}
+#layered-timing-results .conditional-mediation label{display:grid;gap:.2rem;min-width:0;color:var(--muted);font-size:.85rem;max-width:54rem}
+#layered-timing-results .conditional-mediation select{max-width:100%;min-width:0;width:100%;box-sizing:border-box;font:inherit}
+#layered-timing-results .conditional-mediation-statuses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;max-width:54rem;margin:.35rem 0}
+#layered-timing-results .conditional-mediation-status,#layered-timing-results .conditional-mediation-variant{border:1px solid var(--rule);border-radius:5px;padding:.4rem;background:var(--sheet);min-width:0;overflow-wrap:break-word}
+#layered-timing-results .conditional-mediation h6{font-size:.85rem;margin:.15rem 0 .35rem}
+#layered-timing-results .conditional-mediation .multi-stem-metrics{margin:.25rem 0;max-width:42rem}
+#layered-timing-results .conditional-mediation-variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;max-width:54rem;margin:.35rem 0}
+#layered-timing-results .conditional-mediation .conditional-mediation-evidence{background:var(--sheet);border:1px solid var(--rule);border-radius:5px;padding:.45rem;max-width:54rem;margin:.45rem 0;min-width:0;overflow-wrap:break-word}
+@media(max-width:700px){
+ #layered-timing-results .conditional-mediation-statuses,#layered-timing-results .conditional-mediation-variants,#layered-timing-results .conditional-mediation .conditional-mediation-fields{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:389px){
+ #layered-timing-results .conditional-mediation .conditional-mediation-fields{grid-template-columns:minmax(0,1fr)}
+}

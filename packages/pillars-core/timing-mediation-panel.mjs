@@ -1,3 +1,4 @@
+import {conditionalMediationPanel} from './conditional-mediation-panel.mjs';
 import {prepareTimingMediationDirection as prepare} from './timing-mediation-direction.mjs';
 const phases=['Wood','Fire','Earth','Metal','Water'],levels=['daeun','seun','wolun','ilun'],slots=['visible','carryover','intermediate','principal'],axes=['thermal','moisture','structure'],scopes=['all','visible','hidden'],profiles=['ordered-roots-base','principal-emphasis','compact-middle-and-early'];
 const copy={
@@ -23,9 +24,11 @@ export function renderTimingMediationPanel(birth,observation,direction,{localTex
  let model=null,questions=[],data=null,sig='',weight='',busy=false,serial=0;
  const q=()=>({from:from.value,to:phases[(phases.indexOf(from.value)+2)%5],level:period.value,slot:slot.value,axis:axis.value,natalScope:scope.value,distinctNatalPillars:distinct.checked});
  const name=(q,c)=>vector(q.from,c)+' → '+vector(q.to,c)+' · '+levelName(q.level,c)+' '+slotName(q.slot,c)+' · '+axisName(q.axis,c)+' · '+scopeName(q.natalScope,c)+(q.distinctNatalPillars?' · '+c.distinct:'');
+ const conditional=conditionalMediationPanel(birth,observation,direction,{localText,pillar,stemLabel,isCurrent,conditionName:(q,l)=>name(q,copy[l]),pathName:(id,l)=>pathLabel(id,copy[l]),questions:()=>questions});
+ if(conditional.node)pane.insertBefore(conditional.node,pane.lastElementChild);
  const sync=()=>{add.disabled=busy||questions.length>=5||questions.some(x=>qkey(x)===qkey(q()));clear.disabled=busy||!questions.length;compare.disabled=busy||!questions.length;for(const x of grid.querySelectorAll('select,input'))x.disabled=busy;for(const b of saved.querySelectorAll('button'))b.disabled=busy;};
  const wipe=()=>{data=null;sig=weight='';answer.replaceChildren();delete answer.dataset.summary;status.replaceChildren();};
- function save(){saved.replaceChildren();for(const [i,z] of questions.entries()){const li=E('li'),num=E('span'),remove=btn('remove');num.textContent=String(i+1);remove.addEventListener('click',()=>{if(busy)return;questions.splice(i,1);wipe();save();add.focus();});li.append(num,txt('span',c=>name(z,c)),remove);saved.append(li);}sync();}
+ function save(){conditional.reset();saved.replaceChildren();for(const [i,z] of questions.entries()){const li=E('li'),num=E('span'),remove=btn('remove');num.textContent=String(i+1);remove.addEventListener('click',()=>{if(busy)return;questions.splice(i,1);wipe();save();add.focus();});li.append(num,txt('span',c=>name(z,c)),remove);saved.append(li);}sync();}
  function metrics(items){const dl=E('dl','birth-date-pair multi-stem-metrics');for(const [k,v] of items)dl.append(t('dt',k),txt('dd',()=>String(v)));return dl;}
  function draw(){answer.replaceChildren();delete answer.dataset.summary;
   if(!isCurrent()){answer.append(t('p','stale','marker-lens'));return;}

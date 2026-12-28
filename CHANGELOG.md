@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.681.0
+
+- Compare actual conditional Daeun mediation on the same whole natal candidate and declared strength weight. Keep preserved modeled birth-time intervals and recorded-minute samples distinct, including sampled-only alternatives and withheld calendar boundaries.
+- Add an optional conditional timing mediation beta using the existing saved conditions. Inspect actual candidate-specific physical paths without inferring a birth time, useful god, outcome or changing the existing reading.
+
 ## 0.680.0
 
 - Shorten English mediation selectors to prevent clipping under the narrower mobile layout and wider browser font metrics.
