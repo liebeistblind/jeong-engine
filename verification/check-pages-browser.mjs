@@ -14229,6 +14229,36 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){const ctx=
  }finally{await ctx.close();}}
  console.log('Booking branch allocation preserves fixed natal and Daeun paths, explicit repeated clocks, checked and hypothetical durations, and nine responsive localized contexts.');
  }
+
+ {
+ const {prepareMultiStemDirection:prepare}=await import('../packages/pillars-core/multi-stem-direction.mjs');const {multiStemDirectionReadout:readout}=await import('../packages/pillars-core/multi-stem-direction-readout.mjs');
+const titles={en:/Climate and strength direction/u,ko:/조후·강약 방향 비교/u,ja:/調候・強弱の方向比較/u},input={birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat'},model=prepare(input),q=(stem,axis)=>({stem,axis}),stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' '),axes=['thermal','moisture','structure'],qs=stems.flatMap(s=>axes.map(a=>q(s,a)));
+let conflict=null,positive=null;
+for(let i=0;i<qs.length;i++)for(let j=i+1;j<qs.length;j++){
+ const conditions=[qs[i],qs[j]],r=model.query(conditions);
+ if(!conflict&&r.separatelySupported&&r.certifiedJointExclusion&&qs[i].stem!==qs[j].stem)conflict={conditions,r};
+ if(!positive&&r.summary.supported>0&&r.summary.excluded>0)positive={conditions,r};
+}
+assert.ok(conflict&&positive);const cv=readout(conflict.r),pv=readout(positive.r),selected=positive.r.rows.find(x=>x.status==='supported');
+assert.ok(selected&&cv.minimalConflicts.some(x=>x.length===2));const selectedView=readout(positive.r,{signature:selected.signature,profile:selected.profile});
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/calculator.html');await settled(p,lang);
+ const birth=p.locator('#chart-form'),group=p.locator('[data-natal-root-exposure]'),panel=p.locator('[data-multi-stem-direction]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function load(b){await birth.locator('#birth-date').fill(b.birthDate);await birth.locator('[name=zone]').selectOption(b.zone);const unknown=birth.locator('#birth-time-unknown');if(b.birthTime){await unknown.uncheck();await birth.locator('#birth-time').fill(b.birthTime);}else await unknown.check();await birth.locator('select[name=dayRule]').selectOption(b.dayRule);await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();await open(group);await open(panel);}
+ await load(input);assert.match(await panel.locator(':scope > summary').innerText(),titles[lang]);const field=k=>panel.locator('[data-multi-stem-field='+k+']'),action=k=>panel.locator('[data-multi-stem-action='+k+']'),joint=panel.locator('[data-multi-stem-joint]'),result=panel.locator('[data-multi-stem-result]');
+ async function set(conditions){if(await action('clear').isEnabled())await action('clear').click();for(const a of conditions){await field('stem').selectOption(a.stem);await field('axis').selectOption(a.axis);assert.ok(await action('add').isEnabled());await action('add').click();}await action('compare').click();await joint.waitFor({state:'visible'});}
+ async function geometry(){assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const widths=await panel.locator('select:visible').evaluateAll(es=>es.flatMap(e=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(e).font;return [...e.options].map(o=>({field:e.dataset.multiStemField,text:o.textContent,width:c.measureText(o.textContent).width,available:e.clientWidth-25})).filter(x=>x.width>x.available);}));assert.deepEqual(widths,[]);const h=await panel.locator('.haegong-multi-saved li').evaluateAll(es=>es.map(e=>({width:e.getBoundingClientRect().width,label:e.querySelector('.haegong-multi-label').getBoundingClientRect().width,height:e.getBoundingClientRect().height})));assert.ok(h.every(x=>x.label>=Math.min(130,x.width*.44)&&x.height<130));const controls=await panel.locator('select:visible,button:visible').evaluateAll(es=>es.map(e=>({height:e.getBoundingClientRect().height,radius:parseFloat(getComputedStyle(e).borderRadius),bg:getComputedStyle(e).backgroundColor})));assert.ok(controls.every(x=>x.height>=31&&x.radius>=4&&x.bg!=='rgb(255, 255, 255)'),JSON.stringify(controls));}
+ await set(conflict.conditions);assert.deepEqual(JSON.parse(await joint.getAttribute('data-multi-stem-joint')),cv.joint);assert.ok(await panel.locator('.multi-stem-conflicts li').count());await geometry();
+ await set(positive.conditions);assert.deepEqual(JSON.parse(await joint.getAttribute('data-multi-stem-joint')),pv.joint);assert.equal(await panel.locator('[data-multi-stem-exact]').count(),0);
+ await field('chart').selectOption(selected.signature);assert.equal(await panel.locator('[data-multi-stem-exact]').count(),0);await field('profile').selectOption(selected.profile);assert.deepEqual(JSON.parse(await joint.getAttribute('data-multi-stem-joint')),selectedView.joint);assert.equal(await panel.locator('.multi-stem-evidence').count(),2);await geometry();
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await field('chart').inputValue(),selected.signature);assert.equal(await field('profile').inputValue(),selected.profile);assert.match(await panel.locator(':scope > summary').innerText(),titles[next]);await geometry();
+ // An invalid recorded minute must not display an invented direction.
+ await load({...input,birthDate:'1994-04-05',birthTime:'09:31'});assert.ok(await action('compare').isDisabled());assert.equal(await joint.count(),0);assert.match(await result.innerText(),{en:/Complete natal evidence/u,ko:/완전한 명식/u,ja:/完全な命式/u}[next]);
+ console.log(JSON.stringify({width,lang,whole:cv.cellCount,conflict:cv.minimalConflicts,checkedSupport:pv.joint.supported,selected:1,localeRetained:true,boundaryWithheld:true}));
+ }finally{await ctx.close();}}
+ console.log('Multi-stem direction matrix preserves exact chart and weight cells, minimal incompatible clauses, physical witnesses and all nine localized responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();

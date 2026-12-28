@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.674.0
+
+- Compare multiple hypothetical climate and structural directions on one exact natal chart and one fixed strength weighting model; preserve checked exclusion, uncertain cells and minimal incompatible requirements.
+- Add a compact, localized root-detail comparison and structured evidence projection; actual physical stem positions remain distinct from hypothetical trials, and unverified useful-god judgement is withheld.
+
 ## 0.673.0
 
 - Add a compact booking branch interaction comparison on one fixed natal chart and personal Daeun path, separating checked and hypothetical duration bounds, repeated-clock choices, and cumulative versus continuous support.

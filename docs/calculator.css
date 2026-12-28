@@ -1283,3 +1283,25 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
  .booking-common-branch .haegong-multi-actions [data-booking-branch-action=compare]{grid-column:1/-1;}
  .booking-common-branch .haegong-multi-saved li{grid-template-columns:1.25rem minmax(0,1fr) auto;}
 }
+/* Use the established native site controls and compact metric alignment. */
+.multi-stem-direction .date-sampled-fields{grid-template-columns:repeat(2,minmax(0,1fr));}
+.multi-stem-direction .date-sampled-fields label{min-width:0;grid-column:auto;}
+.multi-stem-direction .date-sampled-fields select{min-width:0;max-width:100%;width:100%;}
+.multi-stem-direction .haegong-multi-saved li{grid-template-columns:1.45rem minmax(0,1fr) auto;gap:.4rem;}
+.multi-stem-direction .haegong-multi-saved li button{grid-column:auto;justify-self:end;}
+.multi-stem-direction .haegong-multi-label{overflow-wrap:break-word;}
+.multi-stem-direction .multi-stem-metrics{display:grid;grid-template-columns:minmax(0,1fr) max-content;max-inline-size:42rem;column-gap:.65rem;row-gap:.25rem;margin:.5rem 0;}
+.multi-stem-direction .multi-stem-metrics dt{min-width:0;overflow-wrap:break-word;}
+.multi-stem-direction .multi-stem-metrics dd{min-width:0;margin:0;text-align:end;font-variant-numeric:tabular-nums;}
+.multi-stem-direction .haegong-multi-actions button[data-multi-stem-action=compare]:not(:disabled){background:var(--accent);color:var(--paper);border-color:var(--accent);}
+.multi-stem-evidence{border-block-start:1px solid var(--rule);padding-block:.5rem;}
+.multi-stem-evidence h6,.multi-stem-evidence p{margin-block:.25rem;}
+.multi-stem-conflicts{margin:.35rem 0;padding-inline-start:1.2rem;}
+.multi-stem-exact h5{margin:.6rem 0;}
+@media(max-width:480px){
+ .multi-stem-direction .date-sampled-fields{grid-template-columns:minmax(0,1fr);}
+ .multi-stem-direction .haegong-multi-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;}
+ .multi-stem-direction .haegong-multi-actions button{width:100%;min-width:0;}
+ .multi-stem-direction .haegong-multi-actions [data-multi-stem-action=compare]{grid-column:1/-1;}
+ .multi-stem-direction .haegong-multi-saved li{grid-template-columns:1.25rem minmax(0,1fr) auto;}
+}

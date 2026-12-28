@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.673.0",
+  "version": "0.674.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -37,7 +37,12 @@
     "./outer-inner-readout": "./outer-inner-readout.mjs",
     "./booking-common-branch-allocation": "./booking-common-branch-allocation.mjs",
     "./booking-common-branch-calendar": "./booking-common-branch-calendar.mjs",
-    "./booking-common-branch-readout": "./booking-common-branch-readout.mjs"
+    "./booking-common-branch-readout": "./booking-common-branch-readout.mjs",
+    "./multi-axis-direction": "./multi-axis-direction.mjs",
+    "./multi-axis-profile-sensitivity": "./multi-axis-profile-sensitivity.mjs",
+    "./multi-stem-direction": "./multi-stem-direction.mjs",
+    "./multi-stem-direction-readout": "./multi-stem-direction-readout.mjs",
+    "./direction-reasoning-bundle": "./direction-reasoning-bundle.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -245,6 +250,11 @@
     "relationship-haegong-evidence.mjs",
     "booking-common-branch-allocation.mjs",
     "booking-common-branch-calendar.mjs",
-    "booking-common-branch-readout.mjs"
+    "booking-common-branch-readout.mjs",
+    "multi-axis-direction.mjs",
+    "multi-axis-profile-sensitivity.mjs",
+    "multi-stem-direction.mjs",
+    "multi-stem-direction-readout.mjs",
+    "direction-reasoning-bundle.mjs"
   ]
 }
