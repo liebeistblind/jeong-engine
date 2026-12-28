@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
+const r=spawnSync('lean',['--run',fileURLToPath(new URL('./NameMediationOccurrence.lean',import.meta.url))],{encoding:'utf8',timeout:90000,maxBuffer:4e6});assert.equal(r.status,0,r.stderr+'\n'+r.stdout);const rows=r.stdout.trim().split('\n');assert.equal(rows.length,4500);let supported=0,distinct=0,unresolved=0;
+for(const row of rows){const [r1,r2,c,p1,p2,a,b,x,y,s]=row.split(' ').map(Number),d=(!p1||r1!==c)?1:a,e=(!p2||r2!==c)?1:b,v=d===1||e===1?1:d===0&&e===0?0:2;assert.deepEqual([x,y,s],[d,e,v]);if(r1!==r2){assert.notEqual(s,0);distinct++;}if(s===0)supported++;if(s===2)unresolved++;}
+assert.equal(supported,5);assert.equal(distinct,3600);assert.ok(unresolved>0);console.log({checked:rows.length,supported,distinct,unresolved});

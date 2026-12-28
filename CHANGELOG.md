@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.683.0
+
+- Compare symbolic name sound and meaning hypotheses as one internally consistent elemental and yin-yang alternative per occurrence, against the same natal chart and weight profile. Keep genuinely ambiguous outcomes separate from all-supported or all-excluded combinations.
+- Add inspectable generating paths, native-language occurrence choices and compact checkboxes and condition rows. The name score, actual physical stems and birth time remain unchanged.
+
 ## 0.682.0
 
 - Compare actual mediation during an occupied booking against one fixed natal time path and strength-weight profile. Count cumulative and continuous support without merging separate repeated civil-clock occurrences.

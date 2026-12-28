@@ -150,3 +150,48 @@
 .naming-direction .naming-direction-evidence h6{font-weight:650}
 .naming-direction .naming-direction-option strong{font-size:.87rem}
 @media(min-width:701px){.naming-direction .naming-direction-actions{justify-content:flex-start}.naming-direction .naming-direction-fields:has([data-naming-direction-field=chart]){grid-template-columns:repeat(2,minmax(0,1fr));max-width:42rem}}
+
+.naming-mediation .naming-mediation-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;max-width:54rem}
+.naming-mediation .naming-mediation-fields label{display:grid;gap:.25rem;min-width:0}
+.naming-mediation select{width:100%;min-width:0}
+.naming-mediation .naming-mediation-saved{list-style:none;padding:0;max-width:54rem}
+.naming-mediation .naming-mediation-saved li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--rule)}
+.naming-mediation .naming-mediation-saved li>span:first-child{font-weight:600}
+.naming-mediation .naming-mediation-actions{display:flex;gap:.35rem;flex-wrap:wrap;max-width:54rem}
+.naming-mediation button{font:inherit;font-size:.8rem;min-block-size:2rem;padding:.35rem .55rem;border:1px solid var(--rule);border-radius:5px;cursor:pointer}
+.naming-mediation button:disabled{opacity:.65}
+.naming-mediation [data-naming-mediation-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.naming-mediation .naming-mediation-metrics{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.25rem .65rem;max-width:42rem}
+.naming-mediation .naming-mediation-metrics dd{margin:0;text-align:end;max-width:11rem;overflow-wrap:break-word}
+.naming-mediation .naming-mediation-evidence{border:1px solid var(--rule);border-radius:.4rem;padding:.55rem;margin:.4rem 0;max-width:54rem}
+.naming-mediation .naming-mediation-evidence h6{margin:.15rem 0;font-size:.87rem}
+.naming-mediation .naming-mediation-option{padding:.35rem 0;border-top:1px solid var(--rule)}
+.naming-mediation .naming-mediation-option .naming-mediation-metrics{margin:.25rem 0}
+@media(max-width:700px){.naming-mediation .naming-mediation-fields{grid-template-columns:minmax(0,1fr);gap:.35rem}.naming-mediation .naming-mediation-actions{display:grid;grid-template-columns:1fr 1fr}.naming-mediation [data-naming-mediation-action=compare]{grid-column:1/-1}.naming-mediation .naming-mediation-metrics dd{max-width:8rem}}
+.naming-mediation .naming-mediation-fields label{font-size:.85rem;color:var(--muted)}
+.naming-mediation select{box-sizing:border-box;max-width:100%;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-block-size:2.1rem;padding:.3rem .4rem}
+.naming-mediation :is(button,select):focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.naming-mediation .naming-mediation-saved{margin:.5rem 0}
+.naming-mediation .naming-mediation-metrics{margin:.65rem 0;font-variant-numeric:tabular-nums}
+.naming-mediation .naming-mediation-metrics dt{min-width:0}
+.naming-mediation .naming-mediation-evidence h6{font-weight:650}
+.naming-mediation .naming-mediation-option strong{font-size:.87rem}
+@media(min-width:701px){.naming-mediation .naming-mediation-actions{justify-content:flex-start}.naming-mediation .naming-mediation-fields:has([data-naming-mediation-field=chart]){grid-template-columns:repeat(2,minmax(0,1fr));max-width:42rem}}
+.naming-mediation{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:.55rem;box-sizing:border-box;margin:.55rem 0;min-width:0}
+.naming-mediation>summary{font-weight:650}
+.naming-mediation .naming-mediation-check{display:flex;align-items:center;gap:.4rem;min-width:0}
+.naming-mediation input[type=checkbox]{accent-color:var(--moss)}
+.naming-mediation .naming-mediation-clause{padding:.35rem;border:1px solid var(--rule);background:var(--sheet);border-radius:5px;margin:.3rem 0;overflow-wrap:break-word}
+.naming-mediation .naming-mediation-option>summary{font-size:.85rem;font-weight:600;overflow-wrap:break-word}
+.naming-mediation .timing-mediation-paths{padding-inline-start:1.35rem;font-size:.82rem;overflow-wrap:break-word}
+@media(min-width:390px) and (max-width:700px){.naming-mediation .naming-mediation-fields:not(:has([data-naming-mediation-field=chart])){grid-template-columns:repeat(2,minmax(0,1fr))}.naming-mediation .naming-mediation-fields label:has([data-naming-mediation-field=occurrence]),.naming-mediation .naming-mediation-check{grid-column:1/-1}}
+
+/* Keep checkboxes, condition badges and compact evidence aligned with the shared neutral theme. */
+.naming-mediation .naming-mediation-fields label.naming-mediation-check{display:flex;align-items:center;justify-content:flex-start;gap:.45rem;min-block-size:2.1rem;padding-block:.25rem}
+.naming-mediation .naming-mediation-fields label.naming-mediation-check input{inline-size:1rem;block-size:1rem;min-block-size:0;margin:0;flex:0 0 1rem;align-self:center}
+.naming-mediation .naming-mediation-fields label.naming-mediation-check span{min-width:0;line-height:1.35;overflow-wrap:break-word}
+.naming-mediation .naming-mediation-saved li{align-items:start;font-size:.84rem;line-height:1.45}
+.naming-mediation .naming-mediation-saved li>span:first-child{display:grid;place-items:center;width:1.3rem;height:1.3rem;border-radius:50%;background:var(--sheet);font-size:.76rem;color:var(--muted)}
+.naming-mediation .naming-mediation-saved li>span:nth-child(2){overflow-wrap:break-word}
+.naming-mediation .naming-mediation-saved li>button{background:var(--paper);color:var(--ink)}
+.naming-mediation .naming-mediation-metrics,.naming-mediation .naming-mediation-evidence p{font-size:.87rem;line-height:1.45}
