@@ -1262,3 +1262,24 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 
 @media(min-width:760px){.outer-inner-variants.outer-inner-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .9rem;max-width:64rem}.outer-inner-compact li{min-width:0}}
 .outer-inner-controls select:disabled{color:var(--muted);opacity:1;border-color:var(--rule)}
+/* Shared booking conditions use the existing index/label/action layout. */
+.booking-common-branch .date-sampled-fields {grid-template-columns:repeat(2,minmax(0,1fr));}
+.booking-common-branch .date-sampled-fields label {min-width:0;grid-column:auto;}
+.booking-common-branch .date-sampled-fields select {max-width:100%;min-width:0;width:100%;}
+.booking-common-branch .date-sampled-fields label:has([data-booking-branch-field=condition]) {grid-column:1/-1;}
+.booking-common-branch .date-sampled-fields label:only-child {grid-column:1/-1;}
+.booking-common-branch .date-sampled-fields label[hidden]{display:none;}
+.booking-common-branch .haegong-multi-label {min-width:0;overflow-wrap:break-word;}
+.booking-common-branch .haegong-multi-saved li{grid-template-columns:1.45rem minmax(0,1fr) auto;gap:.4rem;}
+.booking-common-branch .haegong-multi-saved li button{grid-column:auto;justify-self:end;}
+.booking-common-branch .haegong-multi-actions button[data-booking-branch-action=compare]:not(:disabled){background:var(--accent);color:var(--paper);border-color:var(--accent);}
+.booking-common-branch .date-sampled-metrics,.booking-common-branch .date-sampled-counts{max-inline-size:48rem;}
+@media(min-width:900px){
+ .booking-common-branch .date-sampled-fields label:has([data-booking-branch-field=condition]){grid-column:auto;}
+ .booking-common-branch .date-sampled-fields:has(label[hidden]) label:has([data-booking-branch-field=condition]){grid-column:auto;}
+}
+@media(max-width:480px){
+ .booking-common-branch .date-sampled-fields{grid-template-columns:minmax(0,1fr);}
+ .booking-common-branch .haegong-multi-actions [data-booking-branch-action=compare]{grid-column:1/-1;}
+ .booking-common-branch .haegong-multi-saved li{grid-template-columns:1.25rem minmax(0,1fr) auto;}
+}

@@ -2,6 +2,7 @@ import {renderNatalVaultPanel} from './natal-vault-panel.mjs';
 import {renderOuterInnerPanel} from './outer-inner-panel.mjs';
 import {renderNatalVoidRootPanel} from './natal-void-root-panel.mjs';
 import {renderDateSampledContactPanel} from './date-sampled-contact-panel.mjs';
+import {renderBookingCommonBranchPanel} from './booking-common-branch-panel.mjs';
 import {relationshipStemAllocationFor,queryRelationshipStemAllocation} from './relationship-stem-allocation.mjs';
 import {renderRelationshipHaegong} from './relationship-haegong-panel.mjs';
 import {renderRelationshipBranchAllocationPanel} from './relationship-branch-allocation-panel.mjs';
@@ -17577,7 +17578,7 @@ function paintDateReviewResult(r){
    const compare=showPairedDateRules(r);
    if(compare)dateReviewResults.append(compare);
    const cohort=renderDateBookingCohortBeta(r,dailyCalendarContext?.chartInput);if(cohort)dateReviewResults.append(cohort);
-   const sampled=dateSampledReviewInputs.get(r);if(sampled){const panel=renderDateSampledContactPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(panel)dateReviewResults.append(panel);}
+   const sampled=dateSampledReviewInputs.get(r);if(sampled){const panel=renderDateSampledContactPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(panel)dateReviewResults.append(panel);const allocation=renderBookingCommonBranchPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(allocation)dateReviewResults.append(allocation);}
    const practical=node('details',null,'calendar-trace');practical.dataset.dateResultSchedule='';
    practical.append(dateWindowText('summary',l=>({en:'Scheduling constraints',ko:'일정 조건',ja:'日程条件'})[l]),datePlanSummary(r),prompt);
    dateReviewResults.append(practical);

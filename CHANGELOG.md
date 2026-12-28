@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.673.0
+
+- Add a compact booking branch interaction comparison on one fixed natal chart and personal Daeun path, separating checked and hypothetical duration bounds, repeated-clock choices, and cumulative versus continuous support.
+- Check family and exact witness aliases without consuming the same physical branch twice; retain independent and joint conditions, localize all controls and preserve the existing date ranking.
+
 ## 0.672.0
 
 - Add a compact, candidate-aware comparison of visible and hidden stems in each natal pillar, retaining exact Ten God roles, same-stem versus same-phase exposure, and branch/principal polarity as distinct evidence.
