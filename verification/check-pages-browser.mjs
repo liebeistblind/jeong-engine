@@ -14156,6 +14156,41 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
 }
  console.log('Relationship branch allocation retains separate and simultaneous scopes, related evidence, and all nine localized responsive contexts.');
  }
+
+ {
+ const {prepareOuterInnerEvidence:prepare}=await import('../packages/pillars-core/outer-inner-evidence.mjs');const {outerInnerReadout:readout}=await import('../packages/pillars-core/outer-inner-readout.mjs');
+const titles={en:/Visible and hidden stems/u,ko:/천간·지장간 표리/u,ja:/天干・蔵干の表裏/u};
+const input={birthDate:'1994-03-18',birthTime:'',zone:'Asia/Seoul',dayRule:'late-rat'},model=prepare(input),whole=readout(model),known={...input,birthDate:'1980-01-18',birthTime:'10:10'},knownModel=readout(prepare(known));
+assert.ok(whole.candidateCount>1);assert.equal(knownModel.candidateCount,1);
+const target=whole.positions.find(p=>p.position==='hour').hidden.find(h=>h.role==='principal');
+assert.ok(target.alternatives.length>1);const selected=target.alternatives.find(a=>a.value&&a.value.bodyUsePolarity==='opposite-polarity')?.witnesses[0];assert.ok(selected);
+const sel=readout(model,{selectedSignature:selected}),missing=sel.positions.flatMap(p=>p.hidden.filter(h=>h.alternatives[0].value===null).map(h=>({position:p.position,role:h.role})));assert.ok(missing.length);
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/calculator.html');await settled(p,lang);
+ const birth=p.locator('#chart-form'),group=p.locator('[data-natal-root-exposure]'),panel=p.locator('[data-outer-inner-panel]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function load(b){await birth.locator('#birth-date').fill(b.birthDate);await birth.locator('[name=zone]').selectOption(b.zone);const unknown=birth.locator('#birth-time-unknown');if(b.birthTime){await unknown.uncheck();await birth.locator('#birth-time').fill(b.birthTime);}else await unknown.check();await birth.locator('select[name=dayRule]').selectOption(b.dayRule);await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();await open(group);await open(panel);}
+
+ const f=k=>panel.locator('[data-outer-inner-field='+k+']'),result=panel.locator('[data-outer-inner-result]');
+ const checkGeometry=async()=>{assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const tooWide=await panel.locator('select').evaluateAll(es=>es.flatMap(e=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(e).font;return [...e.options].map(o=>({field:e.dataset.outerInnerField,value:o.textContent,width:c.measureText(o.textContent).width,available:e.clientWidth-27})).filter(x=>x.width>x.available);}));assert.deepEqual(tooWide,[]);};
+ await load(input);await result.locator('[data-outer-inner-witness-count]').first().waitFor({state:'visible'});
+ assert.match(await panel.locator(':scope > summary').innerText(),titles[lang]);assert.equal(await f('position').inputValue(),'day');assert.equal(await f('role').inputValue(),'principal');assert.equal(await result.getAttribute('data-candidate-count'),String(whole.candidateCount));
+ await f('position').selectOption('hour');const variants=result.locator('[data-outer-inner-witness-count]');assert.equal(await variants.count(),target.alternatives.length);
+ assert.deepEqual(await variants.evaluateAll(es=>es.map(e=>Number(e.dataset.outerInnerWitnessCount))),target.alternatives.map(a=>a.count));assert.equal(await result.locator('.outer-inner-compact li').count(),target.alternatives.length);assert.equal(await result.locator('.outer-inner-exposures').count(),0);const wholeHeight=await panel.evaluate(e=>Math.ceil(e.getBoundingClientRect().height));if(width===320)assert.ok(wholeHeight<=1900,'Mobile whole panel too long: '+wholeHeight);if(width===1280){assert.ok(wholeHeight<=700,'Desktop whole panel too long: '+wholeHeight);assert.equal(await result.locator('.outer-inner-compact').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),2);}
+ await checkGeometry();
+ await f('candidate').selectOption(selected);assert.equal(await result.getAttribute('data-candidate-count'),'1');assert.equal(await variants.count(),1);assert.equal(await variants.first().getAttribute('data-outer-inner-witnesses'),selected);assert.equal(await result.locator('.outer-inner-exposures').count(),1);assert.equal(await result.locator('.outer-inner-exposures dd').count(),2);
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await f('candidate').inputValue(),selected);assert.match(await panel.locator(':scope > summary').innerText(),titles[next]);await checkGeometry();
+ const visible=await panel.innerText();if(next==='ko')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[぀-ヿ]/u);if(next==='ja')assert.doesNotMatch(visible,/[A-Za-z]{2,}|[가-힣]/u);if(next==='en')assert.doesNotMatch(visible,/[぀-ヿ가-힣]/u);
+ 
+ await f('position').selectOption(missing[0].position);await f('role').selectOption(missing[0].role);assert.equal(await result.locator('[data-outer-inner-absent]').count(),1);
+ await load(known);await result.locator('[data-outer-inner-witness-count]').first().waitFor({state:'visible'});assert.equal(await result.getAttribute('data-candidate-count'),'1');assert.equal(await f('candidate').inputValue(),'all');assert.equal(await f('candidate').isDisabled(),true);assert.match(await f('candidate').innerText(),{en:/Checked chart/u,ko:/확정 명식/u,ja:/確定した命式/u}[next]);await checkGeometry();
+ 
+ await load({...input,birthDate:'1994-04-05',birthTime:'09:31'});await result.locator('p').first().waitFor({state:'visible'});assert.equal(await result.getAttribute('data-candidate-count'),null);assert.match(await result.innerText(),{en:/complete chart could not be checked/u,ko:/완전한 명식/u,ja:/完全な命式/u}[next]);
+ console.log(JSON.stringify({width,lang,whole:whole.candidateCount,variants:target.alternatives.length,wholeHeight,selected:true,missing:true,known:1,boundaryWithheld:true,localeRetained:true}));
+ }finally{await ctx.close();}}
+
+ console.log('Outer/inner evidence preserves exact feasible charts, complete selected physical witnesses and compact alternatives in all nine localized responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();

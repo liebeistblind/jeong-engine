@@ -1,4 +1,5 @@
 import {renderNatalVaultPanel} from './natal-vault-panel.mjs';
+import {renderOuterInnerPanel} from './outer-inner-panel.mjs';
 import {renderNatalVoidRootPanel} from './natal-void-root-panel.mjs';
 import {renderDateSampledContactPanel} from './date-sampled-contact-panel.mjs';
 import {relationshipStemAllocationFor,queryRelationshipStemAllocation} from './relationship-stem-allocation.mjs';
@@ -818,7 +819,7 @@ function renderNatalBasics(reading,chartInput){
   const balance=natalBalanceRoutesFor(reading),seasonal=seasonalPhaseDetails(reading.seasonalPhase,balance.support,balance);if(seasonal)mount.append(seasonal);
   mount.append(natalStructuralStrengthDetail(reading,chartInput));
   mount.append(natalClimateDetail(natalClimateObservationsFor(reading),natalClimateVectorFor(reading),chartInput,reading));
-  const physical=natalRootExposureFor(reading),rootDetail=natalRootExposureDetail(physical);const voidRoot=renderNatalVoidRootPanel(chartInput,{localText:dateWindowText,pillar:dateResultPillar,resultSign,isCurrent:()=>dailyCalendarContext?.chartInput===chartInput});if(voidRoot)rootDetail.append(voidRoot);const vault=renderNatalVaultPanel(chartInput,{localText:dateWindowText,pillar:dateResultPillar,resultSign,isCurrent:()=>dailyCalendarContext?.chartInput===chartInput});if(vault)rootDetail.append(vault);mount.append(rootDetail);
+  const physical=natalRootExposureFor(reading),rootDetail=natalRootExposureDetail(physical);const voidRoot=renderNatalVoidRootPanel(chartInput,{localText:dateWindowText,pillar:dateResultPillar,resultSign,isCurrent:()=>dailyCalendarContext?.chartInput===chartInput});if(voidRoot)rootDetail.append(voidRoot);const vault=renderNatalVaultPanel(chartInput,{localText:dateWindowText,pillar:dateResultPillar,resultSign,isCurrent:()=>dailyCalendarContext?.chartInput===chartInput});if(vault)rootDetail.append(vault);const outerInner=renderOuterInnerPanel(chartInput,{localText:dateWindowText,pillar:dateResultPillar,resultSign,isCurrent:()=>dailyCalendarContext?.chartInput===chartInput});if(outerInner)rootDetail.append(outerInner);mount.append(rootDetail);
   const grouped=natalGroupedInteractionDetail(natalGroupedInteractionsFromPhysical(physical));if(grouped)mount.append(grouped);
   mount.append(natalStemAllocationDetail(reading,chartInput));
   const panel=get('calendar-natal-actions');

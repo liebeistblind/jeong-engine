@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.672.0
+
+- Add a compact, candidate-aware comparison of visible and hidden stems in each natal pillar, retaining exact Ten God roles, same-stem versus same-phase exposure, and branch/principal polarity as distinct evidence.
+- Group alternatives within the same whole chart and keep joint structural and ranked-branch conditions on one candidate. Unknown birth-clock candidates and checked absences remain distinct; no personality or birth-time inference.
+
 ## 0.671.0
 
 - Introduce a shared physical branch allocation model for timing and relationships. Compare natal and cross-chart evidence without counting the same physical position twice. Preserve all compatible alternatives and explain incompatible joint conditions.
