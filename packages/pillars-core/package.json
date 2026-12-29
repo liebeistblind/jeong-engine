@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.689.0",
+  "version": "0.690.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -62,7 +62,8 @@
     "./stage-strength-joint": "./stage-strength-joint.mjs",
     "./stage-contact-joint": "./stage-contact-joint.mjs",
     "./stage-contact-readout": "./stage-contact-readout.mjs",
-    "./stage-contact-options": "./stage-contact-options.mjs"
+    "./stage-contact-options": "./stage-contact-options.mjs",
+    "./recorded-minute-stage-contact": "./recorded-minute-stage-contact.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -295,6 +296,9 @@
     "stage-strength-joint.mjs",
     "stage-contact-joint.mjs",
     "stage-contact-readout.mjs",
-    "stage-contact-options.mjs"
+    "stage-contact-options.mjs",
+    "recorded-minute-boundaries.mjs",
+    "recorded-minute-profile-coverage.mjs",
+    "recorded-minute-stage-contact.mjs"
   ]
 }

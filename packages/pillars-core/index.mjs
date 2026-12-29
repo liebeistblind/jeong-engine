@@ -1,3 +1,4 @@
+import {partitionRecordedMinute} from './recorded-minute-boundaries.mjs';
 import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {civilWallMilliseconds} from './civil-wall-readout.mjs';
 import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
@@ -78,7 +79,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.689.0';
+export const CORE_VERSION='0.690.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1437,6 +1438,37 @@ function feasibleCivilClockGrid(date,zone,wall){
  feasibleCivilClockGrids.set(key,grid);
  if(feasibleCivilClockGrids.size>civilClockGridLimit)feasibleCivilClockGrids.delete(feasibleCivilClockGrids.keys().next().value);
  return grid;
+}
+
+/** Complete modeled half-open recorded-minute domain, preserving actual calendar cutovers.
+ *  On a clock discontinuity or unspecified fold, withhold rather than extending a civil label.
+ *  This is a structural candidate domain, not a probability or selected birth second.
+ */
+export function natalRecordedMinuteDomainFor(input={}){
+ const withheld=reason=>({status:'withheld',reason,selectedBirthSecond:null,countsAreProbabilities:false});
+ try{
+  const {birthDate,birthTime,zone='Asia/Seoul',dayRule='midnight',fold='',birthLongitude}=input;
+  if(!birthTime||!['midnight','late-rat'].includes(dayRule))return withheld('recorded-minute-required');
+  const start=instant(birthDate,birthTime,zone,fold),end=start+MIN;
+  const clock=birthClockTrace(birthDate,birthTime,zone,dayRule,fold,start,parseBirthLongitude(birthLongitude));
+  const first=civilClockAt(start,zone),last=civilClockAt(end-1,zone);
+  if(first.date!==birthDate||first.time.slice(0,5)!==birthTime||last.date!==birthDate||last.time.slice(0,5)!==birthTime||first.offsetSeconds!==clock.utcOffsetSeconds||last.offsetSeconds!==first.offsetSeconds)return withheld('recorded-minute-offset-boundary');
+  // Terms are ordered by actual astronomical instant. Civil clock walls move
+  // at the same rate as UTC only within this already checked offset.
+  const term=around(start).next;
+  const p=partitionRecordedMinute({start,pillarWall:clock.pillarWall,dayRule,solarEdges:[term.at]});
+  if(p.status!=='checked-recorded-minute-partition')return withheld('complete-partition-required');
+  const pos=['year','month','day','hour'],signature=ps=>pos.map(k=>ps[k].pillar).join('|'),nominal=pillarsAt(start,zone,dayRule,true,clock.pillarWall);
+  const rows=p.rows.map(r=>{
+   const at=t=>pillarsAt(t,zone,dayRule,true,clock.pillarWall+t-start);
+   const first=at(r.start),last=at(r.endExclusive-1);
+   return {...r,signature:signature(first),pillars:first,stable:signature(first)===signature(last)};
+  });
+  if(rows.some(r=>!r.stable)||rows[0].signature!==signature(nominal))return withheld('natal-partition-endpoint-mismatch');
+  return {status:'checked-recorded-minute-domain',clockBasis:clock.clockBasis,fold:clock.selectedOccurrence,dayRule,zone,startUtc:new Date(start).toISOString(),endExclusiveUtc:new Date(end).toISOString(),elapsedMs:MIN,
+   rows:rows.map(({start,endExclusive,elapsedMs,startCauses,signature,pillars})=>({startUtc:new Date(start).toISOString(),endExclusiveUtc:new Date(endExclusive).toISOString(),elapsedMs,startCauses,signature,pillars})),
+   selectedBirthSecond:null,countsAreProbabilities:false};
+ }catch{return withheld('recorded-minute-domain-unavailable');}
 }
 
 /** Enumerate distinct natal charts at every valid recorded-clock minute, not probabilities. */

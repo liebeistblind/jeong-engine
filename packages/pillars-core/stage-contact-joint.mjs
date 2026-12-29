@@ -9,8 +9,8 @@ function valid(q){return q&&typeof q==='object'&&!Array.isArray(q)&&Object.keys(
 const key=q=>q.kind+'/'+[...q.oneOf].sort().join('|'),summarize=xs=>Object.fromEntries(states.map(s=>[s,xs.filter(x=>x===s).length]));
 const direction=d=>d>0?'increase':d<0?'decrease':'unchanged',distance=(a,b)=>Math.abs(b)<Math.abs(a)?'toward-zero':Math.abs(b)>Math.abs(a)?'away-from-zero':'unchanged-distance';
 const checked=new WeakMap();
-export function prepareStageContactEvidence(input){
- let stages,contacts;try{stages=prepareStageStrengthEvidence(structuredClone(input));contacts=prepareMultipleNatalContactClimateStrength(structuredClone(input));}catch{return withheld('checked-natal-required');}
+export function prepareStageContactEvidence(input,{basis='standard'}={}){
+ let stages,contacts;try{stages=prepareStageStrengthEvidence(structuredClone(input),{basis});contacts=prepareMultipleNatalContactClimateStrength(structuredClone(input),{basis});}catch{return withheld('checked-natal-required');}
  if(stages.status!=='prepared-stage-strength-evidence'||contacts.status!=='prepared-natal-contact-climate-strength')return withheld('complete-shared-chart-required');
  const sb=stages.overview(),cb=contacts.overview();
  const exact=a=>a.length>0&&a.every(x=>typeof x.signature==='string'&&x.signature.split('|').length===4)&&new Set(a.map(x=>x.signature)).size===a.length&&new Set(a.map(x=>x.chart)).size===a.length;

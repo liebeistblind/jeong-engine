@@ -2,7 +2,10 @@
 // convention. Keep stages and seasonal prosperity as separate evidence; no
 // stage value is added to the structural strength numerator or life prediction.
 import {prepareOuterInnerEvidence} from './outer-inner-evidence.mjs';
-import {natalStructuralStrengthPossibilitiesFor,STRENGTH_MODELS} from './index.mjs';
+import {natalStructuralStrengthPossibilitiesFor,natalRecordedMinuteDomainFor,hiddenStemsFor,seasonalPhaseFor,STRENGTH_MODELS} from './index.mjs';
+import {rootExposureFromBasics} from './natal-root-exposure.mjs';
+import {structuralStrength} from './natal-structural-strength.mjs';
+import {modelSensitivity} from './natal-strength-profile-sensitivity.mjs';
 import {twelveStageFor,TWELVE_STAGES_PROFILES,TWELVE_STAGE_TERMS} from './twelve-stages.mjs';
 const positions=['year','month','day','hour'],grades=['sin-yak','so-yak','so-gang','jung-gang','sin-wang'],seasons=['wang','sang','sa','su','hyu'],roots=['exact-root','same-phase-root','no-matched-root'],stageIds=TWELVE_STAGE_TERMS.map(x=>x.id);
 const meta={stageContributesToStrengthNumerator:false,seasonContributesToStrengthNumerator:false,actualStrength:'not-established',actualOutcome:'not-established',countsAreProbabilities:false,chosenBirthChart:false,stageConventionSelected:false};
@@ -24,10 +27,23 @@ function evidence(row,condition){
  else {const x=row.roots.find(x=>x.witness===condition.position+'/stem');if(x?.rootTierResolved){value=x.rootTier;source={witness:x.witness,tier:x.rootTier,exact:x.exactRoots,samePhase:x.samePhaseRoots};}}
  return {kind:condition.kind,position:condition.position??null,value,state:value===null?'unresolved':condition.oneOf.includes(value)?'supported':'excluded',source};
 }
-export function prepareStageStrengthEvidence(birth){
- let outer,s;try{outer=prepareOuterInnerEvidence(birth);s=natalStructuralStrengthPossibilitiesFor(birth);}catch{return withheld('checked-natal-input-required');}
- if(outer.status!=='prepared-outer-inner-evidence')return withheld(outer.reason??'checked-whole-chart-required');
- const charts=outer.overview().rows,candidates=s.candidates??[{signature:charts[0].signature,baseline:s.baseline.baseline,modelSensitivity:s.baseline.modelSensitivity}],byChart=new Map(candidates.map(c=>[c.signature,c]));
+export function prepareStageStrengthEvidence(birth,{basis='standard'}={}){
+ let charts,candidates;
+ try{
+  if(basis==='recorded-minute'){
+   const domain=natalRecordedMinuteDomainFor(birth);
+   if(domain.status!=='checked-recorded-minute-domain')return withheld('checked-recorded-minute-required');
+   const roster=[...new Map(domain.rows.map(r=>[r.signature,r.pillars])).entries()];
+   charts=roster.map(([signature,p])=>({signature,dayStem:p.day.stem,positions:positions.map(position=>({position,branch:p[position].branch}))}));
+   candidates=roster.map(([signature,p])=>{const roots=rootExposureFromBasics(positions.map(position=>({position,stem:{stem:p[position].stem,element:p[position].stemElement,polarity:p[position].stemPolarity},branch:{branch:p[position].branch,element:p[position].branchElement},hiddenStems:hiddenStemsFor(p[position].branch)})),{hiddenStemsFor});
+    const baseline=structuralStrength({},roots,seasonalPhaseFor(p.day.stem,p.month.branch));return {signature,baseline,modelSensitivity:modelSensitivity(baseline)};});
+  }else if(basis==='standard'){
+   const outer=prepareOuterInnerEvidence(birth),s=natalStructuralStrengthPossibilitiesFor(birth);
+   if(outer.status!=='prepared-outer-inner-evidence')return withheld(outer.reason??'checked-whole-chart-required');
+   charts=outer.overview().rows;candidates=s.candidates??[{signature:charts[0].signature,baseline:s.baseline.baseline,modelSensitivity:s.baseline.modelSensitivity}];
+  }else return withheld('supported-chart-basis-required');
+ }catch{return withheld('checked-natal-input-required');}
+ const byChart=new Map(candidates.map(c=>[c.signature,c]));
  if(charts.length!==candidates.length||byChart.size!==charts.length||charts.some(c=>!byChart.has(c.signature)))return withheld('same-chart-basis-required');
  const stageProfiles=Object.values(TWELVE_STAGES_PROFILES),strengthProfiles=STRENGTH_MODELS.map(m=>m.id),cells=[];
  for(const [i,c] of charts.entries()){

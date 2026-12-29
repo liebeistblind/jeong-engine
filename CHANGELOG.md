@@ -5,6 +5,13 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.690.0
+
+- Shorten the secondary-root weight label and check a wider font allowance in the stage-contact selector so narrow screens remain usable without changing rule semantics.
+
+- Add an explicitly selected recorded-minute evidence domain for actual calendar and hour boundaries, keeping full natal candidates and exact interval witnesses separate from guessed seconds and probabilities. Compare joined stages, strength and detected contacts on one fixed chart and profile, without changing the default boundary-withheld interface.
+- Localize complete comparison headings, custom-chart controls and privacy boundary in Korean and Japanese; verify recipient-side shared links and all eight presets.
+
 ## 0.689.0
 
 - In the existing structural detail, compare only detected stem combinations, stem clashes and branch clashes across the same possible whole charts; protect the Day Stem and keep full chart readback with explicitly selected stages and strength weights.

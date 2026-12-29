@@ -1,7 +1,7 @@
 // Structural model sensitivity only: one actually detected contact, one explicit
 // hypothetical omission set, one physical natal chart and one weight profile.
 // No assertion of actual injury, transformation, useful god or life outcome.
-import {chart,hiddenStemsFor,natalClockCoverageFor,natalClimateVectorFor,natalRootExposureFor,seasonalPhaseFor} from './index.mjs';
+import {chart,hiddenStemsFor,natalClockCoverageFor,natalRecordedMinuteDomainFor,natalClimateVectorFor,natalRootExposureFor,seasonalPhaseFor} from './index.mjs';
 import {rootExposureFromBasics} from './natal-root-exposure.mjs';
 import {climateObservationsFromBasics} from './natal-climate-observation.mjs';
 import {proposedClimateVector,classifyVector} from './natal-climate-vector.mjs';
@@ -56,9 +56,14 @@ function jointScenario(row,conditions){
   comparison:{climateSummedIndividual:{T:sumT,M:sumM,distance:individualSum},climateJointMinusIndividual:{T:x.climate.delta.T-sumT,M:x.climate.delta.M-sumM,distance:x.climate.delta.distance-individualSum},strength:x.strength.profiles.map(p=>{const sum=individual.reduce((n,s)=>n+s.strength.profiles.find(z=>z.profile===p.profile).deltaNumerator,0);return {profile:p.profile,summedIndividual:sum,joint:p.deltaNumerator,nonadditivity:p.deltaNumerator-sum};})}};
 }
 function summarize(rows){return Object.fromEntries(['checked-counterfactual','not-detected','unresolved'].map(s=>[s,rows.filter(x=>x.state===s).length]));}
-export function prepareMultipleNatalContactClimateStrength(input){
+export function prepareMultipleNatalContactClimateStrength(input,{basis='standard'}={}){
  let rows;try{
-  if(input?.birthTime){rows=[rowFromReading(chart(input),'chart-1')];}
+  if(basis==='recorded-minute'){
+   const domain=natalRecordedMinuteDomainFor(input);if(domain.status!=='checked-recorded-minute-domain')return withheld('checked-recorded-minute-required');
+   const roster=[...new Map(domain.rows.map(r=>[r.signature,r.pillars])).values()];
+   rows=roster.map((p,i)=>rowFromChart(p,'chart-'+(i+1)));
+  }else if(basis!=='standard')return withheld('supported-chart-basis-required');
+  else if(input?.birthTime){rows=[rowFromReading(chart(input),'chart-1')];}
   else {const coverage=natalClockCoverageFor(input,{hourWindows:true});if(!coverage?.charts?.length)return withheld('recorded-minute-chart-domain-unavailable');const roster=new Set(coverage.charts.map(sig));if(roster.size!==coverage.charts.length)return withheld('duplicate-chart-domain');rows=coverage.charts.map((p,i)=>rowFromChart(p,'chart-'+(i+1)));}
  }catch{return withheld('checked-natal-input-required');}
  return Object.freeze({status:'prepared-natal-contact-climate-strength',candidateCount:rows.length,...meta,
