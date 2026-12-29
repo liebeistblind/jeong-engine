@@ -1,6 +1,6 @@
 // P2 structural outer/inner evidence. Exact hidden stems and day-anchored
 // roles are observed in a complete chart; no psychological trait is inferred.
-import {chart,civilClockAt,natalClockCoverageFor,birthSolarMinuteBoundary,hiddenStemsFor,tenGodFor} from './index.mjs';
+import {chart,civilClockAt,natalClockCoverageFor,birthSolarMinuteBoundary,natalRecordedMinuteDomainFor,hiddenStemsFor,tenGodFor} from './index.mjs';
 import {prepareTemporalBranchAllocation} from './temporal-branch-allocation.mjs';
 const positions=['year','month','day','hour'],slots=['carryover','intermediate','principal'];
 const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' '),phases=['Wood','Fire','Earth','Metal','Water'];
@@ -15,7 +15,9 @@ export function compareOuterInnerStems(outer,inner){
  const a=stems.indexOf(outer),b=stems.indexOf(inner);if(a<0||b<0)return null;
  if(a===b)return relation[0];const x=Math.floor(a/2),y=Math.floor(b/2),d=(y-x+5)%5;return d===0?relation[1]:relation[d+1];
 }
-function matchBirth(birth){
+function matchBirth(birth,basis='standard'){
+ if(basis==='recorded-minute'){const d=natalRecordedMinuteDomainFor(birth);if(d.status!=='checked-recorded-minute-domain')return reject(d.reason);return {status:'checked',charts:[...new Map(d.rows.map(x=>[x.signature,x.pillars])).values()]};}
+ if(basis!=='standard')return reject('supported-chart-basis-required');
  const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth??{},input={birthDate,birthTime,zone,dayRule,fold,birthLongitude};let r;try{r=chart(input);}catch{return reject('checked-birth-input-required');}
  if(!birthTime)return {status:'checked',charts:natalClockCoverageFor(input).charts};
  const c=r.birthClock,start=Date.parse(c?.utc),last=start+59999;if(c?.status!=='resolved'||!Number.isSafeInteger(start)||!Number.isSafeInteger(c.pillarWall)||birthSolarMinuteBoundary(c))return reject('recorded-minute-chart-unverified');
@@ -54,8 +56,8 @@ function evaluate(row,qs){
  const joint=individual.every(Boolean)&&(!ids.length||available.length===ids.length&&jointContact.jointCount!=='0');
  return {signature:row.signature,individual,joint,allocationCount:joint?(jointContact?.jointCount??row.optimalCount):'0',example:joint?(jointContact?.jointExample??null):null};
 }
-export function prepareOuterInnerEvidence(birth){
- let basis;try{basis=matchBirth(birth);}catch{return reject('checked-birth-input-required');}if(basis.status!=='checked')return basis;
+export function prepareOuterInnerEvidence(birth,{basis:requestedBasis='standard'}={}){
+ let basis;try{basis=matchBirth(birth,requestedBasis);}catch{return reject('checked-birth-input-required');}if(basis.status!=='checked')return basis;
  const charts=basis.charts;if(!Array.isArray(charts)||!charts.length||charts.length>64||new Set(charts.map(sig)).size!==charts.length||charts.some(p=>positions.some(k=>!p[k]?.pillar||!stems.includes(p[k].stem)||!signs.has(p[k].branch))))return reject('complete-whole-chart-domain-required');
  const rows=charts.map(rowFor),count=rows.length;
  return Object.freeze({status:'prepared-outer-inner-evidence',candidateCount:count,...meta,

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.693.0
+
+- Extend the relationship climate and structural-strength study to exact independent recorded-minute chart pairs when both entered minutes are checked and at least one chart changes. Join the physical source stem and recipient climate/strength evidence under one shared weighting profile; expose separately supported and incompatible conditions, fixed-counterpart time windows and exact half-open intervals without guessing a birth second or changing relationship temperature.
+
 ## 0.692.0
 
 - Compare exact independent recorded-minute chart pairs in the existing relationship branch-priority study, with an explicit opt-in when both entered minutes are resolved and at least one chart changes. Distinguish separately possible and same-pair joint conditions, fixed-counterpart time windows and selected physical witnesses without assuming either birth second or modifying temperature.

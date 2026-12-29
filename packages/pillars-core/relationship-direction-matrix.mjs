@@ -10,8 +10,8 @@ const valid=q=>q&&sides.includes(q.recipient)&&positions.includes(q.position)&&s
 const key=q=>[q.recipient,q.position,q.slot,q.axis].join('/');
 const classify=ss=>ss.some(s=>['opposes','neutral','checked-absent'].includes(s))?'excluded':ss.every(s=>s==='supports')?'supported':'unresolved';
 const counts=xs=>Object.fromEntries(['supported','excluded','unresolved'].map(s=>[s,xs.filter(x=>x===s).length]));
-function prepareSide(birth){
- const a=prepareOuterInnerEvidence(birth),b=prepareMultiAxisProfileSensitivity(birth);
+function prepareSide(birth,basis){
+ const a=prepareOuterInnerEvidence(birth,{basis}),b=prepareMultiAxisProfileSensitivity(birth,{basis});
  if(a.status!=='prepared-outer-inner-evidence'||b.status!=='prepared-multi-axis-profile-matrix')return reject(a.reason??b.reason??'checked-domain-required');
  const x=a.overview().rows,y=b.overview(),bySig=new Map(y.rows.map(r=>[r.signature,r]));
  if(x.length!==y.rows.length||bySig.size!==x.length||new Set(x.map(r=>r.signature)).size!==x.length||x.some(r=>!bySig.has(r.signature)))return reject('exact-chart-domain-disagrees');
@@ -24,8 +24,8 @@ function evaluate(rows,profile,q){
  const c=rows[q.recipient].cells.find(c=>c.profile===profile),s=c.stems.find(x=>x.stem===h.stem),e=s.axes[q.axis];
  return {recipient:q.recipient,owner,position:q.position,slot:q.slot,axis:q.axis,coverage:'checked',stem:h.stem,witness:owner+'/'+h.witness,state:e.state,evidence:e};
 }
-export function prepareRelationshipDirectionMatrix(birthA,birthB){
- let A,B;try{A=prepareSide(birthA);B=prepareSide(birthB);}catch{return reject('checked-birth-domains-required');}
+export function prepareRelationshipDirectionMatrix(birthA,birthB,{basisA='standard',basisB='standard'}={}){
+ let A,B;try{A=prepareSide(birthA,basisA);B=prepareSide(birthB,basisB);}catch{return reject('checked-birth-domains-required');}
  if(A.status!=='checked'||B.status!=='checked')return reject(A.reason??B.reason);
  if(JSON.stringify(A.profiles)!==JSON.stringify(B.profiles))return reject('shared-profile-domain-disagrees');
  const profiles=A.profiles,domain=A.rows.flatMap(a=>B.rows.flatMap(b=>profiles.map(profile=>({A:a,B:b,profile}))));

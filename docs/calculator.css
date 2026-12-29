@@ -1489,3 +1489,8 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .relationship-branch-minute-detail ul{font-size:.84rem;padding-inline-start:1.2rem;margin:.2rem 0}
 .relationship-branch-minute-detail > p,.relationship-branch-minute-detail [data-relationship-branch-minute-intervals]{grid-column:1/-1}
 @media(max-width:600px){.relationship-branch-minute-detail{grid-template-columns:minmax(0,1fr)}}
+#relationship-results .relationship-direction [data-relationship-direction-action=minuteEnable]{font:inherit;font-size:.85rem;max-width:100%;min-height:40px;padding:.45rem .65rem;color:var(--paper);background:var(--moss);border:1px solid var(--moss);border-radius:5px;white-space:normal;cursor:pointer}
+#relationship-results .relationship-direction [data-relationship-direction-minute-intervals]{grid-column:1/-1;min-width:0}
+#relationship-results .relationship-direction [data-relationship-direction-minute]{max-inline-size:54rem;}
+#relationship-results .relationship-direction [data-relationship-direction-minute-side] dl{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.18rem .45rem}
+#relationship-results .relationship-direction [data-relationship-direction-minute-side] dd{margin:0;text-align:end;white-space:nowrap}

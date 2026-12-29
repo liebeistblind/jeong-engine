@@ -3,6 +3,7 @@
 import {natalClimateVectorPossibilitiesFor,natalStructuralStrengthPossibilitiesFor,tenGodFor} from './index.mjs';
 import {climateSignMembership} from './natal-climate-observation.mjs';
 import {prepareOuterInnerEvidence} from './outer-inner-evidence.mjs';
+import {recordedMinutePhysicalModelsFor} from './recorded-minute-direction-basis.mjs';
 const stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' '),axes=['thermal','moisture','structure','disease-remedy','mediation'];
 const meta={actualUsefulGod:'not-established',historicalRulesVerified:false,countsAreProbabilities:false,scoreOrRank:null};
 const reject=reason=>({status:'withheld',reason,...meta});
@@ -28,10 +29,15 @@ function stemRow(row,stem){
  const supported=axes.filter(a=>trial[a].state==='supports'),opposed=axes.filter(a=>trial[a].state==='opposes');
  return {stem,visible,hidden,axes:trial,supported,opposed,conflict:supported.length>0&&opposed.length>0};
 }
-export function prepareMultiAxisDirection(birth){
- const o=prepareOuterInnerEvidence(birth);if(o.status!=='prepared-outer-inner-evidence')return reject(o.reason);
- const outer=o.overview().rows, climate=natalClimateVectorPossibilitiesFor(birth),strength=natalStructuralStrengthPossibilitiesFor(birth);
- const c=climate.candidates??[{signature:outer[0].signature,vector:climate.baseline}],s=strength.candidates??[{signature:outer[0].signature,baseline:strength.baseline.baseline}];
+export function prepareMultiAxisDirection(birth,{basis='standard'}={}){
+ const o=prepareOuterInnerEvidence(birth,{basis});if(o.status!=='prepared-outer-inner-evidence')return reject(o.reason);
+ const outer=o.overview().rows;let c,s;
+ if(basis==='recorded-minute'){
+  const model=recordedMinutePhysicalModelsFor(birth);if(model.status!=='checked-recorded-minute-physical-models')return reject(model.reason);c=model.rows;s=model.rows;
+ }else if(basis==='standard'){
+  const climate=natalClimateVectorPossibilitiesFor(birth),strength=natalStructuralStrengthPossibilitiesFor(birth);
+  c=climate.candidates??[{signature:outer[0].signature,vector:climate.baseline}];s=strength.candidates??[{signature:outer[0].signature,baseline:strength.baseline.baseline}];
+ }else return reject('supported-chart-basis-required');
  const a=new Map(c.map(x=>[x.signature,x.vector])),b=new Map(s.map(x=>[x.signature,x.baseline]));
  if(c.length!==outer.length||s.length!==outer.length||a.size!==outer.length||b.size!==outer.length||outer.some(x=>!a.has(x.signature)||!b.has(x.signature)))return reject('candidate-domains-disagree');
  const rows=outer.map(x=>({signature:x.signature,dayStem:x.dayStem,vector:a.get(x.signature),strength:b.get(x.signature),outer:x}));

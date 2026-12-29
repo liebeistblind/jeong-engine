@@ -2,6 +2,7 @@
 // A compatible cell must satisfy its full condition set on one chart and
 // one weighting profile. No useful-god allocation or ranking is established.
 import {prepareMultiAxisDirection as direction} from './multi-axis-direction.mjs';
+import {recordedMinutePhysicalModelsFor} from './recorded-minute-direction-basis.mjs';
 import {natalStructuralStrengthPossibilitiesFor,STRENGTH_MODELS} from './index.mjs';
 const axes=['thermal','moisture','structure','disease-remedy','mediation'],stems='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' '),supportive=new Set(['peer','rival','indirect-resource','direct-resource']);
 const statusNames=['joint-support','opposed','unresolved','not-joint'];
@@ -14,10 +15,15 @@ function structure(r,role){
 }
 function counts(rows){return Object.fromEntries(statusNames.map(s=>[s,rows.filter(r=>r.status===s).length]));}
 function summary(rows){const states=[...new Set(rows.map(r=>r.status))];return {state:states.length===1?'stable':'varies',states,counts:counts(rows)};}
-export function prepareMultiAxisProfileSensitivity(birth){
- const prepared=direction(birth);if(prepared.status!=='prepared-multi-axis-direction')return rejected(prepared.reason);
- const chartRows=prepared.overview().rows,s=natalStructuralStrengthPossibilitiesFor(birth);
- const candidates=s.candidates??[{signature:chartRows[0].signature,modelSensitivity:s.baseline.modelSensitivity}],byChart=new Map(candidates.map(c=>[c.signature,c.modelSensitivity]));
+export function prepareMultiAxisProfileSensitivity(birth,{basis='standard'}={}){
+ const prepared=direction(birth,{basis});if(prepared.status!=='prepared-multi-axis-direction')return rejected(prepared.reason);
+ const chartRows=prepared.overview().rows;let candidates;
+ if(basis==='recorded-minute'){
+  const m=recordedMinutePhysicalModelsFor(birth);if(m.status!=='checked-recorded-minute-physical-models')return rejected(m.reason);candidates=m.rows;
+ }else if(basis==='standard'){
+  const s=natalStructuralStrengthPossibilitiesFor(birth);candidates=s.candidates??[{signature:chartRows[0].signature,modelSensitivity:s.baseline.modelSensitivity}];
+ }else return rejected('supported-chart-basis-required');
+ const byChart=new Map(candidates.map(c=>[c.signature,c.modelSensitivity]));
  const profiles=STRENGTH_MODELS.map(x=>x.id);
  if(candidates.length!==chartRows.length||byChart.size!==chartRows.length||chartRows.some(c=>!byChart.has(c.signature)))return rejected('candidate-profile-domains-disagree');
  const roster=[];

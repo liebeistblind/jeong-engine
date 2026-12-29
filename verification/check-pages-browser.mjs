@@ -14699,6 +14699,50 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
 }
  console.log('Relationship recorded-minute comparison preserves independent birth-minute axes, exact same-pair supports and conflicts, default withholding, native controls and unchanged temperature in all nine responsive contexts.');
  }
+
+ {
+const {prepareRecordedMinuteRelationshipDirection:prepare,readRecordedMinuteRelationshipDirectionCell:read}=await import('../packages/pillars-core/recorded-minute-relationship-direction.mjs');
+const settled=async(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+const birthA={birthDate:'1994-04-05',birthTime:'09:31',zone:'Asia/Seoul',dayRule:'midnight'},birthB={...birthA,birthLongitude:127.24583333333334};
+const model=prepare(birthA,birthB);assert.equal(model.status,'prepared-recorded-minute-relationship-direction');
+const question={recipient:'A',position:'year',slot:'visible',axis:'structure'},profile='principal-emphasis',otherProfile='ordered-roots-base',one=model.query([question]),p1=one.profiles.find(x=>x.profile===profile),p0=one.profiles.find(x=>x.profile===otherProfile),cov=p1.coverage;
+assert.deepEqual(cov.pairCounts,{supported:3,excluded:0,unresolved:3});assert.deepEqual(p0.coverage.pairCounts,{supported:0,excluded:0,unresolved:6});
+const cell=cov.rectangles.find(x=>x.state==='supported'),target={a:cell.a.signature,b:cell.b.signature},w=read(one,{...target,profile,state:'supported'});assert.equal(w.status,'checked-recorded-minute-relationship-direction-cell');
+const checkedA=cov.conditionedA.find(x=>x.fixedCounterpartSignature===target.b),checkedB=cov.conditionedB.find(x=>x.fixedCounterpartSignature===target.a);
+const conflict=[{recipient:'A',position:'year',slot:'carryover',axis:'thermal'},{recipient:'A',position:'year',slot:'intermediate',axis:'moisture'}],joint=model.query(conflict);
+assert.deepEqual(joint.minimalConflict,[1,2]);assert.deepEqual(joint.individual.map(x=>x.supported),[9,9]);assert.equal(joint.summary.supported,0);
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ const p=await ctx.newPage();p.setDefaultTimeout(25000);const errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto(base+'/relationship.html');await settled(p,lang);
+ const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),panel=p.locator('[data-relationship-direction]'),field=k=>panel.locator('[data-relationship-direction-field='+k+']'),action=k=>panel.locator('[data-relationship-direction-action='+k+']'),enable=panel.locator('[data-relationship-direction-action=minuteEnable]'),result=panel.locator('[data-relationship-direction-result]'),duration=side=>panel.locator('[data-relationship-direction-minute-side='+side+']'),interval=side=>panel.locator('[data-relationship-direction-minute-intervals-side='+side+']');
+ const open=async x=>{await x.waitFor({state:'visible'});if(!await x.evaluate(e=>e.open))await x.locator(':scope > summary').click();};
+ async function clock(form,primary,lon){await form.locator(primary?'.chart-settings-open':'.comparison-settings-open').click();const settings=form.locator(primary?'#chart-settings':'#comparison-birth-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await open(settings.locator(primary?'#birth-longitude-options':'#relationship-birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('[name=birthLongitude]').fill(lon??'');await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});}
+ await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');await clock(a,true,'');await clock(b,false,String(birthB.birthLongitude));
+ async function calc(da,ta,db,tb){await a.locator('#birth-date').fill(da);await a.locator('#birth-time').fill(ta);await b.locator('[name=date]').fill(db);await b.locator('[name=time]').fill(tb);await b.locator('button[type=submit]').click();await open(panel);}
+
+ async function set(qs){const clear=action('clear');if(await clear.isEnabled())await clear.click();for(const q of qs){for(const k of ['recipient','position','slot','axis'])await field(k).selectOption(q[k]);await action('add').click();}await action('compare').click();}
+ async function geometry(l){const metric=await panel.evaluate(e=>({panel:e.scrollWidth-e.clientWidth,page:document.documentElement.scrollWidth-innerWidth,options:[...e.querySelectorAll('select')].filter(x=>x.offsetParent).flatMap(x=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(x).font;return [...x.options].map(o=>({field:x.dataset.relationshipDirectionField,label:o.textContent,width:Math.ceil(c.measureText(o.textContent).width),available:x.clientWidth-27})).filter(x=>x.width>x.available+1);})}));assert.ok(metric.panel<=1&&metric.page<=1,JSON.stringify(metric));assert.deepEqual(metric.options,[]);const text=await panel.innerText();if(l==='ko')assert.doesNotMatch(text,/[A-Za-z]{2,}|[぀-ヿ]/u);if(l==='ja')assert.doesNotMatch(text,/[A-Za-z]{2,}|[가-힣]/u);if(l==='en')assert.doesNotMatch(text,/[぀-ヿ가-힣]/u);return metric;}
+ await calc(birthA.birthDate,birthA.birthTime,birthB.birthDate,birthB.birthTime);await set([question]);await enable.waitFor({state:'visible'});assert.equal(await result.getAttribute('data-joint'),null);const tone=p.locator('[data-relationship-overview-temperature]'),initial=await tone.getAttribute('data-relationship-overview-temperature');await enable.click();
+ assert.equal(await result.getAttribute('data-minute-mode'),'true');assert.equal(await field('weight').inputValue(),'');assert.ok(await field('a').isDisabled());assert.ok(await field('b').isDisabled());assert.equal(await result.getAttribute('data-joint'),null);
+ await field('weight').selectOption(otherProfile);assert.deepEqual(JSON.parse(await result.getAttribute('data-joint')),p0.coverage.pairCounts);
+ await field('weight').selectOption(profile);assert.deepEqual(JSON.parse(await result.getAttribute('data-joint')),cov.pairCounts);assert.equal(await duration('A').count(),0);assert.equal(await duration('B').count(),0);
+ await field('b').selectOption(target.b);assert.deepEqual(JSON.parse(await duration('A').getAttribute('data-relationship-direction-minute-totals')),checkedA.totals);assert.equal(await duration('B').count(),0);
+ await field('a').selectOption(target.a);assert.deepEqual(JSON.parse(await duration('B').getAttribute('data-relationship-direction-minute-totals')),checkedB.totals);assert.deepEqual(JSON.parse(await result.getAttribute('data-joint')),{supported:1,excluded:0,unresolved:0});
+ for(const [k,side] of [['a','A'],['b','B']]){const base=Math.min(...cov.rectangles.map(x=>Date.parse(x[k].startUtc)));const ranges=[...new Map(w.rectangles.map(x=>[x[k].startUtc+x[k].endExclusiveUtc,[Date.parse(x[k].startUtc)-base,Date.parse(x[k].endExclusiveUtc)-base]])).values()];assert.deepEqual(JSON.parse(await interval(side).getAttribute('data-relationship-direction-minute-ranges')),ranges);}
+ assert.deepEqual(await panel.locator('[data-relationship-direction-state]').evaluateAll(es=>es.map(e=>e.dataset.relationshipDirectionState)),w.evidence.map(e=>e.state));
+ const before=await geometry(lang);
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await field('weight').inputValue(),profile);assert.equal(await field('a').inputValue(),target.a);assert.equal(await field('b').inputValue(),target.b);assert.deepEqual(JSON.parse(await duration('A').getAttribute('data-relationship-direction-minute-totals')),checkedA.totals);const after=await geometry(next);
+ await field('weight').selectOption(otherProfile);assert.equal(await field('a').inputValue(),'');assert.equal(await field('b').inputValue(),'');assert.equal(await duration('A').count(),0);assert.equal(await duration('B').count(),0);
+ await set(conflict);assert.equal(await result.getAttribute('data-joint'),null);await field('weight').selectOption(profile);assert.deepEqual(JSON.parse(await result.getAttribute('data-joint')),joint.profiles.find(x=>x.profile===profile).coverage.pairCounts);assert.equal(await result.getAttribute('data-conflict'),'1,2');assert.equal(await tone.getAttribute('data-relationship-overview-temperature'),initial);
+ await b.locator('[name=date]').fill('1998-03-19');await action('compare').click();assert.equal(await result.getAttribute('data-joint'),null);assert.equal(await panel.locator('[data-relationship-direction-minute]').count(),0);
+ await calc('1994-03-18','','1998-03-18','');await set([question]);assert.equal(await enable.count(),0);assert.equal(await panel.locator('[data-relationship-direction-minute]').count(),0);
+ await calc('1994-04-06','10:10','1994-04-06','10:10');await set([question]);assert.equal(await enable.count(),0);assert.equal(await result.getAttribute('data-minute-mode'),null);assert.ok(await result.getAttribute('data-joint'));assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({width,lang,before,after,p0:p0.coverage.pairCounts,p1:cov.pairCounts,joint:joint.summary,A:checkedA.totals,B:checkedB.totals,explicit:true,localeRetained:true,temperatureUnchanged:true,staleInvalidated:true,stableStandard:true}));
+ }finally{await ctx.close();}
+}
+ console.log('Relationship recorded-minute climate and strength preserves a selected shared profile, independent exact intervals, native controls, profile switching and unchanged temperature in all nine responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();
