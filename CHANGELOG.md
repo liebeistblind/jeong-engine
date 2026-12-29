@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.698.0
+
+- Expose same-birth cross-booking comparison with separate date, condition and threshold controls. Keep individual and simultaneous support distinctly visible, require the actual repeated-clock alternative, and preserve the independent schedule-duration checks.
+
 ## 0.697.0
 
 - Compare climate and structural direction throughout an occupied booking under one exact recorded-minute natal candidate and one chosen weight profile. Preserve cumulative and continuous lower/upper bounds, actual calendar changes and separate repeated clocks without selecting a birth second.

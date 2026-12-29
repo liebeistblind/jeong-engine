@@ -1516,3 +1516,23 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 [data-recorded-minute-booking] .recorded-minute-range span{white-space:nowrap;max-width:100%}
 @media(max-width:540px){[data-recorded-minute-booking] .recorded-minute-range{justify-content:flex-start}}
 [data-recorded-minute-booking-result]{max-width:54rem}
+.recorded-minute-booking-cross{max-width:54rem;margin:.85rem 0}
+.recorded-minute-booking-cross>label{display:block;max-width:28rem;margin:.55rem 0}
+.booking-cross-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.55rem 0}
+.booking-cross-card{border:1px solid var(--rule);border-radius:.4rem;padding:.6rem;min-width:0}
+.booking-cross-card :is(h5,h6){margin:.15rem 0 .5rem}
+.booking-cross-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;align-items:start}
+.booking-cross-fields :is(label,select,input){min-width:0;max-width:100%;width:100%}
+.booking-cross-fields label:first-child{grid-column:1/-1}
+.booking-cross-fields label:has([data-booking-cross-field=clock]){grid-column:1/-1}
+.recorded-minute-booking-cross [hidden]{display:none!important}
+.booking-cross-card .haegong-multi-saved{margin:.4rem 0}
+.booking-cross-compare:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.booking-cross-output .multi-stem-metrics{max-width:26rem;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .5rem}
+.booking-cross-output .multi-stem-metrics :is(dt,dd){white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px){.booking-cross-cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){.booking-cross-fields{grid-template-columns:minmax(0,1fr)}.booking-cross-compare{width:100%}.booking-cross-output .multi-stem-metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.recorded-minute-booking-cross .booking-cross-fields input{font:inherit;box-sizing:border-box;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;min-block-size:2.15rem;padding:.32rem .4rem}
+.recorded-minute-booking-cross .booking-cross-fields input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.recorded-minute-booking-cross .booking-cross-compare{min-block-size:2.15rem}
+@media(max-width:540px){.recorded-minute-booking-cross .booking-cross-compare{display:block;width:100%;max-width:none}}

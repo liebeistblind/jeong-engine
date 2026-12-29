@@ -1,4 +1,5 @@
 import {prepareRecordedMinuteBookingDirection as prepare} from './recorded-minute-booking-direction.mjs';
+import {renderRecordedMinuteBookingCrossPanel} from './recorded-minute-booking-cross-panel.mjs';
 const levels=['daeun','seun','wolun','ilun'],slots=['visible','carryover','intermediate','principal'],axes=['thermal','moisture','structure'];
 const profiles=['ordered-roots-base','principal-emphasis','compact-middle-and-early'];
 const copy={
@@ -19,12 +20,13 @@ export function renderRecordedMinuteBookingPanel({birth,options,rows,isCurrent,l
  const saved=E('ol','haegong-multi-saved'),actions=E('div','haegong-multi-actions'),status=E('p','marker-lens'),output=E('div');status.setAttribute('role','status');output.dataset.recordedMinuteBookingResult='';
  const button=k=>{const b=t('button',k);b.type='button';b.dataset.recordedMinuteBookingAction=k;return b;};const add=button('add'),clear=button('clear'),compare=button('compare');actions.append(add,clear,compare);pane.append(t('summary','title'),t('p','intro','marker-lens'),grid,saved,actions,status,output,t('p','note','marker-lens'));
  const duration=(ms,l)=>{const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=(ms%60000)/1000,labels={en:[' h',' min',' s'],ko:['시간','분','초'],ja:['時間','分','秒']}[l],n=new Intl.NumberFormat(l,{maximumFractionDigits:3,useGrouping:false});return [[h,0],[m,1],[sec,2]].filter(([x,i])=>x>0||ms===0&&i===2).map(([x,i])=>n.format(x)+labels[i]).join(l==='ja'?'':' ')||'0'+labels[2];};
+ const cross=renderRecordedMinuteBookingCrossPanel({birth,options,rows,isCurrent,localText,pillar});if(cross?.node)pane.insertBefore(cross.node,pane.lastElementChild);
  const cache=new Map();let conditions=[],value=null,clockId='',busy=false,seq=0;
  const question=()=>({level:level.value,slot:slot.value,axis:axis.value}),name=(q,c)=>[c.levels[levels.indexOf(q.level)],c.slots[slots.indexOf(q.slot)],c.axes[axes.indexOf(q.axis)]].join(' · ');
  const clockName=(id,c)=>{const [a,b]=id.split('-');return [a!=='fixed'?c.start+' · '+c[a]:null,b!=='fixed'?c.end+' · '+c[b]:null].filter(Boolean).join(' / ')||c.fixed;};
  const sync=()=>{add.disabled=busy||conditions.length>=6||conditions.some(q=>key(q)===key(question()));clear.disabled=busy||!conditions.length;compare.disabled=busy||!conditions.length||!model.value;for(const s of [date,model,offset,level,slot,axis])s.disabled=busy;for(const b of saved.querySelectorAll('button'))b.disabled=busy;};
  const reset=()=>{seq++;busy=false;value=null;clockId='';delete output.dataset.bounds;output.replaceChildren();status.replaceChildren();};
- pane.addEventListener('jeong-booking-stale',()=>{reset();status.append(t('span','stale'));sync();});
+ pane.addEventListener('jeong-booking-stale',()=>{reset();status.append(t('span','stale'));sync();cross?.reset();});
  function save(){saved.replaceChildren();conditions.forEach((q,i)=>{const li=E('li'),n=E('span','haegong-multi-index'),rm=button('remove');n.textContent=String(i+1);rm.addEventListener('click',()=>{conditions.splice(i,1);reset();save();});li.append(n,text('span',c=>name(q,c),'haegong-multi-label'),rm);saved.append(li);});sync();}
  function range(a,b){const dd=E('dd','recorded-minute-range');dd.append(text('span',(c,l)=>duration(a,l)));if(a!==b)dd.append(text('span',(c,l)=>'– '+duration(b,l)));return dd;}
  function metrics(r,summary=true){const dl=E('dl','birth-date-pair multi-stem-metrics');const keys=summary?['minLowerMs','maxUpperMs','minLongestLowerMs','maxLongestUpperMs']:['lowerMs','upperMs','longestLowerMs','longestUpperMs'];dl.append(t('dt','total'),range(r[keys[0]],r[keys[1]]),t('dt','continuous'),range(r[keys[2]],r[keys[3]]));return dl;}
