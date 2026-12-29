@@ -32,3 +32,8 @@
 /* Give the paired settings equal visual breathing room, including long Japanese lens options. */
 .study-controls:has(#first) fieldset{align-content:start;align-items:start}
 @media(min-width:761px){.study-controls:has(#first){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+
+/* Result titles are subordinate to the comparison section; keep action placement stable in narrow cards. */
+.study #lab .study-card-head h2{font-size:clamp(1.25rem,2vw,1.5rem);line-height:1.3;min-width:0;white-space:normal;text-wrap:wrap;overflow-wrap:anywhere;}
+html[lang="ko"] .study #lab .study-card-head h2{word-break:keep-all;}
+@media(max-width:540px){.study-card-head{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;margin-bottom:.5rem}.study #lab .study-card-head h2{font-size:clamp(1.125rem,4.6vw,1.35rem)}.study .study-chart-edit{justify-self:start}}

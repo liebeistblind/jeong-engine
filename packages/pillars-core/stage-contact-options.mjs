@@ -1,6 +1,6 @@
 // UI options use actual detected contact rules, not an arbitrary list of all
 // possible pairs. For a missing clock, retain each entire candidate chart.
-import {chart,natalClockCoverageFor} from './index.mjs';
+import {chart,natalClockCoverageFor,natalRecordedMinuteDomainFor} from './index.mjs';
 import {natalInteractionsForChart} from './natal-interactions.mjs';
 import {prepareStageContactEvidence} from './stage-contact-joint.mjs';
 const positions=['year','month','day','hour'];
@@ -9,15 +9,20 @@ const sig=p=>positions.map(k=>p[k]?.pillar).join('|');
 const order=p=>positions.indexOf(p);
 const contactKey=(rule,p)=>rule+'/'+p.join('/');
 const empty=reason=>({status:'withheld',reason,chosenBirthChart:false,countsAreProbabilities:false});
-export function prepareStageContactOptions(input){
- const model=prepareStageContactEvidence(input);
+export function prepareStageContactOptions(input,{basis='standard'}={}){
+ const model=prepareStageContactEvidence(input,{basis});
  if(model.status!=='prepared-stage-contact-evidence')return empty('joint-model-unavailable');
  let charts;
- try{charts=input.birthTime?[chart(input).pillars]:natalClockCoverageFor(input,{hourWindows:true}).charts;}
- catch{return empty('checked-chart-domain-unavailable');}
+ try{
+  if(basis==='recorded-minute'){
+   const domain=natalRecordedMinuteDomainFor(input);if(domain.status!=='checked-recorded-minute-domain')return empty('checked-recorded-minute-required');
+   charts=[...new Map(domain.rows.map(r=>[r.signature,r.pillars])).values()];
+  }else if(basis==='standard')charts=input.birthTime?[chart(input).pillars]:natalClockCoverageFor(input,{hourWindows:true}).charts;
+  else return empty('supported-chart-basis-required');
+ }catch{return empty('checked-chart-domain-unavailable');}
  if(!charts?.length||charts.length!==model.candidateCount||new Set(charts.map(sig)).size!==charts.length||charts.some(p=>positions.some(k=>!p[k]?.pillar)))return empty('exact-chart-domain-required');
- const basis=new Map(model.overview().map(x=>[x.chart,x.signature]));
- if(basis.size!==charts.length||charts.some(p=>![...basis.values()].includes(sig(p))))return empty('exact-model-chart-signatures-required');
+ const chartBasis=new Map(model.overview().map(x=>[x.chart,x.signature]));
+ if(chartBasis.size!==charts.length||charts.some(p=>![...chartBasis.values()].includes(sig(p))))return empty('exact-model-chart-signatures-required');
  const roster=new Map();
  for(const p of charts){
   for(const event of natalInteractionsForChart(p).events){
@@ -47,7 +52,7 @@ export function prepareStageContactOptions(input){
   const r=model.query({physicalContacts:[{rule:x.rule,participants:x.participants,omitted:[...omitted]}],stageConditions,afterConditions});
   if(r.status!=='compared-stage-contact-evidence')return r;
   if(r.candidateCount!==candidates.length)return empty('chart-domain-changed');
-  if(r.rows.some(z=>basis.get(z.chart)!==z.signature))return empty('exact-result-chart-signatures-required');
+  if(r.rows.some(z=>chartBasis.get(z.chart)!==z.signature))return empty('exact-result-chart-signatures-required');
   const checked=new Set(r.rows.filter(z=>z.contactState==='supported').map(z=>z.signature));
   if(checked.size>x.detectedChartCount)return empty('contact-coverage-changed');
   return r;

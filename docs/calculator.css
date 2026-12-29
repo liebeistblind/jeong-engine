@@ -1468,3 +1468,14 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
  .calendar-overview #natal-basic-panel .stage-contact-panel [data-stage-contact-exact] .multi-stem-metrics dt{color:var(--muted);font-size:.78rem}
  .calendar-overview #natal-basic-panel .stage-contact-panel [data-stage-contact-exact] .multi-stem-metrics dd{text-align:start;margin-bottom:.35rem;font-size:.84rem}
 }
+
+/* A known minute with an actual chart transition is an explicit alternative,
+   never an inferred birth second or a new primary calculator. */
+.stage-contact-panel .stage-contact-minute-notice:empty,.stage-contact-panel [data-stage-contact-minute-detail]:empty{display:none}
+.stage-contact-panel .stage-contact-minute-notice{max-inline-size:48rem;margin:.5rem 0;padding:.5rem .65rem;border:1px solid var(--rule);border-radius:5px;background:var(--sheet);min-width:0}
+.stage-contact-panel .stage-contact-minute-notice p{margin:0 0 .35rem}
+.stage-contact-panel .stage-contact-minute-notice p:last-child{margin:0}
+.stage-contact-panel .stage-contact-minute-notice [data-stage-contact-minute-enable]{background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.stage-contact-panel [data-stage-contact-minute-detail]{border-block-start:1px solid var(--rule);padding-top:.45rem;min-width:0;margin:.55rem 0}
+.stage-contact-panel [data-stage-contact-minute-detail] h5{margin:.45rem 0}
+.stage-contact-panel .stage-contact-minute-intervals{padding-inline-start:1.2rem;min-width:0;margin:.35rem 0}

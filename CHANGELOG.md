@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.691.0
+
+- Offer an explicit, opt-in recorded-minute comparison only when multiple actual natal charts are possible within the entered minute. Keep default boundary withholding, exact fixed-profile duration and selected candidate intervals, without selecting a birth second.
+- Keep full localized comparison headings subordinate to the section title, with stable mobile edit controls and no clipping in narrow cards.
+
 ## 0.690.0
 
 - Shorten the secondary-root weight label and check a wider font allowance in the stage-contact selector so narrow screens remain usable without changing rule semantics.

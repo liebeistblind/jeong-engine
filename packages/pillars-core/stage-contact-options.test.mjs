@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chart,natalClockCoverageFor} from './index.mjs';
+import {chart,natalClockCoverageFor,natalRecordedMinuteDomainFor} from './index.mjs';
 import {natalInteractionsForChart} from './natal-interactions.mjs';
 import {prepareStageContactOptions} from './stage-contact-options.mjs';
 const positions=['year','month','day','hour'];
@@ -35,4 +35,18 @@ test('actual contact option coverage retains complete possible charts and protec
 test('unsafe or boundary-unresolved chart cannot offer an arbitrary contact option',()=>{
  assert.equal(prepareStageContactOptions({birthDate:'1994-04-05',birthTime:'09:31',zone:'Asia/Seoul'}).status,'withheld');
  assert.equal(prepareStageContactOptions({birthDate:'invalid'}).status,'withheld');
+});
+
+test('explicit minute-specific option roster retains only actual contacts on the real split charts',()=>{
+ const input={birthDate:'1994-04-05',birthTime:'09:31',zone:'Asia/Seoul',dayRule:'midnight',birthLongitude:127.24583333333334};
+ const domain=natalRecordedMinuteDomainFor(input),m=prepareStageContactOptions(input,{basis:'recorded-minute'});assert.equal(domain.status,'checked-recorded-minute-domain');assert.equal(domain.rows.length,3);assert.equal(m.status,'prepared-stage-contact-options');assert.equal(m.candidateCount,3);
+ const actual=new Map();
+ for(const row of domain.rows)for(const e of natalInteractionsForChart(row.pillars).events.filter(e=>rules.includes(e.id))){
+  const key=e.id+'/'+e.participants.map(p=>p.position).join('/');if(!actual.has(key))actual.set(key,new Set());actual.get(key).add(row.signature);
+ }
+ const roster=m.overview();assert.deepEqual(roster.map(x=>x.key).sort(),[...actual.keys()].sort());assert.ok(roster.some(x=>x.coverage==='some-candidates'));
+ for(const x of roster){assert.equal(x.detectedChartCount,actual.get(x.key).size);const r=m.query({key:x.key,omitted:x.omissions[0],stageConditions,afterConditions});assert.equal(r.status,'compared-stage-contact-evidence');assert.deepEqual([...new Set(r.rows.filter(c=>c.contactState==='supported').map(c=>c.signature))].sort(),[...actual.get(x.key)].sort());}
+ assert.equal(prepareStageContactOptions(input).status,'withheld');
+ assert.equal(prepareStageContactOptions({...input,birthTime:''},{basis:'recorded-minute'}).status,'withheld');
+ console.log({splitContactOptions:roster.length,conditional:roster.filter(x=>x.coverage==='some-candidates').length});
 });

@@ -14617,6 +14617,54 @@ for(const l of ['ko','ja']){
 }
  console.log('Clash custom chart headings, controls and non-sharing boundary are native in Korean and Japanese.');
  }
+
+ {
+const {prepareStageContactOptions}=await import('../packages/pillars-core/stage-contact-options.mjs');
+const {prepareRecordedMinuteStageContactEvidence,readRecordedMinuteStageContactCell}=await import('../packages/pillars-core/recorded-minute-stage-contact.mjs');
+const {TWELVE_STAGE_TERMS}=await import('../packages/pillars-core/twelve-stages.mjs');
+const split={birthDate:'1994-04-05',birthTime:'09:31',zone:'Asia/Seoul',dayRule:'midnight'};
+const known={...split,birthDate:'1994-03-23',birthTime:'02:10'},unknown={...known,birthTime:''};
+const opts=prepareStageContactOptions(split,{basis:'recorded-minute'}),minute=prepareRecordedMinuteStageContactEvidence(split);assert.equal(opts.status,'prepared-stage-contact-options');assert.equal(minute.status,'prepared-recorded-minute-stage-contact');assert.equal(opts.candidateCount,2);
+const chosen=opts.overview().find(x=>x.coverage==='some-candidates');assert.ok(chosen);
+const stageConditions=[{kind:'stage',position:'day',oneOf:TWELVE_STAGE_TERMS.map(t=>t.id)}],afterConditions=[{kind:'strength-direction',oneOf:['increase','decrease','unchanged']},{kind:'thermal-direction',oneOf:['toward-zero','away-from-zero','unchanged-distance']},{kind:'moisture-direction',oneOf:['toward-zero','away-from-zero','unchanged-distance']}];
+const omitted=chosen.omissions[0],expected=minute.query({physicalContacts:[{rule:chosen.rule,participants:chosen.participants,omitted}],stageConditions,afterConditions});assert.equal(expected.status,'checked-recorded-minute-stage-contact');const ep=expected.coverage.profiles[0];assert.ok(ep.totals.supported>0&&ep.totals.supported<60000);
+const expectedStage=opts.query({key:chosen.key,omitted,stageConditions,afterConditions}),row=expectedStage.rows.find(r=>r.state==='supported'&&r.stageProfile===ep.stageProfile&&r.strengthProfile===ep.strengthProfile);assert.ok(row);const selected=readRecordedMinuteStageContactCell(expected,{signature:row.signature,stageProfile:ep.stageProfile,strengthProfile:ep.strengthProfile,state:'supported'});assert.equal(selected.status,'checked-recorded-minute-stage-contact-cell');
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());const p=await ctx.newPage();p.setDefaultTimeout(25000);
+ const errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto(base+'/calculator.html');const settle=l=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);await settle(lang);
+ const birth=p.locator('#chart-form'),group=p.locator('[data-natal-root-exposure]'),panel=p.locator('[data-stage-contact]'),field=k=>panel.locator('[data-stage-contact-field='+k+']'),compare=panel.locator('[data-stage-contact-compare]'),enable=panel.locator('[data-stage-contact-minute-enable]'),counts=panel.locator('[data-stage-contact-counts]'),detail=panel.locator('[data-stage-contact-minute-detail]'),exact=panel.locator('[data-stage-contact-exact]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function load(b){await birth.locator('#birth-date').fill(b.birthDate);await birth.locator('[name=zone]').selectOption(b.zone);const u=birth.locator('#birth-time-unknown');if(b.birthTime){await u.uncheck();await birth.locator('#birth-time').fill(b.birthTime);}else await u.check();await birth.locator('select[name=dayRule]').selectOption(b.dayRule);await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});await birth.locator('button[type=submit]').click();await open(group);await open(panel);}
+ async function geometry(l){const metrics=await panel.evaluate(e=>({overflow:e.scrollWidth-e.clientWidth,page:document.documentElement.scrollWidth-innerWidth,options:[...e.querySelectorAll('select')].filter(n=>n.offsetParent).flatMap(n=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(n).font;return [...n.options].map(o=>({field:n.dataset.stageContactField,text:o.textContent,width:Math.ceil(c.measureText(o.textContent).width),available:n.clientWidth-26})).filter(o=>o.width>o.available+1);})}));assert.ok(metrics.overflow<=1&&metrics.page<=1,JSON.stringify(metrics));assert.deepEqual(metrics.options,[]);const v=await panel.innerText();if(l==='ko')assert.doesNotMatch(v,/[A-Za-z]{2,}|[぀-ヿ]/u);if(l==='ja')assert.doesNotMatch(v,/[A-Za-z]{2,}|[가-힣]/u);if(l==='en')assert.doesNotMatch(v,/[぀-ヿ가-힣]/u);return metrics;}
+ await load(split);await enable.waitFor({state:'visible'});assert.ok(await compare.isDisabled());assert.ok(await field('contact').isDisabled());assert.equal(await counts.count(),0);await enable.click();await p.waitForFunction(()=>!document.querySelector('[data-stage-contact-field=contact]').disabled);
+ await field('contact').selectOption(chosen.key);await field('omit').selectOption(omitted.join('/'));await compare.click();await counts.waitFor({state:'visible'});assert.deepEqual(JSON.parse(await counts.getAttribute('data-stage-contact-counts')),expected.summary.totals);
+ assert.equal(await field('chart').inputValue(),'');await field('convention').selectOption(ep.stageProfile);await field('model').selectOption(ep.strengthProfile);assert.deepEqual(JSON.parse(await detail.getAttribute('data-stage-contact-minute-totals')),ep.totals);assert.equal(await exact.getAttribute('data-stage-contact-cell'),null);
+ await field('chart').selectOption(row.signature);const intervals=selected.intervals.map(x=>[Date.parse(x.startUtc)-Date.parse(expected.coverage.startUtc),Date.parse(x.endExclusiveUtc)-Date.parse(expected.coverage.startUtc)]);assert.deepEqual(JSON.parse(await exact.getAttribute('data-stage-contact-minute-cell')),intervals);const before=await geometry(lang);
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settle(next);assert.equal(await field('chart').inputValue(),row.signature);assert.deepEqual(JSON.parse(await detail.getAttribute('data-stage-contact-minute-totals')),ep.totals);assert.deepEqual(JSON.parse(await exact.getAttribute('data-stage-contact-minute-cell')),intervals);const after=await geometry(next);
+ await field('direction').selectOption('increase');assert.equal(await counts.count(),0);assert.equal(await detail.count(),0);
+ await load(known);assert.equal(await enable.count(),0);assert.equal(await detail.count(),0);await load(unknown);assert.equal(await enable.count(),0);assert.equal(await detail.count(),0);assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({width,lang,totals:ep.totals,longest:ep.longest.supported,intervals,before,after,explicitMinuteMode:true,localeRetained:true,staleInvalidated:true}));
+ }finally{await ctx.close();}
+}
+ console.log('Recorded minute comparison preserves explicit opt-in, exact profile durations, selected intervals, native controls and default withholding in all nine responsive contexts.');
+ }
+ {
+const names={en:['A · 17 February 1994 · 10:10 (root study)','B · 24 March 1994 · unknown time'],ko:['A · 1994년 2월 17일 10:10 (통근 예시)','B · 1994년 3월 24일 (생시 미상)'],ja:['A・1994年2月17日 10:10（通根の例）','B・1994年3月24日（出生時刻不明）']};
+for(const width of [320,390,1280])for(const l of ['en','ko','ja']){
+const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),l);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());const p=await ctx.newPage();await p.goto(base+'/clash-context.html');await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+ await p.locator('#first').selectOption('gap-in-month');await p.locator('#second').selectOption('unknown-hour');
+ await p.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('#result .study-card-head h2')].map(e=>e.textContent))===JSON.stringify(expected),names[l]);
+ const metrics=await p.locator('#result .study-card-head').evaluateAll(els=>els.map(e=>{const h=e.querySelector('h2'),a=e.querySelector('.study-chart-edit'),r=e.getBoundingClientRect(),hr=h.getBoundingClientRect(),ar=a.getBoundingClientRect();return {font:parseFloat(getComputedStyle(h).fontSize),width:r.width,headingWidth:hr.width,headingHeight:hr.height,actionHeight:ar.height,headingOverflow:h.scrollWidth-h.clientWidth,headOverflow:e.scrollWidth-e.clientWidth,buttonInside:ar.right<=r.right+1&&ar.left>=r.left-1,stacked:ar.top>=hr.bottom-1,consistentStart:Math.abs(ar.left-hr.left)<=1}}));
+ assert.equal(metrics.length,2);assert.ok(metrics.every(m=>m.font<=24.01&&m.headingOverflow<=1&&m.headOverflow<=1&&m.buttonInside&&m.actionHeight>=40),JSON.stringify(metrics));
+ if(width<=540)assert.ok(metrics.every(m=>m.stacked&&m.consistentStart&&m.headingWidth>=m.width-1),JSON.stringify(metrics));
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ 
+ console.log(JSON.stringify({width,l,metrics,localHeadings:true}));
+}finally{await ctx.close();}}
+ console.log('Clash result titles preserve complete native headings, compact typography, stable controls and no overflow in all nine responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();
