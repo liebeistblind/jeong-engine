@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.688.0
+
+- Join baseline Twelve-Stage and structural evidence with explicit actual-contact sensitivity on the same whole chart signature, convention and weight profile. Keep physical absence distinct from unresolved coverage and reject cross-chart or changed-baseline evidence.
+- Report individual support and strict minimal incompatibility across the same cells, and expose an evidence-bound Korean, English and Japanese readout without accepting edited or copied claims.
+
 ## 0.687.0
 
 - Compare Twelve-Stage, seasonal prosperity, structural-strength grades and exact root evidence on the same whole chart, fixing both the stage convention and proposed strength weights for each cell.

@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.687.0",
+  "version": "0.688.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -59,7 +59,9 @@
     "./natal-contact-climate-strength": "./natal-contact-climate-strength.mjs",
     "./multiple-contact-climate-strength": "./multiple-contact-climate-strength.mjs",
     "./contact-frontier": "./contact-frontier.mjs",
-    "./stage-strength-joint": "./stage-strength-joint.mjs"
+    "./stage-strength-joint": "./stage-strength-joint.mjs",
+    "./stage-contact-joint": "./stage-contact-joint.mjs",
+    "./stage-contact-readout": "./stage-contact-readout.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -289,6 +291,8 @@
     "natal-contact-climate-strength.mjs",
     "multiple-contact-climate-strength.mjs",
     "contact-frontier.mjs",
-    "stage-strength-joint.mjs"
+    "stage-strength-joint.mjs",
+    "stage-contact-joint.mjs",
+    "stage-contact-readout.mjs"
   ]
 }

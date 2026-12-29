@@ -37,6 +37,7 @@ export function prepareStageStrengthEvidence(birth){
   }
  }
  return Object.freeze({status:'prepared-stage-strength-evidence',candidateCount:charts.length,cellCount:cells.length,stageProfiles,strengthProfiles,...meta,
+  overview(){return structuredClone({status:'checked-stage-chart-basis',rows:charts.map((c,i)=>({chart:'chart-'+(i+1),signature:c.signature})),baselines:cells.map(c=>({id:c.id,chart:c.chart,stageProfile:c.stageProfile,strengthProfile:c.strengthProfile,numerator:c.strength?.numerator??null,denominator:c.strength?.denominator??null,grade:c.strength?.grade??null,season:c.season}))});},
   query(conditions){
    if(!Array.isArray(conditions)||conditions.length<1||conditions.length>6||conditions.some(q=>!valid(q))||new Set(conditions.map(key)).size!==conditions.length)return withheld('one-to-six-distinct-valid-conditions-required');
    const rows=cells.map(c=>{const ev=conditions.map(q=>evidence(c,q));return {id:c.id,chart:c.chart,stageProfile:c.stageProfile,strengthProfile:c.strengthProfile,state:join(ev.map(x=>x.state)),evidence:ev};});

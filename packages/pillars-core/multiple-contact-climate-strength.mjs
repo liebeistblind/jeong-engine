@@ -14,11 +14,11 @@ const withheld=reason=>({status:'withheld',reason,...meta}),sig=p=>positions.map
 const basics=p=>positions.map(position=>({position,stem:{stem:p[position].stem,element:p[position].stemElement,polarity:p[position].stemPolarity},branch:{branch:p[position].branch,element:p[position].branchElement},hiddenStems:hiddenStemsFor(p[position].branch)}));
 function rowFromReading(r,id){
  const root=natalRootExposureFor(r),v=natalClimateVectorFor(r),season=r.seasonalPhase,events=r.natalInteractions?.events??r.confirmedNatalInteractions?.events??[];
- return {id,root,v,season,events};
+ return {id,signature:positions.every(k=>r.pillars?.[k]?.pillar)?sig(r.pillars):null,root,v,season,events};
 }
 function rowFromChart(p,id){
  const b=basics(p),root=rootExposureFromBasics(b,{hiddenStemsFor}),v=proposedClimateVector(climateObservationsFromBasics(b));
- return {id,root,v,season:seasonalPhaseFor(p.day.stem,p.month.branch),events:natalInteractionsForChart(p).events};
+ return {id,signature:sig(p),root,v,season:seasonalPhaseFor(p.day.stem,p.month.branch),events:natalInteractionsForChart(p).events};
 }
 function scenario(row,rule,parts,omit){
  if(!row.v.result)return {state:'unresolved',reason:'climate-coverage-unresolved'};
@@ -62,6 +62,7 @@ export function prepareMultipleNatalContactClimateStrength(input){
   else {const coverage=natalClockCoverageFor(input,{hourWindows:true});if(!coverage?.charts?.length)return withheld('recorded-minute-chart-domain-unavailable');const roster=new Set(coverage.charts.map(sig));if(roster.size!==coverage.charts.length)return withheld('duplicate-chart-domain');rows=coverage.charts.map((p,i)=>rowFromChart(p,'chart-'+(i+1)));}
  }catch{return withheld('checked-natal-input-required');}
  return Object.freeze({status:'prepared-natal-contact-climate-strength',candidateCount:rows.length,...meta,
+  overview(){return structuredClone({status:'checked-contact-chart-basis',rows:rows.map(r=>({chart:r.id,signature:r.signature}))});},
   query(conditions){
    if(!Array.isArray(conditions)||conditions.length<1||conditions.length>3||conditions.some(q=>!q||!validCondition(q))||new Set(conditions.map(conditionKey)).size!==conditions.length)return withheld('distinct-one-to-three-physical-contact-conditions-required');
    const out=rows.map(r=>({chart:r.id,...jointScenario(r,conditions)})),summary=summarize(out);
