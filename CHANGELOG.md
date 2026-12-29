@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.702.0
+
+- Add experimental pattern-candidate relationship conditions on independent whole-chart pairs. Preserve actual counterpart stem ownership and physical positions, exact or unknown birth intervals, shared fixed strength weights, contact constraints and independent versus joint evidence without changing relationship temperature or predicting an outcome. The English secondary-root weight selector uses a compact, consistent label.
+
 ## 0.701.0
 
 - Add experimental pattern-candidate timing conditions from the exact incoming period. Evaluate observed natal generation, exclusive stem-contact availability and climate or structural direction on the same chart and weight profile. Preserve explicitly selected birth-minute intervals, unresolved clocks and independent versus joint conditions, without assigning a final pattern, useful element or event outcome. Malformed sparse condition or axis lists are rejected.
