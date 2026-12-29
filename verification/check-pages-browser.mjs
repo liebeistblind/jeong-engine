@@ -14976,6 +14976,49 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
  }
  console.log('Pattern useful-direction beta preserves same physical contributors, exact recorded-minute chart alternatives, native controls and all eighteen localized responsive contexts.');
  }
+
+ {
+const {preparePatternContactReserve:prepare}=await import('../packages/pillars-core/pattern-contact-reserve.mjs');
+const baseBirth={zone:'Asia/Seoul',dayRule:'midnight'},actual={...baseBirth,birthDate:'1991-10-13',birthTime:'00:10'},split={...baseBirth,birthDate:'1994-04-05',birthTime:'09:31'},multi={...baseBirth,birthDate:'1977-06-13',birthTime:'01:10'},multiAlloc={...baseBirth,birthDate:'1971-10-18',birthTime:'05:10'};
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());const p=await ctx.newPage();p.setDefaultTimeout(25000);const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ await p.goto(base+'/calculator.html');const settle=l=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);await settle(lang);
+ const birth=p.locator('#chart-form'),panel=p.locator('[data-pattern-useful]'),f=k=>panel.locator('[data-pattern-useful-field='+k+']'),counts=panel.locator('[data-pattern-useful-counts]'),compare=panel.locator('[data-pattern-useful-compare]'),detail=panel.locator('[data-pattern-useful-detail]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function load(b){
+  await birth.locator('#birth-date').fill(b.birthDate);await birth.locator('[name=zone]').selectOption(b.zone);await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill(b.birthTime);await birth.locator('select[name=dayRule]').selectOption(b.dayRule);
+  await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+  await birth.locator('button[type=submit]').click();await open(p.locator('[data-natal-root-exposure]'));await open(panel);await p.waitForFunction(()=>document.querySelector('[data-pattern-useful-field=chart]')?.options.length>1);
+ }
+ const sub=panel.locator('[data-pattern-contact]'),cf=k=>sub.locator('[data-pattern-contact-field='+k+']'),result=sub.locator('.pattern-contact-result');
+ async function geometry(locale=lang){const issues=await sub.evaluate(e=>({sub:e.scrollWidth-e.clientWidth,page:document.documentElement.scrollWidth-innerWidth,labels:[...e.querySelectorAll('select')].filter(n=>n.offsetParent).flatMap(n=>{const c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(n);return ['system-ui','Arial','Liberation Sans','Noto Sans'].flatMap(f=>{c.font=s.fontWeight+' '+s.fontSize+' '+f;return [...n.options].filter(o=>Math.ceil(c.measureText(o.textContent).width*1.12)>n.clientWidth-25).map(o=>({field:n.dataset.patternContactField,text:o.textContent,width:n.clientWidth}));});})}));assert.ok(issues.sub<=1&&issues.page<=1,JSON.stringify(issues));assert.deepEqual(issues.labels,[]);const text=await sub.innerText();if(locale==='ko')assert.doesNotMatch(text,/[A-Za-z]{2,}|[぀-ヿ]/u);if(locale==='ja')assert.doesNotMatch(text,/[A-Za-z]{2,}|[가-힣]/u);if(locale==='en')assert.doesNotMatch(text,/[가-힣぀-ヿ]/u);}
+ const raw=prepare(actual),row=raw.overview().rows[0];await load(actual);assert.equal(await f('chart').inputValue(),row.signature);await open(sub);await p.waitForFunction(()=>document.querySelector('[data-pattern-contact-field=pair]')?.value==='eating-god/direct-wealth');
+ assert.equal(await cf('pair').inputValue(),'eating-god/direct-wealth');
+ for(const mode of ['all','direct']){
+  await cf('mode').selectOption(mode);const expected=raw.query({mode,from:'eating-god',to:'direct-wealth'}).rows[0];
+  assert.equal(await result.getAttribute('data-pattern-contact-state'),expected.state);assert.deepEqual(await result.locator('dd').allTextContents(),[expected.source,expected.target,expected.joint].map(x=>x+' / '+expected.allocationCount));
+  assert.equal(await result.locator('[data-pattern-contact-allocation]').getAttribute('data-pattern-contact-allocation'),'0');await geometry();
+ }
+ await cf('roots').check();assert.equal(await result.getAttribute('data-pattern-contact-state'),'none');await geometry();
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settle(next);assert.equal(await cf('mode').inputValue(),'direct');assert.equal(await cf('pair').inputValue(),'eating-god/direct-wealth');assert.ok(await cf('roots').isChecked());assert.equal(await result.getAttribute('data-pattern-contact-state'),'none');await geometry(next);
+ await p.locator('#site-locale').selectOption(lang);await settle(lang);
+ await load(split);assert.equal(await sub.isVisible(),false);
+ for(const r of prepare(split).overview().rows){await f('chart').selectOption(r.signature);await open(sub);await p.waitForFunction(()=>document.querySelector('[data-pattern-contact-field=pair]')?.disabled);assert.ok(await cf('pair').isDisabled());assert.equal(await result.getAttribute('data-pattern-contact-state'),null);await geometry();}
+ const mm=prepare(multi),mr=mm.overview().rows[0];await load(multi);await open(sub);await p.waitForFunction(()=>document.querySelector('[data-pattern-contact-field=pair]')?.options.length===3);
+ assert.equal(await sub.locator('.pattern-contact-summary').getAttribute('data-pattern-contact-proposal'),'relative-priority-withheld');assert.equal(await sub.locator('.pattern-contact-summary').getAttribute('data-pattern-contact-retained'),'3');assert.equal(await cf('pair').inputValue(),'');assert.equal(await result.getAttribute('data-pattern-contact-state'),null);
+ for(const from of ['direct-officer','seven-killings']){
+  await cf('pair').selectOption(from+'/indirect-resource');const ex=mm.query({mode:'all',from,to:'indirect-resource'}).rows[0];assert.equal(await result.getAttribute('data-pattern-contact-state'),ex.state);assert.deepEqual(await result.locator('dd').allTextContents(),[ex.source,ex.target,ex.joint].map(x=>x+' / '+ex.allocationCount));await geometry();
+ }
+ const ma=prepare(multiAlloc),ar=ma.overview().rows[0];assert.equal(ar.models.all.allocationCount,2);await load(multiAlloc);await open(sub);await p.waitForFunction(()=>document.querySelector('[data-pattern-contact-field=allocation]')?.options.length===2);
+ assert.equal(await cf('allocation').inputValue(),'0');const textA=await result.locator('[data-pattern-contact-allocation]').innerText();await cf('allocation').selectOption('1');const textB=await result.locator('[data-pattern-contact-allocation]').innerText();assert.notEqual(textA,textB);assert.equal(await result.locator('[data-pattern-contact-allocation]').getAttribute('data-pattern-contact-allocation'),'1');
+ await p.locator('#site-locale').selectOption(next);await settle(next);assert.equal(await cf('allocation').inputValue(),'1');assert.equal(await cf('pair').inputValue(),'eating-god/direct-wealth');await geometry(next);await p.locator('#site-locale').selectOption(lang);await settle(lang);await geometry();
+ await birth.locator('#birth-date').fill('1994-03-19');assert.equal(await sub.isVisible(),false);assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({width,lang,all:0,direct:1,rootConstrained:0,split:2,multiplePairs:2,alternativeAllocations:2,localeRetained:true,stale:true}));
+ }finally{await ctx.close();}
+}
+console.log('Pattern coexistence contact beta preserves two actual generating paths, alternative allocations, exact roots, localized controls and all nine responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();

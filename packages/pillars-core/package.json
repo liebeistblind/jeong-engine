@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.699.0",
+  "version": "0.700.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -73,7 +73,9 @@
     "./natal-pattern-evidence": "./natal-pattern-evidence.mjs",
     "./natal-pattern-path-evidence": "./natal-pattern-path-evidence.mjs",
     "./useful-axis-agreement": "./useful-axis-agreement.mjs",
-    "./pattern-useful-reasoning": "./pattern-useful-reasoning.mjs"
+    "./pattern-useful-reasoning": "./pattern-useful-reasoning.mjs",
+    "./pattern-coexistence": "./pattern-coexistence.mjs",
+    "./pattern-contact-reserve": "./pattern-contact-reserve.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -321,6 +323,8 @@
     "natal-pattern-evidence.mjs",
     "natal-pattern-path-evidence.mjs",
     "useful-axis-agreement.mjs",
-    "pattern-useful-reasoning.mjs"
+    "pattern-useful-reasoning.mjs",
+    "pattern-coexistence.mjs",
+    "pattern-contact-reserve.mjs"
   ]
 }

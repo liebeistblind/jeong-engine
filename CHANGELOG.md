@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.700.0
+
+- Keep English pattern-condition and path selectors readable in narrow views across browser fonts.
+
+- Add experimental coexisting pattern candidates and exclusive stem-contact allocation evidence. Preserve exact observed generation, preliminary relative order or explicit withholding, all versus adjacent contact models and roots outside the Month Branch, without asserting actual combination, transformation, root loss or final pattern.
+
 ## 0.699.0
 
 - Add experimental monthly pattern-candidate and useful-element condition evidence. Compare exact exposed stems, physical generation/control paths and multi-axis directions on one retained chart and one fixed strength model, with optional same-contributor constraint. Preserve independent and joint support, explicit birth-minute alternatives and unresolved rule axes without selecting a final pattern or useful element.

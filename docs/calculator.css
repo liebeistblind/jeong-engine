@@ -1566,7 +1566,29 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .pattern-useful-axis-readout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.3rem .6rem;margin:.45rem 0;font-size:.82rem}
 .pattern-useful-axis-readout dd{margin:0;color:var(--muted)}
 @media(max-width:560px){.pattern-useful-panel .date-sampled-fields{grid-template-columns:minmax(0,1fr)}.pattern-useful-panel [data-pattern-useful-compare]{inline-size:100%}}
+@media(max-width:420px){.pattern-useful-panel .pattern-useful-card{padding-inline:.35rem}}
 
 .pattern-useful-panel .date-sampled-fields label[hidden]{display:none}.pattern-useful-cards>.pattern-useful-check{margin:0}.pattern-useful-panel>.pattern-useful-roster{margin-block:.4rem}
 
 .pattern-useful-panel .pattern-useful-check[hidden]{display:none}.pattern-useful-panel .pattern-useful-card[hidden]{display:none}
+/* Pattern contact beta stays nested inside structural evidence. */
+.pattern-useful-panel .pattern-contact-panel{margin:.65rem 0;padding:.5rem .65rem;min-width:0}
+.pattern-contact-panel .date-sampled-fields,.pattern-contact-result,.pattern-contact-summary{min-width:0}
+.pattern-contact-panel .pattern-useful-counts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pattern-contact-panel .pattern-useful-counts dt{overflow-wrap:anywhere;line-height:1.35;min-width:0}
+.pattern-contact-panel .pattern-contact-root-evidence{display:grid;gap:.3rem;margin:.5rem 0;min-width:0}
+.pattern-contact-panel .pattern-contact-root-evidence h5{margin:.4rem 0 0}
+.pattern-contact-panel .pattern-contact-root-evidence p,.pattern-contact-allocation p{margin:.15rem 0;overflow-wrap:anywhere}
+.pattern-contact-panel .pattern-useful-check{align-self:center}
+@media(max-width:420px){.pattern-useful-panel .pattern-contact-panel{padding:.45rem}.pattern-contact-panel .pattern-useful-counts{gap:.2rem .3rem;padding:.4rem}}
+.pattern-useful-panel .pattern-contact-panel[hidden]{display:none!important}
+.pattern-useful-panel .pattern-contact-panel .date-sampled-fields label.pattern-useful-check{display:flex;grid-column:1/-1;align-items:center;margin:.2rem 0;gap:.45rem}
+.pattern-contact-panel .pattern-useful-counts dt{overflow-wrap:normal;word-break:normal}
+.pattern-contact-panel .pattern-contact-root-card{min-width:0;border:1px solid var(--rule);border-radius:.35rem;padding:.4rem .55rem}
+.pattern-contact-panel .pattern-contact-root-card h5{margin:0 0 .25rem}
+.pattern-contact-panel .pattern-contact-allocation-layout{display:grid;gap:.45rem;min-width:0;margin-top:.45rem}
+.pattern-contact-panel .pattern-contact-allocation-layout .date-sampled-fields{grid-template-columns:minmax(0,1fr);margin:0}
+@media(min-width:760px){
+ .pattern-contact-panel .pattern-contact-root-evidence{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+ .pattern-contact-panel .pattern-contact-allocation-layout{grid-template-columns:minmax(160px,.8fr) minmax(0,1.5fr);gap:.8rem;align-items:start}
+}
