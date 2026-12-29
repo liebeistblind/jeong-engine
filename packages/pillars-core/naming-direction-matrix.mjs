@@ -9,6 +9,11 @@ const meta={countsAreProbabilities:false,namePhasesArePhysicalStems:false,polari
 const reject=reason=>({status:'withheld',reason,...meta});
 const combined=ss=>ss.some(s=>['opposes','neutral','checked-absent','excluded'].includes(s))?'excluded':ss.every(s=>s==='supports'||s==='supported')?'supported':'unresolved';
 const across=xs=>xs.length&&xs.every(x=>x==='supported')?'supported':xs.length&&xs.every(x=>x==='excluded')?'excluded':'unresolved';
+export function classifyNamingDirectionHypotheses(rows){
+ const allowed=['supports','opposes','neutral','checked-absent','not-directional','withheld'];
+ if(!Array.isArray(rows)||rows.some(x=>!Array.isArray(x)||!x.length||x.some(s=>!allowed.includes(s))))return null;
+ return across(rows.map(combined));
+}
 const qkey=q=>[q.channel,q.occurrence,q.axis].join('/'),gkey=q=>q.channel+'/'+q.occurrence;
 function occurrences(review){
  const alternate=new Map((review.sounds.conditional?.onsets??[]).map(x=>[x.index,x.phases]));
@@ -18,8 +23,8 @@ function occurrences(review){
    const options=h??(e.phase?[e.phase]:[]);return {channel,index,part:e.part,symbol:channel==='sound'?e.symbol??null:null,status:h?'experimental-alternative':e.phase?'declared':e.status==='no-consonant-onset'?'neutral':'unresolved',options};})];
  }));
 }
-export function prepareNamingDirectionMatrix(birth,parts){
- let review,model;try{review=reviewNamingParts(parts);model=prepareMultiAxisProfileSensitivity(birth);}catch{return reject('checked-name-and-birth-domain-required');}
+export function prepareNamingDirectionMatrix(birth,parts,{basis='standard'}={}){
+ let review,model;try{review=reviewNamingParts(parts);model=prepareMultiAxisProfileSensitivity(birth,{basis});}catch{return reject('checked-name-and-birth-domain-required');}
  if(model.status!=='prepared-multi-axis-profile-matrix')return reject(model.reason??'checked-chart-domain-required');
  const roster=occurrences(review),d=model.overview();
  const valid=q=>q&&channels.includes(q.channel)&&Number.isSafeInteger(q.occurrence)&&q.occurrence>=0&&q.occurrence<roster[q.channel].length&&axes.includes(q.axis);
@@ -31,7 +36,7 @@ export function prepareNamingDirectionMatrix(birth,parts){
    const evidence=[...groups.values()].map(g=>{
     const o=roster[g[0].channel][g[0].occurrence];
     const options=o.options.flatMap(phase=>phaseStems[phase].map(stem=>{const st=c.stems.find(x=>x.stem===stem),directions=g.map(q=>({axis:q.axis,state:st?.axes[q.axis]?.state??'withheld',evidence:st?.axes[q.axis]??null}));return {phase,hypotheticalStem:stem,directions,status:combined(directions.map(x=>x.state))};}));
-    const status=o.status==='neutral'?'excluded':across(options.map(x=>x.status));
+    const status=o.status==='neutral'?'excluded':classifyNamingDirectionHypotheses(options.map(x=>x.directions.map(d=>d.state)));
     // All selected axes for this occurrence share one phase/polarity
     // hypothesis, preventing incompatible possible voices from being joined.
     return {occurrence:o.index,channel:o.channel,part:o.part,status,sourceStatus:o.status,axes:g.map(q=>q.axis),options};

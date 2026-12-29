@@ -49,3 +49,15 @@ export function summarizeRecordedMinuteProfiles(domain,cells,stageProfiles,stren
  }
  return {status:'checked-fixed-profile-minute-coverage',startUtc:domain.startUtc,endExclusiveUtc:domain.endExclusiveUtc,elapsedMs:MIN,signatureCount:signatures.length,profiles:output,selectedBirthSecond:null,countsAreProbabilities:false,profileAggregation:'none'};
 }
+
+// The same partition invariant for a single declared strength profile axis.
+// The fixed internal context is not a Twelve-Stage convention and is stripped
+// from this API's output. No weighting profile is selected or pooled.
+export function summarizeRecordedMinuteWeightProfiles(domain,cells,strengthProfiles){
+ const fixed='weight-only';
+ if(!Array.isArray(cells))return withheld('complete-fixed-weight-domain-required');
+ if(cells.some(c=>!c||typeof c!=='object'||Object.hasOwn(c,'stageProfile')))return withheld('exact-fixed-weight-cell-required');
+ const r=summarizeRecordedMinuteProfiles(domain,cells.map(c=>({signature:c.signature,strengthProfile:c.profile,stageProfile:fixed,state:c.state})),[fixed],strengthProfiles);
+ if(r.status!=='checked-fixed-profile-minute-coverage')return r;
+ return {...r,status:'checked-fixed-weight-minute-coverage',profiles:r.profiles.map(({stageProfile,strengthProfile,...row})=>({profile:strengthProfile,...row}))};
+}

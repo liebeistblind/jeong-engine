@@ -195,3 +195,12 @@
 .naming-mediation .naming-mediation-saved li>span:nth-child(2){overflow-wrap:break-word}
 .naming-mediation .naming-mediation-saved li>button{background:var(--paper);color:var(--ink)}
 .naming-mediation .naming-mediation-metrics,.naming-mediation .naming-mediation-evidence p{font-size:.87rem;line-height:1.45}
+.naming-direction [data-naming-direction-action=minuteEnable]{display:block;margin:.5rem 0;font:inherit;font-size:.85rem;max-width:100%;min-height:40px;padding:.45rem .65rem;color:var(--paper);background:var(--moss);border:1px solid var(--moss);border-radius:5px;white-space:normal;cursor:pointer}
+.naming-direction .naming-direction-minute-individual{max-width:42rem;border-top:1px solid var(--rule);padding-top:.4rem;margin:.45rem 0;overflow-wrap:break-word}
+.naming-direction .naming-direction-minute-individual h5,.naming-direction [data-naming-direction-minute-intervals] h5{font-size:.9rem;margin:.25rem 0}
+.naming-direction [data-naming-direction-minute-intervals] ul{font-size:.84rem;padding-inline-start:1.2rem;margin:.25rem 0}
+.naming-direction .naming-direction-minute-conditions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .8rem}
+.naming-direction .naming-direction-minute-conditions section{min-width:0}
+.naming-direction .naming-direction-minute-conditions h6{font-size:.87rem;margin:.2rem 0}
+.naming-direction .naming-direction-minute-conditions dl{margin:.2rem 0 .35rem;font-size:.86rem}
+@media(max-width:700px){.naming-direction .naming-direction-minute-conditions{grid-template-columns:minmax(0,1fr)}}

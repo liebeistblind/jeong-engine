@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.694.0
+
+- Extend the naming climate and structural-strength comparison to exact recorded-minute birth-chart candidates under a single declared weight profile. Preserve one symbolic phase and polarity hypothesis per name occurrence across selected axes, show joint and individual exact time windows, and retain checked exclusions and unresolved alternatives without guessing a birth second, selecting a polarity, or altering name ranking.
+
 ## 0.693.0
 
 - Extend the relationship climate and structural-strength study to exact independent recorded-minute chart pairs when both entered minutes are checked and at least one chart changes. Join the physical source stem and recipient climate/strength evidence under one shared weighting profile; expose separately supported and incompatible conditions, fixed-counterpart time windows and exact half-open intervals without guessing a birth second or changing relationship temperature.
