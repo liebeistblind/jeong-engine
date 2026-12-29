@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.706.0
+
+- Keep long English naming candidate labels readable on narrow screens while retaining every underlying candidate and status.
+
+- Add a shared versioned pattern evidence IR and canonical reasoning trace across incoming periods, relationships, naming hypotheses and occupied booking windows. Preserve exact source ownership, intervals, confirmed/blocking/withheld conditions and distinct scopes without inferring event outcomes.
+
 ## 0.705.0
 
 - Add experimental symbolic naming pattern conditions. Retain one shared phase and polarity hypothesis per occurrence and an exact natal generation path, separate sound and meaning, distinguish independent from joint support and retain unknown birth-clock candidates without choosing a real stem, polarity, rank or event outcome.
