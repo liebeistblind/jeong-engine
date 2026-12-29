@@ -1536,3 +1536,37 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .recorded-minute-booking-cross .booking-cross-fields input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .recorded-minute-booking-cross .booking-cross-compare{min-block-size:2.15rem}
 @media(max-width:540px){.recorded-minute-booking-cross .booking-cross-compare{display:block;width:100%;max-width:none}}
+
+/* Pattern / directional evidence: keep the existing Manseoryeok visual system. */
+.pattern-useful-panel{min-inline-size:0;margin-block:.45rem;padding-block:.4rem}
+.pattern-useful-panel>.date-sampled-fields,.pattern-useful-panel .pattern-useful-cards,.pattern-useful-panel .pattern-useful-roster,.pattern-useful-panel [data-pattern-useful-result],.pattern-useful-panel .pattern-useful-detail{max-inline-size:54rem;min-inline-size:0}
+.pattern-useful-panel .date-sampled-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-block:.5rem}
+.pattern-useful-panel .date-sampled-fields label{display:grid;min-inline-size:0;gap:.2rem;font-size:.78rem;font-weight:650}
+.pattern-useful-panel select{font:inherit;box-sizing:border-box;min-inline-size:0;max-inline-size:100%;inline-size:100%;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:.3rem;padding:.45rem;min-block-size:42px}
+.pattern-useful-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem;margin-block:.65rem}
+.pattern-useful-card{min-inline-size:0;margin:0;padding:.6rem;border:1px solid var(--rule);border-radius:.4rem;background:var(--sheet)}
+.pattern-useful-card legend{font-weight:650;padding-inline:.25rem;color:var(--ink);font-size:.85rem}
+.pattern-useful-card[hidden],.pattern-useful-check[hidden]{display:none}
+.pattern-useful-panel .pattern-useful-check{display:flex;align-items:center;gap:.45rem;margin-block:.55rem;font-size:.82rem}
+.pattern-useful-check input{accent-color:var(--moss);inline-size:1rem;block-size:1rem;flex:none}
+.pattern-useful-panel [data-pattern-useful-compare]{font:inherit;background:var(--moss);color:#fffdf7;border:1px solid var(--moss);border-radius:.3rem;padding:.55rem .85rem;min-block-size:42px;font-weight:650;cursor:pointer}
+.pattern-useful-panel [data-pattern-useful-compare]:disabled{opacity:.5;cursor:not-allowed}
+.pattern-useful-panel :is(select,button,input):focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.pattern-useful-panel h5{font-size:.9rem;margin:.6rem 0 .3rem}
+.pattern-useful-roster-list{list-style:none;padding:0;margin:.4rem 0 .7rem}
+.pattern-useful-roster-list li{display:grid;gap:.2rem;border-block-end:1px solid var(--rule);padding:.45rem 0;font-size:.82rem;min-inline-size:0}
+.pattern-useful-roster-list li span{color:var(--muted);font-size:.76rem}
+.pattern-useful-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem .45rem;border:1px solid var(--rule);border-radius:.35rem;padding:.55rem;margin:.5rem 0;align-items:baseline}
+.pattern-useful-counts dt{grid-row:1;font-size:.76rem;color:var(--muted)}
+.pattern-useful-counts dd{grid-row:2;font-size:1.05rem;margin:0;font-weight:650}
+.pattern-useful-condition-result{min-inline-size:0;border-block-start:1px solid var(--rule);padding-block:.4rem}
+.pattern-useful-condition-result>.date-sampled-fields{grid-template-columns:minmax(0,1fr)}
+.pattern-useful-path{min-inline-size:0;font-size:.82rem;overflow-wrap:normal}
+.pattern-useful-path p{line-height:1.5;margin:.35rem 0}
+.pattern-useful-axis-readout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.3rem .6rem;margin:.45rem 0;font-size:.82rem}
+.pattern-useful-axis-readout dd{margin:0;color:var(--muted)}
+@media(max-width:560px){.pattern-useful-panel .date-sampled-fields{grid-template-columns:minmax(0,1fr)}.pattern-useful-panel [data-pattern-useful-compare]{inline-size:100%}}
+
+.pattern-useful-panel .date-sampled-fields label[hidden]{display:none}.pattern-useful-cards>.pattern-useful-check{margin:0}.pattern-useful-panel>.pattern-useful-roster{margin-block:.4rem}
+
+.pattern-useful-panel .pattern-useful-check[hidden]{display:none}.pattern-useful-panel .pattern-useful-card[hidden]{display:none}

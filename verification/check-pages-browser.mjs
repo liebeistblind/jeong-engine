@@ -14906,6 +14906,76 @@ for(const width of widths)for(const lang of langs){const ctx=await browser.newCo
  }
  console.log('Recorded-minute cross-booking compares separate thresholds on the same birth offsets, preserves repeated alternatives, invalidation and all eighteen localized responsive contexts.');
  }
+
+ {
+ {
+const {preparePatternUsefulReasoning:prepare}=await import('../packages/pillars-core/pattern-useful-reasoning.mjs');
+const profile='ordered-roots-base',make=(category,kind,visibility,axes)=>({category,kind,visibility,axes,contributor:'source'}),baseBirth={zone:'Asia/Seoul',dayRule:'midnight',birthTime:''};
+const neg={birth:{...baseBirth,birthDate:'1994-01-18'},requirements:[make('direct-wealth','incoming-generation','all',['thermal','moisture']),make('direct-wealth','same-phase','all',['thermal','moisture'])],signature:'Gye Yu|Eul Chuk|Gap Jin|Gi Sa',axis:'0'};
+const pos={birth:{...baseBirth,birthDate:'1994-04-18'},requirements:[make('direct-resource','same-phase','all',['thermal','structure']),make('direct-resource','same-phase','outer',['thermal','structure'])],signature:'Gap Sul|Mu Jin|Gap Sul|Gye Yu',axis:'1'};
+const widths=[320,390,1280],langs=['en','ko','ja'];
+for(const width of widths)for(const lang of langs){
+ const ctx=await browser.newContext({viewport:{width,height:900}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());const p=await ctx.newPage();p.setDefaultTimeout(25000);
+ const errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto(base+'/calculator.html');
+ const settle=l=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);await settle(lang);
+ const birth=p.locator('#chart-form'),panel=p.locator('[data-pattern-useful]'),f=k=>panel.locator('[data-pattern-useful-field='+k+']'),counts=panel.locator('[data-pattern-useful-counts]'),compare=panel.locator('[data-pattern-useful-compare]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function load(b){await birth.locator('#birth-date').fill(b.birthDate);await birth.locator('[name=zone]').selectOption(b.zone);await birth.locator('#birth-time-unknown').check();await birth.locator('select[name=dayRule]').selectOption(b.dayRule);await birth.locator('button[type=submit]').click();await open(p.locator('[data-natal-root-exposure]'));await open(panel);await p.waitForFunction(()=>document.querySelector('[data-pattern-useful-field=chart]')?.options.length>1);assert.equal(await f('chart').inputValue(),'');}
+ async function set(req,id,axis){await f(id+'-category').selectOption(req.category);await f(id+'-path').selectOption(req.kind);await f(id+'-visibility').selectOption(req.visibility);if(['control-of-controller','generation-bridge'].includes(req.kind))await f(id+'-contributor').selectOption(req.contributor);else {assert.equal(await f(id+'-contributor').inputValue(),'source');assert.equal(await f(id+'-contributor').isVisible(),false);}await f(id+'-axes').selectOption(axis);}
+ async function run(sample,kind){
+  const m=prepare(sample.birth),expected=m.query({profile,requirements:sample.requirements,sharedContributor:true});await load(sample.birth);assert.ok(await compare.isDisabled());assert.equal(await f('shared').isVisible(),false);
+  await f('profile').selectOption(profile);await set(sample.requirements[0],'A',sample.axis);await f('second').check();await set(sample.requirements[1],'B',sample.axis);await f('shared').check();await compare.click();await counts.waitFor({state:'visible'});
+  assert.deepEqual(JSON.parse(await counts.getAttribute('data-pattern-useful-counts')),expected.counts);
+  await f('chart').selectOption(sample.signature);const detail=panel.locator('[data-pattern-useful-detail]');await detail.waitFor({state:'visible'});
+  const row=expected.rows.find(x=>x.signature===sample.signature);assert.equal(await detail.getAttribute('data-pattern-useful-state'),row.state);
+  const option=row.parts[0].paths.findIndex(x=>x.state==='supported');assert.ok(option>=0);await f('A-inspect').selectOption(String(option));
+  assert.equal(await detail.locator('[data-pattern-useful-path]').getAttribute('data-pattern-useful-path'),row.parts[0].paths[option].id);
+  const labels=await panel.evaluate(e=>{const f=['system-ui','Arial','Liberation Sans','Noto Sans'];return [...e.querySelectorAll('select')].filter(n=>n.offsetParent).flatMap(n=>{const c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(n),available=n.clientWidth-26;return f.flatMap(family=>{c.font=s.fontWeight+' '+s.fontSize+' '+family;return [...n.options].map(o=>({field:n.dataset.patternUsefulField,text:o.textContent,required:Math.ceil(c.measureText(o.textContent).width*1.12),available})).filter(o=>o.required>available+1);});});});
+  const geometry=await panel.evaluate(e=>({panel:e.scrollWidth-e.clientWidth,page:document.documentElement.scrollWidth-innerWidth}));assert.ok(geometry.panel<=1&&geometry.page<=1,JSON.stringify(geometry));assert.deepEqual(labels,[]);
+  const text=await panel.innerText();if(lang==='ko')assert.doesNotMatch(text,/[A-Za-z]{2,}|[぀-ヿ]/u);if(lang==='ja')assert.doesNotMatch(text,/[A-Za-z]{2,}|[가-힣]/u);if(lang==='en')assert.doesNotMatch(text,/[가-힣぀-ヿ]/u);
+  return {counts:expected.counts,selected:row.state,independent:row.independentState,scope:row.sharedContributors.length};
+ }
+ const n=await run(neg,'negative');assert.equal(n.independent,'supported');assert.equal(n.selected,'excluded');
+ const y=await run(pos,'positive');assert.equal(y.selected,'supported');assert.ok(y.scope>0);
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settle(next);assert.equal(await f('chart').inputValue(),pos.signature);assert.deepEqual(JSON.parse(await counts.getAttribute('data-pattern-useful-counts')),y.counts);
+ await birth.locator('#birth-date').fill('1994-04-19');assert.equal(await counts.count(),0);assert.ok(await compare.isDisabled());assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({width,lang,negative:n,positive:y,localeRetained:true,staleInvalidated:true}));
+ }finally{await ctx.close();}
+}
+ }
+ {
+const {preparePatternUsefulReasoning:prepare}=await import('../packages/pillars-core/pattern-useful-reasoning.mjs');
+const profile='ordered-roots-base',baseBirth={zone:'Asia/Seoul',dayRule:'midnight'},split={...baseBirth,birthDate:'1994-04-05',birthTime:'09:31'},chain={...baseBirth,birthDate:'1994-03-18',birthTime:'00:10'};
+const q=(category,kind,contributor='source')=>({category,kind,contributor,visibility:'all',axes:['thermal','structure']});
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:900}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());const p=await ctx.newPage();p.setDefaultTimeout(25000);const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ await p.goto(base+'/calculator.html');const settle=l=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);await settle(lang);
+ const birth=p.locator('#chart-form'),panel=p.locator('[data-pattern-useful]'),f=k=>panel.locator('[data-pattern-useful-field='+k+']'),counts=panel.locator('[data-pattern-useful-counts]'),compare=panel.locator('[data-pattern-useful-compare]'),detail=panel.locator('[data-pattern-useful-detail]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function load(b){
+  await birth.locator('#birth-date').fill(b.birthDate);await birth.locator('[name=zone]').selectOption(b.zone);await birth.locator('#birth-time-unknown').uncheck();await birth.locator('#birth-time').fill(b.birthTime);await birth.locator('select[name=dayRule]').selectOption(b.dayRule);
+  await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});
+  await birth.locator('button[type=submit]').click();await open(p.locator('[data-natal-root-exposure]'));await open(panel);await p.waitForFunction(()=>document.querySelector('[data-pattern-useful-field=chart]')?.options.length>1);
+ }
+ async function set(r,id){await f(id+'-category').selectOption(r.category);await f(id+'-path').selectOption(r.kind);await f(id+'-visibility').selectOption(r.visibility);if(r.kind==='generation-bridge')await f(id+'-contributor').selectOption(r.contributor);await f(id+'-axes').selectOption('1');}
+ async function geometry(){const overflow=await panel.evaluate(e=>({panel:e.scrollWidth-e.clientWidth,page:document.documentElement.scrollWidth-innerWidth}));assert.ok(overflow.panel<=1&&overflow.page<=1,JSON.stringify(overflow));const labels=await panel.evaluate(e=>[...e.querySelectorAll('select')].filter(n=>n.offsetParent).flatMap(n=>{const c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(n);return ['system-ui','Arial','Liberation Sans','Noto Sans'].flatMap(f=>{c.font=s.fontWeight+' '+s.fontSize+' '+f;return [...n.options].filter(o=>Math.ceil(c.measureText(o.textContent).width*1.12)>n.clientWidth-25).map(o=>({field:n.dataset.patternUsefulField,text:o.textContent}));});}));assert.deepEqual(labels,[]);const text=await panel.innerText();if(lang==='ko')assert.doesNotMatch(text,/[A-Za-z]{2,}|[぀-ヿ]/u);if(lang==='ja')assert.doesNotMatch(text,/[A-Za-z]{2,}|[가-힣]/u);if(lang==='en')assert.doesNotMatch(text,/[가-힣぀-ヿ]/u);}
+ const model=prepare(split),overview=model.overview();await load(split);assert.equal(await f('chart').inputValue(),'');assert.equal(await f('chart').locator('option').count(),3);const chartOptionText=await f('chart').locator('option').allTextContents();assert.notEqual(chartOptionText[1].split(' · ')[1],chartOptionText[2].split(' · ')[1]);await f('profile').selectOption(profile);
+ const req=[q('direct-wealth','same-phase'),q('eating-god','same-phase')];await set(req[0],'A');await f('second').check();await set(req[1],'B');await compare.click();const exact=model.query({profile,requirements:req});
+ assert.deepEqual(JSON.parse(await counts.getAttribute('data-pattern-useful-counts')),exact.counts);assert.equal(exact.counts.excluded,2);
+ for(const [i,row] of overview.rows.entries()){await f('chart').selectOption(row.signature);const text=await detail.innerText();assert.ok(text.includes((row.intervals.reduce((a,b)=>a+b.elapsedMs,0)/1000).toFixed(3)));assert.equal(await detail.getAttribute('data-pattern-useful-state'),'excluded');await geometry();}
+ const m=prepare(chain),reqChain=[q('hurting-officer','generation-bridge','intermediate')],expected=m.query({profile,requirements:reqChain});await load(chain);assert.equal(await f('shared').isVisible(),false);assert.equal(await f('chart').inputValue(),m.overview().rows[0].signature);await f('profile').selectOption(profile);await set(reqChain[0],'A');assert.ok(await f('A-contributor').isVisible());await compare.click();
+ assert.deepEqual(JSON.parse(await counts.getAttribute('data-pattern-useful-counts')),expected.counts);assert.equal(expected.counts.supported,1);
+ const pathIndex=expected.rows[0].parts[0].paths.findIndex(x=>x.state==='supported');await f('A-inspect').selectOption(String(pathIndex));assert.equal(await detail.locator('[data-pattern-useful-path]').getAttribute('data-pattern-useful-path'),expected.rows[0].parts[0].paths[pathIndex].id);await geometry();
+ await f('A-path').selectOption('same-phase');assert.equal(await f('A-contributor').isVisible(),false);assert.equal(await f('A-contributor').inputValue(),'source');assert.equal(await counts.count(),0);
+ await birth.locator('#birth-date').fill('1994-03-19');assert.ok(await compare.isDisabled());assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({width,lang,split:overview.rows.map(r=>r.intervals[0].elapsedMs),splitCounts:exact.counts,chain:expected.counts,chainContributor:expected.rows[0].parts[0].paths[pathIndex].contributor,staleAndControls:true}));
+ }finally{await ctx.close();}
+}
+ }
+ console.log('Pattern useful-direction beta preserves same physical contributors, exact recorded-minute chart alternatives, native controls and all eighteen localized responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();

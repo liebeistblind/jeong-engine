@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.698.0",
+  "version": "0.699.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -69,7 +69,11 @@
     "./recorded-minute-naming-direction": "./recorded-minute-naming-direction.mjs",
     "./recorded-minute-timing-direction": "./recorded-minute-timing-direction.mjs",
     "./daeun-windows": "./daeun-windows.mjs",
-    "./recorded-minute-booking-direction": "./recorded-minute-booking-direction.mjs"
+    "./recorded-minute-booking-direction": "./recorded-minute-booking-direction.mjs",
+    "./natal-pattern-evidence": "./natal-pattern-evidence.mjs",
+    "./natal-pattern-path-evidence": "./natal-pattern-path-evidence.mjs",
+    "./useful-axis-agreement": "./useful-axis-agreement.mjs",
+    "./pattern-useful-reasoning": "./pattern-useful-reasoning.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -313,6 +317,10 @@
     "recorded-minute-naming-direction.mjs",
     "recorded-minute-directed-slice-coverage.mjs",
     "recorded-minute-timing-direction.mjs",
-    "recorded-minute-booking-direction.mjs"
+    "recorded-minute-booking-direction.mjs",
+    "natal-pattern-evidence.mjs",
+    "natal-pattern-path-evidence.mjs",
+    "useful-axis-agreement.mjs",
+    "pattern-useful-reasoning.mjs"
   ]
 }

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.699.0
+
+- Add experimental monthly pattern-candidate and useful-element condition evidence. Compare exact exposed stems, physical generation/control paths and multi-axis directions on one retained chart and one fixed strength model, with optional same-contributor constraint. Preserve independent and joint support, explicit birth-minute alternatives and unresolved rule axes without selecting a final pattern or useful element.
+
 ## 0.698.0
 
 - Expose same-birth cross-booking comparison with separate date, condition and threshold controls. Keep individual and simultaneous support distinctly visible, require the actual repeated-clock alternative, and preserve the independent schedule-duration checks.
