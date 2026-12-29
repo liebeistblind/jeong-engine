@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.695.0
+
+- Extend timing climate and structural strength inference to a checked recorded birth minute. Distinguish distinct Daeun states within the same natal chart, and join the actual incoming Daeun, Seun, Wolun and Ilun positions across a single fixed birth instant and strength profile. Preserve individual and joint interval evidence, before-start and unresolved states, and endpoint transitions without selecting a birth second or predicting an event.
+
 ## 0.694.0
 
 - Extend the naming climate and structural-strength comparison to exact recorded-minute birth-chart candidates under a single declared weight profile. Preserve one symbolic phase and polarity hypothesis per name occurrence across selected axes, show joint and individual exact time windows, and retain checked exclusions and unresolved alternatives without guessing a birth second, selecting a polarity, or altering name ranking.

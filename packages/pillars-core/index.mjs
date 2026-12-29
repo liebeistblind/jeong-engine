@@ -79,7 +79,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.694.0';
+export const CORE_VERSION='0.695.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -1470,6 +1470,48 @@ export function natalRecordedMinuteDomainFor(input={}){
    selectedBirthSecond:null,countsAreProbabilities:false};
  }catch{return withheld('recorded-minute-domain-unavailable');}
 }
+
+/** Exact modeled Daeun state at one observed instant over the whole entered
+ * birth minute. Split at the actual natal calendar and modeled Daeun edges;
+ * an unchanged natal chart is not evidence of an unchanged Daeun period.
+ * Neither the birth second nor a reference Daeun is selected.
+ */
+export function recordedMinuteDaeunObservationDomainFor(birth,observationUtc,{direction=''}={}){
+ const withheld=reason=>({status:'withheld',reason,selectedBirthSecond:null,countsAreProbabilities:false});
+ try{
+  const at=typeof observationUtc==='string'?Date.parse(observationUtc):NaN;
+  if(!Number.isSafeInteger(at)||new Date(at).toISOString()!==observationUtc||!['','forward','reverse','birth-rule'].includes(direction))return withheld('checked-observation-and-daeun-policy-required');
+  if(direction==='birth-rule'&&!['male','female'].includes(birth?.daeunSex))return withheld('explicit-daeun-birth-rule-input-required');
+  const domain=natalRecordedMinuteDomainFor(birth);
+  if(domain.status!=='checked-recorded-minute-domain')return withheld(domain.reason);
+  const rows=[],stamp=x=>new Date(x).toISOString(),rank=x=>x.status==='before-first'?0:x.status==='active'?x.order:x.status==='after-coverage'?11:null;
+  const same=(a,b)=>a.status===b.status&&a.order===b.order&&a.pillar?.pillar===b.pillar?.pillar;
+  for(const n of domain.rows){
+   const lo=Date.parse(n.startUtc),hi=Date.parse(n.endExclusiveUtc),actualDirection=direction==='birth-rule'?daeunDirectionFromYear(n.pillars.year,birth.daeunSex):direction;
+   const append=(a,b,state,termUtc,causes)=>{if(b>a)rows.push({id:'slice-'+(rows.length+1),signature:n.signature,pillars:n.pillars,startUtc:stamp(a),endExclusiveUtc:stamp(b),elapsedMs:b-a,startCauses:causes,direction:actualDirection||null,termUtc,daeun:state});};
+   if(!actualDirection){append(lo,hi,{status:'withheld',order:null,pillar:null},null,n.startCauses);continue;}
+   const a=around(lo),z=around(hi-1),step=actualDirection==='forward'?1:-1,term=step===1?a.next:a.prev,lastTerm=step===1?z.next:z.prev;
+   if(term.at!==lastTerm.at)return withheld('same-checked-term-required');
+   const termUtc=stamp(term.at),sequence=daeunPillarsFrom(n.pillars.month,step);
+   const outcome=utc=>{if(utc>at)return {status:'before-birth',order:null,pillar:null};const r=daeunPeriodAtAge({periods:daeunAgeTrack(sequence,daeunStartAge(term,utc))},(at-utc)/DAEUN_ELAPSED_YEAR_MS);return {status:r.status,order:r.order,pillar:r.pillar};};
+   let cursor=lo,end=Math.max(lo,Math.min(hi,at+1)),causes=n.startCauses;
+   while(cursor<end){
+    const first=outcome(cursor),last=outcome(end-1),x=rank(first),y=rank(last);
+    if(x===null||y===null||(step===1&&x>y)||(step===-1&&x<y))return withheld('checked-monotone-daeun-edges-required');
+    let finish=end;
+    if(!same(first,last)){let l=cursor,h=end-1;while(h-l>1){const m=l+Math.floor((h-l)/2);if(same(outcome(m),first))l=m;else h=m;}finish=h;}
+    if(finish<=cursor||!same(outcome(finish-1),first))return withheld('exact-daeun-interval-required');
+    append(cursor,finish,first,termUtc,causes);cursor=finish;causes=['daeun-boundary'];
+   }
+   if(end<hi)append(end,hi,{status:'before-birth',order:null,pillar:null},termUtc,end===lo?n.startCauses:['before-birth-boundary']);
+  }
+  let cursor=domain.startUtc;
+  for(const r of rows){if(r.startUtc!==cursor||r.elapsedMs<=0)return withheld('complete-daeun-birth-minute-required');cursor=r.endExclusiveUtc;}
+  if(cursor!==domain.endExclusiveUtc||rows.reduce((n,r)=>n+r.elapsedMs,0)!==MIN)return withheld('complete-daeun-birth-minute-required');
+  return {status:'checked-recorded-minute-daeun-observation-domain',startUtc:domain.startUtc,endExclusiveUtc:domain.endExclusiveUtc,elapsedMs:MIN,observationUtc,direction:direction||null,rows,selectedBirthSecond:null,countsAreProbabilities:false};
+ }catch{return withheld('recorded-minute-daeun-domain-unavailable');}
+}
+
 
 /** Enumerate distinct natal charts at every valid recorded-clock minute, not probabilities. */
 export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midnight',birthLongitude}={}, {hourWindows=false}={}){

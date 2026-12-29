@@ -1494,3 +1494,9 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 #relationship-results .relationship-direction [data-relationship-direction-minute]{max-inline-size:54rem;}
 #relationship-results .relationship-direction [data-relationship-direction-minute-side] dl{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.18rem .45rem}
 #relationship-results .relationship-direction [data-relationship-direction-minute-side] dd{margin:0;text-align:end;white-space:nowrap}
+#layered-timing-results .timing-direction .timing-direction-minute-individual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem .8rem;max-width:54rem;border-top:1px solid var(--rule);margin:.5rem 0;padding-top:.4rem}
+#layered-timing-results .timing-direction .timing-direction-minute-individual > h5{grid-column:1/-1;margin:.2rem 0}
+#layered-timing-results .timing-direction .timing-direction-minute-individual > article{min-width:0}
+#layered-timing-results .timing-direction .timing-direction-minute-individual h6{margin:.15rem 0;font-size:.86rem}
+#layered-timing-results .timing-direction [data-timing-direction-minute-slice]{max-width:54rem}
+@media(max-width:600px){#layered-timing-results .timing-direction .timing-direction-minute-individual{grid-template-columns:minmax(0,1fr)}}

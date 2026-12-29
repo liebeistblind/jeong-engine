@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.694.0",
+  "version": "0.695.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -66,7 +66,8 @@
     "./recorded-minute-stage-contact": "./recorded-minute-stage-contact.mjs",
     "./recorded-minute-relationship-branch": "./recorded-minute-relationship-branch.mjs",
     "./recorded-minute-relationship-direction": "./recorded-minute-relationship-direction.mjs",
-    "./recorded-minute-naming-direction": "./recorded-minute-naming-direction.mjs"
+    "./recorded-minute-naming-direction": "./recorded-minute-naming-direction.mjs",
+    "./recorded-minute-timing-direction": "./recorded-minute-timing-direction.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -307,6 +308,8 @@
     "recorded-minute-relationship-branch.mjs",
     "recorded-minute-direction-basis.mjs",
     "recorded-minute-relationship-direction.mjs",
-    "recorded-minute-naming-direction.mjs"
+    "recorded-minute-naming-direction.mjs",
+    "recorded-minute-directed-slice-coverage.mjs",
+    "recorded-minute-timing-direction.mjs"
   ]
 }
