@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.704.0
+
+- Add experimental cross-booking pattern condition comparisons with independent captured conditions and cumulative/continuous thresholds. Compare the same possible birth offset, explicit repeated clock occurrences and one strength model, preserving schedule duration checks and date ranking.
+
 ## 0.703.0
 
 - Add experimental pattern-candidate conditions during actual occupied booking windows. Preserve one exact hypothetical birth offset and strength model across all intervals, distinguish cumulative and longest continuous support, explicit repeated clocks and canonical source witnesses, without altering date rankings or predicting events.

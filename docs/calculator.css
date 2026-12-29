@@ -1674,3 +1674,9 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
  .pattern-booking-panel .haegong-multi-saved li{grid-template-columns:1.1rem minmax(0,1fr)}
  .pattern-booking-panel .haegong-multi-saved li button{grid-column:2;justify-self:end}
 }
+
+.pattern-booking-cross-panel .haegong-multi-saved li{grid-template-columns:1.1rem minmax(0,1fr)}.pattern-booking-cross-panel .booking-cross-card button[data-pattern-booking-cross-action=save]{margin-top:.35rem}.pattern-booking-cross-panel button[data-pattern-booking-cross-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}.pattern-booking-cross-panel .pattern-useful-counts{min-width:0}.pattern-booking-cross-panel .booking-cross-fields label[hidden]{display:none!important}
+
+@media(max-width:360px){html[lang=en] .pattern-booking-cross-panel .booking-cross-card .pattern-useful-counts dt{font-size:.65rem;letter-spacing:-.015em;overflow-wrap:normal}}
+
+.pattern-booking-cross-panel .booking-cross-fields label:has([data-pattern-booking-cross-field=clock]){grid-column:1/-1}
