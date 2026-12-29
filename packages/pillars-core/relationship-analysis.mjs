@@ -7,7 +7,7 @@ import {relationshipReadingBalance} from './relationship-reading-balance.mjs';
 import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-basis.mjs';
 import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 import {jointRelationshipGroupOrigins} from './relationship-joint-group-origins.mjs';
-import {birthSolarMinuteBoundary,chart,daeunPeriodAtAge,hiddenStemsFor,natalBasicsFor,natalClimateObservationsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt} from './index.mjs';
+import {birthSolarMinuteBoundary,chart,daeunPeriodAtInstant,hiddenStemsFor,natalBasicsFor,natalClimateObservationsFor,natalBalanceRoutesFor,natalRootExposureFor,natalClockCoverageFor,solarTimingAtInstant,tenGodFor,timingAt} from './index.mjs';
 import {checkedSolarInterval} from './checked-solar-interval.mjs';
 import {relationshipQuestionEvidence} from './relationship-question-evidence.mjs';
 import {relationshipNatalRoleRoster} from './relationship-natal-role-echo.mjs';
@@ -671,13 +671,13 @@ function prepareRelationshipDaeun(birth,requested){
  const at=utc=>{
   const age=(Date.parse(utc)-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
   if(age<0)return withheld('before-birth');
-  const period=daeunPeriodAtAge(reading.daeun,age);
+  const period=daeunPeriodAtInstant(reading.daeun,birthUtc,Date.parse(utc));
   return period.status==='active'?
-   {...period,direction,window:modeledDaeunCalendarWindow(period,birthUtc),...detail()}:withheld(period.status);
+   {...period,direction,window:modeledDaeunCalendarWindow(period,birthUtc,Date.parse(reading.daeun?.boundary?.utc)),...detail()}:withheld(period.status);
  };
  const windows=()=> (reading.daeun?.periods??[]).map((period,index,periods)=>{
   const window=modeledDaeunCalendarWindow({status:'active',order:period.order,startAgeYears:period.startsAtAgeYears,
-   endAgeYearsExclusive:periods[index+1]?.startsAtAgeYears??periods[0].startsAtAgeYears+10*periods.length},birthUtc);
+   endAgeYearsExclusive:periods[index+1]?.startsAtAgeYears??periods[0].startsAtAgeYears+10*periods.length},birthUtc,Date.parse(reading.daeun?.boundary?.utc));
   return {order:period.order,pillar:period.pillar?.pillar??null,start:window?.startUtc,end:window?.endExclusiveUtc};
  });
  return {at,windows};

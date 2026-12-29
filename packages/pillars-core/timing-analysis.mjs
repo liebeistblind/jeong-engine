@@ -16,7 +16,7 @@ import {daeunBirthRuleBasis,requireDaeunBirthRuleSex} from './daeun-birth-rule-b
 import {compareObservedTimingBranchGroups} from './timing-branch-group-comparison.mjs';
 import {compareContextualRolePairs,compareTimingNatalRoleContexts,timingNatalRoleContextFor} from './timing-natal-role-context.mjs';
 import {DAEUN_ELAPSED_YEAR_DAYS,DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
-import {birthSolarMinuteBoundary,chart,civilClockAt,daeunPeriodAtAge,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,natalClimateObservationsFor,natalBalanceRoutesFor,natalRootExposureFor,solarTimingAtInstant,tenGodFor,timingAt,utcOptions,wolunFor} from './index.mjs';
+import {birthSolarMinuteBoundary,chart,civilClockAt,daeunPeriodAtInstant,hiddenStemsFor,ilunClockBoundaries,ilunPillarAtInstant,natalClockCoverageFor,natalClimateObservationsFor,natalBalanceRoutesFor,natalRootExposureFor,solarTimingAtInstant,tenGodFor,timingAt,utcOptions,wolunFor} from './index.mjs';
 import {NATAL_INTERACTION_PROFILE,natalInteractionRulesFor} from './natal-interactions.mjs';
 import {structuralContextContrasts,timingOutlookBoundaryFor,timingOutlookFor,timingOutlookForLayer} from './timing-outlook.mjs';
 import {namedNeedsForClockCandidates} from './timing-named-needs.mjs';
@@ -248,12 +248,16 @@ function daeunReferenceBounds(daeun,period){
   endAgeYearsExclusive:{min:range.minYears+offset+10,max:range.maxYears+offset+10}};
 }
 
-function daeunObservationFit(bounds,birthUtc,observationUtc){
+function daeunObservationFit(bounds,birthUtc,observationUtc,order,term){
  if(!bounds)return null;
  if(!birthUtc||bounds.kind!=='modeled-age')return {status:'withheld',modeledAgeYears:null};
  const age=(Date.parse(observationUtc)-Date.parse(birthUtc))/DAEUN_ELAPSED_YEAR_MS;
  const common={modeledAgeYears:age,yearDays:DAEUN_ELAPSED_YEAR_DAYS};
  if(age<0)return {...common,status:'before-birth'};
+ if(Number.isSafeInteger(term)&&Number.isInteger(order)){
+  const w=modeledDaeunCalendarWindow({status:'active',order,...bounds},Date.parse(birthUtc),term),at=Date.parse(observationUtc);
+  if(w)return {...common,status:at<Date.parse(w.startUtc)?'before-reference':at>=Date.parse(w.endExclusiveUtc)?'after-reference':'within-reference'};
+ }
  if(age<bounds.startAgeYears)return {...common,status:'before-reference'};
  if(age>=bounds.endAgeYearsExclusive)return {...common,status:'after-reference'};
  return {...common,status:'within-reference'};
@@ -522,7 +526,7 @@ function ilunStructuralContextTransition(reading,{atUtc,before,after}){
  const snapshot=(ms,day)=>{
   const {seun,wolun}=solarTimingAtInstant(ms);
   const decade=reading.daeun&&Number.isFinite(birth)&&ms>=birth
-   ?daeunPeriodAtAge(reading.daeun,(ms-birth)/DAEUN_ELAPSED_YEAR_MS):null;
+   ?daeunPeriodAtInstant(reading.daeun,birth,ms):null;
   const pillars={daeun:decade?.pillar??null,seun:seun?.pillar??null,wolun:wolun?.pillar??null,ilun:day};
   const basis={daeun:decade?.status==='active'?String(decade.order):null,seun:seun?.startUtc??null,wolun:wolun?.startUtc??null};
   const at=Object.fromEntries(Object.entries(pillars).map(([key,pillar])=>[key,timingOutlookForLayer(key,{
@@ -647,16 +651,16 @@ function analyzePreparedTimingLayers(prepared,observation){
  const solarAvailable=!!timing.seun;
  const chosen=reading.daeun?.periods.find(r=>r.order===order);
  const chosenBounds=daeunReferenceBounds(reading.daeun,chosen);
- const observationFit=daeunObservationFit(chosenBounds,reading.birthClock?.utc,timing.observationUtc);
+ const observationFit=daeunObservationFit(chosenBounds,reading.birthClock?.utc,timing.observationUtc,order,Date.parse(reading.daeun?.boundary?.utc));
  const birthUtc=reading.birthClock?.utc;
  const age=directed&&birthUtc?(Date.parse(timing.observationUtc)-Date.parse(birthUtc))/DAEUN_ELAPSED_YEAR_MS:null;
  const observationPeriod=Number.isFinite(age)?
-  (age<0?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtAge(reading.daeun,age)):null;
+  daeunPeriodAtInstant(reading.daeun,Date.parse(birthUtc),Date.parse(timing.observationUtc)):null;
  const layers={
   daeun:{
    status:!directed?(directionUnavailable?'birth-rule-unresolved':'not-selected'):order===null?'observation-only':chosen?'selected-reference':'withheld',
-   direction:direction||null,...(directionBasis?{directionBasis}:{}),order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:modeledDaeunCalendarWindow(observationPeriod,Date.parse(reading.birthClock?.utc)),
-   coverageEdge:modeledDaeunCoverageEdge(observationPeriod,Date.parse(birthUtc)),
+   direction:direction||null,...(directionBasis?{directionBasis}:{}),order,pillar:chosen?.pillar??null,bounds:chosenBounds,observationFit,observationPeriod,observationWindow:modeledDaeunCalendarWindow(observationPeriod,Date.parse(reading.birthClock?.utc),reading.daeun?.boundary?.utc?Date.parse(reading.daeun.boundary.utc):null),
+   coverageEdge:modeledDaeunCoverageEdge(observationPeriod,Date.parse(birthUtc),reading.daeun?.boundary?.utc?Date.parse(reading.daeun.boundary.utc):null),
    positions:chosen?timingPeriodEvidenceFor(reading,chosen.pillar):null, roleTrace:chosen?timingRoleTrace(reading,chosen.pillar):null,
   },
   ...Object.fromEntries(['seun','wolun','ilun'].map(level=>{
@@ -883,7 +887,7 @@ function verifiedDaeunPathBetween({reading,direction},first,second){
  if(!direction||!Number.isFinite(birthMs)||!(to>from)||left?.status!=='active'||right?.status!=='active'||right.order<left.order)return null;
  const periods=reading.daeun.periods.slice(left.order-1,right.order);
  if(periods.length!==right.order-left.order+1)return null;
- const modelAt=instant=>daeunPeriodAtAge(reading.daeun,(instant-birthMs)/DAEUN_ELAPSED_YEAR_MS);
+ const modelAt=instant=>daeunPeriodAtInstant(reading.daeun,birthMs,instant);
  const same=(observed,expected)=>observed?.status==='active'&&observed.order===expected.order&&observed.pillar.pillar===expected.pillar;
  const compact=role=>role?{id:role.id,label:role.label,stem:role.target.stem}:null;
  const spans=[],boundaries=[];
@@ -893,7 +897,7 @@ function verifiedDaeunPathBetween({reading,direction},first,second){
   if(period.order!==order||!period.pillar?.pillar||!Number.isFinite(period.startsAtAgeYears))return null;
   const bounds=daeunReferenceBounds(reading.daeun,period);
   if(bounds?.kind!=='modeled-age'||!Number.isFinite(bounds.endAgeYearsExclusive))return null;
-  const window=modeledDaeunCalendarWindow({status:'active',order,...bounds},birthMs);
+  const window=modeledDaeunCalendarWindow({status:'active',order,...bounds},birthMs,Date.parse(reading.daeun?.boundary?.utc));
   const a=Date.parse(window.startUtc),b=Date.parse(window.endExclusiveUtc);
   if(!(a<b))return null;
   const current={order,pillar:period.pillar.pillar};
@@ -934,7 +938,7 @@ function edgeDaeunTimingPath({reading,direction},first,second,solar){
  const birth=Date.parse(reading.birthClock?.utc),from=Date.parse(solar.startUtc),to=Date.parse(solar.endUtc),split=Date.parse(edge.utc);
  if(!Number.isFinite(birth)||!(from<split&&split<to)||
   !(entering?to<Date.parse(window.endExclusiveUtc):from>=Date.parse(window.startUtc)))return null;
- const modelAt=ms=>daeunPeriodAtAge(reading.daeun,(ms-birth)/DAEUN_ELAPSED_YEAR_MS);
+ const modelAt=ms=>daeunPeriodAtInstant(reading.daeun,birth,ms);
  const [firstChecked,lastChecked]=entering?[split,to-1]:[from,split-1];
  if(modelAt(entering?split-1:split).status!==(entering?'before-first':'after-coverage')||
   [modelAt(firstChecked),modelAt(lastChecked)].some(x=>

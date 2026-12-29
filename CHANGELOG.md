@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.696.0
+
+- Use exact integer rational term distance for physical Daeun UTC edges and align the current-period, timing, relationship, and date window APIs. Preserve the numeric age-only interface. At exact equalities the incoming period begins on its first occupied millisecond rather than a floating-point-derived millisecond later.
+- Prepare exact occupied Daeun paths for individual possible birth offsets, using direct period edges with no guessed birth second, probability, or date ranking.
+
 ## 0.695.0
 
 - Extend timing climate and structural strength inference to a checked recorded birth minute. Distinguish distinct Daeun states within the same natal chart, and join the actual incoming Daeun, Seun, Wolun and Ilun positions across a single fixed birth instant and strength profile. Preserve individual and joint interval evidence, before-start and unresolved states, and endpoint transitions without selecting a birth second or predicting an event.

@@ -1,4 +1,4 @@
-import {civilClockAt, daeunObservationPossibilities, daeunPeriodAtAge, ilunPillarAtInstant, solarTimingAtInstant} from './index.mjs';
+import {civilClockAt, daeunObservationPossibilities, daeunPeriodAtInstant, ilunPillarAtInstant, solarTimingAtInstant} from './index.mjs';
 import {DAEUN_ELAPSED_YEAR_MS, modeledDaeunCalendarWindow} from './daeun-windows.mjs';
 
 const FIRST_CIVIL_DATE='1901-01-01';
@@ -21,9 +21,10 @@ export function currentDaeun(daeun,birthClock,instantMs){
  if(!['forward','reverse'].includes(daeun?.direction))return unresolved('direction-not-selected');
  if(!Number.isFinite(birthUtcMs))return unresolved('birth-time-required');
 
- const period=daeunPeriodAtAge(daeun,(instantMs-birthUtcMs)/DAEUN_ELAPSED_YEAR_MS);
+ const term=daeun?.boundary?.utc?Date.parse(daeun.boundary.utc):null;
+ const period=daeunPeriodAtInstant(daeun,birthUtcMs,instantMs);
  if(period.status!=='active')return unresolved(period.status);
- const window=modeledDaeunCalendarWindow(period,birthUtcMs);
+ const window=modeledDaeunCalendarWindow(period,birthUtcMs,term);
  return current({pillar:period.pillar,order:period.order,...(window?{
   startUtc:window.startUtc,endExclusiveUtc:window.endExclusiveUtc,
  }:{}),direction:daeun.direction});

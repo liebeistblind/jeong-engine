@@ -1,7 +1,7 @@
 import {partitionRecordedMinute} from './recorded-minute-boundaries.mjs';
 import {observedIlunCutovers} from './civil-ilun-cutovers.mjs';
 import {civilWallMilliseconds} from './civil-wall-readout.mjs';
-import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow} from './daeun-windows.mjs';
+import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCalendarWindow,exactDaeunElapsedClock,exactDaeunOrderAt} from './daeun-windows.mjs';
 import {CHART_ZONE_IDS} from './chart-zones.mjs';
 import {dailySignalFor,compareDailySignals,dailyDetailsAcrossClocks} from './daily-signal.mjs';
 import {twelveStageFor,TWELVE_STAGES_PROFILES} from './twelve-stages.mjs';
@@ -79,7 +79,7 @@ function wallFormatter(zone){
  return formatter;
 }
 const termCache=new Map();
-export const CORE_VERSION='0.695.0';
+export const CORE_VERSION='0.696.0';
 export class ChartInputError extends Error {}
 export class CivilClockError extends ChartInputError {
  constructor(code,message){
@@ -693,6 +693,20 @@ export function daeunPeriodAtAge(layer,ageYears){
   endAgeYearsExclusive:periods[i+1]?.startsAtAgeYears??end};
 }
 
+/** Exact physical observation against a checked term and birth instant. A
+ * legacy abstract age-only layer retains its existing numeric API. */
+export function daeunPeriodAtInstant(layer,birthUtcMs,instantMs,termUtcMs=Date.parse(layer?.boundary?.utc)){
+ if(!Number.isSafeInteger(birthUtcMs)||!Number.isSafeInteger(instantMs))return {status:'birth-time-required',order:null,pillar:null,startAgeYears:null,endAgeYearsExclusive:null};
+ if(instantMs<birthUtcMs)return {status:'before-birth',order:null,pillar:null};
+ if(!hasExactDaeunAges(layer)||!Number.isSafeInteger(termUtcMs))return daeunPeriodAtAge(layer,(instantMs-birthUtcMs)/DAEUN_ELAPSED_YEAR_MS);
+ const periods=layer.periods,c=exactDaeunElapsedClock(birthUtcMs,termUtcMs,periods.length);
+ const rank=exactDaeunOrderAt(c,instantMs);if(rank===null)return {status:'birth-time-required',order:null,pillar:null,startAgeYears:null,endAgeYearsExclusive:null};
+ const first=periods[0].startsAtAgeYears,end=first+10*periods.length;
+ if(rank===0)return {status:'before-first',order:null,pillar:null,startAgeYears:first,endAgeYearsExclusive:null};
+ if(rank>periods.length)return {status:'after-coverage',order:null,pillar:null,startAgeYears:null,endAgeYearsExclusive:end};
+ const period=periods[rank-1];return {status:'active',order:period.order,pillar:period.pillar,startAgeYears:period.startsAtAgeYears,endAgeYearsExclusive:periods[rank]?.startsAtAgeYears??end};
+}
+
 /** Compare the modeled age against both exact-clock sequences, without choosing a direction. */
 export function daeunPeriodsAtAge(comparison,ageYears){
  validateDaeunAge(ageYears);
@@ -735,7 +749,7 @@ function walkDaeunBirthMinutes({birthDate,zone,at},directions,read,secondAt=null
     const periods=daeunAgeTrack(anchor.sequences[direction],daeunStartAge(term,birthUtc));
     const outcome=instant=>{
      const age=(instant-birthUtc)/DAEUN_ELAPSED_YEAR_MS;
-     const modeled=age<0?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtAge({periods},age);
+     const modeled=daeunPeriodAtInstant({periods},birthUtc,instant,term.at);
      return {modeled,status:modeled.status,order:modeled.order,pillar:modeled.pillar?.pillar??null};
     };
     const first=outcome(at);
@@ -755,7 +769,7 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
  const input=unknownDaeunObservation(birth,observationUtc);
  if(!input)return null;
  const rows=new Map();
- const occurrences=walkDaeunBirthMinutes(input,[direction],(month,values,birthUtc,anchor)=>{
+ const occurrences=walkDaeunBirthMinutes(input,[direction],(month,values,birthUtc,anchor,_minute,prev,next)=>{
   const actualDirection=anchor.derived??direction;
   const {modeled,status,order,pillar}=values[actualDirection];
   const key=[month,actualDirection,status,order,pillar].join('|');
@@ -764,7 +778,7 @@ export function daeunObservationPossibilities(birth,observationUtc,direction){
    row={month,status,order,pillar,windowLimits:null,...(sexRule?{direction:actualDirection}:{})};
    rows.set(key,row);
   }
-  const window=modeledDaeunCalendarWindow(modeled,birthUtc);
+  const window=modeledDaeunCalendarWindow(modeled,birthUtc,actualDirection==='forward'?next.at:prev.at);
   if(window){
    // Each bound retains both dates of one period from one compatible clock.
    const pair={startUtc:window.startUtc,endExclusiveUtc:window.endExclusiveUtc};
@@ -839,7 +853,7 @@ export function daeunStableRecordedMinuteIntervals(birth,observationUtc,directio
   const actualDirection=anchor.derived??direction,term=actualDirection==='forward'?next:prev,sequence=anchor.sequences[actualDirection];
   const outcome=utc=>{
    if(utc>input.at)return {status:'before-birth',order:null,pillar:null};
-   return daeunPeriodAtAge({periods:daeunAgeTrack(sequence,daeunStartAge(term,utc))},(input.at-utc)/DAEUN_ELAPSED_YEAR_MS);
+   return daeunPeriodAtInstant({periods:daeunAgeTrack(sequence,daeunStartAge(term,utc))},utc,input.at,term.at);
   };
   const spans=[];
   const append=(a,b,outcome)=>{if(b>a)spans.push({a,b,outcome});};
@@ -889,7 +903,7 @@ export function daeunSampledOccupiedPaths(birth,startUtc,endExclusiveUtc,directi
   const signature=[p.year.pillar,p.month.pillar,p.day.pillar,p.hour.pillar].join('|');if(p.month.pillar!==month)throw Error('Daeun and natal Month disagree');
   const actualDirection=anchor.derived??direction,term=actualDirection==='forward'?next:prev;
   const layer={periods:daeunAgeTrack(anchor.sequences[actualDirection],daeunStartAge(term,birthUtc))};
-  const at=ms=>ms<birthUtc?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtAge(layer,(ms-birthUtc)/DAEUN_ELAPSED_YEAR_MS);
+  const at=ms=>ms<birthUtc?{status:'before-birth',order:null,pillar:null}:daeunPeriodAtInstant(layer,birthUtc,ms,term.at);
   const spans=[];
   for(let cursor=input.at;cursor<end;){
    const first=at(cursor),last=at(end-1);if(rank(first)===null||rank(last)===null||rank(last)<rank(first))throw Error('Daeun occupied rank not monotone');
@@ -1493,7 +1507,7 @@ export function recordedMinuteDaeunObservationDomainFor(birth,observationUtc,{di
    const a=around(lo),z=around(hi-1),step=actualDirection==='forward'?1:-1,term=step===1?a.next:a.prev,lastTerm=step===1?z.next:z.prev;
    if(term.at!==lastTerm.at)return withheld('same-checked-term-required');
    const termUtc=stamp(term.at),sequence=daeunPillarsFrom(n.pillars.month,step);
-   const outcome=utc=>{if(utc>at)return {status:'before-birth',order:null,pillar:null};const r=daeunPeriodAtAge({periods:daeunAgeTrack(sequence,daeunStartAge(term,utc))},(at-utc)/DAEUN_ELAPSED_YEAR_MS);return {status:r.status,order:r.order,pillar:r.pillar};};
+   const outcome=utc=>{if(utc>at)return {status:'before-birth',order:null,pillar:null};const r=daeunPeriodAtInstant({periods:daeunAgeTrack(sequence,daeunStartAge(term,utc))},utc,at,term.at);return {status:r.status,order:r.order,pillar:r.pillar};};
    let cursor=lo,end=Math.max(lo,Math.min(hi,at+1)),causes=n.startCauses;
    while(cursor<end){
     const first=outcome(cursor),last=outcome(end-1),x=rank(first),y=rank(last);
@@ -1512,6 +1526,47 @@ export function recordedMinuteDaeunObservationDomainFor(birth,observationUtc,{di
  }catch{return withheld('recorded-minute-daeun-domain-unavailable');}
 }
 
+/** A complete recorded birth minute and an actual occupied interval. Each
+ * path is computed at the same integer birth offset, without choosing that
+ * offset as a factual birth time or retaining 60,000 large path objects.
+ */
+export function prepareRecordedMinuteDaeunOccupiedDomain(birth,startUtc,endExclusiveUtc,{direction=''}={}){
+ const meta={selectedBirthSecond:null,countsAreProbabilities:false,referenceDecadeSelected:false},withheld=reason=>({status:'withheld',reason,...meta});
+ try{
+  const start=typeof startUtc==='string'?Date.parse(startUtc):NaN,end=typeof endExclusiveUtc==='string'?Date.parse(endExclusiveUtc):NaN;
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||new Date(start).toISOString()!==startUtc||new Date(end).toISOString()!==endExclusiveUtc||end<=start||end-start>2*DAY||!['','forward','reverse','birth-rule'].includes(direction))return withheld('checked-occupied-window-and-daeun-policy-required');
+  if(direction==='birth-rule'&&!['male','female'].includes(birth?.daeunSex))return withheld('explicit-daeun-birth-rule-input-required');
+  const domain=natalRecordedMinuteDomainFor(birth);if(domain.status!=='checked-recorded-minute-domain')return withheld(domain.reason);
+  const origin=Date.parse(domain.startUtc),natal=domain.rows.map(n=>{
+   const lo=Date.parse(n.startUtc),hi=Date.parse(n.endExclusiveUtc),d=direction==='birth-rule'?daeunDirectionFromYear(n.pillars.year,birth.daeunSex):direction;
+   if(!d)return {lo,hi,signature:n.signature,d:null,term:null,sequence:null};
+   const step=d==='forward'?1:-1,a=around(lo),z=around(hi-1),term=step===1?a.next:a.prev,last=step===1?z.next:z.prev;
+   if(term.at!==last.at)throw Error('same checked term required');
+   return {lo,hi,signature:n.signature,d,term,sequence:daeunPillarsFrom(n.pillars.month,step)};
+  });
+  function pathAt(offset){
+   if(!Number.isSafeInteger(offset)||offset<0||offset>=MIN)return withheld('integer-birth-offset-in-recorded-minute-required');
+   const birthMs=origin+offset,n=natal.find(n=>n.lo<=birthMs&&birthMs<n.hi);if(!n)return withheld('complete-checked-natal-domain-required');
+   const clock=n.d?exactDaeunElapsedClock(birthMs,n.term.at,n.sequence.length):null;
+   if(n.d&&!clock)return withheld('exact-occupied-daeun-clock-required');
+   const spans=[];
+   for(let cursor=start;cursor<end;){
+    let status='withheld',order=null,pillar=null,finish=end;
+    if(clock){
+     const rank=exactDaeunOrderAt(clock,cursor);if(rank===null)return withheld('exact-occupied-daeun-clock-required');
+     if(rank===-1){status='before-birth';finish=Math.min(end,birthMs);}
+     else if(rank===0){status='before-first';finish=Math.min(end,clock.firstStartMs);}
+     else if(rank>clock.periodCount){status='after-coverage';}
+     else {status='active';order=rank;pillar=n.sequence[rank-1].pillar;finish=Math.min(end,clock.firstStartMs+clock.decadeMs*rank);}
+     if(finish<=cursor||exactDaeunOrderAt(clock,finish-1)!==rank)return withheld('exact-occupied-daeun-boundary-required');
+    }
+    spans.push({startMs:cursor,endExclusiveMs:finish,elapsedMs:finish-cursor,status,order,pillar});cursor=finish;
+   }
+   return {status:'checked-recorded-minute-occupied-path',signature:n.signature,direction:n.d,termUtc:n.term?new Date(n.term.at).toISOString():null,elapsedMs:end-start,spans,...meta};
+  }
+  return Object.freeze({status:'prepared-recorded-minute-daeun-occupied-domain',birthStartUtc:domain.startUtc,birthEndExclusiveUtc:domain.endExclusiveUtc,birthElapsedMs:MIN,startUtc,endExclusiveUtc,elapsedMs:end-start,direction:direction||null,natalIntervals:natal.map(n=>Object.freeze({signature:n.signature,startOffsetMs:n.lo-origin,endOffsetExclusiveMs:n.hi-origin,direction:n.d,termUtc:n.term?new Date(n.term.at).toISOString():null})),pathAt,...meta});
+ }catch{return withheld('recorded-minute-occupied-domain-unavailable');}
+}
 
 /** Enumerate distinct natal charts at every valid recorded-clock minute, not probabilities. */
 export function natalClockCoverageFor({birthDate,zone='Asia/Seoul',dayRule='midnight',birthLongitude}={}, {hourWindows=false}={}){

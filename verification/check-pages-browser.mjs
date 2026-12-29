@@ -14810,6 +14810,21 @@ for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
 }
 console.log('Timing recorded-minute direction preserves one birth minute, actual Daeun boundary slices, individual and joint conditions, conservative font reserve, stale input rejection and all nine localized responsive contexts.');
  }
+
+ {
+const {chart,daeunPeriodAtInstant,prepareRecordedMinuteDaeunOccupiedDomain}=await import('../packages/pillars-core/index.mjs');
+const {currentDaeun}=await import('../packages/pillars-core/current-calendar-periods.mjs');
+const {checkedDateDaeunWindow}=await import('../packages/pillars-core/date-daeun-window.mjs');
+const {exactDaeunElapsedClock,exactDaeunOrderAt,modeledDaeunCalendarWindow}=await import('../packages/pillars-core/daeun-windows.mjs');
+const birth={birthDate:'1994-03-18',birthTime:'10:10',zone:'Asia/Seoul',dayRule:'midnight'},reading=chart({...birth,daeunDirection:'forward'}),b=763953001006,term=765505911806,edge=953016008629,stamp=t=>new Date(t).toISOString();
+assert.equal(Date.parse(reading.daeun.boundary.utc),term);
+const first=Math.abs(term-b)/86400000/3,layer={...reading.daeun,firstAgeYears:first,periods:reading.daeun.periods.map((r,i)=>({...r,startsAtAgeYears:first+10*i}))},clock={...reading.birthClock,utc:stamp(b)};
+const c=exactDaeunElapsedClock(b,term);assert.equal(c.firstStartMs,edge);assert.equal(exactDaeunOrderAt(c,edge-1),0);assert.equal(exactDaeunOrderAt(c,edge),1);
+assert.equal(daeunPeriodAtInstant(layer,b,edge).order,1);assert.equal(modeledDaeunCalendarWindow({status:'active',order:1},b,term).startUtc,stamp(edge));assert.equal(currentDaeun(layer,clock,edge).order,1);
+const path=checkedDateDaeunWindow(layer,clock,stamp(edge-2),stamp(edge+2));assert.deepEqual(path.spans.map(s=>[s.elapsedMs,s.period.status]),[[2,'before-first'],[2,'current']]);
+const d=prepareRecordedMinuteDaeunOccupiedDomain(birth,stamp(edge-2),stamp(edge+2),{direction:'forward'});assert.deepEqual(d.pathAt(1006).spans.map(s=>[s.elapsedMs,s.status]),[[2,'before-first'],[2,'active']]);
+console.log('Exact rational Daeun boundary agrees across current, timing and occupied-date APIs without selecting a birth millisecond.');
+ }
  }
 }finally{
  if(browser)await browser.close();

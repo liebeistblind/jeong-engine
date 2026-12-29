@@ -1,5 +1,5 @@
 import {currentDaeun} from './current-calendar-periods.mjs';
-import {civilClockAt,daeunPeriodAtAge,solarTimingAtInstant} from './index.mjs';
+import {civilClockAt,daeunPeriodAtInstant,solarTimingAtInstant} from './index.mjs';
 import {DAEUN_ELAPSED_YEAR_MS,modeledDaeunCoverageEdge} from './daeun-windows.mjs';
 
 const stamp=ms=>new Date(ms).toISOString();
@@ -21,8 +21,8 @@ export function checkedDateDaeunWindow(daeun,birthClock,startUtc,endUtc){
   if(period.status==='current')modelEdge=Date.parse(period.endExclusiveUtc);
   else if(period.status==='before-birth'&&Number.isFinite(birth))modelEdge=birth;
   else if(period.status==='before-first'&&Number.isFinite(birth)){
-   const age=(cursor-birth)/DAEUN_ELAPSED_YEAR_MS;
-   const edge=modeledDaeunCoverageEdge(daeunPeriodAtAge(daeun,age),birth);
+   const term=daeun?.boundary?.utc?Date.parse(daeun.boundary.utc):null;
+   const edge=modeledDaeunCoverageEdge(daeunPeriodAtInstant(daeun,birth,cursor),birth,term);
    if(edge?.kind==='first-start')modelEdge=Date.parse(edge.utc);
   }
   if(modelEdge!==null){

@@ -45,7 +45,7 @@ export function prepareRecordedMinuteVariableEdgeStudy(birth,first,second,option
  if(!firstActive&&raw.notActiveDaeunMs!==0)return withheld('other-coverage-boundary-unverified');
  const signs=[firstActive?null:previous.pillar.pillar,incoming.pillar.pillar],low=Date.parse(incoming.startUtc);
  let high;
- if(firstActive){const [late,c]=pair(59999),p=daeunPeriodAtAge(late,late.firstAgeYears),w=modeledDaeunCalendarWindow(p,Date.parse(c.utc));if(!w||w.order!==1)return withheld('first-active-boundary-unverified');high=Date.parse(w.startUtc);}
+ if(firstActive){const [late,c]=pair(59999),p=daeunPeriodAtAge(late,late.firstAgeYears),w=modeledDaeunCalendarWindow(p,Date.parse(c.utc),term);if(!w||w.order!==1)return withheld('first-active-boundary-unverified');high=Date.parse(w.startUtc);}
  else high=Date.parse(previous.endExclusiveUtc);
  if(!Number.isSafeInteger(low)||!Number.isSafeInteger(high)||high<=low||Math.max(low,start)!==clippedLow||Math.min(high,end)!==clippedHigh)return withheld('clipped-edge-endpoints-unverified');
  // Compute the complete physical activated Daeun edge even if one or both

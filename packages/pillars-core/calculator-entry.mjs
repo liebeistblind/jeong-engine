@@ -18089,7 +18089,7 @@ function calendarFortuneChoices(snapshot,reading){
  const windowFor=(row,index)=>modeledDaeunCalendarWindow({
   status:'active',order:row.order,startAgeYears:row.startsAtAgeYears,
   endAgeYearsExclusive:ageTrack[index+1]?.startsAtAgeYears??row.startsAtAgeYears+10,
- },bornAt);
+ },bornAt,Date.parse(reading.daeun?.boundary?.utc));
  if(Number.isFinite(bornAt))for(const [index,row] of ageTrack.entries()){
   if(!Number.isFinite(row.startsAtAgeYears))continue;
   const window=windowFor(row,index),at=Date.parse(window?.startUtc);
