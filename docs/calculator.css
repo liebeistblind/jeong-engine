@@ -1500,3 +1500,19 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 #layered-timing-results .timing-direction .timing-direction-minute-individual h6{margin:.15rem 0;font-size:.86rem}
 #layered-timing-results .timing-direction [data-timing-direction-minute-slice]{max-width:54rem}
 @media(max-width:600px){#layered-timing-results .timing-direction .timing-direction-minute-individual{grid-template-columns:minmax(0,1fr)}}
+/* Recorded-minute booking: exact-long durations stay inside the existing theme. */
+[data-recorded-minute-booking] .multi-stem-metrics{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:.25rem .55rem;align-items:start}
+[data-recorded-minute-booking] .multi-stem-metrics :is(dt,dd){min-width:0;white-space:normal;overflow-wrap:anywhere}
+[data-recorded-minute-booking] .multi-stem-metrics dd{margin:0;text-align:end}
+[data-recorded-minute-booking] .haegong-multi-actions button[data-recorded-minute-booking-action=compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+@media(max-width:540px){
+ [data-recorded-minute-booking] .multi-stem-metrics{grid-template-columns:minmax(0,1fr);gap:.12rem}
+ [data-recorded-minute-booking] .multi-stem-metrics dt{color:var(--muted);font-size:.78rem}
+ [data-recorded-minute-booking] .multi-stem-metrics dd{font-size:.84rem;text-align:start;margin-bottom:.28rem}
+ [data-recorded-minute-booking] .haegong-multi-actions [data-recorded-minute-booking-action=compare]{grid-column:1/-1}
+}
+
+[data-recorded-minute-booking] .recorded-minute-range{display:flex;flex-wrap:wrap;gap:.1rem .3rem;justify-content:flex-end;align-items:baseline}
+[data-recorded-minute-booking] .recorded-minute-range span{white-space:nowrap;max-width:100%}
+@media(max-width:540px){[data-recorded-minute-booking] .recorded-minute-range{justify-content:flex-start}}
+[data-recorded-minute-booking-result]{max-width:54rem}

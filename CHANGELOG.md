@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.697.0
+
+- Compare climate and structural direction throughout an occupied booking under one exact recorded-minute natal candidate and one chosen weight profile. Preserve cumulative and continuous lower/upper bounds, actual calendar changes and separate repeated clocks without selecting a birth second.
+- Add same-birth cross-booking threshold intersection to the engine API. Individually possible date conditions need not be jointly possible under one fixed birth clock; preserve independent schedule fit and unchanged ranking.
+- Add a localized optional recorded-minute booking panel with compact exact-duration ranges and immediate invalidation on birth or schedule edits.
+
 ## 0.696.0
 
 - Use exact integer rational term distance for physical Daeun UTC edges and align the current-period, timing, relationship, and date window APIs. Preserve the numeric age-only interface. At exact equalities the incoming period begins on its first occupied millisecond rather than a floating-point-derived millisecond later.

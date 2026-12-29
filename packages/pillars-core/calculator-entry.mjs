@@ -6,6 +6,7 @@ import {renderNatalVoidRootPanel} from './natal-void-root-panel.mjs';
 import {renderDateSampledContactPanel} from './date-sampled-contact-panel.mjs';
 import {renderBookingCommonBranchPanel} from './booking-common-branch-panel.mjs';
 import {renderBookingDirectionPanel} from './booking-direction-panel.mjs';
+import {renderRecordedMinuteBookingPanel} from './recorded-minute-booking-panel.mjs';
 import {relationshipStemAllocationFor,queryRelationshipStemAllocation} from './relationship-stem-allocation.mjs';
 import {renderRelationshipHaegong} from './relationship-haegong-panel.mjs';
 import {renderRelationshipBranchAllocationPanel} from './relationship-branch-allocation-panel.mjs';
@@ -14813,6 +14814,7 @@ function clearDateReview(){
 }
 dateReviewForm.addEventListener('input',()=>{
  clearDateRangeFeedback();
+ dateReviewResults.querySelector('[data-recorded-minute-booking]')?.dispatchEvent(new Event('jeong-booking-stale'));
  const stale=!!(dateReviewResults.childElementCount||dateReviewStatus.textContent);
  if(stale){
   dateReviewStatus.replaceChildren(dateWindowText('span',l=>({
@@ -17336,7 +17338,7 @@ function readDateReviewResult(){
  const unavailableDates=unavailableDateList.split(',').map(value=>value.trim()).filter(Boolean);
  const options={...candidateFields,endDayOffset:Number(endDayOffset),endFold:endFold==='inherit'?undefined:endFold,unavailableDates,preferredWeekdays:fields.getAll('preferredWeekday').map(Number)};
  const review=reviewCandidateDates(a,options);
- if(a&&!a.birthTime)dateSampledReviewInputs.set(review,{birth:structuredClone(a),options:structuredClone(options),identity:a,signature:dateReviewInputSignature()});
+ if(a)dateSampledReviewInputs.set(review,{birth:structuredClone(a),options:structuredClone(options),identity:a,signature:dateReviewInputSignature()});
  return review;
 }
 function dateNatalSolarMinuteNote(edge){
@@ -17584,7 +17586,7 @@ function paintDateReviewResult(r){
    const compare=showPairedDateRules(r);
    if(compare)dateReviewResults.append(compare);
    const cohort=renderDateBookingCohortBeta(r,dailyCalendarContext?.chartInput);if(cohort)dateReviewResults.append(cohort);
-   const sampled=dateSampledReviewInputs.get(r);if(sampled){const panel=renderDateSampledContactPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(panel)dateReviewResults.append(panel);const allocation=renderBookingCommonBranchPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(allocation)dateReviewResults.append(allocation);const direction=renderBookingDirectionPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar,stemLabel:(s,l)=>resultSign(s,'stem',l)});if(direction)dateReviewResults.append(direction);}
+   const sampled=dateSampledReviewInputs.get(r);if(sampled&&!sampled.birth.birthTime){const panel=renderDateSampledContactPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(panel)dateReviewResults.append(panel);const allocation=renderBookingCommonBranchPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(allocation)dateReviewResults.append(allocation);const direction=renderBookingDirectionPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar,stemLabel:(s,l)=>resultSign(s,'stem',l)});if(direction)dateReviewResults.append(direction);}else if(sampled?.birth.birthTime){const p=renderRecordedMinuteBookingPanel({birth:sampled.birth,options:sampled.options,rows:r.rows,isCurrent:()=>!dateChartNeedsUpdate&&dailyCalendarContext?.chartInput===sampled.identity&&dateReviewInputSignature()===sampled.signature,localText:dateWindowText,elapsed:dateElapsedCaption,pillar:dateResultPillar});if(p)dateReviewResults.append(p);}
    const practical=node('details',null,'calendar-trace');practical.dataset.dateResultSchedule='';
    practical.append(dateWindowText('summary',l=>({en:'Scheduling constraints',ko:'일정 조건',ja:'日程条件'})[l]),datePlanSummary(r),prompt);
    dateReviewResults.append(practical);
@@ -19112,6 +19114,7 @@ if(toolView==='date-selection'){
   dateChartNeedsUpdate=dateAppliedBirthFields?
    snapshot.some((v,i)=>v!==dateAppliedBirthFields[i]):!!get('birth-date').value.trim();
   get('calc-status').textContent='';describeDateChartMode();
+  if(dateChartNeedsUpdate)dateReviewResults.querySelector('[data-recorded-minute-booking]')?.dispatchEvent(new Event('jeong-booking-stale'));
  };
  for(const event of ['input','change'])form.addEventListener(event,onDateBirthEdit);
  const dateBirthOptions=get('date-birth-options');
