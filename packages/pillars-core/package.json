@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.700.0",
+  "version": "0.701.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -75,7 +75,9 @@
     "./useful-axis-agreement": "./useful-axis-agreement.mjs",
     "./pattern-useful-reasoning": "./pattern-useful-reasoning.mjs",
     "./pattern-coexistence": "./pattern-coexistence.mjs",
-    "./pattern-contact-reserve": "./pattern-contact-reserve.mjs"
+    "./pattern-contact-reserve": "./pattern-contact-reserve.mjs",
+    "./pattern-recorded-minute-timing": "./pattern-recorded-minute-timing.mjs",
+    "./pattern-unknown-clock-timing": "./pattern-unknown-clock-timing.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -325,6 +327,9 @@
     "useful-axis-agreement.mjs",
     "pattern-useful-reasoning.mjs",
     "pattern-coexistence.mjs",
-    "pattern-contact-reserve.mjs"
+    "pattern-contact-reserve.mjs",
+    "pattern-recorded-minute-timing.mjs",
+    "pattern-unknown-clock-timing.mjs",
+    "pattern-period-evidence.mjs"
   ]
 }

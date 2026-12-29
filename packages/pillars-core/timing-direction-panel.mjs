@@ -1,3 +1,4 @@
+import {renderPatternTimingPanel} from './pattern-timing-panel.mjs';
 import {natalRecordedMinuteDomainFor} from './index.mjs';
 import {prepareRecordedMinuteTimingDirection,readRecordedMinuteTimingDirectionCell} from './recorded-minute-timing-direction.mjs';
 import {renderTimingMediationPanel} from './timing-mediation-panel.mjs';
@@ -27,7 +28,7 @@ export function renderTimingDirectionPanel(birth,observation,direction,{localTex
  const fields=el('div','date-sampled-fields');fields.append(label('mode',mode),label('level',level),label('slot',slot),label('axis',axis));pane.append(fields);
  const saved=el('ol','haegong-multi-saved'),actions=el('div','haegong-multi-actions'),answer=el('div');answer.dataset.timingDirectionResult='';
  const btn=k=>{const b=t('button',k);b.type='button';b.dataset.timingDirectionAction=k;return b;};const add=btn('add'),clear=btn('clear'),compare=btn('compare');actions.append(add,clear,compare);pane.append(saved,actions,answer,t('p','note','marker-lens'));
- const mediation=renderTimingMediationPanel(birth,observation,direction,{localText,pillar,stemLabel,isCurrent});pane.append(mediation);
+ const mediation=renderTimingMediationPanel(birth,observation,direction,{localText,pillar,stemLabel,isCurrent});pane.append(mediation,renderPatternTimingPanel(birth,observation,direction,{localText,pillar,stemLabel,isCurrent}));
  const cache=new Map();let selected=[],result=null,sig='',profile='';
  const question=()=>({level:level.value,slot:slot.value,axis:axis.value});
  const sync=()=>{add.disabled=selected.length>=6||selected.some(q=>qKey(q)===qKey(question()));clear.disabled=!selected.length;compare.disabled=!selected.length;};

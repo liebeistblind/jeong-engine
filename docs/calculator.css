@@ -1592,3 +1592,28 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
  .pattern-contact-panel .pattern-contact-root-evidence{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
  .pattern-contact-panel .pattern-contact-allocation-layout{grid-template-columns:minmax(160px,.8fr) minmax(0,1.5fr);gap:.8rem;align-items:start}
 }
+.pattern-timing-panel{min-width:0;margin:.65rem 0;padding:.5rem .65rem}
+.pattern-timing-panel .date-sampled-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.pattern-timing-panel .date-sampled-fields label{min-width:0;display:grid;gap:.2rem}
+.pattern-timing-panel .date-sampled-fields label:has([data-pattern-timing-field=pair]),.pattern-timing-panel .date-sampled-fields label:has([data-pattern-timing-field=profile]),.pattern-timing-panel .date-sampled-fields label:has([data-pattern-timing-field=chart]){grid-column:1/-1}
+.pattern-timing-panel .date-sampled-fields label.pattern-useful-check{display:flex;grid-column:1/-1;align-items:center;gap:.4rem}
+.pattern-timing-panel .pattern-useful-counts{min-width:0}
+.pattern-timing-panel .pattern-timing-detail{min-width:0;overflow-wrap:anywhere}
+.pattern-timing-panel .pattern-timing-detail article{margin:.35rem 0}
+@media(max-width:420px){.pattern-timing-panel{padding:.4rem}.pattern-timing-panel .date-sampled-fields{grid-template-columns:minmax(0,1fr)}}
+.pattern-timing-panel [hidden]{display:none!important}
+.pattern-timing-panel .haegong-multi-saved li{overflow-wrap:anywhere;min-width:0}
+.pattern-timing-panel>.pattern-useful-check{display:flex;gap:.4rem;align-items:center;margin:.5rem 0}
+.pattern-timing-panel .haegong-multi-label{display:block;min-width:0;line-height:1.5;overflow-wrap:anywhere}
+.pattern-timing-panel .haegong-multi-saved li{grid-template-columns:1.25rem minmax(0,1fr) auto}
+.pattern-timing-panel .haegong-multi-saved li button{grid-column:auto;justify-self:end}
+@media(max-width:420px){
+ .pattern-timing-panel .date-sampled-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pattern-timing-panel .date-sampled-fields label:not(:has([data-pattern-timing-field=level], [data-pattern-timing-field=slot])){grid-column:1/-1}
+ .pattern-timing-panel .haegong-multi-saved li{grid-template-columns:1.1rem minmax(0,1fr)}
+ .pattern-timing-panel .haegong-multi-saved li button{grid-column:2;justify-self:end}
+}
+.pattern-timing-panel .pattern-useful-counts dd{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pattern-timing-panel .pattern-timing-detail h5,.pattern-timing-panel .pattern-timing-detail h6{margin:.45rem 0 .25rem}
+.pattern-timing-panel .pattern-timing-detail p{margin:.2rem 0}
+#layered-timing-results .pattern-timing-panel button[data-pattern-timing-compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}

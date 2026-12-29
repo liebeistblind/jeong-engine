@@ -21,7 +21,7 @@ export function prepareUsefulAxisAgreement(birth){
   return {signature:c.signature,profile:c.profile,individual,joint:joint.map(x=>x.stem),jointPhysicallyPresent:joint.filter(x=>x.visible.some(y=>!y.dayReference)||x.hidden.length).map(x=>x.stem),conflict,unresolved:unresolved.map(x=>x.stem),disposition,rows};
  }
  return Object.freeze({status:'prepared-useful-axis-agreement',...meta,query({profile,axes:selected}={}){
-  if(!v.profiles.includes(profile)||!Array.isArray(selected)||selected.length<2||selected.length>axes.length||selected.some(a=>!axes.includes(a))||new Set(selected).size!==selected.length)return reject('fixed-profile-and-distinct-axes-required');
+  if(!v.profiles.includes(profile)||!Array.isArray(selected)||selected.length<2||selected.length>axes.length||Array.from(selected).some(a=>!axes.includes(a))||new Set(selected).size!==selected.length)return reject('fixed-profile-and-distinct-axes-required');
   const result=cells.filter(c=>c.profile===profile).map(c=>compare(c,selected));
   return structuredClone({status:'checked-useful-axis-agreement',profile,axes:selected,basis:basis==='recorded-minute'?basis:'unknown-clock-candidate-grid',chartCount:result.length,rows:result,counts:Object.fromEntries(['joint-support-available','withheld-or-nondirectional','separate-axis-support-no-common-stem','no-support-on-one-or-more-axes'].map(s=>[s,result.filter(r=>r.disposition===s).length])),...meta});
  }});

@@ -41,6 +41,7 @@ test('same retained chart and weight profile: exact stem intersections, checked 
 test('a prepared birth basis cannot be changed by later input mutation; checked neutral prevents false joint support',()=>{
  const input={zone:'Asia/Seoul',dayRule:'midnight',birthDate:'1994-04-05',birthTime:'09:31'},m=prepare(input);
  const options={profile:'ordered-roots-base',axes:['thermal','disease-remedy']};const original=m.query(options);input.birthTime='';input.birthDate='2000-01-01';
+ for(const axes of [[,'thermal'],['thermal',,],['thermal',,'structure']])assert.equal(m.query({...options,axes}).status,'withheld');
  assert.deepEqual(m.query(options),original);assert.equal(original.basis,'recorded-minute');
  for(const r of original.rows)for(const s of r.rows)if(s.states.includes('neutral'))assert.notEqual(s.state,'unresolved');
 });

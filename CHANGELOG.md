@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.701.0
+
+- Add experimental pattern-candidate timing conditions from the exact incoming period. Evaluate observed natal generation, exclusive stem-contact availability and climate or structural direction on the same chart and weight profile. Preserve explicitly selected birth-minute intervals, unresolved clocks and independent versus joint conditions, without assigning a final pattern, useful element or event outcome. Malformed sparse condition or axis lists are rejected.
+
 ## 0.700.0
 
 - Keep English pattern-condition and path selectors readable in narrow views across browser fonts.

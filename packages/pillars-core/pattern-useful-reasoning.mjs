@@ -16,7 +16,7 @@ const axisState=v=>v==='supported'?'supported':v==='unresolved'?'unresolved':'ex
 const physicalId=w=>w.axis==='stem'?w.position+'/stem':w.position+'/hidden/'+w.slot;
 function valid(q){
  return q&&REGULAR_PATTERN_CATEGORIES.includes(q.category)&&kinds.includes(q.kind)&&['all','outer'].includes(q.visibility)&&['source','intermediate'].includes(q.contributor)&&(q.contributor==='source'||chainKinds.includes(q.kind))&&
- Array.isArray(q.axes)&&q.axes.length>=2&&q.axes.length<=axes.length&&q.axes.every(a=>axes.includes(a))&&new Set(q.axes).size===q.axes.length&&
+ Array.isArray(q.axes)&&q.axes.length>=2&&q.axes.length<=axes.length&&Array.from(q.axes).every(a=>axes.includes(a))&&new Set(q.axes).size===q.axes.length&&
  (q.position===undefined||positions.includes(q.position))&&(q.channel===undefined||['visible','hidden'].includes(q.channel));
 }
 function exactAxisWitness(record,w){
@@ -66,7 +66,7 @@ export function preparePatternUsefulReasoning(input){
  return Object.freeze({status:'prepared-pattern-useful-reasoning',basis,...meta,
  overview(){return structuredClone({basis,profiles,rows:rows.map(r=>({signature:r.signature,intervals:r.intervals,roster:r.witnesses.filter(w=>w.position==='month'&&w.axis==='branch').map(w=>({stem:w.stem,branch:w.branch,slot:w.slot,tenGod:w.tenGod,exactVisible:r.witnesses.filter(x=>x.axis==='stem'&&x.stem===w.stem).map(x=>x.position),policy:r.proposal.policies.find(p=>p.slot===w.slot&&p.stem===w.stem)?.state})),eligible:r.candidates.map(c=>({category:c.category,stem:c.stem,slot:c.slot,targetId:c.targetId}))})),...meta});},
  query({profile,requirements,sharedContributor=false}={}){
-  if(!profiles.includes(profile)||!Array.isArray(requirements)||!requirements.length||requirements.length>3||requirements.some(q=>!valid(q))||new Set(requirements.map(conditionKey)).size!==requirements.length||typeof sharedContributor!=='boolean'||sharedContributor&&requirements.length<2)return reject('valid-fixed-profile-distinct-path-axis-conditions-required');
+  if(!profiles.includes(profile)||!Array.isArray(requirements)||!requirements.length||requirements.length>3||Array.from(requirements).some(q=>!valid(q))||new Set(requirements.map(conditionKey)).size!==requirements.length||typeof sharedContributor!=='boolean'||sharedContributor&&requirements.length<2)return reject('valid-fixed-profile-distinct-path-axis-conditions-required');
   const axisCells=[];
   for(const q of requirements){
    const model=u.query({profile,axes:q.axes});

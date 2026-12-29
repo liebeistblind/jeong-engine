@@ -59,6 +59,7 @@ test('input snapshot, absent category, explicit hidden/visible and unavailable a
  const q=m.query({profile,requirements,sharedContributor:false});
  assert.equal(q.rows.length,2);assert.equal(q.counts.excluded,2);assert.deepEqual(q.rows.map(x=>x.intervals[0].elapsedMs),[51806,8194]);
  b.birthDate='2000-01-01';b.birthTime='';assert.deepEqual(m.query({profile,requirements,sharedContributor:false}),q);
+ for(const invalid of [[,requirements[0]],[requirements[0],,],[{...requirements[0],axes:[,'thermal']}],[{...requirements[0],axes:['thermal',,'structure']}]])assert.equal(m.query({profile,requirements:invalid}).status,'withheld');
  assert.equal(m.query({profile,requirements:[requirements[0],requirements[0]]}).status,'withheld');
  assert.equal(m.query({profile,requirements:[{...requirements[0],contributor:'intermediate'}]}).status,'withheld');
  assert.equal(m.query({profile,requirements:[requirements[0]],sharedContributor:true}).status,'withheld');
