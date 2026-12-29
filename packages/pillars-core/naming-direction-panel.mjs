@@ -1,3 +1,4 @@
+import {renderPatternNamingPanel} from './pattern-naming-panel.mjs';
 import {natalRecordedMinuteDomainFor} from './index.mjs';
 import {prepareRecordedMinuteNamingDirection,readRecordedMinuteNamingDirectionCell} from './recorded-minute-naming-direction.mjs';
 import {renderNamingMediationPanel} from './naming-mediation-panel.mjs';
@@ -22,6 +23,7 @@ export function renderNamingDirectionPanel({birth,parts,isCurrent,localText,phas
  const btn=n=>{const b=t('button',n);b.type='button';b.dataset.namingDirectionAction=n;return b;},add=btn('add'),clear=btn('clear'),compare=btn('compare');
  grid.append(label('channel',channel),label('occurrence',occurrence),label('axis',axis));actions.append(add,clear,compare);pane.append(t('summary','title'),t('p','intro','marker-lens'),grid,saved,actions,status,answer,t('p','note','marker-lens'));
  pane.insertBefore(renderNamingMediationPanel({birth,parts,isCurrent,localText,phaseLabel,pillarLabel}),pane.lastElementChild);
+ pane.insertBefore(renderPatternNamingPanel({birth,parts,isCurrent,localText,phaseLabel,pillarLabel}),pane.lastElementChild);
  let model=null,minuteMode=false,roster=null,busy=false,seq=0,conditions=[],result=null,signature='',profile='';
  const getQ=()=>({channel:channel.value,occurrence:Number(occurrence.value),axis:axis.value});
  const name=(q,c,l)=>{const o=roster[q.channel][q.occurrence];return c[q.channel]+' '+(q.occurrence+1)+(o.symbol?' · '+o.symbol:'')+' · '+c.axes[axes.indexOf(q.axis)];};

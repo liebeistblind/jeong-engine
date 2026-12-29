@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.705.0
+
+- Add experimental symbolic naming pattern conditions. Retain one shared phase and polarity hypothesis per occurrence and an exact natal generation path, separate sound and meaning, distinguish independent from joint support and retain unknown birth-clock candidates without choosing a real stem, polarity, rank or event outcome.
+
 ## 0.704.0
 
 - Add experimental cross-booking pattern condition comparisons with independent captured conditions and cumulative/continuous thresholds. Compare the same possible birth offset, explicit repeated clock occurrences and one strength model, preserving schedule duration checks and date ranking.

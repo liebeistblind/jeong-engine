@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.704.0",
+  "version": "0.705.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -80,7 +80,8 @@
     "./pattern-unknown-clock-timing": "./pattern-unknown-clock-timing.mjs",
     "./pattern-relationship-direction": "./pattern-relationship-direction.mjs",
     "./pattern-recorded-minute-booking": "./pattern-recorded-minute-booking.mjs",
-    "./pattern-booking-canonical": "./pattern-booking-canonical.mjs"
+    "./pattern-booking-canonical": "./pattern-booking-canonical.mjs",
+    "./pattern-naming-direction": "./pattern-naming-direction.mjs"
   },
   "scripts": {
     "test": "node --test",
@@ -334,6 +335,7 @@
     "pattern-recorded-minute-timing.mjs",
     "pattern-unknown-clock-timing.mjs",
     "pattern-period-evidence.mjs",
+    "pattern-naming-direction.mjs",
     "pattern-recorded-minute-booking.mjs",
     "pattern-booking-canonical.mjs",
     "pattern-relationship-direction.mjs"
