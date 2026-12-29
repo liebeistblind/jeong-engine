@@ -1447,3 +1447,24 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 @media(min-width:390px) and (max-width:700px){.booking-mediation .date-sampled-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.booking-mediation .booking-mediation-check{grid-column:1/-1}}
 
 @media(min-width:390px) and (max-width:700px){.booking-mediation [data-booking-mediation-result] .date-sampled-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep the joined stage/contact controls inside the existing structural detail. */
+.stage-contact-panel .date-sampled-fields,.stage-contact-panel [data-stage-contact-result]{max-inline-size:48rem;min-width:0}
+.stage-contact-panel .date-sampled-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stage-contact-panel .date-sampled-fields label:has([data-stage-contact-field=contact]),.stage-contact-panel .date-sampled-fields label:has([data-stage-contact-field=chart]){grid-column:1/-1}
+.stage-contact-panel button[data-stage-contact-compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.stage-contact-panel .multi-stem-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.28rem .65rem;margin:.6rem 0}
+.stage-contact-panel .multi-stem-metrics :is(dt,dd){min-width:0;overflow-wrap:break-word;white-space:normal;margin:0}
+.stage-contact-panel .multi-stem-metrics dd{text-align:end}
+.stage-contact-panel [data-stage-contact-exact]{min-width:0;border-block-start:1px solid var(--rule);margin-top:.6rem}
+@media(max-width:420px){.stage-contact-panel .date-sampled-fields{grid-template-columns:minmax(0,1fr)}.stage-contact-panel .multi-stem-metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.3rem}}
+/* The natal container otherwise applies a max-content label column. Keep
+   numeric counts compact and let long localized evidence use readable measure. */
+.calendar-overview #natal-basic-panel .stage-contact-panel .multi-stem-metrics{grid-template-columns:minmax(0,1fr) max-content;gap:.25rem .65rem;margin:.6rem 0}
+.calendar-overview #natal-basic-panel .stage-contact-panel [data-stage-contact-exact] .multi-stem-metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.calendar-overview #natal-basic-panel .stage-contact-panel [data-stage-contact-exact] .multi-stem-metrics dd{overflow-wrap:normal;word-break:normal;white-space:normal}
+@media(max-width:480px){
+ .calendar-overview #natal-basic-panel .stage-contact-panel [data-stage-contact-exact] .multi-stem-metrics{grid-template-columns:minmax(0,1fr);gap:.13rem}
+ .calendar-overview #natal-basic-panel .stage-contact-panel [data-stage-contact-exact] .multi-stem-metrics dt{color:var(--muted);font-size:.78rem}
+ .calendar-overview #natal-basic-panel .stage-contact-panel [data-stage-contact-exact] .multi-stem-metrics dd{text-align:start;margin-bottom:.35rem;font-size:.84rem}
+}

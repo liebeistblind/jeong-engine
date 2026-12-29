@@ -15,8 +15,9 @@ export function prepareStageContactEvidence(input){
  const sb=stages.overview(),cb=contacts.overview();
  const exact=a=>a.length>0&&a.every(x=>typeof x.signature==='string'&&x.signature.split('|').length===4)&&new Set(a.map(x=>x.signature)).size===a.length&&new Set(a.map(x=>x.chart)).size===a.length;
  if(!exact(sb.rows)||!exact(cb.rows)||sb.rows.length!==cb.rows.length||sb.rows.some(x=>!cb.rows.some(y=>y.signature===x.signature)))return withheld('identical-whole-chart-basis-required');
- const counterpart=new Map(sb.rows.map(s=>[s.chart,cb.rows.find(c=>c.signature===s.signature).chart])),baseline=new Map(sb.baselines.map(x=>[x.id,x]));
+ const chartBasis=new Map(sb.rows.map(s=>[s.chart,s.signature])),counterpart=new Map(sb.rows.map(s=>[s.chart,cb.rows.find(c=>c.signature===s.signature).chart])),baseline=new Map(sb.baselines.map(x=>[x.id,x]));
  return Object.freeze({status:'prepared-stage-contact-evidence',candidateCount:sb.rows.length,cellCount:sb.baselines.length,...meta,
+ overview:()=>structuredClone(sb.rows.map(({chart,signature})=>({chart,signature}))),
  query({stageConditions,physicalContacts,afterConditions}={}){
   if(!Array.isArray(afterConditions)||afterConditions.length<1||afterConditions.length>4||afterConditions.some(q=>!valid(q))||new Set(afterConditions.map(key)).size!==afterConditions.length)return withheld('one-to-four-distinct-after-conditions-required');
   const s=stages.query(stageConditions),c=contacts.query(physicalContacts);
@@ -36,7 +37,7 @@ export function prepareStageContactEvidence(input){
     source={omittedIds:cr.omittedIds,byWitness:cr.byWitness,climate:cr.climate,season:cr.strength.season,profile:{profile:p.profile,before:p.before,after:p.after,deltaNumerator:p.deltaNumerator,rootChanges:p.rootChanges}};
    }
    const after=afterConditions.map(q=>{const value=values[q.kind]??null;return {kind:q.kind,value,state:value===null?contactState==='excluded'?'excluded':'unresolved':q.oneOf.includes(value)?'supported':'excluded'};});
-   rows.push({id:sr.id,chart:sr.chart,stageProfile:sr.stageProfile,strengthProfile:sr.strengthProfile,stageState:sr.state,contactState,after,evidence:claim.evidence,contactSource:source,state:join([sr.state,contactState,...after.map(x=>x.state)])});
+   rows.push({id:sr.id,chart:sr.chart,signature:chartBasis.get(sr.chart),stageProfile:sr.stageProfile,strengthProfile:sr.strengthProfile,stageState:sr.state,contactState,after,evidence:claim.evidence,contactSource:source,state:join([sr.state,contactState,...after.map(x=>x.state)])});
   }
   // Evaluate each evidence clause and the complete joint proposition over the
   // exact same cells. An unresolved cell never proves a strict conflict.

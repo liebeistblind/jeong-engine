@@ -5,6 +5,11 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.689.0
+
+- In the existing structural detail, compare only detected stem combinations, stem clashes and branch clashes across the same possible whole charts; protect the Day Stem and keep full chart readback with explicitly selected stages and strength weights.
+- Keep numeric counts distinct from probabilities, and compact the native-language selectors and exact evidence rows on mobile and desktop.
+
 ## 0.688.0
 
 - Join baseline Twelve-Stage and structural evidence with explicit actual-contact sensitivity on the same whole chart signature, convention and weight profile. Keep physical absence distinct from unresolved coverage and reject cross-chart or changed-baseline evidence.
