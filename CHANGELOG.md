@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.703.0
+
+- Add experimental pattern-candidate conditions during actual occupied booking windows. Preserve one exact hypothetical birth offset and strength model across all intervals, distinguish cumulative and longest continuous support, explicit repeated clocks and canonical source witnesses, without altering date rankings or predicting events.
+
 ## 0.702.0
 
 - Add experimental pattern-candidate relationship conditions on independent whole-chart pairs. Preserve actual counterpart stem ownership and physical positions, exact or unknown birth intervals, shared fixed strength weights, contact constraints and independent versus joint evidence without changing relationship temperature or predicting an outcome. The English secondary-root weight selector uses a compact, consistent label.

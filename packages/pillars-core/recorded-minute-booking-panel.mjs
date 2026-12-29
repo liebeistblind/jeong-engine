@@ -1,3 +1,4 @@
+import {renderPatternBookingPanel} from './pattern-booking-panel.mjs';
 import {prepareRecordedMinuteBookingDirection as prepare} from './recorded-minute-booking-direction.mjs';
 import {renderRecordedMinuteBookingCrossPanel} from './recorded-minute-booking-cross-panel.mjs';
 const levels=['daeun','seun','wolun','ilun'],slots=['visible','carryover','intermediate','principal'],axes=['thermal','moisture','structure'];
@@ -8,7 +9,7 @@ const copy={
  ja:{title:'出生時刻の秒差分析（ベータ版）',intro:'分単位で記録された出生時刻でも、節入りや大運の境界によって命式と運が変わることがあります。実際の出生秒を推定せず、成立し得る範囲を比較します。',date:'予定日',profile:'強弱の重み',choose:'重みを選択',models:['蔵干の順序','本気重視','中気・余気を縮小'],level:'運の区分',slot:'天干の位置',axis:'判断基準',levels:['大運','年運','月運','日運'],slots:['天干','余気','中気','本気'],axes:['寒暖','燥湿','強弱'],add:'条件を追加',remove:'削除',clear:'クリア',compare:'分析',wait:'計算中…',stale:'日取りを再計算してください。',unknown:'必要な計算根拠を確認できません。',clock:'重複する予定時刻',earlier:'早い方',later:'遅い方',fixed:'単一の時刻',start:'開始',end:'終了',chooseClock:'予定時刻を選択',length:'実際の予定時間',min:'最低所要時間',meets:'最低時間を満たす',below:'最低時間未満',joint:'条件の同時成立',total:'累計時間の範囲',continuous:'連続時間の範囲',individual:'個別条件の比較',charts:'成立し得る命式',offsets:'ミリ秒単位の時刻候補数',hypothesis:'仮の出生時刻の根拠を確認',none:'選択しない',witness:'仮の時刻における計算根拠',notBorn:'出生前',notActive:'大運の開始前',after:'計算範囲外',active:'大運適用中',note:'予定の各時間帯を同じ命式・重みで計算します。時刻候補数は確率ではなく、実際の出来事を予測するものでもありません。日取りの順位や予定条件は変わりません。'}
 };
 const E=(tag,c)=>{const e=document.createElement(tag);if(c)e.className=c;return e;},key=q=>[q.level,q.slot,q.axis].join('/');
-export function renderRecordedMinuteBookingPanel({birth,options,rows,isCurrent,localText,elapsed,pillar}){
+export function renderRecordedMinuteBookingPanel({birth,options,rows,isCurrent,localText,elapsed,pillar,stemLabel}){
  if(!birth?.birthTime||!options?.windowEnd||!(['forward','reverse'].includes(birth.daeunDirection)||['male','female'].includes(birth.daeunSex)))return null;
  const dates=rows.filter(x=>['compared','conditional-clocks'].includes(x.rootExposureWindow?.status)).map(x=>x.date);if(!dates.length)return null;
  const pane=E('details','tg-trace date-sampled-contact multi-stem-direction booking-direction');pane.dataset.recordedMinuteBooking='';
@@ -20,13 +21,14 @@ export function renderRecordedMinuteBookingPanel({birth,options,rows,isCurrent,l
  const saved=E('ol','haegong-multi-saved'),actions=E('div','haegong-multi-actions'),status=E('p','marker-lens'),output=E('div');status.setAttribute('role','status');output.dataset.recordedMinuteBookingResult='';
  const button=k=>{const b=t('button',k);b.type='button';b.dataset.recordedMinuteBookingAction=k;return b;};const add=button('add'),clear=button('clear'),compare=button('compare');actions.append(add,clear,compare);pane.append(t('summary','title'),t('p','intro','marker-lens'),grid,saved,actions,status,output,t('p','note','marker-lens'));
  const duration=(ms,l)=>{const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=(ms%60000)/1000,labels={en:[' h',' min',' s'],ko:['시간','분','초'],ja:['時間','分','秒']}[l],n=new Intl.NumberFormat(l,{maximumFractionDigits:3,useGrouping:false});return [[h,0],[m,1],[sec,2]].filter(([x,i])=>x>0||ms===0&&i===2).map(([x,i])=>n.format(x)+labels[i]).join(l==='ja'?'':' ')||'0'+labels[2];};
+ const pattern=renderPatternBookingPanel({birth,options,rows,isCurrent,localText,pillar,stemLabel});if(pattern)pane.insertBefore(pattern,pane.lastElementChild);
  const cross=renderRecordedMinuteBookingCrossPanel({birth,options,rows,isCurrent,localText,pillar});if(cross?.node)pane.insertBefore(cross.node,pane.lastElementChild);
  const cache=new Map();let conditions=[],value=null,clockId='',busy=false,seq=0;
  const question=()=>({level:level.value,slot:slot.value,axis:axis.value}),name=(q,c)=>[c.levels[levels.indexOf(q.level)],c.slots[slots.indexOf(q.slot)],c.axes[axes.indexOf(q.axis)]].join(' · ');
  const clockName=(id,c)=>{const [a,b]=id.split('-');return [a!=='fixed'?c.start+' · '+c[a]:null,b!=='fixed'?c.end+' · '+c[b]:null].filter(Boolean).join(' / ')||c.fixed;};
  const sync=()=>{add.disabled=busy||conditions.length>=6||conditions.some(q=>key(q)===key(question()));clear.disabled=busy||!conditions.length;compare.disabled=busy||!conditions.length||!model.value;for(const s of [date,model,offset,level,slot,axis])s.disabled=busy;for(const b of saved.querySelectorAll('button'))b.disabled=busy;};
  const reset=()=>{seq++;busy=false;value=null;clockId='';delete output.dataset.bounds;output.replaceChildren();status.replaceChildren();};
- pane.addEventListener('jeong-booking-stale',()=>{reset();status.append(t('span','stale'));sync();cross?.reset();});
+ pane.addEventListener('jeong-booking-stale',()=>{reset();status.append(t('span','stale'));sync();cross?.reset();pattern?.dispatchEvent(new Event('jeong-booking-stale'));});
  function save(){saved.replaceChildren();conditions.forEach((q,i)=>{const li=E('li'),n=E('span','haegong-multi-index'),rm=button('remove');n.textContent=String(i+1);rm.addEventListener('click',()=>{conditions.splice(i,1);reset();save();});li.append(n,text('span',c=>name(q,c),'haegong-multi-label'),rm);saved.append(li);});sync();}
  function range(a,b){const dd=E('dd','recorded-minute-range');dd.append(text('span',(c,l)=>duration(a,l)));if(a!==b)dd.append(text('span',(c,l)=>'– '+duration(b,l)));return dd;}
  function metrics(r,summary=true){const dl=E('dl','birth-date-pair multi-stem-metrics');const keys=summary?['minLowerMs','maxUpperMs','minLongestLowerMs','maxLongestUpperMs']:['lowerMs','upperMs','longestLowerMs','longestUpperMs'];dl.append(t('dt','total'),range(r[keys[0]],r[keys[1]]),t('dt','continuous'),range(r[keys[2]],r[keys[3]]));return dl;}

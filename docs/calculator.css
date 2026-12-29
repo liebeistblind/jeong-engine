@@ -1649,3 +1649,28 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .pattern-relationship-panel .pattern-contact-root-card h6{margin:0 0 .25rem}
 .pattern-relationship-panel .pattern-contact-root-card p{margin:.15rem 0;overflow-wrap:anywhere}
 .pattern-relationship-panel .pattern-relationship-charts .pattern-contact-root-card h6{font-size:.9rem;color:var(--moss)}
+
+
+.pattern-booking-panel .date-sampled-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.pattern-booking-panel .date-sampled-fields label{min-width:0;display:grid;gap:.2rem}
+.pattern-booking-panel .date-sampled-fields label:has([data-pattern-booking-field=pair], [data-pattern-booking-field=profile], [data-pattern-booking-field=offset]){grid-column:1/-1}
+.pattern-booking-panel .date-sampled-fields label.pattern-useful-check,.pattern-booking-panel>.pattern-useful-check{display:flex;grid-column:1/-1;align-items:center;gap:.4rem}
+.pattern-booking-panel>.pattern-useful-check{margin:.5rem 0}
+.pattern-booking-panel [hidden]{display:none!important}
+.pattern-booking-panel .haegong-multi-saved li{grid-template-columns:1.25rem minmax(0,1fr) auto;overflow-wrap:anywhere;min-width:0}
+.pattern-booking-panel .haegong-multi-label{display:block;min-width:0;line-height:1.5;overflow-wrap:anywhere}
+.pattern-booking-panel .haegong-multi-saved li button{grid-column:auto;justify-self:end}
+.pattern-booking-panel button[data-pattern-booking-compare]:not(:disabled){background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.pattern-booking-panel input[type=number]{min-width:0;width:100%;box-sizing:border-box;padding:.45rem .55rem;border:1px solid var(--rule);border-radius:.35rem;background:var(--paper);color:var(--ink);font:inherit;min-height:2.3rem}
+.pattern-booking-panel .recorded-minute-range{min-width:0;overflow-wrap:anywhere}
+.pattern-booking-panel .pattern-booking-condition{font-weight:600}
+.pattern-booking-panel .pattern-contact-root-card{min-width:0;border:1px solid var(--rule);border-radius:.35rem;padding:.45rem .55rem;margin:.35rem 0}
+.pattern-booking-panel .pattern-contact-root-card h6{margin:0 0 .25rem;overflow-wrap:anywhere}
+.pattern-booking-panel .pattern-contact-root-card p{margin:.15rem 0;overflow-wrap:anywhere}
+.pattern-booking-panel .birth-date-pair{padding:.15rem 0;gap:.25rem .5rem}
+@media(max-width:420px){
+ .pattern-booking-panel{padding:.4rem}
+ .pattern-booking-panel .date-sampled-fields label:not(:has([data-pattern-booking-field=level], [data-pattern-booking-field=slot])){grid-column:1/-1}
+ .pattern-booking-panel .haegong-multi-saved li{grid-template-columns:1.1rem minmax(0,1fr)}
+ .pattern-booking-panel .haegong-multi-saved li button{grid-column:2;justify-self:end}
+}
