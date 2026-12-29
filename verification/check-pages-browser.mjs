@@ -14665,6 +14665,40 @@ const ctx=await browser.newContext({viewport:{width,height:850}});try{
 }finally{await ctx.close();}}
  console.log('Clash result titles preserve complete native headings, compact typography, stable controls and no overflow in all nine responsive contexts.');
  }
+
+ {
+const {prepareRecordedMinuteRelationshipBranch:prepare,readRecordedMinuteRelationshipPair:read}=await import('../packages/pillars-core/recorded-minute-relationship-branch.mjs');
+const settled=async(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+const birthA={birthDate:'1994-04-05',birthTime:'09:31',zone:'Asia/Seoul',dayRule:'midnight'},birthB={...birthA,birthLongitude:127.24583333333334};
+const model=prepare(birthA,birthB);assert.equal(model.status,'prepared-recorded-minute-relationship-branch');const families=model.catalog('cross').families.filter(e=>e.optimalPairs>0&&e.optimalPairs<6),questions=families.slice(0,2).map(x=>({kind:'family-positions',id:x.id})),individual=model.query([questions[0]],'cross'),joint=model.query(questions,'cross');assert.equal(joint.joint,0);assert.deepEqual(joint.individual.map(x=>x.count),[1,2]);
+const target=individual.allocation.rows.find(x=>x.joint),w=read(individual,{a:target.a,b:target.b,state:'supported'});assert.equal(w.status,'checked-recorded-minute-relationship-pair');
+const checkedA=individual.coverage.conditionedA.find(x=>x.fixedCounterpartSignature===target.b),checkedB=individual.coverage.conditionedB.find(x=>x.fixedCounterpartSignature===target.a);
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ const p=await ctx.newPage();p.setDefaultTimeout(25000);const errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto(base+'/relationship.html');await settled(p,lang);
+ const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),panel=p.locator('[data-relationship-branch-allocation]'),field=k=>panel.locator('[data-relationship-branch-field='+k+']'),action=k=>panel.locator('[data-relationship-branch-action='+k+']'),enable=panel.locator('[data-relationship-branch-minute-enable]'),result=panel.locator('[data-relationship-branch-result]'),duration=side=>panel.locator('[data-relationship-branch-minute-side='+side+']'),interval=side=>panel.locator('[data-relationship-branch-minute-intervals-side='+side+']');
+ const open=async x=>{await x.waitFor({state:'visible'});if(!await x.evaluate(e=>e.open))await x.locator(':scope > summary').click();};
+ async function clock(form,primary,lon){await form.locator(primary?'.chart-settings-open':'.comparison-settings-open').click();const settings=form.locator(primary?'#chart-settings':'#comparison-birth-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await open(settings.locator(primary?'#birth-longitude-options':'#relationship-birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('[name=birthLongitude]').fill(lon??'');await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});}
+ await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');await clock(a,true,'');await clock(b,false,String(birthB.birthLongitude));
+ async function calc(da,ta,db,tb){await a.locator('#birth-date').fill(da);await a.locator('#birth-time').fill(ta);await b.locator('[name=date]').fill(db);await b.locator('[name=time]').fill(tb);await b.locator('button[type=submit]').click();await open(panel);}
+ async function set(qs){const clear=action('clear');if(await clear.isEnabled())await clear.click();for(const q of qs){await field('kind').selectOption(q.kind);await field('condition').selectOption(q.kind+'|'+q.id);await action('add').click();}await action('compare').click();}
+ async function geometry(l){const metric=await panel.evaluate(e=>({panel:e.scrollWidth-e.clientWidth,page:document.documentElement.scrollWidth-innerWidth,options:[...e.querySelectorAll('select')].filter(x=>x.offsetParent).flatMap(x=>{const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(x).font;return [...x.options].map(o=>({field:x.dataset.relationshipBranchField,label:o.textContent,width:Math.ceil(c.measureText(o.textContent).width),available:x.clientWidth-27})).filter(x=>x.width>x.available+1);})}));assert.ok(metric.panel<=1&&metric.page<=1,JSON.stringify(metric));assert.deepEqual(metric.options,[]);const text=await panel.innerText();if(l==='ko')assert.doesNotMatch(text,/[A-Za-z]{2,}|[぀-ヿ]/u);if(l==='ja')assert.doesNotMatch(text,/[A-Za-z]{2,}|[가-힣]/u);if(l==='en')assert.doesNotMatch(text,/[぀-ヿ가-힣]/u);return metric;}
+ await calc(birthA.birthDate,birthA.birthTime,birthB.birthDate,birthB.birthTime);await enable.waitFor({state:'visible'});assert.equal(await field('scope').count(),0);const tone=p.locator('[data-relationship-overview-temperature]'),initial=await tone.getAttribute('data-relationship-overview-temperature');await enable.click();await field('scope').waitFor({state:'visible'});await field('scope').selectOption('cross');
+ await set([questions[0]]);assert.equal(await result.getAttribute('data-joint'),individual.joint+'/6');assert.equal(await duration('A').count(),0);assert.equal(await duration('B').count(),0);
+ await field('B').selectOption(target.b);assert.deepEqual(JSON.parse(await duration('A').getAttribute('data-relationship-branch-minute-totals')),checkedA.totals);assert.equal(await duration('B').count(),0);
+ await field('A').selectOption(target.a);assert.deepEqual(JSON.parse(await duration('B').getAttribute('data-relationship-branch-minute-totals')),checkedB.totals);assert.equal(await result.getAttribute('data-joint'),'1/1');
+ for(const [k,side] of [['a','A'],['b','B']]){const base=Math.min(...individual.coverage.rectangles.map(x=>Date.parse(x[k].startUtc)));const ranges=[...new Map(w.rectangles.map(x=>[x[k].startUtc+x[k].endExclusiveUtc,[Date.parse(x[k].startUtc)-base,Date.parse(x[k].endExclusiveUtc)-base]])).values()];assert.deepEqual(JSON.parse(await interval(side).getAttribute('data-relationship-branch-minute-ranges')),ranges);}
+ const before=await geometry(lang);
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);assert.equal(await field('A').inputValue(),target.a);assert.equal(await field('B').inputValue(),target.b);assert.deepEqual(JSON.parse(await duration('A').getAttribute('data-relationship-branch-minute-totals')),checkedA.totals);const after=await geometry(next);
+ await set(questions);assert.equal(await result.getAttribute('data-joint'),'0/6');assert.equal(await result.getAttribute('data-conflict'),'1,2');assert.equal(await tone.getAttribute('data-relationship-overview-temperature'),initial);
+ await b.locator('[name=date]').fill('1998-03-19');await action('compare').click();assert.equal(await result.getAttribute('data-joint'),null);assert.equal(await panel.locator('[data-relationship-branch-minute]').count(),0);
+ await calc('1994-03-18','','1998-03-18','');await field('scope').waitFor({state:'visible'});assert.equal(await enable.count(),0);assert.equal(await panel.locator('[data-relationship-branch-minute]').count(),0);assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({width,lang,before,after,individual:individual.joint,joint:joint.joint,A:checkedA.totals,B:checkedB.totals,explicit:true,localeRetained:true,temperatureUnchanged:true,staleInvalidated:true}));
+ }finally{await ctx.close();}
+}
+ console.log('Relationship recorded-minute comparison preserves independent birth-minute axes, exact same-pair supports and conflicts, default withholding, native controls and unchanged temperature in all nine responsive contexts.');
+ }
  }
 }finally{
  if(browser)await browser.close();

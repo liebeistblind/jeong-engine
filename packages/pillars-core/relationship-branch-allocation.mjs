@@ -1,7 +1,7 @@
 // Private same-pair branch allocation over two independent natal domains.
 // The comparison is an explicit structural hypothesis, not a relationship
 // temperature, a probability, or a claimed life outcome.
-import {chart,civilClockAt,natalClockCoverageFor,birthSolarMinuteBoundary} from './index.mjs';
+import {chart,civilClockAt,natalClockCoverageFor,birthSolarMinuteBoundary,natalRecordedMinuteDomainFor} from './index.mjs';
 import {preparePhysicalBranchAllocation as prepare} from './physical-branch-allocation.mjs';
 const people=['A','B'],positions=['year','month','day','hour'],slots=people.flatMap(p=>positions.map(k=>p+'-'+k)),signs=new Set('Ja Chuk In Myo Jin Sa O Mi Sin Yu Sul Hae'.split(' '));
 const pairFamilies=new Set(['six-clash','mutual-punishment','self-punishment','punishment-pair','six-harmony','six-harm','six-break']),trioFamilies=new Set(['three-harmony','seasonal-meeting','punishment-trio']);
@@ -9,7 +9,9 @@ const scopes=['A','B','cross','all'],signature=p=>positions.map(k=>p[k].pillar).
 const family=e=>e.rule+'/'+e.positions.join('/'),qKey=q=>q.kind+'/'+q.id;
 const withheld=(reason,extra={})=>({status:'withheld',reason,...extra,countsAreProbabilities:false,actualEffect:'not-established'});
 const localKey=(wall,rule)=>[Math.floor((wall+(rule==='late-rat'?HOUR:0))/DAY),Math.floor((wall+HOUR)/(2*HOUR))];
-function domain(birth){
+function domain(birth,basis='standard'){
+ if(basis==='recorded-minute'){const d=natalRecordedMinuteDomainFor(birth);if(d.status!=='checked-recorded-minute-domain')return {status:'withheld',reason:d.reason};const unique=new Map(d.rows.map(x=>[x.signature,x.pillars]));return {status:'checked',charts:[...unique.values()],minute:d};}
+ if(basis!=='standard')return {status:'withheld',reason:'unsupported-chart-basis'};
  const {birthDate,birthTime,zone,dayRule,fold,birthLongitude}=birth??{},input={birthDate,birthTime,zone,dayRule,fold,birthLongitude},r=chart(input);
  if(!birthTime)return {status:'checked',charts:natalClockCoverageFor(input).charts};
  const c=r.birthClock,start=Date.parse(c.utc),last=start+59999;
@@ -50,8 +52,8 @@ function evaluate(row,queries,scope){
 function separate(row,queries){
  return ['A','B','cross'].every(scope=>{const qs=queries.filter(q=>qScope(q)===scope);return !qs.length||evaluate(row,qs,scope).joint;});
 }
-export function prepareRelationshipBranchAllocation(birthA,birthB){
- let a,b;try{a=domain(birthA);b=domain(birthB);}catch{return withheld('complete-checked-birth-domains-required');}
+export function prepareRelationshipBranchAllocation(birthA,birthB,{basisA='standard',basisB='standard'}={}){
+ let a,b;try{a=domain(birthA,basisA);b=domain(birthB,basisB);}catch{return withheld('complete-checked-birth-domains-required');}
  if(a.status!=='checked'||b.status!=='checked')return withheld('recorded-minute-chart-unverified',{sideReasons:{A:a.reason??null,B:b.reason??null}});
  const complete=x=>x.charts.length>0&&x.charts.length<=64&&new Set(x.charts.map(signature)).size===x.charts.length&&x.charts.every(p=>positions.every(k=>p[k]?.pillar&&signs.has(p[k]?.branch)));
  if(!complete(a)||!complete(b))return withheld('complete-checked-birth-domains-required');

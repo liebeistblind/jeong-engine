@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.692.0
+
+- Compare exact independent recorded-minute chart pairs in the existing relationship branch-priority study, with an explicit opt-in when both entered minutes are resolved and at least one chart changes. Distinguish separately possible and same-pair joint conditions, fixed-counterpart time windows and selected physical witnesses without assuming either birth second or modifying temperature.
+
 ## 0.691.0
 
 - Offer an explicit, opt-in recorded-minute comparison only when multiple actual natal charts are possible within the entered minute. Keep default boundary withholding, exact fixed-profile duration and selected candidate intervals, without selecting a birth second.

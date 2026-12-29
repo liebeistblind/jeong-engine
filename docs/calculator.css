@@ -1479,3 +1479,13 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .stage-contact-panel [data-stage-contact-minute-detail]{border-block-start:1px solid var(--rule);padding-top:.45rem;min-width:0;margin:.55rem 0}
 .stage-contact-panel [data-stage-contact-minute-detail] h5{margin:.45rem 0}
 .stage-contact-panel .stage-contact-minute-intervals{padding-inline-start:1.2rem;min-width:0;margin:.35rem 0}
+
+/* Explicit recorded-minute relationship evidence stays in the existing study. */
+.relationship-branch-allocation [data-relationship-branch-minute-enable]{font:inherit;font-size:.85rem;max-width:100%;width:auto;min-height:40px;padding:.45rem .65rem;color:var(--paper);background:var(--moss);border:1px solid var(--moss);border-radius:5px;white-space:normal;cursor:pointer}
+.relationship-branch-minute-detail{max-width:44rem;margin:.65rem 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .8rem;border-block-start:1px solid var(--rule);padding-block-start:.55rem}
+.relationship-branch-minute-detail section{min-width:0;overflow-wrap:break-word}
+.relationship-branch-minute-detail h5{font-size:.9rem;margin:.25rem 0}
+.relationship-branch-minute-detail h6{font-size:.82rem;margin:.35rem 0 .2rem}
+.relationship-branch-minute-detail ul{font-size:.84rem;padding-inline-start:1.2rem;margin:.2rem 0}
+.relationship-branch-minute-detail > p,.relationship-branch-minute-detail [data-relationship-branch-minute-intervals]{grid-column:1/-1}
+@media(max-width:600px){.relationship-branch-minute-detail{grid-template-columns:minmax(0,1fr)}}
