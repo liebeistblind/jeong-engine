@@ -71,3 +71,10 @@ export function compareRecordedMinutePatternTimingEndpoints(before,after){
  if(rows.some(r=>r.changes.some(c=>!c.samePattern||!c.sameReserve)))return reject('same-natal-pattern-and-allocation-required');
  return structuredClone({status:'compared-recorded-minute-pattern-timing-endpoints',profile:a.profile,beforeUtc:a.observationUtc,afterUtc:b.observationUtc,requirements:a.requirements,rows,byTransition:x.byTransition,elapsedMs:60000,...meta});
 }
+
+// Query-wide immutable evidence for reasoning about mutually exclusive conditions.
+export function readRecordedMinutePatternTimingSummary(result,request){
+ const r=trusted.get(result),key=q=>JSON.stringify([q.from,q.to,q.mode,q.requireReserve,q.externalRoots,q.level,q.slot,q.match,q.relation,[...q.axes].sort()]);
+ if(!r||!request||Object.keys(request).length!==2||!Object.hasOwn(request,'profile')||!Object.hasOwn(request,'requirements')||request.profile!==r.profile||!Array.isArray(request.requirements)||request.requirements.length!==r.requirements.length||Array.from(request.requirements).some((q,i)=>!valid(q)||key(q)!==key(r.requirements[i])))return reject('trusted-complete-timing-query-required');
+ return structuredClone({status:'checked-pattern-timing-query-summary',domain:'recorded-minute',profile:r.profile,observationUtc:r.observationUtc,requirements:r.requirements,rows:r.rows,joint:r.joint,individual:r.individual,...meta});
+}

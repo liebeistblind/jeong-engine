@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.709.0
+
+- Explain why incoming-period pattern conditions cannot coexist: the same natal chart in different possible Daeun birth-minute slices, different complete natal-chart candidates, individual exclusion, or remaining unresolved evidence. Show actual retained period evidence without treating birth-time slices as forecast duration or possibility counts as odds.
+
 ## 0.708.0
 
 - When the current-month shortcut changes the date range, mark the earlier comparison as previous and invalidate its booking analysis; keep the result when the range is unchanged.

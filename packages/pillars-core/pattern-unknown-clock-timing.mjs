@@ -38,3 +38,10 @@ export function compareUnknownClockPatternTimingEndpoints(before,after){
  const byTransition={};for(const r of rows){const key=r.before+'→'+r.after;byTransition[key]=(byTransition[key]??0)+1;}
  return structuredClone({status:'compared-unknown-clock-pattern-timing-endpoints',profile:a.profile,beforeUtc:a.observationUtc,afterUtc:b.observationUtc,requirements:a.requirements,rows,byTransition,...meta});
 }
+
+// Query-wide immutable evidence for reasoning about mutually exclusive conditions.
+export function readUnknownClockPatternTimingSummary(result,request){
+ const r=trusted.get(result),key=q=>JSON.stringify([q.from,q.to,q.mode,q.requireReserve,q.externalRoots,q.level,q.slot,q.match,q.relation,[...q.axes].sort()]);
+ if(!r||!request||Object.keys(request).length!==2||!Object.hasOwn(request,'profile')||!Object.hasOwn(request,'requirements')||request.profile!==r.profile||!Array.isArray(request.requirements)||request.requirements.length!==r.requirements.length||Array.from(request.requirements).some((q,i)=>!valid(q)||key(q)!==key(r.requirements[i])))return reject('trusted-complete-timing-query-required');
+ return structuredClone({status:'checked-pattern-timing-query-summary',domain:'unknown-clock',profile:r.profile,observationUtc:r.observationUtc,requirements:r.requirements,rows:r.rows,joint:r.joint,individual:r.individual,...meta});
+}
