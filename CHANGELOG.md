@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.711.0
+
+- Explain why separately supported bookings cannot coexist: different fixed birth-offset intervals of one natal chart versus different natal-chart candidates. Refine the exact checked joint cohorts into individual threshold state vectors, retaining explicit repeated local times and independent schedule duration, without selecting a birth instant or altering date ranking.
+
 ## 0.710.0
 
 - Integrate the complete recorded-minute and unknown-clock timing queries into the common evidence IR and reasoning trace. Preserve actual incoming stems and pillar sources, per-condition blocking or withheld checks, the same-chart versus same-slice distinction, and candidate-count or birth-millisecond units without assigning birth time or event outcomes.

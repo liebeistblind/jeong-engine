@@ -1,6 +1,7 @@
 // Private IR boundary: canonical query result is kept separately from its
 // mutable presentation copy. An explicitly inspected birth offset is a
 // hypothetical witness only, never an inferred birth time.
+import {valid as validPatternCondition} from './pattern-period-evidence.mjs';
 import {prepareRecordedMinutePatternBooking} from './pattern-recorded-minute-booking.mjs';
 const trusted=new WeakMap(),meta={selectedBirthSecond:null,selectedClock:null,countsAreProbabilities:false,actualPattern:'not-established',actualPeriodEffect:'not-established',actualUsefulGod:'not-established',actualContactEffect:'not-established',rankingAltered:false};
 const reject=reason=>({status:'withheld',reason,...meta});
@@ -35,4 +36,14 @@ export function readCanonicalPatternBookingCohort(result,request){
  const x=r.cohorts.find(c=>c.signature===request.signature&&c.startOffsetMs===request.startOffsetMs&&c.endOffsetExclusiveMs===request.endOffsetExclusiveMs&&c.state===request.state);
  if(!x)return reject('exact-cross-booking-cohort-required');
  return structuredClone({status:'checked-canonical-pattern-booking-cohort',profile:r.profile,cohort:x,individual:r.individual,joint:r.joint,...meta});
+}
+
+// Canonical full cross-booking domain with explicit ordered threshold
+// requests; ordinary summary objects are not a trusted birth-offset proof.
+export function readCanonicalPatternBookingCrossSummary(result,request){
+ const r=trusted.get(result);if(r?.status!=='compared-same-birth-pattern-across-bookings'||!request||Object.keys(request).length!==2||request.profile!==r.profile||!Array.isArray(request.bookings)||request.bookings.length!==r.bookingCriteria?.length||!Array.isArray(r.conditionCohorts))return reject('trusted-complete-cross-booking-domain-required');
+ const key=q=>JSON.stringify([q.from,q.to,q.mode,q.requireReserve,q.externalRoots,q.level,q.slot,q.match,q.relation,[...q.axes].sort()]);
+ const criteria=b=>[b.index,b.alternative||null,b.minimumMs,b.minimumContinuousMs??0,b.conditions.map(key)];
+ if(Array.from(request.bookings).some((b,i)=>!b||!Array.isArray(b.conditions)||Array.from(b.conditions).some(q=>!validPatternCondition(q))||JSON.stringify(criteria(b))!==JSON.stringify(criteria(r.bookingCriteria[i]))))return reject('canonical-booking-criteria-required');
+ const {profile,birthOffsets,bookingCriteria,individual,joint,cohorts,conditionCohorts}=r;return structuredClone({status:'checked-canonical-pattern-booking-cross-summary',profile,birthOffsets,bookingCriteria,individual,joint,cohorts,conditionCohorts,...meta});
 }

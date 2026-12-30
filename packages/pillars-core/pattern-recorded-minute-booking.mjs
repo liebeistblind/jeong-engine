@@ -107,7 +107,7 @@ export function prepareRecordedMinutePatternBooking(birth,options){
   return {window:w,durationCheck,alternative:null,scheduleFit:row.fit?.status??null};
  }
  return Object.freeze({status:'prepared-recorded-minute-pattern-booking',profiles:m.profiles.slice(),...meta,query(index,qs,{profile,inspectOffset=null}={}){
-  if(!Number.isSafeInteger(index)||index<0||index>=review.rows.length||!validConditions(qs)||!m.profiles.includes(profile)||inspectOffset!==null&&(!Number.isSafeInteger(inspectOffset)||inspectOffset<0||inspectOffset>=60000))return reject('valid-date-profile-and-distinct-conditions-required');
+  if(!Number.isSafeInteger(index)||index<0||index>=review.rows.length||!Array.isArray(qs)||!qs.length||qs.length>3||Array.from(qs).some(q=>!valid(q))||new Set(qs.map(key)).size!==qs.length||!m.profiles.includes(profile)||inspectOffset!==null&&(!Number.isSafeInteger(inspectOffset)||inspectOffset<0||inspectOffset>=60000))return reject('valid-date-profile-and-distinct-conditions-required');
   const row=review.rows[index],w=row.rootExposureWindow;
   if(w?.status!=='conditional-clocks')return structuredClone(compare(w,qs,profile,inspectOffset));
   return structuredClone({status:'conditional-clocks',alternatives:w.alternatives.map(a=>{
@@ -124,7 +124,7 @@ export function prepareRecordedMinutePatternBooking(birth,options){
    const k=b.index;if(keys.has(k))return reject('distinct-occupied-bookings-required');
    keys.add(k);entries.push({...got,index:b.index,conditions:b.conditions,minimumMs,minimumContinuousMs});
   }
-  const overall=new Uint8Array(60000).fill(2),signatures=new Uint16Array(60000),ids=new Map(m.rows.map((r,i)=>[r.signature,i+1])),individual=[];
+  const overall=new Uint8Array(60000).fill(2),signatures=new Uint16Array(60000),ids=new Map(m.rows.map((r,i)=>[r.signature,i+1])),individual=[],individualMasks=[];
   const counts=values=>{const r={supported:0,excluded:0,unresolved:0};for(const v of values)r[v===2?'supported':v===1?'unresolved':'excluded']++;return r;};
   for(const [j,e] of entries.entries()){
    const mask=new Uint8Array(60000),seen=new Uint8Array(60000);let consistent=true;
@@ -135,9 +135,15 @@ export function prepareRecordedMinutePatternBooking(birth,options){
     overall[offset]=Math.min(overall[offset],mask[offset]);
    });
    if(z.status!=='compared-recorded-minute-pattern-booking'||!consistent||!seen.every(x=>x===1))return reject('same-fixed-birth-domain-required');
-   individual.push({index:e.index,alternative:e.alternative,durationCheck:e.durationCheck,scheduleFit:e.scheduleFit,minimumMs:e.minimumMs,minimumContinuousMs:e.minimumContinuousMs,counts:counts(mask),joint:z.joint});
+   individual.push({index:e.index,alternative:e.alternative,durationCheck:e.durationCheck,scheduleFit:e.scheduleFit,minimumMs:e.minimumMs,minimumContinuousMs:e.minimumContinuousMs,counts:counts(mask),joint:z.joint});individualMasks.push(mask);
   }
   const cohorts=[];for(let a=0;a<60000;){let b=a+1;while(b<60000&&overall[b]===overall[a]&&signatures[b]===signatures[a])b++;cohorts.push({signature:m.rows[signatures[a]-1].signature,startOffsetMs:a,endOffsetExclusiveMs:b,state:overall[a]===2?'supported':overall[a]===1?'unresolved':'excluded'});a=b;}
-  return structuredClone({status:'compared-same-birth-pattern-across-bookings',profile,birthOffsets:60000,individual,joint:counts(overall),cohorts,...meta});
+  // Refine the existing joint cohorts without repeating an occupied-window
+  // calculation or merging the independent booking thresholds. Each row
+  // retains the complete individual state vector on the same birth offset.
+  const state=v=>v===2?'supported':v===1?'unresolved':'excluded',conditionCohorts=[];
+  for(let a=0;a<60000;){let b=a+1;while(b<60000&&overall[b]===overall[a]&&signatures[b]===signatures[a]&&individualMasks.every(v=>v[b]===v[a]))b++;conditionCohorts.push({signature:m.rows[signatures[a]-1].signature,startOffsetMs:a,endOffsetExclusiveMs:b,state:state(overall[a]),individual:individualMasks.map(v=>state(v[a]))});a=b;}
+  const bookingCriteria=entries.map(e=>({index:e.index,alternative:e.alternative,conditions:e.conditions,minimumMs:e.minimumMs,minimumContinuousMs:e.minimumContinuousMs}));
+  return structuredClone({status:'compared-same-birth-pattern-across-bookings',profile,birthOffsets:60000,individual,joint:counts(overall),cohorts,bookingCriteria,conditionCohorts,...meta});
  }});
 }

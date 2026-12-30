@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.710.0",
+  "version": "0.711.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -85,6 +85,7 @@
     "./pattern-evidence-ir": "./pattern-evidence-ir.mjs",
     "./pattern-reasoning-trace": "./pattern-reasoning-trace.mjs",
     "./pattern-timing-joint-cause": "./pattern-timing-joint-cause.mjs",
+    "./pattern-booking-joint-cause": "./pattern-booking-joint-cause.mjs",
     "./joint-condition-cause": "./joint-condition-cause.mjs"
   },
   "scripts": {
@@ -340,6 +341,7 @@
     "pattern-unknown-clock-timing.mjs",
     "pattern-period-evidence.mjs",
     "pattern-timing-joint-cause.mjs",
+    "pattern-booking-joint-cause.mjs",
     "joint-condition-cause.mjs",
     "pattern-evidence-ir.mjs",
     "pattern-reasoning-trace.mjs",

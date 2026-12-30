@@ -1686,3 +1686,16 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 #layered-timing-results .pattern-timing-cause .birth-date-pair dd{margin:0;white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums}
 .pattern-timing-cause .pattern-timing-cause-slices li{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .6rem;font-size:.86rem;padding:.32rem 0}
 .pattern-timing-cause-time,.pattern-timing-cause-period{display:inline-block;white-space:nowrap;word-break:normal;overflow-wrap:normal}
+
+/* Compact exact birth-offset cause rows; do not split period or state labels. */
+.booking-cross-cause{border-block-start:1px solid var(--rule);margin:.6rem 0;padding-block-start:.35rem;min-width:0}
+.booking-cross-cause-count{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.2rem .5rem;margin:.3rem 0;font-size:.86rem}
+.booking-cross-cause-count dd{margin:0;text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.booking-cross-cause-slices{list-style:none;padding:0;margin:.3rem 0}
+.booking-cross-cause-slices li{display:flex;flex-wrap:wrap;gap:.15rem .55rem;align-items:baseline;border-block-start:1px solid var(--rule);padding:.3rem 0;font-size:.83rem}
+.booking-cross-cause-time,.booking-cross-cause-state{display:inline-block;white-space:nowrap;word-break:normal;overflow-wrap:normal}
+
+.booking-cross-cause :is(h5,h6){margin:.3rem 0 .25rem}
+.booking-cross-cause p{margin:.2rem 0 .35rem}
+.booking-cross-cause-slices li{display:grid;grid-template-columns:max-content repeat(2,minmax(0,1fr));gap:.1rem .5rem;align-items:start}
+@media(max-width:540px){.booking-cross-cause-slices li{grid-template-columns:repeat(2,minmax(0,1fr));gap:.08rem .4rem}.booking-cross-cause-time{grid-column:1/-1}.booking-cross-cause-state{font-size:.8rem}}
