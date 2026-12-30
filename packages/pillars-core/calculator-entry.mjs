@@ -14714,8 +14714,11 @@ function fillCurrentCandidateRange(){
  const today=civilDateAt(Date.now(),f.zone.value||form.elements.zone.value||'Asia/Seoul');
  const [year,month,day]=today.split('-').map(Number);
  const last=new Date(Date.UTC(year,month,0)).getUTCDate();
- f.start.value=today;f.end.value=today.slice(0,8)+String(Math.min(day+2,last)).padStart(2,'0');
+ const end=today.slice(0,8)+String(Math.min(day+2,last)).padStart(2,'0');
+ const changed=f.start.value!==today||f.end.value!==end;
+ f.start.value=today;f.end.value=end;
  recheckDateRangeChoices();
+ if(changed)markDateReviewInputsChanged();
 }
 function setInheritedCandidateZone(zone){
  if(dateReviewZoneIsSeparate)return;
@@ -14813,7 +14816,7 @@ function clearDateReview(){
  dateReviewStatus.textContent='';
  dateReviewResults.replaceChildren();
 }
-dateReviewForm.addEventListener('input',()=>{
+function markDateReviewInputsChanged(){
  clearDateRangeFeedback();
  dateReviewResults.querySelector('[data-recorded-minute-booking]')?.dispatchEvent(new Event('jeong-booking-stale'));
  const stale=!!(dateReviewResults.childElementCount||dateReviewStatus.textContent);
@@ -14824,7 +14827,8 @@ dateReviewForm.addEventListener('input',()=>{
    ja:'入力が変わりました。下には前回確認した日付を表示しています。',
   })[l]));
  }
-});
+}
+dateReviewForm.addEventListener('input',markDateReviewInputsChanged);
 
 function endOfDateTrace(clock,row){
  const window=row.window;

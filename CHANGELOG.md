@@ -5,6 +5,12 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.708.0
+
+- When the current-month shortcut changes the date range, mark the earlier comparison as previous and invalidate its booking analysis; keep the result when the range is unchanged.
+
+- Connect canonical relationship joint-condition causes to the common versioned evidence IR and reasoning trace. Retain each exact whole-chart pair, its independent birth intervals and physical allocation witnesses; classify distinct candidates, allocation competition, unsupported conditions and a shared witness without combining birth-minute axes or altering relationship temperature.
+
 ## 0.707.0
 
 - Explain why separately supported branch-contact conditions cannot coexist: distinct whole-chart candidates versus incompatible physical allocations within one chart pair. Keep positive witnesses, incomplete coverage and independent candidate axes separate; do not change the relationship temperature.

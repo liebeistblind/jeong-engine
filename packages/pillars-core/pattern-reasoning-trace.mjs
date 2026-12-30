@@ -24,7 +24,14 @@ export function explainPatternEvidence(source,result,request){
  const ir=readPatternEvidenceIR(source,result,request);if(ir.status!=='checked-pattern-evidence-ir')return reject(ir.reason);
  try {
   let records,conjunction;
-  if(source==='booking-witness'){
+  if(source==='relationship-joint-cause'){
+   const sc=ir.scope;records=ir.records.map(r=>{const checks=r.individual.map(v=>({code:'condition-'+(v.index+1),state:v.state})),individualAggregate=all(checks.map(x=>x.state));if(individualAggregate==='excluded'&&r.state!=='excluded')throw Error('invalid-pair-conjunction');return {...r,individualAggregate,additionalCanonicalAllocationConstraint:individualAggregate!==r.state,conditions:describeChecks(checks,individualAggregate)};});
+   const count=sc.questions.map((q,i)=>records.filter(r=>r.individual[i].state==='supported').length),common=records.filter(r=>r.individualAggregate==='supported').length,joint=records.filter(r=>r.state==='supported').length;
+   if(count.some((n,i)=>n!==sc.individualSupportedCounts[i])||common!==sc.commonIndividualCount||joint!==sc.jointSupportedCount||records.length!==sc.pairCount)throw Error('invalid-exact-pair-counts');
+   const cause=joint?'shared-witness':common?'no-shared-physical-allocation':count.every(n=>n>0)?'different-candidate-bases':'individual-condition-excluded';
+   if(cause!==sc.cause||ir.state!==(joint?'supported':'excluded'))throw Error('invalid-joint-cause');
+   conjunction={kind:'existential-same-pair-same-allocation',state:ir.state,cause,individualSupportedCounts:count,commonIndividualCount:common,jointSupportedCount:joint,pairCount:sc.pairCount,completeCoverage:true,countsAreProbabilities:false,selectedBirthSecondA:null,selectedBirthSecondB:null,temperatureAltered:false};
+  }else if(source==='booking-witness'){
    records=ir.records.map(r=>{const parts=r.parts.map(physical);if(all(parts.map(p=>p.state))!==r.state)throw Error('invalid-occupied-conjunction');return {kind:'occupied-time-slice',interval:r.interval,daeunStatus:r.daeunStatus,state:r.state,parts};});
    const durations=Object.fromEntries(states.map(s=>[s,records.filter(r=>r.state===s).reduce((n,r)=>n+r.interval.elapsedMs,0)]));
    if(durations.supported!==ir.scope.joint.lowerMs||durations.supported+durations.unresolved!==ir.scope.joint.upperMs||Object.values(durations).reduce((a,b)=>a+b,0)!==ir.scope.elapsedMs)throw Error('invalid-occupied-duration-proof');
