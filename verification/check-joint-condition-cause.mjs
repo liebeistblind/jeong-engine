@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
+import {prepareRecordedMinuteRelationshipBranch as prepare} from '../packages/pillars-core/recorded-minute-relationship-branch.mjs';import {explainRecordedMinuteRelationshipJoint as explain} from '../packages/pillars-core/joint-condition-cause.mjs';
+const v=spawnSync('lean',[fileURLToPath(new URL('./JointConditionCause.lean',import.meta.url))],{encoding:'utf8',timeout:90000,maxBuffer:1e6});assert.equal(v.status,0,v.stderr+'\n'+v.stdout);
+const a={birthDate:'1994-04-05',birthTime:'09:31',zone:'Asia/Seoul',dayRule:'midnight'},b={...a,birthLongitude:127.24583333333334},p=prepare(a,b),q=p.catalog('cross').families.filter(x=>x.optimalPairs>0&&x.optimalPairs<6).slice(0,2).map(x=>({kind:'family-positions',id:x.id})),r=p.query(q,'cross'),x=explain(r);
+assert.equal(x.cause,'different-candidate-bases');assert.deepEqual(x.individualSupportedKeys.map(k=>k.length),[1,2]);assert.equal(x.commonIndividualKeys.length,0);assert.equal(x.jointSupportedKeys.length,0);
+const aa={...a,birthDate:'1994-03-18',birthTime:'00:10'},bb={...a,birthDate:'1994-02-17',birthTime:'16:10'},qq=['six-harmony/A-month:Myo/B-year:Sul','six-harmony/A-month:Myo/B-day:Sul'].map(id=>({kind:'exact-witness',id})),rr=prepare(aa,bb).query(qq,'cross'),y=explain(rr);
+assert.equal(y.cause,'no-shared-physical-allocation');assert.equal(y.commonIndividualKeys.length,1);assert.equal(y.jointSupportedKeys.length,0);assert.equal(y.sharedCandidateWitnesses[0].competingSlots[0].slot,'A-month');assert.equal(explain(structuredClone(rr)).status,'withheld');
+console.log(JSON.stringify({theorems:5,distinctCandidates:[1,2,0],sameChart:[1,1,0],sharedPosition:'A-month',canonicalOnly:true}));

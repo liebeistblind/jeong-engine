@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.707.0
+
+- Explain why separately supported branch-contact conditions cannot coexist: distinct whole-chart candidates versus incompatible physical allocations within one chart pair. Keep positive witnesses, incomplete coverage and independent candidate axes separate; do not change the relationship temperature.
+
 ## 0.706.0
 
 - Keep long English naming candidate labels readable on narrow screens while retaining every underlying candidate and status.

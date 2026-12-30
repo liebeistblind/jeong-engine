@@ -31,3 +31,12 @@ export function readRecordedMinuteRelationshipPair(result,request={}){
  if(!rectangles.length)return reject('canonical-pair-intervals-required');
  return structuredClone({status:'checked-recorded-minute-relationship-pair',...meta,a:row.a,b:row.b,state,rectangles,physicalEvidence:row});
 }
+
+// A whole query, not a presentation copy, is required for explaining why
+// separately supported requests have no common retained chart or allocation.
+export function readRecordedMinuteRelationshipBranchSummary(result){
+ const r=trusted.get(result);if(!r)return reject('canonical-relationship-branch-query-required');
+ const {allocation,coverage,individualCoverage,questions,scope,joint}=r;
+ if(allocation?.rows.length!==coverage?.pairCount||individualCoverage.length!==questions.length)return reject('canonical-complete-pair-domain-required');
+ return structuredClone({status:'checked-recorded-minute-relationship-branch-summary',...meta,scope,questions,joint,coverage,individualCoverage,rows:r.pairRows});
+}
