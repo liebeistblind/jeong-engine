@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.710.0
+
+- Integrate the complete recorded-minute and unknown-clock timing queries into the common evidence IR and reasoning trace. Preserve actual incoming stems and pillar sources, per-condition blocking or withheld checks, the same-chart versus same-slice distinction, and candidate-count or birth-millisecond units without assigning birth time or event outcomes.
+
 ## 0.709.0
 
 - Explain why incoming-period pattern conditions cannot coexist: the same natal chart in different possible Daeun birth-minute slices, different complete natal-chart candidates, individual exclusion, or remaining unresolved evidence. Show actual retained period evidence without treating birth-time slices as forecast duration or possibility counts as odds.
