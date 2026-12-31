@@ -1,6 +1,7 @@
 // Cross-feature comparison is restricted to independently canonical,
 // recorded-birth-minute traces. No identity, event, or ranking inference.
 import {explainPatternEvidence} from './pattern-reasoning-trace.mjs';
+import {projectPatternRelationshipOwner} from './pattern-relationship-owner-projection.mjs';
 const states=['supported','excluded','unresolved'],meta={unit:'birth-millisecond',actualEventEffect:'not-established',selectedBirthSecond:null,countsAreProbabilities:false,rankingAltered:false,personIdentityAsserted:false},fail=reason=>({status:'withheld',reason,...meta});
 const and=xs=>xs.includes('excluded')?'excluded':xs.every(x=>x==='supported')?'supported':'unresolved';
 function flatten(trace,kind){
@@ -62,4 +63,35 @@ export function compareFortuneNamingBookingMinute({timing,naming,booking}={}){
   const cause=joint.supported?'shared-birth-offset':joint.unresolved?'joint-unresolved':[timingCoverage,namingCoverage,bookingCoverage].some(v=>v.excluded===60000)?'individual-feature-excluded':[timingCoverage,namingCoverage,bookingCoverage].every(v=>v.supported>0)?'separate-birth-offsets':'no-confirmed-shared-feature-evidence';
   return structuredClone({status:'checked-fortune-naming-booking-minute-comparison',...meta,profile:fn.profile,completeCoverage:true,elapsedMs:60000,timingCoverage,namingCoverage,bookingCoverage,pairCoverage,joint,cause,rows,state:joint.supported?'supported':joint.unresolved?'unresolved':'excluded',separateFeatureQueries:true,bookingScheduleChecks:bt.conjunction.bookings.map(b=>({index:b.index,alternative:b.alternative,minimumMs:b.minimumMs,minimumContinuousMs:b.minimumContinuousMs,scheduleDurationCheck:b.scheduleDurationCheck,scheduleFit:b.scheduleFit})),occupiedDurationUsedAsBirthCoverage:false});
  }catch{return fail('checked-compatible-three-feature-traces-required');}
+}
+
+/** Compare all four separately canonical features on one explicitly
+ * chosen birth-minute axis. The other person's independent candidate
+ * domain is retained; mixed counterpart evidence is never an assertion
+ * of shared support. No compatibility score or person identity inferred. */
+export function compareFourFeatureMinute({timing,naming,booking,relationship}={}){
+ try{
+  if(!relationship||!['A','B'].includes(relationship.owner)||Object.keys(relationship).some(k=>!['result','request','owner'].includes(k)))return fail('explicit-canonical-relationship-owner-required');
+  const three=compareFortuneNamingBookingMinute({timing,naming,booking});if(three.status!=='checked-fortune-naming-booking-minute-comparison')return three;
+  const rp=projectPatternRelationshipOwner(relationship.result,relationship.request,relationship.owner);
+  if(rp.status!=='checked-pattern-relationship-owner-projection'||rp.unit!=='birth-millisecond'||rp.elapsedMs!==60000)return fail('canonical-recorded-relationship-owner-axis-required');
+  if(three.profile!==rp.profile)return fail('same-explicit-strength-profile-required');
+  const partners=rp.rows.flatMap(r=>r.intervals.map(t=>({signature:r.signature,lo:Date.parse(t.startUtc),hi:Date.parse(t.endExclusiveUtc),state:r.state,record:r}))).sort((a,b)=>a.lo-b.lo);
+  const origin=Date.parse(three.rows[0].interval.startUtc),finish=Date.parse(three.rows.at(-1).interval.endExclusiveUtc);
+  if(!partners.length||partners[0].lo!==origin||partners.at(-1).hi!==finish)return fail('same-absolute-relationship-owner-minute-required');
+  let cursor=origin,i=0,j=0;const rows=[];
+  while(i<three.rows.length&&j<partners.length){
+   const a=three.rows[i],b=partners[j],as=Date.parse(a.interval.startUtc),ae=Date.parse(a.interval.endExclusiveUtc),lo=Math.max(as,b.lo),hi=Math.min(ae,b.hi);
+   if(lo!==cursor||hi<=lo||!Number.isSafeInteger(hi)||a.signature!==b.signature)return fail('same-whole-chart-on-every-owner-offset-required');
+   rows.push({signature:a.signature,interval:{kind:'birth-time',startUtc:new Date(lo).toISOString(),endExclusiveUtc:new Date(hi).toISOString(),elapsedMs:hi-lo},timing:a.timing,naming:a.naming,booking:a.booking,relationship:{owner:rp.owner,counterpart:rp.counterpart,state:b.state,record:b.record},state:and([a.timing.state,a.naming.state,a.booking.state,b.state])});
+   cursor=hi;if(ae===hi)i++;if(b.hi===hi)j++;
+  }
+  if(i!==three.rows.length||j!==partners.length||cursor!==finish)return fail('complete-same-owner-minute-coverage-required');
+  const tally=fn=>Object.fromEntries(states.map(s=>[s,rows.filter(r=>fn(r)===s).reduce((n,r)=>n+r.interval.elapsedMs,0)])),relationshipCoverage=tally(r=>r.relationship.state),threeCoverage=tally(r=>and([r.timing.state,r.naming.state,r.booking.state])),joint=tally(r=>r.state);
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  if(!same(relationshipCoverage,rp.joint)||!same(threeCoverage,three.joint)||!same(tally(r=>r.timing.state),three.timingCoverage)||!same(tally(r=>r.naming.state),three.namingCoverage)||!same(tally(r=>r.booking.state),three.bookingCoverage))return fail('canonical-four-feature-coverage-mismatch');
+  const reasonCoverage=Object.fromEntries(Object.keys(rp.reasonCoverage).map(s=>[s,rows.filter(r=>and([r.timing.state,r.naming.state,r.booking.state])==='supported'&&r.relationship.record.reasons.includes(s)).reduce((n,r)=>n+r.interval.elapsedMs,0)]));
+  const individual=[three.timingCoverage,three.namingCoverage,three.bookingCoverage,relationshipCoverage],cause=joint.supported?'shared-birth-offset':joint.unresolved?'joint-unresolved':individual.some(v=>v.excluded===60000)?'individual-feature-excluded':individual.every(v=>v.supported>0)?'separate-birth-offsets':'no-confirmed-shared-feature-evidence';
+  return structuredClone({status:'checked-four-feature-minute-comparison',...meta,profile:three.profile,completeCoverage:true,elapsedMs:60000,timingCoverage:three.timingCoverage,namingCoverage:three.namingCoverage,bookingCoverage:three.bookingCoverage,relationshipCoverage,threeCoverage,joint,cause,rows,state:joint.supported?'supported':joint.unresolved?'unresolved':'excluded',separateFeatureQueries:true,relationshipOwner:rp.owner,counterpart:rp.counterpart,counterpartUnit:rp.counterpartUnit,counterpartElapsedMs:rp.counterpartElapsedMs,counterpartCandidateCount:rp.counterpartCandidateCount,relationshipQuantifier:rp.quantifier,relationshipReasonCoverageOnThreeSupported:reasonCoverage,independentAxes:true,bookingScheduleChecks:three.bookingScheduleChecks,occupiedDurationUsedAsBirthCoverage:false,temperatureAltered:false});
+ }catch{return fail('checked-compatible-four-feature-traces-required');}
 }

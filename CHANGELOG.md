@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.719.0
+
+- Compare all four independent feature queries on one exact selected owner birth-minute partition. Keep the other person’s complete counterpart domain separate, require shared chart and profile at every offset, and preserve conflicting or withheld relationship evidence without forcing a score or selected birth second.
+
 ## 0.718.0
 
 - Add conservative independent-axis relationship projection over the complete canonical pair domain. An explicitly chosen owner is supported only across every counterpart candidate, excluded only if all are excluded; preserve mixed and withheld evidence, physical direction and separate complete candidate or minute coverage.
