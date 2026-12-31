@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {preparePatternNamingDirection as prepare} from '@jeong-engine/pillars-core/pattern-naming-direction';
+import {explainPatternNamingJointCause as explain} from '@jeong-engine/pillars-core/pattern-naming-joint-cause';
+const b={birthDate:'1991-10-13',birthTime:'00:10',zone:'Asia/Seoul',dayRule:'midnight'},p=prepare(b,[{kind:'given',onsets:['tʃ']}]),profile='ordered-roots-base',q={from:'eating-god',to:'direct-wealth',mode:'direct',requireReserve:'ignore',externalRoots:false,channel:'sound',occurrence:0,match:'source',relation:'generates',axes:['structure']},r={...q,relation:'generated-by',axes:['thermal']},req={profile,requirements:[q,r]};
+test('Packable naming reasoning cause preserves shared symbolic hypotheses without selecting a phase',()=>{const raw=p.query(req),e=explain(raw,req);assert.equal(e.reasonCoverage['different-symbolic-hypotheses'],60000);assert.equal(e.polaritySelected,false);assert.equal(e.rankingAltered,false);assert.equal(explain(structuredClone(raw),req).status,'withheld');});

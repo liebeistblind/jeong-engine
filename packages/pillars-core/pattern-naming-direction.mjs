@@ -81,3 +81,14 @@ export function readPatternNamingDirectionCell(result,request){
  const row=r.rows.find(x=>x.signature===request.signature&&x.profile===request.profile&&x.state===request.state);
  return row?structuredClone({status:'checked-pattern-naming-direction-cell',...row,requirements:r.requirements,...meta}):reject('canonical-exact-pattern-name-cell-required');
 }
+
+// Whole query must use the ordered, exact symbolic requirements, not a
+// caller-selected cell or a modified result. Keep the full candidate domain.
+export function readPatternNamingDirectionSummary(result,request){
+ const r=trusted.get(result);
+ if(!r||!request||Object.keys(request).length!==2||request.profile!==r.profile||!Array.isArray(request.requirements)||request.requirements.length!==r.requirements.length)return reject('canonical-exact-pattern-name-query-required');
+ try{
+  if(Array.from(request.requirements).some((q,i)=>!q||Object.keys(q).length!==Object.keys(r.requirements[i]).length||Object.keys(q).some(k=>!Object.hasOwn(r.requirements[i],k))||key(q)!==key(r.requirements[i])||JSON.stringify(q.axes)!==JSON.stringify(r.requirements[i].axes)))return reject('canonical-exact-pattern-name-query-required');
+ }catch{return reject('canonical-exact-pattern-name-query-required');}
+ return structuredClone({...r,status:'checked-pattern-naming-direction-summary'});
+}

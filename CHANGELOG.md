@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.713.0
+
+- Distinguish name-occurrence phase and polarity conflicts from missing evidence, middle-band evaluation, and unavailable physical allocations on the exact same natal chart. Keep candidate counts separate from recorded birth-minute intervals and leave name ranking unchanged.
+
 ## 0.712.0
 
 - Integrate complete same-birth cross-booking reasoning into the common evidence IR and trace. Preserve exact birth-offset cohorts, independent duration thresholds, repeated-clock choices, schedule checks and shared or conflicting candidate evidence without equating birth offsets with occupied duration or changing date ranking.
