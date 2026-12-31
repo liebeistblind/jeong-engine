@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.717.0",
+  "version": "0.718.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -84,6 +84,7 @@
     "./pattern-naming-direction": "./pattern-naming-direction.mjs",
     "./pattern-naming-joint-cause": "./pattern-naming-joint-cause.mjs",
     "./cross-feature-minute-reasoning": "./cross-feature-minute-reasoning.mjs",
+    "./pattern-relationship-owner-projection": "./pattern-relationship-owner-projection.mjs",
     "./pattern-evidence-ir": "./pattern-evidence-ir.mjs",
     "./pattern-reasoning-trace": "./pattern-reasoning-trace.mjs",
     "./pattern-timing-joint-cause": "./pattern-timing-joint-cause.mjs",
@@ -350,6 +351,7 @@
     "pattern-naming-direction.mjs",
     "pattern-naming-joint-cause.mjs",
     "cross-feature-minute-reasoning.mjs",
+    "pattern-relationship-owner-projection.mjs",
     "pattern-recorded-minute-booking.mjs",
     "pattern-booking-canonical.mjs",
     "pattern-relationship-direction.mjs"

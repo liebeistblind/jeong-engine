@@ -44,3 +44,12 @@ export function readPatternRelationshipDirectionCell(result,request){
  const r=trusted.get(result);if(!r||!request||Object.keys(request).length!==4||!['a','b','profile','state'].every(k=>Object.hasOwn(request,k)))return reject('trusted-pair-profile-selection-required');
  const row=r.rows.find(x=>x.a===request.a&&x.b===request.b&&x.profile===request.profile&&x.state===request.state);return row?structuredClone({status:'checked-pattern-relationship-direction-cell',...row,...meta}):reject('canonical-pair-required');
 }
+
+// Full canonical query, with original ordered question and explicit profile.
+// The result's presentation copy may be mutated, but cannot alter this proof.
+export function readPatternRelationshipDirectionSummary(result,request){
+ const r=trusted.get(result);
+ if(!r||!request||Object.keys(request).length!==2||request.profile!==r.profile||!Array.isArray(request.requirements)||request.requirements.length!==r.requirements.length)return reject('canonical-complete-pair-query-required');
+ try{if(Array.from(request.requirements).some((q,i)=>!validQ(q)||key(q)!==key(r.requirements[i])||JSON.stringify(q.axes)!==JSON.stringify(r.requirements[i].axes)))return reject('canonical-complete-pair-query-required');}catch{return reject('canonical-complete-pair-query-required');}
+ return structuredClone({...r,status:'checked-pattern-relationship-direction-summary'});
+}

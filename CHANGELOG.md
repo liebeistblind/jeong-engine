@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.718.0
+
+- Add conservative independent-axis relationship projection over the complete canonical pair domain. An explicitly chosen owner is supported only across every counterpart candidate, excluded only if all are excluded; preserve mixed and withheld evidence, physical direction and separate complete candidate or minute coverage.
+
 ## 0.717.0
 
 - Compare Fortune, Naming and Date Selection against one complete absolute birth-minute partition, retaining separate feature conditions, schedule thresholds and chart signatures. Distinguish individually supported features with no common offset from actual shared support without selecting a birth second or changing rankings.
