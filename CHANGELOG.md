@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.715.0
+
+- Compare independent Fortune and Naming conditions on one complete absolute recorded-birth minute and the same whole-chart signature and strength profile. Intersect actual time partitions without merging incompatible charts, candidate units, symbolic hypotheses or feature rankings.
+
 ## 0.714.0
 
 - Integrate the complete symbolic naming domain into the common evidence IR and reasoning trace. Retain one chart, actual physical allocation and each shared symbolic occurrence hypothesis, separate evaluated conflict from withheld direction and keep time coverage distinct from candidate counts.
