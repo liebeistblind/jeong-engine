@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.717.0
+
+- Compare Fortune, Naming and Date Selection against one complete absolute birth-minute partition, retaining separate feature conditions, schedule thresholds and chart signatures. Distinguish individually supported features with no common offset from actual shared support without selecting a birth second or changing rankings.
+
 ## 0.716.0
 
 - Bind each fixed birth offset in cross-booking inference to the original absolute UTC birth-minute partition. Preserve actual natal chart signatures at every offset, explicit repeated birth-clock occurrence, and separate birth time from occupied booking duration without changing date ranking.
