@@ -4,13 +4,16 @@ import {readRecordedMinutePatternTimingCell,readRecordedMinutePatternTimingSumma
 import {readUnknownClockPatternTimingCell,readUnknownClockPatternTimingSummary} from './pattern-unknown-clock-timing.mjs';
 import {readPatternRelationshipDirectionCell} from './pattern-relationship-direction.mjs';
 import {readPatternNamingDirectionCell} from './pattern-naming-direction.mjs';
-import {readCanonicalPatternBookingWitness,readCanonicalPatternBookingCohort} from './pattern-booking-canonical.mjs';
+import {readCanonicalPatternBookingWitness,readCanonicalPatternBookingCohort,readCanonicalPatternBookingCrossSummary} from './pattern-booking-canonical.mjs';
 import {readRecordedMinuteRelationshipBranchSummary} from './recorded-minute-relationship-branch.mjs';
 import {explainRecordedMinuteRelationshipJoint} from './joint-condition-cause.mjs';
 const readJointDomain=(result,request)=>{const summary=readRecordedMinuteRelationshipBranchSummary(result);if(summary.status!=='checked-recorded-minute-relationship-branch-summary')return summary;const cause=explainRecordedMinuteRelationshipJoint(result);if(cause.status!=='checked-recorded-minute-relationship-joint-cause'||request?.scope!==summary.scope||!Array.isArray(request?.questions)||request.questions.length!==summary.questions.length||Array.from(request.questions).some((q,i)=>q?.kind!==summary.questions[i].kind||q?.id!==summary.questions[i].id))return {status:'withheld',reason:'canonical-pair-domain-request-required'};return {status:'checked-canonical-pair-joint-domain',summary,cause};};
 import {explainPatternTimingJointCause} from './pattern-timing-joint-cause.mjs';
 const timingDomain=(domain,result,request)=>{const summary=(domain==='recorded-minute'?readRecordedMinutePatternTimingSummary:readUnknownClockPatternTimingSummary)(result,request);if(summary.status!=='checked-pattern-timing-query-summary')return summary;const cause=explainPatternTimingJointCause(domain,result,request);if(cause.status!=='checked-pattern-timing-joint-cause'||cause.source!==domain||cause.profile!==summary.profile)return {status:'withheld',reason:'canonical-timing-domain-proof-required'};return {status:'checked-canonical-timing-joint-domain',profile:summary.profile,summary,cause};};
+import {explainPatternBookingJointCause} from './pattern-booking-joint-cause.mjs';
+const readBookingDomain=(result,request)=>{const summary=readCanonicalPatternBookingCrossSummary(result,request);if(summary.status!=='checked-canonical-pattern-booking-cross-summary')return summary;const cause=explainPatternBookingJointCause(result,request);if(cause.status!=='checked-pattern-booking-joint-cause'||cause.profile!==summary.profile)return {status:'withheld',reason:'canonical-booking-domain-proof-required'};return {status:'checked-canonical-booking-joint-domain',profile:summary.profile,summary,cause};};
 const readers={
+ 'booking-cross-joint':readBookingDomain,
  'timing-recorded-joint':(r,q)=>timingDomain('recorded-minute',r,q),
  'timing-unknown-joint':(r,q)=>timingDomain('unknown-clock',r,q),
  'relationship-joint-cause':readJointDomain,
@@ -42,7 +45,13 @@ export function readPatternEvidenceIR(source,result,request){
  let x;try{x=read(result,request);if(x.status==='withheld')return reject(x.reason);}catch{return reject('canonical-evidence-required');}
  try{
   let charts,scope,records,state=null;
-  if(source==='timing-recorded-joint'||source==='timing-unknown-joint'){
+  if(source==='booking-cross-joint'){
+   const {summary:c,cause}=x;if(!cause.completeCoverage||c.birthOffsets!==60000||cause.elapsedBirthMs!==60000||cause.unit!=='birth-millisecond'||c.conditionCohorts.length!==cause.conditionCohorts.length)throw Error('incomplete-canonical-booking-domain');
+   records=c.conditionCohorts.map((r,i)=>{const z=cause.conditionCohorts[i];if(JSON.stringify(r)!==JSON.stringify(z)||r.individual.length!==c.bookingCriteria.length)throw Error('inconsistent-booking-offset-cohort');return {kind:'fixed-birth-offset-cohort',signature:r.signature,offsetInterval:{kind:'birth-offset',startOffsetMs:r.startOffsetMs,endOffsetExclusiveMs:r.endOffsetExclusiveMs,elapsedBirthMs:r.endOffsetExclusiveMs-r.startOffsetMs},state:r.state,bookingStates:r.individual.map((state,j)=>({bookingIndex:c.bookingCriteria[j].index,criterionIndex:j,state}))};});
+   charts=[...new Set(records.map(r=>r.signature))].map(signature=>({owner:'subject',signature,intervals:records.filter(r=>r.signature===signature).map(r=>r.offsetInterval)}));
+   scope={kind:'complete-same-birth-offset-across-bookings',unit:'birth-millisecond',elapsedBirthMs:60000,completeCoverage:true,bookingCriteria:c.bookingCriteria,bookings:cause.bookings,joint:cause.joint,candidateCount:cause.candidateCount,sharedIndividualSignatures:cause.sharedIndividualSignatures,cause:cause.cause,selectedClock:null,selectedBirthSecond:null,rankingAltered:false};
+   state=cause.state;
+  }else if(source==='timing-recorded-joint'||source==='timing-unknown-joint'){
    const {summary:c,cause}=x,recorded=source==='timing-recorded-joint',key=r=>r.sliceId??r.signature;
    if(c.rows.length!==cause.rows.length||new Set(c.rows.map(key)).size!==c.rows.length||!cause.completeJointDomain||cause.unit!==(recorded?'birth-millisecond':'whole-chart-candidate'))throw Error('incomplete-canonical-timing-joint-domain');
    records=c.rows.map(r=>{const z=cause.rows.find(v=>v.key===key(r)&&v.signature===r.signature);if(!z||z.state!==r.state||!r.parts.length||z.conditions.length!==r.parts.length)throw Error('canonical-timing-joint-row-mismatch');const i=recorded?interval(r.startUtc,r.endExclusiveUtc,r.elapsedMs,'birth-time'):null;if(JSON.stringify(i)!==JSON.stringify(z.interval))throw Error('canonical-timing-interval-mismatch');return {kind:recorded?'whole-chart-period-birth-slice':'whole-chart-period-candidate',key:key(r),signature:r.signature,interval:i,daeun:recorded?r.daeun:null,state:r.state,parts:r.parts.map(p=>physical(p,'subject'))};});
