@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {preparePatternNamingDirection as prepare} from '@jeong-engine/pillars-core/pattern-naming-direction';
+import {readPatternEvidenceIR as ir} from '@jeong-engine/pillars-core/pattern-evidence-ir';
+import {explainPatternEvidence as trace} from '@jeong-engine/pillars-core/pattern-reasoning-trace';
+const b={birthDate:'1991-10-13',birthTime:'00:10',zone:'Asia/Seoul',dayRule:'midnight'},p=prepare(b,[{kind:'given',onsets:['tʃ']}]),profile='ordered-roots-base',q={from:'eating-god',to:'direct-wealth',mode:'direct',requireReserve:'ignore',externalRoots:false,channel:'sound',occurrence:0,match:'source',relation:'generates',axes:['structure']},r={...q,relation:'generated-by',axes:['thermal']},req={profile,requirements:[q,r]};
+test('Packable IR keeps per-occurrence alternatives canonical and explains why separately possible symbolic conditions cannot coexist',()=>{const raw=p.query(req),x=ir('naming-joint',raw,req),y=trace('naming-joint',raw,req);assert.equal(x.scope.reasonCoverage['different-symbolic-hypotheses'],60000);assert.equal(y.conjunction.reasonCoverage['different-symbolic-hypotheses'],60000);assert.equal(y.conjunction.polaritySelected,false);assert.equal(y.conjunction.rankingAltered,false);assert.equal(trace('naming-joint',structuredClone(raw),req).status,'withheld');});

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.714.0
+
+- Integrate the complete symbolic naming domain into the common evidence IR and reasoning trace. Retain one chart, actual physical allocation and each shared symbolic occurrence hypothesis, separate evaluated conflict from withheld direction and keep time coverage distinct from candidate counts.
+
 ## 0.713.0
 
 - Distinguish name-occurrence phase and polarity conflicts from missing evidence, middle-band evaluation, and unavailable physical allocations on the exact same natal chart. Keep candidate counts separate from recorded birth-minute intervals and leave name ranking unchanged.

@@ -24,7 +24,33 @@ export function explainPatternEvidence(source,result,request){
  const ir=readPatternEvidenceIR(source,result,request);if(ir.status!=='checked-pattern-evidence-ir')return reject(ir.reason);
  try {
   let records,conjunction;
-  if(source==='booking-cross-joint'){
+  if(source==='naming-joint'){
+   const sc=ir.scope,recorded=sc.unit==='birth-millisecond',same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   records=ir.records.map(r=>{
+    const occurrences=r.occurrences.map(o=>{
+     const v=symbolic(o),alternatives=v.alternatives;
+     const independent=o.conditions.map(i=>{const supported=alternatives.filter(h=>h.requirements.some(q=>q.index===i&&q.state==='supported')).map(h=>h.hypotheticalStem),pending=alternatives.filter(h=>h.requirements.some(q=>q.index===i&&q.state==='unresolved')).map(h=>h.hypotheticalStem),state=alternatives.length?(supported.length===alternatives.length?'supported':supported.length||pending.length?'unresolved':'excluded'):o.individual.find(a=>a.index===i)?.state;return {index:i,state,supportingHypotheses:supported,unresolvedHypotheses:pending};});
+     const shared=alternatives.filter(h=>h.state==='supported').map(h=>h.hypotheticalStem);
+     if(!same(independent,o.individual)||!same(shared,o.sharedSupportingHypotheses))throw Error('symbolic-hypothesis-proof-disagrees');
+     const split=v.state==='excluded'&&independent.length>1&&independent.every(i=>i.supportingHypotheses.length)&&alternatives.every(h=>h.state==='excluded');
+     if(split!==o.reasons.includes('different-symbolic-hypotheses'))throw Error('invalid-symbolic-conflict-reason');
+     return {...v,individual:independent,sharedSupportingHypotheses:shared,reasons:o.reasons};
+    });
+    if(all([r.allocation.state,...occurrences.map(o=>o.state)])!==r.state)throw Error('invalid-symbolic-candidate-conjunction');
+    const individual=sc.requirements.map((_,i)=>occurrences.flatMap(o=>o.individual).find(v=>v.index===i));if(!same(individual,r.individual))throw Error('invalid-symbolic-condition-owner');
+    return {...r,occurrences,individual};
+   });
+   if(!records.length||records.length!==sc.candidateCount||new Set(records.map(r=>r.signature)).size!==records.length)throw Error('invalid-complete-symbolic-candidate-domain');
+   const weight=r=>recorded?r.intervals.reduce((n,v)=>n+v.elapsedMs,0):1,total=records.reduce((n,r)=>n+weight(r),0);
+   if(recorded){const spans=records.flatMap(r=>r.intervals).sort((a,b)=>Date.parse(a.startUtc)-Date.parse(b.startUtc));let end=Date.parse(spans[0].startUtc);for(const t of spans){if(t.kind!=='birth-time'||Date.parse(t.startUtc)!==end||Date.parse(t.endExclusiveUtc)-end!==t.elapsedMs||t.elapsedMs<=0)throw Error('invalid-symbolic-minute-cover');end=Date.parse(t.endExclusiveUtc);}if(total!==60000||sc.elapsedMs!==total)throw Error('invalid-minute-total');}
+   else if(sc.elapsedMs!==null||records.some(r=>r.intervals!==null))throw Error('invalid-unknown-symbolic-time');
+   const tally=fn=>Object.fromEntries(states.map(s=>[s,records.filter(r=>fn(r)===s).reduce((n,r)=>n+weight(r),0)])),joint=tally(r=>r.state),individual=sc.requirements.map((_,i)=>tally(r=>r.individual[i].state)),common=records.filter(r=>r.individual.every(i=>i.state==='supported')).map(r=>r.signature);
+   const reasons=[...new Set(records.flatMap(r=>r.reasons))],coverage=Object.fromEntries(reasons.map(s=>[s,records.filter(r=>r.reasons.includes(s)).reduce((n,r)=>n+weight(r),0)]));
+   if(!same(joint,sc.joint)||!same(individual,sc.individual)||!same(common,sc.sharedIndividualSignatures)||!same(coverage,sc.reasonCoverage))throw Error('invalid-symbolic-domain-tallies');
+   const cause=joint.supported?'shared-symbolic-witness':joint.unresolved?'joint-unresolved':common.length?'same-chart-no-shared-allocation':individual.every(v=>v.supported>0)?'different-chart-candidates':'no-joint-symbolic-witness';
+   if(cause!==sc.cause||ir.state!==(joint.supported?'supported':joint.unresolved?'unresolved':'excluded'))throw Error('invalid-symbolic-joint-cause');
+   conjunction={kind:'same-chart-shared-allocation-per-occurrence-hypotheses',state:ir.state,cause,unit:sc.unit,elapsedMs:sc.elapsedMs,candidateCount:sc.candidateCount,joint,individual,sharedIndividualSignatures:common,reasonCoverage:coverage,reasonCoverageMayOverlap:true,completeCoverage:true,polaritySelected:false,namePhasesArePhysicalStems:false,rankingAltered:false,countsAreProbabilities:false};
+  }else if(source==='booking-cross-joint'){
    const sc=ir.scope;let cursor=0;
    records=ir.records.map(r=>{const v=r.offsetInterval,criteria=r.bookingStates.map((b,i)=>{if(b.bookingIndex!==sc.bookingCriteria[i].index||b.criterionIndex!==i)throw Error('invalid-booking-criterion-owner');return {code:'booking-'+(i+1),state:b.state};});if(v.kind!=='birth-offset'||v.startOffsetMs!==cursor||v.endOffsetExclusiveMs-v.startOffsetMs!==v.elapsedBirthMs||v.elapsedBirthMs<=0||all(criteria.map(c=>c.state))!==r.state)throw Error('invalid-canonical-booking-offset-conjunction');cursor=v.endOffsetExclusiveMs;return {...r,conditions:describeChecks(criteria,r.state)};});
    if(cursor!==60000||sc.elapsedBirthMs!==60000)throw Error('invalid-complete-booking-offset-domain');
