@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.736.0
+
+- Present a compact four-horizon Fortune overview with exact representative source conditions. Preserve independent and compound effects separately, all condition identifiers, and the difference between an inactive period, unavailable direction and an actual checked period without a matching pattern.
+
 ## 0.735.0
 
 - Issue a compact, canonical relationship evidence envelope with exact pair identifiers, condition and independent-axis states, reason masks, observed source rows and separate birth-minute area. Retrieve localized condition and field detail only from the issued reading; do not infer relationship outcomes or guessed clocks.
