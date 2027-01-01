@@ -2,15 +2,16 @@
 // lens selects relevant source roles; it never turns a traditional rule into
 // probability, a prediction of events, or a score for career or relationships.
 import {LIFE_QUESTIONS} from './timing-life-questions.mjs';
-import {prepareFortuneReadingEnvelope} from './fortune-reading-envelope.mjs';
+import {prepareFortuneReadingEnvelope,isIssuedFortuneReadingEnvelope} from './fortune-reading-envelope.mjs';
 const ROLE_RELATION=Object.freeze({'eating-god':'day-generates-target','hurting-officer':'day-generates-target','indirect-wealth':'day-restrains-target','direct-wealth':'day-restrains-target','seven-killings':'target-restrains-day','direct-officer':'target-restrains-day','indirect-resource':'target-generates-day','direct-resource':'target-generates-day'});
 const KINDS=['all','partial','excluded','withheld','mixed-no-confirmed'],META={predictionAccuracy:'not-established',probability:null,ranking:null,countsAreProbabilities:false,crossConditionJointNotInferred:true};
 const fail=reason=>({status:'withheld',reason,...META}),plain=(x,ks)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).every(k=>ks.includes(k)),check=x=>{if(!x)throw Error('canonical-life-lens-required');},kind=(v,n)=>v[0]===n?'all':v[0]>0?'partial':v[1]===n?'excluded':v[2]===n?'withheld':'mixed-no-confirmed';
-export function prepareFortuneLifeLens(birth,observation,options={}){
+// Share one source-bound envelope across the general and selected-topic
+// readings. The brand check occurs before invoking any caller-supplied method.
+export function projectIssuedFortuneLifeLens(i){
  try{
-  const p=prepareFortuneReadingEnvelope(birth,observation,options);if(p.status!=='prepared-fortune-reading-envelope')return fail(p.reason);
-  return Object.freeze({status:'prepared-fortune-life-lens',...META,issue(request={}){
-   try{check(plain(request,['maxConditions']));const i=p.issue({maxConditions:request.maxConditions??256});if(i.status!=='issued-fortune-reading-envelope')return i;const env=i.envelope(),byId=new Map(env.conditionIds.map((id,j)=>[id,j]));
+  check(isIssuedFortuneReadingEnvelope(i));
+  const env=i.envelope(),byId=new Map(env.conditionIds.map((id,j)=>[id,j]));
     const sourceRecords=env.conditionIds.map((id,j)=>{const [from,to,match,level,slot,relation]=id.split('/');check(ROLE_RELATION[from]&&ROLE_RELATION[to]&&['source','target'].includes(match));return {id,index:j,from,to,match,level,slot,relation};});
     function lens(id){
      check(Object.hasOwn(LIFE_QUESTIONS,id));const l=LIFE_QUESTIONS[id],levels=env.levels.map(level=>{
@@ -24,6 +25,13 @@ export function prepareFortuneLifeLens(birth,observation,options={}){
      return {status:'checked-fortune-life-lens',...META,question:id,anchorPosition:l.anchor,profile:env.profile,domain:env.domain,totalMeasure:env.totalMeasure,conditionCount:levels.reduce((a,l)=>a+l.conditionCount,0),levels,complete:true,lifeLensOnly:true};
     }
     return Object.freeze({status:'issued-fortune-life-lens',...META,questions(){return Object.keys(LIFE_QUESTIONS);},read(req){try{check(plain(req,['question']));return structuredClone(lens(req.question));}catch{return fail('known-life-question-required');}},readCondition(req){try{check(plain(req,['question','conditionId','locale'])&&byId.has(req.conditionId));const a=lens(req.question),r=a.levels.flatMap(l=>l.rows).find(x=>x.id===req.conditionId);check(r);const d=i.readCondition({conditionId:req.conditionId,locale:req.locale??'en'});check(d.status==='checked-fortune-envelope-condition');return structuredClone({status:'checked-fortune-life-lens-condition',...META,question:req.question,relevance:r,condition:d.condition});}catch{return fail('known-issued-lens-condition-required');}}});
+ }catch{return fail('complete-issued-fortune-required');}
+}
+export function prepareFortuneLifeLens(birth,observation,options={}){
+ try{
+  const p=prepareFortuneReadingEnvelope(birth,observation,options);if(p.status!=='prepared-fortune-reading-envelope')return fail(p.reason);
+  return Object.freeze({status:'prepared-fortune-life-lens',...META,issue(request={}){
+   try{check(plain(request,['maxConditions']));const i=p.issue({maxConditions:request.maxConditions??256});if(i.status!=='issued-fortune-reading-envelope')return i;return projectIssuedFortuneLifeLens(i);
    }catch{return fail('complete-issued-fortune-required');}
   }});
  }catch{return fail('canonical-life-lens-required');}

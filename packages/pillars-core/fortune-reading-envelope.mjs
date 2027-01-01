@@ -69,6 +69,11 @@ function compact(catalog,reading){
   natalPairs:catalog.natalPairs.map(p=>({from:p.from,to:p.to,observed:p.observedMeasure,refs:domain.length?p.references.map(id=>{const i=rowIndex.get(id);check(i!==undefined);return i;}):p.references})),
   conditionIds:ids,conditions:wire,conditionCounts:overall,axisConditionCounts:overallAxes,levels,alternatives};
 }
+// Only this module can register a canonical issued envelope. Consumers may
+// project it, but neither a serialized snapshot nor a forged interface can
+// stand in for the authority that reads exact source witnesses.
+const issuedFortuneEnvelopes=new WeakSet();
+export const isIssuedFortuneReadingEnvelope=value=>issuedFortuneEnvelopes.has(value);
 export function prepareFortuneReadingEnvelope(birth,observation,options={}){
  try{
   const p=prepareFortuneAutomaticReading(birth,observation,options);if(p.status!=='prepared-automatic-fortune-reading')return fail(p.reason);const catalog=p.catalog();
@@ -77,7 +82,7 @@ export function prepareFortuneReadingEnvelope(birth,observation,options={}){
     check(validPlain(options,['maxConditions']));const max=options.maxConditions??256;
     const reading=p.readAll({locale:'en',detail:'witnesses',maxConditions:max});if(reading.status==='budget-required')return {...reading,...META};
     const e=compact(catalog,reading),byId=new Map(e.conditionIds.map((id,i)=>[id,i])),byPair=new Map(e.alternatives.map(a=>[a.ids.join('/'),a]));
-    return Object.freeze({status:'issued-fortune-reading-envelope',...META,envelope(){return structuredClone(e);},
+    const issued=Object.freeze({status:'issued-fortune-reading-envelope',...META,envelope(){return structuredClone(e);},
      readCondition(request){
       try{check(validPlain(request,['conditionId','locale'])&&typeof request.conditionId==='string'&&byId.has(request.conditionId));const i=byId.get(request.conditionId),locale=request.locale??'en';check(['en','ko','ja'].includes(locale));
        const r=p.readBatch({start:i,count:1,locale,detail:'witnesses'}),x=groupItems(r);check(x.length===1&&x[0].id===request.conditionId&&same(vector(x[0].coverage,STATES),e.conditions[i].coverage)&&same(x[0].axisResults.map(a=>vector(a.coverage,STATES)),e.conditions[i].axes));
@@ -89,6 +94,7 @@ export function prepareFortuneReadingEnvelope(birth,observation,options={}){
        const g=reading.alternatives.flatMap(x=>x.comparisons).find(p=>same(p.conditionIds,a.ids.map(i=>e.conditionIds[i])));check(g&&same(objectVector(g.joint,STATES),a.joint));return structuredClone({status:'checked-fortune-envelope-alternative',...META,domain:e.domain,unit:e.unit,observationUtc:e.observationUtc,profile:e.profile,comparison:g});
       }catch{return fail('known-issued-alternative-required');}
      }});
+    issuedFortuneEnvelopes.add(issued);return issued;
    }catch{return fail('complete-canonical-reading-required');}
   }});
  }catch{return fail('complete-canonical-reading-required');}

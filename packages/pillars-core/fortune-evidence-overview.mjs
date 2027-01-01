@@ -1,6 +1,7 @@
 // Compact four-horizon reading from the canonical Fortune envelope.
 // Independent axis support is not the same as a compound rule or a prediction.
 import {prepareFortuneReadingEnvelope} from './fortune-reading-envelope.mjs';
+import {projectIssuedFortuneLifeLens} from './fortune-life-lens.mjs';
 const LEVELS=['daeun','seun','wolun','ilun'],AXES=['thermal','moisture','structure','disease-remedy','mediation'],KINDS=['all','partial','excluded','withheld','mixed-no-confirmed'],SLOTS=['visible','carryover','intermediate','principal'];
 const words={
  en:{levels:['Ten-year cycle','Year','Month','Day'],axes:['Temperature','Moisture','Structural strength','Remedy','Mediation'],kinds:['Applies throughout','Applies in part','Does not apply','Not yet established','Not established or excluded'],slots:['Visible stem','Residual hidden stem','Middle hidden stem','Principal hidden stem'],state:['Confirmed','No stem in this slot','Period not yet active','Period cannot be established'],unknown:'The available birth information does not establish this period.',inactive:'This period has not begun within the birth alternatives examined.',none:'No matching natal-to-period condition was found in this scope.',contrast:'An individual influence is supported, but all selected influences do not apply together.',example:'Illustrative condition',details:'View all conditions'},
@@ -12,8 +13,13 @@ const plain=(x,keys)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.key
 export function prepareFortuneEvidenceOverview(birth,observation,options={}){
  try{
   const p=prepareFortuneReadingEnvelope(birth,observation,options);if(p.status!=='prepared-fortune-reading-envelope')return fail(p.reason);
+  // Keep one complete canonical envelope per prepared input. A different
+  // budget cannot silently reuse a larger issued answer.
+  let cached;
   return Object.freeze({status:'prepared-fortune-evidence-overview',...META,issue(request={}){
-   try{check(plain(request,['maxConditions','locale']));const {maxConditions=256,locale='en'}=request;check(Object.hasOwn(words,locale));const i=p.issue({maxConditions});if(i.status!=='issued-fortune-reading-envelope')return i;const e=i.envelope(),w=words[locale],axes=e.dictionary.axisOrder,total=e.totalMeasure;check(e.levels.length===4&&e.levels.every((l,j)=>l.level===LEVELS[j]));
+   try{check(plain(request,['maxConditions','locale']));const {maxConditions=256,locale='en'}=request;check(Object.hasOwn(words,locale));let i=cached?.maxConditions===maxConditions?cached.issued:p.issue({maxConditions});if(i.status!=='issued-fortune-reading-envelope')return i;
+    if(cached?.issued!==i)cached={maxConditions,issued:i,lens:projectIssuedFortuneLifeLens(i)};
+    const life=cached.lens;check(life.status==='issued-fortune-life-lens');const e=i.envelope(),w=words[locale],axes=e.dictionary.axisOrder,total=e.totalMeasure;check(e.levels.length===4&&e.levels.every((l,j)=>l.level===LEVELS[j]));
     const detail=id=>{const r=i.readCondition({conditionId:e.conditionIds[id],locale});check(r.status==='checked-fortune-envelope-condition');return r.condition;};
     const examples=(ids,cov)=>KINDS.flatMap((k,n)=>{const index=ids.find(id=>kind(cov(e.conditions[id]),total)===n);return index===undefined?[]:[{kind:k,label:w.kinds[n],conditionId:e.conditionIds[index]}];});
     const levels=e.levels.map((l,j)=>{
@@ -24,7 +30,10 @@ export function prepareFortuneEvidenceOverview(birth,observation,options={}){
       axisSummary:axes.map((axis,n)=>({axis,title:w.axes[AXES.indexOf(axis)],counts:l.axes[n].map((count,k)=>({kind:KINDS[k],label:w.kinds[k],count})),examples:examples(l.ids,c=>c.axes[n])})),compoundExamples:ex,contrastCount:contrast.length,contrast:contrast.length?{text:w.contrast,conditionId:e.conditionIds[contrast[0]]}:null,conditionIds:l.ids.map(id=>e.conditionIds[id]),details:w.details};
     });
     const byId=new Map(e.conditionIds.map((id,j)=>[id,j])),v={status:'checked-fortune-evidence-overview',...META,locale,profile:e.profile,observationUtc:e.observationUtc,domain:e.domain,unit:e.unit,totalMeasure:total,periodStateLabels:w.state,levels,representativeExamplesOnly:true,complete:true};
-    return Object.freeze({status:'issued-fortune-evidence-overview',...META,overview(){return structuredClone(v);},readCondition(req){try{check(plain(req,['conditionId'])&&byId.has(req.conditionId));return structuredClone({status:'checked-fortune-overview-condition',...META,condition:detail(byId.get(req.conditionId))});}catch{return fail('known-issued-condition-required');}}});
+    return Object.freeze({status:'issued-fortune-evidence-overview',...META,overview(){return structuredClone(v);},
+     readLifeQuestion(req){try{check(plain(req,['question']));return life.read({question:req.question});}catch{return fail('known-life-question-required');}},
+     readLifeCondition(req){try{check(plain(req,['question','conditionId']));return life.readCondition({question:req.question,conditionId:req.conditionId,locale});}catch{return fail('known-issued-lens-condition-required');}},
+     readCondition(req){try{check(plain(req,['conditionId'])&&byId.has(req.conditionId));return structuredClone({status:'checked-fortune-overview-condition',...META,condition:detail(byId.get(req.conditionId))});}catch{return fail('known-issued-condition-required');}}});
    }catch{return fail('complete-issued-fortune-required');}
   }});
  }catch{return fail('complete-issued-fortune-required');}

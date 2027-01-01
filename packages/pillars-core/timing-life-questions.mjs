@@ -21,6 +21,9 @@ export const LIFE_QUESTIONS=Object.freeze({
  'family-boundaries':{label:'Family: sharing responsibilities',anchor:'year',
   leads:{'target-generates-day':'help-and-support','day-generates-target':'active-care'},checks:{'target-restrains-day':'expectations','same-phase':'overlapping-care'}},
 });
+for(const lens of Object.values(LIFE_QUESTIONS)){
+ Object.freeze(lens.leads);Object.freeze(lens.checks);Object.freeze(lens);
+}
 
 function checkedQuestionAt(level,layer,lens){
  const base={level,status:'period-unavailable',pillar:layer?.pillar?.pillar??null,dayStem:null,checkedSlots:[],leads:[],checks:[],anchorPosition:lens.anchor,anchor:null};

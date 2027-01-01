@@ -15359,6 +15359,56 @@ async function calc(x,y){await a.locator('#birth-date').fill(x.birthDate);await 
 
 console.log('Relationship overview worker preserves exact directional fields, localized condition selection, worker asset pin and stale input rejection in nine responsive contexts.');
 }
+{
+const {prepareFortuneEvidenceOverview:generalOracle}=await import('../packages/pillars-core/fortune-evidence-overview.mjs');
+const {prepareFortuneLifeLens:oracle}=await import('../packages/pillars-core/fortune-life-lens.mjs');
+const {longConditionalSolarCopy:questionCopy}=await import('../packages/pillars-core/long-conditional-solar-copy.mjs');
+const known={birthDate:'1991-10-13',birthTime:'00:10',zone:'Asia/Seoul',dayRule:'midnight'},edge={date:'2010-07-18',time:'04:00',zone:'Asia/Seoul'},future={date:'2024-01-01',time:'12:00',zone:'Asia/Seoul'},opt={direction:'forward'};
+const settled=(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:width>=1280?1100:850}});try{await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.setDefaultTimeout(25000);await p.goto(base+'/timing.html');await settled(p,lang);const birth=p.locator('#chart-form'),form=p.locator('#layered-timing-form'),panel=p.locator('[data-fortune-evidence-overview]');
+ const open=async d=>{await d.waitFor({state:'visible'});if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();};
+ async function calc(data,obs=edge){await p.locator('#birth-time-zone').selectOption(data.zone);await p.locator('#birth-date').fill(data.birthDate);const unknown=p.locator('#birth-time-unknown');if(data.birthTime){await unknown.uncheck();await p.locator('#birth-time').fill(data.birthTime);}else await unknown.check();await birth.locator('.chart-settings-open').click();const settings=birth.locator('#chart-settings');await settings.locator('[name=dayRule]').selectOption(data.dayRule);await open(settings.locator('#birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('.chart-settings-apply').click();await birth.locator('button[type=submit]').click();await form.locator('[name=date]').fill(obs.date);await form.locator('[name=time]').fill(obs.time);await form.locator('.timing-settings-open').click();await form.locator('[name=direction]').selectOption('forward');await form.locator('#timing-observation-settings .chart-settings-apply').click();await form.locator('button[type=submit]').click();await panel.waitFor({state:'visible'});}
+const langCheck=(text,l)=>{if(l==='ko')assert.doesNotMatch(text,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(l==='ja')assert.doesNotMatch(text,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(l==='en')assert.doesNotMatch(text,/[\u3040-\u30ff\uac00-\ud7a3]/u);};
+const result=panel.locator('[data-fortune-evidence-result]'),cards=panel.locator('[data-fortune-evidence-level]');
+ const situation=p.locator('[data-life-question-selector]');
+ const waitFocus=async q=>{await p.waitForFunction(q=>{const e=document.querySelector('[data-fortune-evidence-result]');return e?.dataset.fortuneEvidencePeriodCount==='4'&&e?.dataset.fortuneEvidenceQuestion===q;},q);};
+ async function check(data,obs,locale,question){
+  assert.equal(await cards.count(),4);const lens=oracle(data,obs,opt).issue({maxConditions:2048}),ref=lens.read({question}),general=generalOracle(data,obs,opt).issue({locale,maxConditions:2048}).overview();let count=0;
+  for(const [j,l] of ref.levels.entries()){
+   const c=cards.nth(j);assert.equal(await c.getAttribute('data-fortune-evidence-level'),l.level);assert.equal(await c.locator('h4').innerText(),general.levels[j].title);
+   const select=c.locator('[data-fortune-evidence-condition]');
+   if(l.conditionCount){assert.deepEqual(await select.locator('option').evaluateAll(xs=>xs.slice(1).map(x=>x.value)),l.rows.map(x=>x.id));count+=l.conditionCount;}
+   else {assert.equal(await select.count(),0);if(!general.levels[j].conditionCount)assert.ok((await c.innerText()).includes(general.levels[j].emptyNote));}
+  }
+  const geometry=await panel.evaluate(e=>({width:document.documentElement.scrollWidth,view:innerWidth,local:e.scrollWidth-e.clientWidth}));
+  assert.ok(geometry.width<=geometry.view+1&&geometry.local<=1,JSON.stringify(geometry));langCheck(await panel.innerText(),locale);return count;
+ }
+ await calc(known,edge);await situation.selectOption('shared-commitments');assert.equal(await result.locator(':scope > *').count(),0);await open(panel);await waitFocus('shared-commitments');const first=await check(known,edge,lang,'shared-commitments');
+ 
+ await situation.selectOption('resource-commitment');await waitFocus('resource-commitment');const second=await check(known,edge,lang,'resource-commitment');
+ const card=cards.filter({has:p.locator('[data-fortune-evidence-condition]')}).first(),selector=card.locator('[data-fortune-evidence-condition]'),detail=card.locator('[data-fortune-evidence-condition-detail]');
+ await open(card.locator('details'));const initial=await selector.inputValue();await detail.locator('ul').waitFor();
+ const options=await selector.locator('option').evaluateAll(xs=>xs.slice(1).map(x=>x.value));const id=options.find(x=>x!==initial)??initial;
+ if(id!==initial){await selector.selectOption(id);await detail.locator('ul').waitFor();}
+ const ref=oracle(known,edge,opt).issue({maxConditions:2048}).readCondition({question:'resource-commitment',conditionId:id,locale:lang});
+ assert.equal(ref.status,'checked-fortune-life-lens-condition');assert.ok((await detail.innerText()).includes(ref.condition.label));langCheck(await detail.innerText(),lang);
+ for(const f of ref.relevance.factors)assert.ok((await (id!==initial?detail:card).innerText()).includes(questionCopy[lang].names[f.factor]));
+ assert.equal(await panel.locator(':scope > p').count(),1);
+ 
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await waitFocus('resource-commitment');await check(known,edge,next,'resource-commitment');assert.equal(await selector.inputValue(),id);
+ const r=oracle(known,edge,opt).issue({maxConditions:2048}).readCondition({question:'resource-commitment',conditionId:id,locale:next});assert.ok((await detail.innerText()).includes(r.condition.label));langCheck(await detail.innerText(),next);
+ await situation.selectOption('');await p.waitForFunction(()=>{const e=document.querySelector('[data-fortune-evidence-result]');return e?.dataset.fortuneEvidencePeriodCount==='4'&&!e?.dataset.fortuneEvidenceQuestion;});
+ const whole=generalOracle(known,edge,opt).issue({locale:next,maxConditions:2048}).overview();for(const [j,l] of whole.levels.entries())if(l.conditionCount)assert.deepEqual(await cards.nth(j).locator('select option').evaluateAll(xs=>xs.slice(1).map(x=>x.value)),l.conditionIds);
+ await form.locator('[name=date]').fill('2010-07-19');await p.waitForFunction(()=>!document.querySelector('[data-fortune-evidence-result]')?.hasAttribute('data-fortune-evidence-period-count'));assert.equal(await cards.count(),0);
+ const u={...known,birthTime:''};await calc(u,future);await situation.selectOption('study-direction');await open(panel);await waitFocus('study-direction');const unknown=await check(u,future,next,'study-direction');
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({width,lang,first,second,unknown,levels:4,localeRetained:true,fullRestored:true,stale:true}));
+ }finally{await ctx.close();}
+}
+console.log('Fortune life-question overview preserves the exact selected condition scope, alternate detail, locale, full scope restoration and stale clearing in all nine responsive contexts.');
+}
+
  }
 }finally{
  if(browser)await browser.close();
