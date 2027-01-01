@@ -1,3 +1,4 @@
+import {buildRelationshipEvidenceWorker} from './build-relationship-evidence-worker.mjs';
 import {CHART_ZONE_GROUPS,DEFAULT_CHART_ZONE} from './chart-zones.mjs';
 import {buildCalculator} from './build-calculator.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -35,7 +36,9 @@ function pinChartZones(html){
  return html.replace(marker,(_whole,start,end)=>start+zoneMarkup()+end);
 }
 
-for(const [name,compile] of [['calculator',buildCalculator],['clash-context',buildClashContext]]){
+const relationshipWorkerProgram=await buildRelationshipEvidenceWorker();
+await writeFile(new URL('relationship-evidence.worker.js',docs),relationshipWorkerProgram);
+for(const [name,compile] of [['calculator',()=>buildCalculator(relationshipWorkerProgram)],['clash-context',buildClashContext]]){
  const program=await compile(), scriptFile=name+'.bundle.js', styleFile=name+'.css';
  const pageUrl=new URL(name+'.html',docs);
  const [html,style]=await Promise.all([readFile(pageUrl,'utf8'),readFile(new URL(styleFile,docs),'utf8')]);

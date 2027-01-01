@@ -1,3 +1,4 @@
+import {renderRelationshipEvidencePanel} from './relationship-evidence-panel.mjs';
 import {renderFortuneEvidencePanel} from './fortune-evidence-panel.mjs';
 import {renderPatternUsefulPanel} from './pattern-useful-panel.mjs';
 import {renderNatalVaultPanel} from './natal-vault-panel.mjs';
@@ -14600,7 +14601,9 @@ relationshipForm.addEventListener('submit',event=>{
    const guide=node('a','What stays the same if you swap the charts?','theory-link');
    guide.href='relationship-temperature.html#chart-order';
    const guideLine=node('p');guideLine.append(guide);evidence.append(guideLine);
-   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles),renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext),renderRelationshipDirectionPanel(a,b,{localText:dateWindowText,pillar:dateResultPillar,stemLabel:(s,l)=>resultSign(s,'stem',l),isCurrent:()=>!!comparedRelationshipFields&&!relationshipEditPending()}),renderRelationshipRootExposure(r.rootExposure));
+   const primaryRelationship=showRelationshipReading(relationshipReading(r),r.temperature,{a,b},r.roles);
+   primaryRelationship.append(renderRelationshipEvidencePanel(a,b,{localText:dateWindowText,locale:()=>relationshipScaleLocale(document.documentElement.lang),isCurrent:()=>!!comparedRelationshipFields&&!relationshipEditPending(),watch:[relationshipForm,form]}));
+   relationshipResults.append(...showRelationshipSolarMinutes(r.solarMinuteBoundaries,r.birthClocks),primaryRelationship,renderRelationshipQuestionEvidence(r.questionEvidence,r.reflection,possible),renderRelationshipClimateContext(r.climateContext),renderRelationshipBalanceContext(r.balanceContext),renderRelationshipDirectionPanel(a,b,{localText:dateWindowText,pillar:dateResultPillar,stemLabel:(s,l)=>resultSign(s,'stem',l),isCurrent:()=>!!comparedRelationshipFields&&!relationshipEditPending()}),renderRelationshipRootExposure(r.rootExposure));
    if(r.reflection.id==='partners'||r.reflection.id.startsWith('partners-'))
     relationshipResults.append(traditionalPartnerSymbolPanel(a,b));
    const observation=showRelationshipTiming(r.pairs,a,b,raw.lens,switchingRelationshipObservation);

@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createRelationshipEvidenceWorkerHandler} from './relationship-evidence-worker.mjs';
+import {prepareRelationshipEvidenceOverview} from './relationship-evidence-overview.mjs';
+const A={birthDate:'1991-10-13',birthTime:'00:10',zone:'Asia/Seoul',dayRule:'midnight'},B={...A,birthDate:'1994-04-05',birthTime:'09:31'},C={...A,birthDate:'1994-02-14',birthTime:'10:10'};
+const prepare=()=>{let replies=[];const receive=createRelationshipEvidenceWorkerHandler(x=>replies.push(x));let id=0;return request=>{receive({id:++id,...request});const r=replies.shift();assert.equal(r.id,id);return r.result;}};
+test('worker returns the exact issued directional evidence for all locales and rejects foreign or unissued claims',()=>{
+ const send=prepare(),source=prepareRelationshipEvidenceOverview(A,B);assert.equal(send({type:'condition',conditionId:'x'}).status,'withheld');assert.equal(send({type:'init',birthA:A,birthB:B}).status,'prepared-relationship-evidence-worker');let fields=0,details=0;
+ for(const locale of ['en','ko','ja']){const i=source.issue({locale,maxConditions:2048}),v=send({type:'overview',locale});assert.deepEqual(v,i.overview());assert.equal(v.totalAreaMs2,3600000000);for(const r of v.recipients){const f=r.fields.find(f=>f.conditionCount>0);if(!f)continue;assert.deepEqual(send({type:'field',locale,fieldId:f.fieldId}),i.readField({fieldId:f.fieldId}));fields++;assert.deepEqual(send({type:'condition',locale,conditionId:f.conditionIds[0]}),i.readCondition({conditionId:f.conditionIds[0]}));details++;}}
+ assert.equal(send({type:'condition',locale:'ko',conditionId:'forged'}).status,'withheld');assert.equal(send({type:'overview',locale:'zh'}).status,'withheld');assert.equal(send({type:'init',birthA:B,birthB:A}).status,'withheld');console.log(JSON.stringify({localized:3,fields,details}));
+});
+test('a new worker session with a swapped chart is isolated; mixed candidates retain unknown area',()=>{
+ const x=prepare(),y=prepare(),u={...A,birthTime:''};assert.equal(x({type:'init',birthA:u,birthB:C}).status,'prepared-relationship-evidence-worker');assert.equal(y({type:'init',birthA:C,birthB:u}).status,'prepared-relationship-evidence-worker');const a=x({type:'overview',locale:'ko'}),b=y({type:'overview',locale:'ja'});assert.equal(a.pairCount,b.pairCount);assert.equal(a.totalAreaMs2,null);assert.equal(b.totalAreaMs2,null);assert.equal(a.conditionCount,b.conditionCount);assert.ok(a.recipients.every(r=>r.owner!==r.recipient));assert.ok(b.recipients.every(r=>r.owner!==r.recipient));console.log(JSON.stringify({mixedPairs:a.pairCount,isolatedSessions:true}));
+});

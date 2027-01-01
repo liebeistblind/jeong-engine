@@ -13902,6 +13902,20 @@ console.log('Timing joint-group comparisons distinguish a natal group and mutual
     const before=new Set(await renderedEnglish(p));
     await exercise(p);
     await p.locator('main details:not([hidden])').evaluateAll(rows=>rows.forEach(el=>{if(el.checkVisibility())el.open=true;}));
+    // Opening the directional-evidence disclosure can asynchronously create its controls.
+    // Snapshot and compare only after the same actual panel is fully ready in the requested locale.
+    const awaitRelationshipEvidence=async lang=>{
+     if(key!=='relationship')return;
+     await p.waitForFunction(lang=>{
+      const root=document.querySelector('[data-relationship-evidence-overview]');
+      const out=root?.querySelector('[data-relationship-evidence-result]');
+      const cards=out?.querySelectorAll('[data-relationship-evidence-direction]');
+      return root?.open&&out?.lang===lang&&out.dataset.relationshipEvidenceRecipients==='2'&&cards?.length===2
+       &&[...cards].every(card=>card.querySelector('[data-relationship-evidence-field]')?.options.length>0
+        &&card.querySelector('[data-relationship-evidence-condition]'));
+     },lang,{timeout:60000});
+    };
+    await awaitRelationshipEvidence('en');
     const verifyInputCopy=async lang=>{
      if(key==='naming'){
       const hint=p.locator('#naming-recorded-birth-clock-help');
@@ -13931,6 +13945,7 @@ console.log('Timing joint-group comparisons distinguish a natal group and mutual
     const saved=await states();
     for(const lang of ['ko','ja']){
      await picker.selectOption(lang);await settled(p,lang);
+     await awaitRelationshipEvidence(lang);
      await assertLanguage(p,lang,route.split('?')[0]);
      const shown=new Set(await renderedEnglish(p));
      const leaked=english.filter(x=>shown.has(x)&&!intentionalToolNotation(key,x));
@@ -15311,6 +15326,38 @@ const result=panel.locator('[data-fortune-evidence-result]'),cards=panel.locator
 }
 
 console.log('Fortune overview preserves the four horizons, all canonical conditions, localized evidence and stale input rejection in nine responsive contexts.');
+}
+
+{
+const {prepareRelationshipEvidenceOverview:oracle}=await import('../packages/pillars-core/relationship-evidence-overview.mjs');const {createHash}=await import('node:crypto');const settled=(p,l)=>p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.hasAttribute('data-site-locale-pending'),l);
+const baseBirth={zone:'Asia/Seoul',dayRule:'midnight'},A={...baseBirth,birthDate:'1991-10-13',birthTime:'00:10'},C={...baseBirth,birthDate:'1994-02-14',birthTime:'10:10'};
+const workerHash=createHash('sha256').update(await readFile(resolve(docs,'relationship-evidence.worker.js'))).digest('hex').slice(0,12);
+for(const width of [320,390,1280])for(const lang of ['en','ko','ja']){
+ const ctx=await browser.newContext({viewport:{width,height:850}});try{
+ await ctx.addInitScript(l=>localStorage.setItem('jeong.site.locale',l),lang);await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ const p=await ctx.newPage();p.setDefaultTimeout(25000);const errors=[];p.on('pageerror',e=>errors.push(String(e)));const workerUrls=[];p.on('worker',w=>workerUrls.push(w.url()));await p.goto(base+'/relationship.html');await settled(p,lang);
+ const a=p.locator('#chart-form'),b=p.locator('#relationship-form'),panel=p.locator('[data-relationship-evidence-overview]'),result=panel.locator('[data-relationship-evidence-result]'),cards=panel.locator('[data-relationship-evidence-direction]');
+ const open=async x=>{await x.waitFor({state:'visible'});if(!await x.evaluate(e=>e.open))await x.locator(':scope > summary').click();};
+ async function clock(form,primary,lon){await form.locator(primary?'.chart-settings-open':'.comparison-settings-open').click();const settings=form.locator(primary?'#chart-settings':'#comparison-birth-settings');await settings.locator('[name=dayRule]').selectOption('midnight');await open(settings.locator(primary?'#birth-longitude-options':'#relationship-birth-longitude-options'));await settings.locator('[name=recordedBirthClock]').check();await settings.locator('[name=birthLongitude]').fill(lon??'');await settings.locator('.chart-settings-apply').click();await settings.waitFor({state:'hidden'});}
+ await a.locator('[name=zone]').selectOption('Asia/Seoul');await b.locator('[name=zone]').selectOption('Asia/Seoul');await clock(a,true,'');await clock(b,false,'');
+const langCheck=(text,l)=>{if(l==='ko')assert.doesNotMatch(text,/[A-Za-z]{2,}|[\u3040-\u30ff]/u);if(l==='ja')assert.doesNotMatch(text,/[A-Za-z]{2,}|[\uac00-\ud7a3]/u);if(l==='en')assert.doesNotMatch(text,/[\u3040-\u30ff\uac00-\ud7a3]/u);};
+async function calc(x,y){await a.locator('#birth-date').fill(x.birthDate);await a.locator('#birth-time').fill(x.birthTime||'');await b.locator('[name=date]').fill(y.birthDate);await b.locator('[name=time]').fill(y.birthTime);await b.locator('button[type=submit]').click();await panel.waitFor({state:'visible'});}
+ async function check(x,y,l){await p.waitForFunction(()=>document.querySelector('[data-relationship-evidence-result]')?.dataset.relationshipEvidenceRecipients==='2',null,{timeout:60000});
+ const ref=oracle(x,y).issue({locale:l,maxConditions:2048}).overview();assert.equal(await cards.count(),2);let fields=0,conditions=0;for(const [j,r] of ref.recipients.entries()){const c=cards.nth(j),fs=c.locator('[data-relationship-evidence-field]');assert.equal(await c.getAttribute('data-relationship-evidence-direction'),r.recipient);assert.deepEqual(await fs.locator('option').evaluateAll(xs=>xs.map(x=>x.value)),r.fields.map(f=>f.fieldId));fields+=r.fields.length;conditions+=r.conditionCount;}
+ const g=await panel.evaluate(e=>({width:document.documentElement.scrollWidth,view:innerWidth,local:e.scrollWidth-e.clientWidth}));assert.ok(g.width<=g.view+1&&g.local<=1,JSON.stringify(g));langCheck(await panel.innerText(),l);return {ref,fields,conditions};
+ }
+ await calc(A,C);assert.equal(await result.locator(':scope > *').count(),0);assert.equal(workerUrls.length,0);await open(panel);const checked=await check(A,C,lang);await p.waitForFunction(h=>performance.getEntriesByType('resource').some(x=>x.name.includes('relationship-evidence.worker.js?v='+h))||document.querySelector('[data-relationship-evidence-result]')?.dataset.relationshipEvidenceRecipients==='2',workerHash);
+ assert.ok(workerUrls.some(u=>u.includes('relationship-evidence.worker.js?v='+workerHash)),JSON.stringify(workerUrls));
+ const side=checked.ref.recipients[0],f=side.fields.find(f=>f.conditionCount>0),card=cards.first(),fs=card.locator('[data-relationship-evidence-field]'),cs=card.locator('[data-relationship-evidence-condition]'),detail=card.locator('[data-relationship-evidence-condition-detail]');
+ await open(card.locator('details'));await fs.selectOption(f.fieldId);assert.deepEqual(await cs.locator('option').evaluateAll(xs=>xs.map(x=>x.value)),f.conditionIds);await cs.selectOption(f.conditionIds[0]);await detail.locator('ul').waitFor({timeout:60000});const selected=f.conditionIds[0],ref=oracle(A,C).issue({locale:lang,maxConditions:2048}).readCondition({conditionId:selected}).condition;for(const g of ref.groups)assert.ok((await detail.innerText()).includes(g.sourceText));langCheck(await detail.innerText(),lang);
+ const next={en:'ko',ko:'ja',ja:'en'}[lang];await p.locator('#site-locale').selectOption(next);await settled(p,next);await check(A,C,next);await p.waitForFunction(id=>document.querySelector('[data-relationship-evidence-direction=A] [data-relationship-evidence-condition]')?.value===id,selected);assert.equal(await cs.inputValue(),selected);await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
+ await b.locator('[name=date]').fill('1994-02-15');await p.waitForFunction(()=>!document.querySelector('[data-relationship-evidence-result]')?.hasAttribute('data-relationship-evidence-recipients'));assert.equal(await cards.count(),0);
+ const u={...A,birthTime:''},v={...C,birthTime:''};await calc(u,v);await open(panel);const unknown=await check(u,v,lang);assert.equal(unknown.ref.pairCount,144);assert.equal(unknown.ref.totalAreaMs2,null);
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({width,lang,fields:checked.fields,conditions:checked.conditions,unknownPairs:unknown.ref.pairCount,workerHash,localeRetained:true,stale:true}));
+ }finally{await ctx.close();}
+}
+
+console.log('Relationship overview worker preserves exact directional fields, localized condition selection, worker asset pin and stale input rejection in nine responsive contexts.');
 }
  }
 }finally{

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.740.0
+
+- Present the two directions inside the existing Relationship overview. Compute full chart-pair evidence in a local dedicated worker, pin the generated worker asset to its exact content hash, preserve condition selection across languages and terminate stale workers when chart inputs change.
+
 ## 0.739.0
 
 - Reuse one immutable canonical relationship session for localized source detail and repeated complete envelope issuance. Preserve exact results, enforce the condition budget every time, and do not cache across users or independent chart sessions.
