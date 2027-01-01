@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.735.0
+
+- Issue a compact, canonical relationship evidence envelope with exact pair identifiers, condition and independent-axis states, reason masks, observed source rows and separate birth-minute area. Retrieve localized condition and field detail only from the issued reading; do not infer relationship outcomes or guessed clocks.
+
 ## 0.734.0
 
 - Read discovered relationship conditions by recipient and physical counterpart field. Evaluate alternative relations under the same natal anchor on identical chart pairs, preserve independent axes and explicit joint conditions, and leave unchecked alternatives unresolved when a bounded reading is incomplete.
