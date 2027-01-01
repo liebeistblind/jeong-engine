@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.734.0
+
+- Read discovered relationship conditions by recipient and physical counterpart field. Evaluate alternative relations under the same natal anchor on identical chart pairs, preserve independent axes and explicit joint conditions, and leave unchecked alternatives unresolved when a bounded reading is incomplete.
+
 ## 0.733.0
 
 - Explain selected relationship conditions from the actual joint chart pairs in English, Korean and Japanese. Keep the recipient, counterpart stem, independent axes, blocking evidence and withheld evidence distinct; show birth-minute area only when both recorded minutes are known.
