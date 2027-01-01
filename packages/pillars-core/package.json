@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.728.0",
+  "version": "0.729.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -90,6 +90,7 @@
     "./grounded-answer-evidence": "./grounded-answer-evidence.mjs",
     "./localized-grounded-answer": "./localized-grounded-answer.mjs",
     "./fortune-grounded-explanation": "./fortune-grounded-explanation.mjs",
+    "./fortune-condition-discovery": "./fortune-condition-discovery.mjs",
     "./pattern-evidence-ir": "./pattern-evidence-ir.mjs",
     "./pattern-reasoning-trace": "./pattern-reasoning-trace.mjs",
     "./pattern-timing-joint-cause": "./pattern-timing-joint-cause.mjs",
@@ -363,6 +364,7 @@
     "localized-grounded-answer.mjs",
     "grounded-cause-summary.mjs",
     "fortune-grounded-explanation.mjs",
+    "fortune-condition-discovery.mjs",
     "pattern-recorded-minute-booking.mjs",
     "pattern-booking-canonical.mjs",
     "pattern-relationship-direction.mjs"

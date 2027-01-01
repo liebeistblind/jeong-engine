@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.729.0
+
+- Discover Fortune conditions automatically from all checked natal generating paths and actual incoming period stems in a specified scope. Retain both source and target relationships, every original interval or chart reference and all observed/absent/inactive/withheld period positions. Re-evaluate chosen discovered conditions on the complete same birth domain across the requested axes, preserving mutually exclusive alternative periods and contrary evidence without ranking or guessing a decade.
+
 ## 0.728.0
 
 - Add a standalone experimental Fortune explanation API in English, Korean and Japanese. Use only the checked individual's Daeun, annual, monthly and daily pattern evidence; preserve exact recorded birth-minute intervals or whole unknown-time charts, actual incoming stems and natal references, independent and joint coverage, and each distinct blocking or unresolved reason. Do not require another person's data or a naming or date-selection query.
