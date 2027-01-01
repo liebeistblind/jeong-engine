@@ -1,0 +1,29 @@
+{
+  "schema": "jeong-unseen-participant-regression@1",
+  "syntheticInputsOnly": true,
+  "trainedModel": false,
+  "empiricalPredictionDataset": false,
+  "priorCorpusSHA256": "37a5a2f36e7d3425ed15926a849ecff1cc8b77cbd1fd2e91eae97b361ac8c18e",
+  "dataSHA256": "838136e1df15bb53045c3cf6a9fc4c01eab765c6cb8db0c972b2193e43d36ed8",
+  "distinctRequests": 27,
+  "distinctPairFamilies": 3,
+  "uniqueParticipantDateZoneFamilies": 6,
+  "uniqueParticipantChartSignatures": 6,
+  "priorParticipantDateZoneFamilies": 10,
+  "priorParticipantChartSignatures": 24,
+  "priorParticipantFamilyOverlap": 0,
+  "priorParticipantSignatureOverlap": 0,
+  "counts": {
+    "supported": 3,
+    "excluded": 12,
+    "unresolved": 12
+  },
+  "matchedDriverTriplets": 12,
+  "drivers": [
+    "timing",
+    "naming",
+    "booking",
+    "relationship"
+  ],
+  "limitations": "Fictional, selected deterministic rule-regression pairs, with both participants disjoint by date-zone family and actual chart signatures from the earlier regression corpus. Each of three unique positive queries is a shared matched baseline for four drivers and is stored once. Not a population sample, empirical prediction dataset, blinded benchmark, training or proof of generalization."
+}

@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.724.0
+
+- Add complementary source-only fictional regression pairs with both participants and their actual chart signatures disjoint from the earlier corpus. Exercise each of the four feature drivers separately across shared all-supported baselines and checked exclusion/withheld alternatives; preserve source-bound causal evidence. This is not a blinded model benchmark or predictive accuracy evidence.
+
 ## 0.723.0
 
 - Add a source-bound answer evidence contract selecting only the actual canonical engine records across the four features. Require joint and individual summaries and every blocking or withheld condition group, preserve causal witnesses, and reject invented, omitted, duplicate or sparse claim IDs. Free-form narrative and life outcomes are not verified by this contract.
