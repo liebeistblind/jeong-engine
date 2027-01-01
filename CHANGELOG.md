@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.722.0
+
+- Add a bounded common inference session for exact repeated questions across Timing, Compatibility, Date Selection and Naming. Keep the explicit chart profile, relationship owner and Daeun policy in the prepared scope; avoid cross-session sharing or unsafe cache aliases. Keep explanations and withheld evidence identical to independent cold inference.
+
 ## 0.721.0
 
 - Add source-only synthetic four-feature explanation regression fixtures. Separate development/evaluation natal signatures, balanced matched rule-support/exclusion/withheld controls and additional challenge cases; shared counterpart families remain seen-anchor regression, not an independent holdout. Recompute all stored explanations and independently verify every birth offset; the fixtures are not observed life outcomes or empirical predictive evidence.
