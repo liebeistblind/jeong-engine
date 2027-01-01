@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.732.0",
+  "version": "0.733.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -94,6 +94,7 @@
     "./fortune-automatic-reading": "./fortune-automatic-reading.mjs",
     "./fortune-reading-envelope": "./fortune-reading-envelope.mjs",
     "./relationship-condition-discovery": "./relationship-condition-discovery.mjs",
+    "./relationship-grounded-explanation": "./relationship-grounded-explanation.mjs",
     "./pattern-evidence-ir": "./pattern-evidence-ir.mjs",
     "./pattern-reasoning-trace": "./pattern-reasoning-trace.mjs",
     "./pattern-timing-joint-cause": "./pattern-timing-joint-cause.mjs",
@@ -371,6 +372,7 @@
     "fortune-automatic-reading.mjs",
     "fortune-reading-envelope.mjs",
     "relationship-condition-discovery.mjs",
+    "relationship-grounded-explanation.mjs",
     "pattern-recorded-minute-booking.mjs",
     "pattern-booking-canonical.mjs",
     "pattern-relationship-direction.mjs"

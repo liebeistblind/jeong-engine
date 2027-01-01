@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.733.0
+
+- Explain selected relationship conditions from the actual joint chart pairs in English, Korean and Japanese. Keep the recipient, counterpart stem, independent axes, blocking evidence and withheld evidence distinct; show birth-minute area only when both recorded minutes are known.
+
 ## 0.732.0
 
 - Discover relationship conditions automatically for both recipients from actual natal generation paths and the other person's physical stem and hidden-stem positions. Preserve complete directional chart-pair correspondence, exact pair counts and separate birth-minute area only when both recorded birth minutes are known. Evaluate chosen conditions jointly on the full same pair domain without selecting a clock or changing a compatibility score.
