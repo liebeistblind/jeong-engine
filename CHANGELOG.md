@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.723.0
+
+- Add a source-bound answer evidence contract selecting only the actual canonical engine records across the four features. Require joint and individual summaries and every blocking or withheld condition group, preserve causal witnesses, and reject invented, omitted, duplicate or sparse claim IDs. Free-form narrative and life outcomes are not verified by this contract.
+
 ## 0.722.0
 
 - Add a bounded common inference session for exact repeated questions across Timing, Compatibility, Date Selection and Naming. Keep the explicit chart profile, relationship owner and Daeun policy in the prepared scope; avoid cross-session sharing or unsafe cache aliases. Keep explanations and withheld evidence identical to independent cold inference.
