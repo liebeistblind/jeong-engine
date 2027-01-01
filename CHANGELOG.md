@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.727.0
+
+- Explain jointly blocked or unresolved conditions using explicit source-bound facts in the localized grounded answer. Retain all segment references, distinguish actual timing and relationship evidence from symbolic naming hypotheses, and preserve checked booking criteria without inferring an outcome.
+
 ## 0.726.0
 
 - Reuse an occupied-booking accumulator only when the complete checked natal signature and every personal Daeun span agree within the same fixed query, profile and window. Continue to inspect each actual birth offset, recompute selected witnesses and distinguish moving boundaries, while preserving all individual and joint results.
