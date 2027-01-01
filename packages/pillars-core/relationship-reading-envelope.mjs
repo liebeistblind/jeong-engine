@@ -1,7 +1,6 @@
 // Numeric evidence from an issued full automatic Relationship reading.
 // Candidate counts, two-clock areas and outcomes are distinct quantities.
 import {prepareRelationshipAutomaticReading} from './relationship-automatic-reading.mjs';
-import {prepareRelationshipGroundedExplanation} from './relationship-grounded-explanation.mjs';
 const STATES=['supported','excluded','unresolved'],REASONS=['no-pattern','reserve-excluded','anchor-absent','source-absent','source-withheld','relation-mismatch','direction-excluded','direction-withheld','confirmed'];
 const META={schema:'jeong-relationship-reading-envelope@1',sourceKind:'canonical-issued-relationship-reading',temperatureAltered:false,countsAreProbabilities:false,selectedBirthSecond:null,relationshipOutcome:'not-established',trainedModel:false};
 const fail=reason=>({status:'withheld',reason,...META}),check=x=>{if(!x)throw Error('canonical-reading-required');},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),plain=(x,ks)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).every(k=>ks.includes(k)),state=x=>{const i=STATES.indexOf(x);check(i>=0);return i;},sum=x=>x.reduce((a,b)=>a+b,0);
@@ -44,12 +43,13 @@ function compact(cat,r){
 }
 export function prepareRelationshipReadingEnvelope(a,b,options={}){
  try{
-  const p=prepareRelationshipAutomaticReading(a,b,options),g=prepareRelationshipGroundedExplanation(a,b,options);check(p.status==='prepared-relationship-automatic-reading'&&g.status==='prepared-relationship-grounded-explanation');const cat=p.catalog();check(same(cat,g.catalog()));
+  const p=prepareRelationshipAutomaticReading(a,b,options);check(p.status==='prepared-relationship-automatic-reading');const cat=p.catalog();let canonical=null;
   return Object.freeze({status:'prepared-relationship-reading-envelope',...META,issue(request={}){
    try{check(plain(request,['maxConditions']));const max=request.maxConditions??256;check(Number.isInteger(max)&&max>=1&&max<=2048);if(cat.conditions.length>max)return {status:'budget-required',conditionCount:cat.conditions.length,maxConditions:max,...META};
-    const r=p.read({locale:'en',maxConditions:max,limit:64}),e=compact(cat,r),byId=new Map(e.conditionIds.map((x,i)=>[x,i])),byField=new Map(e.fields.map(x=>[x.id,x]));
+    if(!canonical){const r=p.read({locale:'en',maxConditions:max,limit:64}),e=compact(cat,r);canonical={r,e};}
+    const {r,e}=canonical,byId=new Map(e.conditionIds.map((x,i)=>[x,i])),byField=new Map(e.fields.map(x=>[x.id,x]));
     return Object.freeze({status:'issued-relationship-reading-envelope',...META,envelope(){return structuredClone(e);},readCondition(req){
-     try{check(plain(req,['conditionId','locale'])&&byId.has(req.conditionId));const locale=req.locale??'en';check(['en','ko','ja'].includes(locale));const i=byId.get(req.conditionId),x=g.read({conditionIds:[req.conditionId],locale,detail:'compact'}),c=x.conditions?.[0];check(x.status==='checked-relationship-grounded-explanation'&&c?.id===req.conditionId&&same(localizedCov(c.coverage),e.conditions[i].coverage)&&same(c.axisResults.map(a=>localizedCov(a.coverage)),e.conditions[i].axes));return structuredClone({status:'checked-relationship-envelope-condition',...META,locale,index:i,condition:c});}catch{return fail('known-issued-condition-required');}
+     try{check(plain(req,['conditionId','locale'])&&byId.has(req.conditionId));const locale=req.locale??'en';check(['en','ko','ja'].includes(locale));const i=byId.get(req.conditionId),x=p.readCondition({conditionId:req.conditionId,locale,detail:'compact'}),c=x.conditions?.[0];check(x.status==='checked-relationship-grounded-explanation'&&c?.id===req.conditionId&&same(localizedCov(c.coverage),e.conditions[i].coverage)&&same(c.axisResults.map(a=>localizedCov(a.coverage)),e.conditions[i].axes));return structuredClone({status:'checked-relationship-envelope-condition',...META,locale,index:i,condition:c});}catch{return fail('known-issued-condition-required');}
     },readField(req){
      try{check(plain(req,['fieldId','locale'])&&byField.has(req.fieldId));const locale=req.locale??'en';check(['en','ko','ja'].includes(locale));const f=byField.get(req.fieldId),localized=locale==='en'?r:p.read({locale,maxConditions:max,limit:64}),x=localized.fields?.find(x=>x.id===req.fieldId);check(localized.status==='checked-relationship-automatic-reading'&&localized.complete&&x&&same(cov(x.joint),f.joint)&&same(x.anchors.map(a=>a.id),f.anchors.map(a=>a.id))&&x.anchors.every((a,k)=>same(cov(a.coverage),f.anchors[k].coverage)&&same(a.conditions.map(c=>byId.get(c.id)),f.anchors[k].conditionIndices)&&same(axesFrom(a,e.dictionary.axisOrder),f.anchors[k].axes)));return structuredClone({status:'checked-relationship-envelope-field',...META,locale,field:x});}catch{return fail('known-issued-field-required');}
     }});

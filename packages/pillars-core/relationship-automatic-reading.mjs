@@ -19,7 +19,9 @@ export function prepareRelationshipAutomaticReading(a,b,options={}){
    const q=c.requirement,id=JSON.stringify([q.recipient,q.position,q.slot]),g=groups.get(id)??{id,recipient:q.recipient,owner:c.owner,position:q.position,slot:q.slot,anchors:new Map()};
    const k=JSON.stringify([q.from,q.to,q.match]),anchor=g.anchors.get(k)??{id:k,from:q.from,to:q.to,match:q.match,conditions:[]};anchor.conditions.push(c);g.anchors.set(k,anchor);groups.set(id,g);
   }
-  return Object.freeze({status:'prepared-relationship-automatic-reading',...META,catalog(){return structuredClone(cat);},read(request={}){
+  return Object.freeze({status:'prepared-relationship-automatic-reading',...META,catalog(){return structuredClone(cat);},readCondition(request){
+   try{check(request&&Object.getPrototypeOf(request)===Object.prototype&&Object.keys(request).every(k=>['conditionId','locale','detail'].includes(k))&&typeof request.conditionId==='string'&&cat.conditions.some(c=>c.id===request.conditionId));const {conditionId,locale='en',detail='compact'}=request;check(Object.hasOwn(words,locale)&&['compact','witnesses'].includes(detail));return session.read({conditionIds:[conditionId],locale,detail});}catch{return fail('known-canonical-relationship-condition-required');}
+  },read(request={}){
    try{
     check(request&&Object.getPrototypeOf(request)===Object.prototype&&Object.keys(request).every(k=>['locale','maxConditions','offset','limit'].includes(k)));
     const {locale='en',maxConditions=256,offset=0,limit=64}=request;check(Object.hasOwn(words,locale)&&Number.isInteger(maxConditions)&&maxConditions>=1&&maxConditions<=2048&&Number.isInteger(offset)&&offset>=0&&Number.isInteger(limit)&&limit>=1&&limit<=64);
