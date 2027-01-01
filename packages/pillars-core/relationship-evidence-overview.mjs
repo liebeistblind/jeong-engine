@@ -1,0 +1,32 @@
+// Concise directional relationship view using only the issued canonical pair
+// envelope. Preserve all conditions and both directions without ranking people.
+import {prepareRelationshipReadingEnvelope} from './relationship-reading-envelope.mjs';
+const SIDES=['A','B'],POS=['year','month','day','hour'],SLOT=['visible','carryover','intermediate','principal'],AXES=['thermal','moisture','structure','disease-remedy','mediation'],KINDS=['all','partial','excluded','withheld','mixed-no-confirmed'];
+const words={
+ en:{side:(r,o)=>o+' → '+r,pos:['Year','Month','Day','Hour'],slot:['Visible stem','Residual hidden stem','Middle hidden stem','Principal hidden stem'],axes:['Temperature','Moisture','Structural strength','Remedy','Mediation'],kind:['All combinations','Some combinations','No combination','Not yet established','Excluded or unresolved'],none:'No matching generating path was found in this field.',absent:'No stem was present in this position.',contrast:'At least one influence is supported, but the combined condition is not supported.',scope:'Each direction is examined independently. Conditions describe possible chart combinations, not which person or relationship is better.',details:'View evidence'},
+ ko:{side:(r,o)=>o+' → '+r,pos:['년주','월주','일주','시주'],slot:['천간','여기','중기','본기'],axes:['한난','조습','강약','병약','통관'],kind:['모든 조합에서 성립','일부 조합에서 성립','성립하지 않음','판단 보류','불성립·보류 혼재'],none:'이 자리와 연결되는 원국의 상생 구조를 확인하지 못했습니다.',absent:'이 자리에는 해당 천간이 없습니다.',contrast:'개별 작용은 확인되지만 복합 조건 전체가 성립하는 것은 아닙니다.',scope:'A와 B에 작용하는 방향을 따로 살핍니다. 조건은 가능한 명식 조합의 근거이며, 사람이나 관계의 우열을 뜻하지 않습니다.',details:'근거 보기'},
+ ja:{side:(r,o)=>o+' → '+r,pos:['年柱','月柱','日柱','時柱'],slot:['天干','余気','中気','本気'],axes:['寒暖','燥湿','強弱','病薬','通関'],kind:['全組み合わせで成立','一部で成立','不成立','判断保留','不成立・保留の混在'],none:'この位置と結び付く原局の相生構造を確認できませんでした。',absent:'この位置に該当する天干はありません。',contrast:'個々の作用は確認できても、複合条件全体が成立するとは限りません。',scope:'AとBへの作用方向を別々に確認します。条件は可能な命式の組み合わせを示し、人や関係の優劣を表すものではありません。',details:'根拠を見る'}
+};
+const META={ranking:null,temperatureAltered:false,countsAreProbabilities:false,relationshipOutcome:'not-established',trainedModel:false},fail=reason=>({status:'withheld',reason,...META}),check=x=>{if(!x)throw Error('complete-issued-relationship-required');},plain=(x,ks)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).every(k=>ks.includes(k)),key=(r,p,s)=>JSON.stringify([r,p,s]),sum=xs=>xs.reduce((a,b)=>a+b,0);
+const kind=(v,n)=>v[0]===n?0:v[0]>0?1:v[1]===n?2:v[2]===n?3:4;
+export function prepareRelationshipEvidenceOverview(a,b,options={}){
+ try{
+  const p=prepareRelationshipReadingEnvelope(a,b,options);if(p.status!=='prepared-relationship-reading-envelope')return fail(p.reason);
+  return Object.freeze({status:'prepared-relationship-evidence-overview',...META,issue(request={}){
+   try{
+    check(plain(request,['maxConditions','locale']));const {maxConditions=256,locale='en'}=request;check(Object.hasOwn(words,locale));const i=p.issue({maxConditions});if(i.status!=='issued-relationship-reading-envelope')return i;
+    const e=i.envelope(),w=words[locale],n=e.pairCount,axes=e.dictionary.axisOrder,byField=new Map(e.fields.map(f=>[f.id,f])),byId=new Map(e.conditionIds.map((x,j)=>[x,j]));check(n>0);
+    const summarize=(ids,cov)=>KINDS.map((k,j)=>({kind:k,label:w.kind[j],count:ids.filter(id=>kind(cov(e.conditions[id]).counts,n)===j).length}));
+    const examples=(ids,cov)=>KINDS.flatMap((k,j)=>{const id=ids.find(id=>kind(cov(e.conditions[id]).counts,n)===j);return id===undefined?[]:[{kind:k,label:w.kind[j],conditionId:e.conditionIds[id]}];});
+    const fields=e.physicalFieldCoverage.map(f=>{
+     const fid=key(f.recipient,f.position,f.slot),source=byField.get(fid),ids=source?.anchors.flatMap(a=>a.conditionIndices)??[];check(f.owner!==f.recipient&&SIDES.includes(f.recipient)&&POS.includes(f.position)&&SLOT.includes(f.slot)&&sum(Object.values(f.counts))===n);check(new Set(ids).size===ids.length);
+     const contrast=ids.filter(j=>e.conditions[j].coverage.counts[0]===0&&e.conditions[j].axes.some(a=>a.counts[0]>0));
+     return {fieldId:fid,recipient:f.recipient,owner:f.owner,position:f.position,slot:f.slot,title:w.pos[POS.indexOf(f.position)]+' · '+w.slot[SLOT.indexOf(f.slot)],physicalCoverage:f,conditionCount:ids.length,counts:summarize(ids,c=>c.coverage),compoundExamples:examples(ids,c=>c.coverage),axisSummary:axes.map((a,j)=>({axis:a,title:w.axes[AXES.indexOf(a)],counts:summarize(ids,c=>c.axes[j]),examples:examples(ids,c=>c.axes[j])})),fieldJoint:source?{...source.joint,kind:KINDS[kind(source.joint.counts,n)],label:w.kind[kind(source.joint.counts,n)]}:null,anchorCount:source?.anchors.length??0,conditionIds:ids.map(j=>e.conditionIds[j]),contrastCount:contrast.length,contrast:contrast.length?{text:w.contrast,conditionId:e.conditionIds[contrast[0]]}:null,emptyNote:source?null:f.counts['checked-absent']===n?w.absent:w.none,details:source?w.details:null};
+    });check(sum(fields.map(f=>f.conditionCount))===e.conditions.length);
+    const recipients=e.criteria.recipients.map(r=>{const fs=fields.filter(f=>f.recipient===r),owner=r==='A'?'B':'A',ids=fs.flatMap(f=>f.conditionIds);return {recipient:r,owner,title:w.side(r,owner),conditionCount:ids.length,physicalFieldCount:fs.length,activeFieldCount:fs.filter(f=>f.conditionCount).length,fields:fs};});
+    const overview={status:'checked-relationship-evidence-overview',...META,locale,scope:w.scope,profile:e.profile,basisA:e.basisA,basisB:e.basisB,pairCount:n,totalAreaMs2:e.totalAreaMs2,areaUnit:e.areaUnit,conditionCount:e.conditions.length,recipients,complete:true,representativeExamplesOnly:true};
+    return Object.freeze({status:'issued-relationship-evidence-overview',...META,overview(){return structuredClone(overview);},readCondition(req){try{check(plain(req,['conditionId'])&&byId.has(req.conditionId));const c=i.readCondition({...req,locale});check(c.status==='checked-relationship-envelope-condition');return structuredClone({status:'checked-relationship-overview-condition',...META,condition:c.condition});}catch{return fail('known-issued-condition-required');}},readField(req){try{check(plain(req,['fieldId'])&&byField.has(req.fieldId));const f=i.readField({...req,locale});check(f.status==='checked-relationship-envelope-field');return structuredClone({status:'checked-relationship-overview-field',...META,field:f.field});}catch{return fail('known-issued-field-required');}}});
+   }catch{return fail('complete-issued-relationship-required');}
+  }});
+ }catch{return fail('complete-issued-relationship-required');}
+}

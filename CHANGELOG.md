@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.737.0
+
+- Present a compact Relationship evidence overview across both people, preserving every actual physical field and condition identifier, absent versus unresolved evidence, independent and joint effects, and exact representative source references. Preserve the directional perspectives and the distinctions across shared chart candidates.
+
 ## 0.736.0
 
 - Present a compact four-horizon Fortune overview with exact representative source conditions. Preserve independent and compound effects separately, all condition identifiers, and the difference between an inactive period, unavailable direction and an actual checked period without a matching pattern.
