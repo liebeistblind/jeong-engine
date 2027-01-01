@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.726.0
+
+- Reuse an occupied-booking accumulator only when the complete checked natal signature and every personal Daeun span agree within the same fixed query, profile and window. Continue to inspect each actual birth offset, recompute selected witnesses and distinguish moving boundaries, while preserving all individual and joint results.
+
 ## 0.725.0
 
 - Add an experimental Korean, English and Japanese presentation of the canonical source-bound answer. Preserve individual and simultaneous condition coverage, exact half-open candidate intervals and blocking/withheld causes, with typed physical and symbolic source witnesses. No free-form narration, selected birth second or outcome probability is introduced.

@@ -64,10 +64,20 @@ export function prepareRecordedMinutePatternBooking(birth,options){
   if(reservations.some(r=>r.status!=='checked-pattern-contact-reserve-query'))return reject('checked-pattern-reserve-required');
   const reserveByChart=reservations.map(r=>new Map(r.rows.map(x=>[x.signature,x])));
   const memo=new Map(),agg=aggregate(qs.length+1),bySignature=new Map(),selected={value:null};let offsets=0;
+  // Reuse an accumulator only after the complete checked path agrees in
+  // signature, every occupied instant, status and pillar. Adjacent birth
+  // milliseconds can have different Daeun cuts; those are never grouped.
+  // This memo is scoped to one immutable query/window/profile.
+  let previous=null;
+  const samePath=(p,old)=>p.signature===old.signature&&p.spans.length===old.spans.length&&p.spans.every((v,i)=>{const x=old.spans[i];return v.startMs===x[0]&&v.endExclusiveMs===x[1]&&v.status===x[2]&&(v.pillar??null)===x[3];});
+  const snapshot=p=>p.spans.map(v=>[v.startMs,v.endExclusiveMs,v.status,v.pillar??null]);
   for(let offset=0;offset<60000;offset++){
    const p=domain.pathAt(offset);if(p.status!=='checked-recorded-minute-occupied-path')return reject('unconfirmed-personal-daeun-path');
    const cell=byChart.get(p.signature)?.cells.find(c=>c.profile===profile);if(!cell)return reject('unconfirmed-profile-cell');
-   const a=accumulator(qs.length+1),details=offset===selectedOffset?[]:null;let i=0,j=0,t=start;
+   const details=offset===selectedOffset?[]:null;let a;
+   if(!details&&previous&&samePath(p,previous)){a=previous.acc;}
+   else{
+   a=accumulator(qs.length+1);let i=0,j=0,t=start;
    while(t<end){
     const s=base[i],d=p.spans[j];if(!s||!d||s.a>t||d.startMs>t||d.endExclusiveMs<=t||!['active','before-birth','before-first','after-coverage'].includes(d.status))return reject('incomplete-fixed-birth-path');
     const finish=Math.min(s.b,d.endExclusiveMs),ms=finish-t,signs={...s.signs,daeun:d.pillar??null};if(ms<=0)return reject('invalid-intersection');
@@ -83,6 +93,8 @@ export function prepareRecordedMinutePatternBooking(birth,options){
     t=finish;if(t===s.b)i++;if(t===d.endExclusiveMs)j++;
    }
    if(i!==base.length||j!==p.spans.length)return reject('incomplete-same-birth-path');
+   previous={signature:p.signature,spans:snapshot(p),acc:a};
+   }
    let sg=bySignature.get(p.signature);if(!sg){sg={offsets:0,conditions:aggregate(qs.length+1)};bySignature.set(p.signature,sg);}
    sg.offsets++;offsets++;a.forEach((x,z)=>{add(agg[z],x);add(sg.conditions[z],x);});
    if(onOffset)onOffset(offset,p.signature,summary(a.at(-1)));
