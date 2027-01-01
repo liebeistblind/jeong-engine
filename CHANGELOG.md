@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.721.0
+
+- Add source-only synthetic four-feature explanation regression fixtures. Separate development/evaluation natal signatures, balanced matched rule-support/exclusion/withheld controls and additional challenge cases; shared counterpart families remain seen-anchor regression, not an independent holdout. Recompute all stored explanations and independently verify every birth offset; the fixtures are not observed life outcomes or empirical predictive evidence.
+
 ## 0.720.0
 
 - Add a versioned compact explanation of the complete four-feature canonical inference. Separate verified, excluded and withheld conditions within each exact chart interval, group matching blocker/withheld combinations, and retain concrete directional witnesses, symbolic alternatives and independent counterpart/schedule evidence without altering rankings or claiming predictive accuracy.

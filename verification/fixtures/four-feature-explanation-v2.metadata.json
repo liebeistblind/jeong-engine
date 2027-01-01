@@ -1,0 +1,24 @@
+{
+  "schema": "jeong-common-explanation-fixture-corpus@2",
+  "syntheticInputsOnly": true,
+  "trainedModel": false,
+  "empiricalPredictionDataset": false,
+  "selectedOwnerChartSignaturesDisjoint": true,
+  "matchedControls": true,
+  "developmentCount": 6,
+  "balancedEvaluation": {
+    "supported": 7,
+    "excluded": 7,
+    "unresolved": 7
+  },
+  "challengeCount": 6,
+  "distinctDevelopmentSignatures": 1,
+  "distinctEvaluationSignatures": 9,
+  "independentVerifiedOffsets": 1980000,
+  "limitations": "These are targeted synthetic rule-explanation regression fixtures, selected to exercise supported, excluded and unresolved branches. They are not sampled life events, a population or predictive accuracy evidence.",
+  "dataSHA256": "37a5a2f36e7d3425ed15926a849ecff1cc8b77cbd1fd2e91eae97b361ac8c18e",
+  "allParticipantAnchorFamiliesDisjoint": false,
+  "evaluationSeenCounterpartRows": 27,
+  "balancedVerifiedOffsets": 1260000,
+  "evaluationRole": "seen-counterpart regression only, not unseen-participant holdout"
+}
