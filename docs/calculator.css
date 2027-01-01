@@ -1699,3 +1699,13 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 .booking-cross-cause p{margin:.2rem 0 .35rem}
 .booking-cross-cause-slices li{display:grid;grid-template-columns:max-content repeat(2,minmax(0,1fr));gap:.1rem .5rem;align-items:start}
 @media(max-width:540px){.booking-cross-cause-slices li{grid-template-columns:repeat(2,minmax(0,1fr));gap:.08rem .4rem}.booking-cross-cause-time{grid-column:1/-1}.booking-cross-cause-state{font-size:.8rem}}
+
+/* The four timing horizons stay compact; detailed condition text wraps within the card. */
+[data-fortune-evidence-result]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:.55rem;min-width:0;margin-block:.45rem}
+[data-fortune-evidence-level]{min-width:0;overflow-wrap:anywhere;padding:.65rem}
+[data-fortune-evidence-level] h4{margin:0 0 .3rem;font-size:1rem}
+[data-fortune-evidence-level]>p{margin:.25rem 0}
+[data-fortune-evidence-level] label{display:grid;gap:.2rem;min-width:0;margin:.45rem 0}
+[data-fortune-evidence-level] select{box-sizing:border-box;min-width:0;width:100%;max-width:100%;font:inherit}
+[data-fortune-evidence-condition-detail] ul{margin:.35rem 0;padding-inline-start:1.2rem}
+[data-fortune-evidence-condition-detail] p{line-height:1.45}
