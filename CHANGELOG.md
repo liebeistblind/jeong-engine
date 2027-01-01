@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.728.0
+
+- Add a standalone experimental Fortune explanation API in English, Korean and Japanese. Use only the checked individual's Daeun, annual, monthly and daily pattern evidence; preserve exact recorded birth-minute intervals or whole unknown-time charts, actual incoming stems and natal references, independent and joint coverage, and each distinct blocking or unresolved reason. Do not require another person's data or a naming or date-selection query.
+
 ## 0.727.0
 
 - Explain jointly blocked or unresolved conditions using explicit source-bound facts in the localized grounded answer. Retain all segment references, distinguish actual timing and relationship evidence from symbolic naming hypotheses, and preserve checked booking criteria without inferring an outcome.
