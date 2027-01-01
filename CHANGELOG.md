@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.731.0
+
+- Add a versioned compact numeric Fortune evidence envelope generated from the actual complete automatic reading. Deduplicate the exact chart or birth-interval domain, preserve all condition and axis coverage, per-reference reason bits and alternative joint counterevidence, and retrieve original typed evidence on demand by checked condition or alternative ID. Do not validate caller-provided prose or claim an outcome probability.
+
 ## 0.730.0
 
 - Add a complete automatic Fortune reading over all discovered conditions, with an explicit resource limit or bounded batches when necessary. Keep per-axis and joint axis coverage distinct, retain every actual chart or interval, and check alternative incoming relations on matching birth references rather than adding their independent totals. Provide localized summaries in English, Korean and Japanese without ranking outcomes.
