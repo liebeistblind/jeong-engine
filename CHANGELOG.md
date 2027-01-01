@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.725.0
+
+- Add an experimental Korean, English and Japanese presentation of the canonical source-bound answer. Preserve individual and simultaneous condition coverage, exact half-open candidate intervals and blocking/withheld causes, with typed physical and symbolic source witnesses. No free-form narration, selected birth second or outcome probability is introduced.
+
 ## 0.724.0
 
 - Add complementary source-only fictional regression pairs with both participants and their actual chart signatures disjoint from the earlier corpus. Exercise each of the four feature drivers separately across shared all-supported baselines and checked exclusion/withheld alternatives; preserve source-bound causal evidence. This is not a blinded model benchmark or predictive accuracy evidence.

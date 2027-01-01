@@ -1,6 +1,6 @@
 {
   "name": "@jeong-engine/pillars-core",
-  "version": "0.724.0",
+  "version": "0.725.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -88,6 +88,7 @@
     "./four-feature-explanation": "./four-feature-explanation.mjs",
     "./common-inference-session": "./common-inference-session.mjs",
     "./grounded-answer-evidence": "./grounded-answer-evidence.mjs",
+    "./localized-grounded-answer": "./localized-grounded-answer.mjs",
     "./pattern-evidence-ir": "./pattern-evidence-ir.mjs",
     "./pattern-reasoning-trace": "./pattern-reasoning-trace.mjs",
     "./pattern-timing-joint-cause": "./pattern-timing-joint-cause.mjs",
@@ -358,6 +359,7 @@
     "four-feature-explanation.mjs",
     "common-inference-session.mjs",
     "grounded-answer-evidence.mjs",
+    "localized-grounded-answer.mjs",
     "pattern-recorded-minute-booking.mjs",
     "pattern-booking-canonical.mjs",
     "pattern-relationship-direction.mjs"
