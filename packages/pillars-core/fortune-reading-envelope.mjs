@@ -82,7 +82,7 @@ export function prepareFortuneReadingEnvelope(birth,observation,options={}){
     check(validPlain(options,['maxConditions']));const max=options.maxConditions??256;
     const reading=p.readAll({locale:'en',detail:'witnesses',maxConditions:max});if(reading.status==='budget-required')return {...reading,...META};
     const e=compact(catalog,reading),byId=new Map(e.conditionIds.map((id,i)=>[id,i])),byPair=new Map(e.alternatives.map(a=>[a.ids.join('/'),a]));
-    const issued=Object.freeze({status:'issued-fortune-reading-envelope',...META,envelope(){return structuredClone(e);},
+    const issued=Object.freeze({status:'issued-fortune-reading-envelope',...META,envelope(){return structuredClone(e);},periodRoleBasis(){return p.periodRoleBasis();},
      readCondition(request){
       try{check(validPlain(request,['conditionId','locale'])&&typeof request.conditionId==='string'&&byId.has(request.conditionId));const i=byId.get(request.conditionId),locale=request.locale??'en';check(['en','ko','ja'].includes(locale));
        const r=p.readBatch({start:i,count:1,locale,detail:'witnesses'}),x=groupItems(r);check(x.length===1&&x[0].id===request.conditionId&&same(vector(x[0].coverage,STATES),e.conditions[i].coverage)&&same(x[0].axisResults.map(a=>vector(a.coverage,STATES)),e.conditions[i].axes));

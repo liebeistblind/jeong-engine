@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.743.0
+
+- Retain direct period Ten Gods on the same whole-chart or recorded-minute domain as the compound path analysis. Keep visible and each hidden-stem placement, exact polarity, checked-absent, inactive and withheld states distinct. The selected-question view shows related direct roles even when no compound generation path is found, without turning independent slots into a joint condition.
+
 ## 0.742.0
 
 - Connect the existing timing-question selector to the four-horizon evidence overview. Preserve exact condition IDs, alternate details, language selection and stale-input clearing; restore the complete view when no question is selected. Share one authenticated canonical reading across language projections without reusing a broader result under a smaller budget.

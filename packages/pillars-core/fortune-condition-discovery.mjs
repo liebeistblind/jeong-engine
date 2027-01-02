@@ -5,6 +5,7 @@ import {preparePatternContactReserve} from './pattern-contact-reserve.mjs';
 import {prepareRecordedMinuteTimingDirection,readRecordedMinuteTimingDirectionCell} from './recorded-minute-timing-direction.mjs';
 import {prepareTimingDirectionMatrix} from './timing-direction-matrix.mjs';
 import {prepareFortuneGroundedExplanation} from './fortune-grounded-explanation.mjs';
+import {tenGodFor} from './index.mjs';
 const LEVELS=['daeun','seun','wolun','ilun'],SLOTS=['visible','carryover','intermediate','principal'],AXES=['thermal','moisture','structure','disease-remedy','mediation'],STATES=['supported','excluded','unresolved'],COVERAGE=['checked','checked-absent','inactive','withheld'],PROFILES=['ordered-roots-base','principal-emphasis','compact-middle-and-early'];
 const STEMS='Gap Eul Byeong Jeong Mu Gi Gyeong Sin Im Gye'.split(' '),RELATIONS=['same-phase','generates','controls','controlled-by','generated-by'];
 const META={schema:'jeong-fortune-condition-discovery@1',sourceKind:'canonical-natal-and-period-domain',ranking:null,selectedBirthSecond:null,countsAreProbabilities:false,predictionAccuracy:'not-established',actualEventEffect:'not-established',trainedModel:false};
@@ -71,9 +72,33 @@ export function prepareFortuneConditionDiscovery(birth,observation,options={}){
   }
   const conditions=[...catalog.values()].sort((a,b)=>LEVELS.indexOf(a.requirement.level)-LEVELS.indexOf(b.requirement.level)||SLOTS.indexOf(a.requirement.slot)-SLOTS.indexOf(b.requirement.slot)||(a.id<b.id?-1:a.id>b.id?1:0));
   check(conditions.every(c=>c.discoveryMeasure<=total&&new Set(c.references.map(r=>r.id)).size===c.references.length));
+  // The very same physical domain used to discover named paths also
+  // records every incoming stem role, including Bi-gyeon/Geop-jae. Do not
+  // infer this roster from the selected generation paths: some charts have
+  // no such path. Withheld, absent and inactive slots are distinct.
+  let exactPeriodRoleBasis;
+  function periodRoleBasis(){
+   if(exactPeriodRoleBasis)return structuredClone(exactPeriodRoleBasis);
+   const basis=rows.map(r=>{
+    const pillars=r.signature.split('|');check(pillars.length===4);const dayStem=pillars[2].split(' ')[0];check(phase(dayStem)!==null);
+    return {id:r.id,signature:r.signature,dayStem,measure:r.measure,interval:r.interval,periods:r.periods.map(p=>{
+     if(p.coverage!=='checked')return {...p,role:null};
+     const role=tenGodFor(dayStem,p.stem);check(role?.id&&role?.relation);return {...p,role:{id:role.id,relation:role.relation,samePolarity:role.samePolarity}};
+    })};
+   });
+   const fields=opt.levels.flatMap(level=>opt.slots.map(slot=>{
+    const refs=basis.map(r=>{const p=r.periods.find(x=>x.level===level&&x.slot===slot);check(p);return {id:r.id,signature:r.signature,dayStem:r.dayStem,measure:r.measure,interval:r.interval,pillar:p.pillar,stem:p.stem,coverage:p.coverage,role:p.role};});
+    const coverage=Object.fromEntries(COVERAGE.map(c=>[c,sum(refs,r=>r.coverage===c)]));check(Object.values(coverage).reduce((a,b)=>a+b,0)===total);
+    const roleMeasures={};for(const r of refs)if(r.role){const k=r.role.id;roleMeasures[k]=(roleMeasures[k]??0)+r.measure;}
+    check(Object.values(roleMeasures).reduce((a,b)=>a+b,0)===coverage.checked);
+    return {level,slot,coverage,roleMeasures,refs};
+   }));
+   exactPeriodRoleBasis={status:'checked-fortune-period-role-basis',schema:'jeong-fortune-period-role-basis@1',domain,unit:recorded?'birth-millisecond':'whole-chart-candidate',observationUtc:timing.observationUtc,profile:opt.profile,totalMeasure:total,candidateCount:byChart.size,fields,countsAreProbabilities:false,slotMeasuresAreIndependent:true,predictionAccuracy:'not-established'};
+   return structuredClone(exactPeriodRoleBasis);
+  }
   const explanation=prepareFortuneGroundedExplanation(b,o,timingOptions);check(explanation.status==='prepared-fortune-grounded-explanation'&&explanation.domain===domain);
   const data={status:'checked-fortune-condition-catalog',...META,domain,unit:recorded?'birth-millisecond':'whole-chart-candidate',observationUtc:timing.observationUtc,profile:opt.profile,criteria:{mode:opt.mode,requireReserve:opt.requireReserve,externalRoots:opt.externalRoots,levels:opt.levels,slots:opt.slots,axes:opt.axes},totalMeasure:total,candidateCount:byChart.size,periodCoverage:position,natalPairs:[...pairCoverage.values()].sort((a,b)=>(a.from+'/'+a.to)<(b.from+'/'+b.to)?-1:1),conditions,completeDiscovery:true};
-  return Object.freeze({status:'prepared-fortune-condition-discovery',...META,domain,catalog(){return structuredClone(data);},read(request){
+  return Object.freeze({status:'prepared-fortune-condition-discovery',...META,domain,catalog(){return structuredClone(data);},periodRoleBasis(){try{return periodRoleBasis();}catch{return fail('complete-physical-role-basis-required');}},read(request){
    try{
     check(request&&Object.getPrototypeOf(request)===Object.prototype&&Object.keys(request).every(k=>['conditionIds','locale'].includes(k)));const {conditionIds,locale='en'}=request;
     check(Array.isArray(conditionIds)&&conditionIds.length>=1&&conditionIds.length<=3&&new Set(conditionIds).size===conditionIds.length&&Array.from(conditionIds).every(id=>catalog.has(id))&&['en','ko','ja'].includes(locale));

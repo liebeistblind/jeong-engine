@@ -78,7 +78,7 @@ export function prepareFortuneAutomaticReading(birth,observation,options={}){
    return {status:complete?'checked-automatic-fortune-reading':'checked-partial-automatic-fortune-reading',...META,domain:catalog.domain,unit:catalog.unit,unitText:w.unit[catalog.domain==='recorded-minute'?0:1],locale,profile:catalog.profile,observationUtc:catalog.observationUtc,criteria:catalog.criteria,scope:w.scope,headline:catalog.conditions.length?(catalog.criteria.axes.length>1?w.jointPrefix:'')+w.overview(results.length,overall.excluded,unresolved):w.none,complete,evaluatedCount:results.length,discoveredCount:catalog.conditions.length,remainingCount:catalog.conditions.length-results.length,conditionCounts:bucket(overall),axisConditionCounts:catalog.criteria.axes.map(axis=>({axis,title:w.axis[axis],counts:bucket(overallAxes[axis]),text:w.axisSummary(overallAxes[axis])})),jointAxesRequired:catalog.criteria.axes.length>1,levels:byLevel,natalPairs:catalog.natalPairs,alternatives:alternatives(results,locale),allCandidatesEvaluatedForEachCondition:true,crossConditionJointNotInferred:true};
   }
   return Object.freeze({status:'prepared-automatic-fortune-reading',...META,domain:catalog.domain,
-   catalog(){return structuredClone(catalog);},
+   catalog(){return structuredClone(catalog);},periodRoleBasis(){return discovery.periodRoleBasis();},
    readAll(options={}){
     try{
      const {locale,detail}=normalizeOptions(options,['locale','detail','maxConditions']);const max=options.maxConditions??256;check(Number.isSafeInteger(max)&&max>=1&&max<=2048);

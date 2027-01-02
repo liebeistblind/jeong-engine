@@ -15375,17 +15375,22 @@ const result=panel.locator('[data-fortune-evidence-result]'),cards=panel.locator
  const situation=p.locator('[data-life-question-selector]');
  const waitFocus=async q=>{await p.waitForFunction(q=>{const e=document.querySelector('[data-fortune-evidence-result]');return e?.dataset.fortuneEvidencePeriodCount==='4'&&e?.dataset.fortuneEvidenceQuestion===q;},q);};
  async function check(data,obs,locale,question){
-  assert.equal(await cards.count(),4);const lens=oracle(data,obs,opt).issue({maxConditions:2048}),ref=lens.read({question}),general=generalOracle(data,obs,opt).issue({locale,maxConditions:2048}).overview();let count=0;
+  assert.equal(await cards.count(),4);const lens=oracle(data,obs,opt).issue({maxConditions:2048}),ref=lens.read({question}),general=generalOracle(data,obs,opt).issue({locale,maxConditions:2048}).overview();let count=0,roleFacts=0,withheldFields=0;
   for(const [j,l] of ref.levels.entries()){
    const c=cards.nth(j);assert.equal(await c.getAttribute('data-fortune-evidence-level'),l.level);assert.equal(await c.locator('h4').innerText(),general.levels[j].title);
+   const expectedRoles=l.directRoleFields.flatMap(f=>f.roles.map(g=>[f.slot,g.role,String(g.measure===ref.totalMeasure)]));
+   const actualRoles=await c.locator('[data-fortune-direct-role]').evaluateAll(xs=>xs.map(x=>[x.dataset.fortuneDirectSlot,x.dataset.fortuneDirectRole,x.dataset.fortuneDirectAll]));
+   assert.deepEqual(actualRoles,expectedRoles);roleFacts+=actualRoles.length;if(expectedRoles.length)assert.equal(await c.locator('[data-fortune-direct-role-summary] p:first-child br').count(),new Set(expectedRoles.map(x=>x[0])).size);
+   const withheld=l.directRoleFields.some(f=>f.coverage.withheld>0),allWithheld=l.directRoleFields.every(f=>f.coverage.withheld===ref.totalMeasure);assert.equal(await c.locator('[data-fortune-direct-withheld]').count(),withheld&&!allWithheld?1:0);if(withheld)withheldFields++;
+   for(const [k,f] of l.directRoleFields.flatMap(f=>f.roles.map(g=>({f,g}))).entries())for(const factor of f.g.factors)assert.ok((await c.locator('[data-fortune-direct-role]').nth(k).innerText()).includes(questionCopy[locale].names[factor.factor]));
    const select=c.locator('[data-fortune-evidence-condition]');
    if(l.conditionCount){assert.deepEqual(await select.locator('option').evaluateAll(xs=>xs.slice(1).map(x=>x.value)),l.rows.map(x=>x.id));count+=l.conditionCount;}
    else {assert.equal(await select.count(),0);if(!general.levels[j].conditionCount)assert.ok((await c.innerText()).includes(general.levels[j].emptyNote));}
   }
   const geometry=await panel.evaluate(e=>({width:document.documentElement.scrollWidth,view:innerWidth,local:e.scrollWidth-e.clientWidth}));
-  assert.ok(geometry.width<=geometry.view+1&&geometry.local<=1,JSON.stringify(geometry));langCheck(await panel.innerText(),locale);return count;
+  assert.ok(geometry.width<=geometry.view+1&&geometry.local<=1,JSON.stringify(geometry));langCheck(await panel.innerText(),locale);return {count,roleFacts,withheldFields};
  }
- await calc(known,edge);await situation.selectOption('shared-commitments');assert.equal(await result.locator(':scope > *').count(),0);await open(panel);await waitFocus('shared-commitments');const first=await check(known,edge,lang,'shared-commitments');
+ await calc(known,edge);await situation.selectOption('shared-commitments');assert.equal(await result.locator(':scope > *').count(),0);await open(panel);await waitFocus('shared-commitments');const first=await check(known,edge,lang,'shared-commitments');assert.equal(first.count,0);assert.ok(first.roleFacts>0);assert.ok(await panel.locator('[data-fortune-direct-role=peer],[data-fortune-direct-role=rival]').count()>0);
  
  await situation.selectOption('resource-commitment');await waitFocus('resource-commitment');const second=await check(known,edge,lang,'resource-commitment');
  const card=cards.filter({has:p.locator('[data-fortune-evidence-condition]')}).first(),selector=card.locator('[data-fortune-evidence-condition]'),detail=card.locator('[data-fortune-evidence-condition-detail]');
@@ -15402,11 +15407,11 @@ const result=panel.locator('[data-fortune-evidence-result]'),cards=panel.locator
  await situation.selectOption('');await p.waitForFunction(()=>{const e=document.querySelector('[data-fortune-evidence-result]');return e?.dataset.fortuneEvidencePeriodCount==='4'&&!e?.dataset.fortuneEvidenceQuestion;});
  const whole=generalOracle(known,edge,opt).issue({locale:next,maxConditions:2048}).overview();for(const [j,l] of whole.levels.entries())if(l.conditionCount)assert.deepEqual(await cards.nth(j).locator('select option').evaluateAll(xs=>xs.slice(1).map(x=>x.value)),l.conditionIds);
  await form.locator('[name=date]').fill('2010-07-19');await p.waitForFunction(()=>!document.querySelector('[data-fortune-evidence-result]')?.hasAttribute('data-fortune-evidence-period-count'));assert.equal(await cards.count(),0);
- const u={...known,birthTime:''};await calc(u,future);await situation.selectOption('study-direction');await open(panel);await waitFocus('study-direction');const unknown=await check(u,future,next,'study-direction');
- assert.deepEqual(errors,[]);console.log(JSON.stringify({width,lang,first,second,unknown,levels:4,localeRetained:true,fullRestored:true,stale:true}));
+ const u={...known,birthTime:''};await calc(u,future);await situation.selectOption('study-direction');await open(panel);await waitFocus('study-direction');const unknown=await check(u,future,next,'study-direction');assert.ok(unknown.roleFacts>0&&unknown.withheldFields>0);
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({width,lang,first,second,unknown,directRoleFacts:true,levels:4,localeRetained:true,fullRestored:true,stale:true}));
  }finally{await ctx.close();}
 }
-console.log('Fortune life-question overview preserves the exact selected condition scope, alternate detail, locale, full scope restoration and stale clearing in all nine responsive contexts.');
+console.log('Fortune life-question overview preserves all prior selected condition checks plus exact direct Ten God ownership, slot scope, factor labels and distinct withholding in all nine responsive contexts.');
 }
 
  }
