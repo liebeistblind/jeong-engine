@@ -5,7 +5,7 @@ import {comparePersonalTimingObservations} from './timing-analysis.mjs';
 import {timingBalanceContextFor} from './timing-balance-routes.mjs';
 import {periodRootExposure} from './timing-root-exposure.mjs';
 import {timedNamedRoleRoutes} from './timed-named-role-routes.mjs';
-import {summarizeNamedRoleSlices} from './date-occupied-named-role-paths.mjs';
+import {summarizeNamedRoleSlices,directRoleFieldsForCheckedWitnesses,summarizeDirectRoleSlices} from './date-occupied-named-role-paths.mjs';
 const levels=['daeun','seun','wolun','ilun'];
 const withheld=reason=>({status:'withheld',reason,mechanisms:[],slices:[]});
 const canonical=x=>JSON.stringify(Object.entries(x??{}).sort(([a],[b])=>a.localeCompare(b)));
@@ -39,10 +39,10 @@ export function mergeCheckedTimingIntervals(solar,daily,daeun,start,end){
 // inject different time spans or roots into this private basis.
 const preparedComparisons=new WeakMap();
 function freezeTree(x){if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freezeTree);Object.freeze(x);}return x;}
-export function rememberTimingNamedRoleBasis(comparison,{natalBalance,natalRootExposure,natalSolarMinute}){
+export function rememberTimingNamedRoleBasis(comparison,{natalBalance,natalRootExposure,natalSolarMinute,daeunCoverageEdgePath}){
  const {before,after,balanceChanges,solarPathBetween,ilunBetween,daeunPathBetween}=comparison;
  const data=structuredClone({before,after,balanceChanges:{natalWitnesses:balanceChanges.natalWitnesses},solarPathBetween,
-  ilunBetween:ilunBetween?.status==='checked'?{status:'checked',occupied:{segments:ilunBetween.occupied.segments}}:null,daeunPathBetween,
+  ilunBetween:ilunBetween?.status==='checked'?{status:'checked',occupied:{segments:ilunBetween.occupied.segments}}:null,daeunPathBetween,daeunCoverageEdgePath,
   natal:natalBalance,root:natalRootExposure,termUncertain:!!natalSolarMinute});
  preparedComparisons.set(comparison,{data,result:null});
 }
@@ -70,13 +70,28 @@ function deriveNamedRoleIntervals(r){
   // A recorded-minute natal term crossing is represented separately by the
   // existing endpoint analysis, below. It cannot furnish a checked decade.
   daeun=normalize(r.daeunPathBetween.spans,start,end,x=>pillar(x.pillar));if(!daeun)return withheld('invalid-checked-decade-interval');
+ }else if(r.daeunCoverageEdgePath&&!r.termUncertain){
+  // The separate engine-verified entry/end path distinguishes before-first
+  // from after-coverage. A missing future modeled decade remains withheld.
+  const edge=r.daeunCoverageEdgePath,first=Date.parse(edge.coverageMetadata?.firstDaeunEntryUtc),last=Date.parse(edge.coverageMetadata?.lastDaeunCoverageUtc);
+  const entering=Number.isSafeInteger(first),exiting=Number.isSafeInteger(last);
+  if(entering===exiting)return withheld('invalid-checked-decade-edge');
+  const split=entering?first:last;
+  if(!(start<split&&split<end))return withheld('invalid-checked-decade-edge');
+  daeun=normalize(edge.spans,start,end,x=>{
+   const lo=Date.parse(x.startUtc),hi=Date.parse(x.endExclusiveUtc),active=entering?lo>=split:hi<=split;
+   if(active)return pillar(x.daeun?.pillar);
+   if(x.daeun?.pillar!==null||!(entering?hi<=split:lo>=split))return null;
+   return {coverageState:entering?'before-first':'after-coverage'};
+  });
+  if(!daeun)return withheld('invalid-checked-decade-edge');
  }
  const pieces=mergeCheckedTimingIntervals(solar,daily,daeun,start,end);
  if(!pieces)return withheld('incomplete-checked-interval');
  const slices=[],coverage=Object.fromEntries(levels.map(l=>[l,0]));
  for(const {lo,hi,checked} of pieces){
   const dec=checked.daeun;
-  const bound=p=>p?{status:'at-observation',pillar:p}:{status:'withheld',pillar:null};
+  const bound=p=>p?.coverageState?{status:p.coverageState,pillar:null}:p?{status:'at-observation',pillar:p}:{status:'withheld',pillar:null};
   const ctx=timingBalanceContextFor(natal,Object.fromEntries(['seun','wolun','ilun'].map(l=>[l,bound(checked[l])])),bound(dec));
   const v=timedNamedRoleRoutes({balanceContext:ctx,rootExposure:periodRootExposure(root,ctx)});
   if(v.status!=='observed-timed-named-role-routes')return withheld('physical-role-basis-unavailable');
@@ -84,12 +99,12 @@ function deriveNamedRoleIntervals(r){
    const timed=m.pairs.filter(p=>p.scope!=='natal'),natal=m.pairs.filter(p=>p.scope==='natal');
    return {id:m.id,paths:timed.map(p=>({identity:identity(m.id,p),path:p})),state:timed.length?'observed':unknown?'withheld':'checked-absent',natalRouteObserved:natal.length>0,ownAbsenceCriterion:m.natalCriterion,periodCounter:m.periodCounter,periodCounterStatus:m.periodCounterStatus};
   });
-  for(const l of levels)if(checked[l])coverage[l]+=hi-lo;
-  slices.push({startUtc:new Date(lo).toISOString(),endExclusiveUtc:new Date(hi).toISOString(),elapsedMs:hi-lo,checkedPillars:Object.fromEntries(levels.map(l=>[l,checked[l]?.pillar??null])),views});
+  for(const l of levels)if(checked[l]?.pillar)coverage[l]+=hi-lo;
+  slices.push({startUtc:new Date(lo).toISOString(),endExclusiveUtc:new Date(hi).toISOString(),elapsedMs:hi-lo,checkedPillars:Object.fromEntries(levels.map(l=>[l,checked[l]?.pillar??null])),views,direct:directRoleFieldsForCheckedWitnesses(v,ctx.at)});
  }
  const handoffs=[];
  for(let i=1;i<slices.length;i++)for(const a of slices[i-1].views){const b=slices[i].views.find(m=>m.id===a.id);if(a.state!=='observed'||b.state!=='observed')continue;
   const common=a.paths.filter(p=>b.paths.some(q=>p.identity===q.identity));if(!common.length)handoffs.push({id:a.id,atUtc:slices[i].startUtc,before:a.paths.map(x=>x.identity),after:b.paths.map(x=>x.identity)});
  }
- return {status:'compared',scope:'actually-checked-elapsed-timing-paths',startUtc:r.before.utc,endExclusiveUtc:r.after.utc,elapsedMs:end-start,coverage,mechanisms:summarizeNamedRoleSlices(slices,end-start),handoffs,slices,rankingAltered:false};
+ return {status:'compared',scope:'actually-checked-elapsed-timing-paths',startUtc:r.before.utc,endExclusiveUtc:r.after.utc,elapsedMs:end-start,coverage,mechanisms:summarizeNamedRoleSlices(slices,end-start),directRoleFields:summarizeDirectRoleSlices(slices),directRolesIndependentOfNamedPaths:true,slotDurationsAreIndependent:true,handoffs,slices,rankingAltered:false};
 }

@@ -13521,17 +13521,27 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   await apply('2024-07-06','22:00','2024-07-07','02:00');
   assert.equal(await panel.getAttribute('data-status'),'compared');assert.equal(await panel.getAttribute('data-elapsed-ms'),'14400000');
   assert.deepEqual(await panel.locator('[data-timing-named-role-coverage]').evaluateAll(es=>es.map(e=>e.dataset.elapsedMs)),Array(4).fill('14400000'));
+  async function readDirect(total){const d=panel.locator('[data-timing-direct-role-duration]');await open(d);const fields=d.locator('[data-timing-direct-role-slot]');await fields.first().waitFor({state:'attached'});assert.equal(await fields.count(),16);
+   const values=await fields.evaluateAll(es=>es.map(e=>({level:e.closest('[data-timing-direct-role-period]').dataset.timingDirectRolePeriod,slot:e.dataset.timingDirectRoleSlot,roles:[...e.querySelectorAll('[data-timing-direct-role]')].map(x=>[x.dataset.timingDirectRole,Number(x.dataset.elapsedMs),Number(x.dataset.longestMs)]),coverage:[...e.querySelectorAll('[data-timing-direct-role-coverage]')].map(x=>[x.dataset.timingDirectRoleCoverage,Number(x.dataset.elapsedMs)])})));
+   assert.ok(values.every(f=>f.roles.reduce((n,r)=>n+r[1],0)+f.coverage.reduce((n,c)=>n+c[1],0)===total&&f.roles.every(r=>r[2]>0&&r[2]<=r[1])));
+   assert.ok(await d.evaluate(e=>e.scrollWidth<=e.clientWidth+1));return values;}
+  const direct=await readDirect(14400000);assert.deepEqual(direct.find(f=>f.level==='ilun'&&f.slot==='visible').roles,[['indirect-resource',7200000,7200000],['rival',7200000,7200000]]);
   const m=panel.locator('[data-timing-named-role-mechanism=seven-killings-resource]');await open(m);await m.locator('[data-timing-named-role-state=observed]').waitFor({state:'visible'});
   assert.equal(await m.getAttribute('data-observed-throughout'),'true');assert.equal(await m.getAttribute('data-common-exact-path'),'false');assert.equal(await m.getAttribute('data-named-role-presentation'),'allChanged');
   assert.equal(await m.locator('[data-timing-named-role-state=observed]').getAttribute('data-elapsed-ms'),'14400000');
   await open(m.locator(':scope > details').first());const paths=m.locator('[data-timing-named-role-path]');await paths.first().waitFor({state:'visible'});assert.equal(await paths.count(),24);
   const exact=await paths.evaluateAll(es=>es.map(e=>e.dataset.elapsedMs));assert.ok(exact.includes('4807101')&&exact.includes('9592899'));
-  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await panel.locator(':scope > summary').innerText(),{en:/Ten God paths across the observed interval/,ko:/두 시각 사이의 십성 작용/,ja:/二つの時点の間における通変星/}[locale]);assert.equal(await m.getAttribute('data-common-exact-path'),'false');assert.deepEqual(await paths.evaluateAll(es=>es.map(e=>e.dataset.elapsedMs)),exact);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'timing.html');}
+  for(const locale of ['ko','ja','en']){await p.locator('#site-locale').selectOption(locale);await settled(p,locale);assert.match(await panel.locator(':scope > summary').innerText(),{en:/Ten God paths across the observed interval/,ko:/두 시각 사이의 십성 작용/,ja:/二つの時点の間における通変星/}[locale]);assert.equal(await m.getAttribute('data-common-exact-path'),'false');assert.deepEqual(await paths.evaluateAll(es=>es.map(e=>e.dataset.elapsedMs)),exact);assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.deepEqual(await readDirect(14400000),direct);await assertLanguage(p,locale,'timing.html');}
+  await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
   await apply('2024-02-01','12:00','2024-03-01','12:00');assert.equal(await panel.getAttribute('data-elapsed-ms'),'2505600000');assert.equal(await panel.locator('[data-timing-named-role-coverage=ilun]').getAttribute('data-elapsed-ms'),'0');
+  const long=await readDirect(2505600000);assert.ok(long.filter(f=>f.level==='ilun').every(f=>f.roles.length===0&&f.coverage.length===1&&f.coverage[0][0]==='withheld'));
   const h=panel.locator('[data-timing-named-role-mechanism=hurting-officer-controls-seven-killings]');await open(h);await h.locator('[data-timing-named-role-state=observed]').waitFor({state:'visible'});assert.ok(await h.locator('[data-timing-named-role-handoff="2024-02-04T08:26:49.630Z"]').count()>0);
+  await birth.locator('#birth-date').fill('1994-03-27');await birth.locator('#birth-time').fill('10:10');await birth.locator('button[type=submit]').click();
+  await apply('1997-03-23','12:00','1997-03-24','09:00');const entry=await readDirect(75600000);assert.ok(entry.filter(f=>f.level==='daeun').every(f=>f.coverage.some(c=>c[0]==='inactive'&&c[1]===36874101)));assert.equal(entry.find(f=>f.level==='daeun'&&f.slot==='visible').roles[0][1],38725899);
+  await apply('2097-03-22','12:00','2097-03-23','12:00');const exit=await readDirect(86400000);assert.ok(exit.filter(f=>f.level==='daeun').every(f=>f.coverage.some(c=>c[0]==='withheld'&&c[1]===27925899)));assert.equal(exit.find(f=>f.level==='daeun'&&f.slot==='visible').roles[0][1],58474101);await assertLanguage(p,lang,'timing.html');
  }finally{await ctx.close();}
 }
-console.log('Timing traces exact occupied named Ten God paths, checked period coverage, distinct path durations, and real handoffs in all six locale and width contexts.');
+console.log('Timing traces exact occupied named Ten God paths, checked period coverage, distinct path durations, and real handoffs in all six locale and width contexts; direct roles partition each checked slot, retain modeled Daeun entry/end coverage states and withhold unchecked Ilun.');
 
 for(const width of [320,1280])for(const lang of ['en','ko','ja']){
  const ctx=await browser.newContext({viewport:{width,height:900}});

@@ -1333,7 +1333,7 @@ export function comparePersonalTimingObservations(birth,first,second,{direction=
   ilunBetween,jointPersonalPath,conditionalShortTiming,conditionalLongSolarTiming:conditionalLongSolarTimingPath(solarPathBetween,ilunBetween,prepared),occupiedLongLifeQuestions,occupiedLifeQuestions,
   changedHorizons:horizons.filter(level=>layers[level].periodStatus==='changed-signs'),
   uncheckedHorizons:horizons.filter(level=>layers[level].periodStatus==='withheld')};
- rememberTimingNamedRoleBasis(comparison,prepared);return comparison;
+ rememberTimingNamedRoleBasis(comparison,{...prepared,daeunCoverageEdgePath});return comparison;
 }
 
 function compareIntegratedBirthCases(candidates,first,second){

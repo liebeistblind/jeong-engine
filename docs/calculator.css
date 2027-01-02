@@ -1720,15 +1720,19 @@ html[lang="ko"] [data-haegong-conditional-daeun]{word-break:keep-all;overflow-wr
 [data-relationship-evidence-condition-detail] ul{margin:.35rem 0;padding-inline-start:1.2rem}
 [data-relationship-evidence-condition-detail] p{line-height:1.45}
 
-/* Keep the sixteen independent booking role slots grouped by native timing horizon. */
-#date-review-results [data-date-direct-role-duration]{min-inline-size:0;overflow-wrap:anywhere}
-#date-review-results .date-direct-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:.5rem;align-items:start;margin-block:.5rem}
-#date-review-results [data-date-direct-role-period]{min-inline-size:0;padding:.55rem .65rem;border:1px solid var(--rule);border-radius:6px;background:#fffcf5}
-#date-review-results [data-date-direct-role-period] h5{margin:0 0 .28rem;font-size:.82rem}
-#date-review-results [data-date-direct-role-period] ul{list-style:none;padding:0;margin:0}
-#date-review-results [data-date-direct-role-slot]{display:grid;grid-template-columns:minmax(0,6.2rem) minmax(0,1fr);gap:.12rem .45rem;align-items:baseline;border-top:1px solid var(--rule);margin:0;padding:.28rem 0;font-size:.8rem}
-#date-review-results [data-date-direct-role-slot]>strong{grid-row:1;line-height:1.45;font-size:.76rem;color:var(--muted)}
-#date-review-results [data-date-direct-role-slot]>p{grid-column:2;margin:0;min-inline-size:0;line-height:1.5}
-#date-review-results [data-date-direct-role-slot] .theory-link{font-size:inherit}
-#date-review-results .date-direct-role-fact{display:block;font-size:.75rem;color:var(--muted)}
-@media(max-width:560px){#date-review-results [data-date-direct-role-slot]{grid-template-columns:minmax(0,1fr);gap:.12rem}#date-review-results [data-date-direct-role-slot]>p{grid-column:1}#date-review-results [data-date-direct-role-period]{padding:.4rem .5rem}}
+/* Keep the sixteen independent elapsed role slots grouped by native timing horizon. */
+:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-duration],[data-timing-direct-role-duration]){min-inline-size:0;overflow-wrap:anywhere}
+:is(#date-review-results,#personal-timing-comparison) .date-direct-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:.5rem;align-items:start;margin-block:.5rem}
+:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-period],[data-timing-direct-role-period]){min-inline-size:0;padding:.55rem .65rem;border:1px solid var(--rule);border-radius:6px;background:#fffcf5}
+:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-period],[data-timing-direct-role-period]) h5{margin:0 0 .28rem;font-size:.82rem}
+:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-period],[data-timing-direct-role-period]) ul{list-style:none;padding:0;margin:0}
+:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-slot],[data-timing-direct-role-slot]){display:grid;grid-template-columns:minmax(0,6.2rem) minmax(0,1fr);gap:.12rem .45rem;align-items:baseline;border-top:1px solid var(--rule);margin:0;padding:.28rem 0;font-size:.8rem}
+:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-slot],[data-timing-direct-role-slot])>strong{grid-row:1;line-height:1.45;font-size:.76rem;color:var(--muted)}
+:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-slot],[data-timing-direct-role-slot])>p{grid-column:2;margin:0;min-inline-size:0;line-height:1.5}
+:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-slot],[data-timing-direct-role-slot]) .theory-link{font-size:inherit}
+:is(#date-review-results,#personal-timing-comparison) .date-direct-role-fact{display:block;font-size:.75rem;color:var(--muted)}
+@media(max-width:560px){:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-slot],[data-timing-direct-role-slot]){grid-template-columns:minmax(0,1fr);gap:.12rem}:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-slot],[data-timing-direct-role-slot])>p{grid-column:1}:is(#date-review-results,#personal-timing-comparison) :is([data-date-direct-role-period],[data-timing-direct-role-period]){padding:.4rem .5rem}}
+/* Expand the existing time-comparison evidence card only when its detailed
+   individual-role table is opened; keep closed comparison cards compact. */
+#personal-timing-comparison>.hidden-pillars>.hidden-card:has(> [data-timing-named-role-duration] [data-timing-direct-role-duration][open]){grid-column:1/-1}
+@media(max-width:560px){#personal-timing-comparison>.hidden-pillars>.hidden-card:has(> [data-timing-named-role-duration] [data-timing-direct-role-duration][open]){padding-inline:.5rem}}

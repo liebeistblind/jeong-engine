@@ -32,11 +32,7 @@ export function createOccupiedNamedRolePaths(review){
   // The independently validated physical roster and exact natal Day Stem
   // already underpin v.witnesses. A missing physical slot within an observed
   // period is different from an unavailable or genuinely inactive period.
-  const direct=levels.flatMap(level=>slots.map(slot=>{
-   const id=level+'/'+(slot==='visible'?'stem':'branch')+'/'+slot,witness=v.witnesses[id]??null;
-   const coverage=witness?'checked':v.availability[level].visible?'checked-absent':inactive.has(at[level].status)?'inactive':'withheld';
-   return {level,slot,id,coverage,witness};
-  }));
+  const direct=directRoleFieldsForCheckedWitnesses(v,at);
   const out={status:'observed',views,direct};memo.set(slice.recordRef,out);return out;
  }
  function window(w){
@@ -54,6 +50,17 @@ export function createOccupiedNamedRolePaths(review){
  return {row(w){return w?.status==='conditional-clocks'?{status:'conditional-clocks',selected:null,alternatives:w.alternatives.map(a=>({id:a.id,status:a.status,window:a.status==='calendar-checked'&&a.window?window(a.window):null}))}:window(w);}};
 }
 
+// Shared by calendar-booking and Fortune elapsed-interval adapters. Only
+// a checked physical roster may mark a slot absent, and an explicit inactive
+// calendar state is required for inactivity. Unavailable is never absence.
+export function directRoleFieldsForCheckedWitnesses(v,at){
+ return levels.flatMap(level=>slots.map(slot=>{
+  const id=level+'/'+(slot==='visible'?'stem':'branch')+'/'+slot,witness=v.witnesses[id]??null;
+  const coverage=witness?'checked':v.availability[level].visible?'checked-absent':inactive.has(at[level].status)?'inactive':'withheld';
+  return {level,slot,id,coverage,witness};
+ }));
+}
+
 export function summarizeNamedRoleSlices(slices,elapsedMs){
  return slices[0].views.map(m=>{
    let durations={observed:0,'checked-absent':0,withheld:0};
@@ -68,7 +75,7 @@ export function summarizeNamedRoleSlices(slices,elapsedMs){
 // Accumulate each slot on the same actual half-open elapsed intervals.
 // Role runs reset at any intervening different role, absent or withheld
 // slot; a continuing role may still change its exact physical witness.
-function summarizeDirectRoleSlices(slices){
+export function summarizeDirectRoleSlices(slices){
  return slices[0].direct.map((field,i)=>{
   const coverage=Object.fromEntries(directCoverage.map(k=>[k,0])),roles=new Map();let last=null,run=0;
   for(const s of slices){

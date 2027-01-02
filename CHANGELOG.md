@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.746.0
+
+- Share the independent physical Ten God duration calculation between Fortune and Date Selection. In Fortune, measure each visible and hidden stem slot across actual checked timing intervals, retain cumulative and longest uninterrupted occurrences, distinguish the first modeled Daeun entry from the end of its coverage, and never fill an unchecked Ilun or unknown Day Stem. The existing compound-path review remains separate.
+
 ## 0.745.0
 
 - Preserve independent Ten God duration in each actual booking timing slot, including physical source signs, longest uninterrupted role runs, checked-empty hidden slots, inactive periods and withheld observations. Keep repeated-clock options separate and show individual roles independently of combined paths without changing booking fit or ranking.
