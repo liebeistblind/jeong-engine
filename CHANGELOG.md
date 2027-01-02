@@ -5,6 +5,10 @@
 - Add a separate study of repeats and coexisting connections around a chosen branch pair. Show evidence at each position and withhold questions when the context is incomplete.
 - This is an experimental way to organize a reading, not an empirical result or prediction.
 
+## 0.745.0
+
+- Preserve independent Ten God duration in each actual booking timing slot, including physical source signs, longest uninterrupted role runs, checked-empty hidden slots, inactive periods and withheld observations. Keep repeated-clock options separate and show individual roles independently of combined paths without changing booking fit or ranking.
+
 ## 0.744.0
 
 - Preserve exact directional Ten Gods in every checked counterpart stem and hidden-stem slot on the same feasible pair domain, independently of compound generation paths. Use each recipient day stem rather than a shared or representative chart; distinguish all, some, absent and partially absent slots, retain both directions and exact evidence coverage. The position details show individual roles even without a compound condition and omit the empty condition control.

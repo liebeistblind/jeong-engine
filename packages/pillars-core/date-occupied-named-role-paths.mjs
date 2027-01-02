@@ -3,7 +3,9 @@
 // path durations may overlap. No new timing calculations or date ranking.
 import {restorePeriodRootExposure,physicalPeriodWitnesses} from './timing-root-exposure.mjs';
 import {timedNamedRoleRoutes} from './timed-named-role-routes.mjs';
-const levels=['daeun','seun','wolun','ilun'];
+const levels=['daeun','seun','wolun','ilun'],slots=['visible','carryover','intermediate','principal'];
+const inactive=new Set(['before-birth','before-first']);
+const directCoverage=['checked','checked-absent','inactive','withheld'];
 const withheld=reason=>({status:'withheld',reason,mechanisms:[],slices:[]});
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),canonical=x=>JSON.stringify(Object.entries(x).sort(([a],[b])=>a.localeCompare(b)));
 const identity=(id,r)=>JSON.stringify([id,r.key,r.fromSign,r.toSign,r.fromBranch,r.toBranch]);
@@ -26,7 +28,16 @@ export function createOccupiedNamedRolePaths(review){
    return {id:m.id,paths:timed.map(p=>({identity:identity(m.id,p),path:p})),state:timed.length?'observed':unknown?'withheld':'checked-absent',
     natalRouteObserved:natal.length>0,ownAbsenceCriterion:m.natalCriterion,periodCounter:m.periodCounter.slice(),periodCounterStatus:m.periodCounterStatus};
   });
-  const out={status:'observed',views};memo.set(slice.recordRef,out);return out;
+  // Direct roles are not inferred from the eight compound mechanisms.
+  // The independently validated physical roster and exact natal Day Stem
+  // already underpin v.witnesses. A missing physical slot within an observed
+  // period is different from an unavailable or genuinely inactive period.
+  const direct=levels.flatMap(level=>slots.map(slot=>{
+   const id=level+'/'+(slot==='visible'?'stem':'branch')+'/'+slot,witness=v.witnesses[id]??null;
+   const coverage=witness?'checked':v.availability[level].visible?'checked-absent':inactive.has(at[level].status)?'inactive':'withheld';
+   return {level,slot,id,coverage,witness};
+  }));
+  const out={status:'observed',views,direct};memo.set(slice.recordRef,out);return out;
  }
  function window(w){
   if(w?.status!=='compared')return withheld(w?.status??'window-unavailable');
@@ -34,11 +45,11 @@ export function createOccupiedNamedRolePaths(review){
   const slices=[];
   for(const s of w.slices){const a=Date.parse(s.startUtc),b=Date.parse(s.endExclusiveUtc);if(a!==cursor||!Number.isSafeInteger(b)||b<=a||b-a!==s.elapsedMs)return withheld('inconsistent-occupied-slice');
    const checked=checkedRecord(s);if(!checked||checked.status!=='observed')return withheld(checked?.reason??'incompatible-physical-record');
-   slices.push({startUtc:s.startUtc,endExclusiveUtc:s.endExclusiveUtc,elapsedMs:s.elapsedMs,recordRef:s.recordRef,views:checked.views});cursor=b;
+   slices.push({startUtc:s.startUtc,endExclusiveUtc:s.endExclusiveUtc,elapsedMs:s.elapsedMs,recordRef:s.recordRef,views:checked.views,direct:structuredClone(checked.direct)});cursor=b;
   }
   if(cursor!==end)return withheld('incomplete-window');
   const mechanisms=summarizeNamedRoleSlices(slices,w.elapsedMs);
-  return {status:'compared',scope:'actual-occupied-timing-role-path-duration',elapsedMs:w.elapsedMs,mechanisms,slices,rankingAltered:false};
+  return {status:'compared',scope:'actual-occupied-timing-role-path-duration',elapsedMs:w.elapsedMs,mechanisms,directRoleFields:summarizeDirectRoleSlices(slices),directRolesIndependentOfNamedPaths:true,slotDurationsAreIndependent:true,slices,rankingAltered:false};
  }
  return {row(w){return w?.status==='conditional-clocks'?{status:'conditional-clocks',selected:null,alternatives:w.alternatives.map(a=>({id:a.id,status:a.status,window:a.status==='calendar-checked'&&a.window?window(a.window):null}))}:window(w);}};
 }
@@ -52,4 +63,21 @@ export function summarizeNamedRoleSlices(slices,elapsedMs){
    const all=durations.observed===elapsedMs,common=all?[...paths.values()].filter(p=>p.elapsedMs===elapsedMs).map(x=>x.identity):null;
    return {id:m.id,durations,natalRouteObserved:m.natalRouteObserved,ownAbsenceCriterion:m.ownAbsenceCriterion,paths:[...paths.values()],observedThroughout:all,commonExactPathThroughout:common,fullPattern:'not-determined'};
   });
+}
+
+// Accumulate each slot on the same actual half-open elapsed intervals.
+// Role runs reset at any intervening different role, absent or withheld
+// slot; a continuing role may still change its exact physical witness.
+function summarizeDirectRoleSlices(slices){
+ return slices[0].direct.map((field,i)=>{
+  const coverage=Object.fromEntries(directCoverage.map(k=>[k,0])),roles=new Map();let last=null,run=0;
+  for(const s of slices){
+   const v=s.direct[i];coverage[v.coverage]+=s.elapsedMs;
+   const w=v.witness;if(!w){last=null;run=0;continue;}
+   const r=roles.get(w.role)??{role:w.role,elapsedMs:0,longestContinuousMs:0,witnesses:new Map()};
+   run=last===w.role?run+s.elapsedMs:s.elapsedMs;last=w.role;r.elapsedMs+=s.elapsedMs;r.longestContinuousMs=Math.max(r.longestContinuousMs,run);
+   const key=JSON.stringify([w.id,w.stem,w.branch,w.polarity]),fact=r.witnesses.get(key)??{...w,elapsedMs:0};fact.elapsedMs+=s.elapsedMs;r.witnesses.set(key,fact);roles.set(w.role,r);
+  }
+  return {level:field.level,slot:field.slot,id:field.id,coverage,roles:[...roles.values()].map(r=>({...r,witnesses:[...r.witnesses.values()]}))};
+ });
 }

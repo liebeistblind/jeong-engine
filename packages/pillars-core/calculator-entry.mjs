@@ -8572,11 +8572,40 @@ function renderDateNamedRoleDuration(window,collector){
  const t=(tag,f,cls)=>dateWindowText(tag,l=>f(copy[l],l),cls);
  const endpoint=(id,sign,branch,c,l)=>{const parts=id.split('/'),position=parts[0],slot=parts.at(-1),name=nativeTimingLevel[l][position]??resultPosition(position,l);return name+' · '+(parts[1]==='stem'?c.visible:c[slot])+' · '+resultSign(sign,'stem',l)+(branch?' ('+resultSign(branch,'branch',l)+')':'');};
  panel.append(t('summary',c=>c.title),t('p',c=>c.note,'marker-lens'));
+ const directCopy={
+  en:{title:'Individual Ten Gods by timing period',note:'Each position shows its roles and elapsed time. Do not add times across positions. Combined conditions are shown separately.',longest:'Longest uninterrupted run',states:{'checked-absent':'No stem in this position',inactive:'Period not yet active',withheld:'Unconfirmed'}},
+  ko:{title:'운별 개별 십성',note:'자리별 십성과 지속 시간을 확인합니다. 서로 다른 자리의 시간은 합산하지 않으며, 복합 조건은 별도로 확인합니다.',longest:'최장 연속 시간',states:{'checked-absent':'이 자리에 천간 없음',inactive:'아직 운이 시작되지 않음',withheld:'미확정'}},
+  ja:{title:'運ごとの個別の通変星',note:'位置ごとの通変星と継続時間を確認できます。異なる位置の時間は合算せず、複合条件は別に確認します。',longest:'最長の連続時間',states:{'checked-absent':'この位置に天干なし',inactive:'運の開始前',withheld:'未確定'}}
+ };
+ const direct=w=>{
+  if(!w.directRoleFields?.length)return null;
+  const group=node('details',null,'tg-trace');group.dataset.dateDirectRoleDuration='';group.append(dateWindowText('summary',l=>directCopy[l].title));
+  group.addEventListener('toggle',()=>{if(!group.open||group.dataset.rendered)return;group.dataset.rendered='true';group.append(dateWindowText('p',l=>directCopy[l].note,'marker-lens'));const grid=node('div',null,'date-direct-role-grid');
+   for(const level of ['daeun','seun','wolun','ilun']){
+    const block=node('section');block.dataset.dateDirectRolePeriod=level;block.append(dateWindowText('h5',l=>nativeTimingLevel[l][level]));const list=node('ul');
+    for(const f of w.directRoleFields.filter(x=>x.level===level)){
+     const item=node('li');item.dataset.dateDirectRoleSlot=f.slot;item.append(t('strong',c=>c[f.slot]));
+     for(const g of f.roles){
+      const line=node('p',null,'marker-lens');line.dataset.dateDirectRole=g.role;line.dataset.elapsedMs=String(g.elapsedMs);line.dataset.longestMs=String(g.longestContinuousMs);
+      const link=dateWindowText('a',l=>longSolarRoleName(g.role,l),'theory-link');link.href='ten-gods.html#'+g.role;
+      const signLabel=(x,l)=>resultSign(x.stem,'stem',l)+(x.branch?' ('+resultSign(x.branch,'branch',l)+')':'');
+      line.append(link,dateWindowText('span',l=>(g.witnesses.length===1?' · '+signLabel(g.witnesses[0],l):'')+' · '+dateElapsedDuration(g.elapsedMs,l)));
+      if(g.longestContinuousMs!==g.elapsedMs)line.append(dateWindowText('span',l=>directCopy[l].longest+': '+dateElapsedDuration(g.longestContinuousMs,l),'date-direct-role-fact'));
+      if(g.witnesses.length>1)line.append(dateWindowText('span',l=>g.witnesses.map(x=>signLabel(x,l)+' · '+dateElapsedDuration(x.elapsedMs,l)).join(' / '),'date-direct-role-fact'));
+      item.append(line);
+     }
+     for(const [state,ms] of Object.entries(f.coverage)){if(state==='checked'||!ms)continue;const line=dateWindowText('p',l=>directCopy[l].states[state]+' · '+dateElapsedDuration(ms,l),'marker-lens');line.dataset.dateDirectRoleCoverage=state;line.dataset.elapsedMs=String(ms);item.append(line);}
+     list.append(item);
+    }block.append(list);grid.append(block);
+   }group.append(grid);
+  });return group;
+ };
  const display=w=>{
   const section=node('section');section.dataset.dateNamedRoleWindow=w?.status??'withheld';
   if(w?.status!=='compared'){section.append(t('p',(c,l)=>w?.reason==='day-stem-unconfirmed'?c.noDay:dateBalanceCopy[l].unconfirmed,'marker-lens'));return section;}
   section.dataset.elapsedMs=String(w.elapsedMs);
   section.append(t('p',(_,l)=>dateBalanceCopy[l].actual+': '+dateElapsedDuration(w.elapsedMs,l),'marker-lens'));
+  const directSection=direct(w);if(directSection)section.append(directSection);
   for(const m of w.mechanisms){
    const d=node('details',null,'tg-trace');d.dataset.dateNamedRoleMechanism=m.id;d.dataset.observedThroughout=String(m.observedThroughout);d.dataset.commonExactPath=String(!!m.commonExactPathThroughout?.length);
    d.append(t('summary',(c,l)=>c.names[ids.indexOf(m.id)]+' · '+dateElapsedDuration(m.durations.observed,l)));

@@ -13368,6 +13368,13 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
    const row=p.locator('[data-date-review="'+date+'"]'),panel=row.locator('[data-date-occupied-groups]');await open(row);await open(panel);return {row,panel};
   }
   const opened=async lookup=>{const root=lookup.row.locator('[data-date-root-exposure]');await open(root);const panel=root.locator('[data-date-named-role-duration]');await open(panel);return panel;};
+  const readDirect=async(host,total)=>{
+   const detail=host.locator('[data-date-direct-role-duration]');await open(detail);
+   const fields=detail.locator('[data-date-direct-role-slot]');await fields.first().waitFor({state:'attached'});assert.equal(await fields.count(),16);
+   const result=await fields.evaluateAll(rows=>rows.map(row=>({level:row.closest('[data-date-direct-role-period]').dataset.dateDirectRolePeriod,slot:row.dataset.dateDirectRoleSlot,roles:[...row.querySelectorAll('[data-date-direct-role]')].map(e=>[e.dataset.dateDirectRole,Number(e.dataset.elapsedMs),Number(e.dataset.longestMs)]),coverage:[...row.querySelectorAll('[data-date-direct-role-coverage]')].map(e=>[e.dataset.dateDirectRoleCoverage,Number(e.dataset.elapsedMs)])})));
+   assert.ok(result.every(q=>q.roles.reduce((a,r)=>a+r[1],0)+q.coverage.reduce((a,r)=>a+r[1],0)===total&&q.roles.every(r=>r[2]>0&&r[2]<=r[1])));assert.ok(result.some(q=>q.roles.length));
+   assert.ok(await detail.evaluate(e=>e.scrollWidth<=e.clientWidth+1));return result;
+  };
   const mech=(panel,id)=>panel.locator('[data-date-named-role-mechanism="'+id+'"]');
   const state=(m,kind)=>m.locator('[data-date-named-role-state="'+kind+'"]');
   const duration=async(m,kind)=>{const x=state(m,kind);await x.waitFor({state:'attached'});return Number(await x.getAttribute('data-elapsed-ms'));};
@@ -13375,6 +13382,7 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const groupProof=async(host,id,other=false)=>{if(other)await open(host.locator('[data-date-occupied-group-other]'));const g=group(host,id);await open(g);return g.locator('[data-date-occupied-necessity]');};
   await applyBirth('1994-01-07','00:10','midnight','forward');
   const first=await applyDate({date:'2024-07-06',start:'22:00',finish:'02:00',next:'1'}),panel=await opened(first),m=mech(panel,'seven-killings-resource');
+  const directBefore=await readDirect(panel,14400000);assert.deepEqual(directBefore.find(x=>x.level==='ilun'&&x.slot==='visible').roles,[['indirect-resource',7200000,7200000],['rival',7200000,7200000]]);
   await open(m);assert.equal(await duration(m,'observed'),14400000);assert.equal(await duration(m,'checked-absent'),0);assert.equal(await duration(m,'withheld'),0);
   assert.equal(await m.getAttribute('data-observed-throughout'),'true');assert.equal(await m.getAttribute('data-common-exact-path'),'false');assert.equal(await m.getAttribute('data-named-role-presentation'),'allChanged');
   const names={en:/Seven Killings generates Resource/u,ko:/편관생인/u,ja:/偏官生印/u};
@@ -13383,14 +13391,17 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const exact=await rows.evaluateAll(es=>es.map(e=>[e.dataset.dateNamedRolePath,e.dataset.elapsedMs]));assert.ok(exact.length&&exact.every(x=>Number(x[1])>0&&Number(x[1])<14400000));
   for(const locale of ['ko','ja','en']){
    await p.locator('#site-locale').selectOption(locale);await settled(p,locale);await open(first.row);const rerender=await opened(first),q=mech(rerender,'seven-killings-resource');await open(q);
+   assert.deepEqual(await readDirect(rerender,14400000),directBefore);
    assert.match(await q.locator(':scope > summary').innerText(),names[locale]);assert.match(await q.innerText(),messages[locale]);assert.equal(await duration(q,'observed'),14400000);
    const sub=q.locator(':scope > details');await open(sub);const all=sub.locator('[data-date-named-role-path]');await all.first().waitFor({state:'attached'});assert.deepEqual(await all.evaluateAll(es=>es.map(e=>[e.dataset.dateNamedRolePath,e.dataset.elapsedMs])),exact);
    assert.ok(await q.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await assertLanguage(p,locale,'date-selection.html');
   }
+  await p.locator('#site-locale').selectOption(lang);await settled(p,lang);
   const natal=await applyDate({date:'2024-06-01',start:'22:00',finish:'02:00',next:'1'});const proof=await groupProof(natal.panel,'three-harmony/Metal');assert.equal(await proof.getAttribute('data-route-display'),'natal');assert.equal(await proof.getAttribute('data-route-continuity'),'withheld');
   const repeat=await applyDate({date:'2010-11-07',zone:'America/St_Johns',start:'00:00',finish:'00:05',min:'10'}),rp=await opened(repeat);
   for(const [key,total] of [['earlier-fixed',3900000],['later-fixed',300000]]){
    const alt=rp.locator('[data-date-named-role-alternative="'+key+'"]'),win=alt.locator('[data-date-named-role-window]');
+   const directRepeat=await readDirect(win,total);await assertLanguage(p,lang,'date-selection.html');assert.ok(directRepeat.some(x=>x.coverage.some(y=>y[0]==='checked-absent')));assert.deepEqual(directRepeat.find(x=>x.level==='ilun'&&x.slot==='visible').roles,key==='earlier-fixed'?[['indirect-resource',360000,300000],['direct-resource',3540000,3540000]]:[['indirect-resource',300000,300000]]);
    assert.equal(Number(await win.getAttribute('data-elapsed-ms')),total);const q=mech(win,'eating-god-controls-seven-killings');await open(q);
    const a=await duration(q,'observed'),b=await duration(q,'checked-absent'),c=await duration(q,'withheld');assert.equal(a+b+c,total);if(key==='earlier-fixed'){assert.equal(b,total);assert.equal(await q.getAttribute('data-named-role-presentation'),'absent');}
   }
@@ -13399,11 +13410,11 @@ for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   assert.equal(await absent.getAttribute('data-route-display'),'partialAbsent');assert.equal(await absent.getAttribute('data-route-continuity'),'withheld');
   await applyBirth('1994-03-18','','late-rat','forward');
   const unknown=await applyDate({date:'2024-06-01',start:'22:00',finish:'02:00',next:'1'}),up=await opened(unknown);
-  const uw=up.locator('[data-date-named-role-window]');assert.equal(await uw.getAttribute('data-date-named-role-window'),'withheld');assert.equal(await uw.locator('[data-date-named-role-mechanism]').count(),0);
-  await assertLanguage(p,'en','date-selection.html');
+  const uw=up.locator('[data-date-named-role-window]');assert.equal(await uw.getAttribute('data-date-named-role-window'),'withheld');assert.equal(await uw.locator('[data-date-named-role-mechanism]').count(),0);assert.equal(await uw.locator('[data-date-direct-role-duration]').count(),0);
+  await assertLanguage(p,lang,'date-selection.html');await p.locator('#site-locale').selectOption('en');await settled(p,'en');await assertLanguage(p,'en','date-selection.html');
  }finally{await ctx.close();}
 }
-console.log('Date Selection distinguishes named Ten God occupied-path union from exact path continuity, separately repeated clock durations, unresolved Day roles and actual group absence in all six contexts.');
+console.log('Date Selection distinguishes named Ten God occupied-path union from exact path continuity, separately repeated clock durations, unresolved Day roles and actual group absence in all six contexts; individual direct roles partition each occupied slot and preserve exact locale and clock alternatives.');
 
  for(const width of [320,1280])for(const lang of ['en','ko','ja']){
   const ctx=await browser.newContext({viewport:{width,height:850}});try{
