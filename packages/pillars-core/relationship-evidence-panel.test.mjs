@@ -33,3 +33,13 @@ test('relationship primary overview is lazy and prepares the worker only when op
 test('stale edit terminates worker and prevents late responses from displaying old evidence',async()=>{
  const a=mount(A,B),r=a.root;r.open=true;r.dispatchEvent(new Event('toggle'));await until(()=>a.worker!==null);a.invalidate();await tick();assert.equal(a.worker.terminated,true);assert.equal(by(r,'relationshipEvidenceDirection').length,0);assert.match(by(r,'relationshipEvidenceResult')[0].textContent,/다시 비교/);a.setLanguage('en');assert.match(by(r,'relationshipEvidenceResult')[0].textContent,/Compare again/);r.dispatchEvent(new Event('toggle'));await tick();assert.equal(by(r,'relationshipEvidenceDirection').length,0);
 });
+
+test('direct roles still render in a field without a named condition and no empty input remains, including partial physical absence',async()=>{
+ const a=mount(A,B),r=a.root,answer=by(r,'relationshipEvidenceResult')[0];r.open=true;r.dispatchEvent(new Event('toggle'));await until(()=>answer.dataset.relationshipEvidenceRecipients==='2');
+ const v=prepareRelationshipEvidenceOverview(A,B).issue({locale:'ko',maxConditions:2048}).overview(),cards=by(r,'relationshipEvidenceDirection');assert.equal(v.pairCount,2);
+ for(const [j,c] of cards.entries()){
+  const side=v.recipients[j],fs=by(c,'relationshipEvidenceField')[0],cs=by(c,'relationshipEvidenceCondition')[0],label=cs.parentNode;
+  for(const f of side.fields){fs.value=f.fieldId;fs.dispatchEvent(new Event('change'));const panel=by(c,'relationshipDirectRoles')[0],actual=by(panel,'relationshipDirectRole').map(x=>[x.dataset.relationshipDirectRole,x.dataset.relationshipDirectAll]);assert.deepEqual(actual,f.directRoles.map(x=>[x.role.id,String(x.counts===v.pairCount)]));assert.equal(by(panel,'relationshipDirectAbsent').length,f.directRoles.length?0:1);assert.equal(by(panel,'relationshipDirectPartialAbsent').length,f.directRoles.length&&f.physicalCoverage.counts['checked-absent']>0?1:0);assert.equal(label.hidden,!f.conditionCount);assert.equal(label.attributes.style,f.conditionCount?'':'display:none');assert.deepEqual(cs.children.map(x=>x.value),f.conditionIds);}
+ }
+ assert.ok(v.recipients[0].fields.some(f=>f.directRoles.length&&f.physicalCoverage.counts['checked-absent']>0));assert.ok(v.recipients[1].fields.some(f=>f.directRoles.length&&!f.conditionCount));
+});

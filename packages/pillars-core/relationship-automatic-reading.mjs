@@ -19,7 +19,7 @@ export function prepareRelationshipAutomaticReading(a,b,options={}){
    const q=c.requirement,id=JSON.stringify([q.recipient,q.position,q.slot]),g=groups.get(id)??{id,recipient:q.recipient,owner:c.owner,position:q.position,slot:q.slot,anchors:new Map()};
    const k=JSON.stringify([q.from,q.to,q.match]),anchor=g.anchors.get(k)??{id:k,from:q.from,to:q.to,match:q.match,conditions:[]};anchor.conditions.push(c);g.anchors.set(k,anchor);groups.set(id,g);
   }
-  return Object.freeze({status:'prepared-relationship-automatic-reading',...META,catalog(){return structuredClone(cat);},readCondition(request){
+  return Object.freeze({status:'prepared-relationship-automatic-reading',...META,catalog(){return structuredClone(cat);},counterpartRoleBasis(){return session.counterpartRoleBasis();},readCondition(request){
    try{check(request&&Object.getPrototypeOf(request)===Object.prototype&&Object.keys(request).every(k=>['conditionId','locale','detail'].includes(k))&&typeof request.conditionId==='string'&&cat.conditions.some(c=>c.id===request.conditionId));const {conditionId,locale='en',detail='compact'}=request;check(Object.hasOwn(words,locale)&&['compact','witnesses'].includes(detail));return session.read({conditionIds:[conditionId],locale,detail});}catch{return fail('known-canonical-relationship-condition-required');}
   },read(request={}){
    try{

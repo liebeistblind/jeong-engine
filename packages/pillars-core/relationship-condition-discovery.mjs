@@ -1,6 +1,7 @@
 // Discover two-person directional Compatibility conditions from actual
 // recipient natal paths and counterpart physical stems. The full Cartesian
 // domain of whole feasible chart pairs is retained; no birth clock is chosen.
+import {tenGodFor} from './index.mjs';
 import {preparePatternContactReserve} from './pattern-contact-reserve.mjs';
 import {prepareRelationshipDirectionMatrix} from './relationship-direction-matrix.mjs';
 import {preparePatternRelationshipDirection,readPatternRelationshipDirectionSummary} from './pattern-relationship-direction.mjs';
@@ -49,6 +50,25 @@ export function prepareRelationshipConditionDiscovery(birthA,birthB,options={}){
    const v=mk(COVERAGE);for(const row of rows){const p=row.physical.find(p=>p.recipient===recipient&&p.position===position&&p.slot===slot);check(p);add(v,p.coverage,row);}check(sum(Object.values(v.counts))===rows.length&&(!bothKnown||sum(Object.values(v.areaMs2))===3600000000));
    fieldCoverage.push({recipient,owner:owner(recipient),position,slot,...v});
   }
+  // Direct directional Ten Gods use the recipient day stem and the other
+  // person's actual physical slots. The generating-path catalog is neither
+  // a required source nor a proxy for these independently checked facts.
+  let directRoleBasis;
+  function counterpartRoleBasis(){
+   if(directRoleBasis)return structuredClone(directRoleBasis);
+   const fields=fieldCoverage.map(f=>{
+    const roles=new Map();const refs=rows.map(row=>{
+     const p=row.physical.find(x=>x.recipient===f.recipient&&x.position===f.position&&x.slot===f.slot);check(p&&p.owner===f.owner);
+     const sig=f.recipient==='A'?row.a:row.b,dayStem=sig.split('|')[2]?.split(' ')[0];check(phase(dayStem)!==null);
+     let role=null;if(p.coverage==='checked'){const t=tenGodFor(dayStem,p.stem);check(t?.id&&t?.relation);role={id:t.id,relation:t.relation,samePolarity:t.samePolarity};const v=roles.get(t.id)??{role,counts:0,areaMs2:bothKnown?0:null};v.counts++;if(bothKnown)v.areaMs2+=row.areaMs2;roles.set(t.id,v);}
+     return {pairId:row.id,a:row.a,b:row.b,areaMs2:row.areaMs2,dayStem,stem:p.stem,witness:p.witness,coverage:p.coverage,role};
+    });
+    check(sum([...roles.values()].map(r=>r.counts))===f.counts.checked&&(!bothKnown||sum([...roles.values()].map(r=>r.areaMs2))===f.areaMs2.checked));
+    return {...f,roles:[...roles.values()],refs};
+   });
+   directRoleBasis={status:'checked-relationship-counterpart-role-basis',schema:'jeong-relationship-counterpart-role-basis@1',profile:opt.profile,basisA:natal.A.basis,basisB:natal.B.basis,pairCount:rows.length,totalAreaMs2:bothKnown?3600000000:null,areaUnit:bothKnown?'birth-millisecond-squared':null,fields,countsAreProbabilities:false,slotMeasuresAreIndependent:true,temperatureAltered:false,relationshipOutcome:'not-established'};
+   return structuredClone(directRoleBasis);
+  }
   const catalog=new Map(),pairCoverage=new Map();
   for(const row of rows)for(const recipient of opt.recipients){
    const src=owner(recipient),sig=recipient==='A'?row.a:row.b,r=by[recipient].get(sig),pairs=r.pairs.filter(p=>p.relation==='generation');check(new Set(pairs.map(p=>p.from+'/'+p.to)).size===pairs.length);
@@ -68,7 +88,7 @@ export function prepareRelationshipConditionDiscovery(birthA,birthB,options={}){
   const conditions=[...catalog.values()].sort((a,b)=>SIDES.indexOf(a.requirement.recipient)-SIDES.indexOf(b.requirement.recipient)||POSITIONS.indexOf(a.requirement.position)-POSITIONS.indexOf(b.requirement.position)||SLOTS.indexOf(a.requirement.slot)-SLOTS.indexOf(b.requirement.slot)||(a.id<b.id?-1:a.id>b.id?1:0));
   check(conditions.every(c=>c.discoveredPairs<=rows.length&&new Set(c.references.map(r=>r.pairId)).size===c.references.length&&c.references.every(r=>r.owner!==r.recipient)));
   const data={status:'checked-relationship-condition-catalog',...META,profile:opt.profile,basisA:natal.A.basis,basisB:natal.B.basis,candidateCountA:by.A.size,candidateCountB:by.B.size,pairCount:rows.length,areaUnit:bothKnown?'birth-millisecond-squared':null,totalAreaMs2:bothKnown?3600000000:null,criteria:opt,pairDomain:rows.map(({physical,...r})=>r),fieldCoverage,natalPairs:[...pairCoverage.values()],conditions,completeDiscovery:true};
-  return Object.freeze({status:'prepared-relationship-condition-discovery',...META,catalog(){return structuredClone(data);},read(request){
+  return Object.freeze({status:'prepared-relationship-condition-discovery',...META,catalog(){return structuredClone(data);},counterpartRoleBasis(){try{return counterpartRoleBasis();}catch{return fail('complete-counterpart-role-basis-required');}},read(request){
    try{
     check(request&&Object.getPrototypeOf(request)===Object.prototype&&Object.keys(request).length===1&&Object.hasOwn(request,'conditionIds'));
     const ids=request.conditionIds;check(Array.isArray(ids)&&ids.length>=1&&ids.length<=3&&new Set(ids).size===ids.length&&Array.from(ids).every(id=>catalog.has(id)));

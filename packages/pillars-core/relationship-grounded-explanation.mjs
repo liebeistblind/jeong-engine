@@ -17,7 +17,7 @@ export function prepareRelationshipGroundedExplanation(a,b,options={}){
  try{
   const p=prepareRelationshipConditionDiscovery(a,b,options);if(p.status!=='prepared-relationship-condition-discovery')return fail(p.reason);const catalog=p.catalog(),map=new Map(catalog.pairDomain.map(r=>[r.id,r])),known=catalog.totalAreaMs2!==null;
   const mk=()=>({counts:tally(),areaMs2:known?tally():null}),add=(v,state,r)=>{check(STATES.includes(state));v.counts[state]++;if(known)v.areaMs2[state]+=r.areaMs2;};
-  return Object.freeze({status:'prepared-relationship-grounded-explanation',...META,catalog(){return structuredClone(catalog);},read(req){
+  return Object.freeze({status:'prepared-relationship-grounded-explanation',...META,catalog(){return structuredClone(catalog);},counterpartRoleBasis(){return p.counterpartRoleBasis();},read(req){
    try{
     check(req&&Object.getPrototypeOf(req)===Object.prototype&&Object.keys(req).every(k=>['conditionIds','locale','detail'].includes(k)));const {conditionIds,locale='en',detail='compact'}=req;check(Object.hasOwn(words,locale)&&['compact','witnesses'].includes(detail));
     const r=p.read({conditionIds});if(r.status!=='checked-discovered-relationship-conditions')return fail(r.reason);const w=words[locale],src=r.source,coverage=v=>STATES.map(state=>({state,label:w.state[state],pairCount:v.counts[state],text:w.count(v.counts[state]),areaMs2:known?v.areaMs2[state]:null}));
